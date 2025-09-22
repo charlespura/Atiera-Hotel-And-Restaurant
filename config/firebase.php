@@ -1,0 +1,4 @@
+
+<?php
+$FIREBASE_API_KEY = "REMOVED_SECRET";
+?>
