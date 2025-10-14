@@ -31,7 +31,7 @@ $stmtUser = $conn->prepare("
     FROM users u
     LEFT JOIN user_roles ur ON u.user_id = ur.user_id
     LEFT JOIN roles r ON ur.role_id = r.role_id
-    LEFT JOIN hr3_system.employees e ON e.user_id = u.user_id
+    LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
     WHERE u.user_id = ? 
     LIMIT 1
 ");

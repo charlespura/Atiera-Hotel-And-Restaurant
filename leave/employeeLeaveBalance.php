@@ -54,7 +54,7 @@ if (isset($_GET['delete_id']) && in_array($roles, ['Admin','Manager'])) {
 // ==========================
 // Fetch Employees & Leave Types
 // ==========================
-$employees = $empConn->query("SELECT employee_id, first_name, last_name FROM hr3_system.employees ORDER BY first_name")->fetch_all(MYSQLI_ASSOC);
+$employees = $empConn->query("SELECT employee_id, first_name, last_name FROM hr3_employeedbhr3.employees ORDER BY first_name")->fetch_all(MYSQLI_ASSOC);
 $leaveTypes = $shiftConn->query("SELECT leave_type_id, leave_name FROM leave_types ORDER BY leave_name")->fetch_all(MYSQLI_ASSOC);
 
 // ==========================
@@ -63,7 +63,7 @@ $leaveTypes = $shiftConn->query("SELECT leave_type_id, leave_name FROM leave_typ
 $balances = $shiftConn->query("
     SELECT elb.id AS balance_id, e.first_name, e.last_name, lt.leave_name, elb.total_days, elb.used_days, (elb.total_days - elb.used_days) AS remaining_days
     FROM employee_leave_balance elb
-    JOIN hr3_system.employees e ON elb.employee_id = e.employee_id
+    JOIN hr3_employeedbhr3.employees e ON elb.employee_id = e.employee_id
     JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
     ORDER BY e.first_name, lt.leave_name
 ")->fetch_all(MYSQLI_ASSOC);

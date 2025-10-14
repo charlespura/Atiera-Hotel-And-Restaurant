@@ -10,10 +10,10 @@ ini_set('display_errors', 1);
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 // Include DB connections
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_system
+include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindb
+include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindbhr3
 $mainConn = $conn;
 
 // Face++ credentials
@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Insert into user_profiles
         $stmt = $mainConn->prepare("
             INSERT INTO user_profiles (user_id, first_name, last_name)
-            SELECT ?, first_name, last_name FROM hr3_system.employees WHERE employee_id = ?
+            SELECT ?, first_name, last_name FROM hr3_employeedbhr3.employees WHERE employee_id = ?
         ");
         $stmt->bind_param("ss", $user_id, $employee_id);
         $stmt->execute();
@@ -683,7 +683,7 @@ endif;
 
  <?php
 // Assume session stores the logged-in user's ID and role
-include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindb
+include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindbhr3
 $mainConn = $conn;
 
 $user_id = $_SESSION['user_id'];

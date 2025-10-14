@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-require_once __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_system connection
+require_once __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3 connection
 
 $term = isset($_GET['q']) ? trim($_GET['q']) : '';
 $results = [];

@@ -6,10 +6,10 @@ error_reporting(E_ALL);
 header("Content-Type: application/json");
 
 // DB connections
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_system
+include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindb
+include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindbhr3
 $mainConn = $conn;
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -48,12 +48,12 @@ if ($method === 'GET') {
         a.clock_out_image,
         a.hours_worked,
         a.remarks
-    FROM hr3_maindb.attendance a
-    JOIN hr3_maindb.users u ON a.user_id = u.user_id
-    JOIN hr3_maindb.employee_schedules s ON a.schedule_id = s.schedule_id
-    JOIN hr3_system.employees e ON s.employee_id = e.employee_id
-    LEFT JOIN hr3_system.departments d ON e.department_id = d.department_id
-    LEFT JOIN hr3_system.positions p ON e.position_id = p.position_id
+    FROM hr3_maindbhr3.attendance a
+    JOIN hr3_maindbhr3.users u ON a.user_id = u.user_id
+    JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
+    JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
+    LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
+    LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
     " . ($id ? "WHERE a.attendance_id = ?" : "") . "
     ORDER BY e.employee_id ASC, s.work_date DESC
     ";

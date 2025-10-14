@@ -83,7 +83,7 @@ if ($start_date && $end_date) {
     // Query employees without assigned shifts (only consider rows with a shift_id)
     $noShiftSql = "
         SELECT e.employee_id, e.first_name, e.last_name
-        FROM hr3_system.employees e
+        FROM hr3_employeedbhr3.employees e
         LEFT JOIN employee_schedules es 
             ON e.employee_id = es.employee_id
             AND es.work_date BETWEEN '" . $shiftConn->real_escape_string($start_date) . "' 
