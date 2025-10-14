@@ -7,14 +7,10 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 // ✅ CONNECT TO BOTH DATABASES
-
-
-include $_SERVER['DOCUMENT_ROOT'] . '/../dbconnection/dbEmployee.php';
-// include __DIR__ . '/../dbconnection/dbEmployee.php'; // employees DB
+include __DIR__ . '/../dbconnection/dbEmployee.php'; // employees DB
 $empConn = $conn;
 
-include $_SERVER['DOCUMENT_ROOT'] . '/../dbconnection/mainDB.php';
-// include __DIR__ . '/../dbconnection/mainDB.php';    // shifts/attendance DB
+include __DIR__ . '/../dbconnection/mainDB.php';    // shifts/attendance DB
 $shiftConn = $conn;
 
 // ================== TOP SUMMARY QUERIES ================== //
