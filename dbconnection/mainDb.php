@@ -2,7 +2,7 @@
 // dbShift.php
 
 $host = "localhost";      // Database host
-$user = "root";           // Your MySQL username hratier2
+$user = "hratier2";           // Your MySQL username hratier2
 $pass = "";               // Your MySQL password
 $db   = "hr3_maindbhr3"; // Database name
 
