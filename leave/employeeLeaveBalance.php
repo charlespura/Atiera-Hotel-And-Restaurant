@@ -117,83 +117,88 @@ $balances = $shiftConn->query("
 </div>
 <?php endif; ?>
 
-<!-- Search Filters -->
-<div class="flex gap-4 mb-4">
-    <input type="text" id="employeeSearch" placeholder="Search Employee" class="border p-2 rounded flex-1">
-    <input type="text" id="leaveTypeSearch" placeholder="Search Leave Type" class="border p-2 rounded flex-1">
-</div>
+
+<!-- DataTables CSS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 
 <!-- Leave Balance Table -->
-<table class="w-full border-collapse border text-sm" id="balanceTable">
+<div class="bg-white shadow rounded-2xl p-6">
+  <h3 class="text-lg font-semibold mb-4">Leave Balances</h3>
+
+  <table class="w-full border-collapse border text-sm" id="balanceTable">
     <thead class="bg-gray-200">
-        <tr>
-            <th class="border px-3 py-2">Employee</th>
-            <th class="border px-3 py-2">Leave Type</th>
-            <th class="border px-3 py-2">Total Days</th>
-            <th class="border px-3 py-2">Used Days</th>
-            <th class="border px-3 py-2">Remaining</th>
-            <?php if (in_array($roles, ['Admin','Manager'])): ?>
-            <th class="border px-3 py-2">Actions</th>
-            <?php endif; ?>
-        </tr>
+      <tr>
+        <th class="border px-3 py-2">Employee</th>
+        <th class="border px-3 py-2">Leave Type</th>
+        <th class="border px-3 py-2">Total Days</th>
+        <th class="border px-3 py-2">Used Days</th>
+        <th class="border px-3 py-2">Remaining</th>
+        <?php if (in_array($roles, ['Admin','Manager'])): ?>
+        <th class="border px-3 py-2">Actions</th>
+        <?php endif; ?>
+      </tr>
     </thead>
     <tbody>
-     <?php foreach ($balances as $b): ?>
-<tr class="hover:bg-gray-50">
-    <td class="border px-3 py-2"><?= htmlspecialchars($b['first_name'].' '.$b['last_name']) ?></td>
-    <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
-    <td class="border px-3 py-2">
-        <?php if (in_array($roles, ['Admin','Manager'])): ?>
-        <form method="POST" class="flex items-center gap-2">
+      <?php foreach ($balances as $b): ?>
+      <tr class="hover:bg-gray-50">
+        <td class="border px-3 py-2"><?= htmlspecialchars($b['first_name'].' '.$b['last_name']) ?></td>
+        <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
+        <td class="border px-3 py-2">
+          <?php if (in_array($roles, ['Admin','Manager'])): ?>
+          <form method="POST" class="flex items-center gap-2">
             <input type="number" name="total_days" value="<?= $b['total_days'] ?>" class="w-20 border p-1 rounded" required>
             <input type="hidden" name="balance_id" value="<?= $b['balance_id'] ?>">
             <button type="submit" name="update_balance" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded">Update</button>
-        </form>
-        <?php else: ?>
+          </form>
+          <?php else: ?>
             <?= $b['total_days'] ?>
+          <?php endif; ?>
+        </td>
+        <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
+        <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
+        <?php if (in_array($roles, ['Admin','Manager'])): ?>
+        <td class="border px-3 py-2">
+          <!-- Styled Delete button -->
+          <button onclick="openDeleteModal(<?= $b['balance_id'] ?>)" 
+                  class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">
+            Delete
+          </button>
+        </td>
         <?php endif; ?>
-    </td>
-    <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
-    <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
-    <?php if (in_array($roles, ['Admin','Manager'])): ?>
-    <td class="border px-3 py-2">
-        <!-- Connect to modal -->
-        <button onclick="openDeleteModal(<?= $b['balance_id'] ?>)" class="text-red-600 hover:underline">Delete</button>
-    </td>
-    <?php endif; ?>
-</tr>
-<?php endforeach; ?>
-
+      </tr>
+      <?php endforeach; ?>
     </tbody>
-</table>
-
+  </table>
 </div>
 
+<!-- jQuery + DataTables JS -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
 <script>
-// Automatic table filter
-const employeeInput = document.getElementById('employeeSearch');
-const leaveTypeInput = document.getElementById('leaveTypeSearch');
-const table = document.getElementById('balanceTable');
-const rows = table.querySelectorAll('tbody tr');
-
-function filterTable() {
-    const empFilter = employeeInput.value.toLowerCase();
-    const leaveFilter = leaveTypeInput.value.toLowerCase();
-
-    rows.forEach(row => {
-        const empName = row.cells[0].textContent.toLowerCase();
-        const leaveName = row.cells[1].textContent.toLowerCase();
-        if (empName.includes(empFilter) && leaveName.includes(leaveFilter)) {
-            row.style.display = '';
-        } else {
-            row.style.display = 'none';
+  $(document).ready(function () {
+    $('#balanceTable').DataTable({
+      "pageLength": 10,
+      "lengthMenu": [5, 10, 25, 50, 100],
+      "ordering": true,
+      "searching": true,
+      "language": {
+        "search": "🔍 Search:",
+        "searchPlaceholder": "Search balances...",
+        "lengthMenu": "Show _MENU_ entries",
+        "info": "Showing _START_ to _END_ of _TOTAL_ balances",
+        "paginate": {
+          "first": "First",
+          "last": "Last",
+          "next": "Next",
+          "previous": "Prev"
         }
+      }
     });
-}
-
-employeeInput.addEventListener('input', filterTable);
-leaveTypeInput.addEventListener('input', filterTable);
+  });
 </script>
+
+
 <!-- Delete Modal -->
 <div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300 opacity-0">
   <div class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">

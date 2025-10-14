@@ -1,12 +1,17 @@
-<div class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md overflow-x-auto relative">
+<div id=claimsnavbar class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md overflow-x-auto relative">
 
-    <a href="claims.php"
-       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
-       <i data-lucide="calendar-range" class="w-4 h-4"></i>
-       <span> </span>
-    </a>
+ <a href="claims.php?reset=1"
+   class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+   <i data-lucide="calendar-range" class="w-4 h-4"></i>
+   <span>Assign Claims</span>
+</a>
 
-   
+
+    <a href="viewAssignClaim.php"
+   class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+   <i data-lucide="calendar-range" class="w-4 h-4"></i>
+   <span>Employee Claims</span>
+</a>
    
 
     <div class="relative inline-block text-left">
@@ -23,9 +28,13 @@
              style="top:0; left:0;">
            
            
-            <a href="statusType.php"
+            <a href="eventType.php"
                class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
-               Status Type
+               Event Type
+            </a>
+                <a href="expensesType.php"
+               class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
+               Expenses Type
             </a>
         </div>
     </div>

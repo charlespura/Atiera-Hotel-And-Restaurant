@@ -6,6 +6,182 @@ ini_set('display_errors', 1);
 ?>
 
 
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title> Leave</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+  <script>
+    document.addEventListener("DOMContentLoaded", () => lucide.createIcons());
+    function openDeleteModal(id) {
+      document.getElementById("deleteModal").classList.remove("hidden");
+      document.getElementById("confirmDeleteBtn").href = "?delete_id=" + id;
+    }
+    function closeDeleteModal() {
+      document.getElementById("deleteModal").classList.add("hidden");
+    }
+  </script>
+</head>
+
+<body class="h-screen overflow-hidden">
+
+<div class="flex h-full">
+  <!-- Sidebar -->
+  <?php include '../sidebar.php'; ?>
+
+  <!-- Main -->
+  <div class="flex-1 flex flex-col overflow-y-auto">
+    <main class="p-6 space-y-4">
+      <div class="flex items-center justify-between border-b py-6">
+        <h2 class="text-xl font-semibold text-gray-800">Leave Management</h2>
+        <?php include '../profile.php'; ?>
+      </div>
+
+      <?php include 'leavenavbar.php'; ?>
+
+      <div class="bg-white shadow-md rounded-2xl p-8 w-full mx-auto mt-8">
+
+
+
+
+        
+<?php
+// Assume $roles contains the role of the currently logged-in user
+// e.g., $roles = $_SESSION['user_role'];
+
+if (in_array($roles, ['Admin', 'Manager'])): 
+?>
+
+
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Make sure user is logged in
+if (!isset($_SESSION['user_id'])) {
+    header("Location: ../index.php");
+    exit;
+}
+
+$roles = $_SESSION['roles'] ?? 'Employee';
+$loggedInUserId = $_SESSION['employee_id'] ?? null;
+
+// DB Connections
+include __DIR__ . '/../dbconnection/dbEmployee.php';
+$empConn = $conn;
+include __DIR__ . '/../dbconnection/mainDB.php';
+$shiftConn = $conn;
+
+// ==========================
+// DASHBOARD METRICS
+// ==========================
+
+// Total employees
+$empCountRes = $empConn->query("SELECT COUNT(*) AS total FROM employees");
+$totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
+
+// Total leave requests
+$totalLeavesRes = $shiftConn->query("SELECT COUNT(*) AS total FROM leave_requests");
+$totalLeaves = $totalLeavesRes->fetch_assoc()['total'] ?? 0;
+
+// Pending leave requests
+$pendingLeavesRes = $shiftConn->query("SELECT COUNT(*) AS total FROM leave_requests WHERE status='Pending'");
+$pendingLeaves = $pendingLeavesRes->fetch_assoc()['total'] ?? 0;
+
+// Approved leave requests
+$approvedLeavesRes = $shiftConn->query("SELECT COUNT(*) AS total FROM leave_requests WHERE status='Approved'");
+$approvedLeaves = $approvedLeavesRes->fetch_assoc()['total'] ?? 0;
+
+// Rejected leave requests
+$rejectedLeavesRes = $shiftConn->query("SELECT COUNT(*) AS total FROM leave_requests WHERE status='Rejected'");
+$rejectedLeaves = $rejectedLeavesRes->fetch_assoc()['total'] ?? 0;
+
+// Upcoming leaves (from today)
+$today = date("Y-m-d");
+$upcomingLeavesRes = $shiftConn->prepare("
+    SELECT COUNT(*) AS total 
+    FROM leave_requests 
+    WHERE start_date >= ? AND status='Approved'
+");
+$upcomingLeavesRes->bind_param("s", $today);
+$upcomingLeavesRes->execute();
+$upcomingLeavesData = $upcomingLeavesRes->get_result()->fetch_assoc();
+$upcomingLeaves = $upcomingLeavesData['total'] ?? 0;
+$upcomingLeavesRes->close();
+?>
+
+<!-- Dashboard Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+
+    <!-- Total Employees -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $totalEmployees ?></p>
+        </div>
+        <i data-lucide="users" class="w-10 h-10 text-blue-500"></i>
+    </div>
+
+    <!-- Total Leave Requests -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Total Leave Requests</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $totalLeaves ?></p>
+        </div>
+        <i data-lucide="file-text" class="w-10 h-10 text-purple-500"></i>
+    </div>
+
+    <!-- Pending Leaves -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Pending Leaves</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $pendingLeaves ?></p>
+        </div>
+        <i data-lucide="clock" class="w-10 h-10 text-yellow-500"></i>
+    </div>
+
+    <!-- Approved Leaves -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Approved Leaves</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $approvedLeaves ?></p>
+        </div>
+        <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
+    </div>
+
+    <!-- Rejected Leaves -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Rejected Leaves</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $rejectedLeaves ?></p>
+        </div>
+        <i data-lucide="x-circle" class="w-10 h-10 text-red-500"></i>
+    </div>
+
+    <!-- Upcoming Leaves -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Upcoming Leaves</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $upcomingLeaves ?></p>
+        </div>
+        <i data-lucide="calendar" class="w-10 h-10 text-indigo-500"></i>
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    lucide.createIcons();
+});
+</script>
+
+
 <?php
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -236,184 +412,12 @@ $requests = $shiftConn->query("
 
 ?>
 
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title> Leave</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-  <script>
-    document.addEventListener("DOMContentLoaded", () => lucide.createIcons());
-    function openDeleteModal(id) {
-      document.getElementById("deleteModal").classList.remove("hidden");
-      document.getElementById("confirmDeleteBtn").href = "?delete_id=" + id;
-    }
-    function closeDeleteModal() {
-      document.getElementById("deleteModal").classList.add("hidden");
-    }
-  </script>
-</head>
-
-<body class="h-screen overflow-hidden">
-
-<div class="flex h-full">
-  <!-- Sidebar -->
-  <?php include '../sidebar.php'; ?>
-
-  <!-- Main -->
-  <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-4">
-      <div class="flex items-center justify-between border-b py-6">
-        <h2 class="text-xl font-semibold text-gray-800">Leave Management</h2>
-        <?php include '../profile.php'; ?>
-      </div>
-
-      <?php include 'leavenavbar.php'; ?>
-
-      <div class="bg-white shadow-md rounded-2xl p-8 w-full mx-auto mt-8">
-
-
         <!-- Feedback Message -->
         <?php if ($message): ?>
         <div class="mb-4 px-4 py-3 rounded-lg text-white <?= $messageType === 'success' ? 'bg-green-500' : 'bg-red-500' ?>">
           <?= htmlspecialchars($message) ?>
         </div>
         <?php endif; ?>
-
-
-        
-<?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
-
-if (in_array($roles, ['Admin', 'Manager'])): 
-?>
-<?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// Make sure user is logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
-    exit;
-}
-
-$roles = $_SESSION['roles'] ?? 'Employee';
-$loggedInUserId = $_SESSION['employee_id'] ?? null;
-
-// DB Connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
-$empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDB.php';
-$shiftConn = $conn;
-
-// ==========================
-// DASHBOARD METRICS
-// ==========================
-
-// Total employees
-$empCountRes = $empConn->query("SELECT COUNT(*) AS total FROM employees");
-$totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
-
-// Total leave requests
-$totalLeavesRes = $shiftConn->query("SELECT COUNT(*) AS total FROM leave_requests");
-$totalLeaves = $totalLeavesRes->fetch_assoc()['total'] ?? 0;
-
-// Pending leave requests
-$pendingLeavesRes = $shiftConn->query("SELECT COUNT(*) AS total FROM leave_requests WHERE status='Pending'");
-$pendingLeaves = $pendingLeavesRes->fetch_assoc()['total'] ?? 0;
-
-// Approved leave requests
-$approvedLeavesRes = $shiftConn->query("SELECT COUNT(*) AS total FROM leave_requests WHERE status='Approved'");
-$approvedLeaves = $approvedLeavesRes->fetch_assoc()['total'] ?? 0;
-
-// Rejected leave requests
-$rejectedLeavesRes = $shiftConn->query("SELECT COUNT(*) AS total FROM leave_requests WHERE status='Rejected'");
-$rejectedLeaves = $rejectedLeavesRes->fetch_assoc()['total'] ?? 0;
-
-// Upcoming leaves (from today)
-$today = date("Y-m-d");
-$upcomingLeavesRes = $shiftConn->prepare("
-    SELECT COUNT(*) AS total 
-    FROM leave_requests 
-    WHERE start_date >= ? AND status='Approved'
-");
-$upcomingLeavesRes->bind_param("s", $today);
-$upcomingLeavesRes->execute();
-$upcomingLeavesData = $upcomingLeavesRes->get_result()->fetch_assoc();
-$upcomingLeaves = $upcomingLeavesData['total'] ?? 0;
-$upcomingLeavesRes->close();
-?>
-
-<!-- Dashboard Cards -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-
-    <!-- Total Employees -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $totalEmployees ?></p>
-        </div>
-        <i data-lucide="users" class="w-10 h-10 text-blue-500"></i>
-    </div>
-
-    <!-- Total Leave Requests -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Total Leave Requests</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $totalLeaves ?></p>
-        </div>
-        <i data-lucide="file-text" class="w-10 h-10 text-purple-500"></i>
-    </div>
-
-    <!-- Pending Leaves -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Pending Leaves</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $pendingLeaves ?></p>
-        </div>
-        <i data-lucide="clock" class="w-10 h-10 text-yellow-500"></i>
-    </div>
-
-    <!-- Approved Leaves -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Approved Leaves</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $approvedLeaves ?></p>
-        </div>
-        <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
-    </div>
-
-    <!-- Rejected Leaves -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Rejected Leaves</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $rejectedLeaves ?></p>
-        </div>
-        <i data-lucide="x-circle" class="w-10 h-10 text-red-500"></i>
-    </div>
-
-    <!-- Upcoming Leaves -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Upcoming Leaves</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $upcomingLeaves ?></p>
-        </div>
-        <i data-lucide="calendar" class="w-10 h-10 text-indigo-500"></i>
-    </div>
-
-</div>
-
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    lucide.createIcons();
-});
-</script>
-
 <!-- Leave Assign -->
 <div class="bg-white shadow rounded-2xl p-6">
   <h3 class="text-lg font-semibold mb-4">Assign Leave</h3>
@@ -596,11 +600,13 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 
+<!-- Include DataTables CSS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 
 <!-- Leave Requests Table -->
 <div class="bg-white shadow rounded-2xl p-6">
   <h3 class="text-lg font-semibold mb-4">Leave Requests</h3>
-  <table class="w-full border-collapse border">
+  <table id="leaveTable" class="display w-full border-collapse border">
     <thead class="bg-gray-200">
       <tr>
         <th class="border px-3 py-2">Leave Id</th>
@@ -625,18 +631,66 @@ document.addEventListener("DOMContentLoaded", function () {
         <td class="border px-3 py-2">
           <?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?>
         </td>
-        <td class="border px-3 py-2 flex space-x-2">
-          <?php if ($r['status']=='Pending'): ?>
-          <a href="?action=Approved&id=<?= $r['leave_request_id'] ?>" class="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600">Approve</a>
-          <a href="?action=Rejected&id=<?= $r['leave_request_id'] ?>" class="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600">Reject</a>
-          <?php endif; ?>
-          <button onclick="openDeleteModal('<?= $r['leave_request_id'] ?>')" class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">Delete</button>
-        </td>
+    <td class="border px-3 py-2 flex space-x-2">
+  <?php if ($r['status']=='Pending'): ?>
+    <a href="?action=Approved&id=<?= $r['leave_request_id'] ?>" 
+       class="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600">
+       Approve
+    </a>
+    <a href="?action=Rejected&id=<?= $r['leave_request_id'] ?>" 
+       class="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600">
+       Reject
+    </a>
+  <?php endif; ?>
+
+  <!-- Trash Icon Button -->
+  <button onclick="openDeleteModal('<?= $r['leave_request_id'] ?>')" 
+          class="p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center">
+    <svg xmlns="http://www.w3.org/2000/svg" 
+         class="h-5 w-5" 
+         fill="none" 
+         viewBox="0 0 24 24" 
+         stroke="currentColor" 
+         stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" 
+            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 
+               0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
+    </svg>
+  </button>
+</td>
+
       </tr>
       <?php endforeach; ?>
     </tbody>
   </table>
-</div>
+</div> 
+
+<!-- jQuery + DataTables JS -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+  $(document).ready(function () {
+    $('#leaveTable').DataTable({
+      "pageLength": 10,      // show 10 rows by default
+      "lengthMenu": [5, 10, 25, 50, 100], // rows per page options
+      "ordering": true,      // enable column sorting
+      "searching": true,     // enable search box
+      "language": {
+        "search": "🔍 Search:",
+        "lengthMenu": "Show _MENU_ entries",
+        "info": "Showing _START_ to _END_ of _TOTAL_ requests",
+        "paginate": {
+          "first": "First",
+          "last": "Last",
+          "next": "Next",
+          "previous": "Prev"
+        }
+      }
+    });
+  });
+</script>
+
 <!-- Delete Modal -->
 <div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300 opacity-0">
   <div class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">

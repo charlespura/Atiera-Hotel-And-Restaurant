@@ -1,0 +1,424 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+session_start();
+
+// ==========================
+// DB Connections
+// ==========================
+include __DIR__ . '/../dbconnection/dbEmployee.php';
+$empConn = $conn;
+include __DIR__ . '/../dbconnection/mainDB.php';
+$shiftConn = $conn;
+
+// Default filters
+$filters = [
+  'employee_name' => $_GET['employee_name'] ?? '',
+  'reference_id' => $_GET['reference_id'] ?? '',
+  'event_type' => $_GET['event_type'] ?? '',
+  'status' => $_GET['status'] ?? '',
+  'from_date' => $_GET['from_date'] ?? '',
+  'to_date' => $_GET['to_date'] ?? '',
+  'current_only' => isset($_GET['current_only'])
+];
+
+// ==========================
+// Build SQL Query
+// ==========================
+$sql = "
+  SELECT 
+    c.claim_id,
+    c.reference_id,
+    CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+    et.event_name,
+    c.currency_code,
+    c.status,
+    c.total_amount,
+    DATE(c.created_at) AS submitted_date
+  FROM hr3_maindb.claims c
+  JOIN hr3_system.employees e ON e.employee_id = c.employee_id
+  LEFT JOIN hr3_maindb.claim_event_types et ON et.event_type_id = c.event_type_id
+  WHERE 1=1
+";
+
+$params = [];
+$types = '';
+
+// Apply filters dynamically
+if ($filters['employee_name'] !== '') {
+  $sql .= " AND (e.first_name LIKE ? OR e.last_name LIKE ?)";
+  $params[] = '%' . $filters['employee_name'] . '%';
+  $params[] = '%' . $filters['employee_name'] . '%';
+  $types .= 'ss';
+}
+
+if ($filters['reference_id'] !== '') {
+  $sql .= " AND c.reference_id LIKE ?";
+  $params[] = '%' . $filters['reference_id'] . '%';
+  $types .= 's';
+}
+
+if ($filters['event_type'] !== '') {
+  $sql .= " AND et.event_name = ?";
+  $params[] = $filters['event_type'];
+  $types .= 's';
+}
+
+if ($filters['status'] !== '') {
+  $sql .= " AND c.status = ?";
+  $params[] = $filters['status'];
+  $types .= 's';
+}
+
+if ($filters['from_date'] !== '') {
+  $sql .= " AND DATE(c.created_at) >= ?";
+  $params[] = $filters['from_date'];
+  $types .= 's';
+}
+
+if ($filters['to_date'] !== '') {
+  $sql .= " AND DATE(c.created_at) <= ?";
+  $params[] = $filters['to_date'];
+  $types .= 's';
+}
+
+if ($filters['current_only']) {
+  $sql .= " AND e.status = 'Active'";
+}
+
+$sql .= " ORDER BY c.created_at DESC";
+
+$stmt = $shiftConn->prepare($sql);
+if (!empty($params)) {
+  $stmt->bind_param($types, ...$params);
+}
+$stmt->execute();
+$result = $stmt->get_result();
+$claims = $result->fetch_all(MYSQLI_ASSOC);
+$stmt->close();
+
+// Fetch event types for dropdown
+$eventTypesRes = $shiftConn->query("SELECT event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name ASC");
+$eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Employee Claims</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+  <script>document.addEventListener("DOMContentLoaded", () => lucide.createIcons());</script>
+</head>
+<body class="h-screen overflow-hidden bg-gray-50">
+  <div class="flex h-full">
+
+    <?php include '../sidebar.php'; ?>
+
+    <div class="flex-1 flex flex-col overflow-y-auto">
+      <main class="p-6 space-y-4">
+        <div class="flex items-center justify-between border-b py-6">
+          <h2 class="text-xl font-semibold text-gray-800">Employee Claims</h2>
+          <?php include '../profile.php'; ?>
+        </div>
+
+        <?php include 'claimsnavbar.php'; ?>
+
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Make sure user is logged in
+if (!isset($_SESSION['user_id'])) {
+    header("Location: ../index.php");
+    exit;
+}
+
+$roles = $_SESSION['roles'] ?? 'Employee';
+$loggedInUserId = $_SESSION['employee_id'] ?? null;
+
+// DB Connections
+include __DIR__ . '/../dbconnection/dbEmployee.php';
+$empConn = $conn;
+include __DIR__ . '/../dbconnection/mainDB.php';
+$claimConn = $conn;
+
+// ==========================
+// DASHBOARD METRICS
+// ==========================
+
+// Total Claims
+$totalClaimsRes = $claimConn->query("SELECT COUNT(*) AS total FROM claims");
+$totalClaims = $totalClaimsRes->fetch_assoc()['total'] ?? 0;
+
+// Pending Claims
+$pendingClaimsRes = $claimConn->query("SELECT COUNT(*) AS total FROM claims WHERE status='Submitted'");
+$pendingClaims = $pendingClaimsRes->fetch_assoc()['total'] ?? 0;
+
+// Approved Claims
+$approvedClaimsRes = $claimConn->query("SELECT COUNT(*) AS total FROM claims WHERE status='Approved'");
+$approvedClaims = $approvedClaimsRes->fetch_assoc()['total'] ?? 0;
+
+// Paid Claims
+$paidClaimsRes = $claimConn->query("SELECT COUNT(*) AS total FROM claims WHERE status='Paid'");
+$paidClaims = $paidClaimsRes->fetch_assoc()['total'] ?? 0;
+
+// Cancelled Claims
+$cancelledClaimsRes = $claimConn->query("SELECT COUNT(*) AS total FROM claims WHERE status='Cancelled'");
+$cancelledClaims = $cancelledClaimsRes->fetch_assoc()['total'] ?? 0;
+
+// Total Amount Claimed
+$totalAmountRes = $claimConn->query("SELECT IFNULL(SUM(total_amount),0) AS total FROM claims");
+$totalAmount = $totalAmountRes->fetch_assoc()['total'] ?? 0;
+
+// Upcoming Claims (Created this month)
+$today = date("Y-m-d");
+$upcomingClaimsRes = $claimConn->prepare("
+    SELECT COUNT(*) AS total
+    FROM claims
+    WHERE created_at >= ? AND status IN ('Submitted','Approved')
+");
+$upcomingClaimsRes->bind_param("s", $today);
+$upcomingClaimsRes->execute();
+$upcomingClaimsData = $upcomingClaimsRes->get_result()->fetch_assoc();
+$upcomingClaims = $upcomingClaimsData['total'] ?? 0;
+$upcomingClaimsRes->close();
+?>
+
+<!-- Dashboard Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+
+    <!-- Total Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Total Claims</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $totalClaims ?></p>
+        </div>
+        <i data-lucide="file-text" class="w-10 h-10 text-purple-500"></i>
+    </div>
+
+    <!-- Pending Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Pending Claims</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $pendingClaims ?></p>
+        </div>
+        <i data-lucide="clock" class="w-10 h-10 text-yellow-500"></i>
+    </div>
+
+    <!-- Approved Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Approved Claims</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $approvedClaims ?></p>
+        </div>
+        <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
+    </div>
+
+    <!-- Paid Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Paid Claims</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $paidClaims ?></p>
+        </div>
+        <i data-lucide="dollar-sign" class="w-10 h-10 text-teal-500"></i>
+    </div>
+
+    <!-- Cancelled Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Cancelled Claims</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $cancelledClaims ?></p>
+        </div>
+        <i data-lucide="x-circle" class="w-10 h-10 text-red-500"></i>
+    </div>
+
+    <!-- Total Amount Claimed -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Total Amount Claimed</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= number_format($totalAmount, 2) ?></p>
+        </div>
+        <i data-lucide="trending-up" class="w-10 h-10 text-indigo-500"></i>
+    </div>
+
+</div>
+
+<!-- FILTER FORM -->
+<form id="filterForm" method="GET" class="bg-white shadow-md rounded-2xl p-6 mt-6 space-y-4">
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div>
+      <label class="block text-sm font-medium mb-1">Employee Name</label>
+      <input type="text" name="employee_name" value="<?= htmlspecialchars($filters['employee_name']) ?>" placeholder="Type for hints..." class="w-full border rounded-lg p-2.5">
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Reference ID</label>
+      <input type="text" name="reference_id" value="<?= htmlspecialchars($filters['reference_id']) ?>" placeholder="Type for hints..." class="w-full border rounded-lg p-2.5">
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Event Name</label>
+      <select name="event_type" class="w-full border rounded-lg p-2.5">
+        <option value="">-- Select --</option>
+        <?php foreach ($eventTypes as $event): ?>
+          <option value="<?= htmlspecialchars($event['event_name']) ?>" <?= $filters['event_type'] == $event['event_name'] ? 'selected' : '' ?>>
+            <?= htmlspecialchars($event['event_name']) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Status</label>
+      <select name="status" class="w-full border rounded-lg p-2.5">
+        <option value="">-- Select --</option>
+        <?php foreach (['Initiated','Submitted','Approved','Rejected','Paid','Cancelled'] as $st): ?>
+          <option value="<?= $st ?>" <?= $filters['status'] == $st ? 'selected' : '' ?>><?= $st ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">From Date</label>
+      <input type="date" name="from_date" value="<?= htmlspecialchars($filters['from_date']) ?>" class="w-full border rounded-lg p-2.5">
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">To Date</label>
+      <input type="date" name="to_date" value="<?= htmlspecialchars($filters['to_date']) ?>" class="w-full border rounded-lg p-2.5">
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between mt-4">
+  
+    <div class="space-x-2">
+      <a href="viewAssignClaim.php" class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">Reset</a>
+    </div>
+  </div>
+</form>
+
+<script>
+  const form = document.getElementById('filterForm');
+
+  // Debounce function: waits until typing stops
+  function debounce(func, delay) {
+    let timeout;
+    return function(...args) {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => func.apply(this, args), delay);
+    };
+  }
+
+  // Auto-submit for text inputs with debounce
+  form.querySelectorAll('input[type="text"]').forEach(input => {
+    input.addEventListener('input', debounce(() => form.submit(), 500)); // waits 500ms
+  });
+
+  // Auto-submit immediately for selects, checkboxes, and dates
+  form.querySelectorAll('select, input[type="checkbox"], input[type="date"]').forEach(element => {
+    element.addEventListener('change', () => form.submit());
+  });
+</script>
+
+
+
+  <!-- RESULTS -->
+<div class="bg-white shadow-md rounded-2xl p-6 mt-6">
+  <div class="flex justify-between items-center mb-4">
+    <h3 class="text-lg font-semibold text-gray-800">Assign Claim</h3>
+    <span class="text-sm text-gray-600">(<?= count($claims) ?>) Records Found</span>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table id="claimsTable" class="w-full text-sm border border-gray-200 rounded-lg">
+      <thead class="bg-gray-100 text-gray-700">
+        <tr>
+          <th class="px-3 py-2 text-left">Reference ID</th>
+          <th class="px-3 py-2 text-left">Employee Name</th>
+          <th class="px-3 py-2 text-left">Event Name</th>
+          <th class="px-3 py-2 text-left">Currency</th>
+          <th class="px-3 py-2 text-left">Submitted Date</th>
+          <th class="px-3 py-2 text-left">Status</th>
+          <th class="px-3 py-2 text-left">Amount</th>
+          <th class="px-3 py-2 text-center">Actions</th>
+        </tr>
+      </thead>
+  <tbody>
+<?php foreach ($claims as $row): ?>
+<tr class="border-t hover:bg-gray-50 transition-colors">
+    <td><?= htmlspecialchars($row['reference_id'] ?? '-') ?></td>
+    <td><?= htmlspecialchars($row['employee_name'] ?? '-') ?></td>
+    <td><?= htmlspecialchars($row['event_name'] ?? '-') ?></td>
+    <td><?= htmlspecialchars($row['currency_code'] ?? '-') ?></td>
+    <td><?= htmlspecialchars($row['submitted_date'] ?? '-') ?></td>
+    <td>
+        <?php 
+        $status = htmlspecialchars($row['status'] ?? '');
+        $statusColor = match(strtolower($status)) {
+            'approved'  => 'bg-green-100 text-green-700',
+            'submitted' => 'bg-blue-100 text-blue-700',
+            'pending'   => 'bg-yellow-100 text-yellow-700',
+            'rejected'  => 'bg-red-100 text-red-700',
+            'cancelled' => 'bg-purple-100 text-purple-700',
+            default     => 'bg-gray-100 text-gray-700'
+        };
+        ?>
+        <span class="px-2 py-1 rounded-full text-xs font-medium <?= $statusColor ?>">
+            <?= $status ?: '-' ?>
+        </span>
+    </td>
+    <td><?= number_format($row['total_amount'] ?? 0, 2) ?></td>
+    <td class="text-center">
+        <a href="claims.php?claim_id=<?= $row['claim_id'] ?? 0 ?>" class="text-blue-600 hover:underline font-medium">View Details</a>
+    </td>
+</tr>
+<?php endforeach; ?>
+</tbody>
+
+    </table>
+  </div>
+</div>
+
+<!-- jQuery + DataTables -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+$(document).ready(function () {
+    var columnCount = $('#claimsTable thead th').length;
+
+    $('#claimsTable').DataTable({
+        "pageLength": 10,
+        "lengthMenu": [5, 10, 25, 50, 100],
+        "ordering": true,
+        "searching": true,
+        "language": {
+            "search": "🔍 Search:",
+            "lengthMenu": "Show _MENU_ entries",
+            "info": "Showing _START_ to _END_ of _TOTAL_ claims",
+            "infoEmpty": "No records found.",
+            "emptyTable": "No records found.", // THIS is key
+            "paginate": {
+                "first": "First",
+                "last": "Last",
+                "next": "Next",
+                "previous": "Prev"
+            }
+        },
+        "columnDefs": [
+            { "orderable": false, "targets": columnCount - 1 }
+        ]
+    });
+});
+</script>
+
+
+
+
+
+      </main>
+    </div>
+  </div>
+</body>
+</html>

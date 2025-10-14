@@ -2,6 +2,8 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ?>
+
+
 <?php
 session_start();
 require __DIR__ . '/config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
@@ -63,16 +65,42 @@ function finalizeLogin($user, $conn, $acceptTerms = false, $remember = false) {
     header("Location: timesheet/dashboard.php");
     exit;
 }
-
 /**
- * 🔹 Handle 2FA Verification
+ * 🔹 Handle 2FA Verification (TOTP or Recovery Code)
  */
 if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
-    $code   = trim($_POST['2fa_code'] ?? '');
-    $secret = $_SESSION['2fa_secret'] ?? null;
-    $userId = $_SESSION['temp_user_id'] ?? null;
+    $code         = trim($_POST['2fa_code'] ?? '');
+    $recoveryCode = trim($_POST['recovery_code'] ?? '');
+    $secret       = $_SESSION['2fa_secret'] ?? null;
+    $userId       = $_SESSION['temp_user_id'] ?? null;
 
+    $isValid = false;
+
+    // ✅ Check Google Authenticator TOTP
     if ($secret && $userId && !empty($code) && $ga->verifyCode($secret, $code, 2)) {
+        $isValid = true;
+    }
+    // ✅ Check Recovery Code
+    elseif ($userId && !empty($recoveryCode)) {
+        $stmt = $conn->prepare("SELECT id, code_hash FROM user_recovery_codes WHERE user_id = ? AND used = 0");
+        $stmt->bind_param("s", $userId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        while ($row = $result->fetch_assoc()) {
+            if (password_verify($recoveryCode, $row['code_hash'])) {
+                // mark this recovery code as used
+                $upd = $conn->prepare("UPDATE user_recovery_codes SET used = 1 WHERE id = ?");
+                $upd->bind_param("s", $row['id']);
+                $upd->execute();
+                $isValid = true;
+                break;
+            }
+        }
+    }
+
+    if ($isValid) {
+        // Same finalizeLogin as before
         $stmt = $conn->prepare("
             SELECT u.user_id, u.username, r.name AS role_name,
                    e.employee_id, e.first_name, e.last_name
@@ -89,20 +117,19 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
 
         if ($user) {
             unset($_SESSION['temp_user_id'], $_SESSION['2fa_secret']);
-            $acceptTerms = isset($_SESSION['accept_terms']) && $_SESSION['accept_terms'] === true;
-            $remember    = isset($_SESSION['remember_me']) && $_SESSION['remember_me'] === true;
+            $acceptTerms = $_SESSION['accept_terms'] ?? false;
+            $remember    = $_SESSION['remember_me'] ?? false;
 
-            // clear temp flags
             unset($_SESSION['accept_terms'], $_SESSION['remember_me']);
-
             finalizeLogin($user, $conn, $acceptTerms, $remember);
         } else {
             $errors[] = "User not found. Please login again.";
         }
     } else {
-        $errors[] = "Invalid 2FA code. Please try again.";
+        $errors[] = "Invalid code. Please try again.";
     }
 }
+
 
 /**
  * 🔹 Auto-login via Remember Me cookie
@@ -594,6 +621,13 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
         </button>
       </div>
     </div>
+    <div class="w-full flex justify-end">
+  <a href="/public_html/user/forgotPassword.php" 
+     class="text-sm text-blue-600 hover:underline transition-colors duration-200">
+    Forgot Password?
+  </a>
+</div>
+
   </div>
 
   <!-- reCAPTCHA v2 Checkbox -->
@@ -621,15 +655,41 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
   <button id="submitBtn" type="submit" class="btn" aria-live="polite">
     <span id="btnText">Sign In</span>
   </button>
+<div class="text-center text-gray-500 my-2">Or</div>
 
-  <a href="/public_html/user/forgotPassword.php" class="btn block text-center" aria-live="polite">
-    <span>Forgot Password?</span>
-  </a>
+<style>
+
+
+  /* Roblox-style outline variant */
+  .btn-outline {
+    background: transparent;
+    color: var(--blue-600);
+    border: 2px solid var(--blue-600);
+    box-shadow: none;
+  }
+  .btn-outline:hover {
+    background: var(--blue-600);
+    color: #fff;
+  }
+  .btn-outline:active {
+    background: var(--blue-700);
+    border-color: var(--blue-700);
+  }
+</style>
+
+<!-- Quick Sign-In Button -->
+<button id="quickSignInBtn" type="button" class="btn btn-outline">
+  Quick Sign In
+</button>
+
 
   <p class="text-xs text-center text-slate-500 dark:text-slate-400">
     © 2025 ATIERA BSIT 4101 CLUSTER 1
   </p>
+
 </form>
+
+
 
 
 
@@ -637,22 +697,334 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 
     </div>
   </main>
+<!-- Quick Sign-In Modal -->
+<div id="quickSignModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <!-- Animated white box -->
+  <div id="quickSignModalContent"
+       class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg w-96 text-center relative 
+              transform transition-all duration-300 scale-95 opacity-0">
+    <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+      Quick Sign-In Code
+    </h2>
+
+    <!-- Generated Code -->
+    <p id="generatedCode" class="text-2xl font-mono font-bold tracking-widest text-indigo-600 dark:text-indigo-400 mb-3">
+      ABC123
+    </p>
+
+    <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">
+      Share this code with an approved device to login.
+    </p>
+
+    <!-- Simple Countdown -->
+    <p id="countdown" class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">--s</p>
+
+    <!-- Close Button -->
+    <div class="flex justify-center pt-2">
+      <button id="closeModalBtn"
+              class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium shadow transition">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const btn = document.getElementById('quickSignInBtn');
+const modal = document.getElementById('quickSignModal');
+const modalContent = document.getElementById('quickSignModalContent');
+const codeEl = document.getElementById('generatedCode');
+const countdownEl = document.getElementById('countdown');
+const closeBtn = document.getElementById('closeModalBtn');
+
+let pollTimer, countdownTimer;
+
+// --- OPEN MODAL ---
+function openModal() {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+
+    // animate in
+    setTimeout(() => {
+        modalContent.classList.remove('scale-95', 'opacity-0');
+        modalContent.classList.add('scale-100', 'opacity-100');
+    }, 10);
+}
+
+// --- CLOSE MODAL ---
+function closeModal() {
+    // animate out
+    modalContent.classList.remove('scale-100', 'opacity-100');
+    modalContent.classList.add('scale-95', 'opacity-0');
+
+    // wait until animation ends
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }, 300);
+
+    clearInterval(pollTimer);
+    clearInterval(countdownTimer);
+}
+
+// --- BUTTON CLICK (generate code) ---
+btn.addEventListener('click', async () => {
+    try {
+        const res = await fetch('user/generate_quick_code.php', { method: 'POST' });
+        const data = await res.json();
+
+        if (!data.success) {
+            alert('❌ Could not generate code: ' + data.message);
+            return;
+        }
+
+        const codeId = data.id;
+        codeEl.textContent = data.code;
+        openModal();
+
+        // Countdown timer
+        let expiresAt = new Date(data.expires_at).getTime();
+        countdownTimer = setInterval(() => {
+            let now = Date.now();
+            let remaining = Math.floor((expiresAt - now) / 1000);
+            if (remaining <= 0) {
+                countdownEl.textContent = "❌ Code expired";
+                clearInterval(countdownTimer);
+                clearInterval(pollTimer);
+            } else {
+                countdownEl.textContent = `Expires in ${remaining}s`;
+            }
+        }, 1000);
+
+        // Poll server every 3 seconds
+        pollTimer = setInterval(async () => {
+            const check = await fetch(`user/check_code_status.php?id=${codeId}`);
+            const status = await check.json();
+
+            if (status.approved) {
+                clearInterval(countdownTimer);
+                clearInterval(pollTimer);
+
+                if (status.token) {
+                    window.location.href = `/public_html/user/quick_login_redirect.php?token=${status.token}`;
+                } else {
+                    window.location.href = status.redirect.startsWith('/')
+                        ? window.location.origin + status.redirect
+                        : status.redirect;
+                }
+            }
+        }, 3000);
+
+    } catch (err) {
+        console.error(err);
+        alert('❌ Error generating Quick Sign-In code.');
+    }
+});
+
+// --- CLOSE BUTTON ---
+closeBtn.addEventListener('click', closeModal);
+</script>
+
+  <?php
+// Pass server time and TOTP step (Google Auth default is 30s)
+$currentUnixTime = time();
+$step = 30; // If you really want 60s, change this
+$remaining = $step - ($currentUnixTime % $step);
+?>
+
 <!-- 2FA Modal -->
-<div id="twoFAModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+<div id="twoFAModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
   <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg w-96">
-    <h2 class="text-lg font-semibold mb-4">Two-Factor Authentication</h2>
-    <form method="POST" action="">
+    <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-2 text-center">
+      Two-Factor Authentication
+    </h2>
+
+    <form method="POST" action="" id="twoFAForm" class="space-y-4">
       <input type="hidden" name="action" value="verify_2fa">
-      <div class="field">
-        <input type="text" name="2fa_code" class="input" placeholder="Enter 6-digit code" required>
+      <input type="hidden" name="2fa_code" id="final2FACode">
+      <input type="hidden" name="mode" id="authMode" value="otp">
+
+      <!-- OTP Input Boxes -->
+      <div id="otpWrapper" class="flex justify-between gap-2">
+        <input type="text" maxlength="1" class="otp-box" />
+        <input type="text" maxlength="1" class="otp-box" />
+        <input type="text" maxlength="1" class="otp-box" />
+        <input type="text" maxlength="1" class="otp-box" />
+        <input type="text" maxlength="1" class="otp-box" />
+        <input type="text" maxlength="1" class="otp-box" />
       </div>
-      <div class="mt-4 flex justify-end gap-2">
-        <button type="button" onclick="document.getElementById('twoFAModal').classList.add('hidden')" class="btn bg-gray-200">Cancel</button>
-        <button type="submit" class="btn">Verify</button>
+
+      <!-- Recovery Input -->
+      <div id="recoveryWrapper" class="hidden">
+        <input type="text" name="recovery_code" id="recoveryCode"
+               class="w-full px-3 py-2 border rounded-lg dark:bg-slate-700 dark:text-white"
+               placeholder="Enter your recovery code" />
+      </div>
+
+      <!-- Countdown with circle -->
+      <div id="timerWrapper" class="flex flex-col items-center mt-4">
+        <svg class="w-14 h-14 transform -rotate-90">
+          <circle cx="28" cy="28" r="26" stroke="currentColor" stroke-width="5"
+                  class="text-gray-300 dark:text-gray-700 fill-transparent"/>
+          <circle id="progressCircle" cx="28" cy="28" r="26" stroke="currentColor" stroke-width="5"
+                  stroke-dasharray="163" stroke-dashoffset="0"
+                  class="text-green-500 fill-transparent transition-all"/>
+        </svg>
+        <span id="timer" class="mt-1 text-sm font-medium">--s</span>
+      </div>
+
+      <!-- Toggle Links -->
+      <p class="text-xs text-gray-500 text-center mt-2">
+        <span id="switchToRecovery">
+          Lost access to your authenticator app?
+          <button type="button" onclick="toggleRecovery(true)" class="text-indigo-600 hover:underline">
+            Use a recovery code instead
+          </button>
+        </span>
+        <span id="switchToOTP" class="hidden">
+          Have access to your authenticator app?
+          <button type="button" onclick="toggleRecovery(false)" class="text-indigo-600 hover:underline">
+            Use the 6-digit code instead
+          </button>
+        </span>
+      </p>
+
+      <!-- Buttons -->
+      <div class="flex justify-end gap-2 pt-4">
+        <button type="button" onclick="document.getElementById('twoFAModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-gray-200 transition">
+          Cancel
+        </button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow transition">
+          Verify
+        </button>
       </div>
     </form>
   </div>
 </div>
+
+<!-- Styles (same as before) -->
+<style>
+ .otp-box { width: 3rem; height: 3rem; text-align: center; font-size: 1.25rem; font-family: monospace;
+   border: 1px solid #cbd5e1; border-radius: 0.5rem; color: #1e293b; background-color: #ffffff; outline: none; transition: all 0.2s ease; }
+ .otp-box:focus { border-color: #4f46e5; box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.5); }
+ .dark .otp-box { background-color: #1e293b; border-color: #334155; color: #f8fafc; }
+ .error { border-color: #ef4444 !important; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.5) !important; }
+ @keyframes shake { 0%,100%{transform:translateX(0);} 20%,60%{transform:translateX(-6px);} 40%,80%{transform:translateX(6px);} }
+ .shake { animation: shake 0.4s ease; }
+</style>
+
+<!-- Script -->
+<script>
+(function() {
+  const modal = document.getElementById('twoFAModal');
+  if (!modal) return;
+
+  const inputs = modal.querySelectorAll('.otp-box');
+  const finalInput = modal.querySelector('#final2FACode');
+  const form = modal.querySelector('#twoFAForm');
+  const otpWrapper = modal.querySelector('#otpWrapper');
+  const timerEl = modal.querySelector('#timer');
+  const circle = modal.querySelector('#progressCircle');
+  const authMode = modal.querySelector('#authMode');
+
+  const step = <?php echo $step; ?>;
+  let timeLeft = <?php echo $remaining; ?>;
+  const circumference = 2 * Math.PI * 26;
+  circle.setAttribute("stroke-dasharray", circumference);
+
+  // OTP Input Handling
+  inputs.forEach((input, i) => {
+    input.addEventListener('input', () => {
+      if (input.value.length === 1 && i < inputs.length - 1) inputs[i + 1].focus();
+      input.classList.remove('error');
+      updateFinalCode();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !input.value && i > 0) inputs[i - 1].focus();
+    });
+    input.addEventListener('paste', (e) => {
+      e.preventDefault();
+      let pasteData = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+      if (/^\d{6}$/.test(pasteData)) {
+        pasteData.split('').forEach((digit, idx) => { if (inputs[idx]) inputs[idx].value = digit; });
+        inputs[5].focus();
+        updateFinalCode();
+      }
+    });
+  });
+
+  function updateFinalCode() {
+    finalInput.value = Array.from(inputs).map(input => input.value).join('');
+  }
+
+  form.addEventListener('submit', (e) => {
+    if (authMode.value === "otp") {
+      updateFinalCode();
+      if (finalInput.value.length !== 6) {
+        e.preventDefault();
+        inputs.forEach(input => { if (!input.value) input.classList.add('error'); });
+        otpWrapper.classList.remove('shake'); void otpWrapper.offsetWidth;
+        otpWrapper.classList.add('shake');
+      }
+    } else {
+      // Recovery code mode: just ensure not empty
+      const recoveryCode = document.getElementById('recoveryCode').value.trim();
+      if (!recoveryCode) {
+        e.preventDefault();
+        document.getElementById('recoveryCode').classList.add('error');
+      }
+    }
+  });
+
+  function updateTimer() {
+    timerEl.textContent = timeLeft + "s";
+    const progress = (timeLeft / step) * circumference;
+    circle.setAttribute("stroke-dashoffset", circumference - progress);
+
+    if (timeLeft > step * 0.5) {
+      circle.setAttribute("class", "text-green-500 fill-transparent transition-all");
+      timerEl.className = "mt-1 text-sm font-medium text-green-600";
+    } else if (timeLeft > step * 0.2) {
+      circle.setAttribute("class", "text-amber-500 fill-transparent transition-all");
+      timerEl.className = "mt-1 text-sm font-medium text-amber-500";
+    } else {
+      circle.setAttribute("class", "text-red-500 fill-transparent transition-all");
+      timerEl.className = "mt-1 text-sm font-medium text-red-600";
+    }
+
+    timeLeft--; if (timeLeft < 0) timeLeft = step;
+  }
+
+  updateTimer();
+  setInterval(updateTimer, 1000);
+
+  // Toggle Recovery Mode
+  window.toggleRecovery = function(useRecovery) {
+    const recoveryWrapper = document.getElementById('recoveryWrapper');
+    const timerWrapper = document.getElementById('timerWrapper');
+    const switchToRecovery = document.getElementById('switchToRecovery');
+    const switchToOTP = document.getElementById('switchToOTP');
+
+    if (useRecovery) {
+      otpWrapper.classList.add('hidden');
+      recoveryWrapper.classList.remove('hidden');
+      timerWrapper.classList.add('hidden');
+      switchToRecovery.classList.add('hidden');
+      switchToOTP.classList.remove('hidden');
+      authMode.value = "recovery";
+    } else {
+      otpWrapper.classList.remove('hidden');
+      recoveryWrapper.classList.add('hidden');
+      timerWrapper.classList.remove('hidden');
+      switchToRecovery.classList.remove('hidden');
+      switchToOTP.classList.add('hidden');
+      authMode.value = "otp";
+    }
+  }
+})();
+</script>
+
+
 
   <!-- ===== Center Popup (success/goodbye only; slow animations) ===== -->
   <div id="popupBackdrop" class="hidden fixed inset-0 z-[60] bg-black/40 backdrop-blur-[2px] will-change-[opacity]"></div>

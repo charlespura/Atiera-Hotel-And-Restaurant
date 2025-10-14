@@ -1,7 +1,22 @@
 <?php
 session_start();
 header("Content-Type: application/json");
+header("Access-Control-Allow-Origin: *");
+// --- Handle input ---
+$input = json_decode(file_get_contents("php://input"), true);
+$userMessage = $input["message"] ?? "Hello";
 
+// --- Current logged in employee ---
+$employeeId = $_SESSION['employee_id'] ?? null;
+
+// ---------------------------
+// Timesheet user ID
+// ---------------------------
+$userId = $_SESSION['user_id'] ?? ($employeeId ?? null);
+if (!$userId) {
+    echo json_encode(["error" => "User not logged in"]);
+    exit;
+}
 // ==========================
 // DB Connections
 // ==========================
@@ -52,11 +67,11 @@ function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null,
 // --- Step 1: Detect intent via Gemini ---
 $systemPrompt = <<<EOT
 You are a company HR chatbot.
-You help employees with attendance, schedules, and leave balances.
+You help employees with attendance, schedules, leave balances, and anomalies.
 
 Return ONLY valid JSON:
 {
-  "intent": "get_attendance" | "get_leave_balance" | "get_schedule_today" | "small_talk",
+  "intent": "get_attendance" | "get_leave_balance" | "get_schedule_today" | "get_anomalies" | "get_timesheet" |"small_talk",
   "employee": "username, id or name if mentioned, otherwise null",
   "date": "YYYY-MM-DD if mentioned, otherwise today"
 }
@@ -163,101 +178,131 @@ elseif ($intent === "get_schedule_today") {
     $today = date('Y-m-d');
 
     $scheduleJson = @file_get_contents("http://127.0.0.1/public_html/api/scheduleApi.php");
-    if (!$scheduleJson) {
-        $finalAnswer = "Error: Could not fetch schedule API.";
+    $scheduleData = json_decode($scheduleJson, true) ?: [];
+
+    $filtered = array_filter($scheduleData, function($row) use ($employee, $today) {
+        $matchDate = ($row["work_date"] === $today);
+        if (!$employee) return $matchDate;
+        return $matchDate && ($row['employee_id'] === $employee || strcasecmp($row['employee_name'] ?? '', $employee) === 0);
+    });
+
+    if (!empty($filtered)) {
+        $answers = array_map(function($row) {
+            $empName = $row['employee_name'] ?? $row['employee_id'];
+            $shift = is_array($row['shift_details'] ?? null) ? $row['shift_details'] : [];
+            $shiftName = ($shift['shift_code'] ?? '') . ' - ' . ($shift['shift_name'] ?? '');
+            $timeRange = ($shift['start_time'] ?? '') . ' - ' . ($shift['end_time'] ?? '');
+            $notes = $row['notes'] ?: 'No notes';
+            return "$empName has shift $shiftName ($timeRange) today. Status: {$row['status']}. Notes: $notes";
+        }, $filtered);
+        $finalAnswer = implode("\n", $answers);
     } else {
-        $scheduleData = json_decode($scheduleJson, true);
-        if (!$scheduleData) {
-            $finalAnswer = "Error: Schedule API returned invalid JSON: $scheduleJson";
-        } else {
-            $employeeNames = [];
-            foreach ($scheduleData as $row) {
-                $employeeNames[$row['employee_id']] = $row['employee_name'] ?? $row['employee_id'];
-            }
-
-            $filtered = array_filter($scheduleData, function($row) use ($employee, $today) {
-                $matchDate = ($row["work_date"] === $today);
-                if (!$employee) return $matchDate;
-                return $matchDate && ($row['employee_id'] === $employee || strcasecmp($row['employee_name'] ?? '', $employee) === 0);
-            });
-
-            if (!empty($filtered)) {
-                $answers = array_map(function($row) {
-                    $empName = $row['employee_name'] ?? $row['employee_id'];
-                    $shift = is_array($row['shift_details'] ?? null) ? $row['shift_details'] : [];
-                    $shiftName = ($shift['shift_code'] ?? '') . ' - ' . ($shift['shift_name'] ?? '');
-                    $timeRange = ($shift['start_time'] ?? '') . ' - ' . ($shift['end_time'] ?? '');
-                    $notes = $row['notes'] ?: 'No notes';
-                    return "$empName has shift $shiftName ($timeRange) today. Status: {$row['status']}. Notes: $notes";
-                }, $filtered);
-                $finalAnswer = implode("\n", $answers);
-            } else {
-                $displayName = $employeeNames[$employee] ?? $employee ?? "any employee";
-                $finalAnswer = "No schedule found for $displayName today.";
-            }
-        }
+        $finalAnswer = "No schedule found for " . ($employee ?? "any employee") . " today.";
     }
 }
 
 // ---------------------------
 // 3. Leave Balance
 // ---------------------------
-
 elseif ($intent === "get_leave_balance") {
     $leaveJson = @file_get_contents("http://127.0.0.1/public_html/api/leaveApi.php");
-    $leaveData = json_decode($leaveJson, true);
+    $leaveData = json_decode($leaveJson, true) ?: [];
 
-    if (!$leaveData || !is_array($leaveData)) {
-        $finalAnswer = "Unable to fetch leave balances.";
+    $filtered = array_filter($leaveData, function($row) use ($employee) {
+        if (!$employee) return true;
+        return strcasecmp($row['employee_name'], $employee) === 0 || $row['employee_id'] === $employee;
+    });
+
+    if (!empty($filtered)) {
+        $answers = [];
+        foreach ($filtered as $row) {
+            $empName = $row['employee_name'] ?? $row['employee_id'];
+            $msg = "$empName's Leave Balances:\n\n";
+            if (!empty($row['leave_balances']) && is_array($row['leave_balances'])) {
+                foreach ($row['leave_balances'] as $lb) {
+                    $msg .= "{$lb['leave_name']} - Remaining: {$lb['remaining_days']}, Total: {$lb['total_days']}, Used: {$lb['used_days']}\n";
+                }
+            } else {
+                $msg .= "No leave balance records available.\n";
+            }
+            $answers[] = $msg;
+        }
+        $finalAnswer = implode("\n", $answers);
     } else {
-        // Try to detect requested leave type from user message
-        $employee_leave_type = null;
-        if (preg_match('/leave\s+balance(?:\s+in)?\s+(.+)/i', $userMessage, $matches)) {
-            $employee_leave_type = trim($matches[1]);
+        $finalAnswer = "No leave balance found for " . ($employee ?? "any employee") . ".";
+    }
+}
+
+// ---------------------------
+// 4. Anomalies
+// ---------------------------
+elseif ($intent === "get_anomalies") {
+    $anomalyJson = @file_get_contents("http://127.0.0.1/public_html/api/fullApi.php?table=attendance_anomalies");
+    $anomalyData = json_decode($anomalyJson, true) ?: [];
+
+    // Filter by employee only, ignore date
+    $filtered = array_filter($anomalyData, function($row) use ($employee) {
+        if (!$employee) return true;
+        return $row['employee_id'] === $employee;
+    });
+
+    if (!empty($filtered)) {
+        $answers = [];
+        foreach ($filtered as $row) {
+            $anomaliesList = json_decode($row['anomalies'], true) ?: [];
+            $answers[] = "Anomaly #{$row['id']} on {$row['work_date']}: " 
+                . implode(", ", $anomaliesList) 
+                . " - {$row['explanation']}";
         }
-        $leaveTypeFilter = strtolower($employee_leave_type ?? "");
+        $finalAnswer = implode("\n", $answers);
+    } else {
+        $finalAnswer = "No anomalies found for " . ($employee ?? "the employee") . ".";
+    }
+}
 
-        // Filter data for the employee
-        $filtered = [];
-        foreach ($leaveData as $row) {
-            if (!$employee || strcasecmp($row['employee_name'], $employee) === 0 || $row['employee_id'] === $employee) {
-                $filtered[] = $row;
-            }
-        }
+// ---------------------------
+// 5. Timesheet
+// ---------------------------
+elseif ($intent === "get_timesheet") {
+    // Ensure the user is logged in
+    $userId = $_SESSION['user_id'] ?? null;
+    $userName = $_SESSION['user_name'] ?? 'You';
 
-        if (!empty($filtered)) {
-            $answers = [];
-            foreach ($filtered as $row) {
-                $empName = $row['employee_name'] ?? $row['employee_id'];
-                $msg = "$empName's Leave Balances:\n\n";
-                $found = false;
+    if (!$userId) {
+        $finalAnswer = "You need to be logged in to view your timesheets.";
+    } else {
+        // Fetch all timesheet records
+        $timesheetJson = @file_get_contents("http://127.0.0.1/public_html/api/fullApi.php?table=timesheet");
+        $timesheetData = json_decode($timesheetJson, true) ?: [];
 
-                if (!empty($row['leave_balances']) && is_array($row['leave_balances'])) {
-                    foreach ($row['leave_balances'] as $lb) {
-                        if ($leaveTypeFilter && stripos($lb['leave_name'], $leaveTypeFilter) === false) continue;
-                        $msg .= "{$lb['leave_name']} - Remaining: {$lb['remaining_days']}, Total: {$lb['total_days']}, Used: {$lb['used_days']}\n";
-                        $found = true;
-                    }
+        // Filter for the logged-in user
+        $userTimesheets = array_filter($timesheetData, function($row) use ($userId) {
+            return $row['user_id'] === $userId;
+        });
+
+        if (!empty($userTimesheets)) {
+            $lines = [];
+            foreach ($userTimesheets as $ts) {
+                $period = "{$ts['period_start']} to {$ts['period_end']}";
+                $line = "🗓️ Period: $period\n"
+
+                      . "⏱️ Total Hours: {$ts['total_hours']} | Break: {$ts['break_hours']} | Overtime: {$ts['overtime_hours']}\n"
+                      . "⚠️ Undertime: {$ts['undertime_hours']} | Late Minutes: {$ts['late_minutes']} | Break Violations: {$ts['break_violation']}\n"
+                      . "📄 Status: {$ts['status']}";
+                if (!empty($ts['remarks'])) {
+                    $line .= " | Remarks: {$ts['remarks']}";
                 }
-
-                if (!$found) {
-                    $msg .= $leaveTypeFilter 
-                        ? "No records found for '{$employee_leave_type}'.\n" 
-                        : "No leave balance records available.\n";
-                }
-
-                $answers[] = $msg;
+                $lines[] = $line;
             }
-            $finalAnswer = implode("\n", $answers);
+            $finalAnswer = "Hello $userName! Here is your timesheet history:\n\n" . implode("\n\n", $lines);
         } else {
-            $displayName = $employee ?? "any employee";
-            $finalAnswer = "No leave balance found for $displayName.";
+            $finalAnswer = "Hi $userName, it looks like you dont have any timesheet records yet.";
         }
     }
 }
 
 // ---------------------------
-// 4. Small Talk / Default
+// 5. Small Talk / Default
 // ---------------------------
 else {
     $finalAnswer = "Hello 👋 How can I help you today?";

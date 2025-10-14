@@ -169,18 +169,52 @@ $result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DES
                         <td class="px-4 py-2 border"><?= $row['is_active'] ? 'Yes' : 'No' ?></td>
                         <td class="px-4 py-2 border"><?= htmlspecialchars($row['created_at']) ?></td>
                         <td class="px-4 py-2 border"><?= htmlspecialchars($row['updated_at']) ?></td>
-                        <td class="px-4 py-2 border space-x-2">
-                            <button class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto editBtn"
-                                data-id="<?= $row['type_id'] ?>"
-                                data-name="<?= htmlspecialchars($row['type_name']) ?>"
-                                data-desc="<?= htmlspecialchars($row['description']) ?>"
-                                data-active="<?= $row['is_active'] ?>"
-                            >Edit</button>
-                            <button class="bg-red-500 px-2 py-1 rounded text-white deleteBtn"
-                                data-id="<?= $row['type_id'] ?>"
-                                data-name="<?= htmlspecialchars($row['type_name']) ?>"
-                            >Delete</button>
-                        </td>
+                     <td class="px-4 py-2 border">
+  <div class="flex items-center space-x-2">
+    <!-- Edit Button (Pencil-Square Icon) -->
+    <button 
+      class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center editBtn"
+      data-id="<?= $row['type_id'] ?>"
+      data-name="<?= htmlspecialchars($row['type_name']) ?>"
+      data-desc="<?= htmlspecialchars($row['description']) ?>"
+      data-active="<?= $row['is_active'] ?>"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" 
+           class="h-5 w-5" 
+           fill="none" 
+           viewBox="0 0 24 24" 
+           stroke="currentColor" 
+           stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" 
+              d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
+                 8.486-8.486a1.5 1.5 0 012.121 0z" />
+        <path stroke-linecap="round" stroke-linejoin="round" 
+              d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
+      </svg>
+    </button>
+
+    <!-- Delete Button (Trash Icon) -->
+    <button 
+      class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center deleteBtn"
+      data-id="<?= $row['type_id'] ?>"
+      data-name="<?= htmlspecialchars($row['type_name']) ?>"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" 
+           class="h-5 w-5" 
+           fill="none" 
+           viewBox="0 0 24 24" 
+           stroke="currentColor" 
+           stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" 
+              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
+                 01-1.995-1.858L5 7m5-4h4m-4 
+                 0a1 1 0 00-1 1v1h6V4a1 1 0 
+                 00-1-1m-4 0h4" />
+      </svg>
+    </button>
+  </div>
+</td>
+
                     </tr>
                 <?php endwhile; ?>
             <?php else: ?>

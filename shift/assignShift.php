@@ -111,7 +111,6 @@ include 'shiftnavbar.php'; ?>
 <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
     <!-- <h2 class="text-2xl font-bold mb-6">Assign Shift Schedule</h2> -->
 
-
 <?php
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -136,48 +135,58 @@ $connected = !empty($discord_data['discord_id']); // true if linked
 
 // Build Discord OAuth2 link
 $client_id = '1418948681310404670';
-$redirect_uri = 'https://yourdomain.com/shift/discord_callback.php';
+$redirect_uri = 'https://localhost/public_html/shift/discord_callback.php';
 $discord_link = 'https://discord.com/api/oauth2/authorize?client_id=' . $client_id
                . '&redirect_uri=' . urlencode($redirect_uri)
                . '&response_type=code'
                . '&scope=identify'
                . '&state=' . urlencode($employee_id);
 ?>
+<?php if ($connected): ?>
+    <!-- Connected button (styled, but disabled for clicks) -->
+    <button 
+      disabled
+      class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition shadow-md bg-[#5865F2] cursor-not-allowed opacity-80"
+    >
+      <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
+           alt="Discord Logo" 
+           class="w-6 h-6 invert" />
+      Connected ✅
+    </button>
+<?php else: ?>
+    <!-- Connect with Discord -->
+    <a 
+      href="<?= htmlspecialchars($discord_link) ?>" 
+      target="_blank" 
+      class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition hover:bg-indigo-700 shadow-md bg-[#5865F2]"
+    >
+      <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
+           alt="Discord Logo" 
+           class="w-6 h-6 invert" />
+      Connect with Discord
 
-<a href="<?= htmlspecialchars($discord_link) ?>" target="_blank" class="discord-btn" id="discordButton">
-    <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" alt="Discord Logo" class="discord-logo">
-    <span id="buttonText">
-        <?= $connected ? "Connected ✅" : "Register with Discord" ?>
-    </span>
-</a>
+      <!-- Info tooltip -->
+      <span class="relative flex items-center justify-center w-5 h-5 rounded-full border border-gray-200 font-bold text-xs bg-amber-50 text-amber-700 cursor-pointer group ml-1">
+        !
+        <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block whitespace-nowrap px-2 py-1 rounded bg-gray-900 text-white text-xs shadow-lg">
+          Get automatic shift notifications via our Discord bot.
+          <span class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900"></span>
+        </span>
+      </span>
+    </a>
+<?php endif; ?>
 
-<style>
-.discord-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 20px;
-    background-color: #5865F2;
-    color: white;
-    font-weight: bold;
-    font-size: 16px;
-    border-radius: 8px;
-    text-decoration: none;
-    transition: background-color 0.2s, transform 0.1s;
-}
-.discord-btn:hover { background-color: #4752c4; transform: translateY(-2px); }
-.discord-logo { width: 24px; height: 24px; filter: invert(1); }
-</style>
+
 
 <script>
-// Disable button if already connected
-let isConnected = <?= $connected ? 'true' : 'false' ?>;
-if (isConnected) {
-    let btn = document.getElementById('discordButton');
-    btn.style.pointerEvents = 'none';
-    btn.style.opacity = '0.7';
-}
+  // Disable button if already connected
+  let isConnected = <?= $connected ? 'true' : 'false' ?>;
+  if (isConnected) {
+      let btn = document.getElementById('discordButton');
+      btn.setAttribute("disabled", "true"); // works with Tailwind disabled: classes
+  }
 </script>
+
 
 <?php
 // Assume $roles contains the role of the currently logged-in user

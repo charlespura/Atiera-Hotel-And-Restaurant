@@ -409,8 +409,10 @@ function formatHoursWorked($decimalHours) {
     return $text;
 }
 ?>
+
+
 <div class="overflow-x-auto p-4 bg-gray-50">
-  <table class="min-w-full divide-y divide-gray-300 table-auto text-sm md:text-base">
+  <table id="attendanceTable" class="min-w-full divide-y divide-gray-300 table-auto text-sm md:text-base">
     <thead class="bg-gray-100">
       <tr>
         <th class="px-4 py-2 text-left font-semibold text-gray-700">Employee ID</th>
@@ -473,6 +475,37 @@ function formatHoursWorked($decimalHours) {
     </tbody>
   </table>
 </div>
+
+<!-- jQuery + DataTables -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+$(document).ready(function () {
+    $('#attendanceTable').DataTable({
+        "pageLength": 10,
+        "lengthMenu": [5, 10, 25, 50, 100],
+        "ordering": true,
+        "searching": true,
+        "language": {
+            "search": "🔍 Search:",
+            "lengthMenu": "Show _MENU_ entries",
+            "info": "Showing _START_ to _END_ of _TOTAL_ records",
+            "paginate": {
+                "first": "First",
+                "last": "Last",
+                "next": "Next",
+                "previous": "Prev"
+            }
+        },
+        // Disable sorting on the image columns
+        "columnDefs": [
+            { "orderable": false, "targets": [11, 12] }
+        ]
+    });
+});
+</script>
 
 
 <!-- Image Preview Modal -->

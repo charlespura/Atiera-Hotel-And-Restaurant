@@ -130,6 +130,7 @@ if (isset($_GET['delete'])) {
 }
 
 // ================== Handle Update ==================
+
 $imageUploadError = "";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
@@ -141,6 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
     $timezone   = $_POST['timezone'];
     $locale     = $_POST['locale'];
 
+    // Handle image upload if a new file is provided
     if (isset($_FILES['reference_image']) && $_FILES['reference_image']['error'] !== UPLOAD_ERR_NO_FILE) {
         if ($_FILES['reference_image']['error'] === UPLOAD_ERR_OK) {
             $uploadDir = __DIR__ . '/../uploads/reference_image/';
@@ -152,18 +154,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
 
             if (move_uploaded_file($_FILES['reference_image']['tmp_name'], $filePath)) {
                 $reference_image = 'uploads/reference_image/' . $filename;
+
                 $stmt = $shiftConn->prepare("UPDATE users SET reference_image=? WHERE user_id=?");
                 $stmt->bind_param("ss", $reference_image, $user_id);
                 $stmt->execute();
                 $stmt->close();
             } else {
-                $imageUploadError = " Failed to move uploaded image.";
+                $imageUploadError = "Failed to move uploaded image.";
             }
         } else {
-            $imageUploadError = " Error uploading image. Error code: " . $_FILES['reference_image']['error'];
+            $imageUploadError = "Error uploading image. Error code: " . $_FILES['reference_image']['error'];
         }
     }
 
+    // Update user profile details
     $stmt = $shiftConn->prepare("
         UPDATE user_profiles 
         SET first_name=?, last_name=?, phone=?, address=?, timezone=?, locale=? 
@@ -173,6 +177,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
     $stmt->execute();
     $stmt->close();
 
+    // Redirect back to the same page
     header("Location: " . $_SERVER['PHP_SELF']);
     exit;
 }
@@ -477,19 +482,46 @@ const userStatusChart = new Chart(ctx, {
                         <td class="p-2 whitespace-nowrap"><?= !empty($row['address']) ? htmlspecialchars($row['address']) : '-' ?></td>
                         <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['timezone']) ?></td>
                         <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['locale']) ?></td>
-                        <td class="p-2 flex flex-col sm:flex-row sm:space-x-2 gap-2 justify-center">
-                          <!-- Edit button -->
-<button 
-  onclick='openEditModal(<?= json_encode($row) ?>)' 
-  class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
-  Edit
-</button>
-                            <button 
-                                onclick="openDeleteModal('<?= $row['user_id'] ?>')" 
-                                class="px-3 py-2 rounded bg-red-500 text-white hover:bg-red-600 w-full sm:w-auto">
-                                Delete
-                            </button>
-                        </td>
+                    <td class="p-2 flex flex-col sm:flex-row sm:space-x-2 gap-2 justify-center">
+  <!-- Edit button (Pencil-Square Icon) -->
+  <button 
+    onclick='openEditModal(<?= json_encode($row) ?>)' 
+    class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center w-full sm:w-auto"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" 
+         class="h-5 w-5" 
+         fill="none" 
+         viewBox="0 0 24 24" 
+         stroke="currentColor" 
+         stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" 
+            d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
+               8.486-8.486a1.5 1.5 0 012.121 0z" />
+      <path stroke-linecap="round" stroke-linejoin="round" 
+            d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
+    </svg>
+  </button>
+
+  <!-- Delete button (Trash Icon) -->
+  <button 
+    onclick="openDeleteModal('<?= $row['user_id'] ?>')" 
+    class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center w-full sm:w-auto"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" 
+         class="h-5 w-5" 
+         fill="none" 
+         viewBox="0 0 24 24" 
+         stroke="currentColor" 
+         stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" 
+            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
+               01-1.995-1.858L5 7m5-4h4m-4 
+               0a1 1 0 00-1 1v1h6V4a1 1 0 
+               00-1-1m-4 0h4" />
+    </svg>
+  </button>
+</td>
+
                     </tr>
                     <?php endwhile; ?>
                 </tbody>
@@ -500,7 +532,7 @@ const userStatusChart = new Chart(ctx, {
     <!-- Image Preview Modal -->
     <div id="imagePreviewModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50">
         <div class="relative">
-            <button id="closeImagePreview" class="absolute top-2 right-2 text-white text-2xl">&times;</button>
+            <button id="closeImagePreview" class="absolute top-2 right-2 text-red-600 text-2xl">&times;</button>
             <img id="imagePreview" src="" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg" alt="Preview">
         </div>
     </div>
@@ -524,75 +556,64 @@ const userStatusChart = new Chart(ctx, {
 </script>
 
   <!-- Edit Modal -->
-   
-  <div id="editModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
-    <div class="bg-white rounded-lg shadow-lg w-96 p-6">
-      <form method="POST" enctype="multipart/form-data" class="space-y-3">
-
+   <!-- Edit Modal -->
+<div id="editModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
+  <div class="bg-white rounded-lg shadow-lg w-96 p-6">
+    <form method="POST" enctype="multipart/form-data" class="space-y-3">
       <h2 class="text-lg font-bold mb-4">Edit User Profile</h2>
-      <form method="POST" class="space-y-3">
-        <input type="hidden" name="user_id" id="edit_user_id">
-        <div>
-          <label class="block">First Name</label>
-          <input type="text" name="first_name" id="edit_first_name" class="w-full border p-2 rounded">
-        </div>
-        <div>
-          <label class="block">Last Name</label>
-          <input type="text" name="last_name" id="edit_last_name" class="w-full border p-2 rounded">
-        </div>
-       <div>
-  <label class="block mb-1">Profile Image</label>
-  <img id="edit_reference_image_preview" 
-       src="" 
-       class="w-24 h-24 rounded-full mb-2 object-cover" 
-       alt="Profile Image Preview">
-  <input type="file" name="reference_image" id="edit_reference_image" accept="image/*" class="w-full border p-2 rounded">
-</div>
-
+      
+      <input type="hidden" name="user_id" id="edit_user_id">
 
       <div>
-  <label class="block">Phone</label>
-  <input 
-    type="tel" 
-    name="phone" 
-    id="edit_phone" 
-    class="w-full border p-2 rounded" 
-    maxlength="11" 
-    placeholder="09XXXXXXXXX" 
-    required
-  >
+        <label class="block">First Name</label>
+        <input type="text" name="first_name" id="edit_first_name" class="w-full border p-2 rounded">
+      </div>
+
+      <div>
+        <label class="block">Last Name</label>
+        <input type="text" name="last_name" id="edit_last_name" class="w-full border p-2 rounded">
+      </div>
+
+      <div>
+        <label class="block mb-1">Profile Image</label>
+        <img id="edit_reference_image_preview" src="" class="w-24 h-24 rounded-full mb-2 object-cover" alt="Profile Image Preview">
+        <input type="file" name="reference_image" id="edit_reference_image" accept="image/*" class="w-full border p-2 rounded">
+      </div>
+
+      <div>
+        <label class="block">Phone</label>
+        <input type="tel" name="phone" id="edit_phone" class="w-full border p-2 rounded" maxlength="11" placeholder="09XXXXXXXXX" >
+      </div>
+
+      <script>
+        document.getElementById("edit_phone").addEventListener("input", function() {
+          this.value = this.value.replace(/\D/g, "").slice(0, 11);
+        });
+      </script>
+
+      <div>
+        <label class="block">Address</label>
+        <textarea name="address" id="edit_address" class="w-full border p-2 rounded"></textarea>
+      </div>
+
+      <div>
+        <label class="block">Timezone</label>
+        <input type="text" name="timezone" id="edit_timezone" class="w-full border p-2 rounded">
+      </div>
+
+      <div>
+        <label class="block">Locale</label>
+        <input type="text" name="locale" id="edit_locale" class="w-full border p-2 rounded">
+      </div>
+
+      <div class="flex justify-end space-x-2 pt-3">
+        <button type="button" onclick="closeEditModal()" class="px-3 py-1 rounded bg-gray-300 hover:bg-gray-400">Cancel</button>
+        <button type="submit" name="update_user" class="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600">Save</button>
+      </div>
+    </form>
+  </div>
 </div>
 
-<script>
-document.getElementById("edit_phone").addEventListener("input", function() {
-  // Remove all non-numeric characters
-  this.value = this.value.replace(/\D/g, "");
-  // Limit to 11 digits
-  if (this.value.length > 11) {
-    this.value = this.value.slice(0, 11);
-  }
-});
-</script>
-
-        <div>
-          <label class="block">Address</label>
-          <textarea name="address" id="edit_address" class="w-full border p-2 rounded"></textarea>
-        </div>
-        <div>
-          <label class="block">Timezone</label>
-          <input type="text" name="timezone" id="edit_timezone" class="w-full border p-2 rounded">
-        </div>
-        <div>
-          <label class="block">Locale</label>
-          <input type="text" name="locale" id="edit_locale" class="w-full border p-2 rounded">
-        </div>
-        <div class="flex justify-end space-x-2 pt-3">
-          <button type="button" onclick="closeEditModal()" class="px-3 py-1 rounded bg-gray-300 hover:bg-gray-400">Cancel</button>
-          <button type="submit" name="update_user" class="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
 <!-- Delete Modal -->
 <div id="deleteModal" 
      class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300 opacity-0">

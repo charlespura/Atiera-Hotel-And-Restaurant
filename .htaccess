@@ -1,0 +1,15 @@
+# Turn on Rewrite Engine
+RewriteEngine On
+
+# No directory listing
+Options -Indexes
+
+# Custom 404 page
+ErrorDocument 404 /public_html/notFound.php
+
+
+# Protect .env file
+<Files .env>
+    Order allow,deny
+    Deny from all
+</Files>
