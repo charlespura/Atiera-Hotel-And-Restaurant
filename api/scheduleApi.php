@@ -34,7 +34,7 @@ if ($method === 'GET') {
         $stmt = $shiftConn->prepare("
             SELECT es.*, e.first_name, e.last_name
             FROM employee_schedules es
-            JOIN hr3_system.employees e ON es.employee_id = e.employee_id
+            JOIN hr3_employeedbhr3.employees e ON es.employee_id = e.employee_id
             WHERE es.schedule_id = ? LIMIT 1
         ");
         $stmt->bind_param('s', $id);
@@ -55,7 +55,7 @@ if ($method === 'GET') {
         $res = $shiftConn->query("
             SELECT es.*, e.first_name, e.last_name
             FROM employee_schedules es
-            JOIN hr3_system.employees e ON es.employee_id = e.employee_id
+            JOIN hr3_employeedbhr3.employees e ON es.employee_id = e.employee_id
             ORDER BY es.work_date DESC, e.first_name
         ");
 

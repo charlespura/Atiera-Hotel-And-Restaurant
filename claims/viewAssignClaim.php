@@ -35,9 +35,9 @@ $sql = "
     c.status,
     c.total_amount,
     DATE(c.created_at) AS submitted_date
-  FROM hr3_maindb.claims c
-  JOIN hr3_system.employees e ON e.employee_id = c.employee_id
-  LEFT JOIN hr3_maindb.claim_event_types et ON et.event_type_id = c.event_type_id
+  FROM hr3_maindbhr3.claims c
+  JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+  LEFT JOIN hr3_maindbhr3.claim_event_types et ON et.event_type_id = c.event_type_id
   WHERE 1=1
 ";
 

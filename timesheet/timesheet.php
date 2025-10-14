@@ -31,7 +31,7 @@ $mainConn = $conn;
 
 // Auto-sync daily timesheet
 $syncSql = "
-INSERT INTO hr3_maindb.timesheet (
+INSERT INTO hr3_maindbhr3.timesheet (
     timesheet_id, user_id, schedule_id, period_start, period_end, total_hours, break_hours, status
 )
 SELECT 
@@ -43,7 +43,7 @@ SELECT
     SUM(a.hours_worked) AS total_hours,
     IFNULL(SUM(TIMESTAMPDIFF(MINUTE, a.break_in, a.break_out)) / 60, 0) AS break_hours,
     'Pending' AS status
-FROM hr3_maindb.attendance a
+FROM hr3_maindbhr3.attendance a
 WHERE a.clock_in IS NOT NULL
 GROUP BY a.user_id, a.schedule_id, DATE(a.clock_in)
 ON DUPLICATE KEY UPDATE
@@ -124,18 +124,18 @@ SELECT
     CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
     d.name AS department_name,
     p.title AS position_title
-FROM hr3_maindb.timesheet t
-INNER JOIN hr3_system.employees e ON t.user_id = e.user_id
-LEFT JOIN hr3_system.departments d ON e.department_id = d.department_id
-LEFT JOIN hr3_system.positions p ON e.position_id = p.position_id
+FROM hr3_maindbhr3.timesheet t
+INNER JOIN hr3_employeedbhr3.employees e ON t.user_id = e.user_id
+LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
+LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
 $where
 ORDER BY t.period_start DESC
 ";
 $res = $mainConn->query($sql);
 
 // Fetch all departments and positions
-$deptRes = $mainConn->query("SELECT department_id, name FROM hr3_system.departments");
-$posRes = $mainConn->query("SELECT position_id, title FROM hr3_system.positions");
+$deptRes = $mainConn->query("SELECT department_id, name FROM hr3_employeedbhr3.departments");
+$posRes = $mainConn->query("SELECT position_id, title FROM hr3_employeedbhr3.positions");
 // Function to generate PDF HTML
 function generateTimesheetHTML($res) {
     $totalWorkedHours = 0; // Initialize cumulative total

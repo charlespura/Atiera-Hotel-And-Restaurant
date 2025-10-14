@@ -25,7 +25,7 @@ $mainConn = $conn;
 
 // Fetch employees for autocomplete
 $employeeList = [];
-$empRes = $mainConn->query("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM hr3_system.employees ORDER BY first_name");
+$empRes = $mainConn->query("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM hr3_employeedbhr3.employees ORDER BY first_name");
 while($emp = $empRes->fetch_assoc()) {
     $employeeList[] = $emp;
 }
@@ -53,8 +53,8 @@ if (!empty($where)) $whereSQL = 'WHERE ' . implode(' AND ', $where);
 // Fetch timesheet records
 $sql = "
 SELECT t.*, CONCAT(e.first_name,' ',e.last_name) AS employee_name
-FROM hr3_maindb.timesheet t
-INNER JOIN hr3_system.employees e ON t.user_id = e.user_id
+FROM hr3_maindbhr3.timesheet t
+INNER JOIN hr3_employeedbhr3.employees e ON t.user_id = e.user_id
 $whereSQL
 ORDER BY t.period_start DESC
 ";

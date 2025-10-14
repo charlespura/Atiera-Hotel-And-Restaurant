@@ -306,7 +306,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
       <select id="employee-select" name="employee_id" class="w-full border rounded-lg p-2" required>
         <option value="">Select Employee</option>
         <?php
-        $empRes = $empConn->query("SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM hr3_system.employees ORDER BY name");
+        $empRes = $empConn->query("SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM hr3_employeedbhr3.employees ORDER BY name");
         while ($emp = $empRes->fetch_assoc()) {
             echo "<option value='{$emp['employee_id']}'>" . htmlspecialchars($emp['name']) . "</option>";
         }
@@ -359,10 +359,10 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
 <?php
 // DB connections
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_system
+include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindb
+include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindbhr3
 $mainConn = $conn;
 
 // Query attendance with break info and images
@@ -384,12 +384,12 @@ SELECT
     a.clock_out_image,
     a.hours_worked,
     a.remarks
-FROM hr3_maindb.attendance a
-JOIN hr3_maindb.users u ON a.user_id = u.user_id
-JOIN hr3_maindb.employee_schedules s ON a.schedule_id = s.schedule_id
-JOIN hr3_system.employees e ON s.employee_id = e.employee_id
-LEFT JOIN hr3_system.departments d ON e.department_id = d.department_id
-LEFT JOIN hr3_system.positions p ON e.position_id = p.position_id
+FROM hr3_maindbhr3.attendance a
+JOIN hr3_maindbhr3.users u ON a.user_id = u.user_id
+JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
+JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
+LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
+LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
 ORDER BY e.employee_id ASC, s.work_date DESC
 ";
 
@@ -566,10 +566,10 @@ if (!isset($_SESSION['employee_id'])) {
 $loggedInEmployeeId = $_SESSION['employee_id'];
 
 // DB connections
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_system
+include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindb
+include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindbhr3
 $mainConn = $conn;
 
 date_default_timezone_set('Asia/Manila');
@@ -584,10 +584,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $sqlCheck = "
         SELECT a.attendance_id, a.break_in, a.break_out, a.clock_in,
                s.work_date, s.shift_id, sh.start_time, sh.end_time, sh.break_minutes
-        FROM hr3_maindb.attendance a
-        JOIN hr3_maindb.employee_schedules s ON a.schedule_id = s.schedule_id
-        JOIN hr3_system.employees e ON s.employee_id = e.employee_id
-        JOIN hr3_maindb.shifts sh ON s.shift_id = sh.shift_id
+        FROM hr3_maindbhr3.attendance a
+        JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
+        JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
+        JOIN hr3_maindbhr3.shifts sh ON s.shift_id = sh.shift_id
         WHERE e.employee_id = ? AND a.clock_out IS NULL
         ORDER BY a.clock_in DESC
         LIMIT 1
@@ -621,7 +621,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 if ($breakAllowed === 0) {
                     echo "<div class='text-red-500'>This shift does not allow a break.</div>";
                 } else {
-                    $sqlUpdate = "UPDATE hr3_maindb.attendance SET break_in=? WHERE attendance_id=? LIMIT 1";
+                    $sqlUpdate = "UPDATE hr3_maindbhr3.attendance SET break_in=? WHERE attendance_id=? LIMIT 1";
                     $stmtUpdate = $mainConn->prepare($sqlUpdate);
                     $stmtUpdate->bind_param("ss", $now, $attendance['attendance_id']);
                     $stmtUpdate->execute();
@@ -642,7 +642,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         }
 
         $sqlUpdate = "
-            UPDATE hr3_maindb.attendance 
+            UPDATE hr3_maindbhr3.attendance 
             SET break_out=?, break_violation=?, break_over_minutes=?
             WHERE attendance_id=? LIMIT 1
         ";
@@ -683,13 +683,13 @@ SELECT
     sh.start_time AS shift_start,
     sh.end_time AS shift_end,
     sh.break_minutes
-FROM hr3_maindb.attendance a
-JOIN hr3_maindb.users u ON a.user_id = u.user_id
-JOIN hr3_maindb.employee_schedules s ON a.schedule_id = s.schedule_id
-JOIN hr3_system.employees e ON s.employee_id = e.employee_id
-LEFT JOIN hr3_system.departments d ON e.department_id = d.department_id
-LEFT JOIN hr3_system.positions p ON e.position_id = p.position_id
-LEFT JOIN hr3_maindb.shifts sh ON s.shift_id = sh.shift_id
+FROM hr3_maindbhr3.attendance a
+JOIN hr3_maindbhr3.users u ON a.user_id = u.user_id
+JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
+JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
+LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
+LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
+LEFT JOIN hr3_maindbhr3.shifts sh ON s.shift_id = sh.shift_id
 WHERE e.employee_id = ?
 ORDER BY s.work_date DESC, a.clock_in DESC
 ";
@@ -701,9 +701,9 @@ $result = $stmt->get_result();
 // Fetch latest attendance for live display
 $sqlToday = "
 SELECT a.attendance_id, a.clock_in, a.clock_out, a.break_in, a.break_out
-FROM hr3_maindb.attendance a
-JOIN hr3_maindb.employee_schedules s ON a.schedule_id = s.schedule_id
-JOIN hr3_system.employees e ON s.employee_id = e.employee_id
+FROM hr3_maindbhr3.attendance a
+JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
+JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
 WHERE e.employee_id = ?
 ORDER BY a.clock_in DESC
 LIMIT 1

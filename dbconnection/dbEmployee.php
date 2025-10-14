@@ -4,7 +4,7 @@
 $host = "localhost";      // Database host
 $user = "root";           // Your MySQL username hratier2
 $pass = "";               // Your MySQL password ily
-$db   = "hr3_system"; // Database name
+$db   = "hr3_employeedbhr3"; // Database name
 
 // Create connection
 $conn = new mysqli($host, $user, $pass, $db);

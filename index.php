@@ -107,7 +107,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
             FROM users u
             LEFT JOIN user_roles ur ON u.user_id = ur.user_id
             LEFT JOIN roles r ON ur.role_id = r.role_id
-            LEFT JOIN hr3_system.employees e ON e.user_id = u.user_id
+            LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
             WHERE u.user_id = ?
             LIMIT 1
         ");
@@ -142,7 +142,7 @@ if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
         FROM users u
         LEFT JOIN user_roles ur ON u.user_id = ur.user_id
         LEFT JOIN roles r ON ur.role_id = r.role_id
-        LEFT JOIN hr3_system.employees e ON e.user_id = u.user_id
+        LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
         WHERE u.remember_token = ? LIMIT 1
     ");
     $stmt->bind_param("s", $token);
@@ -199,7 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
                     FROM users u
                     LEFT JOIN user_roles ur ON u.user_id = ur.user_id
                     LEFT JOIN roles r ON ur.role_id = r.role_id
-                    LEFT JOIN hr3_system.employees e ON e.user_id = u.user_id
+                    LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
                     WHERE (u.username = ? OR u.email = ?) AND r.name IS NOT NULL
                     LIMIT 1
                 ");

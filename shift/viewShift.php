@@ -77,7 +77,7 @@ $sql = "
            e.first_name, e.last_name,
            s.shift_code, s.name AS shift_name, s.start_time, s.end_time
     FROM employee_schedules es
-    JOIN hr3_system.employees e ON es.employee_id = e.employee_id
+    JOIN hr3_employeedbhr3.employees e ON es.employee_id = e.employee_id
     JOIN shifts s ON es.shift_id = s.shift_id
     WHERE 1=1
 ";

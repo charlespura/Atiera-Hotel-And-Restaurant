@@ -385,7 +385,7 @@ if (isset($_GET['delete_id'])) {
 // Employees (include gender)
 $employees = $shiftConn->query("
     SELECT employee_id, first_name, last_name, gender 
-    FROM hr3_system.employees 
+    FROM hr3_employeedbhr3.employees 
     ORDER BY first_name
 ")->fetch_all(MYSQLI_ASSOC);
 
@@ -405,8 +405,8 @@ $requests = $shiftConn->query("
            a.first_name AS approver_first, a.last_name AS approver_last
     FROM leave_requests lr
     JOIN leave_types lt ON lr.leave_type_id=lt.leave_type_id
-    JOIN hr3_system.employees e ON lr.employee_id=e.employee_id
-    LEFT JOIN hr3_system.employees a ON lr.approved_by=a.employee_id
+    JOIN hr3_employeedbhr3.employees e ON lr.employee_id=e.employee_id
+    LEFT JOIN hr3_employeedbhr3.employees a ON lr.approved_by=a.employee_id
     ORDER BY lr.created_at DESC
 ")->fetch_all(MYSQLI_ASSOC);
 
@@ -833,7 +833,7 @@ $requests = $shiftConn->query("
            a.first_name AS approver_first, a.last_name AS approver_last
     FROM leave_requests lr
     JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
-    LEFT JOIN hr3_system.employees a ON lr.approved_by = a.employee_id
+    LEFT JOIN hr3_employeedbhr3.employees a ON lr.approved_by = a.employee_id
     WHERE lr.employee_id = '{$employeeId}'
     ORDER BY lr.created_at DESC
 ")->fetch_all(MYSQLI_ASSOC);
@@ -843,7 +843,7 @@ $requests = $shiftConn->query("
 // Get logged-in employee's gender
 $employeeGenderResult = $shiftConn->query("
     SELECT gender 
-    FROM hr3_system.employees 
+    FROM hr3_employeedbhr3.employees 
     WHERE employee_id = '{$employeeId}'
 ")->fetch_assoc();
 
