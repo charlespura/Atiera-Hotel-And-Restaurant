@@ -8,7 +8,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
 $message = ""; // message container

@@ -9,7 +9,7 @@ header("Content-Type: application/json");
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindbhr3
+include __DIR__ . '/../dbconnection/mainDb.php'; // hr3_maindbhr3
 $mainConn = $conn;
 
 $method = $_SERVER['REQUEST_METHOD'];

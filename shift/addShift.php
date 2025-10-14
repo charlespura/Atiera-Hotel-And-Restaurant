@@ -55,7 +55,7 @@ include 'shiftnavbar.php';
     <h2 class="text-2xl font-bold mb-6">Manage Shifts</h2>
 
 <?php
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
 // --- HANDLE ADD/EDIT/DELETE ---

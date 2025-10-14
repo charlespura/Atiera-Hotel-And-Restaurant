@@ -30,7 +30,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 // DB Connection
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $conn = $conn;
 
 $message = '';

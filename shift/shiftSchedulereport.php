@@ -8,7 +8,7 @@ ini_set('display_errors', 1);
 use Mpdf\Mpdf;
 require_once __DIR__ . '/../vendor/autoload.php';
 
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
 // Capture filters

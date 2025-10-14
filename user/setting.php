@@ -1,6 +1,6 @@
 <?php
 session_start();
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 require __DIR__ . '/../config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
 
 $ga = new PHPGangsta_GoogleAuthenticator();
@@ -473,7 +473,7 @@ document.getElementById('disable-confirm-input')
         if (session_status() === PHP_SESSION_NONE) session_start();
         $employee_id = $_SESSION['employee_id'] ?? null;
         if (!$employee_id) die("Error: employee_id not found in session.");
-        include __DIR__ . '/../dbconnection/mainDB.php';
+        include __DIR__ . '/../dbconnection/mainDb.php';
 
         $stmt = $conn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id=?");
         $stmt->bind_param("s", $employee_id);

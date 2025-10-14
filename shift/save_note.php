@@ -1,5 +1,5 @@
 <?php
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 header('Content-Type: application/json');
 
 $employee_id = $_POST['employee_id'] ?? '';

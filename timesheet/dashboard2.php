@@ -7,7 +7,7 @@ ini_set('display_errors', 1);
 
 
 <?php
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 
 // Get today's date
 $today = date("Y-m-d");
@@ -24,7 +24,7 @@ $todayEmployees = $result['total'] ?? 0;
 ?>
 
 <?php
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 
 $today = date("Y-m-d");
 
@@ -103,7 +103,7 @@ $loggedInUserId = $_SESSION['employee_id'] ?? null;
 // DB Connections
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
 // ==========================
@@ -143,7 +143,7 @@ $totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
 // Assume database connections are already established
 // include __DIR__ . '/../dbconnection/dbEmployee.php';
 // $empConn = $conn;
-// include __DIR__ . '/../dbconnection/mainDB.php';
+// include __DIR__ . '/../dbconnection/mainDb.php';
 // $shiftConn = $conn;
 
 // ==========================
@@ -223,7 +223,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
 </div>
  
 <?php
-include __DIR__ . '/../dbconnection/mainDB.php'; // shift/leave DB
+include __DIR__ . '/../dbconnection/mainDb.php'; // shift/leave DB
 $today = date("Y-m-d");
 
 // query employees who are on leave today (and leave is approved)

@@ -1,6 +1,6 @@
 <?php
 session_start();
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 require __DIR__ . '/../helpers/auth_helpers.php';  // ✅ load shared finalizeLogin
 
 date_default_timezone_set('Asia/Manila');

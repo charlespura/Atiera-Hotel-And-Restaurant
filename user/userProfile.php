@@ -10,7 +10,7 @@ ini_set('display_errors', 1);
 // ================== DB Connections ==================
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
 // ================== Firebase Delete Helper ==================
@@ -242,7 +242,7 @@ include 'userNavbar.php'; ?>
 // ================== DB Connections ==================
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
 // ================== DASHBOARD METRICS ==================

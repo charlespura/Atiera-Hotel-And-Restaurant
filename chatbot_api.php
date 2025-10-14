@@ -23,7 +23,7 @@ if (!$userId) {
 include __DIR__ . '/dbconnection/dbEmployee.php'; // employees table
 $empConn = $conn;
 
-include __DIR__ . '/dbconnection/mainDB.php'; // chat_history table
+include __DIR__ . '/dbconnection/mainDb.php'; // chat_history table
 $chatConn = $conn;
 
 // --- Load .env ---

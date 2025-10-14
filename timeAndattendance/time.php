@@ -33,7 +33,7 @@ date_default_timezone_set('Asia/Manila');
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn;
 
 // Helper: set flash message
@@ -362,7 +362,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindbhr3
+include __DIR__ . '/../dbconnection/mainDb.php'; // hr3_maindbhr3
 $mainConn = $conn;
 
 // Query attendance with break info and images
@@ -569,7 +569,7 @@ $loggedInEmployeeId = $_SESSION['employee_id'];
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindbhr3
+include __DIR__ . '/../dbconnection/mainDb.php'; // hr3_maindbhr3
 $mainConn = $conn;
 
 date_default_timezone_set('Asia/Manila');

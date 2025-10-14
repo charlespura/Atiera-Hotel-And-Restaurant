@@ -10,7 +10,7 @@ ini_set('display_errors', 1);
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // employees DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php';    // shifts/attendance DB
+include __DIR__ . '/../dbconnection/mainDb.php';    // shifts/attendance DB
 $shiftConn = $conn;
 
 // ================== TOP SUMMARY QUERIES ================== //

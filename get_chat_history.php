@@ -5,7 +5,7 @@ header("Content-Type: application/json");
 // ==========================
 // DB Connection
 // ==========================
-include __DIR__ . '/dbconnection/mainDB.php'; // chat_history table
+include __DIR__ . '/dbconnection/mainDb.php'; // chat_history table
 $conn = $conn;
 
 // Get current logged-in employee

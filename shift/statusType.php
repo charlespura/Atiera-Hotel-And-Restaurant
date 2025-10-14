@@ -46,7 +46,7 @@ ini_set('display_errors', 1);
 
 <?php
 include 'shiftnavbar.php';
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
 // Handle form submission
