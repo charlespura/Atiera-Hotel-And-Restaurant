@@ -111,12 +111,17 @@ if (!$loggedInUserId) {
 
 
 <body class="flex">
-  <!-- Mobile menu button -->
-  <div class="md:hidden fixed top-4 left-4 z-30">
-    <button id="mobile-menu-button" class="text-gray-800 focus:outline-none">
-      <i data-lucide="menu" class="w-6 h-6"></i>
-    </button>
-  </div>
+<!-- Mobile menu button -->
+<div class="md:hidden fixed top-4 left-4 z-30">
+  <button 
+    id="mobile-menu-button" 
+    class="bg-gray-800 text-white p-2 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-300"
+  >
+    <i data-lucide="menu" class="w-6 h-6"></i>
+  </button>
+</div>
+
+
 <!-- Sidebar -->
 <div id="sidebar" class="relative bg-gray-800 text-white w-64 transition-all duration-300 h-screen flex flex-col overflow-visible">
   <!-- Toggle button (desktop only) -->
@@ -291,7 +296,7 @@ $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard
   </a>
 
   <!-- Claims & Reimbursement -->
-  <a href="/public_html/claims/claims.php"
+  <a href="/public_html/claims/viewAssignClaim.php"
      class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
      <?php echo ($currentPage == 'claims.php') 
               ? 'bg-gray-700 text-white font-semibold' 

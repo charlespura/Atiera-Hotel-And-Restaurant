@@ -1,5 +1,3 @@
-
-
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -59,7 +57,10 @@ foreach ($attendanceData as $record) {
     // -----------------------------
     $anomalies = [];
     if (!empty($record['clock_in']) && !empty($record['clock_out'])) {
-        if (strtotime($record['clock_out']) - strtotime($record['clock_in']) < 4 * 3600) {
+        $shiftSeconds = strtotime($record['clock_out']) - strtotime($record['clock_in']);
+        if ($shiftSeconds < 120) { // less than 2 minutes
+            $anomalies[] = "Invalid Shift";
+        } elseif ($shiftSeconds < 4 * 3600) {
             $anomalies[] = "Short Shift";
         }
     }
@@ -77,7 +78,8 @@ foreach ($attendanceData as $record) {
     // -----------------------------
     // Explanation caching
     // -----------------------------
-    $signature = md5(json_encode(array_values($anomalies)));
+    // Make signature unique per employee & work_date
+    $signature = md5($employeeId . "_" . $workDate . "_" . json_encode(array_values($anomalies)));
 
     $cache = $conn->prepare("SELECT explanation FROM anomaly_explanations WHERE anomaly_signature = ?");
     $cache->bind_param("s", $signature);

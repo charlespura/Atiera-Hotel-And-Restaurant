@@ -1,0 +1,303 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+// ✅ CONNECT TO BOTH DATABASES
+include __DIR__ . '/../dbconnection/dbEmployee.php'; // employees DB
+$empConn = $conn;
+
+include __DIR__ . '/../dbconnection/mainDB.php';    // shifts/attendance DB
+$shiftConn = $conn;
+
+// ================== TOP SUMMARY QUERIES ================== //
+$totalEmployees  = $empConn->query("SELECT COUNT(*) AS c FROM employees")->fetch_assoc()['c'];
+$activeEmployees = $empConn->query("SELECT COUNT(*) AS c FROM employees WHERE status = 1")->fetch_assoc()['c'];
+$inactiveEmployees = $empConn->query("SELECT COUNT(*) AS c FROM employees WHERE status != 1")->fetch_assoc()['c'];
+
+$totalLeave   = $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests")->fetch_assoc()['c'];
+$pendingLeave = $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'pending'")->fetch_assoc()['c'];
+$approvedLeave= $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'approved'")->fetch_assoc()['c'];
+$rejectedLeave= $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'rejected'")->fetch_assoc()['c'];
+
+$totalAnomalies = $shiftConn->query("SELECT COUNT(*) AS c FROM attendance_anomalies")->fetch_assoc()['c'];
+
+$attendanceToday = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM attendance
+    WHERE DATE(clock_in) = CURDATE()
+")->fetch_assoc()['c'];
+
+$totalSalary = $empConn->query("SELECT IFNULL(SUM(salary_amount),0) AS s FROM employees")->fetch_assoc()['s'];
+
+// ================== CHART DATA (attendance per day) ================== //
+$chartData = [];
+$res = $shiftConn->query("
+    SELECT DATE(clock_in) AS d, COUNT(*) AS c
+    FROM attendance
+    WHERE clock_in IS NOT NULL
+    GROUP BY DATE(clock_in)
+    ORDER BY d DESC
+    LIMIT 7
+");
+while ($row = $res->fetch_assoc()) {
+    $chartData[] = $row;
+}
+$chartData    = array_reverse($chartData); // oldest first
+$chartLabels  = array_column($chartData, 'd');
+$chartCounts  = array_column($chartData, 'c');
+
+// ================== EMPLOYEE TABLE (last 5 hires) ================== //
+$recentEmployees = $empConn->query("
+    SELECT employee_code, first_name, last_name, hire_date, salary_amount
+    FROM employees
+    ORDER BY created_at DESC
+    LIMIT 5
+");
+?>
+
+--
+
+CREATE TABLE `anomaly_explanations` (
+  `id` int(11) NOT NULL,
+  `anomaly_signature` varchar(255) DEFAULT NULL,
+  `explanation` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+
+
+CREATE TABLE `attendance` (
+  `attendance_id` char(36) NOT NULL,
+  `schedule_id` char(36) NOT NULL,
+  `user_id` char(36) NOT NULL,
+  `clock_in` datetime DEFAULT NULL,
+  `clock_in_image` varchar(255) DEFAULT NULL,
+  `clock_out` datetime DEFAULT NULL,
+  `break_in` datetime DEFAULT NULL,
+  `break_out` datetime DEFAULT NULL,
+  `clock_out_image` varchar(255) DEFAULT NULL,
+  `hours_worked` decimal(5,2) DEFAULT NULL,
+  `remarks` text DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `break_violation` tinyint(1) DEFAULT 0 COMMENT '1 if break exceeded allowed minutes',
+  `break_over_minutes` decimal(5,2) DEFAULT 0.00 COMMENT 'Minutes exceeded over allowed break'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+
+ble structure for table `attendance_anomalies`
+--
+
+CREATE TABLE `attendance_anomalies` (
+  `id` int(11) NOT NULL,
+  `employee_id` varchar(50) NOT NULL,
+  `work_date` date NOT NULL,
+  `anomalies` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`anomalies`)),
+  `explanation` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+
+
+CREATE TABLE `chat_history` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `employee_id` varchar(50) DEFAULT NULL COMMENT 'Optional, links to employees.employee_id',
+  `sender` enum('user','bot') NOT NULL COMMENT 'Who sent the message',
+  `message` text NOT NULL COMMENT 'The actual chat message',
+  `intent` varchar(50) DEFAULT NULL COMMENT 'Detected intent from chatbot',
+  `date_used` date DEFAULT NULL COMMENT 'Optional date associated with message (e.g., schedule date)',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Stores chat history between employees and HR chatbot';
+
+--
+
+
+
+CREATE TABLE `employee_discord` (
+  `employee_discord_id` char(36) NOT NULL DEFAULT uuid(),
+  `employee_id` varchar(100) NOT NULL,
+  `discord_id` bigint(20) NOT NULL,
+  `username` varchar(255) DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+
+CREATE TABLE `employee_leave_balance` (
+  `id` int(11) NOT NULL,
+  `employee_id` char(36) NOT NULL,
+  `leave_type_id` int(11) NOT NULL,
+  `total_days` decimal(5,2) NOT NULL DEFAULT 0.00,
+  `used_days` decimal(5,2) NOT NULL DEFAULT 0.00,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `employee_leave_balance`
+--
+
+CREATE TABLE `employee_schedules` (
+  `schedule_id` char(36) NOT NULL DEFAULT uuid(),
+  `employee_id` char(36) NOT NULL,
+  `shift_id` char(36) DEFAULT NULL,
+  `work_date` date NOT NULL,
+  `status` varchar(32) DEFAULT 'scheduled',
+  `notes` text DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data 
+CREATE TABLE `employee_shift_requests` (
+  `request_id` char(36) NOT NULL,
+  `employee_id` char(36) NOT NULL,
+  `shift_id` char(36) DEFAULT NULL,
+  `request_date` date NOT NULL,
+  `request_type_id` char(36) NOT NULL,
+  `status_id` char(36) NOT NULL,
+  `notes` text DEFAULT NULL,
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_at` datetime DEFAULT current_timestamp(),
+  `approver_id` char(36) DEFAULT NULL,
+  `approved_at` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `employee_shift_requests`
+--
+CREATE TABLE `leave_requests` (
+  `leave_request_id` int(11) NOT NULL,
+  `employee_id` char(36) NOT NULL,
+  `leave_type_id` int(11) NOT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `total_days` int(11) DEFAULT NULL,
+  `status` enum('Pending','Approved','Rejected','Cancelled') DEFAULT 'Pending',
+  `reason` text DEFAULT NULL,
+  `approved_by` char(36) DEFAULT NULL,
+  `approved_date` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--ture for table `leave_types`
+--
+
+CREATE TABLE `leave_types` (
+  `leave_type_id` int(11) NOT NULL,
+  `leave_name` varchar(100) NOT NULL,
+  `description` text DEFAULT NULL,
+  `max_days_per_year` int(11) DEFAULT 0,
+  `gender` enum('Male','Female','Both') NOT NULL DEFAULT 'Both'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `leave_types`
+--
+CREATE TABLE `password_resets` (
+  `id` int(11) NOT NULL,
+  `user_id` char(36) NOT NULL,
+  `token` varchar(64) NOT NULL,
+  `expires_at` datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data fo
+CREATE TABLE `permissions` (
+  `permission_id` char(36) NOT NULL,
+  `name` varchar(128) NOT NULL,
+  `description` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `permissions`
+--
+
+CREATE TABLE `request_statuses` (
+  `status_id` char(36) NOT NULL,
+  `status_name` varchar(32) NOT NULL,
+  `description` text DEFAULT NULL,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `request_statuses`
+--
+CREATE TABLE `request_types` (
+  `type_id` char(36) NOT NULL,
+  `type_name` varchar(32) NOT NULL,
+  `description` text DEFAULT NULL,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data structure for table `shifts`
+--
+
+CREATE TABLE `shifts` (
+  `shift_id` char(36) NOT NULL,
+  `shift_code` varchar(32) NOT NULL,
+  `name` varchar(64) NOT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  `break_minutes` int(11) DEFAULT 0,
+  `is_overnight` tinyint(1) DEFAULT 0,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `shifts`
+--
+
+
+CREATE TABLE `timesheet` (
+  `timesheet_id` char(36) NOT NULL,
+  `user_id` char(36) NOT NULL,
+  `schedule_id` char(36) DEFAULT NULL,
+  `period_start` date NOT NULL,
+  `period_end` date NOT NULL,
+  `total_hours` decimal(7,2) DEFAULT 0.00,
+  `break_hours` decimal(7,2) DEFAULT 0.00,
+  `overtime_hours` decimal(7,2) DEFAULT 0.00,
+  `undertime_hours` decimal(7,2) DEFAULT 0.00,
+  `late_minutes` int(11) DEFAULT 0,
+  `break_violation` tinyint(1) DEFAULT 0,
+  `status` enum('Pending','Approved','Rejected') DEFAULT 'Pending',
+  `remarks` text DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `timesheet`
+--
+CREATE TABLE `users` (
+  `user_id` char(36) NOT NULL,
+  `username` varchar(64) NOT NULL,
+  `email` varchar(254) NOT NULL,
+  `reference_image` varchar(255) DEFAULT NULL,
+  `face_token` varchar(64) DEFAULT NULL,
+  `password_hash` text NOT NULL,
+  `firebase_uid` varchar(128) DEFAULT NULL,
+  `is_active` tinyint(1) DEFAULT 1,
+  `is_system` tinyint(1) DEFAULT 0,
+  `last_login` datetime DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `created_by` char(36) DEFAULT NULL,
+  `is_verified` tinyint(1) DEFAULT 0,
+  `consent_accepted_at` datetime DEFAULT NULL,
+  `remember_token` varchar(255) DEFAULT NULL,
+  `two_factor_enabled` tinyint(1) DEFAULT 0,
+  `two_factor_secret` varchar(255) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

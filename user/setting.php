@@ -52,7 +52,6 @@ if (isset($_POST['enable_2fa'])) {
         $qrCodeUrl = $ga->getQRCodeGoogleUrl('HR3System', $secret, $email);
     }
 }
-
 // Step 2: Verify 2FA code
 if (isset($_POST['verify_2fa'])) {
     $code = $_POST['2fa_code'] ?? '';
@@ -65,6 +64,32 @@ if (isset($_POST['verify_2fa'])) {
 
         $user['two_factor_enabled'] = 1;
         $enabled = 1;
+
+        // ✅ Generate recovery codes
+        $recoveryCodes = [];
+        for ($i = 0; $i < 10; $i++) {
+            $plainCode = bin2hex(random_bytes(4)) . "-" . bin2hex(random_bytes(2)); // e.g. ab12cd34-ef56
+            $hash = password_hash($plainCode, PASSWORD_DEFAULT);
+
+            $uuid = sprintf(
+                '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
+                mt_rand(0, 0xffff), mt_rand(0, 0xffff),
+                mt_rand(0, 0xffff),
+                mt_rand(0, 0x0fff) | 0x4000,
+                mt_rand(0, 0x3fff) | 0x8000,
+                mt_rand(0, 0xffff), mt_rand(0, 0xffff), mt_rand(0, 0xffff)
+            );
+
+            $stmt = $conn->prepare("INSERT INTO user_recovery_codes (id, user_id, code_hash) VALUES (?, ?, ?)");
+            $stmt->bind_param("sss", $uuid, $user_id, $hash);
+            $stmt->execute();
+
+            $recoveryCodes[] = $plainCode; // Store plain text to show to user
+        }
+
+        // Store in session to display once
+        $_SESSION['recovery_codes'] = $recoveryCodes;
+
         $message = "Two-factor authentication enabled successfully!";
         $messageType = "success";
     } else {
@@ -78,17 +103,28 @@ if (isset($_POST['verify_2fa'])) {
 
 // Step 3: Disable 2FA
 if (isset($_POST['disable_2fa'])) {
-    $stmt = $conn->prepare("UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL WHERE user_id = ?");
+    $stmt = $conn->prepare("UPDATE users 
+        SET two_factor_enabled = 0, two_factor_secret = NULL 
+        WHERE user_id = ?");
     $stmt->bind_param("s", $user_id);
     $stmt->execute();
 
+    // ✅ Also clear recovery codes when disabling
+    $stmt = $conn->prepare("DELETE FROM user_recovery_codes WHERE user_id = ?");
+    $stmt->bind_param("s", $user_id);
+    $stmt->execute();
+
+    // ✅ Reset PHP variables too
     $user['two_factor_enabled'] = 0;
     $user['two_factor_secret'] = '';
     $enabled = 0;
+    $secret = '';   // <--- this was missing
     $qrCodeUrl = '';
+
     $message = "Two-factor authentication disabled.";
     $messageType = "success";
 }
+
 
 // ---------------- SESSION INACTIVITY CHECK ----------------
 $timeout = 900; // 15 minutes
@@ -124,13 +160,148 @@ if (!$loggedInUserId) {
     <?php include '../sidebar.php'; ?>
 
     <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-4">
+        <main class="p-6 ">
             <div class="flex items-center justify-between border-b py-6">
                 <h2 class="text-xl font-semibold text-gray-800">Settings</h2>
                 <?php include '../profile.php'; ?>
             </div>
 
-            
+<?php if (isset($_SESSION['recovery_codes'])): ?>
+    <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-center">
+        <p class="font-medium text-lg">Save Your Recovery Codes</p>
+        <p class="text-sm mt-1">
+            These codes can be used if you lose access to your authenticator app. 
+            Each code can only be used once.
+        </p>
+        <ul class="mt-3 font-mono text-sm space-y-1" id="recoveryCodesList">
+            <?php foreach ($_SESSION['recovery_codes'] as $code): ?>
+                <li><?= htmlspecialchars($code) ?></li>
+            <?php endforeach; ?>
+        </ul>
+        <p class="text-xs mt-3">⚠️ Store them in a safe place. You will not see them again.</p>
+
+        <!-- Buttons -->
+        <div class="mt-4 flex justify-center gap-3">
+            <button id="copyBtn"
+                onclick="copyCodes()" 
+                class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm shadow">
+                Copy Codes
+            </button>
+            <button onclick="downloadCodes()" 
+                class="px-3 py-1 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm shadow">
+                Download Codes
+            </button>
+            <button onclick="printCodes()" 
+                class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm shadow">
+                Print Codes
+            </button>
+        </div>
+    </div>
+    <?php unset($_SESSION['recovery_codes']); ?>
+<?php endif; ?>
+
+<script>
+function getCodesText() {
+    return Array.from(document.querySelectorAll("#recoveryCodesList li"))
+        .map(li => li.innerText.trim())
+        .join("\n");
+}
+
+// ✅ Copy (button text feedback instead of alert)
+function copyCodes() {
+    const codes = getCodesText();
+    navigator.clipboard.writeText(codes).then(() => {
+        const btn = document.getElementById("copyBtn");
+        btn.innerText = "Copied!";
+        btn.classList.remove("bg-blue-600","hover:bg-blue-700");
+        btn.classList.add("bg-green-600","hover:bg-green-700");
+
+        setTimeout(() => {
+            btn.innerText = "Copy Codes";
+            btn.classList.remove("bg-green-600","hover:bg-green-700");
+            btn.classList.add("bg-blue-600","hover:bg-blue-700");
+        }, 2000);
+    });
+}
+
+// ✅ Download
+function downloadCodes() {
+    const blob = new Blob([getCodesText()], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "recovery-codes.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+// ✅ Print (centered layout with logo + warning + timestamp)
+function printCodes() {
+    const codes = getCodesText().replace(/\n/g, "<br>");
+    const printWindow = window.open("", "_blank");
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Recovery Codes</title>
+            <style>
+                body { 
+                    font-family: Arial, sans-serif; 
+                    padding: 40px; 
+                    color: #1e293b; 
+                    text-align: center; 
+                }
+                .logo { max-width: 160px; margin-bottom: 20px; }
+                h2 { color: #111827; margin-bottom: 10px; }
+                .warning { 
+                    background: #fef3c7; 
+                    color: #92400e; 
+                    padding: 10px; 
+                    border-radius: 6px; 
+                    margin: 20px auto; 
+                    display: inline-block;
+                    max-width: 500px;
+                    text-align: center;
+                }
+                .codes { 
+                    font-family: monospace; 
+                    font-size: 14px; 
+                    background: #f9fafb; 
+                    border: 1px solid #d1d5db; 
+                    padding: 15px; 
+                    border-radius: 8px; 
+                    margin: 20px auto; 
+                    display: inline-block;
+                    text-align: left;
+                }
+                .timestamp { 
+                    margin-top: 20px; 
+                    font-size: 12px; 
+                    color: #6b7280; 
+                }
+            </style>
+        </head>
+        <body>
+            <img src="../picture/logo2.png" alt="Company Logo" class="logo" onerror="this.remove()">
+            <h2>Recovery Codes</h2>
+            <div class="warning">
+                ⚠️ Keep these codes private and secure. Each code can only be used once.<br>
+                Do not share them with anyone.
+            </div>
+            <div class="codes">${codes}</div>
+            <div class="timestamp">
+                Generated on: ${new Date().toLocaleString()}
+            </div>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+}
+</script>
+
+
 <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10 space-y-6">
      
    <h2 class="text-2xl font-bold text-gray-800 text-center">Two-Factor Authentication (2FA)</h2>
@@ -200,15 +371,94 @@ if (!$loggedInUserId) {
         <div class="p-4 bg-gray-50 border rounded-lg space-y-2">
             <p class="font-medium text-red-600">Disable 2FA</p>
             <p class="text-sm">If you disable 2FA, your account will only be protected by your password.</p>
-            <form method="POST">
-                <button type="submit" name="disable_2fa" 
-                    class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg shadow">
-                    Disable 2FA
-                </button>
-            </form>
+          <form id="disable-2fa-form" method="POST">
+    <button type="button" 
+        onclick="openDisableModal()"
+        class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg shadow">
+        Disable 2FA
+    </button>
+    <input type="hidden" name="disable_2fa" value="1">
+</form>
+
         </div>
     <?php endif; ?>
 </div>
+
+<!-- Disable 2FA Confirmation Modal -->
+<div id="disable-2fa-modal" 
+     class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden transition-opacity duration-300 ease-out opacity-0">
+  <div class="bg-white rounded-2xl shadow-lg p-6 w-96 transform scale-95 transition-all duration-300 ease-out">
+    <h2 class="text-lg font-semibold text-gray-800">Disable 2FA?</h2>
+    <p class="text-sm text-gray-600 mt-2">
+      If you disable 2FA, your recovery codes will be deleted and your account will only be protected by your password.
+    </p>
+
+    <!-- Typing confirmation -->
+    <div class="mt-4">
+      <label for="disable-confirm-input" class="text-sm font-medium text-gray-700">
+        Type <span class="font-mono font-bold">DISABLE</span> to confirm:
+      </label>
+      <input id="disable-confirm-input" type="text" 
+             class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring focus:ring-red-300">
+    </div>
+
+    <div class="mt-6 flex justify-end space-x-3">
+      <button type="button" onclick="closeDisableModal()" 
+              class="px-4 py-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 active:scale-95 transition-transform duration-150">
+        Cancel
+      </button>
+      <button id="confirm-disable-btn" type="button" disabled
+              onclick="confirmDisable()" 
+              class="px-4 py-2 rounded-lg bg-red-600 text-white opacity-50 cursor-not-allowed transition-all duration-150 active:scale-95">
+        Yes, Disable
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openDisableModal() {
+  const modal = document.getElementById('disable-2fa-modal');
+  const content = modal.querySelector('div.bg-white');
+  
+  modal.classList.remove('hidden');
+  setTimeout(() => {
+    modal.classList.remove('opacity-0');
+    content.classList.remove('scale-95');
+  }, 10);
+
+  document.getElementById('disable-confirm-input').value = '';
+  updateDisableButton();
+}
+
+function closeDisableModal() {
+  const modal = document.getElementById('disable-2fa-modal');
+  const content = modal.querySelector('div.bg-white');
+
+  modal.classList.add('opacity-0');
+  content.classList.add('scale-95');
+  setTimeout(() => modal.classList.add('hidden'), 300);
+}
+
+function confirmDisable() {
+  document.getElementById('disable-2fa-form').submit();
+}
+
+function updateDisableButton() {
+  const input = document.getElementById('disable-confirm-input').value.trim();
+  const btn = document.getElementById('confirm-disable-btn');
+  if (input === 'DISABLE') {
+    btn.disabled = false;
+    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+  } else {
+    btn.disabled = true;
+    btn.classList.add('opacity-50', 'cursor-not-allowed');
+  }
+}
+
+document.getElementById('disable-confirm-input')
+  .addEventListener('input', updateDisableButton);
+</script>
 
 <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10 space-y-6">
  

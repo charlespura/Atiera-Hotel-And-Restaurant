@@ -34,10 +34,10 @@ $api_secret = "nfZ00JGDKhX3izjF0U6H6VwxCWNaoeCn";
 $GRACE_MINUTES = 12000;
 
 // Directories
-$baseUploadDir = __DIR__ . '/../uploads/attenance/';
+$baseUploadDir = __DIR__ . '/public_html/uploads/attenance/';
 $clockInDir    = $baseUploadDir . 'clock_in/';
 $clockOutDir   = $baseUploadDir . 'clock_out/';
-$tempDir       = __DIR__ . '/../uploads/reference_image/'; // re-using reference_image dir for temp
+$tempDir       = __DIR__ . '/public_html/uploads/reference_image/'; // re-using reference_image dir for temp
 
 foreach ([$baseUploadDir, $clockInDir, $clockOutDir, $tempDir] as $dir) {
     if (!is_dir($dir)) mkdir($dir, 0777, true);

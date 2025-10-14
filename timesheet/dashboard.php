@@ -1,332 +1,367 @@
 
+
 <?php
+
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-?>
+
+// ✅ CONNECT TO BOTH DATABASES
+include __DIR__ . '/../dbconnection/dbEmployee.php'; // employees DB
+$empConn = $conn;
+
+include __DIR__ . '/../dbconnection/mainDB.php';    // shifts/attendance DB
+$shiftConn = $conn;
+
+// ================== TOP SUMMARY QUERIES ================== //
+$totalEmployees  = $empConn->query("SELECT COUNT(*) AS c FROM employees")->fetch_assoc()['c'];
+$activeEmployees = $empConn->query("SELECT COUNT(*) AS c FROM employees WHERE status = 1")->fetch_assoc()['c'];
+$inactiveEmployees = $empConn->query("SELECT COUNT(*) AS c FROM employees WHERE status != 1")->fetch_assoc()['c'];
 
 
+// ================== CLAIMS SUMMARY ================== //
+$totalClaims        = $shiftConn->query("SELECT COUNT(*) AS c FROM claims")->fetch_assoc()['c'];
+$cancelledClaims    = $shiftConn->query("SELECT COUNT(*) AS c FROM claims WHERE status = 'Cancelled'")->fetch_assoc()['c'];
+$activeClaims       = $shiftConn->query("SELECT COUNT(*) AS c FROM claims WHERE status != 'Cancelled'")->fetch_assoc()['c'];
+$totalClaimsAmount  = $shiftConn->query("SELECT SUM(total_amount) AS total FROM claims")->fetch_assoc()['total'];
+$totalCancelledAmount = $shiftConn->query("SELECT SUM(total_amount) AS total FROM claims WHERE status = 'Cancelled'")->fetch_assoc()['total'];
 
-<?php
-include __DIR__ . '/../dbconnection/mainDB.php';
+// ================== LEAVE SUMMARY ================== //
+$totalLeave   = $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests")->fetch_assoc()['c'];
+$pendingLeave = $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'Pending'")->fetch_assoc()['c'];
+$approvedLeave= $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'Approved'")->fetch_assoc()['c'];
+$rejectedLeave= $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'Rejected'")->fetch_assoc()['c'];
+$cancelledLeave= $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'Cancelled'")->fetch_assoc()['c'];
 
-// Get today's date
-$today = date("Y-m-d");
+// ================== ATTENDANCE SUMMARY ================== //
+$totalAnomalies = $shiftConn->query("SELECT COUNT(*) AS c FROM attendance_anomalies")->fetch_assoc()['c'];
+$totalAttendance = $shiftConn->query("SELECT COUNT(*) AS c FROM attendance")->fetch_assoc()['c'];
 
-// Count employees with shifts today (exclude "off" status)
-$stmt = $conn->prepare("SELECT COUNT(DISTINCT employee_id) AS total 
-                        FROM employee_schedules 
-                        WHERE work_date = ? 
-                        AND status = 'scheduled'");
-$stmt->bind_param("s", $today);
-$stmt->execute();
-$result = $stmt->get_result()->fetch_assoc();
-$todayEmployees = $result['total'] ?? 0;
-?>
+$attendanceToday = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM attendance
+    WHERE DATE(clock_in) = CURDATE()
+")->fetch_assoc()['c'];
 
-<?php
-include __DIR__ . '/../dbconnection/mainDB.php';
+$totalSalary = $empConn->query("SELECT IFNULL(SUM(salary_amount),0) AS s FROM employees")->fetch_assoc()['s'];
 
-$today = date("Y-m-d");
-
-// Count employees who clocked in today
-$stmt = $conn->prepare("
-    SELECT COUNT(DISTINCT user_id) AS total 
-    FROM attendance 
-    WHERE DATE(clock_in) = ?
+// ================== CHART DATA (attendance per day) ================== //
+$chartData = [];
+$res = $shiftConn->query("
+    SELECT DATE(clock_in) AS d, COUNT(*) AS c
+    FROM attendance
+    WHERE clock_in IS NOT NULL
+    GROUP BY DATE(clock_in)
+    ORDER BY d DESC
+    LIMIT 7
 ");
-$stmt->bind_param("s", $today);
-$stmt->execute();
-$result = $stmt->get_result()->fetch_assoc();
-$todayAttendance = $result['total'] ?? 0;
+while ($row = $res->fetch_assoc()) {
+    $chartData[] = $row;
+}
+$chartData    = array_reverse($chartData);
+$chartLabels  = array_column($chartData, 'd');
+$chartCounts  = array_column($chartData, 'c');
+
+// ================== EMPLOYEE TABLE (last 5 hires) ================== //
+$recentEmployees = $empConn->query("
+    SELECT employee_code, first_name, last_name, hire_date, salary_amount
+    FROM employees
+    ORDER BY created_at DESC
+    LIMIT 5
+");
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+<meta charset="UTF-8">
+<title>HR3 Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="/public_html/picture/logo2.png" />
 
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      lucide.createIcons();
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    lucide.createIcons();
+
+    // 📈 Weekly Attendance Trend
+    new Chart(document.getElementById('attendanceChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: <?= json_encode($chartLabels) ?>,
+            datasets: [{
+                label: 'Attendance Records',
+                data: <?= json_encode($chartCounts) ?>,
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59,130,246,0.25)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 4
+            }]
+        },
+        options: { plugins: { legend: { display: false } }, responsive: true }
     });
-  </script>
+
+    // 🔹 Doughnut Leave Distribution
+    new Chart(document.getElementById('donutLeave').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Pending','Approved','Rejected'],
+            datasets: [{
+                data: [<?= (int)$pendingLeave ?>, <?= (int)$approvedLeave ?>, <?= (int)$rejectedLeave ?>],
+                backgroundColor: ['#facc15','#22c55e','#ef4444']
+            }]
+        },
+        options: { cutout: '70%' }
+    });
+
+    // 🔹 Pie Chart – Attendance Anomaly Ratio
+    new Chart(document.getElementById('pieAnomaly').getContext('2d'), {
+        type: 'pie',
+        data: {
+            labels: ['Normal','Anomalies'],
+            datasets: [{
+                data: [<?= (int)($totalAttendance - $totalAnomalies) ?>, <?= (int)$totalAnomalies ?>],
+                backgroundColor: ['#3b82f6','#ef4444']
+            }]
+        },
+        options: { responsive: true }
+    });
+
+    // 🔹 Bar Chart – Employee Status
+    new Chart(document.getElementById('barStatus').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: ['Active','Inactive'],
+            datasets: [{
+                data: [<?= (int)$activeEmployees ?>, <?= (int)$inactiveEmployees ?>],
+                backgroundColor: ['#22c55e','#9ca3af']
+            }]
+        },
+        options: { scales: { y: { beginAtZero: true } } }
+    });
+
+// 🔹 Polar Area Chart – Leave Request Status
+new Chart(document.getElementById('polarLeave').getContext('2d'), {
+    type: 'polarArea',
+    data: {
+        labels: ['Pending','Approved','Rejected','Cancelled'],
+        datasets: [{
+            data: [<?= (int)$pendingLeave ?>, <?= (int)$approvedLeave ?>, <?= (int)$rejectedLeave ?>, <?= (int)$cancelledLeave ?>],
+            backgroundColor: ['#facc15','#22c55e','#ef4444','#9ca3af']
+        }]
+    },
+    options: { 
+        responsive: true,
+        maintainAspectRatio: false, // ✅ keeps it contained
+        plugins: { legend: { position: 'bottom' } }
+    }
+});
+
+});
+</script>
 </head>
-<body class="h-screen overflow-hidden">
+<body class="h-screen overflow-hidden bg-gray-100">
+<div class="flex h-full">
 
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
+    <!-- SIDEBAR -->
     <?php include '../sidebar.php'; ?>
 
-    <!-- Main Content -->
+    <!-- MAIN CONTENT -->
     <div class="flex-1 flex flex-col overflow-y-auto">
+        <main class="p-6 space-y-8">
 
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b py-6">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800" id="main-content-title">HR3 Dashboard</h2>
-<?php include '../profile.php'; ?>
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b pb-4">
+                <h2 class="text-2xl font-semibold text-gray-800">HR Dashboard</h2>
+                <?php include '../profile.php'; ?>
+            </div>
 
-        </div>
+<!-- Dashboard Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mt-6">
 
-     
-      </main>
-<!-- ================== Dashboard Cards Section ================== -->
+  <!-- Card: Total Employees -->
+  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div>
+      <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
+      <p class="text-2xl font-bold text-gray-800"><?= $totalEmployees ?></p>
+    </div>
+    <i data-lucide="users" class="w-10 h-10 text-blue-500"></i>
+  </div>
+<!-- Card: Total Claims -->
+<div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+  <div>
+    <h3 class="text-gray-500 text-sm font-medium">Total Claims</h3>
+    <p class="text-2xl font-bold text-gray-800"><?= $totalClaims ?></p>
+  </div>
+  <i data-lucide="file-text" class="w-10 h-10 text-green-500"></i>
+</div>
+
+  <!-- Card: Active Employees -->
+  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div>
+      <h3 class="text-gray-500 text-sm font-medium">Active Employees</h3>
+      <p class="text-2xl font-bold text-gray-800"><?= $activeEmployees ?></p>
+    </div>
+    <i data-lucide="user-check" class="w-10 h-10 text-green-500"></i>
+  </div>
+
+  <!-- Card: Leave Requests -->
+  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div>
+      <h3 class="text-gray-500 text-sm font-medium">Leave Requests</h3>
+      <p class="text-2xl font-bold text-gray-800"><?= $totalLeave ?></p>
+    </div>
+    <i data-lucide="file-text" class="w-10 h-10 text-orange-500"></i>
+  </div>
+
+  <!-- Card: Pending Leave -->
+  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div>
+      <h3 class="text-gray-500 text-sm font-medium">Pending Leave</h3>
+      <p class="text-2xl font-bold text-gray-800"><?= $pendingLeave ?></p>
+    </div>
+    <i data-lucide="clock" class="w-10 h-10 text-yellow-500"></i>
+  </div>
+
+  <!-- Card: Attendance Today -->
+  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div>
+      <h3 class="text-gray-500 text-sm font-medium">Attendance Today</h3>
+      <p class="text-2xl font-bold text-gray-800"><?= $attendanceToday ?></p>
+    </div>
+    <i data-lucide="check-square" class="w-10 h-10 text-pink-500"></i>
+  </div>
+
+  <!-- Card: Anomalies -->
+  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div>
+      <h3 class="text-gray-500 text-sm font-medium">Attendance Anomalies</h3>
+      <p class="text-2xl font-bold text-gray-800"><?= $totalAnomalies ?></p>
+    </div>
+    <i data-lucide="alert-circle" class="w-10 h-10 text-red-500"></i>
+  </div>
+
+</div>
 
 
-<div class="px-6 mt-6">
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-    
+            <!-- 🔹 CHARTS SECTION -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-white rounded-2xl shadow p-4">
+                    <h3 class="text-sm font-medium text-gray-700 mb-2">Leave Distribution</h3>
+                    <canvas id="donutLeave" height="150"></canvas>
+                </div>
+                <div class="bg-white rounded-2xl shadow p-4">
+                    <h3 class="text-sm font-medium text-gray-700 mb-2">Anomaly Ratio</h3>
+                    <canvas id="pieAnomaly" height="150"></canvas>
+                </div>
+                <div class="bg-white rounded-2xl shadow p-4">
+                    <h3 class="text-sm font-medium text-gray-700 mb-2">Employee Status</h3>
+                    <canvas id="barStatus" height="150"></canvas>
+                </div>
+            </div>
 
+            <!-- 📈 ATTENDANCE TREND -->
+            <div class="bg-white rounded-2xl shadow p-6">
+                <h3 class="text-lg font-semibold mb-4">Weekly Attendance Trend</h3>
+                <canvas id="attendanceChart" height="100"></canvas>
+            </div>
+
+       <!-- 🌐 POLAR AREA CHART -->
+<div class="bg-white rounded-2xl shadow p-6 max-w-sm">
+    <h3 class="text-lg font-semibold mb-4">Leave Request Status</h3>
+    <div class="flex justify-center">
+        <canvas id="polarLeave" class="max-h-64 max-w-64"></canvas>
+    </div>
+</div>
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+// ================== Fetch Claims Data ================== //
+$claimDataQuery = $shiftConn->query("
+    SELECT DATE(created_at) AS claim_date, status, COUNT(*) AS total
+    FROM claims
+    GROUP BY DATE(created_at), status
+    ORDER BY DATE(created_at) ASC
+");
+
+$chartData = [];
+while($row = $claimDataQuery->fetch_assoc()){
+    $date = $row['claim_date'];
+    $status = $row['status'];
+    $total = (int)$row['total'];
+
+    $chartData[$status][$date] = $total;
 }
 
-// Make sure user is logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
-    exit;
+// Prepare labels (dates)
+$allDates = [];
+foreach ($chartData as $statusDates) {
+    $allDates = array_merge($allDates, array_keys($statusDates));
 }
+$labels = array_unique($allDates);
+sort($labels);
 
-$roles = $_SESSION['roles'] ?? 'Employee';
-$loggedInUserId = $_SESSION['employee_id'] ?? null;
+// Prepare datasets
+$statuses = ['Initiated','Submitted','Approved','Rejected','Paid','Cancelled'];
+$colors = ['#FBBF24', '#60A5FA', '#34D399', '#dc0707ff', '#A78BFA', '#de710bff']; // Example colors
+$datasets = [];
 
-// DB Connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
-$empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDB.php';
-$shiftConn = $conn;
-
-// ==========================
-// DASHBOARD METRICS
-// ==========================
-
-// Total employees
-$empCountRes = $empConn->query("SELECT COUNT(*) AS total FROM employees");
-$totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
-
-
-
-
+foreach($statuses as $i => $status){
+    $data = [];
+    foreach($labels as $date){
+        $data[] = $chartData[$status][$date] ?? 0; // fill 0 if no claims
+    }
+    $datasets[] = [
+        'label' => $status,
+        'data' => $data,
+        'borderColor' => $colors[$i],
+        'fill' => false,
+        'tension' => 0.3
+    ];
+}
 ?>
-
-<div class="bg-white shadow-lg rounded-2xl p-8 h-48 hover:shadow-2xl transition flex flex-col">
-  <div class="flex items-center space-x-3">
-    <!-- Updated SVG Icon for Total Employees -->
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-indigo-500 lucide lucide-users">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-      <path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-      <circle cx="9" cy="7" r="4"></circle>
-    </svg>
-    <h2 class="text-lg font-semibold text-gray-700">Total Employees</h2>
-  </div>
-  <hr class="my-4">
-  <div class="flex-1 flex items-center justify-center">
-    <p class="text-5xl font-bold text-gray-800">
-      <?php echo $totalEmployees; ?>
-    </p>
-  </div>
-  
-</div>
-
-<?php
-// Assume database connections are already established
-// include __DIR__ . '/../dbconnection/dbEmployee.php';
-// $empConn = $conn;
-// include __DIR__ . '/../dbconnection/mainDB.php';
-// $shiftConn = $conn;
-
-// ==========================
-// DASHBOARD METRICS for Discord
-// ==========================
-
-$discordEmpCountRes = $shiftConn->query("SELECT COUNT(*) AS total FROM employee_discord");
-$totalDiscordEmployees = $discordEmpCountRes->fetch_assoc()['total'] ?? 0;
-?>
-
-<!-- Card for Total Discord Employees -->
-<div class="bg-white shadow-lg rounded-2xl p-8 h-48 hover:shadow-2xl transition flex flex-col">
-  <div class="flex items-center space-x-3">
-    <!-- ✅ Accurate Discord “Clyde” Logo -->
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 71 55" class="w-8 h-8 text-purple-600 fill-current">
-      <path d="M60.104 4.897A58.3 58.3 0 0 0 45.89 0a41.1 41.1 0 0 0-1.94 4.016 
-               55.9 55.9 0 0 0-16.9 0A41.4 41.4 0 0 0 25.11 0 
-               58.1 58.1 0 0 0 10.89 4.9C1.553 19.51-.906 33.61.293 47.47
-               c5.986 4.461 11.8 7.186 17.47 8.533 
-               1.48-2.047 2.805-4.208 3.953-6.475
-               -2.17-.825-4.255-1.851-6.229-3.04
-               .52-.385 1.027-.787 1.517-1.206
-               11.924 5.544 24.899 5.544 36.69 0
-               .49.419.996.821 1.517 1.206
-               -1.974 1.189-4.059 2.215-6.229 3.04
-               1.148 2.267 2.472 4.428 3.953 6.475
-               5.67-1.347 11.484-4.072 17.47-8.533
-               1.44-16.72-2.46-30.71-11.3-42.57zM23.725 37.31
-               c-3.236 0-5.885-3.076-5.885-6.866
-               0-3.79 2.574-6.866 5.885-6.866
-               3.31 0 5.96 3.076 5.885 6.866
-               0 3.79-2.574 6.866-5.885 6.866zm23.55 0
-               c-3.236 0-5.885-3.076-5.885-6.866
-               0-3.79 2.574-6.866 5.885-6.866
-               3.31 0 5.96 3.076 5.885 6.866
-               0 3.79-2.574 6.866-5.885 6.866z"/>
-    </svg>
-
-    <h2 class="text-lg font-semibold text-gray-700">  Employees Use Discord Bot</h2>
-  </div>
-  <hr class="my-4">
-  <div class="flex-1 flex items-center justify-center">
-    <p class="text-5xl font-bold text-gray-800">
-      <?php echo $totalDiscordEmployees; ?>
-    </p>
-  </div>
-</div>
-
-
-
-
-<?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
-
-if (in_array($roles, ['Admin', 'Manager'])): 
-?>
-
-<!-- Card: Employees with Shifts Today -->
-<div class="bg-white shadow-lg rounded-2xl p-8 h-48 hover:shadow-2xl transition flex flex-col">
-
-
-  <!-- Header -->
-  <div class="flex items-center space-x-3">
-    <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" 
-         viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-    </svg>
-    <h2 class="text-lg font-semibold text-gray-700">Employees on Shift Today</h2>
-  </div>
-  <hr class="my-4">
-
-  <!-- Body -->
-  <div class="flex-1 flex items-center justify-center text-gray-600 text-4xl font-bold">
-    <?= $todayEmployees ?> Employee<?= $todayEmployees == 1 ? '' : 's' ?>
-  </div>
-</div>
- 
-<?php
-include __DIR__ . '/../dbconnection/mainDB.php'; // shift/leave DB
-$today = date("Y-m-d");
-
-// query employees who are on leave today (and leave is approved)
-$sql = "
-    SELECT e.first_name, e.last_name, lr.start_date, lr.end_date, lt.leave_name
-    FROM leave_requests lr
-    JOIN hr3_system.employees e ON lr.employee_id = e.employee_id
-    LEFT JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
-    WHERE lr.status = 'Approved'
-      AND '$today' BETWEEN lr.start_date AND lr.end_date
-    ORDER BY e.first_name, e.last_name
-";
-
-$result = $conn->query($sql);
-?>
-
-<!-- Card 4 -->
-<div class="bg-white shadow-lg rounded-2xl p-8 h-48 hover:shadow-2xl transition flex flex-col">
-  <div class="flex items-center space-x-3">
-    <!-- Calendar/Leave Icon -->
-    <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" stroke-width="2" 
-         viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-      <line x1="16" y1="2" x2="16" y2="6"></line>
-      <line x1="8" y1="2" x2="8" y2="6"></line>
-      <line x1="3" y1="10" x2="21" y2="10"></line>
-      <!-- minus sign inside calendar -->
-      <line x1="9" y1="16" x2="15" y2="16"></line>
-    </svg>
-
-    <h2 class="text-lg font-semibold text-gray-700">Employees on Leave Today</h2>
-  </div>
-  <hr class="my-4">
-
-  <div class="flex-1 overflow-y-auto">
-    <?php if ($result && $result->num_rows > 0): ?>
-      <ul class="space-y-2 text-gray-700">
-        <?php while ($row = $result->fetch_assoc()): ?>
-          <li class="p-2 bg-gray-50 rounded hover:bg-gray-100">
-            <span class="font-medium"><?= htmlspecialchars($row['first_name'] . " " . $row['last_name']); ?></span>
-            <span class="text-sm text-gray-500">
-              (<?= htmlspecialchars($row['leave_name'] ?? 'Leave'); ?>: 
-              <?= htmlspecialchars($row['start_date']); ?> → <?= htmlspecialchars($row['end_date']); ?>)
-            </span>
-          </li>
-        <?php endwhile; ?>
-      </ul>
-    <?php else: ?>
-      <p class="text-gray-400 text-center">No employees on leave today</p>
-    <?php endif; ?>
-  </div>
-</div>
-
-
-<!-- Card 5: Attendance Today as Graph -->
-<div class="bg-white shadow-lg rounded-2xl p-6 w-120 hover:shadow-2xl transition flex flex-col">
-  <div class="flex items-center space-x-2">
-    <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2"
-         viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-      <path stroke-linecap="round" stroke-linejoin="round"
-            d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4
-               4-1.79 4-4-1.79-4-4-4z"></path>
-    </svg>
-    <h2 class="text-base font-semibold text-gray-700">Attendance Today</h2>
-  </div>
-  <hr class="my-3">
-
-  <!-- Smaller Chart Container -->
-  <div class="flex-1 flex items-center justify-center">
-    <canvas id="attendanceChart"
-            width="120" height="120"   <!-- ✅ fixed pixel size -->
-            class="!w-[120px] !h-[120px]"></canvas>
-  </div>
-
-  <!-- Text Info Below Chart -->
-  <div class="text-center mt-3 text-gray-600 text-sm font-semibold">
-    <?= $todayAttendance ?> Present / <?= $todayEmployees ?> Scheduled
-  </div>
+<div class="bg-white shadow-lg rounded-2xl p-6">
+  <h3 class="text-gray-500 text-sm font-medium mb-4">Claims Over Time</h3>
+  <canvas id="claimsLineChart"></canvas>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-const ctx = document.getElementById('attendanceChart').getContext('2d');
-new Chart(ctx, {
-    type: 'doughnut',
+const ctx = document.getElementById('claimsLineChart').getContext('2d');
+
+const claimsLineChart = new Chart(ctx, {
+    type: 'line',
     data: {
-        labels: ['Present', 'Absent'],
-        datasets: [{
-            data: [<?= $todayAttendance ?>, <?= max(0, $todayEmployees - $todayAttendance) ?>],
-            backgroundColor: ['#4f46e5', '#e5e7eb'],
-            borderWidth: 0
-        }]
+        labels: <?= json_encode($labels) ?>,
+        datasets: <?= json_encode($datasets) ?>
     },
     options: {
-        responsive: false,           // ✅ important to respect fixed size
-        maintainAspectRatio: false,
-        cutout: '70%',
+        responsive: true,
+        interaction: {
+            mode: 'index',
+            intersect: false
+        },
         plugins: {
-            legend: { display: false },
+            legend: {
+                position: 'top',
+            },
             tooltip: {
-                callbacks: {
-                    label: (context) => context.label + ': ' + context.parsed + ' Employees'
+                mode: 'index',
+                intersect: false
+            }
+        },
+        scales: {
+            x: {
+                title: {
+                    display: true,
+                    text: 'Date'
                 }
+            },
+            y: {
+                title: {
+                    display: true,
+                    text: 'Number of Claims'
+                },
+                beginAtZero: true
             }
         }
     }
@@ -334,157 +369,11 @@ new Chart(ctx, {
 </script>
 
 
-        <?php 
-else: 
-  
-endif; 
-?>
 
-<!-- Card 3 -->
-<div class="bg-white shadow-lg rounded-2xl p-8 h-70 hover:shadow-2xl transition flex flex-col">
-  <div class="flex items-center space-x-3">
-    <!-- Flash / Quick Icon -->
-    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-    </svg>
-    <h2 class="text-lg font-semibold text-gray-700">Quick Launch</h2>
-  </div>
+          
 
-  <hr class="my-4">
-
-  <!-- Grid Layout for Quick Launch Items -->
-  <div class="flex-1 grid grid-cols-3 gap-6 justify-items-center items-center text-gray-400">
-
-  <?php
-  // Assume $roles contains the role of the currently logged-in user
-  if (in_array($roles, ['Admin', 'Manager'])): 
-  ?>
-
-    <!-- Create User -->
-    <a href="/public_html/user/createUser.php" class="flex flex-col items-center hover:text-blue-500 transition">
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14c-4 0-8 2-8 6h16c0-4-4-6-8-6z" />
-      </svg>
-      <span class="text-sm font-medium">Create User</span>
-    </a>
-
-    <!-- Assign Shift -->
-    <a href="/public_html/shift/assignShift.php" class="flex flex-col items-center hover:text-green-500 transition">
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M4 15h16M4 19h16" />
-      </svg>
-      <span class="text-sm font-medium">Assign Shift</span>
-    </a>
-
-    <!-- Employees -->
-    <a href="/public_html/employee/employee.php" class="flex flex-col items-center hover:text-purple-500 transition">
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87M16 7a4 4 0 11-8 0 4 4 0 018 0z" />
-      </svg>
-      <span class="text-sm font-medium">Employees</span>
-    </a>
-
-    <!-- Attendance Logs -->
-    <a href="/public_html/timeAndattendance/time.php" class="flex flex-col items-center hover:text-purple-500 transition">
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M12 11c0-1.105-.895-2-2-2s-2 .895-2 2 .895 2 2 2 2-.895 2-2zm6 4h-2v-1a6 6 0 10-12 0v1H2v2h20v-2z"/>
-      </svg>
-      <span class="text-sm font-medium">Attendance Logs</span>
-    </a>
-
-  <?php endif; ?>
-
-
-<?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
-
-if (in_array($roles, ['Employee'])): 
-?>
-
-   <!-- Create User -->
-<a href="/public_html/user/createUser.php" class="flex flex-col items-center hover:text-blue-500 transition">
-  <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14c-4 0-8 2-8 6h16c0-4-4-6-8-6z" />
-  </svg>
-  <span class="text-sm font-medium">Profile</span>
-</a>
-
-<!-- Assign Shift -->
-<a href="/public_html/shift/assignShift.php" class="flex flex-col items-center hover:text-green-500 transition">
-  <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M4 15h16M4 19h16" />
-  </svg>
-  <span class="text-sm font-medium">My Shift</span>
-</a>
-
-<!-- Assign Leave -->
-<a href="/public_html/leave/assignLeave.php" class="flex flex-col items-center hover:text-red-500 transition">
-  <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12A9 9 0 113 12a9 9 0 0118 0z" />
-  </svg>
-<?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role']
-
-if (in_array($roles, ['Admin', 'Manager'])): 
-?>
-    <span class="text-sm font-medium">Assign Shift</span>
-<?php 
-elseif ($roles === 'Employee'): 
-?>
-    <span class="text-sm font-medium">My Shift</span>
-<?php 
-endif; 
-?>
-
-</a>
-
-<!-- Claims -->
-<a href="/public_html/claims/claims.php" class="flex flex-col items-center hover:text-purple-500 transition">
-  <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.105 0-2 .672-2 1.5S10.895 11 12 11s2 .672 2 1.5S13.105 14 12 14m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-  </svg>
-  <span class="text-sm font-medium">Claims</span>
-</a>
-
-
- <?php 
-else: 
-  
-endif; 
-?>
-  </div>
-</div>
-  
-    <!-- Card 4 -->
-    <div class="bg-white shadow-lg rounded-2xl p-8 h-48 hover:shadow-2xl transition flex flex-col">
-      <div class="flex items-center space-x-3">
-        <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" stroke-width="2" 
-             viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-        </svg>
-        <h2 class="text-lg font-semibold text-gray-700">Chart here </h2>
-      </div>
-      <hr class="my-4">
-      <!-- 👉 Add content for Card 4 here -->
-      <div class="flex-1 flex items-center justify-center text-gray-400">
-        Content area
-      </div>
+        </main>
     </div>
-
-   
-
-
-
-  </div>
 </div>
-<!-- ================== End Dashboard Cards Section ================== -->
-
-    
-    </div>
-  </div>
-  
 </body>
 </html>

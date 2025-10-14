@@ -79,16 +79,60 @@ while ($row = $result->fetch_assoc()) {
   <form action="anomaly_checker.php" method="post" class="mb-6">
     <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition">Run Anomaly Check</button>
   </form>
- <div class="space-y-4">
-    <?php foreach ($anomalies as $row): ?>
-      <div class="bg-white shadow rounded p-4">
-        <p><strong>Employee:</strong> <?= htmlspecialchars($row['employee_id']) ?></p>
-        <p><strong>Date:</strong> <?= htmlspecialchars($row['work_date']) ?></p>
-        <p><strong>Anomalies:</strong> <?= implode(", ", $row['anomalies']) ?></p>
-        <p><strong>Explanation:</strong> <?= htmlspecialchars($row['explanation']) ?></p>
-      </div>
-    <?php endforeach; ?>
-  </div>
+<div class="overflow-x-auto mt-6">
+  <table id="anomaliesTable" class="min-w-full border border-gray-200 divide-y divide-gray-200 text-sm text-left">
+    <thead class="bg-gray-100 text-gray-700">
+      <tr>
+        <th class="px-4 py-2">Employee ID</th>
+        <th class="px-4 py-2">Work Date</th>
+        <th class="px-4 py-2">Anomalies</th>
+        <th class="px-4 py-2">Explanation</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-200">
+      <?php foreach ($anomalies as $row): ?>
+        <tr>
+          <td class="px-4 py-2"><?= htmlspecialchars($row['employee_id']) ?></td>
+          <td class="px-4 py-2"><?= htmlspecialchars($row['work_date']) ?></td>
+          <td class="px-4 py-2"><?= implode(", ", $row['anomalies']) ?></td>
+          <td class="px-4 py-2"><?= htmlspecialchars($row['explanation']) ?></td>
+        </tr>
+      <?php endforeach; ?>
+    </tbody>
+  </table>
+</div>
+
+<!-- jQuery + DataTables -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+$(document).ready(function () {
+    $('#anomaliesTable').DataTable({
+        "pageLength": 10,
+        "lengthMenu": [5, 10, 25, 50, 100],
+        "ordering": true,
+        "searching": true,
+        "language": {
+            "search": "🔍 Search:",
+            "lengthMenu": "Show _MENU_ entries",
+            "info": "Showing _START_ to _END_ of _TOTAL_ anomalies",
+            "paginate": {
+                "first": "First",
+                "last": "Last",
+                "next": "Next",
+                "previous": "Prev"
+            }
+        },
+        "columnDefs": [
+            // Column index 1 is Work Date
+            { "type": "date", "targets": 1 }
+        ]
+    });
+});
+</script>
+
 
   
 </div>
