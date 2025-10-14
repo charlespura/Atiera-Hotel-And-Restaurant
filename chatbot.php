@@ -112,7 +112,7 @@ const loggedInUserGender = "<?php echo $employeeGender; ?>";
 <!-- Chatbot Toggle Button -->
 <div class="relative flex justify-end items-end">
   <button id="chatbotToggle" class="fixed bottom-6 right-6 bg-gray-800 rounded-full p-2 shadow-lg hover:bg-gray-700 transition group  z-[9999]">
-    <img src="/public_html/picture/logo2.png" alt="Chatbot" class="w-10 h-10 object-contain">
+    <img src="picture/logo2.png" alt="Chatbot" class="w-10 h-10 object-contain">
     <span class="absolute bottom-full mb-2 right-1/2 transform translate-x-1/2 
                  bg-gray-900 text-white text-xs rounded py-1 px-2 opacity-0 
                  pointer-events-none group-hover:opacity-100 transition-opacity
