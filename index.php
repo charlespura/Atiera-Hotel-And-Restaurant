@@ -182,10 +182,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
         $errors[] = "Please complete the reCAPTCHA before logging in.";
     } else {
         $recaptcha_response = $_POST['g-recaptcha-response'];
-        $recaptcha_verify = file_get_contents(
-            "https://www.google.com/recaptcha/api/siteverify?secret=$recaptcha_secret&response=$recaptcha_response"
-        );
-        $recaptcha_result = json_decode($recaptcha_verify, true);
+    $verify_url = "https://www.google.com/recaptcha/api/siteverify";
+$data = [
+    'secret'   => $recaptcha_secret,
+    'response' => $recaptcha_response,
+    'remoteip' => $_SERVER['REMOTE_ADDR'] ?? ''
+];
+
+$ch = curl_init($verify_url);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+
+$recaptcha_verify = curl_exec($ch);
+if ($recaptcha_verify === false) {
+    error_log("reCAPTCHA cURL error: " . curl_error($ch));
+}
+curl_close($ch);
+
+$recaptcha_result = json_decode($recaptcha_verify, true);
 
         if (empty($recaptcha_result['success'])) {
             $errors[] = "reCAPTCHA verification failed. Please try again.";
