@@ -9,7 +9,7 @@ ini_set('display_errors', 1);
 // Include DB connections
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn; // Employee DB
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn; // Shift DB
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -781,7 +781,7 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 $roles = $_SESSION['roles'] ?? 'Employee';
 
 // DB connections
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
 // ============================

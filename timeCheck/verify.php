@@ -49,7 +49,7 @@ foreach ([$baseUploadDir, $clockInDir, $clockOutDir, $tempDir] as $dir) {
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn; // employees DB
 
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn; // main DB (users, schedules, shifts, attendance)
 
 // ----------------------------------------------------

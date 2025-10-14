@@ -20,7 +20,7 @@ $role = trim($roleArray[0]);
 date_default_timezone_set('Asia/Manila');
 
 // DB connections
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn;
 
 // Fetch employees for autocomplete

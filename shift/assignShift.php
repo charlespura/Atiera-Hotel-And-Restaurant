@@ -13,7 +13,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 
     include __DIR__ . '/../dbconnection/dbEmployee.php';
     $empConn = $conn;
-    include __DIR__ . '/../dbconnection/mainDB.php';
+    include __DIR__ . '/../dbconnection/mainDb.php';
     $shiftConn = $conn;
 
     $today = date("Y-m-d");
@@ -121,7 +121,7 @@ if (!$employee_id) {
     die("Error: employee_id not found in session.");
 }
 
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 
 // Check if employee is already connected to Discord
 $stmt = $conn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id=?");
@@ -206,7 +206,7 @@ ini_set('display_errors', 1);
 // DB Connections
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
 // Step 1: Departments
@@ -727,7 +727,7 @@ $nextMonth = date('Y-m', strtotime("$month_start +1 month"));
 // DB connections
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
 // Fetch shifts

@@ -13,7 +13,7 @@ mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindbhr3
+include __DIR__ . '/../dbconnection/mainDb.php'; // hr3_maindbhr3
 $mainConn = $conn;
 
 // Face++ credentials
@@ -683,14 +683,14 @@ endif;
 
  <?php
 // Assume session stores the logged-in user's ID and role
-include __DIR__ . '/../dbconnection/mainDB.php'; // hr3_maindbhr3
+include __DIR__ . '/../dbconnection/mainDb.php'; // hr3_maindbhr3
 $mainConn = $conn;
 
 $user_id = $_SESSION['user_id'];
 $roles = $_SESSION['roles']; // 'Admin', 'Manager', or 'Employee'
 
 // Connect to mainDB
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 
 // Only allow employees to view this page
 if ($roles !== 'Employee') {

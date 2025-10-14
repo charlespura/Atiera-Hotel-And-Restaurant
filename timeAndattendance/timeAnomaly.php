@@ -9,7 +9,7 @@ session_start();
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $result = $conn->query("SELECT * FROM attendance_anomalies ORDER BY created_at DESC");
 
 $anomalies = [];

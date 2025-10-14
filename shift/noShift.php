@@ -59,7 +59,7 @@ ini_set('display_errors', 1);
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // employee DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDB.php'; // shift DB
+include __DIR__ . '/../dbconnection/mainDb.php'; // shift DB
 $shiftConn = $conn;
 
 // Capture filters

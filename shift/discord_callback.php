@@ -8,7 +8,7 @@ ini_set('display_errors', 1);
 session_start();
 
 // Include your DB connection
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 
 // Config
 $client_id = '1418948681310404670';

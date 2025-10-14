@@ -9,7 +9,7 @@ ini_set('display_errors', 1);
 
 
 <?php
-include __DIR__ . '/../dbconnection/mainDB.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 header('Content-Type: application/json');
 
 
