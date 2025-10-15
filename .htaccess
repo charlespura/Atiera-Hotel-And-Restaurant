@@ -1,9 +1,39 @@
+# Enable URL rewriting
 RewriteEngine On
 
-# Redirect any URL containing /public_html/ to remove it
+# -------------------------------------------------------------------
+# 🚀 Redirect /public_html/ URLs to remove "public_html" from the path
+# Example: /public_html/timesheet/dashboard.php → /timesheet/dashboard.php
+# -------------------------------------------------------------------
 RewriteCond %{THE_REQUEST} \s/public_html/([^\s?]*) [NC]
 RewriteRule ^public_html/(.*)$ /$1 [R=301,L]
 
-# Make sure normal rewriting continues to work
+# -------------------------------------------------------------------
+# 🧱 Prevent access to real filesystem when rewriting
+# -------------------------------------------------------------------
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
+
+# -------------------------------------------------------------------
+# 🚫 Block public access to sensitive files
+# -------------------------------------------------------------------
+<FilesMatch "^(?:\.env|firebase-admin-key\.json|composer\.(json|lock)|package\.json|yarn\.lock)$">
+    Require all denied
+</FilesMatch>
+
+# -------------------------------------------------------------------
+# 🚫 Block access to hidden files and folders (.git, .htaccess, etc.)
+# -------------------------------------------------------------------
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# -------------------------------------------------------------------
+# 🧱 Security & usability tweaks
+# -------------------------------------------------------------------
+
+# Disable directory listing
+Options -Indexes
+
+# Custom 404 page
+ErrorDocument 404 /notFound.php
