@@ -1,0 +1,9 @@
+RewriteEngine On
+
+# Redirect any URL containing /public_html/ to remove it
+RewriteCond %{THE_REQUEST} \s/public_html/([^\s?]*) [NC]
+RewriteRule ^public_html/(.*)$ /$1 [R=301,L]
+
+# Make sure normal rewriting continues to work
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
