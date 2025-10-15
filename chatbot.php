@@ -129,7 +129,7 @@ const loggedInUserGender = "<?php echo $employeeGender; ?>";
   <!-- Chatbot Header with Zoom Button -->
   <div class="flex items-center justify-between gap-3 p-4 border-b border-gray-700 bg-gray-900 text-white font-semibold">
     <div class="flex items-center gap-3">
-      <img src="../picture/logo2.png" alt="Bot Logo" class="w-8 h-8 rounded-full">
+      <img src="/public_html/picture/logo2.png" alt="Bot Logo" class="w-8 h-8 rounded-full">
       <span>ATIERAbot</span>
     </div>
 
