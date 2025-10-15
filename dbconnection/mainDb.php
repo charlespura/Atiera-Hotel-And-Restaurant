@@ -8,7 +8,7 @@ ini_set('display_errors', 1);
 
 $host = "localhost";      // Database host
 $user = "hratier2";           // Your MySQL username hratier2
-$pass = "SmeRe*AuN#GVpmFK";               // Your MySQL password
+$pass = "REMOVED_DB_PASSWORD";               // Your MySQL password
 $db   = "hr3_maindbhr3"; // Database name
 
 // Create connection
