@@ -37,3 +37,7 @@ Options -Indexes
 
 # Custom 404 page
 ErrorDocument 404 /notFound.php
+# Prevent public access to .env and other sensitive files
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
