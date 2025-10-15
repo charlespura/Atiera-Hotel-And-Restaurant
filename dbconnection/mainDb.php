@@ -7,8 +7,8 @@ ini_set('display_errors', 1);
 // dbShift.php
 
 $host = "localhost";      // Database host
-$user = "root";           // Your MySQL username hratier2
-$pass = "";               // Your MySQL password
+$user = "hratier2";           // Your MySQL username hratier2
+$pass = "REMOVED_SECRET";               // Your MySQL password
 $db   = "hr3_maindbhr3"; // Database name
 
 // Create connection
