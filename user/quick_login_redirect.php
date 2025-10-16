@@ -1,25 +1,35 @@
 <?php
 session_start();
-include __DIR__ . '/dbconnection/mainDb.php';
-$mainConn = $conn;
-
-
-// Include employee DB connection
-include __DIR__ . '/dbconnection/dbEmployee.php';
-$empConn = $conn;
-require __DIR__ . '/../helpers/auth_helpers.php';  // ✅ load shared finalizeLogin
-
 date_default_timezone_set('Asia/Manila');
 
+// ✅ Include main DB connection
+include __DIR__ . '/../dbconnection/mainDb.php';
+if (!$conn) {
+    die("❌ Main database connection failed.");
+}
+$mainConn = $conn;
+
+// ✅ Include employee DB connection
+include __DIR__ . '/../dbconnection/dbEmployee.php';
+if (!$conn) {
+    die("❌ Employee database connection failed.");
+}
+$empConn = $conn;
+
+// ✅ Include auth helper (finalizeLogin)
+require __DIR__ . '/../helpers/auth_helpers.php';
+
+// Get token from query string
 $token = $_GET['token'] ?? null;
 if (!$token) {
     die("❌ Invalid token.");
 }
 
+// Check if the token exists and is approved
 $stmt = $mainConn->prepare("
-    SELECT user_id 
+    SELECT user_id, used
     FROM quick_login_codes 
-    WHERE quick_login_token = ? AND used = 1 
+    WHERE quick_login_token = ? 
     LIMIT 1
 ");
 $stmt->bind_param("s", $token);
@@ -27,10 +37,11 @@ $stmt->execute();
 $code = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
-if (!$code) {
-    die("❌ Token invalid or not yet approved.");
+if (!$code || $code['used']) {
+    die("❌ Token invalid or already used.");
 }
 
+// Fetch user info (including role and employee info)
 $stmtUser = $mainConn->prepare("
     SELECT u.user_id, u.username, r.name AS role_name,
            e.employee_id, e.first_name, e.last_name
@@ -50,5 +61,15 @@ if (!$user) {
     die("❌ User not found.");
 }
 
-// ✅ Use the same finalizeLogin as normal login
+// ✅ Mark the quick login token as used
+$stmtUpdate = $mainConn->prepare("
+    UPDATE quick_login_codes 
+    SET used = 1, used_at = NOW() 
+    WHERE quick_login_token = ?
+");
+$stmtUpdate->bind_param("s", $token);
+$stmtUpdate->execute();
+$stmtUpdate->close();
+
+// ✅ Finalize login
 finalizeLogin($user, $mainConn, false, false);
