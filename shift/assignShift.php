@@ -198,98 +198,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
 
 
-<?php 
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
-// DB Connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
-$empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
-$shiftConn = $conn;
-
-// Step 1: Departments
-$departments = $empConn->query("SELECT department_id, name FROM departments ORDER BY name");
-
-// Filters
-$selected_department = $_GET['department'] ?? '';
-$selected_role = $_GET['role'] ?? '';
-$view = $_GET['view'] ?? 'week';
-$week_start_input = $_GET['week_start'] ?? '';
-
-// Step 2: Roles by Department
-$roles = [];
-if ($selected_department) {
-    $roles = $empConn->query("
-        SELECT DISTINCT p.position_id, p.title
-        FROM positions p
-        INNER JOIN employees e ON e.position_id = p.position_id
-        WHERE e.department_id = '{$selected_department}'
-        ORDER BY p.title
-    ");
-}
-
-// Step 3: Employees by Role
-$employees = [];
-if ($selected_role) {
-    $employees = $empConn->query("
-        SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname 
-        FROM employees 
-        WHERE position_id = '{$selected_role}'
-        ORDER BY first_name
-    ");
-}
-
-// Step 4: Shifts
-$shiftsArray = [];
-$shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time");
-while($row = $shiftsResult->fetch_assoc()){
-    $shiftsArray[$row['shift_id']] = $row;
-}
-
-// Step 5: Determine days to show
-if ($view === 'month') {
-    $year  = $_GET['year'] ?? date('Y');
-    $month = $_GET['month'] ?? date('m');
-    $month_start = date('Y-m-01', strtotime("$year-$month-01"));
-    $month_end   = date('Y-m-t', strtotime($month_start));
-    $days = [];
-    $period = new DatePeriod(new DateTime($month_start), new DateInterval('P1D'), (new DateTime($month_end))->modify('+1 day'));
-    foreach ($period as $dt) { $days[] = $dt->format('Y-m-d'); }
-} else {
-    // Weekly view
-    if ($week_start_input) {
-        $week_start = date('Y-m-d', strtotime($week_start_input));
-    } else {
-        $week_start = date('Y-m-d', strtotime('monday this week'));
-    }
-    $week_end = date('Y-m-d', strtotime("$week_start +6 days"));
-
-    $days = [];
-    for($i=0;$i<7;$i++){ 
-        $days[] = date('Y-m-d', strtotime("$week_start +$i days")); 
-    }
-}
-
-// Step 6: Existing schedules and notes
-$schedules = [];
-$notes = [];
-if ($selected_role && !empty($days)) {
-    $dayStart = $days[0];
-    $dayEnd   = end($days);
-    $res = $shiftConn->query("
-        SELECT employee_id, shift_id, work_date, notes 
-        FROM employee_schedules 
-        WHERE work_date BETWEEN '$dayStart' AND '$dayEnd'
-    ");
-    while($row = $res->fetch_assoc()){
-        $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
-        $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
-    }
-}
-
-?>
 
 <style>
 table { border-collapse: collapse; width: 100%; }
@@ -402,66 +311,138 @@ setInterval(refreshDashboardStats, 5000);
 refreshDashboardStats();
 </script>
 
-<h2 class="text-2xl font-bold mt-12">Role-Based Shift Scheduling</h2>
-<?php if($selected_role && $employees->num_rows > 0): ?>
-    <form method="GET" action="pdfreport.php" target="">
-        <input type="hidden" name="department" value="<?= $selected_department ?>">
-        <input type="hidden" name="role" value="<?= $selected_role ?>">
-        <input type="hidden" name="week_start" value="<?= $week_start_input ?: date('Y-m-d', strtotime('monday this week')) ?>">
-        <button type="submit"
-            class="mt-4 px-4 py-2 bg-green-600 text-white rounded-lg shadow hover:bg-green-700 transition">
-            View PDF Report
-        </button>
-    </form>
-<?php endif; ?>
 
-<!-- Department -->
-<form method="GET" class="mb-4">
-  <label class="block text-sm font-medium text-gray-700 mb-1">Department:</label>
-  <select name="department" onchange="this.form.submit()"
-    class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
-    <option value="">--Select Department--</option>
-    <?php while($d=$departments->fetch_assoc()): ?>
-      <option value="<?= $d['department_id'] ?>" <?= $selected_department==$d['department_id']?'selected':'' ?>>
-        <?= htmlspecialchars($d['name']) ?>
-      </option>
-    <?php endwhile; ?>
-  </select>
-</form>
 
-<!-- Role -->
-<?php if ($selected_department): ?>
-<form method="GET" class="mb-4">
-  <input type="hidden" name="department" value="<?= $selected_department ?>">
-  <label class="block text-sm font-medium text-gray-700 mb-1">Position:</label>
-  <select name="role" onchange="this.form.submit()"
-    class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
-    <option value="">--Select Position--</option>
-    <?php while($r=$roles->fetch_assoc()): ?>
-      <option value="<?= $r['position_id'] ?>" <?= $selected_role==$r['position_id']?'selected':'' ?>>
-        <?= htmlspecialchars($r['title']) ?>
-      </option>
-    <?php endwhile; ?>
-  </select>
-</form>
-<?php endif; ?>
+<?php
 
-<!-- Weekly view picker -->
-<form method="GET" class="mb-6 flex flex-col sm:flex-row gap-3 items-start sm:items-end">
-  <input type="hidden" name="department" value="<?= $selected_department ?>">
-  <input type="hidden" name="role" value="<?= $selected_role ?>">
+// User info from session
+$user_role = $_SESSION['roles'] ?? 'Employee';
+$user_department_id = $_SESSION['department_id'] ?? '';
+$user_department_name = $_SESSION['department_name'] ?? '';
+
+
+// DB Connections
+include __DIR__ . '/../dbconnection/dbEmployee.php';
+$empConn = $conn;
+include __DIR__ . '/../dbconnection/mainDb.php';
+$shiftConn = $conn;
+
+// Filters from GET
+$selected_department = $_GET['department'] ?? ($user_role == 'Manager' ? $user_department_id : '');
+$selected_role = $_GET['role'] ?? '';
+$week_start_input = $_GET['week_start'] ?? date('Y-m-d', strtotime('monday this week'));
+
+// Departments
+$departments = $empConn->query("SELECT department_id, name FROM departments ORDER BY name");
+
+// Positions based on role & department
+$roles = [];
+$dept_for_positions = $user_role == 'Manager' ? $user_department_id : $selected_department;
+
+if ($dept_for_positions) {
+$roles = $empConn->query("
+    SELECT DISTINCT p.position_id, p.title
+    FROM positions p
+    LEFT JOIN employees e ON e.position_id = p.position_id AND e.department_id = '{$dept_for_positions}'
+    ORDER BY p.title
+");
+
+}
+
+// Employees filtered by department + position
+$employees = [];
+if ($selected_role) {
+    $employees = $empConn->query("
+        SELECT employee_id, employee_code, CONCAT(first_name, ' ', last_name) AS fullname,
+               department_id, position_id
+        FROM employees
+        WHERE department_id = '{$dept_for_positions}' AND position_id = '{$selected_role}'
+        ORDER BY first_name
+    ");
+}
+
+// Week days
+$week_start = date('Y-m-d', strtotime($week_start_input));
+$week_end = date('Y-m-d', strtotime("$week_start +6 days"));
+$days = [];
+for ($i = 0; $i < 7; $i++) {
+    $days[] = date('Y-m-d', strtotime("$week_start +$i days"));
+}
+
+// Shifts
+$shiftsArray = [];
+$shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time");
+while ($row = $shiftsResult->fetch_assoc()) {
+    $shiftsArray[$row['shift_id']] = $row;
+}
+?>
+
+<h2 class="text-2xl font-bold mt-12 mb-4">Role-Based Shift Scheduling</h2>
+
+<form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end mb-6">
+
+  <!-- Department -->
   <div>
-    <label class="block text-sm font-medium text-gray-700 mb-1">Week Start:</label>
-    <input type="date" name="week_start"
-      value="<?= $week_start_input ?: date('Y-m-d', strtotime('monday this week')) ?>"
-      class="p-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+    <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
+    <select name="department"
+            class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            <?= $user_role == 'Manager' ? 'disabled' : '' ?>
+            onchange="this.form.submit()">
+      <option value="">--Select Department--</option>
+      <?php while ($d = $departments->fetch_assoc()): 
+        $selected = ($user_role == 'Manager') ? ($d['department_id'] == $user_department_id) : ($selected_department == $d['department_id']);
+      ?>
+        <option value="<?= $d['department_id'] ?>" <?= $selected ? 'selected' : '' ?>>
+          <?= htmlspecialchars($d['name']) ?>
+        </option>
+      <?php endwhile; ?>
+    </select>
+    <?php if ($user_role == 'Manager'): ?>
+      <input type="hidden" name="department" value="<?= $user_department_id ?>">
+    <?php endif; ?>
   </div>
-  <input type="hidden" name="view" value="week">
-  <button type="submit"
-    class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
-    Show Week
-  </button>
+
+  <!-- Position -->
+  <div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Position</label>
+    <select name="role"
+            class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            onchange="this.form.submit()">
+      <option value="">--Select Position--</option>
+      <?php if ($roles->num_rows > 0):
+          while ($r = $roles->fetch_assoc()): ?>
+        <option value="<?= $r['position_id'] ?>" <?= $selected_role == $r['position_id'] ? 'selected' : '' ?>>
+          <?= htmlspecialchars($r['title']) ?>
+        </option>
+      <?php endwhile; 
+      else: ?>
+        <option value="">No positions available</option>
+      <?php endif; ?>
+    </select>
+  </div>
+
+  <!-- Week Start -->
+  <div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Week Start</label>
+    <input type="date" name="week_start" 
+           value="<?= htmlspecialchars($week_start) ?>"
+           class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+           onchange="this.form.submit()">
+  </div>
+
+  <!-- PDF Report -->
+  <?php if ($selected_role && isset($employees) && $employees->num_rows > 0): ?>
+  <div>
+    <button type="submit" formaction="pdfreport.php"
+            class="w-full px-4 py-2 bg-green-600 text-white rounded-lg shadow hover:bg-green-700 transition">
+      View PDF Report
+    </button>
+  </div>
+  <?php endif; ?>
+
 </form>
+
+
 <?php
 // Step: Fetch approved leaves for selected days (from $shiftConn)
 $leaves = [];

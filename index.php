@@ -8,7 +8,13 @@ ini_set('display_errors', 1);
 session_start();
 require __DIR__ . '/config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
 include __DIR__ . '/dbconnection/mainDb.php';
+$mainConn = $conn;
 
+
+// Include employee DB connection
+include __DIR__ . '/dbconnection/dbEmployee.php';
+$empConn = $conn;
+// Load .env variables
 function loadEnv($path) {
     if (!file_exists($path)) return;
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
@@ -37,27 +43,47 @@ $recaptcha_secret = 'REMOVED_SECRET';
 /**
  * 🔹 Helper: finalize login
  */
-function finalizeLogin($user, $conn, $acceptTerms = false, $remember = false) {
+
+function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false) {
+    // Basic session info
     $_SESSION['user_id']      = $user['user_id'];
     $_SESSION['username']     = $user['username'];
     $_SESSION['roles']        = $user['role_name'] ?? 'Employee';
     $_SESSION['employee_id']  = $user['employee_id'];
     $_SESSION['user_name']    = $user['first_name'] . ' ' . $user['last_name'];
+    // Use employee DB connection
 
-    // update last login & consent
+    global $empConn;
+    // Fetch department info
+    $stmtDept = $empConn->prepare("
+        SELECT d.department_id, d.name 
+        FROM employees e
+        INNER JOIN departments d ON e.department_id = d.department_id
+        WHERE e.employee_id = ?
+        LIMIT 1
+    ");
+
+    $stmtDept->bind_param("s", $user['employee_id']);
+    $stmtDept->execute();
+    $deptResult = $stmtDept->get_result()->fetch_assoc();
+
+    $_SESSION['department_id']   = $deptResult['department_id'] ?? '';
+    $_SESSION['department_name'] = $deptResult['name'] ?? '';
+
+    // Update last login & consent
     if ($acceptTerms) {
-        $stmt = $conn->prepare("UPDATE users SET last_login = NOW(), consent_accepted_at = NOW() WHERE user_id = ?");
+        $stmt = $mainConn->prepare("UPDATE users SET last_login = NOW(), consent_accepted_at = NOW() WHERE user_id = ?");
     } else {
-        $stmt = $conn->prepare("UPDATE users SET last_login = NOW() WHERE user_id = ?");
+        $stmt = $mainConn->prepare("UPDATE users SET last_login = NOW() WHERE user_id = ?");
     }
     $stmt->bind_param("s", $user['user_id']);
     $stmt->execute();
 
-    // handle remember me
+    // Handle remember me
     if ($remember) {
         $token = bin2hex(random_bytes(32));
-        setcookie('remember_me', $token, time() + (30 * 24 * 60 * 60), "/", "", true, true);
-        $stmt = $conn->prepare("UPDATE users SET remember_token = ? WHERE user_id = ?");
+        setcookie('remember_me', $token, time() + (30*24*60*60), "/", "", true, true);
+        $stmt = $mainConn->prepare("UPDATE users SET remember_token = ? WHERE user_id = ?");
         $stmt->bind_param("ss", $token, $user['user_id']);
         $stmt->execute();
     }
@@ -65,6 +91,7 @@ function finalizeLogin($user, $conn, $acceptTerms = false, $remember = false) {
     header("Location: timesheet/dashboard.php");
     exit;
 }
+
 /**
  * 🔹 Handle 2FA Verification (TOTP or Recovery Code)
  */
@@ -82,7 +109,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
     }
     // ✅ Check Recovery Code
     elseif ($userId && !empty($recoveryCode)) {
-        $stmt = $conn->prepare("SELECT id, code_hash FROM user_recovery_codes WHERE user_id = ? AND used = 0");
+        $stmt = $mainConn->prepare("SELECT id, code_hash FROM user_recovery_codes WHERE user_id = ? AND used = 0");
         $stmt->bind_param("s", $userId);
         $stmt->execute();
         $result = $stmt->get_result();
@@ -90,7 +117,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
         while ($row = $result->fetch_assoc()) {
             if (password_verify($recoveryCode, $row['code_hash'])) {
                 // mark this recovery code as used
-                $upd = $conn->prepare("UPDATE user_recovery_codes SET used = 1 WHERE id = ?");
+                $upd = $mainConn->prepare("UPDATE user_recovery_codes SET used = 1 WHERE id = ?");
                 $upd->bind_param("s", $row['id']);
                 $upd->execute();
                 $isValid = true;
@@ -101,7 +128,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
 
     if ($isValid) {
         // Same finalizeLogin as before
-        $stmt = $conn->prepare("
+        $stmt = $mainConn->prepare("
             SELECT u.user_id, u.username, r.name AS role_name,
                    e.employee_id, e.first_name, e.last_name
             FROM users u
@@ -121,7 +148,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
             $remember    = $_SESSION['remember_me'] ?? false;
 
             unset($_SESSION['accept_terms'], $_SESSION['remember_me']);
-            finalizeLogin($user, $conn, $acceptTerms, $remember);
+            finalizeLogin($user, $mainConn, $acceptTerms, $remember);
         } else {
             $errors[] = "User not found. Please login again.";
         }
@@ -136,7 +163,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
  */
 if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
     $token = $_COOKIE['remember_me'];
-    $stmt = $conn->prepare("
+    $stmt = $mainConn->prepare("
         SELECT u.user_id, u.username, u.email, r.name AS role_name,
                e.employee_id, e.first_name, e.last_name
         FROM users u
@@ -150,7 +177,7 @@ if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
     $user = $stmt->get_result()->fetch_assoc();
 
     if ($user) {
-        finalizeLogin($user, $conn, false, false);
+        finalizeLogin($user, $mainConn, false, false);
     } else {
         setcookie('remember_me', '', time() - 3600, "/", "", true, true);
     }
@@ -165,7 +192,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
 
     // check consent requirement
     if (!empty($username)) {
-        $stmt = $conn->prepare("SELECT consent_accepted_at FROM users WHERE username = ? OR email = ? LIMIT 1");
+        $stmt = $mainConn->prepare("SELECT consent_accepted_at FROM users WHERE username = ? OR email = ? LIMIT 1");
         $stmt->bind_param("ss", $username, $username);
         $stmt->execute();
         $userConsent = $stmt->get_result()->fetch_assoc();
@@ -208,7 +235,7 @@ $recaptcha_result = json_decode($recaptcha_verify, true);
         } else {
             $password = $_POST['password'] ?? '';
             if ($username && $password && empty($errors)) {
-                $stmt = $conn->prepare("
+                $stmt = $mainConn->prepare("
                     SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active, u.is_verified,
                            r.name AS role_name,
                            e.employee_id, e.first_name, e.last_name
@@ -256,7 +283,7 @@ if (!$apiKey) {
 
                             if (isset($firebaseLogin['idToken'])) {
                                 $newHash = password_hash($password, PASSWORD_BCRYPT);
-                                $stmt = $conn->prepare("UPDATE users SET password_hash=? WHERE email=?");
+                                $stmt = $mainConn->prepare("UPDATE users SET password_hash=? WHERE email=?");
                                 $stmt->bind_param("ss", $newHash, $user['email']);
                                 $stmt->execute();
                                 $passwordVerified = true;
@@ -306,7 +333,7 @@ if (!$apiKey) {
 
                         // 🔹 Check 2FA
                         if ($passwordVerified && $emailVerified && empty($errors)) {
-                            $stmt = $conn->prepare("SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?");
+                            $stmt = $mainConn->prepare("SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?");
                             $stmt->bind_param("s", $user['user_id']);
                             $stmt->execute();
                             $twoFA = $stmt->get_result()->fetch_assoc();
@@ -322,7 +349,7 @@ if (!$apiKey) {
 
                                 echo "<script>window.onload=function(){document.getElementById('twoFAModal').classList.remove('hidden');};</script>";
                             } else {
-                                finalizeLogin($user, $conn, $acceptTerms, $remember);
+                                finalizeLogin($user, $mainConn, $acceptTerms, $remember);
                             }
                         } elseif (!$passwordVerified) {
                             $errors[] = "Incorrect password.";
