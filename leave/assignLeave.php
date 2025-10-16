@@ -894,9 +894,6 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
 
 </select>
 
-            <p id="maxDaysDisplay" class="mt-1 text-sm text-gray-600 hidden">
-                Max Days per Year: <span id="maxDaysValue"></span>
-            </p>
         </div>
 <div id="leaveBalanceContainer" class="mt-4 hidden">
     <h3 class="text-lg font-semibold mb-2">Your Leave Balance</h3>
