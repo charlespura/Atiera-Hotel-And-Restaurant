@@ -1,4 +1,40 @@
 <?php
+// Auto override file_get_contents for URLs when allow_url_fopen = Off
+if (!ini_get('allow_url_fopen')) {
+
+    function file_get_contents($url, $flags = 0, $context = null, $offset = 0, $maxlen = null) {
+        // Only override HTTP/HTTPS URLs
+        if (strpos($url, 'http://') === 0 || strpos($url, 'https://') === 0) {
+            $ch = curl_init($url);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // skip SSL verification if needed
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+            
+            // Optional: handle maxlen
+            if ($maxlen !== null) {
+                curl_setopt($ch, CURLOPT_RANGE, "$offset-" . ($offset + $maxlen - 1));
+            }
+
+            $response = curl_exec($ch);
+
+            // Log errors if cURL fails
+            if (curl_errno($ch)) {
+                error_log("cURL failed for $url: " . curl_error($ch));
+                $response = false;
+            }
+
+            curl_close($ch);
+            return $response;
+        } else {
+            // For local files, fallback to original PHP behavior
+            return \file_get_contents($url, $flags, $context, $offset, $maxlen);
+        }
+    }
+
+}
+?>
+
+<?php
 session_start();
 header("Content-Type: application/json");
 header("Access-Control-Allow-Origin: *");
@@ -142,22 +178,7 @@ $finalAnswer = "";
 // 1. Attendance
 // ---------------------------
 if ($intent === "get_attendance") {
-   function fetchUrl($url) {
-    $ch = curl_init($url);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // optional, skip SSL verification
-    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false); // optional, skip SSL verification
-    $response = curl_exec($ch);
-    if (curl_errno($ch)) {
-        $response = false; // failed
-    }
-    curl_close($ch);
-    return $response;
-}
-
-// Usage
-$attendanceJson = fetchUrl("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
-
+    $attendanceJson = @file_get_contents("http://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
     $attendanceData = json_decode($attendanceJson, true) ?: [];
 
     $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
@@ -192,7 +213,7 @@ $attendanceJson = fetchUrl("https://hr3.atierahotelandrestaurant.com/api/TimeAnd
 elseif ($intent === "get_schedule_today") {
     $today = date('Y-m-d');
 
-    $scheduleJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/scheduleApi.php");
+    $scheduleJson = @file_get_contents("http://hr3.atierahotelandrestaurant.com/api/scheduleApi.php");
     $scheduleData = json_decode($scheduleJson, true) ?: [];
 
     $filtered = array_filter($scheduleData, function($row) use ($employee, $today) {
@@ -220,7 +241,7 @@ elseif ($intent === "get_schedule_today") {
 // 3. Leave Balance
 // ---------------------------
 elseif ($intent === "get_leave_balance") {
-    $leaveJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/leaveApi.php");
+    $leaveJson = @file_get_contents("http://hr3.atierahotelandrestaurant.com/api/leaveApi.php");
     $leaveData = json_decode($leaveJson, true) ?: [];
 
     $filtered = array_filter($leaveData, function($row) use ($employee) {
@@ -252,7 +273,7 @@ elseif ($intent === "get_leave_balance") {
 // 4. Anomalies
 // ---------------------------
 elseif ($intent === "get_anomalies") {
-    $anomalyJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=attendance_anomalies");
+    $anomalyJson = @file_get_contents("http://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=attendance_anomalies");
     $anomalyData = json_decode($anomalyJson, true) ?: [];
 
     // Filter by employee only, ignore date
@@ -287,7 +308,7 @@ elseif ($intent === "get_timesheet") {
         $finalAnswer = "You need to be logged in to view your timesheets.";
     } else {
         // Fetch all timesheet records
-        $timesheetJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=timesheet");
+        $timesheetJson = @file_get_contents("http://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=timesheet");
         $timesheetData = json_decode($timesheetJson, true) ?: [];
 
         // Filter for the logged-in user
