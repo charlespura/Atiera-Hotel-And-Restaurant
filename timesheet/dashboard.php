@@ -1,7 +1,51 @@
+<!-- 
+-- ✅ 1. Make sure all use InnoDB
+ALTER TABLE employees ENGINE=InnoDB;
+ALTER TABLE departments ENGINE=InnoDB;
+ALTER TABLE positions ENGINE=InnoDB;
+ALTER TABLE contract_types ENGINE=InnoDB;
 
+-- ✅ 2. Remove invalid department links (if any)
+DELETE FROM employees
+WHERE department_id IS NOT NULL
+AND department_id NOT IN (SELECT department_id FROM departments);
+
+-- ✅ 3. Remove invalid position links
+DELETE FROM employees
+WHERE position_id IS NOT NULL
+AND position_id NOT IN (SELECT position_id FROM positions);
+
+-- ✅ 4. Remove invalid contract_type links
+DELETE FROM employees
+WHERE contract_type_id IS NOT NULL
+AND contract_type_id NOT IN (SELECT contract_type_id FROM contract_types);
+
+-- ✅ 5. Drop old indexes if MySQL complains about duplicates
+ALTER TABLE employees DROP INDEX department_id;
+ALTER TABLE employees DROP INDEX position_id;
+ALTER TABLE employees DROP INDEX contract_type_id;
+
+-- ✅ 6. Add Foreign Key Constraints
+ALTER TABLE employees
+ADD CONSTRAINT fk_employees_department
+FOREIGN KEY (department_id) REFERENCES departments(department_id)
+ON DELETE SET NULL
+ON UPDATE CASCADE;
+
+ALTER TABLE employees
+ADD CONSTRAINT fk_employees_position
+FOREIGN KEY (position_id) REFERENCES positions(position_id)
+ON DELETE SET NULL
+ON UPDATE CASCADE;
+
+ALTER TABLE employees
+ADD CONSTRAINT fk_employees_contract_type
+FOREIGN KEY (contract_type_id) REFERENCES contract_types(contract_type_id)
+ON DELETE SET NULL
+ON UPDATE CASCADE; -->
 
 <?php
-
+session_start();
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -176,6 +220,13 @@ new Chart(document.getElementById('polarLeave').getContext('2d'), {
                 <h2 class="text-2xl font-semibold text-gray-800">HR Dashboard</h2>
                 <?php include '../profile.php'; ?>
             </div>
+
+<?php
+// Assume $roles contains the role of the currently logged-in user
+// e.g., $roles = $_SESSION['user_role'];
+
+if (in_array($roles, ['Admin', 'Manager'])): 
+?>
 
 <!-- Dashboard Cards -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mt-6">
@@ -375,5 +426,263 @@ const claimsLineChart = new Chart(ctx, {
         </main>
     </div>
 </div>
+
+        <?php 
+else: 
+  
+endif; 
+?>
+
+
+
+<?php
+// Assume $roles contains the role of the currently logged-in user
+// e.g., $roles = $_SESSION['user_role'];
+
+if (in_array($roles, [ 'Employee'])): 
+?>
+
+<?php
+
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+// ✅ Ensure the employee is logged in
+if (!isset($_SESSION['employee_id'])) {
+    header("Location: ../login.php");
+    exit();
+}
+
+$employeeId = $_SESSION['employee_id'];
+
+// ✅ Connect to both databases
+include __DIR__ . '/../dbconnection/dbEmployee.php'; // employees DB
+$empConn = $conn;
+
+include __DIR__ . '/../dbconnection/mainDb.php'; // attendance, claims, leave
+$shiftConn = $conn;
+
+// ================== FETCH EMPLOYEE INFO ================== //
+$empQuery = $empConn->query("
+    SELECT 
+        e.*, 
+        d.name AS department_name, 
+        p.title AS position_name, 
+        c.name AS contract_name
+    FROM employees e
+    LEFT JOIN departments d ON e.department_id = d.department_id
+    LEFT JOIN positions p ON e.position_id = p.position_id
+    LEFT JOIN contract_types c ON e.contract_type_id = c.contract_type_id
+    WHERE e.employee_id = '$employeeId'
+");
+
+$employee = $empQuery->fetch_assoc();
+
+if (!$employee) {
+    die('Employee record not found.');
+}
+
+$userId = $employee['user_id']; // ✅ from employees table
+
+// ================== PERSONAL CLAIMS ================== //
+$totalClaims = $shiftConn->query("
+    SELECT COUNT(*) AS c FROM claims WHERE employee_id = '$employeeId'
+")->fetch_assoc()['c'];
+
+$pendingClaims = $shiftConn->query("
+    SELECT COUNT(*) AS c FROM claims 
+    WHERE employee_id = '$employeeId' AND status IN ('Initiated','Submitted')
+")->fetch_assoc()['c'];
+
+$approvedClaims = $shiftConn->query("
+    SELECT COUNT(*) AS c FROM claims 
+    WHERE employee_id = '$employeeId' AND status = 'Approved'
+")->fetch_assoc()['c'];
+
+$rejectedClaims = $shiftConn->query("
+    SELECT COUNT(*) AS c FROM claims 
+    WHERE employee_id = '$employeeId' AND status = 'Rejected'
+")->fetch_assoc()['c'];
+
+$totalClaimAmount = $shiftConn->query("
+    SELECT IFNULL(SUM(total_amount),0) AS total 
+    FROM claims WHERE employee_id = '$employeeId'
+")->fetch_assoc()['total'];
+
+// ================== PERSONAL LEAVE ================== //
+$totalLeave = $shiftConn->query("
+    SELECT COUNT(*) AS c FROM leave_requests WHERE employee_id = '$employeeId'
+")->fetch_assoc()['c'];
+
+$pendingLeave = $shiftConn->query("
+    SELECT COUNT(*) AS c FROM leave_requests 
+    WHERE employee_id = '$employeeId' AND status = 'Pending'
+")->fetch_assoc()['c'];
+
+$approvedLeave = $shiftConn->query("
+    SELECT COUNT(*) AS c FROM leave_requests 
+    WHERE employee_id = '$employeeId' AND status = 'Approved'
+")->fetch_assoc()['c'];
+
+$rejectedLeave = $shiftConn->query("
+    SELECT COUNT(*) AS c FROM leave_requests 
+    WHERE employee_id = '$employeeId' AND status = 'Rejected'
+")->fetch_assoc()['c'];
+
+// ================== ATTENDANCE ================== //
+$totalAttendance = $shiftConn->query("
+    SELECT COUNT(*) AS c FROM attendance WHERE user_id = '$userId'
+")->fetch_assoc()['c'];
+
+$presentThisMonth = $shiftConn->query("
+    SELECT COUNT(*) AS c 
+    FROM attendance 
+    WHERE user_id = '$userId'
+    AND MONTH(clock_in) = MONTH(CURDATE())
+    AND YEAR(clock_in) = YEAR(CURDATE())
+")->fetch_assoc()['c'];
+
+$absentDays = date('t') - $presentThisMonth;
+
+// ================== ATTENDANCE TREND ================== //
+$chartData = [];
+$res = $shiftConn->query("
+    SELECT DATE(clock_in) AS d, COUNT(*) AS c
+    FROM attendance
+    WHERE user_id = '$userId'
+    GROUP BY DATE(clock_in)
+    ORDER BY d DESC
+    LIMIT 7
+");
+
+while ($row = $res->fetch_assoc()) {
+    $chartData[] = $row;
+}
+$chartData = array_reverse($chartData);
+$chartLabels = array_column($chartData, 'd');
+$chartCounts = array_column($chartData, 'c');
+?>
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b pb-4">
+                <h2 class="text-2xl font-semibold text-gray-800">
+                    Welcome, <?= htmlspecialchars($employee['first_name']) ?>!
+                </h2>
+          
+            </div>
+
+            <!-- Personal Info -->
+            <div class="bg-white shadow rounded-2xl p-6">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">My Profile</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-gray-700">
+                    <p><strong>Employee Code:</strong> <?= htmlspecialchars($employee['employee_code']) ?></p>
+                    <p><strong>Department:</strong> <?= htmlspecialchars($employee['department_name'] ?? 'N/A') ?></p>
+                    <p><strong>Position:</strong> <?= htmlspecialchars($employee['position_name'] ?? 'N/A') ?></p>
+                    <p><strong>Contract Type:</strong> <?= htmlspecialchars($employee['contract_name'] ?? 'N/A') ?></p>
+                    <p><strong>Hire Date:</strong> <?= htmlspecialchars($employee['hire_date']) ?></p>
+                    <p><strong>Status:</strong> <?= $employee['status'] == 1 ? 'Active' : 'Inactive' ?></p>
+                </div>
+            </div>
+
+            <!-- Dashboard Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-gray-500 text-sm font-medium">Total Attendance</h3>
+                        <p class="text-2xl font-bold text-gray-800"><?= $totalAttendance ?></p>
+                    </div>
+                    <i data-lucide="calendar" class="w-10 h-10 text-blue-500"></i>
+                </div>
+
+                <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-gray-500 text-sm font-medium">This Month (Present)</h3>
+                        <p class="text-2xl font-bold text-gray-800"><?= $presentThisMonth ?></p>
+                    </div>
+                    <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
+                </div>
+
+                <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-gray-500 text-sm font-medium">My Leave Requests</h3>
+                        <p class="text-2xl font-bold text-gray-800"><?= $totalLeave ?></p>
+                    </div>
+                    <i data-lucide="file-text" class="w-10 h-10 text-orange-500"></i>
+                </div>
+
+                <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-gray-500 text-sm font-medium">Total Claims</h3>
+                        <p class="text-2xl font-bold text-gray-800"><?= $totalClaims ?></p>
+                    </div>
+                    <i data-lucide="dollar-sign" class="w-10 h-10 text-emerald-500"></i>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white shadow rounded-2xl p-6">
+                    <h3 class="text-gray-700 text-sm mb-2 font-medium">My Attendance (Last 7 Days)</h3>
+                    <canvas id="attendanceChart" height="150"></canvas>
+                </div>
+
+                <div class="bg-white shadow rounded-2xl p-6">
+                    <h3 class="text-gray-700 text-sm mb-2 font-medium">My Leave Summary</h3>
+                    <canvas id="leaveDonut" height="150"></canvas>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    lucide.createIcons();
+
+    // Attendance Chart
+    new Chart(document.getElementById('attendanceChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: <?= json_encode($chartLabels) ?>,
+            datasets: [{
+                label: 'Days Attended',
+                data: <?= json_encode($chartCounts) ?>,
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59,130,246,0.25)',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            responsive: true
+        }
+    });
+
+    // Leave Donut
+    new Chart(document.getElementById('leaveDonut').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Pending', 'Approved', 'Rejected'],
+            datasets: [{
+                data: [<?= (int)$pendingLeave ?>, <?= (int)$approvedLeave ?>, <?= (int)$rejectedLeave ?>],
+                backgroundColor: ['#facc15', '#22c55e', '#ef4444']
+            }]
+        },
+        options: { cutout: '70%' }
+    });
+});
+</script>
+
+
+
+        <?php 
+else: 
+  
+endif; 
+?>
 </body>
 </html>
+
+
+
+
