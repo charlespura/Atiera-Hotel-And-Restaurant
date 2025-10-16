@@ -819,10 +819,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_leave'])) {
 }
 
 
+$employeeId = $_SESSION['employee_id'] ?? null;
+
 $leaveTypes = $shiftConn->query("
-    SELECT leave_type_id, leave_name, description, max_days_per_year, gender
-    FROM leave_types
-    ORDER BY leave_name
+    SELECT lt.leave_type_id, lt.leave_name, lt.description, lt.max_days_per_year
+    FROM leave_types lt
+    JOIN employee_leave_balance lb
+      ON lb.leave_type_id = lt.leave_type_id
+     AND lb.employee_id = '{$employeeId}'
+     AND (lb.total_days - lb.used_days) > 0
+    ORDER BY lt.leave_name
 ")->fetch_all(MYSQLI_ASSOC);
 
 
@@ -839,6 +845,7 @@ $requests = $shiftConn->query("
 ")->fetch_all(MYSQLI_ASSOC);
 
 ?>
+
 <?php
 // Get logged-in employee's gender
 $employeeGenderResult = $shiftConn->query("
@@ -862,14 +869,52 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
     <form method="POST" class="space-y-4">
         <div>
             <label class="block mb-1">Leave Type</label>
-            <select id="leaveTypeSelect" name="leave_type_id" class="w-full border p-2 rounded" required>
-                <option value="">Select Type</option>
-            </select>
+         <select id="leaveTypeSelect" name="leave_type_id" class="w-full border p-2 rounded" required>
+    <option value="">Select Type</option>
+<?php foreach ($leaveTypes as $lt): ?>
+    <?php
+    // Get actual leave balance for this employee
+    $balanceQuery = $shiftConn->query("
+        SELECT total_days, used_days, (total_days - used_days) AS remaining_days
+        FROM employee_leave_balance
+        WHERE employee_id = '{$employeeId}' AND leave_type_id = {$lt['leave_type_id']}
+    ")->fetch_assoc();
+
+    $remainingDays = $balanceQuery['remaining_days'] ?? 0;
+    $totalDays = $balanceQuery['total_days'] ?? 0;
+    $usedDays = $balanceQuery['used_days'] ?? 0;
+    ?>
+    <option value="<?= $lt['leave_type_id'] ?>" 
+            data-total="<?= $totalDays ?>" 
+            data-used="<?= $usedDays ?>" 
+            data-remaining="<?= $remainingDays ?>">
+        <?= htmlspecialchars($lt['leave_name']) ?>
+    </option>
+<?php endforeach; ?>
+
+</select>
+
             <p id="maxDaysDisplay" class="mt-1 text-sm text-gray-600 hidden">
                 Max Days per Year: <span id="maxDaysValue"></span>
             </p>
         </div>
-
+<div id="leaveBalanceContainer" class="mt-4 hidden">
+    <h3 class="text-lg font-semibold mb-2">Your Leave Balance</h3>
+    <table class="w-full border-collapse border">
+        <thead>
+            <tr class="bg-gray-100">
+                <th class="border p-2 text-left">Leave Type</th>
+                <th class="border p-2 text-left">Total Days</th>
+                <th class="border p-2 text-left">Used Days</th>
+                <th class="border p-2 text-left">Remaining Days</th>
+            </tr>
+        </thead>
+        <tbody id="leaveBalanceTableBody">
+            <!-- Dynamic content will appear here -->
+        </tbody>
+    </table>
+</div>
+<div id="leaveWarning" class="mt-2 text-red-600 font-semibold hidden"></div>
         <div>
             <label class="block mb-1">Start Date</label>
             <input type="date" name="start_date" class="w-full border p-2 rounded" required>
@@ -887,6 +932,64 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
         </div>
     </form>
 </div>
+<script>
+const leaveSelect = document.getElementById('leaveTypeSelect');
+const container = document.getElementById('leaveBalanceContainer');
+const tableBody = document.getElementById('leaveBalanceTableBody');
+const form = document.querySelector('form');
+const startInput = form.querySelector('input[name="start_date"]');
+const endInput = form.querySelector('input[name="end_date"]');
+const leaveWarning = document.getElementById('leaveWarning');
+
+function updateBalanceAndCheck() {
+    const selectedOption = leaveSelect.selectedOptions[0];
+    if (!selectedOption || !selectedOption.value) {
+        container.classList.add('hidden');
+        tableBody.innerHTML = '';
+        leaveWarning.classList.add('hidden');
+        return;
+    }
+
+    const totalDays = parseFloat(selectedOption.dataset.total) || 0;
+    const usedDays = parseFloat(selectedOption.dataset.used) || 0;
+    const remainingDays = parseFloat(selectedOption.dataset.remaining) || 0;
+
+    // Update leave balance table
+    tableBody.innerHTML = `
+        <tr>
+            <td class="border p-2">${selectedOption.textContent}</td>
+            <td class="border p-2">${totalDays}</td>
+            <td class="border p-2">${usedDays}</td>
+            <td class="border p-2">${remainingDays}</td>
+        </tr>
+    `;
+    container.classList.remove('hidden');
+
+    // Check requested days
+    const startDate = new Date(startInput.value);
+    const endDate = new Date(endInput.value);
+
+    if (isNaN(startDate) || isNaN(endDate)) {
+        leaveWarning.classList.add('hidden');
+        return;
+    }
+
+    const requestedDays = Math.floor((endDate - startDate)/(1000*60*60*24)) + 1;
+
+    if (requestedDays > remainingDays) {
+        leaveWarning.textContent = `Requested leave (${requestedDays} days) exceeds your remaining balance (${remainingDays} days).`;
+        leaveWarning.classList.remove('hidden');
+    } else {
+        leaveWarning.classList.add('hidden');
+    }
+}
+
+// Update on leave type change or date change
+leaveSelect.addEventListener('change', updateBalanceAndCheck);
+startInput.addEventListener('input', updateBalanceAndCheck);
+endInput.addEventListener('input', updateBalanceAndCheck);
+</script>
+
 
 <script>
 const leaveSelect = document.getElementById('leaveTypeSelect');
@@ -998,6 +1101,51 @@ leaveSelect.addEventListener('change', () => {
   </div>
 </div>
 
+<script>
+leaveSelect.addEventListener('change', () => {
+    const selectedOption = leaveSelect.selectedOptions[0];
+    
+    // Update max days as before
+    if (selectedOption.value) {
+        maxDaysValue.textContent = selectedOption.dataset.maxdays || 0;
+        maxDaysDisplay.classList.remove('hidden');
+    } else {
+        maxDaysDisplay.classList.add('hidden');
+        maxDaysValue.textContent = '';
+    }
+
+    const leaveTypeId = selectedOption.value;
+    const container = document.getElementById('leaveBalanceContainer');
+    const tableBody = document.getElementById('leaveBalanceTableBody');
+
+    if (!leaveTypeId) {
+        container.classList.add('hidden');
+        tableBody.innerHTML = '';
+        return;
+    }
+
+    fetch(`get_leave_balance.php?leave_type_id=${leaveTypeId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (!data) {
+                container.classList.add('hidden');
+                tableBody.innerHTML = '';
+                return;
+            }
+
+            tableBody.innerHTML = `
+                <tr>
+                    <td class="border p-2">${data.leave_name}</td>
+                    <td class="border p-2">${data.total_days}</td>
+                    <td class="border p-2">${data.used_days}</td>
+                    <td class="border p-2">${data.remaining_days}</td>
+                </tr>
+            `;
+            container.classList.remove('hidden');
+        })
+        .catch(err => console.error(err));
+});
+</script>
 
 
 <?php 
