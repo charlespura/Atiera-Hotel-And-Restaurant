@@ -142,7 +142,7 @@ $finalAnswer = "";
 // 1. Attendance
 // ---------------------------
 if ($intent === "get_attendance") {
-    $attendanceJson = @file_get_contents("http://127.0.0.1/public_html/api/TimeAndAttendance.php");
+    $attendanceJson = @file_get_contents("http:hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
     $attendanceData = json_decode($attendanceJson, true) ?: [];
 
     $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
@@ -177,7 +177,7 @@ if ($intent === "get_attendance") {
 elseif ($intent === "get_schedule_today") {
     $today = date('Y-m-d');
 
-    $scheduleJson = @file_get_contents("http://127.0.0.1/public_html/api/scheduleApi.php");
+    $scheduleJson = @file_get_contents("http:hr3.atierahotelandrestaurant.com/api/scheduleApi.php");
     $scheduleData = json_decode($scheduleJson, true) ?: [];
 
     $filtered = array_filter($scheduleData, function($row) use ($employee, $today) {
@@ -205,7 +205,7 @@ elseif ($intent === "get_schedule_today") {
 // 3. Leave Balance
 // ---------------------------
 elseif ($intent === "get_leave_balance") {
-    $leaveJson = @file_get_contents("http://127.0.0.1/public_html/api/leaveApi.php");
+    $leaveJson = @file_get_contents("http:hr3.atierahotelandrestaurant.com/api/leaveApi.php");
     $leaveData = json_decode($leaveJson, true) ?: [];
 
     $filtered = array_filter($leaveData, function($row) use ($employee) {
@@ -237,7 +237,7 @@ elseif ($intent === "get_leave_balance") {
 // 4. Anomalies
 // ---------------------------
 elseif ($intent === "get_anomalies") {
-    $anomalyJson = @file_get_contents("http://127.0.0.1/public_html/api/fullApi.php?table=attendance_anomalies");
+    $anomalyJson = @file_get_contents("http:hr3.atierahotelandrestaurant.com/api/fullApi.php?table=attendance_anomalies");
     $anomalyData = json_decode($anomalyJson, true) ?: [];
 
     // Filter by employee only, ignore date
@@ -272,7 +272,7 @@ elseif ($intent === "get_timesheet") {
         $finalAnswer = "You need to be logged in to view your timesheets.";
     } else {
         // Fetch all timesheet records
-        $timesheetJson = @file_get_contents("http://127.0.0.1/public_html/api/fullApi.php?table=timesheet");
+        $timesheetJson = @file_get_contents("http:hr3.atierahotelandrestaurant.com/api/fullApi.php?table=timesheet");
         $timesheetData = json_decode($timesheetJson, true) ?: [];
 
         // Filter for the logged-in user
