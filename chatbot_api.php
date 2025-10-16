@@ -1,5 +1,3 @@
-
-
 <?php
 session_start();
 header("Content-Type: application/json");
@@ -139,41 +137,33 @@ saveChatHistory($chatConn, $employee, 'user', $userMessage, $intent, $date);
 // Handle intents
 // ---------------------------
 $finalAnswer = "";
-
 // ---------------------------
-// 1. Attendance
-// ---------------------------
-// ---------------------------
-// 1. Attendance (Today) via cURL only
+// 1. Attendance (cURL version)
 // ---------------------------
 if ($intent === "get_attendance") {
-    $date = $date ?? date("Y-m-d"); // default to today
 
-    // Prepare payload for API
-    $payload = json_encode(["date" => $date]);
+    // Function to fetch API via cURL
+    function fetchApi($url) {
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+        $response = curl_exec($ch);
+        $err = curl_error($ch);
+        curl_close($ch);
 
-    // Initialize cURL
-    $ch = curl_init("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_POST => true,
-        CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
-        CURLOPT_POSTFIELDS => $payload,
-        CURLOPT_TIMEOUT => 10,
-    ]);
+        if ($err) {
+            return false;
+        }
+        return $response;
+    }
 
-    // Execute and close cURL
-    $response = curl_exec($ch);
-    $curlError = curl_error($ch);
-    curl_close($ch);
-
-    // Handle response
-    if ($response === false) {
-        $finalAnswer = "Failed to fetch attendance: $curlError";
+    $attendanceJson = fetchApi("http://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
+    if (!$attendanceJson) {
+        $finalAnswer = "Failed to fetch attendance data. Please try again later.";
     } else {
-        $attendanceData = json_decode($response, true) ?: [];
+        $attendanceData = json_decode($attendanceJson, true) ?: [];
 
-        // Filter by date and optional employee
         $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
             $matchDate = ($row["work_date"] === $date);
             if (!$employee) return $matchDate;
@@ -184,15 +174,11 @@ if ($intent === "get_attendance") {
             ) && $matchDate;
         });
 
-        // Build response message
         if (!empty($filtered)) {
-            $answers = array_map(fn($row) =>
-                "{$row['employee_name']} worked {$row['hours_worked']} on {$row['work_date']}. (Clock-in: {$row['clock_in']}, Clock-out: {$row['clock_out']})"
-            , $filtered);
-
+            $answers = array_map(fn($row) => "{$row['employee_name']} worked {$row['hours_worked']} on {$row['work_date']}. (Clock-in: {$row['clock_in']}, Clock-out: {$row['clock_out']})", $filtered);
             $finalAnswer = implode("\n", $answers);
         } else {
-            $displayName = $employee ?? "all employees";
+            $displayName = $employee;
             if ($employee) {
                 $found = array_filter($attendanceData, fn($row) => $row['employee_id'] === $employee);
                 if (!empty($found)) {
@@ -211,7 +197,7 @@ if ($intent === "get_attendance") {
 elseif ($intent === "get_schedule_today") {
     $today = date('Y-m-d');
 
-    $scheduleJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/scheduleApi.php");
+    $scheduleJson = @file_get_contents("http://hr3.atierahotelandrestaurant.com/api/scheduleApi.php");
     $scheduleData = json_decode($scheduleJson, true) ?: [];
 
     $filtered = array_filter($scheduleData, function($row) use ($employee, $today) {
@@ -239,7 +225,7 @@ elseif ($intent === "get_schedule_today") {
 // 3. Leave Balance
 // ---------------------------
 elseif ($intent === "get_leave_balance") {
-    $leaveJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/leaveApi.php");
+    $leaveJson = @file_get_contents("http://hr3.atierahotelandrestaurant.com/api/leaveApi.php");
     $leaveData = json_decode($leaveJson, true) ?: [];
 
     $filtered = array_filter($leaveData, function($row) use ($employee) {
@@ -271,7 +257,7 @@ elseif ($intent === "get_leave_balance") {
 // 4. Anomalies
 // ---------------------------
 elseif ($intent === "get_anomalies") {
-    $anomalyJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=attendance_anomalies");
+    $anomalyJson = @file_get_contents("http://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=attendance_anomalies");
     $anomalyData = json_decode($anomalyJson, true) ?: [];
 
     // Filter by employee only, ignore date
@@ -306,7 +292,7 @@ elseif ($intent === "get_timesheet") {
         $finalAnswer = "You need to be logged in to view your timesheets.";
     } else {
         // Fetch all timesheet records
-        $timesheetJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=timesheet");
+        $timesheetJson = @file_get_contents("http://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=timesheet");
         $timesheetData = json_decode($timesheetJson, true) ?: [];
 
         // Filter for the logged-in user
