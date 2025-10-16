@@ -1,6 +1,12 @@
 <?php
 session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/dbconnection/mainDb.php';
+$mainConn = $conn;
+
+
+// Include employee DB connection
+include __DIR__ . '/dbconnection/dbEmployee.php';
+$empConn = $conn;
 require __DIR__ . '/../helpers/auth_helpers.php';  // ✅ load shared finalizeLogin
 
 date_default_timezone_set('Asia/Manila');
@@ -10,7 +16,7 @@ if (!$token) {
     die("❌ Invalid token.");
 }
 
-$stmt = $conn->prepare("
+$stmt = $mainConn->prepare("
     SELECT user_id 
     FROM quick_login_codes 
     WHERE quick_login_token = ? AND used = 1 
@@ -25,7 +31,7 @@ if (!$code) {
     die("❌ Token invalid or not yet approved.");
 }
 
-$stmtUser = $conn->prepare("
+$stmtUser = $mainConn->prepare("
     SELECT u.user_id, u.username, r.name AS role_name,
            e.employee_id, e.first_name, e.last_name
     FROM users u
@@ -45,4 +51,4 @@ if (!$user) {
 }
 
 // ✅ Use the same finalizeLogin as normal login
-finalizeLogin($user, $conn, false, false);
+finalizeLogin($user, $mainConn, false, false);
