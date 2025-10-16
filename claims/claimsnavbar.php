@@ -1,45 +1,53 @@
-<div id=claimsnavbar class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md overflow-x-auto relative">
+<div id="claimsnavbar" class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md overflow-x-auto relative">
 
- <a href="claims.php?reset=1"
-   class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
-   <i data-lucide="calendar-range" class="w-4 h-4"></i>
-   <span>Assign Claims</span>
-</a>
-
+    <!-- Claims Links -->
+    <a href="claims.php?reset=1"
+       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+       <i data-lucide="calendar-range" class="w-4 h-4"></i>
+       <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
+           <span>Assign Claims</span>
+       <?php elseif ($roles === 'Employee'): ?>
+           <span>Submit Claims</span>
+       <?php endif; ?>
+    </a>
 
     <a href="viewAssignClaim.php"
-   class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
-   <i data-lucide="calendar-range" class="w-4 h-4"></i>
-   <span>Employee Claims</span>
-</a>
-   
+       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+       <i data-lucide="calendar-range" class="w-4 h-4"></i>
+       <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
+           <span>Employee Claims</span>
+       <?php elseif ($roles === 'Employee'): ?>
+           <span>My Claims</span>
+       <?php endif; ?>
+    </a>
 
-    <div class="relative inline-block text-left">
-        <button id="configBtn" type="button"
-            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
-            <i data-lucide="settings" class="w-4 h-4"></i>
-            <span>Configure</span>
-            <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="configArrow"></i>
-        </button>
+    <!-- Configure dropdown only for Admin/Manager -->
+    <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
+        <div class="relative inline-block text-left">
+            <button id="configBtn" type="button"
+                class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+                <span>Configure</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="configArrow"></i>
+            </button>
 
-        <!-- Fixed Dropdown overlay -->
-        <div id="configMenu"
-             class="hidden fixed bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2 space-y-2 w-48 z-50"
-             style="top:0; left:0;">
-           
-           
-            <a href="eventType.php"
-               class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
-               Event Type
-            </a>
+            <div id="configMenu"
+                 class="hidden fixed bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2 space-y-2 w-48 z-50"
+                 style="top:0; left:0;">
+                <a href="eventType.php"
+                   class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
+                   Event Type
+                </a>
                 <a href="expensesType.php"
-               class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
-               Expenses Type
-            </a>
+                   class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
+                   Expenses Type
+                </a>
+            </div>
         </div>
-    </div>
+    <?php endif; ?>
 
 </div>
+
 
 <script>
 const btn = document.getElementById("configBtn");

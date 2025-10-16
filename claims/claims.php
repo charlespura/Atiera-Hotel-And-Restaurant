@@ -314,14 +314,34 @@ if (isset($_POST['add_attachment'])) {
     }
 }
 
-// Dropdown data
+// ======================== DROPDOWN DATA ========================
 $events = $shiftConn->query("SELECT event_type_id, event_name FROM claim_event_types WHERE is_active=1");
 $currencies = $shiftConn->query("SELECT currency_code, currency_name FROM currencies WHERE is_active=1");
 $expenses = $shiftConn->query("SELECT expense_type_id, expense_name FROM claim_expense_types WHERE is_active=1");
-$displayEmployeeId = $claimEmployeeId ?? ($_SESSION['created_claim_employee_id'] ?? $employeeId);
 
-$employee = $empConn->query("SELECT CONCAT(first_name,' ',last_name) AS fullname 
-    FROM employees WHERE employee_id='$displayEmployeeId'")->fetch_assoc();
+// ======================== DETERMINE WHICH EMPLOYEE TO SHOW ========================
+
+// Default to the logged-in employee
+$displayEmployeeId = $_SESSION['employee_id'] ?? null;
+
+// If admin or manager AND a claim is being viewed, show that claim’s employee
+if (in_array(strtolower($roles), ['admin', 'manager'])) {
+    if (!empty($claimEmployeeId)) {
+        $displayEmployeeId = $claimEmployeeId;
+    } elseif (!empty($_SESSION['created_claim_employee_id'])) {
+        $displayEmployeeId = $_SESSION['created_claim_employee_id'];
+    }
+}
+
+// Fetch employee details for display
+$employee = null;
+if (!empty($displayEmployeeId)) {
+    $stmt = $empConn->prepare("SELECT CONCAT(first_name, ' ', last_name) AS fullname FROM employees WHERE employee_id = ?");
+    $stmt->bind_param("s", $displayEmployeeId);
+    $stmt->execute();
+    $employee = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+}
 
 ?>
 
