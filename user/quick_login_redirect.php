@@ -25,9 +25,9 @@ if (!$token) {
     die("❌ Invalid token.");
 }
 
-// Check if the token exists
+// Fetch token info (ignore "used" check)
 $stmt = $mainConn->prepare("
-    SELECT user_id, used
+    SELECT user_id
     FROM quick_login_codes 
     WHERE quick_login_token = ? 
     LIMIT 1
@@ -37,20 +37,11 @@ $stmt->execute();
 $code = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
-// Validate token
-if (!$code) {
-    die("❌ Token not found.");
-}
-
-if ($code['used']) {
-    die("❌ Token already used.");
-}
-
-if (empty($code['user_id'])) {
+if (!$code || empty($code['user_id'])) {
     die("❌ Token not associated with any user.");
 }
 
-// Fetch user info (including role and employee info)
+// Fetch user info
 $stmtUser = $mainConn->prepare("
     SELECT u.user_id, u.username, r.name AS role_name,
            e.employee_id, e.first_name, e.last_name
@@ -70,15 +61,5 @@ if (!$user) {
     die("❌ User not found.");
 }
 
-// ✅ Mark the quick login token as used
-$stmtUpdate = $mainConn->prepare("
-    UPDATE quick_login_codes 
-    SET used = 1
-    WHERE quick_login_token = ?
-");
-$stmtUpdate->bind_param("s", $token);
-$stmtUpdate->execute();
-$stmtUpdate->close();
-
-// ✅ Finalize login
+// ✅ Finalize login using both connections
 finalizeLogin($user, $mainConn, false, false);
