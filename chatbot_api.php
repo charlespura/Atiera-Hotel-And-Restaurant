@@ -144,39 +144,36 @@ $finalAnswer = "";
 // 1. Attendance
 // ---------------------------
 // ---------------------------
-// 1. Attendance (Today) via cURL
+// 1. Attendance (Today) via cURL only
 // ---------------------------
 if ($intent === "get_attendance") {
-    // Default to today if no date provided
-    $date = $date ?? date("Y-m-d");
+    $date = $date ?? date("Y-m-d"); // default to today
 
-    // Prepare API URL and payload
-    $apiUrl = "https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php";
-    $payload = json_encode([
-        "date" => $date
-    ]);
+    // Prepare payload for API
+    $payload = json_encode(["date" => $date]);
 
     // Initialize cURL
-    $ch = curl_init($apiUrl);
+    $ch = curl_init("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST => true,
         CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
         CURLOPT_POSTFIELDS => $payload,
-        CURLOPT_TIMEOUT => 10, // optional timeout
+        CURLOPT_TIMEOUT => 10,
     ]);
 
+    // Execute and close cURL
     $response = curl_exec($ch);
     $curlError = curl_error($ch);
     curl_close($ch);
 
-    // Decode JSON response
+    // Handle response
     if ($response === false) {
         $finalAnswer = "Failed to fetch attendance: $curlError";
     } else {
         $attendanceData = json_decode($response, true) ?: [];
 
-        // Filter data by date and optional employee
+        // Filter by date and optional employee
         $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
             $matchDate = ($row["work_date"] === $date);
             if (!$employee) return $matchDate;
@@ -187,7 +184,7 @@ if ($intent === "get_attendance") {
             ) && $matchDate;
         });
 
-        // Build response
+        // Build response message
         if (!empty($filtered)) {
             $answers = array_map(fn($row) =>
                 "{$row['employee_name']} worked {$row['hours_worked']} on {$row['work_date']}. (Clock-in: {$row['clock_in']}, Clock-out: {$row['clock_out']})"
@@ -196,8 +193,6 @@ if ($intent === "get_attendance") {
             $finalAnswer = implode("\n", $answers);
         } else {
             $displayName = $employee ?? "all employees";
-
-            // Try to get proper name if employee ID was provided
             if ($employee) {
                 $found = array_filter($attendanceData, fn($row) => $row['employee_id'] === $employee);
                 if (!empty($found)) {
@@ -205,7 +200,6 @@ if ($intent === "get_attendance") {
                     $displayName = $firstMatch['employee_name'] ?? $employee;
                 }
             }
-
             $finalAnswer = "No attendance record found for {$displayName} on $date.";
         }
     }
