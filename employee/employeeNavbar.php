@@ -29,10 +29,19 @@
              class="hidden fixed bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2 space-y-2 w-48 z-50"
              style="top:0; left:0;">
         
-            <a href="statusType.php"
+            <a href="departmentType.php"
                class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
-               Status Type
+             Department Type
             </a>
+                <a href="postionType.php"
+               class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
+             Position Type
+            </a>
+                <a href="contractType.php"
+               class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
+             Contract Type
+            </a>
+
         </div>
     </div>
 
