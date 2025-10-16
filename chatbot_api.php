@@ -1,53 +1,4 @@
-<?php
-// Auto override file_get_contents for URLs when allow_url_fopen = Off
-if (!ini_get('allow_url_fopen')) {
 
-    function file_get_contents($url, $flags = 0, $context = null, $offset = 0, $maxlen = null) {
-        // Only override HTTP/HTTPS URLs
-        if (strpos($url, 'http://') === 0 || strpos($url, 'https://') === 0) {
-            $ch = curl_init($url);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-            curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true); // follow redirects
-
-            // Handle POST/headers from $context if provided
-            if ($context && is_resource($context)) {
-                $options = stream_context_get_options($context);
-                if (isset($options['http']['method'])) {
-                    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $options['http']['method']);
-                }
-                if (!empty($options['http']['header'])) {
-                    $headers = explode("\r\n", $options['http']['header']);
-                    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-                }
-                if (!empty($options['http']['content'])) {
-                    curl_setopt($ch, CURLOPT_POSTFIELDS, $options['http']['content']);
-                }
-            }
-
-            // Optional: handle maxlen
-            if ($maxlen !== null) {
-                curl_setopt($ch, CURLOPT_RANGE, "$offset-" . ($offset + $maxlen - 1));
-            }
-
-            $response = curl_exec($ch);
-
-            if (curl_errno($ch)) {
-                error_log("cURL failed for $url: " . curl_error($ch));
-                $response = false;
-            }
-
-            curl_close($ch);
-            return $response;
-        } else {
-            // Local files fallback
-            return \file_get_contents($url, $flags, $context, $offset, $maxlen);
-        }
-    }
-
-}
-?>
 
 <?php
 session_start();
@@ -192,33 +143,71 @@ $finalAnswer = "";
 // ---------------------------
 // 1. Attendance
 // ---------------------------
+// ---------------------------
+// 1. Attendance (Today) via cURL
+// ---------------------------
 if ($intent === "get_attendance") {
-    $attendanceJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
-    $attendanceData = json_decode($attendanceJson, true) ?: [];
+    // Default to today if no date provided
+    $date = $date ?? date("Y-m-d");
 
-    $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
-        $matchDate = ($row["work_date"] === $date);
-        if (!$employee) return $matchDate;
-        return (
-            strcasecmp($row["username"], $employee) === 0 ||
-            strcasecmp($row["employee_name"], $employee) === 0 ||
-            strcasecmp($row["employee_id"], $employee) === 0
-        ) && $matchDate;
-    });
+    // Prepare API URL and payload
+    $apiUrl = "https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php";
+    $payload = json_encode([
+        "date" => $date
+    ]);
 
-    if (!empty($filtered)) {
-        $answers = array_map(fn($row) => "{$row['employee_name']} worked {$row['hours_worked']} on {$row['work_date']}. (Clock-in: {$row['clock_in']}, Clock-out: {$row['clock_out']})", $filtered);
-        $finalAnswer = implode("\n", $answers);
+    // Initialize cURL
+    $ch = curl_init($apiUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
+        CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_TIMEOUT => 10, // optional timeout
+    ]);
+
+    $response = curl_exec($ch);
+    $curlError = curl_error($ch);
+    curl_close($ch);
+
+    // Decode JSON response
+    if ($response === false) {
+        $finalAnswer = "Failed to fetch attendance: $curlError";
     } else {
-        $displayName = $employee;
-        if ($employee) {
-            $found = array_filter($attendanceData, fn($row) => $row['employee_id'] === $employee);
-            if (!empty($found)) {
-                $firstMatch = reset($found);
-                $displayName = $firstMatch['employee_name'] ?? $employee;
+        $attendanceData = json_decode($response, true) ?: [];
+
+        // Filter data by date and optional employee
+        $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
+            $matchDate = ($row["work_date"] === $date);
+            if (!$employee) return $matchDate;
+            return (
+                strcasecmp($row["username"], $employee) === 0 ||
+                strcasecmp($row["employee_name"], $employee) === 0 ||
+                strcasecmp($row["employee_id"], $employee) === 0
+            ) && $matchDate;
+        });
+
+        // Build response
+        if (!empty($filtered)) {
+            $answers = array_map(fn($row) =>
+                "{$row['employee_name']} worked {$row['hours_worked']} on {$row['work_date']}. (Clock-in: {$row['clock_in']}, Clock-out: {$row['clock_out']})"
+            , $filtered);
+
+            $finalAnswer = implode("\n", $answers);
+        } else {
+            $displayName = $employee ?? "all employees";
+
+            // Try to get proper name if employee ID was provided
+            if ($employee) {
+                $found = array_filter($attendanceData, fn($row) => $row['employee_id'] === $employee);
+                if (!empty($found)) {
+                    $firstMatch = reset($found);
+                    $displayName = $firstMatch['employee_name'] ?? $employee;
+                }
             }
+
+            $finalAnswer = "No attendance record found for {$displayName} on $date.";
         }
-        $finalAnswer = "No attendance record found for {$displayName} on $date.";
     }
 }
 
