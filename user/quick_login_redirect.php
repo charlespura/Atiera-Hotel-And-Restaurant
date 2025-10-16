@@ -25,7 +25,7 @@ if (!$token) {
     die("❌ Invalid token.");
 }
 
-// Check if the token exists and is approved
+// Check if the token exists
 $stmt = $mainConn->prepare("
     SELECT user_id, used
     FROM quick_login_codes 
@@ -37,8 +37,17 @@ $stmt->execute();
 $code = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
-if (!$code || $code['used']) {
-    die("❌ Token invalid or already used.");
+// Validate token
+if (!$code) {
+    die("❌ Token not found.");
+}
+
+if ($code['used']) {
+    die("❌ Token already used.");
+}
+
+if (empty($code['user_id'])) {
+    die("❌ Token not associated with any user.");
 }
 
 // Fetch user info (including role and employee info)
@@ -64,7 +73,7 @@ if (!$user) {
 // ✅ Mark the quick login token as used
 $stmtUpdate = $mainConn->prepare("
     UPDATE quick_login_codes 
-    SET used = 1, used_at = NOW() 
+    SET used = 1
     WHERE quick_login_token = ?
 ");
 $stmtUpdate->bind_param("s", $token);
