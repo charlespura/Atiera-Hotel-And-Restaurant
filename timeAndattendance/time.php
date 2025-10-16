@@ -180,9 +180,15 @@ if ($empRes->num_rows == 0) {
 
       <!-- Attendance Table -->
       <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mb-2">
+<?php
+// Assume $roles contains the role of the currently logged-in user
+// e.g., $roles = $_SESSION['user_role'];
 
+if (in_array($roles, ['Admin', 'Manager'])): 
+?>
 <!-- Dashboard Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
+  
   <?php
   // --- DASHBOARD METRICS ---
 
@@ -266,6 +272,12 @@ if ($empRes->num_rows == 0) {
   </div>
 </div>
 
+
+        <?php 
+else: 
+  
+endif; 
+?>
 <script>
   // re-render lucide icons for dynamically loaded PHP content
   document.addEventListener("DOMContentLoaded", function () {
