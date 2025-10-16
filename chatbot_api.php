@@ -142,7 +142,22 @@ $finalAnswer = "";
 // 1. Attendance
 // ---------------------------
 if ($intent === "get_attendance") {
-    $attendanceJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
+   function fetchUrl($url) {
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // optional, skip SSL verification
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false); // optional, skip SSL verification
+    $response = curl_exec($ch);
+    if (curl_errno($ch)) {
+        $response = false; // failed
+    }
+    curl_close($ch);
+    return $response;
+}
+
+// Usage
+$attendanceJson = fetchUrl("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
+
     $attendanceData = json_decode($attendanceJson, true) ?: [];
 
     $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
