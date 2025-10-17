@@ -394,7 +394,6 @@ SELECT
     a.break_over_minutes,
     a.clock_in_image,
     a.clock_out_image,
-    a.hours_worked,
     a.remarks
 FROM hr3_maindbhr3.attendance a
 JOIN hr3_maindbhr3.users u ON a.user_id = u.user_id
@@ -408,20 +407,36 @@ ORDER BY e.employee_id ASC, s.work_date DESC
 $result = $mainConn->query($sql);
 if (!$result) die("Query failed: " . $mainConn->error);
 
-// Helper function for hours worked
-function formatHoursWorked($decimalHours) {
-    if ($decimalHours === null || $decimalHours === '') return '';
-    $totalMinutes = round($decimalHours * 60);
-    $hours = floor($totalMinutes / 60);
-    $minutes = $totalMinutes % 60;
+// Calculate actual worked time in hours & minutes
+function calculateWorkedTime($clockIn, $clockOut, $breakIn = null, $breakOut = null) {
+    if (!$clockIn || !$clockOut) return ['hours'=>0, 'minutes'=>0];
+
+    $start = new DateTime($clockIn);
+    $end = new DateTime($clockOut);
+    $diffMinutes = ($end->getTimestamp() - $start->getTimestamp()) / 60;
+
+    // Subtract break time if available
+    if ($breakIn && $breakOut) {
+        $breakStart = new DateTime($breakIn);
+        $breakEnd = new DateTime($breakOut);
+        $breakMinutes = ($breakEnd->getTimestamp() - $breakStart->getTimestamp()) / 60;
+        $diffMinutes -= $breakMinutes;
+    }
+
+    $hours = floor($diffMinutes / 60);
+    $minutes = round($diffMinutes % 60);
+    return ['hours'=>$hours, 'minutes'=>$minutes];
+}
+
+// Format worked time nicely
+function formatWorkedTime($hours, $minutes) {
     $text = '';
     if ($hours > 0) $text .= $hours . ' hr' . ($hours > 1 ? 's ' : ' ');
     if ($minutes > 0) $text .= $minutes . ' min';
     if ($hours == 0 && $minutes == 0) $text = '0 min';
-    return $text;
+    return trim($text);
 }
 ?>
-
 
 <div class="overflow-x-auto p-4 bg-gray-50">
   <table id="attendanceTable" class="min-w-full divide-y divide-gray-300 table-auto text-sm md:text-base">
@@ -447,7 +462,21 @@ function formatHoursWorked($decimalHours) {
     <tbody class="bg-white divide-y divide-gray-200">
       <?php if ($result->num_rows > 0): ?>
         <?php while ($row = $result->fetch_assoc()): ?>
-          <tr class="<?= $row['break_violation'] ? 'bg-red-100' : '' ?>">
+          <?php
+            $worked = calculateWorkedTime($row['clock_in'], $row['clock_out'], $row['break_in'], $row['break_out']);
+            $workedText = formatWorkedTime($worked['hours'], $worked['minutes']);
+
+            // Determine row color
+            $rowClass = '';
+            if ($row['break_violation']) {
+                $rowClass = 'bg-red-100'; // break violation
+            } elseif ($worked['hours'] < 1) {
+                $rowClass = 'bg-yellow-100'; // short shift
+            } elseif ($worked['hours'] > 12) {
+                $rowClass = 'bg-blue-100'; // very long shift
+            }
+          ?>
+          <tr class="<?= $rowClass ?>">
             <td class="px-4 py-2"><?= htmlspecialchars($row['employee_id']) ?></td>
             <td class="px-4 py-2"><?= htmlspecialchars($row['employee_name']) ?></td>
             <td class="px-4 py-2"><?= htmlspecialchars($row['department_name']) ?></td>
@@ -475,7 +504,7 @@ function formatHoursWorked($decimalHours) {
                      data-src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>">
               <?php else: ?>No Photo<?php endif; ?>
             </td>
-            <td class="px-4 py-2"><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
+            <td class="px-4 py-2"><?= htmlspecialchars($workedText) ?></td>
             <td class="px-4 py-2"><?= htmlspecialchars($row['remarks'] ?? '-') ?></td>
           </tr>
         <?php endwhile; ?>
@@ -487,6 +516,7 @@ function formatHoursWorked($decimalHours) {
     </tbody>
   </table>
 </div>
+
 
 <!-- jQuery + DataTables -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
