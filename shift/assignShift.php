@@ -375,6 +375,30 @@ $shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_
 while ($row = $shiftsResult->fetch_assoc()) {
     $shiftsArray[$row['shift_id']] = $row;
 }
+// Existing schedules
+
+// ✅ Get schedule data from DB
+$schedules = [];
+$result = $shiftConn->query("
+    SELECT employee_id, work_date, shift_id
+    FROM employee_schedules
+    WHERE work_date BETWEEN '$week_start' AND '$week_end'
+");
+while ($row = $result->fetch_assoc()) {
+    $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
+}
+
+// ✅ Get notes data from the same table
+$notes = [];
+$resultNotes = $shiftConn->query("
+    SELECT employee_id, work_date, notes
+    FROM employee_schedules
+    WHERE work_date BETWEEN '$week_start' AND '$week_end'
+");
+while ($row = $resultNotes->fetch_assoc()) {
+    $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
+}
+
 ?>
 
 <h2 class="text-2xl font-bold mt-12 mb-4">Role-Based Shift Scheduling</h2>

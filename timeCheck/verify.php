@@ -18,8 +18,8 @@ ini_set('display_errors', 1);
 
 // ----------------------------------------------------
 // CONFIG
-// // ----------------------------------------------------
-// date_default_timezone_set('Asia/Manila'); // adjust if needed
+// ----------------------------------------------------
+date_default_timezone_set('Asia/Manila'); // adjust if needed
 
 // Face++ credentials
 // You can replace these values with your preferred keys.
