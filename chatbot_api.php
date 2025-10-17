@@ -137,57 +137,37 @@ saveChatHistory($chatConn, $employee, 'user', $userMessage, $intent, $date);
 // Handle intents
 // ---------------------------
 $finalAnswer = "";
+
 // ---------------------------
-// 1. Attendance (cURL version)
+// 1. Attendance
 // ---------------------------
 if ($intent === "get_attendance") {
+    $attendanceJson = @file_get_contents("http://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
+    $attendanceData = json_decode($attendanceJson, true) ?: [];
 
-    // Function to fetch API via cURL
-    function fetchApi($url) {
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-        $response = curl_exec($ch);
-        $err = curl_error($ch);
-        curl_close($ch);
+    $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
+        $matchDate = ($row["work_date"] === $date);
+        if (!$employee) return $matchDate;
+        return (
+            strcasecmp($row["username"], $employee) === 0 ||
+            strcasecmp($row["employee_name"], $employee) === 0 ||
+            strcasecmp($row["employee_id"], $employee) === 0
+        ) && $matchDate;
+    });
 
-        if ($err) {
-            return false;
-        }
-        return $response;
-    }
-
-    $attendanceJson = fetchApi("http://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
-    if (!$attendanceJson) {
-        $finalAnswer = "Failed to fetch attendance data. Please try again later.";
+    if (!empty($filtered)) {
+        $answers = array_map(fn($row) => "{$row['employee_name']} worked {$row['hours_worked']} on {$row['work_date']}. (Clock-in: {$row['clock_in']}, Clock-out: {$row['clock_out']})", $filtered);
+        $finalAnswer = implode("\n", $answers);
     } else {
-        $attendanceData = json_decode($attendanceJson, true) ?: [];
-
-        $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
-            $matchDate = ($row["work_date"] === $date);
-            if (!$employee) return $matchDate;
-            return (
-                strcasecmp($row["username"], $employee) === 0 ||
-                strcasecmp($row["employee_name"], $employee) === 0 ||
-                strcasecmp($row["employee_id"], $employee) === 0
-            ) && $matchDate;
-        });
-
-        if (!empty($filtered)) {
-            $answers = array_map(fn($row) => "{$row['employee_name']} worked {$row['hours_worked']} on {$row['work_date']}. (Clock-in: {$row['clock_in']}, Clock-out: {$row['clock_out']})", $filtered);
-            $finalAnswer = implode("\n", $answers);
-        } else {
-            $displayName = $employee;
-            if ($employee) {
-                $found = array_filter($attendanceData, fn($row) => $row['employee_id'] === $employee);
-                if (!empty($found)) {
-                    $firstMatch = reset($found);
-                    $displayName = $firstMatch['employee_name'] ?? $employee;
-                }
+        $displayName = $employee;
+        if ($employee) {
+            $found = array_filter($attendanceData, fn($row) => $row['employee_id'] === $employee);
+            if (!empty($found)) {
+                $firstMatch = reset($found);
+                $displayName = $firstMatch['employee_name'] ?? $employee;
             }
-            $finalAnswer = "No attendance record found for {$displayName} on $date.";
         }
+        $finalAnswer = "No attendance record found for {$displayName} on $date.";
     }
 }
 
