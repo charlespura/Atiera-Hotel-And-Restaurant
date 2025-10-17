@@ -31,7 +31,7 @@ $api_secret = "nfZ00JGDKhX3izjF0U6H6VwxCWNaoeCn";
 // $api_secret = "nfZ00JGDKhX3izjF0U6H6VwxCWNaoeCn";
 
 // Grace minutes for *late* allowance after shift start (e.g., 15)
-$GRACE_MINUTES = 12000;
+$GRACE_MINUTES = 120;
 
 // Directories
 $baseUploadDir = __DIR__ . '/public_html/uploads/attenance/';
