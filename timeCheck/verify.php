@@ -284,6 +284,11 @@ if ($now > $graceEnd) {
 // ----------------------------------------------------
 // ATTENDANCE LOGIC
 // ----------------------------------------------------
+
+// Always use correct timezone
+date_default_timezone_set('Asia/Manila');
+$tz = new DateTimeZone('Asia/Manila');
+
 // If there's an attendance row:
 //  - If clock_out is null -> user already clocked in; do *clock-out* flow.
 //  - If clock_out is not null -> already completed -> block.
@@ -307,13 +312,13 @@ if ($attendance === null) {
         flash_and_redirect("{$username} Clocked In! Shift: {$shift_name} ({$start_time}-{$end_time})");
     } else {
         if (file_exists($finalInPath)) unlink($finalInPath);
-        flash_and_redirect(" DB Error (Clock In): " . $ins->error);
+        flash_and_redirect("❌ DB Error (Clock In): " . $ins->error);
     }
 } else {
     // Attendance row exists
     if (!empty($attendance['clock_out'])) {
         if (file_exists($tempImage)) unlink($tempImage);
-        flash_and_redirect(" {$username} already clocked out for this shift.");
+        flash_and_redirect("{$username} already clocked out for this shift.");
     }
 
     // Clock OUT
@@ -323,42 +328,41 @@ if ($attendance === null) {
         @unlink($tempImage);
     }
 
-  // Compute hours and minutes worked
-$clockInDT  = new DateTime($attendance['clock_in']);
-$clockOutDT = new DateTime(); // now
-$interval   = $clockInDT->diff($clockOutDT); // DateInterval object
+    // --- Compute hours and minutes worked (timezone-safe) ---
+    $clockInDT  = new DateTime($attendance['clock_in'], $tz);
+    $clockOutDT = new DateTime('now', $tz);
 
-$hours   = $interval->h + ($interval->days * 24); // include days if overnight
-$minutes = $interval->i;
+    // Calculate using timestamps for reliability
+    $secondsWorked = $clockOutDT->getTimestamp() - $clockInDT->getTimestamp();
+    if ($secondsWorked < 0) $secondsWorked = 0; // safety guard
 
-// Optional: include seconds if you want
-$seconds = $interval->s;
+    $workedHours = $secondsWorked / 3600;
+    $hours       = floor($workedHours);
+    $minutes     = round(($workedHours - $hours) * 60);
 
-// Format nicely
-$workedTimeStr = "{$hours}h {$minutes}m"; // e.g., "2h 50m"
+    // Zero-pad minutes (e.g. 2h 05m)
+    $workedTimeStr = sprintf("%dh %02dm", $hours, $minutes);
 
-// Update DB if you still want decimal hours
-$workedHours = $hours + ($minutes / 60);
-
-// Update attendance
-$upd = $mainConn->prepare("
-    UPDATE attendance
-       SET clock_out = NOW(),
-           clock_out_image = ?,
-           hours_worked = ?
-     WHERE attendance_id = ?
-     LIMIT 1
-");
-$upd->bind_param('sds', $finalOutPath, $workedHours, $attendance['attendance_id']);
-if ($upd->execute()) {
-    flash_and_redirect("{$username} Clocked Out! Hours worked: {$workedTimeStr}");
-} else {
-    if (file_exists($finalOutPath)) unlink($finalOutPath);
-    flash_and_redirect("❌ DB Error (Clock Out): " . $upd->error);
+    // Update attendance
+    $upd = $mainConn->prepare("
+        UPDATE attendance
+           SET clock_out = NOW(),
+               clock_out_image = ?,
+               hours_worked = ?
+         WHERE attendance_id = ?
+         LIMIT 1
+    ");
+    $upd->bind_param('sds', $finalOutPath, $workedHours, $attendance['attendance_id']);
+    if ($upd->execute()) {
+        flash_and_redirect("{$username} Clocked Out! Hours worked: {$workedTimeStr}");
+    } else {
+        if (file_exists($finalOutPath)) unlink($finalOutPath);
+        flash_and_redirect("❌ DB Error (Clock Out): " . $upd->error);
+    }
 }
-}
+
 // Final safety (shouldn’t reach here)
 if (file_exists($tempImage)) unlink($tempImage);
-flash_and_redirect(" No action taken.");
+flash_and_redirect("No action taken.");
 
 ?>
