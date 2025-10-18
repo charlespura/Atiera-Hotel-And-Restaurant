@@ -13,7 +13,7 @@ if (strpos($_SERVER['SERVER_NAME'], 'localhost') !== false) {
     // Live server settings
     $host = "localhost"; // Usually still 'localhost' on most web hosts
     $user = "hratier2";
-    $pass = "REMOVED_DB_PASSWORD";
+    $pass = "REMOVED_DB_PASSWORD"; // REMOVED_DB_PASSWORD
     $db   = "hr3_employeedbhr3";
 }
 
