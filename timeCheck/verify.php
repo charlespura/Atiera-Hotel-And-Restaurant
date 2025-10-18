@@ -42,7 +42,6 @@ $tempDir       = __DIR__ . '/public_html/uploads/reference_image/'; // re-using 
 foreach ([$baseUploadDir, $clockInDir, $clockOutDir, $tempDir] as $dir) {
     if (!is_dir($dir)) mkdir($dir, 0777, true);
 }
-
 // ----------------------------------------------------
 // DB CONNECTIONS
 // ----------------------------------------------------
@@ -52,6 +51,9 @@ $empConn = $conn; // employees DB
 include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn; // main DB (users, schedules, shifts, attendance)
 
+// ✅ Fix timezone issue (important!)
+$mainConn->query("SET time_zone = '+08:00'");
+$empConn->query("SET time_zone = '+08:00'");
 // ----------------------------------------------------
 // HELPERS
 // ----------------------------------------------------

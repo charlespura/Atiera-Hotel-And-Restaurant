@@ -1,15 +1,24 @@
-
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-?>
-<?php
-// dbShift.php
 
-$host = "localhost";      // Database host
-$user = "hratier2";           // Your MySQL username hratier2
-$pass = "REMOVED_DB_PASSWORD";               // Your MySQL password
-$db   = "hr3_maindbhr3"; // Database name
+// Detect environment using strpos for flexibility
+if (strpos($_SERVER['SERVER_NAME'], 'localhost') !== false || 
+    strpos($_SERVER['SERVER_NAME'], '127.0.0.1') !== false) {
+    
+    // Localhost settings
+    $host = "localhost";
+    $user = "root";
+    $pass = "";
+    $db   = "hr3_maindbhr3";
+    
+} else {
+    // Live server settings
+    $host = "localhost"; // usually remains localhost even on server
+    $user = "hratier2";
+    $pass = "REMOVED_DB_PASSWORD";
+    $db   = "hr3_maindbhr3";
+}
 
 // Create connection
 $conn = new mysqli($host, $user, $pass, $db);
