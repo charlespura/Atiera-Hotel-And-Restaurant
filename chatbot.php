@@ -111,13 +111,22 @@ const loggedInUserGender = "<?php echo $employeeGender; ?>";
 
 <!-- Chatbot Toggle Button -->
 <div class="relative flex justify-end items-end">
-  <button id="chatbotToggle" class="fixed bottom-6 right-6 bg-gray-800 rounded-full p-2 shadow-lg hover:bg-gray-700 transition group  z-[9999]">
-    <img src="/picture/logo2.png" alt="Chatbot" class="w-10 h-10 object-contain">
-    <span class="absolute bottom-full mb-2 right-1/2 transform translate-x-1/2 
-                 bg-gray-900 text-white text-xs rounded py-1 px-2 opacity-0 
-                 pointer-events-none group-hover:opacity-100 transition-opacity
-                 whitespace-nowrap shadow-lg">Chat with us</span>
-  </button>
+  <div class="fixed bottom-6 right-6 flex items-center z-[9999] group">
+    
+    <!-- Sliding Text (to the left of button, opens right-to-left) -->
+    <span class="opacity-0 max-w-0 overflow-hidden whitespace-nowrap bg-[#0e0918] text-white text-base font-medium 
+                 rounded-full px-0 py-2.5 mr-3 shadow-lg transition-all duration-700 ease-in-out
+                 group-hover:max-w-[160px] group-hover:px-5 group-hover:opacity-100">
+      Chat with us
+    </span>
+
+    <!-- Chatbot Button (fixed position, doesn’t move) -->
+    <button id="chatbotToggle"
+      class="bg-[#0e0918] rounded-full p-2.5 shadow-lg hover:bg-[#1a1227] transition-all duration-500 ease-in-out">
+      <img src="/picture/logo2.png" alt="Chatbot" class="w-10 h-10 object-contain">
+    </button>
+
+  </div>
 </div>
 
 
