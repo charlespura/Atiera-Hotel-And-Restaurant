@@ -340,12 +340,16 @@ $roles = [];
 $dept_for_positions = $user_role == 'Manager' ? $user_department_id : $selected_department;
 
 if ($dept_for_positions) {
-$roles = $empConn->query("
-    SELECT DISTINCT p.position_id, p.title
-    FROM positions p
-    LEFT JOIN employees e ON e.position_id = p.position_id AND e.department_id = '{$dept_for_positions}'
-    ORDER BY p.title
-");
+    $roles = $empConn->query("
+        SELECT DISTINCT p.position_id, p.title
+        FROM positions p
+        INNER JOIN employees e 
+            ON e.position_id = p.position_id
+        WHERE e.department_id = '{$dept_for_positions}'
+        ORDER BY p.title
+    ");
+
+
 
 }
 
