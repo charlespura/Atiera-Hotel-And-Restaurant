@@ -252,6 +252,12 @@ document.addEventListener("DOMContentLoaded", function () {
         </h1>
 
         <?php $canEdit = in_array($role, ['Manager', 'Admin']); ?>
+<?php
+// Assume $roles contains the role of the currently logged-in user
+// e.g., $roles = $_SESSION['user_role'];
+
+if (in_array($roles, ['Admin', 'Manager'])): 
+?>
 
       <!-- FILTER FORM -->
 <form method="GET" class="mb-6 flex flex-wrap gap-2 items-end" id="filterForm">
@@ -316,6 +322,11 @@ document.addEventListener("DOMContentLoaded", function () {
     </div>
 </form>
 
+        <?php 
+else: 
+  
+endif; 
+?>
 <script>
 // Auto-submit employee text field after typing (debounce 500ms)
 let typingTimer;
