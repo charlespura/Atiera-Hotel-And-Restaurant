@@ -5,7 +5,7 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 // REST API URL
-$api_url = "http://localhost/public_html/api/TimeAndAttendance.php";
+$api_url = "https://hr3.atierahotelandrestaurant.com/api/TimeandAttendance.php";
 
 // Fetch JSON data from API
 $response = file_get_contents($api_url);
