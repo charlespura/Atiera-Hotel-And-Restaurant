@@ -13,7 +13,7 @@ include __DIR__ . '/../dbconnection/mainDb.php';
 // Config
 $client_id = '1418948681310404670';
 $client_secret = 'oVFjNWBVgMBNYTpCf53VrFyZU7QpU9Rk';
-$redirect_uri = 'https://localhost/public_html/shift/discord_callback.php'; // Must match Discord portal
+$redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php'; // Must match Discord portal
 $token_url = 'https://discord.com/api/oauth2/token';
 $user_url  = 'https://discord.com/api/users/@me';
 
