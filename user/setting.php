@@ -146,7 +146,45 @@ if (!$loggedInUserId) {
     exit;
 }
 ?>
+<?php
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        $employee_id = $_SESSION['employee_id'] ?? null;
+        if (!$employee_id) die("Error: employee_id not found in session.");
+        include __DIR__ . '/../dbconnection/mainDb.php';
 
+        // Handle disconnect action
+        if (isset($_GET['disconnect']) && $_GET['disconnect'] == $employee_id) {
+            $delStmt = $conn->prepare("DELETE FROM employee_discord WHERE employee_id=?");
+            $delStmt->bind_param("s", $employee_id);
+            $delStmt->execute();
+            $delStmt->close();
+
+            // Add a flag so we can trigger toast after reload
+            $_SESSION['toast'] = "Discord account disconnected successfully.";
+            header("Location: " . strtok($_SERVER["REQUEST_URI"], '?'));
+            exit;
+        }
+
+        // Check if employee is connected
+        $stmt = $conn->prepare("SELECT discord_id, username FROM employee_discord WHERE employee_id=?");
+        $stmt->bind_param("s", $employee_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $discord_data = $result->fetch_assoc();
+        $stmt->close();
+
+        $connected = !empty($discord_data['discord_id']);
+        $discord_username = $discord_data['username'] ?? '';
+
+        // Discord OAuth link
+        $client_id = '1418948681310404670';
+        $redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php';
+        $discord_link = 'https://discord.com/api/oauth2/authorize?client_id=' . $client_id
+                       . '&redirect_uri=' . urlencode($redirect_uri)
+                       . '&response_type=code'
+                       . '&scope=identify'
+                       . '&state=' . urlencode($employee_id);
+        ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -459,59 +497,123 @@ function updateDisableButton() {
 document.getElementById('disable-confirm-input')
   .addEventListener('input', updateDisableButton);
 </script>
-
 <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10 space-y-6">
- 
-
     <div class="bg-white shadow-lg rounded-2xl p-8 space-y-6">
         <h2 class="text-2xl font-bold text-gray-800 text-center">Connect Your Discord</h2>
         <p class="text-gray-500 text-center">
             Register your Discord account to receive your shift updates directly in Discord.
         </p>
 
-        <?php
-        if (session_status() === PHP_SESSION_NONE) session_start();
-        $employee_id = $_SESSION['employee_id'] ?? null;
-        if (!$employee_id) die("Error: employee_id not found in session.");
-        include __DIR__ . '/../dbconnection/mainDb.php';
+        
 
-        $stmt = $conn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id=?");
-        $stmt->bind_param("s", $employee_id);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $discord_data = $result->fetch_assoc();
-        $stmt->close();
-
-        $connected = !empty($discord_data['discord_id']);
-
-        $client_id = '1418948681310404670';
-        $redirect_uri = 'https://yourdomain.com/shift/discord_callback.php';
-        $discord_link = 'https://discord.com/api/oauth2/authorize?client_id=' . $client_id
-                       . '&redirect_uri=' . urlencode($redirect_uri)
-                       . '&response_type=code'
-                       . '&scope=identify'
-                       . '&state=' . urlencode($employee_id);
-        ?>
-
-        <a href="<?= htmlspecialchars($discord_link) ?>" target="_blank" class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition hover:bg-indigo-700 shadow-md" id="discordButton">
-            <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" alt="Discord Logo" class="w-6 h-6">
-            <span id="buttonText"><?= $connected ? "Connected ✅" : "Register with Discord" ?></span>
-        </a>
-
-        <script>
-        let isConnected = <?= $connected ? 'true' : 'false' ?>;
-        if (isConnected) {
-            let btn = document.getElementById('discordButton');
-            btn.style.pointerEvents = 'none';
-            btn.style.opacity = '0.7';
-        }
-        </script>
+        <?php if (!$connected): ?>
+            <!-- Connect Button -->
+            <a href="<?= htmlspecialchars($discord_link) ?>" target="_blank" 
+               class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition hover:bg-indigo-700 shadow-md">
+                <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
+                     alt="Discord Logo" class="w-6 h-6">
+                <span>Register with Discord</span>
+            </a>
+        <?php else: ?>
+            <!-- Connected State -->
+            <div class="flex flex-col items-center space-y-4">
+                <div class="flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl">
+                    <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
+                         alt="Discord Logo" class="w-6 h-6">
+                    <span class="font-semibold"><?= htmlspecialchars($discord_username) ?> Connected ✅</span>
+                </div>
+                <button onclick="openDeleteModal('<?= $employee_id ?>', '<?= htmlspecialchars($discord_username) ?>')" 
+                        class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold transition">
+                    Disconnect
+                </button>
+            </div>
+        <?php endif; ?>
 
         <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg text-blue-800 text-center">
             Once connected, you will receive your shift schedules directly on Discord.
         </div>
     </div>
 </div>
+
+<!-- ✅ Disconnect Confirmation Modal -->
+<div id="deleteModal" 
+     class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
+  <div id="deleteModalContent" 
+       class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="text-xl font-bold mb-4 text-gray-800 text-center">Disconnect Discord Account?</h2>
+    <p id="deleteMessage" class="mb-6 text-gray-600 text-center leading-relaxed">
+      You’re about to disconnect your Discord account from Atiera HR.<br>
+      Once disconnected, you will <strong>no longer receive shift updates or notifications</strong> on Discord.
+    </p>
+
+    <div class="flex justify-center space-x-4">
+      <button onclick="closeDeleteModal()" 
+              class="px-5 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold transition">
+        No, Keep Connected
+      </button>
+      <a id="confirmDeleteBtn" href="#" 
+         class="px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold transition">
+        Yes, Disconnect
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ✅ Toast Notification -->
+<div id="toast" 
+     class="fixed bottom-6 right-6 bg-green-600 text-white font-semibold px-5 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transform translate-y-4 transition-all duration-300 z-50">
+  ✅ Discord disconnected successfully
+</div>
+
+<script>
+  function openDeleteModal(id, name) {
+    const modal = document.getElementById('deleteModal');
+    const modalContent = document.getElementById('deleteModalContent');
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
+
+    confirmBtn.href = `?disconnect=${id}`;
+
+    modal.classList.remove('hidden');
+    modal.style.opacity = '0';
+    modalContent.style.opacity = '0';
+    modalContent.style.transform = 'scale(0.9) translateY(10px)';
+
+    requestAnimationFrame(() => {
+      modal.style.transition = 'opacity 0.25s ease';
+      modalContent.style.transition = 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)';
+      modal.style.opacity = '1';
+      modalContent.style.opacity = '1';
+      modalContent.style.transform = 'scale(1) translateY(0)';
+    });
+  }
+
+  function closeDeleteModal() {
+    const modal = document.getElementById('deleteModal');
+    const modalContent = document.getElementById('deleteModalContent');
+
+    modal.style.transition = 'opacity 0.2s ease';
+    modalContent.style.transition = 'all 0.2s ease';
+    modal.style.opacity = '0';
+    modalContent.style.opacity = '0';
+    modalContent.style.transform = 'scale(0.95) translateY(10px)';
+
+    setTimeout(() => modal.classList.add('hidden'), 200);
+  }
+
+  // ✅ Toast display if disconnect was successful
+  <?php if (!empty($_SESSION['toast'])): ?>
+    document.addEventListener('DOMContentLoaded', () => {
+      const toast = document.getElementById('toast');
+      toast.textContent = "✅ <?= addslashes($_SESSION['toast']) ?>";
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 3000);
+    });
+    <?php unset($_SESSION['toast']); ?>
+  <?php endif; ?>
+</script>
 
 <style>
 .discord-btn {
