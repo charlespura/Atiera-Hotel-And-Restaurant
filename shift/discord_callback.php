@@ -194,7 +194,7 @@ if ($channel_id) {
 <script>
     // Auto redirect after 2 seconds
     setTimeout(() => {
-        window.location.href = "https://hr3.atierahotelandrestaurant.com/shift/assignShift.php.php";
+        window.location.href = "https://hr3.atierahotelandrestaurant.com/shift/assignShift.php";
     }, 2000);
 </script>
 </head>
