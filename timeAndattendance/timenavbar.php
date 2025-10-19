@@ -17,7 +17,7 @@
            <span>Attendance Anomaly</span>
         </a>
 
-        <!-- Dropdown wrapper -->
+        <!-- Dropdown wrapper
         <div class="relative inline-block text-left">
             <button id="configBtn" type="button"
                 class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
@@ -26,7 +26,6 @@
                 <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="configArrow"></i>
             </button>
 
-            <!-- Dropdown menu -->
             <div id="configMenu"
                  class="hidden absolute mt-2 bg-gray-800 border border-gray-700 rounded-lg shadow-lg w-48 z-50">
                 <a href="roleType.php"
@@ -38,7 +37,7 @@
             </div>
         </div>
     </div>
-
+ -->
     <!-- Skeleton Loader (hidden by default) -->
     <div id="navbar-skeleton" class="hidden flex flex-wrap md:flex-nowrap gap-2 w-full md:w-auto">
         <div class="h-8 w-32 bg-gray-600 rounded animate-pulse"></div>
