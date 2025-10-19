@@ -339,26 +339,76 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
     $action = $_GET['action'];
 
     if (in_array($action, ['Approved','Rejected','Cancelled'])) {
+        if ($approver) {
+            // ✅ Get leave details first
+            $stmt = $shiftConn->prepare("
+                SELECT employee_id, leave_type_id, total_days 
+                FROM leave_requests 
+                WHERE leave_request_id = ?
+            ");
+            $stmt->bind_param("i", $id);
+            $stmt->execute();
+            $leaveData = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
 
-        if ($approver) { // Now guaranteed to exist
-            $stmt = $shiftConn->prepare("UPDATE leave_requests 
-                SET status=?, approved_by=?, approved_date=NOW() 
-                WHERE leave_request_id=?");
-            $stmt->bind_param("ssi", $action, $approver, $id);
-            if ($stmt->execute()) {
-                $message = "Leave request $action successfully!";
-                $messageType = "success";
+            if ($leaveData) {
+                $employee_id = $leaveData['employee_id'];
+                $leave_type_id = $leaveData['leave_type_id'];
+                $days = $leaveData['total_days'];
+
+                // ✅ Update status in leave_requests
+                $stmt = $shiftConn->prepare("
+                    UPDATE leave_requests 
+                    SET status = ?, approved_by = ?, approved_date = NOW() 
+                    WHERE leave_request_id = ?
+                ");
+                $stmt->bind_param("ssi", $action, $approver, $id);
+                if ($stmt->execute()) {
+                    // ✅ If approved → deduct from balance
+                    if ($action === 'Approved') {
+                        $stmtUpdate = $shiftConn->prepare("
+                            UPDATE employee_leave_balance 
+                            SET used_days = used_days + ? 
+                            WHERE employee_id = ? AND leave_type_id = ?
+                        ");
+                        $stmtUpdate->bind_param("isi", $days, $employee_id, $leave_type_id);
+                        $stmtUpdate->execute();
+                        $stmtUpdate->close();
+                    }
+
+                    // ✅ If rejected/cancelled → optionally reverse leave deduction
+                    if ($action === 'Cancelled' || $action === 'Rejected') {
+                        // Optional: uncomment if you want to *return* used days on cancel/reject
+                        /*
+                        $stmtReturn = $shiftConn->prepare("
+                            UPDATE employee_leave_balance 
+                            SET used_days = GREATEST(used_days - ?, 0)
+                            WHERE employee_id = ? AND leave_type_id = ?
+                        ");
+                        $stmtReturn->bind_param("isi", $days, $employee_id, $leave_type_id);
+                        $stmtReturn->execute();
+                        $stmtReturn->close();
+                        */
+                    }
+
+                    $message = "Leave request $action successfully!";
+                    $messageType = "success";
+                } else {
+                    $message = "Error updating leave request: " . $shiftConn->error;
+                    $messageType = "error";
+                }
+                $stmt->close();
             } else {
-                $message = "Error: " . $shiftConn->error;
+                $message = "Leave request not found!";
                 $messageType = "error";
             }
-            $stmt->close();
         } else {
             $message = "No approver logged in!";
             $messageType = "error";
         }
     }
 }
+
 
 // ==========================
 // DELETE REQUEST
@@ -1034,6 +1084,8 @@ leaveSelect.addEventListener('change', () => {
     }
 });
 </script>
+
+
 <div class="max-w-4xl mx-auto p-4">
   <h2 class="text-xl font-bold mb-4 text-gray-800">My Leave Requests</h2>
 
