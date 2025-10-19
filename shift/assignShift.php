@@ -135,7 +135,7 @@ $connected = !empty($discord_data['discord_id']); // true if linked
 
 // Build Discord OAuth2 link
 $client_id = '1418948681310404670';
-$redirect_uri = 'https://localhost/public_html/shift/discord_callback.php';
+$redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php';
 $discord_link = 'https://discord.com/api/oauth2/authorize?client_id=' . $client_id
                . '&redirect_uri=' . urlencode($redirect_uri)
                . '&response_type=code'
