@@ -133,15 +133,31 @@ $stmt->close();
 
 $connected = !empty($discord_data['discord_id']); // true if linked
 
-// Build Discord OAuth2 link
+// Build Combined Discord OAuth2 link
 $client_id = '1418948681310404670';
 $redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php';
-$discord_link = 'https://discord.com/api/oauth2/authorize?client_id=' . $client_id
-               . '&redirect_uri=' . urlencode($redirect_uri)
-               . '&response_type=code'
-               . '&scope=identify'
-               . '&state=' . urlencode($employee_id);
+$employee_id = $employee_id ?? '';
+
+$permissions = '2147592672'; // Send messages, embeds, etc.
+$scope = 'identify%20bot%20applications.commands'; // multiple scopes, space-separated and URL-encoded
+
+$discord_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_id
+              . '&redirect_uri=' . urlencode($redirect_uri)
+              . '&response_type=code'
+              . '&scope=' . $scope
+              . '&permissions=' . $permissions
+              . '&state=' . urlencode($employee_id);
+
+
+// Build Bot Invite link (for adding bot to server)
+$permissions = '2147592672'; // Safe and useful permissions (send messages, embed, etc.)
+$bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_id
+                 . '&scope=bot'
+                 . '&permissions=' . $permissions;
+
 ?>
+
+
 <?php if ($connected): ?>
     <!-- Connected button (styled, but disabled for clicks) -->
     <button 
@@ -154,16 +170,17 @@ $discord_link = 'https://discord.com/api/oauth2/authorize?client_id=' . $client_
       Connected ✅
     </button>
 <?php else: ?>
+
     <!-- Connect with Discord -->
-    <a 
-      href="<?= htmlspecialchars($discord_link) ?>" 
-      target="_blank" 
-      class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition hover:bg-indigo-700 shadow-md bg-[#5865F2]"
-    >
-      <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
-           alt="Discord Logo" 
-           class="w-6 h-6 invert" />
-      Connect with Discord
+   <a 
+  href="<?= htmlspecialchars($discord_link) ?>" 
+  target="_blank" 
+  class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition hover:bg-indigo-700 shadow-md bg-[#5865F2]"
+>
+  <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
+       alt="Discord Logo" 
+       class="w-6 h-6 invert" />
+  Connect with Discord
 
       <!-- Info tooltip -->
       <span class="relative flex items-center justify-center w-5 h-5 rounded-full border border-gray-200 font-bold text-xs bg-amber-50 text-amber-700 cursor-pointer group ml-1">

@@ -177,13 +177,27 @@ if (!$loggedInUserId) {
         $discord_username = $discord_data['username'] ?? '';
 
         // Discord OAuth link
-        $client_id = '1418948681310404670';
-        $redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php';
-        $discord_link = 'https://discord.com/api/oauth2/authorize?client_id=' . $client_id
-                       . '&redirect_uri=' . urlencode($redirect_uri)
-                       . '&response_type=code'
-                       . '&scope=identify'
-                       . '&state=' . urlencode($employee_id);
+       // Build Combined Discord OAuth2 link
+$client_id = '1418948681310404670';
+$redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php';
+$employee_id = $employee_id ?? '';
+
+$permissions = '2147592672'; // Send messages, embeds, etc.
+$scope = 'identify%20bot%20applications.commands'; // multiple scopes, space-separated and URL-encoded
+
+$discord_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_id
+              . '&redirect_uri=' . urlencode($redirect_uri)
+              . '&response_type=code'
+              . '&scope=' . $scope
+              . '&permissions=' . $permissions
+              . '&state=' . urlencode($employee_id);
+
+
+// Build Bot Invite link (for adding bot to server)
+$permissions = '2147592672'; // Safe and useful permissions (send messages, embed, etc.)
+$bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_id
+                 . '&scope=bot'
+                 . '&permissions=' . $permissions;
         ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -508,12 +522,16 @@ document.getElementById('disable-confirm-input')
 
         <?php if (!$connected): ?>
             <!-- Connect Button -->
-            <a href="<?= htmlspecialchars($discord_link) ?>" target="_blank" 
-               class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition hover:bg-indigo-700 shadow-md">
-                <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
-                     alt="Discord Logo" class="w-6 h-6">
-                <span>Register with Discord</span>
-            </a>
+        <a 
+  href="<?= htmlspecialchars($discord_link) ?>" 
+  target="_blank" 
+  class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition hover:bg-indigo-700 shadow-md bg-[#5865F2]"
+>
+  <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
+       alt="Discord Logo" 
+       class="w-6 h-6 invert" />
+  Connect with Discord
+</a>
         <?php else: ?>
             <!-- Connected State -->
             <div class="flex flex-col items-center space-y-4">
