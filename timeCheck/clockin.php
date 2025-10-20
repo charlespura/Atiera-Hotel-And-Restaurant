@@ -1,5 +1,32 @@
 <?php
 session_start();
+
+$allowed_ip = '10.49.173.114';
+
+// Determine client IP in a safer way
+$client_ip = '';
+if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+    // X-Forwarded-For may contain a comma-separated list; take the first one
+    $parts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
+    $client_ip = trim($parts[0]);
+} else {
+    $client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
+}
+
+// Optional: validate IP format
+if (!filter_var($client_ip, FILTER_VALIDATE_IP)) {
+    header('HTTP/1.1 400 Bad Request');
+    echo 'Invalid IP.';
+    exit;
+}
+
+if ($client_ip !== $allowed_ip) {
+    header('HTTP/1.1 403 Forbidden');
+    echo 'Access denied.';
+    exit;
+}
+
+// ... rest of your clockin.php code ...
 ?>
 
 <!DOCTYPE html>
