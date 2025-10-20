@@ -35,9 +35,9 @@
                 <a href="permissions.php"
                    class="block px-3 py-2 rounded hover:bg-gray-700 text-white"></a>
             </div>
-        </div>
+        </div>-->
     </div>
- -->
+
     <!-- Skeleton Loader (hidden by default) -->
     <div id="navbar-skeleton" class="hidden flex flex-wrap md:flex-nowrap gap-2 w-full md:w-auto">
         <div class="h-8 w-32 bg-gray-600 rounded animate-pulse"></div>
