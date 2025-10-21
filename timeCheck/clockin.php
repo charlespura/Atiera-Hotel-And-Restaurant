@@ -1,27 +1,5 @@
 <?php
 session_start();
-
-// Only allow access from your Wi-Fi's public IP
-$allowed_ip = '104.21.60.205';
-
-// Detect client IP (simple version)
-$client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
-
-// Optional: check if behind a proxy (take first IP if exists)
-if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-    $parts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
-    $client_ip = trim($parts[0]);
-}
-
-// If IP doesn’t match, block access
-if ($client_ip !== $allowed_ip) {
-    header('HTTP/1.1 403 Forbidden');
-    echo 'Access denied. This page can only be accessed from the official network.';
-    exit;
-}
-
-// ✅ If allowed, continue with normal code below
-// (your existing clockin.php logic continues here)
 ?>
 
 
