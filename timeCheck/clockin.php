@@ -12,7 +12,8 @@ session_start();
 
 // ✅ OPTION 1: Public IP of company Wi-Fi
 $allowed_public_ips = [
-    '203.177.50.22', // Example: replace this with your company's actual public IP
+    '203.177.50.22',
+    '104.21.60.205' // Example: replace this with your company's actual public IP
     // Add more if your company has multiple branches:
     // '203.177.51.14',
 ];
@@ -21,8 +22,9 @@ $allowed_public_ips = [
 $allowed_internal_prefixes = [
     '192.168.1.', // Example: internal network range
     '10.0.0.',
-   '10.49.173.114'
-   
+   '10.49.173.114',
+   '104.21.60.205'
+
 
 ];
 
