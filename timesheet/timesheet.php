@@ -352,6 +352,8 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
             </div>
         <?php endif; ?>
 
+
+        
         <!-- TIMESHEET TABLE -->
         <div class="bg-white shadow rounded-lg overflow-x-auto">
             <?php $totalWorkedHours = 0; ?>
