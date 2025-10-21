@@ -124,7 +124,8 @@ if ($method === 'GET') {
     $res = $stmt->get_result();
 
     $data = [];
-    while ($row = $res->fetch_assoc()) {
+
+        while ($row = $res->fetch_assoc()) {
 
         // ✅ Compute total_hours if not stored
         if (($row['total_hours'] === null || $row['total_hours'] == 0) && $row['check_in'] && $row['check_out']) {
@@ -143,6 +144,26 @@ if ($method === 'GET') {
                 $row['late_minutes'] = $lateMins;
             } else {
                 $row['late_minutes'] = 0;
+            }
+        }
+
+        // ✅ ADDED: Auto-calculate overtime if stayed beyond shift end
+        if (($row['overtime_hours'] == 0 || $row['overtime_hours'] === null) 
+            && $row['check_out'] && $row['shift_end']) {
+
+            $scheduledEnd = strtotime($row['period_start'] . ' ' . $row['shift_end']);
+            $actualOut = strtotime($row['check_out']);
+
+            // Handle overnight shifts (e.g., 23:00 → 07:00 next day)
+            if ($actualOut < $scheduledEnd && isset($row['is_overnight']) && $row['is_overnight'] == 1) {
+                $scheduledEnd = strtotime('+1 day', $scheduledEnd);
+            }
+
+            if ($actualOut > $scheduledEnd) {
+                $overtimeMins = round(($actualOut - $scheduledEnd) / 60);
+                $row['overtime_hours'] = round($overtimeMins / 60, 2); // in hours
+            } else {
+                $row['overtime_hours'] = 0;
             }
         }
 
@@ -171,6 +192,7 @@ if ($method === 'GET') {
 
         $data[] = $row;
     }
+
 
     echo json_encode($data);
     exit;
