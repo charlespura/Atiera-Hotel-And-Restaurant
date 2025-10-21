@@ -3,30 +3,14 @@ session_start();
 
 /*
 |--------------------------------------------------------------------------
-| IP Restriction: Localhost, Office IP, Cloudflare-aware
+| IP Restriction: Only allow your current IP
 |--------------------------------------------------------------------------
-| Works for:
-| 1. Localhost (127.0.0.1 / ::1)
-| 2. Office/public IP
-| 3. Cloudflare / proxy forwarded IP
 */
 
-// Allowed public office IPs
-$allowed_public_ips = [
-    '203.177.50.22', // Office public IP
-    // Add more office/public IPs if needed
-];
+$allowed_ip = '175.176.21.150'; // ✅ Only this IP is allowed
 
-// Always allow localhost
-$allowed_local_ips = [
-    '127.0.0.1', // IPv4 localhost
-    '::1',       // IPv6 localhost
-];
-
-// Detect visitor IP
+// Detect visitor IP (works behind proxies)
 $client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
-
-// Cloudflare / proxy headers support
 if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
     $client_ip = $_SERVER['HTTP_CF_CONNECTING_IP'];
 } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
@@ -34,21 +18,17 @@ if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
     $client_ip = trim($parts[0]);
 }
 
-// Check if allowed
-$allowed = in_array($client_ip, $allowed_local_ips) || in_array($client_ip, $allowed_public_ips);
-
-// Block access if not allowed
-if (!$allowed) {
+// Block access if IP is not allowed
+if ($client_ip !== $allowed_ip) {
     header('HTTP/1.1 403 Forbidden');
     echo "<h2>Access denied.</h2>";
-    echo "<p>This page can only be accessed from the official network or allowed IPs.</p>";
+    echo "<p>This page can only be accessed from the allowed IP.</p>";
     echo "<p>Your detected IP: <strong>$client_ip</strong></p>";
     exit;
 }
 
 // ✅ Allowed: continue normal page logic
 ?>
-
 
 
 <!DOCTYPE html>
