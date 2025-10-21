@@ -13,7 +13,10 @@ session_start();
 // ✅ OPTION 1: Public IP of company Wi-Fi
 $allowed_public_ips = [
     '203.177.50.22',
-    '104.21.60.205' // Example: replace this with your company's actual public IP
+    '104.21.60.205',
+    '23.94.230.146'
+    
+    // Example: replace this with your company's actual public IP
     // Add more if your company has multiple branches:
     // '203.177.51.14',
 ];
