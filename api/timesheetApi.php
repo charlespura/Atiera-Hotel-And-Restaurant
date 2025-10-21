@@ -17,19 +17,55 @@ $id = isset($_GET['id']) ? $_GET['id'] : null;
 
 // --- Helper function ---
 function formatHours($decimalHours) {
-    if ($decimalHours === null || $decimalHours === '') return '';
+    if ($decimalHours === null || $decimalHours === '') return '0 hrs 0 mins';
     $totalMinutes = round($decimalHours * 60);
     $hours = floor($totalMinutes / 60);
     $minutes = $totalMinutes % 60;
-    $text = '';
-    if ($hours > 0) $text .= $hours . ' hr' . ($hours > 1 ? 's ' : ' ');
-    if ($minutes > 0) $text .= $minutes . ' min';
-    if ($hours == 0 && $minutes == 0) $text = '0 min';
-    return trim($text);
+    return "{$hours} hrs {$minutes} mins";
 }
 
 // --- GET: Fetch timesheet(s) ---
 if ($method === 'GET') {
+
+    $conditions = [];
+    $params = [];
+    $types = "";
+
+    // Filters
+    if (isset($_GET['start']) && isset($_GET['end'])) {
+        $conditions[] = "t.period_start BETWEEN ? AND ?";
+        $params[] = $_GET['start'];
+        $params[] = $_GET['end'];
+        $types .= "ss";
+    }
+
+    if (isset($_GET['status']) && $_GET['status'] !== 'All') {
+        $conditions[] = "t.status = ?";
+        $params[] = $_GET['status'];
+        $types .= "s";
+    }
+
+    if (isset($_GET['department']) && $_GET['department'] !== 'All') {
+        $conditions[] = "d.name = ?";
+        $params[] = $_GET['department'];
+        $types .= "s";
+    }
+
+    if (isset($_GET['employee']) && $_GET['employee'] !== '') {
+        $conditions[] = "CONCAT(e.first_name, ' ', e.last_name) LIKE ?";
+        $params[] = "%" . $_GET['employee'] . "%";
+        $types .= "s";
+    }
+
+    $whereClause = "";
+    if ($id) {
+        $whereClause = "WHERE t.timesheet_id = ?";
+        $params[] = $id;
+        $types .= "s";
+    } elseif (!empty($conditions)) {
+        $whereClause = "WHERE " . implode(" AND ", $conditions);
+    }
+
     $sql = "
     SELECT 
         t.timesheet_id,
@@ -49,45 +85,49 @@ if ($method === 'GET') {
         t.created_at,
         t.updated_at,
         CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
-        d.name AS department,
-        p.title AS position
+        d.name AS department_name,
+        p.title AS position_name
     FROM hr3_maindbhr3.timesheet t
     JOIN hr3_maindbhr3.users u ON t.user_id = u.user_id
-    JOIN hr3_maindbhr3.employee_schedules s ON t.schedule_id = s.schedule_id
-    JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
+    LEFT JOIN hr3_maindbhr3.employee_schedules s ON t.schedule_id = s.schedule_id
+    LEFT JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
     LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
     LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
-    " . ($id ? "WHERE t.timesheet_id = ?" : "") . "
+    $whereClause
     ORDER BY t.period_start DESC
     ";
 
-    if ($id) {
-        $stmt = $mainConn->prepare($sql);
-        $stmt->bind_param('s', $id);
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $row = $res->fetch_assoc();
-        if ($row) {
-            $row['total_hours'] = formatHours($row['total_hours']);
-            $row['break_hours'] = formatHours($row['break_hours']);
-            $row['overtime_hours'] = formatHours($row['overtime_hours']);
-            $row['undertime_hours'] = formatHours($row['undertime_hours']);
-            echo json_encode($row);
-        } else {
-            echo json_encode(["message" => "Timesheet not found"]);
-        }
-    } else {
-        $res = $mainConn->query($sql);
-        $timesheets = [];
-        while ($row = $res->fetch_assoc()) {
-            $row['total_hours'] = formatHours($row['total_hours']);
-            $row['break_hours'] = formatHours($row['break_hours']);
-            $row['overtime_hours'] = formatHours($row['overtime_hours']);
-            $row['undertime_hours'] = formatHours($row['undertime_hours']);
-            $timesheets[] = $row;
-        }
-        echo json_encode($timesheets);
+    $stmt = $mainConn->prepare($sql);
+
+    if (!empty($params)) {
+        $stmt->bind_param($types, ...$params);
     }
+
+    $stmt->execute();
+    $res = $stmt->get_result();
+
+    $data = [];
+    while ($row = $res->fetch_assoc()) {
+        // Compute readable hour strings
+        $row['total_hours_text'] = formatHours($row['total_hours']);
+        $row['break_hours_text'] = formatHours($row['break_hours']);
+        $row['overtime_hours_text'] = formatHours($row['overtime_hours']);
+        $row['undertime_hours_text'] = formatHours($row['undertime_hours']);
+
+        // --- Derived Metrics ---
+        $row['late'] = ($row['late_minutes'] > 0) ? $row['late_minutes'] . ' mins late' : 'On Time';
+        $row['absent'] = ($row['total_hours'] == 0) ? 'Absent' : 'Present';
+        $row['overtime'] = ($row['overtime_hours'] > 0)
+            ? formatHours($row['overtime_hours'])
+            : '0 hrs 0 mins';
+
+        // Combine for frontend display
+        $row['employee_label'] = trim(($row['department_name'] ? $row['department_name'] . ' • ' : '') . ($row['position_name'] ?? ''));
+
+        $data[] = $row;
+    }
+
+    echo json_encode($data);
     exit;
 }
 
