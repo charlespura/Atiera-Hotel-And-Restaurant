@@ -12,6 +12,11 @@
            <i data-lucide="calendar-range" class="w-4 h-4"></i>
            <span>Report</span>
         </a>
+             <a href="timesheet15day.php"
+           class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+           <i data-lucide="calendar-range" class="w-4 h-4"></i>
+           <span>Timesheet 15 days</span>
+        </a>
         
    
 </div>
