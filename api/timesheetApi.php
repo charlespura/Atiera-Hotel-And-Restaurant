@@ -23,7 +23,6 @@ function formatHours($decimalHours) {
     $minutes = $totalMinutes % 60;
     return "{$hours} hrs {$minutes} mins";
 }
-
 // --- GET: Fetch timesheet(s) ---
 if ($method === 'GET') {
 
@@ -66,6 +65,7 @@ if ($method === 'GET') {
         $whereClause = "WHERE " . implode(" AND ", $conditions);
     }
 
+    // ✅ Enhanced query: includes check-in/out and attendance-based total_hours if null
     $sql = "
     SELECT 
         t.timesheet_id,
@@ -74,6 +74,22 @@ if ($method === 'GET') {
         t.schedule_id,
         t.period_start,
         t.period_end,
+
+        -- Attendance-based clock times
+        (
+            SELECT MIN(a.clock_in)
+            FROM hr3_maindbhr3.attendance a
+            WHERE a.user_id = t.user_id 
+              AND DATE(a.clock_in) BETWEEN t.period_start AND t.period_end
+        ) AS check_in,
+
+        (
+            SELECT MAX(a.clock_out)
+            FROM hr3_maindbhr3.attendance a
+            WHERE a.user_id = t.user_id 
+              AND DATE(a.clock_out) BETWEEN t.period_start AND t.period_end
+        ) AS check_out,
+
         t.total_hours,
         t.break_hours,
         t.overtime_hours,
@@ -108,21 +124,33 @@ if ($method === 'GET') {
 
     $data = [];
     while ($row = $res->fetch_assoc()) {
-        // Compute readable hour strings
+
+        // ✅ Compute total_hours dynamically if null but has clock_in/out
+        if (($row['total_hours'] === null || $row['total_hours'] == 0) && $row['check_in'] && $row['check_out']) {
+            $checkIn = strtotime($row['check_in']);
+            $checkOut = strtotime($row['check_out']);
+            $diffHrs = round(($checkOut - $checkIn) / 3600, 2); // decimal hours
+            $row['total_hours'] = $diffHrs;
+        }
+
+        // --- Format readable texts
         $row['total_hours_text'] = formatHours($row['total_hours']);
         $row['break_hours_text'] = formatHours($row['break_hours']);
         $row['overtime_hours_text'] = formatHours($row['overtime_hours']);
         $row['undertime_hours_text'] = formatHours($row['undertime_hours']);
 
-        // --- Derived Metrics ---
+        // --- Derived metrics
         $row['late'] = ($row['late_minutes'] > 0) ? $row['late_minutes'] . ' mins late' : 'On Time';
-        $row['absent'] = ($row['total_hours'] == 0) ? 'Absent' : 'Present';
+        $row['absent'] = ($row['total_hours'] == 0 || !$row['check_in']) ? 'Absent' : 'Present';
         $row['overtime'] = ($row['overtime_hours'] > 0)
             ? formatHours($row['overtime_hours'])
             : '0 hrs 0 mins';
 
-        // Combine for frontend display
         $row['employee_label'] = trim(($row['department_name'] ? $row['department_name'] . ' • ' : '') . ($row['position_name'] ?? ''));
+
+        // --- Format timestamps
+        $row['check_in'] = $row['check_in'] ? date("Y-m-d H:i:s", strtotime($row['check_in'])) : null;
+        $row['check_out'] = $row['check_out'] ? date("Y-m-d H:i:s", strtotime($row['check_out'])) : null;
 
         $data[] = $row;
     }
