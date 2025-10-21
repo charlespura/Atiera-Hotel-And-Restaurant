@@ -3,66 +3,64 @@ session_start();
 
 /*
 |--------------------------------------------------------------------------
-| Company Network Access Restriction
+| IP Restriction: Localhost, Wi-Fi, Company Public IP
 |--------------------------------------------------------------------------
-| This section ensures the page is only accessible from your official
-| company Wi-Fi or LAN network. If the user is connected to a different
-| network, access will be denied with a 403 Forbidden response.
+| This ensures the page is accessible only from:
+| 1. Localhost (127.0.0.1 / ::1)
+| 2. Your Wi-Fi subnet (e.g., 10.49.x.x)
+| 3. Your company's public IP(s)
+| On denial, it shows the visitor's IP.
 */
 
-// ✅ OPTION 1: Public IP of company Wi-Fi
+// ✅ Allowed public IPs (office internet)
 $allowed_public_ips = [
-    '203.177.50.22',
-    '104.21.60.205',
-    '23.94.230.146'
-    
-    // Example: replace this with your company's actual public IP
-    // Add more if your company has multiple branches:
-    // '203.177.51.14',
+    '203.177.50.22', // Company public IP
+    // Add more public IPs if needed
 ];
 
-// ✅ OPTION 2: Internal LAN subnet (optional if hosted locally)
+// ✅ Allowed internal LAN/Wi-Fi subnets
 $allowed_internal_prefixes = [
-    '192.168.1.', // Example: internal network range
-    '10.0.0.',
-   '10.49.173.114',
-   '104.21.60.205'
-
-
+    '10.49.',     // Your Wi-Fi subnet
+    '192.168.1.'  // Optional: other LAN subnet
 ];
 
-// Detect client IP (supports proxy headers)
+// ✅ Always allow localhost
+$allowed_specific_ips = [
+    '127.0.0.1', // IPv4 localhost
+    '::1',       // IPv6 localhost
+];
+
+// Detect client IP
 $client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
 if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
     $parts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
     $client_ip = trim($parts[0]);
 }
 
-// Check if client IP is allowed
-$allowed = false;
+// Check if allowed
+$allowed = in_array($client_ip, $allowed_specific_ips) || in_array($client_ip, $allowed_public_ips);
 
-// Exact public IP match
-if (in_array($client_ip, $allowed_public_ips)) {
-    $allowed = true;
-}
-
-// LAN IP prefix match
-foreach ($allowed_internal_prefixes as $prefix) {
-    if (strpos($client_ip, $prefix) === 0) {
-        $allowed = true;
-        break;
+if (!$allowed) {
+    foreach ($allowed_internal_prefixes as $prefix) {
+        if (strpos($client_ip, $prefix) === 0) {
+            $allowed = true;
+            break;
+        }
     }
 }
 
 // Block access if not allowed
 if (!$allowed) {
     header('HTTP/1.1 403 Forbidden');
-    echo 'Access denied. This page can only be accessed from the official company network.';
+    echo "<h2>Access denied.</h2>";
+    echo "<p>This page can only be accessed from the official network or allowed IPs.</p>";
+    echo "<p>Your IP: <strong>$client_ip</strong></p>";
     exit;
 }
 
-// ✅ If allowed, continue with normal page logic below
+// ✅ Allowed: continue with page logic
 ?>
+
 
 
 <!DOCTYPE html>
