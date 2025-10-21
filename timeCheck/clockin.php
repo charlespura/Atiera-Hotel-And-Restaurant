@@ -1,29 +1,62 @@
 <?php
 session_start();
 
-// Only allow access from your Wi-Fi's public IP
-$allowed_ip = '104.21.60.205';
+/*
+|--------------------------------------------------------------------------
+| Company Network Access Restriction
+|--------------------------------------------------------------------------
+| This section ensures the page is only accessible from your official
+| company Wi-Fi or LAN network. If the user is connected to a different
+| network, access will be denied with a 403 Forbidden response.
+*/
 
-// Detect client IP (simple version)
+// ✅ OPTION 1: Public IP of company Wi-Fi
+$allowed_public_ips = [
+    '203.177.50.22', // Example: replace this with your company's actual public IP
+    // Add more if your company has multiple branches:
+    // '203.177.51.14',
+];
+
+// ✅ OPTION 2: Internal LAN subnet (optional if hosted locally)
+$allowed_internal_prefixes = [
+    '192.168.1.', // Example: internal network range
+    '10.0.0.',
+   '10.49.173.114'
+   
+
+];
+
+// Detect client IP (supports proxy headers)
 $client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
-
-// Optional: check if behind a proxy (take first IP if exists)
 if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
     $parts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
     $client_ip = trim($parts[0]);
 }
 
+// Check if client IP is allowed
+$allowed = false;
 
+// Exact public IP match
+if (in_array($client_ip, $allowed_public_ips)) {
+    $allowed = true;
+}
 
-// If IP doesn’t match, block access
-if ($client_ip !== $allowed_ip) {
+// LAN IP prefix match
+foreach ($allowed_internal_prefixes as $prefix) {
+    if (strpos($client_ip, $prefix) === 0) {
+        $allowed = true;
+        break;
+    }
+}
+
+// Block access if not allowed
+if (!$allowed) {
     header('HTTP/1.1 403 Forbidden');
-    echo 'Access denied. This page can only be accessed from the official network.';
+    echo 'Access denied. This page can only be accessed from the official company network.';
     exit;
 }
 
-// ✅ If allowed, continue with normal code below
-// (your existing clockin.php logic continues here)
+// ✅ If allowed, continue with normal page logic below
 ?>
 
 
