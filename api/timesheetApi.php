@@ -23,6 +23,7 @@ function formatHours($decimalHours) {
     $minutes = $totalMinutes % 60;
     return "{$hours} hrs {$minutes} mins";
 }
+
 // --- GET: Fetch timesheet(s) ---
 if ($method === 'GET') {
 
@@ -59,7 +60,7 @@ if ($method === 'GET') {
         $whereClause = "WHERE " . implode(" AND ", $conditions);
     }
 
-    // ✅ Enhanced query with check-in/out
+    // ✅ Enhanced query with check-in/out + shift info
     $sql = "
     SELECT 
         t.timesheet_id,
@@ -69,7 +70,6 @@ if ($method === 'GET') {
         t.period_start,
         t.period_end,
 
-        -- Get first check-in and last check-out within range
         (
             SELECT MIN(a.clock_in)
             FROM hr3_maindbhr3.attendance a
@@ -96,13 +96,20 @@ if ($method === 'GET') {
         t.updated_at,
         CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
         d.name AS department_name,
-        p.title AS position_name
+        p.title AS position_name,
+
+        -- ✅ ADDED: Shift info
+        sh.shift_code AS shift_code,
+        sh.start_time AS shift_start,
+        sh.end_time AS shift_end
+
     FROM hr3_maindbhr3.timesheet t
     JOIN hr3_maindbhr3.users u ON t.user_id = u.user_id
     LEFT JOIN hr3_maindbhr3.employee_schedules s ON t.schedule_id = s.schedule_id
     LEFT JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
     LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
     LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
+    LEFT JOIN hr3_maindbhr3.shifts sh ON s.shift_id = sh.shift_id -- ✅ ADDED
     $whereClause
     ORDER BY t.period_start DESC
     ";
@@ -127,6 +134,18 @@ if ($method === 'GET') {
             $row['total_hours'] = $diffHrs;
         }
 
+        // ✅ ADDED: Auto-calculate late if shift_start exists
+        if (($row['late_minutes'] == 0 || $row['late_minutes'] === null) && $row['check_in'] && $row['shift_start']) {
+            $scheduledStart = strtotime($row['period_start'] . ' ' . $row['shift_start']);
+            $actualStart = strtotime($row['check_in']);
+            if ($actualStart > $scheduledStart) {
+                $lateMins = round(($actualStart - $scheduledStart) / 60);
+                $row['late_minutes'] = $lateMins;
+            } else {
+                $row['late_minutes'] = 0;
+            }
+        }
+
         // --- Readable formats
         $row['total_hours_text'] = formatHours($row['total_hours']);
         $row['break_hours_text'] = formatHours($row['break_hours']);
@@ -144,6 +163,11 @@ if ($method === 'GET') {
         // --- Format timestamps
         $row['check_in'] = $row['check_in'] ? date("Y-m-d H:i:s", strtotime($row['check_in'])) : null;
         $row['check_out'] = $row['check_out'] ? date("Y-m-d H:i:s", strtotime($row['check_out'])) : null;
+
+        // ✅ ADDED: Include readable shift info in response
+        $row['shift_info'] = $row['shift_code'] 
+            ? "{$row['shift_code']} ({$row['shift_start']} - {$row['shift_end']})"
+            : null;
 
         $data[] = $row;
     }
