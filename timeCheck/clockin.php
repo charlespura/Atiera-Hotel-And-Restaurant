@@ -3,62 +3,50 @@ session_start();
 
 /*
 |--------------------------------------------------------------------------
-| IP Restriction: Localhost, Wi-Fi, Company Public IP
+| IP Restriction: Localhost, Office IP, Cloudflare-aware
 |--------------------------------------------------------------------------
-| This ensures the page is accessible only from:
+| Works for:
 | 1. Localhost (127.0.0.1 / ::1)
-| 2. Your Wi-Fi subnet (e.g., 10.49.x.x)
-| 3. Your company's public IP(s)
-| On denial, it shows the visitor's IP.
+| 2. Office/public IP
+| 3. Cloudflare / proxy forwarded IP
 */
 
-// ✅ Allowed public IPs (office internet)
+// Allowed public office IPs
 $allowed_public_ips = [
-    '203.177.50.22', // Company public IP
-    // Add more public IPs if needed
+    '203.177.50.22', // Office public IP
+    // Add more office/public IPs if needed
 ];
 
-// ✅ Allowed internal LAN/Wi-Fi subnets
-$allowed_internal_prefixes = [
-    '10.49.',     // Your Wi-Fi subnet
-    '192.168.1.'  // Optional: other LAN subnet
-];
-
-// ✅ Always allow localhost
-$allowed_specific_ips = [
+// Always allow localhost
+$allowed_local_ips = [
     '127.0.0.1', // IPv4 localhost
     '::1',       // IPv6 localhost
 ];
 
-// Detect client IP
+// Detect visitor IP
 $client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
-if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+
+// Cloudflare / proxy headers support
+if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+    $client_ip = $_SERVER['HTTP_CF_CONNECTING_IP'];
+} elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
     $parts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
     $client_ip = trim($parts[0]);
 }
 
 // Check if allowed
-$allowed = in_array($client_ip, $allowed_specific_ips) || in_array($client_ip, $allowed_public_ips);
-
-if (!$allowed) {
-    foreach ($allowed_internal_prefixes as $prefix) {
-        if (strpos($client_ip, $prefix) === 0) {
-            $allowed = true;
-            break;
-        }
-    }
-}
+$allowed = in_array($client_ip, $allowed_local_ips) || in_array($client_ip, $allowed_public_ips);
 
 // Block access if not allowed
 if (!$allowed) {
     header('HTTP/1.1 403 Forbidden');
     echo "<h2>Access denied.</h2>";
     echo "<p>This page can only be accessed from the official network or allowed IPs.</p>";
-    echo "<p>Your IP: <strong>$client_ip</strong></p>";
+    echo "<p>Your detected IP: <strong>$client_ip</strong></p>";
     exit;
 }
 
-// ✅ Allowed: continue with page logic
+// ✅ Allowed: continue normal page logic
 ?>
 
 
