@@ -1,30 +1,43 @@
+# Enable URL rewriting
 RewriteEngine On
 
-# =====================================================
-# 🚫 Force redirect .env access to notFound.php
-# =====================================================
-RewriteRule ^\.env$ /public_html/notFound.php [L,R=302]
-
-# =====================================================
-# 🚀 Redirect /public_html/... to clean path
-# =====================================================
+# -------------------------------------------------------------------
+# 🚀 Redirect /public_html/ URLs to remove "public_html" from the path
+# Example: /public_html/timesheet/dashboard.php → /timesheet/dashboard.php
+# -------------------------------------------------------------------
 RewriteCond %{THE_REQUEST} \s/public_html/([^\s?]*) [NC]
 RewriteRule ^public_html/(.*)$ /$1 [R=301,L]
 
-# =====================================================
-# 🧱 Serve nested folder as site root
-# =====================================================
-RewriteCond %{REQUEST_URI} !^/public_html/
+# -------------------------------------------------------------------
+# 🧱 Prevent access to real filesystem when rewriting
+# -------------------------------------------------------------------
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(.*)$ public_html/$1 [L]
 
-# =====================================================
-# 🚫 Block all hidden/config files
-# =====================================================
-<FilesMatch "^(?:\.git|\.htaccess|\.htpasswd|composer\.(json|lock)|package\.json|yarn\.lock|firebase-admin-key\.json)$">
+# -------------------------------------------------------------------
+# 🚫 Block public access to sensitive files
+# -------------------------------------------------------------------
+<FilesMatch "^(?:\.env|firebase-admin-key\.json|composer\.(json|lock)|package\.json|yarn\.lock)$">
     Require all denied
 </FilesMatch>
 
+# -------------------------------------------------------------------
+# 🚫 Block access to hidden files and folders (.git, .htaccess, etc.)
+# -------------------------------------------------------------------
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# -------------------------------------------------------------------
+# 🧱 Security & usability tweaks
+# -------------------------------------------------------------------
+
+# Disable directory listing
 Options -Indexes
-ErrorDocument 404 /public_html/notFound.php
+
+# Custom 404 page
+ErrorDocument 404 /notFound.php
+# Prevent public access to .env and other sensitive files
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
