@@ -587,78 +587,75 @@ toggleShiftSelect();
                     <th class="px-4 py-2 border">Action</th>
                 </tr>
             </thead>
-            <tbody>
-                <?php if ($requests->num_rows > 0): ?>
-                    <?php while ($row = $requests->fetch_assoc()): ?>
-                        <tr class="hover:bg-gray-50">
-                            <!-- Checkbox -->
-                            <td class="px-4 py-2 border text-center">
-                                <input type="checkbox" class="request_checkbox" value="<?= htmlspecialchars($row['request_id']) ?>" onchange="toggleBulkButton()">
-                            </td>
+          <tbody>
+<?php if ($requests->num_rows > 0): ?>
+    <?php while ($row = $requests->fetch_assoc()): ?>
+        <tr class="hover:bg-gray-50">
+            <!-- Checkbox -->
+            <td class="px-4 py-2 border text-center">
+                <input type="checkbox" class="request_checkbox" value="<?= htmlspecialchars($row['request_id']) ?>" onchange="toggleBulkButton()">
+            </td>
 
-                            <!-- Employee Name -->
-                            <td class="px-4 py-2 border">
-                                <?= htmlspecialchars($employeeLookup[$row['employee_id']] ?? "Unknown") ?>
-                            </td>
+            <!-- Employee Name -->
+            <td class="px-4 py-2 border"><?= htmlspecialchars($employeeLookup[$row['employee_id']] ?? "Unknown") ?></td>
 
-                            <!-- Request Date -->
-                            <td class="px-4 py-2 border"><?= htmlspecialchars($row['request_date']) ?></td>
+            <!-- Request Date -->
+            <td class="px-4 py-2 border"><?= htmlspecialchars($row['request_date']) ?></td>
 
-                            <!-- Request Type -->
-                            <td class="px-4 py-2 border capitalize"><?= htmlspecialchars($row['request_type']) ?></td>
+            <!-- Request Type -->
+            <td class="px-4 py-2 border capitalize"><?= htmlspecialchars($row['request_type']) ?></td>
 
-                            <!-- Shift -->
-                            <td class="px-4 py-2 border">
-                                <?= $row['shift_id'] 
-                                    ? htmlspecialchars($row['shift_code'] . " - " . $row['shift_name'] . " (" . substr($row['start_time'],0,5) . " - " . substr($row['end_time'],0,5) . ")") 
-                                    : "-" ?>
-                            </td>
+            <!-- Shift -->
+            <td class="px-4 py-2 border">
+                <?= $row['shift_id'] 
+                    ? htmlspecialchars($row['shift_code'] . " - " . $row['shift_name'] . " (" . substr($row['start_time'],0,5) . " - " . substr($row['end_time'],0,5) . ")") 
+                    : "-" ?>
+            </td>
 
-                            <!-- Notes -->
-                            <td class="px-4 py-2 border"><?= htmlspecialchars($row['notes'] ?? "") ?></td>
+            <!-- Notes -->
+            <td class="px-4 py-2 border"><?= htmlspecialchars($row['notes'] ?? "") ?></td>
 
-                            <!-- Status + Actions -->
-                            <td class="px-4 py-2 border">
-                                <?php if ($row['status'] === "pending"): ?>
-                                    <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-sm">Pending</span>
-                                    <form method="POST" class="inline">
-                                        <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
-                                        <button type="submit" name="approve_request" class="ml-2 bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded text-sm">Approve</button>
-                                    </form>
-                                    <form method="POST" class="inline">
-                                        <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
-                                        <button type="submit" name="reject_request" class="ml-1 bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm">Reject</button>
-                                    </form>
-                                <?php elseif ($row['status'] === "approved"): ?>
-                                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">Approved</span>
-                                <?php elseif ($row['status'] === "rejected"): ?>
-                                    <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">Rejected</span>
-                                <?php else: ?>
-                                    <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">Unknown</span>
-                                <?php endif; ?>
-
-                                <!-- Single Delete Button -->
-                                <form method="POST" class="inline">
-                                    <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
-                                   <!-- Single Delete Button triggers modal -->
-<button type="button" 
-        class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-        onclick="showDeleteModalSingle('<?= htmlspecialchars($row['request_id']) ?>')">
-    Delete
-</button>
- </form>
-                            </td>
-
-                            <!-- Submitted -->
-                            <td class="px-4 py-2 border text-sm text-gray-600"><?= htmlspecialchars($row['created_at']) ?></td>
-                        </tr>
-                    <?php endwhile; ?>
+            <!-- Status -->
+            <td class="px-4 py-2 border">
+                <?php if ($row['status'] === "pending"): ?>
+                    <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-sm">Pending</span>
+                    <form method="POST" class="inline">
+                        <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
+                        <button type="submit" name="approve_request" class="ml-2 bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded text-sm">Approve</button>
+                    </form>
+                    <form method="POST" class="inline">
+                        <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
+                        <button type="submit" name="reject_request" class="ml-1 bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm">Reject</button>
+                    </form>
+                <?php elseif ($row['status'] === "approved"): ?>
+                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">Approved</span>
+                <?php elseif ($row['status'] === "rejected"): ?>
+                    <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">Rejected</span>
                 <?php else: ?>
-                    <tr>
-                        <td colspan="9" class="text-center py-4 text-gray-500">No requests submitted yet.</td>
-                    </tr>
+                    <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">Unknown</span>
                 <?php endif; ?>
-            </tbody>
+            </td>
+
+            <!-- Submitted -->
+            <td class="px-4 py-2 border text-sm text-gray-600"><?= htmlspecialchars($row['created_at']) ?></td>
+
+            <!-- Action -->
+            <td class="px-4 py-2 border text-center">
+                <button type="button" 
+                        class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
+                        onclick="showDeleteModalSingle('<?= htmlspecialchars($row['request_id']) ?>')">
+                    Delete
+                </button>
+            </td>
+        </tr>
+    <?php endwhile; ?>
+<?php else: ?>
+    <tr>
+        <td colspan="9" class="text-center py-4 text-gray-500">No requests submitted yet.</td>
+    </tr>
+<?php endif; ?>
+</tbody>
+
         </table>
     </div>
 </div>
