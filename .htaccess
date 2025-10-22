@@ -1,43 +1,42 @@
-# Enable URL rewriting
+# ===============================================
+# 🚫 SITE ACCESS DENIED
+# Location: /home/hr3.atierahotelrestaurant.com/.htaccess
+# ===============================================
+
+# Enable Rewrite Engine
 RewriteEngine On
 
 # -------------------------------------------------------------------
-# 🚀 Redirect /public_html/ URLs to remove "public_html" from the path
-# Example: /public_html/timesheet/dashboard.php → /timesheet/dashboard.php
+# 💣 BLOCK ALL ACCESS (Global Deny)
 # -------------------------------------------------------------------
-RewriteCond %{THE_REQUEST} \s/public_html/([^\s?]*) [NC]
-RewriteRule ^public_html/(.*)$ /$1 [R=301,L]
+Order deny,allow
+Deny from all
+
+# Alternatively, for Apache 2.4+:
+# Require all denied
 
 # -------------------------------------------------------------------
-# 🧱 Prevent access to real filesystem when rewriting
+# 🔐 Optional: Allow access only from specific IPs (e.g., office)
 # -------------------------------------------------------------------
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
+# <RequireAll>
+#     Require all denied
+#     Require ip 127.0.0.1
+#     Require ip YOUR_OFFICE_PUBLIC_IP
+# </RequireAll>
 
 # -------------------------------------------------------------------
-# 🚫 Block public access to sensitive files
+# 🚫 Block access to sensitive files (just in case)
 # -------------------------------------------------------------------
-<FilesMatch "^(?:\.env|firebase-admin-key\.json|composer\.(json|lock)|package\.json|yarn\.lock)$">
+<FilesMatch "^(?:\.env|config\.php|firebase-admin-key\.json|composer\.(json|lock))$">
     Require all denied
 </FilesMatch>
 
 # -------------------------------------------------------------------
-# 🚫 Block access to hidden files and folders (.git, .htaccess, etc.)
+# 🧱 Disable directory listing
 # -------------------------------------------------------------------
-<FilesMatch "^\.">
-    Require all denied
-</FilesMatch>
-
-# -------------------------------------------------------------------
-# 🧱 Security & usability tweaks
-# -------------------------------------------------------------------
-
-# Disable directory listing
 Options -Indexes
 
-# Custom 404 page
-ErrorDocument 404 /notFound.php
-# Prevent public access to .env and other sensitive files
-<FilesMatch "^\.env">
-    Require all denied
-</FilesMatch>
+# -------------------------------------------------------------------
+# 🔁 Custom maintenance message (optional)
+# -------------------------------------------------------------------
+ErrorDocument 403 "Access Denied. This site is temporarily unavailable."
