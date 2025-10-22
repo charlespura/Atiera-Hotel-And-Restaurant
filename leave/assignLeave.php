@@ -869,10 +869,33 @@ $message = '';
 $messageType = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_leave'])) {
 
-    $leave_type_id = intval($_POST['leave_type_id']);
-    $start_date = $_POST['start_date'];
-    $end_date = $_POST['end_date'];
-    $reason = trim($_POST['reason']);
+   
+$leave_type_id = intval($_POST['leave_type_id']);
+$start_date = $_POST['start_date'];
+$end_date = $_POST['end_date'];
+$reason = trim($_POST['reason']);
+
+// -----------------------------
+// Handle optional file attachment
+// -----------------------------
+$attachmentPath = null;
+
+if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
+    $uploadDir = __DIR__ . '/../uploads/leave_attachments/';
+    if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+
+    $filename = basename($_FILES['attachment']['name']);
+    $ext = pathinfo($filename, PATHINFO_EXTENSION);
+    $newFileName = uniqid() . '.' . $ext; // unique file name
+    $targetFile = $uploadDir . $newFileName;
+
+    if (move_uploaded_file($_FILES['attachment']['tmp_name'], $targetFile)) {
+        $attachmentPath = 'uploads/leave_attachments/' . $newFileName;
+    } else {
+        $message = "❌ Failed to upload attachment.";
+        $messageType = "error";
+    }
+}
 
     // Calculate total days
     $start_ts = strtotime($start_date);
@@ -893,10 +916,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_leave'])) {
         $messageType = "error";
     } else {
         // Insert leave request
-        $stmt = $shiftConn->prepare("INSERT INTO leave_requests 
-            (employee_id, leave_type_id, start_date, end_date, total_days, reason, status) 
-            VALUES (?, ?, ?, ?, ?, ?, 'Pending')");
-        $stmt->bind_param("sissis", $employeeId, $leave_type_id, $start_date, $end_date, $days, $reason);
+       $stmt = $shiftConn->prepare("INSERT INTO leave_requests 
+    (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
+    VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)");
+$stmt->bind_param("sississ", $employeeId, $leave_type_id, $start_date, $end_date, $days, $reason, $attachmentPath);
+
 
         if ($stmt->execute()) {
             $message = "Leave request submitted successfully!";
@@ -957,52 +981,51 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
         </div>
     <?php endif; ?>
 
-    <form method="POST" class="space-y-4">
+    <!-- Add enctype for file upload -->
+    <form method="POST" enctype="multipart/form-data" class="space-y-4">
         <div>
             <label class="block mb-1">Leave Type</label>
-         <select id="leaveTypeSelect" name="leave_type_id" class="w-full border p-2 rounded" required>
-    <option value="">Select Type</option>
-<?php foreach ($leaveTypes as $lt): ?>
-    <?php
-    // Get actual leave balance for this employee
-    $balanceQuery = $shiftConn->query("
-        SELECT total_days, used_days, (total_days - used_days) AS remaining_days
-        FROM employee_leave_balance
-        WHERE employee_id = '{$employeeId}' AND leave_type_id = {$lt['leave_type_id']}
-    ")->fetch_assoc();
-
-    $remainingDays = $balanceQuery['remaining_days'] ?? 0;
-    $totalDays = $balanceQuery['total_days'] ?? 0;
-    $usedDays = $balanceQuery['used_days'] ?? 0;
-    ?>
-    <option value="<?= $lt['leave_type_id'] ?>" 
-            data-total="<?= $totalDays ?>" 
-            data-used="<?= $usedDays ?>" 
-            data-remaining="<?= $remainingDays ?>">
-        <?= htmlspecialchars($lt['leave_name']) ?>
-    </option>
-<?php endforeach; ?>
-
-</select>
-
+            <select id="leaveTypeSelect" name="leave_type_id" class="w-full border p-2 rounded" required>
+                <option value="">Select Type</option>
+                <?php foreach ($leaveTypes as $lt): ?>
+                    <?php
+                    $balanceQuery = $shiftConn->query("
+                        SELECT total_days, used_days, (total_days - used_days) AS remaining_days
+                        FROM employee_leave_balance
+                        WHERE employee_id = '{$employeeId}' AND leave_type_id = {$lt['leave_type_id']}
+                    ")->fetch_assoc();
+                    $remainingDays = $balanceQuery['remaining_days'] ?? 0;
+                    $totalDays = $balanceQuery['total_days'] ?? 0;
+                    $usedDays = $balanceQuery['used_days'] ?? 0;
+                    ?>
+                    <option value="<?= $lt['leave_type_id'] ?>" 
+                            data-total="<?= $totalDays ?>" 
+                            data-used="<?= $usedDays ?>" 
+                            data-remaining="<?= $remainingDays ?>">
+                        <?= htmlspecialchars($lt['leave_name']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
         </div>
-<div id="leaveBalanceContainer" class="mt-4 hidden">
-    <h3 class="text-lg font-semibold mb-2">Your Leave Balance</h3>
-    <table class="w-full border-collapse border">
-        <thead>
-            <tr class="bg-gray-100">
-                <th class="border p-2 text-left">Leave Type</th>
-                <th class="border p-2 text-left">Total Days</th>
-                <th class="border p-2 text-left">Used Days</th>
-                <th class="border p-2 text-left">Remaining Days</th>
-            </tr>
-        </thead>
-        <tbody id="leaveBalanceTableBody">
-            <!-- Dynamic content will appear here -->
-        </tbody>
-    </table>
-</div>
-<div id="leaveWarning" class="mt-2 text-red-600 font-semibold hidden"></div>
+
+        <!-- Leave Balance Info -->
+        <div id="leaveBalanceContainer" class="mt-4 hidden">
+            <h3 class="text-lg font-semibold mb-2">Your Leave Balance</h3>
+            <table class="w-full border-collapse border">
+                <thead>
+                    <tr class="bg-gray-100">
+                        <th class="border p-2 text-left">Leave Type</th>
+                        <th class="border p-2 text-left">Total Days</th>
+                        <th class="border p-2 text-left">Used Days</th>
+                        <th class="border p-2 text-left">Remaining Days</th>
+                    </tr>
+                </thead>
+                <tbody id="leaveBalanceTableBody"></tbody>
+            </table>
+        </div>
+        <div id="leaveWarning" class="mt-2 text-red-600 font-semibold hidden"></div>
+
+        <!-- Dates -->
         <div>
             <label class="block mb-1">Start Date</label>
             <input type="date" name="start_date" class="w-full border p-2 rounded" required>
@@ -1011,15 +1034,26 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
             <label class="block mb-1">End Date</label>
             <input type="date" name="end_date" class="w-full border p-2 rounded" required>
         </div>
+
+        <!-- Reason -->
         <div>
             <label class="block mb-1">Reason</label>
             <textarea name="reason" class="w-full border p-2 rounded"></textarea>
         </div>
+
+        <!-- Attachment -->
+        <div>
+            <label class="block mb-1">Attachment (optional)</label>
+            <input type="file" name="attachment" class="w-full border p-2 rounded">
+        </div>
+
+        <!-- Submit -->
         <div class="text-right">
             <button type="submit" name="request_leave" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">Submit Request</button>
         </div>
     </form>
 </div>
+
 <script>
 const leaveSelect = document.getElementById('leaveTypeSelect');
 const container = document.getElementById('leaveBalanceContainer');
