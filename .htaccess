@@ -1,42 +1,58 @@
-# ===============================================
-# 🚫 SITE ACCESS DENIED
-# Location: /home/hr3.atierahotelrestaurant.com/.htaccess
-# ===============================================
+# ===========================================================
+# 🌐 Combined .htaccess for public_html
+# Location: /home/hr3.atierahotelrestaurant.com/public_html/public_html.htaccess
+# Purpose: Block unauthorized access + Keep existing rewrites
+# ===========================================================
 
-# Enable Rewrite Engine
+# Enable URL rewriting
 RewriteEngine On
 
 # -------------------------------------------------------------------
-# 💣 BLOCK ALL ACCESS (Global Deny)
+# 🚀 Redirect /public_html/ URLs to remove "public_html" from the path
+# Example: /public_html/timesheet/dashboard.php → /timesheet/dashboard.php
 # -------------------------------------------------------------------
-Order deny,allow
-Deny from all
-
-# Alternatively, for Apache 2.4+:
-# Require all denied
+RewriteCond %{THE_REQUEST} \s/public_html/([^\s?]*) [NC]
+RewriteRule ^public_html/(.*)$ /$1 [R=301,L]
 
 # -------------------------------------------------------------------
-# 🔐 Optional: Allow access only from specific IPs (e.g., office)
+# 🧱 Prevent access to real filesystem when rewriting
 # -------------------------------------------------------------------
-# <RequireAll>
-#     Require all denied
-#     Require ip 127.0.0.1
-#     Require ip YOUR_OFFICE_PUBLIC_IP
-# </RequireAll>
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
 
 # -------------------------------------------------------------------
-# 🚫 Block access to sensitive files (just in case)
+# 🚫 Block public access to sensitive files
 # -------------------------------------------------------------------
-<FilesMatch "^(?:\.env|config\.php|firebase-admin-key\.json|composer\.(json|lock))$">
+<FilesMatch "^(?:\.env|firebase-admin-key\.json|composer\.(json|lock)|package\.json|yarn\.lock)$">
     Require all denied
 </FilesMatch>
 
 # -------------------------------------------------------------------
-# 🧱 Disable directory listing
+# 🚫 Block access to hidden files and folders (.git, .htaccess, etc.)
 # -------------------------------------------------------------------
-Options -Indexes
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
 
 # -------------------------------------------------------------------
-# 🔁 Custom maintenance message (optional)
+# 🚫 BLOCK ALL PUBLIC ACCESS (Global restriction)
+# Uncomment ONLY one option below
 # -------------------------------------------------------------------
+
+# --- Option 1: Block everyone (default) ---
+Require all denied
+
+# --- Option 2: Allow only localhost + your office IP ---
+# <RequireAll>
+#     Require all denied
+#     Require ip 127.0.0.1
+#     Require ip ::1
+#     Require ip 175.176.21.150
+# </RequireAll>
+
+# -------------------------------------------------------------------
+# 🧱 Security & usability tweaks
+# -------------------------------------------------------------------
+Options -Indexes
 ErrorDocument 403 "Access Denied. This site is temporarily unavailable."
+ErrorDocument 404 /notFound.php
