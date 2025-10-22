@@ -1,9 +1,3 @@
-# ===========================================================
-# 🌐 Combined .htaccess for public_html
-# Location: /home/hr3.atierahotelrestaurant.com/public_html/public_html.htaccess
-# Purpose: Block unauthorized access + Keep existing rewrites
-# ===========================================================
-
 # Enable URL rewriting
 RewriteEngine On
 
@@ -35,24 +29,15 @@ RewriteCond %{REQUEST_FILENAME} !-d
 </FilesMatch>
 
 # -------------------------------------------------------------------
-# 🚫 BLOCK ALL PUBLIC ACCESS (Global restriction)
-# Uncomment ONLY one option below
-# -------------------------------------------------------------------
-
-# --- Option 1: Block everyone (default) ---
-Require all denied
-
-# --- Option 2: Allow only localhost + your office IP ---
-# <RequireAll>
-#     Require all denied
-#     Require ip 127.0.0.1
-#     Require ip ::1
-#     Require ip 175.176.21.150
-# </RequireAll>
-
-# -------------------------------------------------------------------
 # 🧱 Security & usability tweaks
 # -------------------------------------------------------------------
+
+# Disable directory listing
 Options -Indexes
-ErrorDocument 403 "Access Denied. This site is temporarily unavailable."
+
+# Custom 404 page
 ErrorDocument 404 /notFound.php
+# Prevent public access to .env and other sensitive files
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
