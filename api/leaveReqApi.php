@@ -10,31 +10,63 @@ include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
 
 include __DIR__ . '/../dbconnection/mainDb.php';
-$leaveConn = $conn;
+$shiftConn = $conn;
 
-// --- HANDLE REQUESTS ---
-$method = $_SERVER['REQUEST_METHOD'];
+// -----------------------
+// GET: Fetch all employees + leave balances
+// GET: Fetch leave requests for a specific employee (employee_id parameter)
+// -----------------------
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    
+    // If "employee_id" is provided, return their leave requests
+    if (isset($_GET['employee_id'])) {
+        $employeeId = intval($_GET['employee_id']);
+        $requests = $shiftConn->query("
+            SELECT lr.*, lt.leave_name, 
+                   a.first_name AS approver_first, a.last_name AS approver_last
+            FROM leave_requests lr
+            JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
+            LEFT JOIN hr3_employeedbhr3.employees a ON lr.approved_by = a.employee_id
+            WHERE lr.employee_id = '{$employeeId}'
+            ORDER BY lr.created_at DESC
+        ");
 
-if ($method === 'GET') {
-    // Fetch all employees
+        $data = [];
+        while ($r = $requests->fetch_assoc()) {
+            $data[] = [
+                'leave_request_id' => $r['leave_request_id'],
+                'leave_name' => $r['leave_name'],
+                'start_date' => $r['start_date'],
+                'end_date' => $r['end_date'],
+                'total_days' => floatval($r['total_days']),
+                'status' => $r['status'],
+                'approved_by' => $r['approver_first'] ? trim($r['approver_first'].' '.$r['approver_last']) : null,
+                'attachment' => $r['attachment'] ? '/public_html/'.$r['attachment'] : null
+            ];
+        }
+
+        echo json_encode(['status' => 'success', 'data' => $data]);
+        exit;
+    }
+
+    // Otherwise return all employees + leave balances
     $employeesRes = $empConn->query("SELECT employee_id, first_name, last_name FROM employees ORDER BY first_name");
     $employees = [];
     while ($emp = $employeesRes->fetch_assoc()) {
         $employees[$emp['employee_id']] = [
             'employee_id' => $emp['employee_id'],
-            'employee_name' => trim($emp['first_name'] . ' ' . $emp['last_name']),
+            'employee_name' => trim($emp['first_name'].' '.$emp['last_name']),
             'leave_balances' => []
         ];
     }
 
-    // Fetch leave balances
-    $leaveRes = $leaveConn->query(
-        "SELECT elb.employee_id, lt.leave_name, elb.total_days, elb.used_days, 
-                (elb.total_days - elb.used_days) AS remaining_days
-         FROM employee_leave_balance elb
-         JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
-         ORDER BY elb.employee_id, lt.leave_name"
-    );
+    $leaveRes = $shiftConn->query("
+        SELECT elb.employee_id, lt.leave_name, elb.total_days, elb.used_days, 
+               (elb.total_days - elb.used_days) AS remaining_days
+        FROM employee_leave_balance elb
+        JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
+        ORDER BY elb.employee_id, lt.leave_name
+    ");
 
     while ($row = $leaveRes->fetch_assoc()) {
         $empId = $row['employee_id'];
@@ -48,42 +80,80 @@ if ($method === 'GET') {
         }
     }
 
-    echo json_encode(['status' => 'success', 'employees' => array_values($employees)]);
+    echo json_encode(['status' => 'success', 'data' => array_values($employees)]);
     exit;
 }
 
-if ($method === 'POST') {
-    // Create new leave request
-    $input = json_decode(file_get_contents('php://input'), true);
-    $employee_id    = $input['employee_id'] ?? null;
-    $leave_type_id  = $input['leave_type_id'] ?? null;
-    $start_date     = $input['start_date'] ?? null;
-    $end_date       = $input['end_date'] ?? null;
-    $total_days     = $input['total_days'] ?? null;
-    $reason         = $input['reason'] ?? null;
+// -----------------------
+// POST: Submit leave request
+// -----------------------
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    if (!$employee_id || !$leave_type_id || !$start_date || !$end_date || !$total_days) {
-        http_response_code(400);
-        echo json_encode(['status' => 'error', 'message' => 'Missing required fields']);
-        exit();
+    $employeeId = intval($_POST['employee_id'] ?? 0);
+    $leave_type_id = intval($_POST['leave_type_id'] ?? 0);
+    $start_date = $_POST['start_date'] ?? null;
+    $end_date = $_POST['end_date'] ?? null;
+    $reason = trim($_POST['reason'] ?? '');
+
+    if (!$employeeId || !$leave_type_id || !$start_date || !$end_date) {
+        echo json_encode(['status'=>'error','message'=>'Missing required fields']);
+        exit;
     }
 
-    $stmt = $leaveConn->prepare("
-        INSERT INTO leave_requests
-        (employee_id, leave_type_id, start_date, end_date, total_days, status, reason, created_at)
-        VALUES (?, ?, ?, ?, ?, 'Pending', ?, NOW())
-    ");
-    $stmt->bind_param("sissds", $employee_id, $leave_type_id, $start_date, $end_date, $total_days, $reason);
+    // Handle optional attachment
+    $attachmentPath = null;
+    if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
+        $uploadDir = __DIR__ . '/../uploads/leave_attachments/';
+        if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+
+        $filename = basename($_FILES['attachment']['name']);
+        $ext = pathinfo($filename, PATHINFO_EXTENSION);
+        $newFileName = uniqid() . '.' . $ext;
+        $targetFile = $uploadDir . $newFileName;
+
+        if (move_uploaded_file($_FILES['attachment']['tmp_name'], $targetFile)) {
+            $attachmentPath = 'uploads/leave_attachments/' . $newFileName;
+        } else {
+            echo json_encode(['status'=>'error','message'=>'Failed to upload attachment']);
+            exit;
+        }
+    }
+
+    // Calculate total days
+    $start_ts = strtotime($start_date);
+    $end_ts = strtotime($end_date);
+    $days = ($end_ts - $start_ts) / (60*60*24) + 1;
+
+    // Check max days
+    $stmt = $shiftConn->prepare("SELECT max_days_per_year FROM leave_types WHERE leave_type_id = ?");
+    $stmt->bind_param("i", $leave_type_id);
+    $stmt->execute();
+    $result = $stmt->get_result()->fetch_assoc();
+    $max_days = $result['max_days_per_year'] ?? 0;
+    $stmt->close();
+
+    if ($days > $max_days) {
+        echo json_encode(['status'=>'error','message'=>"Requested leave ($days) exceeds max allowed ($max_days)"]);
+        exit;
+    }
+
+    $stmt = $shiftConn->prepare("INSERT INTO leave_requests 
+        (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
+        VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)");
+    $stmt->bind_param("sississ", $employeeId, $leave_type_id, $start_date, $end_date, $days, $reason, $attachmentPath);
 
     if ($stmt->execute()) {
-        echo json_encode(['status' => 'success', 'message' => 'Leave request submitted']);
+        echo json_encode(['status'=>'success','message'=>'Leave request submitted','leave_request_id'=>$stmt->insert_id]);
     } else {
-        http_response_code(500);
-        echo json_encode(['status' => 'error', 'message' => 'Failed to submit leave request']);
+        echo json_encode(['status'=>'error','message'=>$shiftConn->error]);
     }
-    $stmt->close();
+
     exit;
 }
 
+// -----------------------
+// Other methods not allowed
+// -----------------------
 http_response_code(405);
-echo json_encode(['status' => 'error', 'message' => 'Method not allowed']);
+echo json_encode(['status'=>'error','message'=>'Method not allowed']);
+exit;
