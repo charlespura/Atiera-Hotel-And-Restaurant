@@ -1,25 +1,28 @@
 RewriteEngine On
 
+# =====================================================
+# 🚫 Force redirect .env access to notFound.php
+# =====================================================
+RewriteRule ^\.env$ /public_html/notFound.php [L,R=302]
+
+# =====================================================
+# 🚀 Redirect /public_html/... to clean path
+# =====================================================
 RewriteCond %{THE_REQUEST} \s/public_html/([^\s?]*) [NC]
 RewriteRule ^public_html/(.*)$ /$1 [R=301,L]
 
+# =====================================================
+# 🧱 Serve nested folder as site root
+# =====================================================
 RewriteCond %{REQUEST_URI} !^/public_html/
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ public_html/$1 [L]
 
-RewriteCond %{REQUEST_FILENAME} -f
-RewriteRule ^public_html/ - [F,L]
-
-<IfModule mod_rewrite.c>
-    RewriteRule ^\.env - [F,L]
-</IfModule>
-
-<FilesMatch "^(?:\.env|firebase-admin-key\.json|composer\.(json|lock)|package\.json|yarn\.lock)$">
-    Require all denied
-</FilesMatch>
-
-<FilesMatch "^\.">
+# =====================================================
+# 🚫 Block all hidden/config files
+# =====================================================
+<FilesMatch "^(?:\.git|\.htaccess|\.htpasswd|composer\.(json|lock)|package\.json|yarn\.lock|firebase-admin-key\.json)$">
     Require all denied
 </FilesMatch>
 
