@@ -1163,9 +1163,7 @@ leaveSelect.addEventListener('change', () => {
 
 <div class="max-w-4xl mx-auto p-4">
   <h2 class="text-xl font-bold mb-4 text-gray-800">My Leave Requests</h2>
-
-  <!-- Desktop Table -->
-  <div class="hidden md:block bg-white rounded shadow overflow-hidden">
+<div class="hidden md:block bg-white rounded shadow overflow-hidden">
     <table class="w-full border-collapse">
       <thead class="bg-gray-200">
         <tr>
@@ -1175,6 +1173,7 @@ leaveSelect.addEventListener('change', () => {
           <th class="border px-3 py-2 text-center">Days</th>
           <th class="border px-3 py-2 text-left">Status</th>
           <th class="border px-3 py-2 text-left">Approved By</th>
+          <th class="border px-3 py-2 text-left">Attachment</th> <!-- new column -->
         </tr>
       </thead>
       <tbody>
@@ -1186,11 +1185,21 @@ leaveSelect.addEventListener('change', () => {
             <td class="border px-3 py-2 text-center"><?= $r['total_days'] ?></td>
             <td class="border px-3 py-2"><?= $r['status'] ?></td>
             <td class="border px-3 py-2"><?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?></td>
+            <td class="border px-3 py-2">
+              <?php if (!empty($r['attachment'])): ?>
+                <a href="/public_html/<?= htmlspecialchars($r['attachment']) ?>" target="_blank" class="text-blue-600 hover:underline">
+                  View
+                </a>
+              <?php else: ?>
+                -
+              <?php endif; ?>
+            </td>
           </tr>
         <?php endforeach; ?>
       </tbody>
     </table>
-  </div>
+</div>
+
 
   <!-- Mobile Cards -->
   <div class="md:hidden space-y-4">
