@@ -213,6 +213,7 @@ $shiftConn = $conn;
 // ==========================
 $message = '';
 $messageType = '';
+
 // ==========================
 // ADD LEAVE REQUEST
 // ==========================
@@ -223,6 +224,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request']))
     $start_date = $_POST['start_date'] ?? '';
     $end_date = $_POST['end_date'] ?? '';
     $reason = isset($_POST['reason']) ? trim($_POST['reason']) : '';
+    
+    // Handle attachment
+    $attachmentPath = null;
+    if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
+        $uploadDir = __DIR__ . '/../uploads/leave_attachments/';
+        if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+
+        $filename = basename($_FILES['attachment']['name']);
+        $ext = pathinfo($filename, PATHINFO_EXTENSION);
+        $newFileName = uniqid() . '.' . $ext;
+        $targetFile = $uploadDir . $newFileName;
+
+        if (move_uploaded_file($_FILES['attachment']['tmp_name'], $targetFile)) {
+            $attachmentPath = 'uploads/leave_attachments/' . $newFileName;
+        } else {
+            $message = "❌ Failed to upload attachment.";
+            $messageType = "error";
+            $_SESSION['flash_message'] = $message;
+            header("Location: " . $_SERVER['PHP_SELF']);
+            exit();
+        }
+    }
 
     if (empty($employee_id) || $leave_type_id === 0 || empty($start_date) || empty($end_date)) {
         $message = "Please fill in all required fields.";
@@ -287,18 +310,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request']))
                             // Auto approve
                             $stmt = $shiftConn->prepare("
                                 INSERT INTO leave_requests 
-                                (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, approved_by, approved_date) 
-                                VALUES (?, ?, ?, ?, ?, ?, 'Approved', ?, NOW())
+                                (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, approved_by, approved_date, attachment) 
+                                VALUES (?, ?, ?, ?, ?, ?, 'Approved', ?, NOW(), ?)
                             ");
-                            $stmt->bind_param("sississ", $employee_id, $leave_type_id, $start_date, $end_date, $days, $reason, $loggedInUserId);
+                            $stmt->bind_param("sississs", $employee_id, $leave_type_id, $start_date, $end_date, $days, $reason, $loggedInUserId, $attachmentPath);
                         } else {
                             // Regular request (pending)
                             $stmt = $shiftConn->prepare("
                                 INSERT INTO leave_requests 
-                                (employee_id, leave_type_id, start_date, end_date, total_days, reason, status) 
-                                VALUES (?, ?, ?, ?, ?, ?, 'Pending')
+                                (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
+                                VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)
                             ");
-                            $stmt->bind_param("sissis", $employee_id, $leave_type_id, $start_date, $end_date, $days, $reason);
+                            $stmt->bind_param("sississ", $employee_id, $leave_type_id, $start_date, $end_date, $days, $reason, $attachmentPath);
                         }
 
                         if ($stmt->execute()) {
@@ -329,7 +352,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request']))
         }
     }
 }
-
 
 // ==========================
 // UPDATE STATUS (Approve/Reject/Cancel)
@@ -468,16 +490,17 @@ $requests = $shiftConn->query("
           <?= htmlspecialchars($message) ?>
         </div>
         <?php endif; ?>
-<!-- Leave Assign -->
+        <!-- Leave Assign -->
 <div class="bg-white shadow rounded-2xl p-6">
   <h3 class="text-lg font-semibold mb-4">Assign Leave</h3>
-  <form method="POST" class="grid grid-cols-2 gap-4">
+  <form method="POST" enctype="multipart/form-data" class="grid grid-cols-2 gap-4"> <!-- 🔥 enctype required for file upload -->
+
     <!-- Employee input -->
     <div>
       <label class="block">Employee</label>
-      <input type="text" id="employeeInput" class="w-full border p-2 rounded" placeholder="Type employee name..." autocomplete="off" required>
+      <input type="text" id="employeeInput" name="employee_id" class="w-full border p-2 rounded" placeholder="Type employee name..." autocomplete="off" required>
       <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
-      <p id="employeeGender" class="mt-1 text-sm text-gray-600 hidden"></p> <!-- 🔥 Gender shows here -->
+      <p id="employeeGender" class="mt-1 text-sm text-gray-600 hidden"></p>
     </div>
 
     <!-- Leave Type -->
@@ -513,9 +536,17 @@ $requests = $shiftConn->query("
       <textarea name="reason" class="w-full border p-2 rounded"></textarea>
     </div>
 
+    <!-- Attachment -->
+    <div class="col-span-2">
+      <label class="block">Attachment (optional)</label>
+      <input type="file" name="attachment" class="w-full border p-2 rounded" accept=".pdf,.doc,.docx,.jpg,.png">
+    </div>
+
     <!-- Submit -->
     <div class="col-span-2 flex justify-end">
-      <button type="submit" name="add_leave_request" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">Assign Leave</button>
+      <button type="submit" name="add_leave_request" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
+        Assign Leave
+      </button>
     </div>
   </form>
 </div>
@@ -652,7 +683,6 @@ $requests = $shiftConn->query("
 
 <!-- Include DataTables CSS -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-
 <!-- Leave Requests Table -->
 <div class="bg-white shadow rounded-2xl p-6">
   <h3 class="text-lg font-semibold mb-4">Leave Requests</h3>
@@ -666,6 +696,7 @@ $requests = $shiftConn->query("
         <th class="border px-3 py-2">Days</th>
         <th class="border px-3 py-2">Status</th>
         <th class="border px-3 py-2">Approved By</th>
+        <th class="border px-3 py-2">Attachment</th> <!-- New column -->
         <th class="border px-3 py-2">Actions</th>
       </tr>
     </thead>
@@ -681,39 +712,49 @@ $requests = $shiftConn->query("
         <td class="border px-3 py-2">
           <?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?>
         </td>
-    <td class="border px-3 py-2 flex space-x-2">
-  <?php if ($r['status']=='Pending'): ?>
-    <a href="?action=Approved&id=<?= $r['leave_request_id'] ?>" 
-       class="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600">
-       Approve
-    </a>
-    <a href="?action=Rejected&id=<?= $r['leave_request_id'] ?>" 
-       class="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600">
-       Reject
-    </a>
-  <?php endif; ?>
+        <td class="border px-3 py-2 text-center">
+          <?php if (!empty($r['attachment'])): ?>
+            <a href="/public_html/<?= htmlspecialchars($r['attachment']) ?>" target="_blank" 
+               class="text-blue-600 hover:underline">
+              View / Download
+            </a>
+          <?php else: ?>
+            -
+          <?php endif; ?>
+        </td>
+        <td class="border px-3 py-2 flex space-x-2">
+          <?php if ($r['status']=='Pending'): ?>
+            <a href="?action=Approved&id=<?= $r['leave_request_id'] ?>" 
+               class="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600">
+               Approve
+            </a>
+            <a href="?action=Rejected&id=<?= $r['leave_request_id'] ?>" 
+               class="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600">
+               Reject
+            </a>
+          <?php endif; ?>
 
-  <!-- Trash Icon Button -->
-  <button onclick="openDeleteModal('<?= $r['leave_request_id'] ?>')" 
-          class="p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center">
-    <svg xmlns="http://www.w3.org/2000/svg" 
-         class="h-5 w-5" 
-         fill="none" 
-         viewBox="0 0 24 24" 
-         stroke="currentColor" 
-         stroke-width="2">
-      <path stroke-linecap="round" stroke-linejoin="round" 
-            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 
-               0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
-    </svg>
-  </button>
-</td>
-
+          <!-- Trash Icon Button -->
+          <button onclick="openDeleteModal('<?= $r['leave_request_id'] ?>')" 
+                  class="p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" 
+                 class="h-5 w-5" 
+                 fill="none" 
+                 viewBox="0 0 24 24" 
+                 stroke="currentColor" 
+                 stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" 
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 
+                       0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
+            </svg>
+          </button>
+        </td>
       </tr>
       <?php endforeach; ?>
     </tbody>
   </table>
-</div> 
+</div>
+
 
 <!-- jQuery + DataTables JS -->
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
