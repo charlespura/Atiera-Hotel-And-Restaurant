@@ -33,7 +33,7 @@
                class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
              Department Type
             </a>
-                <a href="postionType.php"
+                <a href="positionType.php"
                class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
              Position Type
             </a>
