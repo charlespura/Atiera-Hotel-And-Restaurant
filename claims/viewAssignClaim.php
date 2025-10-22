@@ -335,6 +335,7 @@ else:
   
 endif; 
 ?>
+
 <?php
 date_default_timezone_set('Asia/Manila');
 
@@ -395,43 +396,44 @@ $stmtEmp->close();
 // --- BUILD QUERY BASED ON ROLE ---
 if (in_array($role, ['admin', 'manager'])) {
     // Admin & Manager see all claims
-    $query = "
-        SELECT 
-            c.claim_id,
-            c.reference_id,
-            c.employee_id,
-            {$eventSelect},
-            c.currency_code,
-            c.created_at AS submitted_date,
-            c.status,
-            c.total_amount,
-            CONCAT(e.first_name, ' ', e.last_name) AS employee_name
-        FROM {$claimsDB}.claims c
-        JOIN {$employeeDB}.employees e ON c.employee_id = e.employee_id
-        {$eventJoin}
-        ORDER BY c.created_at DESC
-    ";
+  $query = "
+    SELECT 
+        c.claim_id,
+        c.reference_id,
+        c.employee_id,
+        et.event_name,
+        c.currency_code,
+        c.created_at AS submitted_date,
+        c.status,
+        c.total_amount,
+        CONCAT(e.first_name, ' ', e.last_name) AS employee_name
+    FROM {$claimsDB}.claims c
+    JOIN {$employeeDB}.employees e ON c.employee_id = e.employee_id
+    LEFT JOIN {$claimsDB}.claim_event_types et ON c.event_type_id = et.event_type_id
+    ORDER BY c.created_at DESC
+";
+
     $stmt = $claimConn->prepare($query);
 
 } else {
     // Employee sees only their own claims (use resolved UUID)
-    $query = "
-        SELECT 
-            c.claim_id,
-            c.reference_id,
-            c.employee_id,
-            {$eventSelect},
-            c.currency_code,
-            c.created_at AS submitted_date,
-            c.status,
-            c.total_amount,
-            CONCAT(e.first_name, ' ', e.last_name) AS employee_name
-        FROM {$claimsDB}.claims c
-        JOIN {$employeeDB}.employees e ON c.employee_id = e.employee_id
-        {$eventJoin}
-        WHERE c.employee_id = ?
-        ORDER BY c.created_at DESC
-    ";
+ $query = "
+    SELECT 
+        c.claim_id,
+        c.reference_id,
+        c.employee_id,
+        et.event_name,
+        c.currency_code,
+        c.created_at AS submitted_date,
+        c.status,
+        c.total_amount,
+        CONCAT(e.first_name, ' ', e.last_name) AS employee_name
+    FROM {$claimsDB}.claims c
+    JOIN {$employeeDB}.employees e ON c.employee_id = e.employee_id
+    LEFT JOIN {$claimsDB}.claim_event_types et ON c.event_type_id = et.event_type_id
+    ORDER BY c.created_at DESC
+";
+
     $stmt = $claimConn->prepare($query);
     $stmt->bind_param("s", $empUuid);
 }
