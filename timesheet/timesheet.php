@@ -198,9 +198,9 @@ if(isset($_GET['view_pdf'])){
     $html .= '
     <div style="margin-top:20px; text-align:center;">
         <a href="timesheet.php" style="padding:8px 15px; background:#3490dc; color:#fff; text-decoration:none; border-radius:4px;">Back</a>
-        <a href="timesheet.php?download_pdf=1" style="padding:8px 15px; background:#38c172; color:#fff; text-decoration:none; border-radius:4px;">Download PDF</a>
+     
     </div>';
-
+//    <a href="timesheet.php?download_pdf=1" style="padding:8px 15px; background:#38c172; color:#fff; text-decoration:none; border-radius:4px;">Download PDF</a>
     $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>__DIR__.'/../tmp']);
     $mpdf->WriteHTML($html);
     $mpdf->Output('timesheet_report.pdf','I');
