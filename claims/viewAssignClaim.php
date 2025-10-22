@@ -417,7 +417,7 @@ if (in_array($role, ['admin', 'manager'])) {
 
 } else {
     // Employee sees only their own claims (use resolved UUID)
- $query = "
+$query = "
     SELECT 
         c.claim_id,
         c.reference_id,
@@ -431,11 +431,13 @@ if (in_array($role, ['admin', 'manager'])) {
     FROM {$claimsDB}.claims c
     JOIN {$employeeDB}.employees e ON c.employee_id = e.employee_id
     LEFT JOIN {$claimsDB}.claim_event_types et ON c.event_type_id = et.event_type_id
+    WHERE c.employee_id = ?
     ORDER BY c.created_at DESC
 ";
 
-    $stmt = $claimConn->prepare($query);
-    $stmt->bind_param("s", $empUuid);
+$stmt = $claimConn->prepare($query);
+$stmt->bind_param("s", $empUuid);
+
 }
 
 $stmt->execute();
