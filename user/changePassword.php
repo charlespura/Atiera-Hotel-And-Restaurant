@@ -30,7 +30,7 @@ function loadEnv($path) {
     }
 }
 loadEnv(__DIR__ . '/../../.env');
-
+// loadEnv(__DIR__ . '/../.env');
 
 
 
