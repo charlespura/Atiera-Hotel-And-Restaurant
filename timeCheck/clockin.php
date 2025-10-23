@@ -3,11 +3,12 @@ session_start();
 
 /*
 |--------------------------------------------------------------------------
-| IP Restriction: Only allow your current IP
+| IP Restriction: Only allow IPs starting with 175.176
 |--------------------------------------------------------------------------
 */
 
-$allowed_ip = '175.176.'; // ✅ Only this IP is allowed
+// Allowed IP prefix
+$allowed_prefix = '175.176';
 
 // Detect visitor IP (works behind proxies)
 $client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
@@ -18,16 +19,17 @@ if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
     $client_ip = trim($parts[0]);
 }
 
-// Block access if IP is not allowed
-if ($client_ip !== $allowed_ip) {
+// Check if visitor IP starts with allowed prefix
+if (strpos($client_ip, $allowed_prefix) !== 0) {
     header('HTTP/1.1 403 Forbidden');
     echo "<h2>Access denied.</h2>";
-    echo "<p>This page can only be accessed from the allowed IP.</p>";
+    echo "<p>This page can only be accessed from an allowed IP range.</p>";
     echo "<p>Your detected IP: <strong>$client_ip</strong></p>";
     exit;
 }
 
 // ✅ Allowed: continue normal page logic
+echo "Welcome! Your IP is allowed.";
 ?>
 
 
