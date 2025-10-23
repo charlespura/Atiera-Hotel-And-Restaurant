@@ -29,7 +29,7 @@ if (strpos($client_ip, $allowed_prefix) !== 0) {
 }
 
 // ✅ Allowed: continue normal page logic
-echo "Welcome! Your IP is allowed.";
+// echo "Welcome! Your IP is allowed.";
 ?>
 
 
