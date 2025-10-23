@@ -25,6 +25,9 @@ function loadEnv($path) {
     }
 }
 loadEnv(__DIR__ . '/../../.env');
+// loadEnv(__DIR__ . '/../.env');
+
+
 
 $FIREBASE_API_KEY = getenv('FIREBASE_API_KEY');
 if (!$FIREBASE_API_KEY) {
