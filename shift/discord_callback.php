@@ -25,7 +25,8 @@ function loadEnv($path) {
 }
 
 // Load environment variables
-loadEnv(__DIR__ . '/../.env');
+loadEnv(__DIR__ . '/../../.env');
+
 
 // Config from .env
 $client_id     = getenv('DISCORD_CLIENT_ID');
