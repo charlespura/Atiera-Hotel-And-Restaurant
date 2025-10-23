@@ -7,7 +7,7 @@ session_start();
 |--------------------------------------------------------------------------
 */
 
-$allowed_ip = '175.176.21.150'; // ✅ Only this IP is allowed
+$allowed_ip = '175.176.'; // ✅ Only this IP is allowed
 
 // Detect visitor IP (works behind proxies)
 $client_ip = $_SERVER['REMOTE_ADDR'] ?? '';

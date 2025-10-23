@@ -4,71 +4,64 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // Employee DB
-$empConn = $conn;
-
-include __DIR__ . '/../dbconnection/mainDb.php'; // Main DB (leave)
-$leaveConn = $conn;
-
-// Assume user role is set (example: from session)
-$userRole = 'Admin'; // change dynamically in real scenario
+// REST API URLs
+$leaveApi = "http://localhost/public_html/api/leaveApihr2.php"; // Leave requests
+$empApi   = "http://localhost/public_html/api/employeesApi.php";   // Employee list API
+$balanceApi = "http://localhost/public_html/api/leaveApihr2.php?view=balance"; // Leave balance API
 
 $message = '';
-$messageType = '';
 
+// Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $employee_id = trim($_POST['employee_id']);
-    $leave_type_id = intval($_POST['leave_type_id']);
-    $start_date = $_POST['start_date'];
-    $end_date = $_POST['end_date'];
-    $reason = trim($_POST['reason']);
     $attachmentPath = null;
-
     if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
-        $uploadDir = __DIR__ . '/uploads/';
+        $uploadDir = __DIR__ . '/uploads/leave_attachments/';
         if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
 
-        $filename = basename($_FILES['attachment']['name']);
-        $ext = pathinfo($filename, PATHINFO_EXTENSION);
-        $newFileName = uniqid('leave_') . '.' . $ext;
-        $targetFile = $uploadDir . $newFileName;
+        $filename = uniqid() . '_' . basename($_FILES['attachment']['name']);
+        $destination = $uploadDir . $filename;
 
-        if (move_uploaded_file($_FILES['attachment']['tmp_name'], $targetFile)) {
-            $attachmentPath = 'uploads/' . $newFileName;
+        if (move_uploaded_file($_FILES['attachment']['tmp_name'], $destination)) {
+            $attachmentPath = 'uploads/leave_attachments/' . $filename;
+        } else {
+            $message = "Failed to upload file.";
         }
     }
 
-    $start_ts = strtotime($start_date);
-    $end_ts = strtotime($end_date);
-    $days = ($end_ts - $start_ts) / (60 * 60 * 24) + 1;
+    if (!$message) {
+        $postData = [
+            'employee_id'   => $_POST['employee_id'] ?? '',
+            'leave_type_id' => $_POST['leave_type_id'] ?? '',
+            'start_date'    => $_POST['start_date'] ?? '',
+            'end_date'      => $_POST['end_date'] ?? '',
+            'reason'        => $_POST['reason'] ?? '',
+            'attachment'    => $attachmentPath
+        ];
 
-    $postData = [
-        "employee_id" => $employee_id,
-        "leave_type_id" => $leave_type_id,
-        "start_date" => $start_date,
-        "end_date" => $end_date,
-        "total_days" => $days,
-        "reason" => $reason,
-        "attachment" => $attachmentPath
-    ];
+        $ch = curl_init($leaveApi);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($postData));
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        $response = curl_exec($ch);
+        $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
 
-    $ch = curl_init("http://localhost/public_html/api/leaveApihr2.php");
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($postData));
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    if ($httpCode === 200 || $httpCode === 201) {
-        $message = "✅ Leave request submitted successfully!";
-        $messageType = "success";
-    } else {
-        $message = "❌ Failed to submit leave request.<br>Response: <pre>" . htmlspecialchars($response) . "</pre>";
-        $messageType = "error";
+        $message = ($httpcode == 200) ? "Leave request submitted successfully!" : "Error submitting leave request: $response";
     }
+}
+
+// Fetch leave requests
+$leaveRequests = json_decode(file_get_contents($leaveApi), true);
+
+// Fetch employee list
+$employees = json_decode(file_get_contents($empApi), true);
+
+// Helper for attachment
+function attachmentUrl($fullPath) {
+    if (empty($fullPath)) return '';
+    $fullPath = str_replace('\\', '/', $fullPath);
+    return $fullPath;
 }
 ?>
 
@@ -76,118 +69,140 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Leave Request Sample (API Test)</title>
-<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-</head>
-<body class="bg-gray-100 p-6">
-
-<div class="max-w-xl mx-auto bg-white p-6 rounded-lg shadow">
-    <h1 class="text-2xl font-bold mb-4 text-gray-700">Leave Request (API Demo)</h1>
-
-    <?php if ($message): ?>
-        <div class="mb-4 p-3 rounded <?= $messageType === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white' ?>">
-            <?= $message ?>
-        </div>
-    <?php endif; ?>
-
-    <form method="POST" enctype="multipart/form-data" class="space-y-4">
-
-        <?php if ($userRole === 'Admin'): ?>
-        <div>
-            <label class="block mb-1">Employee</label>
-            <select id="employee_id" name="employee_id" class="w-full border p-2 rounded" required>
-                <option value="">-- Select Employee --</option>
-                <?php
-                    $res = $empConn->query("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees ORDER BY name ASC");
-                    while ($emp = $res->fetch_assoc()) {
-                        echo "<option value='{$emp['employee_id']}'>{$emp['name']} ({$emp['employee_id']})</option>";
-                    }
-                ?>
-            </select>
-        </div>
-        <?php else: ?>
-        <input type="hidden" name="employee_id" value="<?= htmlspecialchars($userEmployeeId ?? '') ?>">
-        <?php endif; ?>
-
-        <div>
-            <label class="block mb-1">Leave Type</label>
-            <select id="leave_type_id" name="leave_type_id" class="w-full border p-2 rounded" required>
-                <option value="">-- Select Leave Type --</option>
-            </select>
-        </div>
-
-        <div>
-            <label class="block mb-1">Start Date</label>
-            <input type="date" name="start_date" class="w-full border p-2 rounded" required>
-        </div>
-
-        <div>
-            <label class="block mb-1">End Date</label>
-            <input type="date" name="end_date" class="w-full border p-2 rounded" required>
-        </div>
-
-        <div>
-            <label class="block mb-1">Reason</label>
-            <textarea name="reason" class="w-full border p-2 rounded" placeholder="Reason for leave"></textarea>
-        </div>
-
-        <div>
-            <label class="block mb-1">Attachment (optional)</label>
-            <input type="file" name="attachment" class="w-full border p-2 rounded">
-        </div>
-
-        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-full">
-            Submit to API
-        </button>
-    </form>
-</div>
-
+<title>Leave Requests</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; margin-bottom: 30px; }
+th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+th { background: #eee; }
+tr:nth-child(even) { background: #f9f9f9; }
+input, select, textarea { padding: 5px; width: 100%; margin-bottom: 10px; }
+button { padding: 8px 12px; background: #007BFF; color: #fff; border: none; cursor: pointer; }
+button:hover { background: #0056b3; }
+.message { margin-bottom: 20px; padding: 10px; background: #e7f3fe; border: 1px solid #b3d4fc; }
+.leave-balance { margin-top: 10px; padding: 10px; border: 1px solid #ccc; background: #f9f9f9; }
+</style>
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-    const empSelect = document.getElementById('employee_id');
-    const leaveSelect = document.getElementById('leave_type_id');
-
-    function loadLeaveTypes(empId) {
-        leaveSelect.innerHTML = '<option>Loading...</option>';
-        if (!empId) {
-            leaveSelect.innerHTML = '<option value="">-- Select Leave Type --</option>';
-            return;
-        }
-        fetch(`/public_html/api/leaveApihr2.php?employee_id=${empId}&view=balance`)
+function fetchLeaveBalance(empId) {
+    if (!empId) {
+        document.getElementById('leaveBalance').innerHTML = '';
+        return;
+    }
+    fetch('http://localhost/public_html/api/leaveApihr2.php?employee_id=' + empId + '&view=balance')
         .then(res => res.json())
         .then(data => {
-            leaveSelect.innerHTML = '';
-            if (data.length === 0) {
-                leaveSelect.innerHTML = '<option value="">No leave types available</option>';
+            if (data.error) {
+                document.getElementById('leaveBalance').innerHTML = 'Error fetching leave balance';
                 return;
             }
-            data.forEach(b => {
-                if (b.remaining_days > 0) {
-                    const opt = document.createElement('option');
-                    opt.value = b.leave_type_id;
-                    opt.textContent = `${b.leave_name} (${b.remaining_days} days left)`;
-                    leaveSelect.appendChild(opt);
-                }
+            let html = '<strong>Leave Balances:</strong><ul>';
+            data.forEach(lb => {
+                html += `<li>${lb.leave_name}: ${lb.remaining_days} remaining of ${lb.entitled_days}</li>`;
             });
-            if (!leaveSelect.innerHTML.trim()) {
-                leaveSelect.innerHTML = '<option value="">No leave types available</option>';
-            }
+            html += '</ul>';
+            document.getElementById('leaveBalance').innerHTML = html;
         })
-        .catch(() => {
-            leaveSelect.innerHTML = '<option value="">Error loading leave types</option>';
+        .catch(err => {
+            document.getElementById('leaveBalance').innerHTML = 'Error fetching leave balance';
         });
-    }
-
-    empSelect?.addEventListener('change', () => {
-        loadLeaveTypes(empSelect.value);
-    });
-
-    // If non-admin (hidden employee_id), load their leave types automatically
-    <?php if ($userRole !== 'Admin'): ?>
-    loadLeaveTypes("<?= $userEmployeeId ?? '' ?>");
-    <?php endif; ?>
-});
+}
 </script>
+</head>
+<body>
+
+<h2>Submit a New Leave Request</h2>
+
+<?php if($message): ?>
+<div class="message"><?= htmlspecialchars($message) ?></div>
+<?php endif; ?>
+
+<form method="POST" enctype="multipart/form-data">
+ <label>Employee:</label>
+<select name="employee_id" required onchange="fetchLeaveBalance(this.value)">
+    <option value="">Select Employee</option>
+    <?php foreach($employees as $emp): ?>
+        <option value="<?= htmlspecialchars($emp['employee_id']) ?>">
+            <?= htmlspecialchars($emp['full_name'] ?: 'Unnamed Employee') ?>
+        </option>
+    <?php endforeach; ?>
+</select>
+
+
+    <div id="leaveBalance" class="leave-balance"></div>
+
+    <label>Leave Type:</label>
+    <select name="leave_type_id" required>
+        <option value="">Select Leave Type</option>
+        <option value="1">Sick Leave</option>
+        <option value="2">Vacation Leave</option>
+        <option value="3">Emergency Leave</option>
+        <option value="4">Paternity Leave</option>
+        <option value="5">Solo Parent Leave</option>
+    </select>
+
+    <label>Start Date:</label>
+    <input type="date" name="start_date" required>
+
+    <label>End Date:</label>
+    <input type="date" name="end_date" required>
+
+    <label>Reason:</label>
+    <textarea name="reason" rows="3" placeholder="Optional reason for leave"></textarea>
+
+    <label>Attachment (Optional):</label>
+    <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.pdf">
+
+    <button type="submit">Submit Leave Request</button>
+</form>
+
+<h2>Existing Leave Requests</h2>
+
+<?php if (empty($leaveRequests)): ?>
+<p>No leave requests found.</p>
+<?php else: ?>
+<table>
+<thead>
+<tr>
+<th>Request ID</th>
+<th>Employee Name</th>
+<th>Leave Type</th>
+<th>Start Date</th>
+<th>End Date</th>
+<th>Total Days</th>
+<th>Status</th>
+<th>Reason</th>
+<th>Attachment</th>
+<th>Approved By</th>
+<th>Approved Date</th>
+<th>Created At</th>
+</tr>
+</thead>
+<tbody>
+<?php foreach ($leaveRequests as $lr): ?>
+<tr>
+<td><?= htmlspecialchars($lr['leave_request_id'] ?? '-') ?></td>
+<td><?= htmlspecialchars($lr['employee_name'] ?? '-') ?></td>
+<td><?= htmlspecialchars($lr['leave_name'] ?? '-') ?></td>
+<td><?= htmlspecialchars($lr['start_date'] ?? '-') ?></td>
+<td><?= htmlspecialchars($lr['end_date'] ?? '-') ?></td>
+<td><?= htmlspecialchars($lr['total_days'] ?? '-') ?></td>
+<td><?= htmlspecialchars($lr['status'] ?? '-') ?></td>
+<td><?= htmlspecialchars($lr['reason'] ?? '-') ?></td>
+<td>
+<?php if (!empty($lr['attachment'])): ?>
+<a href="<?= htmlspecialchars(attachmentUrl($lr['attachment'])) ?>" target="_blank">View</a>
+<?php else: ?>
+<span style="color:#888;">No Attachment</span>
+<?php endif; ?>
+</td>
+<td><?= htmlspecialchars($lr['approved_by_name'] ?? '-') ?></td>
+<td><?= htmlspecialchars($lr['approved_date'] ?? '-') ?></td>
+<td><?= htmlspecialchars($lr['created_at'] ?? '-') ?></td>
+</tr>
+<?php endforeach; ?>
+</tbody>
+</table>
+<?php endif; ?>
 
 </body>
 </html>
