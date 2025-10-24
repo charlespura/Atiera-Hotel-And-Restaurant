@@ -118,16 +118,19 @@ if (strpos($client_ip, $allowed_prefix) !== 0) {
         <h2 class="text-xl md:text-2xl font-bold mb-1 text-gray-800">Facial Recognition Attendance</h2>
         <p class="text-gray-600 mb-2">Position your face in the frame and wait for liveness check</p>
 
-        <!-- Flash Message -->
-        <?php if (isset($_SESSION['flash_message'])): ?>
-            <div id="flashMessage" class="mb-2 p-2 rounded-lg flash-message
-                <?php echo (strpos($_SESSION['flash_message'], 'success') !== false)
-                    ? 'bg-green-100 text-green-700 border border-green-200'
-                    : 'bg-red-100 text-red-700 border border-red-200'; ?>">
-                <?php echo $_SESSION['flash_message']; ?>
-            </div>
-            <?php unset($_SESSION['flash_message']); ?>
-        <?php endif; ?>
+       <?php if (isset($_SESSION['flash_message'])): ?>
+    <div id="flashMessage" class="mb-2 p-2 rounded-lg flash-message
+        <?php echo ($_SESSION['flash_type'] ?? 'error') === 'success'
+            ? 'bg-green-100 text-green-700 border border-green-200'
+            : 'bg-red-100 text-red-700 border border-red-200'; ?>">
+        <?php echo $_SESSION['flash_message']; ?>
+    </div>
+    <?php
+        unset($_SESSION['flash_message']);
+        unset($_SESSION['flash_type']);
+    ?>
+<?php endif; ?>
+
 
         <!-- Webcam (Taller) -->
         <div class="relative w-90 h-[80vh] rounded-xl overflow-hidden border-4 border-white shadow-lg pulse mb-2">

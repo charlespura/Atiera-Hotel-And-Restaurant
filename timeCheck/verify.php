@@ -57,11 +57,13 @@ $empConn->query("SET time_zone = '+08:00'");
 // ----------------------------------------------------
 // HELPERS
 // ----------------------------------------------------
-function flash_and_redirect(string $message): void {
+function flash_and_redirect(string $message, string $type = 'success'): void {
     $_SESSION['flash_message'] = $message;
+    $_SESSION['flash_type'] = $type; // ✅ new: track success or error
     header("Location: clockin.php");
     exit;
 }
+
 
 function facepp_compare(string $api_key, string $api_secret, string $path1, string $path2): array {
     $url = "https://api-us.faceplusplus.com/facepp/v3/compare";
