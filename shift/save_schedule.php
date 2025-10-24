@@ -39,7 +39,7 @@ function loadEnv($path) {
 }
 loadEnv(__DIR__ . '/../../.env');
 // loadEnv(__DIR__ . '/../.env');
-
+//not work in local
 
 // Get POST data
 $employee_id = $_POST['employee_id'] ?? '';

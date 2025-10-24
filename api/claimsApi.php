@@ -1,4 +1,17 @@
 <?php
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type");
+
+// For preflight (CORS test)
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit;
+}
+// Enable error reporting for debugging
+
+
+
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
@@ -149,6 +162,72 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'message' => 'Claim created',
             'claim_id' => $claim_id,
             'reference_id' => $reference_id
+        ]);
+    } else {
+        http_response_code(500);
+        echo json_encode(['error' => $stmt->error]);
+    }
+
+    $stmt->close();
+    exit;
+}
+// --- PUT: Mark claim as Paid (only if current status = Approved) ---
+if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
+    parse_str(file_get_contents("php://input"), $_PUT);
+
+    $claim_id = $_PUT['claim_id'] ?? null;
+    $status   = $_PUT['status'] ?? null;
+    $paid_by  = $_PUT['paid_by'] ?? null; // optional field: who paid (e.g., Finance user)
+
+    if (!$claim_id || !$status) {
+        http_response_code(400);
+        echo json_encode(['error' => 'claim_id and status are required']);
+        exit;
+    }
+
+    // ✅ Only allow update to "Paid"
+    if (strtolower($status) !== 'paid') {
+        http_response_code(403);
+        echo json_encode(['error' => 'Only status update to "Paid" is allowed']);
+        exit;
+    }
+
+    // 🔍 Check current claim status
+    $stmt = $claimConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
+    $stmt->bind_param("s", $claim_id);
+    $stmt->execute();
+    $res = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if (!$res) {
+        http_response_code(404);
+        echo json_encode(['error' => 'Claim not found']);
+        exit;
+    }
+
+    $current_status = strtolower($res['status']);
+
+    // 🚫 Only allow "Approved" → "Paid"
+    if ($current_status !== 'approved') {
+        http_response_code(403);
+        echo json_encode(['error' => 'Only claims with status "Approved" can be marked as "Paid"']);
+        exit;
+    }
+
+    // ✅ Update claim to "Paid"
+    $stmt = $claimConn->prepare("
+        UPDATE claims 
+        SET status = 'Paid', updated_at = NOW(), paid_by = ?, paid_at = NOW()
+        WHERE claim_id = ?
+    ");
+    $stmt->bind_param("ss", $paid_by, $claim_id);
+
+    if ($stmt->execute()) {
+        echo json_encode([
+            'status' => 'success',
+            'message' => 'Claim marked as Paid',
+            'claim_id' => $claim_id,
+            'paid_by' => $paid_by
         ]);
     } else {
         http_response_code(500);
