@@ -31,7 +31,7 @@ $apiKey = getenv("GEMINI_API_KEY");
 // -----------------------------
 // Fetch attendance data
 // -----------------------------
-$attendanceJson = @file_get_contents("http://127.0.0.1/public_html/api/timeandattendance.php");
+$attendanceJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/TimeandAttendance.php");
 $attendanceData = json_decode($attendanceJson, true) ?: [];
 
 $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" . $apiKey;
