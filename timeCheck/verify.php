@@ -32,6 +32,7 @@ $api_secret = "REMOVED_SECRET";
 
 // Grace minutes for *late* allowance after shift start (e.g., 15)
 $GRACE_MINUTES = 5000;
+// $GRACE_MINUTES = 15; // original value
 
 // Directories
 $baseUploadDir = __DIR__ . '/public_html/uploads/attenance/';
