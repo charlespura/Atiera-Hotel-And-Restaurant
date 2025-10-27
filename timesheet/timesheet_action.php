@@ -1,0 +1,58 @@
+<?php
+session_start();
+header('Content-Type: application/json');
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+include __DIR__ . '/../dbconnection/mainDb.php';
+
+if (!isset($_SESSION['user_id'])) {
+    echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    // ✅ Handle bulk update
+    if (isset($_POST['timesheet_ids'], $_POST['action'])) {
+        $ids = $_POST['timesheet_ids'];
+        $action = $_POST['action'];
+
+        if (!in_array($action, ['Approved', 'Rejected'])) {
+            echo json_encode(['status' => 'error', 'message' => 'Invalid action']);
+            exit;
+        }
+
+        if (is_array($ids) && count($ids) > 0) {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $types = str_repeat('s', count($ids) + 1);
+            $stmt = $conn->prepare("UPDATE timesheet SET status = ? WHERE timesheet_id IN ($placeholders)");
+            $params = array_merge([$action], $ids);
+            $stmt->bind_param($types, ...$params);
+            $stmt->execute();
+
+            echo json_encode(['status' => 'success', 'count' => count($ids), 'new_status' => $action]);
+            exit;
+        }
+    }
+
+    // ✅ Handle single update
+    if (isset($_POST['timesheet_id'], $_POST['action'])) {
+        $timesheet_id = $_POST['timesheet_id'];
+        $action = $_POST['action'];
+
+        if (!in_array($action, ['Approved', 'Rejected'])) {
+            echo json_encode(['status' => 'error', 'message' => 'Invalid action']);
+            exit;
+        }
+
+        $stmt = $conn->prepare("UPDATE timesheet SET status = ? WHERE timesheet_id = ?");
+        $stmt->bind_param("ss", $action, $timesheet_id);
+        $stmt->execute();
+
+        echo json_encode(['status' => 'success', 'new_status' => $action]);
+        exit;
+    }
+}
+
+echo json_encode(['status' => 'error', 'message' => 'Invalid request']);

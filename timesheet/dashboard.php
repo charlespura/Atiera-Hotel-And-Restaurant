@@ -186,14 +186,19 @@ if (in_array($roles, ['Admin', 'Manager'])):
 <!-- Dashboard Cards -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mt-6">
 
-  <!-- Card: Total Employees -->
-  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-    <div>
-      <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
-      <p class="text-2xl font-bold text-gray-800"><?= $totalEmployees ?></p>
-    </div>
-    <i data-lucide="users" class="w-10 h-10 text-blue-500"></i>
+<!-- Card: Total Employees (Clickable with Icon Animation) -->
+<a href="/public_html/employee/employee.php" 
+   class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+          hover:bg-blue-50 transition duration-200">
+  <div>
+    <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
+    <p class="text-2xl font-bold text-gray-800"><?= $totalEmployees ?></p>
   </div>
+  <i data-lucide="users" 
+     class="w-10 h-10 text-blue-500 transform transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110">
+  </i>
+</a>
+
 <!-- Card: Total Claims -->
 <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
   <div>

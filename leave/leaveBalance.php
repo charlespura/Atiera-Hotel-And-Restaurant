@@ -234,155 +234,164 @@ $balances = $shiftConn->query(
             </div>
             <?php endif; ?>
 
-            <!-- ========================== -->
-            <!-- Admin Assign Leave Balance -->
-            <!-- ========================== -->
-            <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
-            <div class="bg-white shadow-md rounded-2xl p-6 mb-6">
-                <h3 class="text-lg font-semibold mb-4">Assign Leave Balance</h3>
-                <form method="POST" class="grid grid-cols-3 gap-4">
-           <div>
-  <label class="block">Employee</label>
-  <input type="text" id="employeeInput" class="w-full border p-2 rounded" placeholder="Type employee name..." autocomplete="off" required>
-  <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
- <p id="employeeGender" class="mt-2 text-sm text-gray-600 hidden"></p>
+          <!-- ========================== -->
+<!-- Admin Assign Leave Balance -->
+<!-- ========================== -->
+<?php if (in_array($roles, ['Admin', 'Manager'])): ?>
+<div class="bg-white shadow-md rounded-2xl p-6 mb-6">
+    <h3 class="text-lg font-semibold mb-4">Assign Leave Balance</h3>
+    <form method="POST" class="grid grid-cols-3 gap-4">
 
+        <!-- Employee Input -->
+        <div>
+            <label class="block">Employee</label>
+            <input type="text" id="employeeInput" class="w-full border p-2 rounded" placeholder="Type employee name..." autocomplete="off" required>
+            <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
+            <p id="employeeGender" class="mt-2 text-sm text-gray-600 hidden"></p>
+        </div>
+
+        <!-- Leave Types -->
+        <div>
+            <label class="block mb-2">Leave Types</label>
+            <div id="leaveTypeContainer" class="hidden">
+                <?php foreach ($leaveTypes as $lt): ?>
+                    <div class="flex items-center mb-1 leave-type" data-gender="<?= $lt['gender'] ?>">
+                        <input type="checkbox" name="leave_type_id[]" value="<?= $lt['leave_type_id'] ?>" id="leaveType_<?= $lt['leave_type_id'] ?>" class="mr-2">
+                        <label for="leaveType_<?= $lt['leave_type_id'] ?>"><?= htmlspecialchars($lt['leave_name']) ?></label>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+        <!-- Total Days -->
+        <div>
+            <label class="block">Total Days</label>
+            <input type="number" name="total_days" class="w-full border p-2 rounded" required>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="col-span-3 flex justify-end mt-4">
+            <button type="submit" name="assign_balance" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">Assign / Update Balance</button>
+        </div>
+
+    </form>
 </div>
 
 <script>
-  const employees = <?php echo json_encode($employees); ?>;
-  const input = document.getElementById('employeeInput');
-  const suggestions = document.getElementById('suggestions');
-  const empGenderEl = document.getElementById('employeeGender');
+const employees = <?php echo json_encode($employees); ?>;
+const input = document.getElementById('employeeInput');
+const suggestions = document.getElementById('suggestions');
+const empGenderEl = document.getElementById('employeeGender');
+const leaveTypeContainer = document.getElementById('leaveTypeContainer');
 
-  input.addEventListener('input', () => {
+// Initially hide leave types
+leaveTypeContainer.classList.add('hidden');
+let selectedEmployeeId = null;
+
+// Input event
+input.addEventListener('input', () => {
     const value = input.value.toLowerCase();
     suggestions.innerHTML = '';
+    selectedEmployeeId = null; // reset selection
+    leaveTypeContainer.classList.add('hidden'); // hide leave types while typing
 
     if (!value) {
-      suggestions.classList.add('hidden');
-      return;
+        suggestions.classList.add('hidden');
+        return;
     }
 
     const matches = employees.filter(emp =>
-      (emp.first_name + ' ' + emp.last_name).toLowerCase().includes(value)
+        (emp.first_name + ' ' + emp.last_name).toLowerCase().includes(value)
     );
 
     if (matches.length === 0) {
-      suggestions.classList.add('hidden');
-      return;
+        suggestions.classList.add('hidden');
+        return;
     }
 
     matches.forEach(emp => {
-      const div = document.createElement('div');
-      div.classList.add('p-2', 'cursor-pointer', 'hover:bg-gray-200');
-      div.textContent = emp.first_name + ' ' + emp.last_name;
+        const div = document.createElement('div');
+        div.classList.add('p-2', 'cursor-pointer', 'hover:bg-gray-200');
+        div.textContent = emp.first_name + ' ' + emp.last_name;
 
-      div.addEventListener('click', () => {
-        input.value = emp.first_name + ' ' + emp.last_name;
-        suggestions.classList.add('hidden');
+        div.addEventListener('click', () => {
+            input.value = emp.first_name + ' ' + emp.last_name;
+            suggestions.classList.add('hidden');
+            selectedEmployeeId = emp.employee_id;
 
-        // Hidden employee_id
-        let hiddenInput = document.getElementById('employee_id');
-        if (!hiddenInput) {
-          hiddenInput = document.createElement('input');
-          hiddenInput.type = 'hidden';
-          hiddenInput.name = 'employee_id';
-          hiddenInput.id = 'employee_id';
-          input.parentNode.appendChild(hiddenInput);
-        }
-        hiddenInput.value = emp.employee_id;
+            // Hidden employee_id
+            let hiddenInput = document.getElementById('employee_id');
+            if (!hiddenInput) {
+                hiddenInput = document.createElement('input');
+                hiddenInput.type = 'hidden';
+                hiddenInput.name = 'employee_id';
+                hiddenInput.id = 'employee_id';
+                input.parentNode.appendChild(hiddenInput);
+            }
+            hiddenInput.value = emp.employee_id;
 
-        // Show employee gender
-        empGenderEl.textContent = "Gender: " + (emp.gender || "Not specified");
-        empGenderEl.classList.remove('hidden');
+            // Show employee gender
+            empGenderEl.textContent = "Gender: " + (emp.gender || "Not specified");
+            empGenderEl.classList.remove('hidden');
 
-        // ============================
-        // Filter leave types by gender
-        // ============================
-        const leaveTypes = document.querySelectorAll('.leave-type');
-     leaveTypes.forEach(lt => {
-  const gender = lt.dataset.gender;
-  const checkbox = lt.querySelector("input[type='checkbox']");
-  if (gender === 'Both' || gender === emp.gender) {
-    lt.classList.remove('hidden');
-  } else {
-    lt.classList.add('hidden');
-    checkbox.checked = false; // 🔥 uncheck hidden ones
-  }
-});
+            // Show leave types container
+            leaveTypeContainer.classList.remove('hidden');
 
-      });
+            // Filter leave types by gender
+            const leaveTypes = document.querySelectorAll('.leave-type');
+            leaveTypes.forEach(lt => {
+                const gender = lt.dataset.gender;
+                const checkbox = lt.querySelector("input[type='checkbox']");
+                if (gender === 'Both' || gender === emp.gender) {
+                    lt.classList.remove('hidden');
+                } else {
+                    lt.classList.add('hidden');
+                    checkbox.checked = false;
+                }
+            });
+        });
 
-      suggestions.appendChild(div);
+        suggestions.appendChild(div);
     });
 
     suggestions.classList.remove('hidden');
-  });
+});
 
-  // Hide suggestions when clicking outside
-  document.addEventListener('click', (e) => {
+// Hide suggestions when clicking outside
+document.addEventListener('click', (e) => {
     if (!input.contains(e.target) && !suggestions.contains(e.target)) {
-      suggestions.classList.add('hidden');
+        suggestions.classList.add('hidden');
     }
-  });
+});
 </script>
 
-
-                <div>
-    <label class="block mb-2">Leave Types</label>
-<div id="leaveTypeContainer">
-    <?php foreach ($leaveTypes as $lt): ?>
-        <div class="flex items-center mb-1 leave-type" data-gender="<?= $lt['gender'] ?>">
-            <input type="checkbox" name="leave_type_id[]" value="<?= $lt['leave_type_id'] ?>" id="leaveType_<?= $lt['leave_type_id'] ?>" class="mr-2">
-            <label for="leaveType_<?= $lt['leave_type_id'] ?>"><?= htmlspecialchars($lt['leave_name']) ?></label>
-        </div>
-    <?php endforeach; ?>
+<!-- ========================== -->
+<!-- Employee Leave Balance Table -->
+<!-- ========================== -->
+<div class="bg-white shadow-md rounded-2xl p-6">
+    <h3 class="text-lg font-semibold mb-4">Your Leave Balance</h3>
+    <table class="w-full border-collapse border">
+        <thead class="bg-gray-200">
+            <tr>
+                <th class="border px-3 py-2">Leave Type</th>
+                <th class="border px-3 py-2">Total Days</th>
+                <th class="border px-3 py-2">Used Days</th>
+                <th class="border px-3 py-2">Remaining Days</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($balances as $b): ?>
+            <tr class="hover:bg-gray-50">
+                <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
+                <td class="border px-3 py-2 text-center"><?= $b['total_days'] ?></td>
+                <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
+                <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
 </div>
-    </div>
+<?php endif; ?>
 
-
-
-                    <div>
-                        <label class="block">Total Days</label>
-                        <input type="number" name="total_days" class="w-full border p-2 rounded" required>
-                    </div>
-                    <div class="col-span-3 flex justify-end mt-4">
-                        <button type="submit" name="assign_balance" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">Assign / Update Balance</button>
-                    </div>
-                </form>
-            </div>
-            <?php endif; ?>
-
-            <!-- ========================== -->
-            <!-- Employee Leave Balance Table -->
-            <!-- ========================== -->
-            <div class="bg-white shadow-md rounded-2xl p-6">
-                <h3 class="text-lg font-semibold mb-4">Your Leave Balance</h3>
-                <table class="w-full border-collapse border">
-                    <thead class="bg-gray-200">
-                        <tr>
-                            <th class="border px-3 py-2">Leave Type</th>
-                            <th class="border px-3 py-2">Total Days</th>
-                            <th class="border px-3 py-2">Used Days</th>
-                            <th class="border px-3 py-2">Remaining Days</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($balances as $b): ?>
-                        <tr class="hover:bg-gray-50">
-                            <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
-                            <td class="border px-3 py-2 text-center"><?= $b['total_days'] ?></td>
-                            <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
-                            <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-
-        </main>
-    </div>
-</div>
 </body>
 </html>

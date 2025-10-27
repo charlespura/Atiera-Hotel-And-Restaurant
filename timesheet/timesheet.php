@@ -352,119 +352,302 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
             </div>
         <?php endif; ?>
 
-
-        
-        <!-- TIMESHEET TABLE -->
-        <div class="bg-white shadow rounded-lg overflow-x-auto">
-            <?php $totalWorkedHours = 0; ?>
-            <table class="w-full text-sm text-left text-gray-700 min-w-[700px]">
-                <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
-                    <tr>
+<!-- TIMESHEET TABLE -->
+<div class="bg-white shadow rounded-lg overflow-x-auto">
+    <?php $totalWorkedHours = 0; ?>
+    <table class="w-full text-sm text-left text-gray-700 min-w-[700px]">
+        <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+            <tr>
+                <?php if ($canEdit): ?>
+                <th class="px-4 py-3"><input type="checkbox" id="select_all"></th>
+                <?php endif; ?>
+                <th class="px-4 py-3">Employee</th>
+                <th class="px-4 py-3">Period</th>
+                <th class="px-4 py-3">Total Hours</th>
+                <th class="px-4 py-3">Overtime</th>
+                <th class="px-4 py-3">Undertime</th>
+                <th class="px-4 py-3">Break</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if ($res && $res->num_rows > 0): ?>
+                <?php while($row = $res->fetch_assoc()): ?>
+                    <?php
+                        $totalHours = floatval($row['total_hours']);
+                        $totalWorkedHours += $totalHours;
+                        $hours = floor($totalHours);
+                        $minutes = round(($totalHours - $hours) * 60);
+                    ?>
+                    <tr class="border-b hover:bg-gray-50">
                         <?php if ($canEdit): ?>
-                        <th class="px-4 py-3"><input type="checkbox" id="select_all"></th>
+                            <td class="px-4 py-3">
+                                <input type="checkbox" name="timesheet_ids[]" value="<?= $row['timesheet_id'] ?>">
+                            </td>
                         <?php endif; ?>
-                        <th class="px-4 py-3">Employee</th>
-                        <th class="px-4 py-3">Period</th>
-                        <th class="px-4 py-3">Total Hours</th>
-                        <th class="px-4 py-3">Overtime</th>
-                        <th class="px-4 py-3">Undertime</th>
-                        <th class="px-4 py-3">Break</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3">Actions</th>
+                        <td class="px-4 py-3">
+                            <div class="text-xs text-gray-500">
+                                <?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> • <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?>
+                            </div>
+                            <?= htmlspecialchars($row['employee_name']) ?>
+                        </td>
+                        <td class="px-4 py-3"><?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?></td>
+                        <td class="px-4 py-3"><?= $hours ?> hrs <?= $minutes ?> mins</td>
+                        <td class="px-4 py-3 text-green-600"><?= $row['overtime_hours'] ?? 0 ?> hrs</td>
+                        <td class="px-4 py-3 text-red-600"><?= $row['undertime_hours'] ?? 0 ?> hrs</td>
+                        <td class="px-4 py-3"><?= $row['break_hours'] ?? 0 ?> hrs</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 rounded-full text-xs font-medium
+                                <?= $row['status']=='Approved' ? 'bg-green-100 text-green-700' : 
+                                   ($row['status']=='Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') ?>">
+                                <?= htmlspecialchars($row['status']) ?>
+                            </span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <?php if ($canEdit): ?>
+                                <div class="flex gap-2">
+                                    <button type="button" 
+                                        class="approve-btn text-green-600 hover:text-green-800" 
+                                        data-id="<?= $row['timesheet_id'] ?>" 
+                                        data-action="Approved" 
+                                        title="Approve">
+                                        <i data-lucide="check-circle"></i>
+                                    </button>
+                                    <button type="button" 
+                                        class="reject-btn text-red-600 hover:text-red-800" 
+                                        data-id="<?= $row['timesheet_id'] ?>" 
+                                        data-action="Rejected" 
+                                        title="Reject">
+                                        <i data-lucide="x-circle"></i>
+                                    </button>
+                                </div>
+                            <?php else: ?>
+                                <span class="text-gray-400 text-xs">No Actions</span>
+                            <?php endif; ?>
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    <?php if ($res && $res->num_rows > 0): ?>
-                        <?php while($row = $res->fetch_assoc()): ?>
-                            <?php
-                                $totalHours = floatval($row['total_hours']);
-                                $totalWorkedHours += $totalHours;
-                                $hours = floor($totalHours);
-                                $minutes = round(($totalHours - $hours) * 60);
-                            ?>
-                            <tr class="border-b hover:bg-gray-50">
-                                <?php if ($canEdit): ?>
-                                    <td class="px-4 py-3">
-                                        <input type="checkbox" name="timesheet_ids[]" value="<?= $row['timesheet_id'] ?>">
-                                    </td>
-                                <?php endif; ?>
-                                <td class="px-4 py-3">
-                                    <div class="text-xs text-gray-500">
-                                        <?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> • <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?>
-                                    </div>
-                                    <?= htmlspecialchars($row['employee_name']) ?>
-                                </td>
-                                <td class="px-4 py-3"><?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?></td>
-                                <td class="px-4 py-3"><?= $hours ?> hrs <?= $minutes ?> mins</td>
-                                <td class="px-4 py-3 text-green-600"><?= $row['overtime_hours'] ?? 0 ?> hrs</td>
-                                <td class="px-4 py-3 text-red-600"><?= $row['undertime_hours'] ?? 0 ?> hrs</td>
-                                <td class="px-4 py-3"><?= $row['break_hours'] ?? 0 ?> hrs</td>
-                                <td class="px-4 py-3">
-                                    <span class="px-2 py-1 rounded-full text-xs font-medium
-                                        <?= $row['status']=='Approved' ? 'bg-green-100 text-green-700' : 
-                                           ($row['status']=='Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') ?>">
-                                        <?= htmlspecialchars($row['status']) ?>
-                                    </span>
-                                </td>
-                                <td class="px-4 py-3">
-                                    <?php if ($canEdit): ?>
-                                        <form method="POST" class="flex gap-2">
-                                            <input type="hidden" name="timesheet_id" value="<?= $row['timesheet_id'] ?>">
-                                            <button type="submit" name="timesheet_action" value="Approved" class="text-green-600 hover:text-green-800" title="Approve">
-                                                <i data-lucide="check-circle"></i>
-                                            </button>
-                                            <button type="submit" name="timesheet_action" value="Rejected" class="text-red-600 hover:text-red-800" title="Reject">
-                                                <i data-lucide="x-circle"></i>
-                                            </button>
-                                        </form>
-                                    <?php else: ?>
-                                        <span class="text-gray-400 text-xs">No Actions</span>
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                        <?php endwhile; ?>
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="<?= $canEdit ? 9 : 8 ?>" class="px-4 py-6 text-center text-gray-500">No timesheet records found.</td>
-                        </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-
-            <?php if ($role === 'Employee'): ?>
-                <?php
-                    $totalHrs = floor($totalWorkedHours);
-                    $totalMins = round(($totalWorkedHours - $totalHrs) * 60);
-                ?>
-                <p class="mt-4 font-bold text-right">
-                    Total Hours Worked: <?= $totalHrs ?> hrs <?= $totalMins ?> mins
-                </p>
+                <?php endwhile; ?>
+            <?php else: ?>
+                <tr>
+                    <td colspan="<?= $canEdit ? 9 : 8 ?>" class="px-4 py-6 text-center text-gray-500">No timesheet records found.</td>
+                </tr>
             <?php endif; ?>
-        </div>
+        </tbody>
+    </table>
 
-        <?php if ($canEdit): ?>
-        </form>
-        <?php endif; ?>
-    </div>
+    <?php if ($role === 'Employee'): ?>
+        <?php
+            $totalHrs = floor($totalWorkedHours);
+            $totalMins = round(($totalWorkedHours - $totalHrs) * 60);
+        ?>
+        <p class="mt-4 font-bold text-right">
+            Total Hours Worked: <?= $totalHrs ?> hrs <?= $totalMins ?> mins
+        </p>
+    <?php endif; ?>
 </div>
 
+<?php if ($canEdit): ?>
+</form>
+<?php endif; ?>
+
+<!-- ✅ Select All Checkbox -->
 <script>
-    // Select all checkboxes
-    document.getElementById('select_all')?.addEventListener('change', function(e){
-        document.querySelectorAll('input[name="timesheet_ids[]"]').forEach(cb => cb.checked = e.target.checked);
-    });
+document.getElementById('select_all')?.addEventListener('change', function(e){
+    document.querySelectorAll('input[name="timesheet_ids[]"]').forEach(cb => cb.checked = e.target.checked);
+});
 </script>
+<!-- ✅ Approve/Reject Confirmation Modal -->
+<div id="actionModal"
+     class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
+  <div id="actionModalContent"
+       class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 id="actionTitle" class="text-lg font-bold mb-4 text-gray-800">Confirm Action</h2>
+    <p id="actionMessage" class="mb-6 text-gray-600">
+      Are you sure you want to approve this timesheet?
+    </p>
 
-
+    <div class="flex justify-end space-x-3">
+      <button onclick="closeActionModal()"
+              class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
+        No, Cancel
+      </button>
+      <button id="confirmActionBtn"
+              class="px-4 py-2 rounded text-white font-medium">
+        Yes, Confirm
+      </button>
+    </div>
+  </div>
+</div>
 <script>
-// Select/Deselect all checkboxes
-const selectAll = document.getElementById('select_all');
-if (selectAll) {
-    selectAll.addEventListener('change', function() {
-        const checkboxes = document.querySelectorAll('input[name="timesheet_ids[]"]');
-        checkboxes.forEach(cb => cb.checked = selectAll.checked);
-    });
+let pendingAction = null;
+let pendingData = {};
+
+// 🔹 Open Modal with dynamic color and message
+function openActionModal(actionType, callback, extraData = {}) {
+  const modal = document.getElementById('actionModal');
+  const modalContent = document.getElementById('actionModalContent');
+  const title = document.getElementById('actionTitle');
+  const message = document.getElementById('actionMessage');
+  const confirmBtn = document.getElementById('confirmActionBtn');
+
+  // Save callback & data for later confirmation
+  pendingAction = callback;
+  pendingData = extraData;
+
+  // Set color scheme
+  const isApprove = actionType.toLowerCase() === 'approve';
+  confirmBtn.className = `px-4 py-2 rounded text-white font-medium transition-colors duration-200 ${
+    isApprove ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'
+  }`;
+
+  // Update modal text
+  title.textContent = isApprove ? 'Approve Timesheet' : 'Reject Timesheet';
+  message.textContent = `Are you sure you want to ${actionType.toLowerCase()} ${extraData?.count ? extraData.count + ' selected timesheet(s)' : 'this timesheet'}?`;
+
+  // Show modal with animation
+  modal.classList.remove('hidden');
+  modal.style.opacity = '0';
+  modalContent.style.opacity = '0';
+  modalContent.style.transform = 'scale(0.9) translateY(10px)';
+
+  requestAnimationFrame(() => {
+    modal.style.transition = 'opacity 0.25s ease';
+    modalContent.style.transition = 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)';
+    modal.style.opacity = '1';
+    modalContent.style.opacity = '1';
+    modalContent.style.transform = 'scale(1) translateY(0)';
+  });
 }
+
+// 🔹 Close Modal
+function closeActionModal() {
+  const modal = document.getElementById('actionModal');
+  const modalContent = document.getElementById('actionModalContent');
+
+  modal.style.transition = 'opacity 0.2s ease';
+  modalContent.style.transition = 'all 0.2s ease';
+  modal.style.opacity = '0';
+  modalContent.style.opacity = '0';
+  modalContent.style.transform = 'scale(0.95) translateY(10px)';
+
+  setTimeout(() => modal.classList.add('hidden'), 200);
+}
+
+// 🔹 Handle confirm button click
+document.getElementById('confirmActionBtn').addEventListener('click', () => {
+  if (pendingAction) pendingAction(pendingData);
+  closeActionModal();
+});
+
+
+// ✅ SINGLE APPROVE/REJECT AJAX
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.approve-btn, .reject-btn').forEach(button => {
+    button.addEventListener('click', function() {
+      const timesheetId = this.dataset.id;
+      const action = this.dataset.action;
+      const row = this.closest('tr');
+      const isApprove = action.toLowerCase() === 'approved';
+
+      openActionModal(isApprove ? 'Approve' : 'Reject', async () => {
+        this.disabled = true;
+
+        try {
+          const response = await fetch('timesheet_action.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              timesheet_id: timesheetId,
+              action: action
+            })
+          });
+
+          const result = await response.json();
+
+          if (result.status === 'success') {
+            const statusCell = row.querySelector('td:nth-last-child(2) span');
+            statusCell.textContent = result.new_status;
+            statusCell.className = `px-2 py-1 rounded-full text-xs font-medium ${
+              result.new_status === 'Approved'
+              ? 'bg-green-100 text-green-700'
+              : 'bg-red-100 text-red-700'
+            }`;
+
+            // Highlight row
+            row.style.transition = 'background 0.4s';
+            row.style.backgroundColor = '#e6fffa';
+            setTimeout(() => row.style.backgroundColor = '', 600);
+          } else {
+            alert('Error: ' + result.message);
+          }
+        } catch (err) {
+          alert('Request failed: ' + err.message);
+        } finally {
+          this.disabled = false;
+        }
+      });
+    });
+  });
+});
+
+
+// ✅ BULK APPROVE/REJECT AJAX
+document.addEventListener('DOMContentLoaded', () => {
+  const bulkForm = document.getElementById('bulkForm');
+  if (!bulkForm) return;
+
+  bulkForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const action = this.querySelector('select[name="bulk_action"]').value;
+    const checkboxes = document.querySelectorAll('input[name="timesheet_ids[]"]:checked');
+    const selectedIds = Array.from(checkboxes).map(cb => cb.value);
+
+    if (!action) return alert('Please select a bulk action.');
+    if (selectedIds.length === 0) return alert('Please select at least one timesheet.');
+
+    openActionModal(action, async () => {
+      try {
+        const response = await fetch('timesheet_action.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            action: action,
+            'timesheet_ids[]': selectedIds
+          })
+        });
+        const result = await response.json();
+
+        if (result.status === 'success') {
+          selectedIds.forEach(id => {
+            const row = document.querySelector(`input[value="${id}"]`)?.closest('tr');
+            if (row) {
+              const statusCell = row.querySelector('td:nth-last-child(2) span');
+              statusCell.textContent = action;
+              statusCell.className = `px-2 py-1 rounded-full text-xs font-medium ${
+                action === 'Approved'
+                  ? 'bg-green-100 text-green-700'
+                  : 'bg-red-100 text-red-700'
+              }`;
+
+              row.style.transition = 'background 0.4s';
+              row.style.backgroundColor = '#e6fffa';
+              setTimeout(() => row.style.backgroundColor = '', 600);
+            }
+          });
+          alert(`✅ ${result.count} timesheet(s) ${action.toLowerCase()} successfully!`);
+        } else {
+          alert('Error: ' + result.message);
+        }
+      } catch (err) {
+        alert('Request failed: ' + err.message);
+      }
+    }, { count: selectedIds.length });
+  });
+});
 </script>
+
+    </div>
 </body>
 </html>
