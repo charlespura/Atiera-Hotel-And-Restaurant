@@ -142,9 +142,23 @@ $finalAnswer = "";
 // 1. Attendance
 // ---------------------------
 if ($intent === "get_attendance") {
-    $attendanceJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
+
+    // ✅ cURL function
+    function getAPI($url) {
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        $response = curl_exec($ch);
+        curl_close($ch);
+        return $response;
+    }
+
+    // ✅ Correct API call for attendance
+    $attendanceJson = getAPI("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
     $attendanceData = json_decode($attendanceJson, true) ?: [];
 
+    // ✅ Filter results
     $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
         $matchDate = ($row["work_date"] === $date);
         if (!$employee) return $matchDate;
@@ -155,8 +169,11 @@ if ($intent === "get_attendance") {
         ) && $matchDate;
     });
 
+    // ✅ Format response
     if (!empty($filtered)) {
-        $answers = array_map(fn($row) => "{$row['employee_name']} worked {$row['hours_worked']} on {$row['work_date']}. (Clock-in: {$row['clock_in']}, Clock-out: {$row['clock_out']})", $filtered);
+        $answers = array_map(function($row) {
+            return "{$row['employee_name']} worked {$row['hours_worked']} on {$row['work_date']} (Clock-in: {$row['clock_in']}, Clock-out: {$row['clock_out']})";
+        }, $filtered);
         $finalAnswer = implode("\n", $answers);
     } else {
         $displayName = $employee;
@@ -170,22 +187,36 @@ if ($intent === "get_attendance") {
         $finalAnswer = "No attendance record found for {$displayName} on $date.";
     }
 }
-
 // ---------------------------
 // 2. Schedule Today
 // ---------------------------
 elseif ($intent === "get_schedule_today") {
+
+    // ✅ Today date
     $today = date('Y-m-d');
 
-    $scheduleJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/scheduleApi.php");
+    // ✅ Use cURL instead of file_get_contents
+    function getAPI($url) {
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        $response = curl_exec($ch);
+        curl_close($ch);
+        return $response;
+    }
+
+    $scheduleJson = getAPI("https://hr3.atierahotelandrestaurant.com/api/scheduleApi.php");
     $scheduleData = json_decode($scheduleJson, true) ?: [];
 
+    // ✅ Filter by employee & today
     $filtered = array_filter($scheduleData, function($row) use ($employee, $today) {
         $matchDate = ($row["work_date"] === $today);
         if (!$employee) return $matchDate;
         return $matchDate && ($row['employee_id'] === $employee || strcasecmp($row['employee_name'] ?? '', $employee) === 0);
     });
 
+    // ✅ Output format
     if (!empty($filtered)) {
         $answers = array_map(function($row) {
             $empName = $row['employee_name'] ?? $row['employee_id'];
@@ -195,6 +226,7 @@ elseif ($intent === "get_schedule_today") {
             $notes = $row['notes'] ?: 'No notes';
             return "$empName has shift $shiftName ($timeRange) today. Status: {$row['status']}. Notes: $notes";
         }, $filtered);
+
         $finalAnswer = implode("\n", $answers);
     } else {
         $finalAnswer = "No schedule found for " . ($employee ?? "any employee") . " today.";
