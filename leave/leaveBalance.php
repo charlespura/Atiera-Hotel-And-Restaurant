@@ -284,16 +284,26 @@ const suggestions = document.getElementById('suggestions');
 const empGenderEl = document.getElementById('employeeGender');
 const leaveTypeContainer = document.getElementById('leaveTypeContainer');
 
-// Initially hide leave types
-leaveTypeContainer.classList.add('hidden');
+leaveTypeContainer.classList.add('hidden'); // hide initially
 let selectedEmployeeId = null;
 
-// Input event
+// Helper function to hide leave types and reset checkboxes
+function resetLeaveTypes() {
+    leaveTypeContainer.classList.add('hidden');
+    empGenderEl.classList.add('hidden');
+    const leaveTypes = document.querySelectorAll('.leave-type input[type="checkbox"]');
+    leaveTypes.forEach(cb => cb.checked = false);
+}
+
 input.addEventListener('input', () => {
     const value = input.value.toLowerCase();
     suggestions.innerHTML = '';
-    selectedEmployeeId = null; // reset selection
-    leaveTypeContainer.classList.add('hidden'); // hide leave types while typing
+
+    // If user types after selecting, reset
+    if (selectedEmployeeId && input.value !== '') {
+        selectedEmployeeId = null;
+        resetLeaveTypes();
+    }
 
     if (!value) {
         suggestions.classList.add('hidden');

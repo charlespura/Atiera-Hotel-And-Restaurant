@@ -30,9 +30,11 @@ include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn;
 
 // Auto-sync daily timesheet
+// ✅ Auto-sync daily timesheet (with Overnight Shift Handling)
 $syncSql = "
 INSERT INTO hr3_maindbhr3.timesheet (
-    timesheet_id, user_id, schedule_id, period_start, period_end, total_hours, break_hours, status
+    timesheet_id, user_id, schedule_id, period_start, period_end,
+    total_hours, break_hours, overtime_hours, undertime_hours, status
 )
 SELECT 
     UUID(),
@@ -40,18 +42,80 @@ SELECT
     a.schedule_id,
     DATE(a.clock_in) AS period_start,
     DATE(a.clock_in) AS period_end,
-    SUM(a.hours_worked) AS total_hours,
+
+    -- ✅ Actual total hours worked
+    ROUND(SUM(a.hours_worked), 2) AS total_hours,
+
+    -- ✅ Total break hours (in decimal)
     IFNULL(SUM(TIMESTAMPDIFF(MINUTE, a.break_in, a.break_out)) / 60, 0) AS break_hours,
+
+    -- ✅ Compute shift duration in hours (handles overnight)
+    ROUND(SUM(
+        CASE 
+            WHEN a.hours_worked > (
+                (TIME_TO_SEC(
+                    TIMEDIFF(
+                        IF(s.end_time < s.start_time, ADDTIME(s.end_time, '24:00:00'), s.end_time),
+                        s.start_time
+                    )
+                ) / 60 - IFNULL(s.break_minutes, 0)
+                ) / 60
+            )
+            THEN a.hours_worked - (
+                (TIME_TO_SEC(
+                    TIMEDIFF(
+                        IF(s.end_time < s.start_time, ADDTIME(s.end_time, '24:00:00'), s.end_time),
+                        s.start_time
+                    )
+                ) / 60 - IFNULL(s.break_minutes, 0)
+                ) / 60
+            )
+            ELSE 0
+        END
+    ), 2) AS overtime_hours,
+
+    -- ✅ Compute Undertime hours
+    ROUND(SUM(
+        CASE 
+            WHEN a.hours_worked < (
+                (TIME_TO_SEC(
+                    TIMEDIFF(
+                        IF(s.end_time < s.start_time, ADDTIME(s.end_time, '24:00:00'), s.end_time),
+                        s.start_time
+                    )
+                ) / 60 - IFNULL(s.break_minutes, 0)
+                ) / 60
+            )
+            THEN (
+                (TIME_TO_SEC(
+                    TIMEDIFF(
+                        IF(s.end_time < s.start_time, ADDTIME(s.end_time, '24:00:00'), s.end_time),
+                        s.start_time
+                    )
+                ) / 60 - IFNULL(s.break_minutes, 0)
+                ) / 60
+            ) - a.hours_worked
+            ELSE 0
+        END
+    ), 2) AS undertime_hours,
+
     'Pending' AS status
+
 FROM hr3_maindbhr3.attendance a
+LEFT JOIN hr3_maindbhr3.employee_schedules es ON a.schedule_id = es.schedule_id
+LEFT JOIN hr3_maindbhr3.shifts s ON es.shift_id = s.shift_id
 WHERE a.clock_in IS NOT NULL
 GROUP BY a.user_id, a.schedule_id, DATE(a.clock_in)
 ON DUPLICATE KEY UPDATE
     schedule_id = VALUES(schedule_id),
     total_hours = VALUES(total_hours),
     break_hours = VALUES(break_hours),
-    updated_at = NOW()
+    overtime_hours = VALUES(overtime_hours),
+    undertime_hours = VALUES(undertime_hours),
+    updated_at = NOW();
 ";
+
+
 $mainConn->query($syncSql);
 
 // Handle single Approve/Reject
@@ -352,89 +416,160 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
             </div>
         <?php endif; ?>
 
+
 <!-- TIMESHEET TABLE -->
-<div class="bg-white shadow rounded-lg overflow-x-auto">
-    <?php $totalWorkedHours = 0; ?>
-    <table class="w-full text-sm text-left text-gray-700 min-w-[700px]">
-        <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
-            <tr>
-                <?php if ($canEdit): ?>
-                <th class="px-4 py-3"><input type="checkbox" id="select_all"></th>
-                <?php endif; ?>
-                <th class="px-4 py-3">Employee</th>
-                <th class="px-4 py-3">Period</th>
-                <th class="px-4 py-3">Total Hours</th>
-                <th class="px-4 py-3">Overtime</th>
-                <th class="px-4 py-3">Undertime</th>
-                <th class="px-4 py-3">Break</th>
-                <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php if ($res && $res->num_rows > 0): ?>
-                <?php while($row = $res->fetch_assoc()): ?>
-                    <?php
-                        $totalHours = floatval($row['total_hours']);
-                        $totalWorkedHours += $totalHours;
-                        $hours = floor($totalHours);
-                        $minutes = round(($totalHours - $hours) * 60);
-                    ?>
-                    <tr class="border-b hover:bg-gray-50">
-                        <?php if ($canEdit): ?>
-                            <td class="px-4 py-3">
-                                <input type="checkbox" name="timesheet_ids[]" value="<?= $row['timesheet_id'] ?>">
-                            </td>
-                        <?php endif; ?>
-                        <td class="px-4 py-3">
-                            <div class="text-xs text-gray-500">
-                                <?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> • <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?>
-                            </div>
-                            <?= htmlspecialchars($row['employee_name']) ?>
-                        </td>
-                        <td class="px-4 py-3"><?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?></td>
-                        <td class="px-4 py-3"><?= $hours ?> hrs <?= $minutes ?> mins</td>
-                        <td class="px-4 py-3 text-green-600"><?= $row['overtime_hours'] ?? 0 ?> hrs</td>
-                        <td class="px-4 py-3 text-red-600"><?= $row['undertime_hours'] ?? 0 ?> hrs</td>
-                        <td class="px-4 py-3"><?= $row['break_hours'] ?? 0 ?> hrs</td>
-                        <td class="px-4 py-3">
-                            <span class="px-2 py-1 rounded-full text-xs font-medium
-                                <?= $row['status']=='Approved' ? 'bg-green-100 text-green-700' : 
-                                   ($row['status']=='Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') ?>">
-                                <?= htmlspecialchars($row['status']) ?>
-                            </span>
-                        </td>
-                        <td class="px-4 py-3">
-                            <?php if ($canEdit): ?>
-                                <div class="flex gap-2">
-                                    <button type="button" 
-                                        class="approve-btn text-green-600 hover:text-green-800" 
-                                        data-id="<?= $row['timesheet_id'] ?>" 
-                                        data-action="Approved" 
-                                        title="Approve">
-                                        <i data-lucide="check-circle"></i>
-                                    </button>
-                                    <button type="button" 
-                                        class="reject-btn text-red-600 hover:text-red-800" 
-                                        data-id="<?= $row['timesheet_id'] ?>" 
-                                        data-action="Rejected" 
-                                        title="Reject">
-                                        <i data-lucide="x-circle"></i>
-                                    </button>
-                                </div>
-                            <?php else: ?>
-                                <span class="text-gray-400 text-xs">No Actions</span>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endwhile; ?>
-            <?php else: ?>
-                <tr>
-                    <td colspan="<?= $canEdit ? 9 : 8 ?>" class="px-4 py-6 text-center text-gray-500">No timesheet records found.</td>
-                </tr>
+<h2 class="text-2xl font-bold mb-4">All Timesheets</h2>
+
+<div class="overflow-x-auto">
+<table id="timesheetTable" class="min-w-full bg-white border rounded shadow">
+    <thead class="bg-gray-100">
+        <tr>
+            <?php if ($canEdit): ?>
+                <th class="py-2 px-3 border text-left text-sm md:text-base">
+                    <input type="checkbox" id="select_all">
+                </th>
             <?php endif; ?>
-        </tbody>
-    </table>
+            <th class="py-2 px-3 border text-left text-sm md:text-base">Employee</th>
+            <th class="py-2 px-3 border text-left text-sm md:text-base">Period</th>
+            <th class="py-2 px-3 border text-left text-sm md:text-base">Total Hours</th>
+            <th class="py-2 px-3 border text-left text-sm md:text-base">Overtime</th>
+            <th class="py-2 px-3 border text-left text-sm md:text-base">Undertime</th>
+            <th class="py-2 px-3 border text-left text-sm md:text-base">Break</th>
+            <th class="py-2 px-3 border text-left text-sm md:text-base">Status</th>
+            <th class="py-2 px-3 border text-left text-sm md:text-base">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php if ($res && $res->num_rows > 0): ?>
+            <?php while($row = $res->fetch_assoc()): ?>
+                <?php
+                    $totalHours = floatval($row['total_hours']);
+                    $hours = floor($totalHours);
+                    $minutes = round(($totalHours - $hours) * 60);
+                ?>
+                <tr class="hover:bg-gray-50">
+                    <?php if ($canEdit): ?>
+                        <td class="py-2 px-3 border text-sm md:text-base text-center">
+                            <input type="checkbox" name="timesheet_ids[]" value="<?= $row['timesheet_id'] ?>">
+                        </td>
+                    <?php endif; ?>
+
+                    <td class="py-2 px-3 border text-sm md:text-base">
+                        <div class="text-gray-800 font-medium"><?= htmlspecialchars($row['employee_name']) ?></div>
+                        <div class="text-xs text-gray-500">
+                            <?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> • <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?>
+                        </div>
+                    </td>
+
+                    <td class="py-2 px-3 border text-sm md:text-base">
+                        <?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?>
+                    </td>
+
+                    <td class="py-2 px-3 border text-sm md:text-base">
+                        <?= $hours ?> hrs <?= $minutes ?> mins
+                    </td>
+
+                    <td class="py-2 px-3 border text-green-600 text-sm md:text-base">
+                        <?= $row['overtime_hours'] ?? 0 ?> hrs
+                    </td>
+
+                    <td class="py-2 px-3 border text-red-600 text-sm md:text-base">
+                        <?= $row['undertime_hours'] ?? 0 ?> hrs
+                    </td>
+
+                    <td class="py-2 px-3 border text-sm md:text-base">
+                        <?= $row['break_hours'] ?? 0 ?> hrs
+                    </td>
+
+                    <td class="py-2 px-3 border text-sm md:text-base">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium 
+                            <?= $row['status']=='Approved' ? 'bg-green-100 text-green-700' : 
+                               ($row['status']=='Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') ?>">
+                            <?= htmlspecialchars($row['status']) ?>
+                        </span>
+                    </td>
+
+                    <td class="py-2 px-3 border text-sm md:text-base">
+                        <?php if ($canEdit): ?>
+                        <div class="flex items-center justify-center space-x-2">
+                            <!-- Approve Button -->
+                            <button type="button" 
+                                    class="p-2 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center approve-btn"
+                                    data-id="<?= $row['timesheet_id'] ?>" 
+                                    data-action="Approved" 
+                                    title="Approve">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" 
+                                          d="M5 13l4 4L19 7" />
+                                </svg>
+                            </button>
+
+                            <!-- Reject Button -->
+                            <button type="button" 
+                                    class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center reject-btn"
+                                    data-id="<?= $row['timesheet_id'] ?>" 
+                                    data-action="Rejected" 
+                                    title="Reject">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" 
+                                          d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <?php else: ?>
+                            <span class="text-gray-400 text-xs">No Actions</span>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endwhile; ?>
+        <?php else: ?>
+            <tr>
+                <td colspan="<?= $canEdit ? 9 : 8 ?>" class="py-4 px-3 border text-center text-gray-500">
+                    No timesheet records found.
+                </td>
+            </tr>
+        <?php endif; ?>
+    </tbody>
+</table>
+</div>
+
+<!-- DataTables Setup -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+$(document).ready(function () {
+    $('#timesheetTable').DataTable({
+        "pageLength": 10,
+        "lengthMenu": [5, 10, 25, 50, 100],
+        "ordering": true,
+        "searching": true,
+        "language": {
+            "search": "🔍 Search:",
+            "lengthMenu": "Show _MENU_ entries",
+            "info": "Showing _START_ to _END_ of _TOTAL_ timesheets",
+            "paginate": {
+                "first": "First",
+                "last": "Last",
+                "next": "Next",
+                "previous": "Prev"
+            }
+        },
+        // Disable sorting on Actions (and checkbox if present)
+        "columnDefs": [
+            { "orderable": false, "targets": [<?= $canEdit ? '0, 8' : '7' ?>] }
+        ]
+    });
+
+    // Select all checkboxes
+    $('#select_all').on('click', function() {
+        $('input[name="timesheet_ids[]"]').prop('checked', this.checked);
+    });
+});
+</script>
 
     <?php if ($role === 'Employee'): ?>
         <?php
