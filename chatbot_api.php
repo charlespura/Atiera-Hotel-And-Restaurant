@@ -2,10 +2,6 @@
 session_start();
 header("Content-Type: application/json");
 header("Access-Control-Allow-Origin: *");
-
-// DEBUG: Log script access
-file_put_contents("chat_debug.log", "Chatbot accessed: " . date("Y-m-d H:i:s") . "\n", FILE_APPEND);
-
 // --- Handle input ---
 $input = json_decode(file_get_contents("php://input"), true);
 $userMessage = $input["message"] ?? "Hello";
@@ -21,7 +17,6 @@ if (!$userId) {
     echo json_encode(["error" => "User not logged in"]);
     exit;
 }
-
 // ==========================
 // DB Connections
 // ==========================
@@ -33,10 +28,7 @@ $chatConn = $conn;
 
 // --- Load .env ---
 function loadEnv($path) {
-    if (!file_exists($path)) {
-        file_put_contents("chat_debug.log", ".env NOT FOUND\n", FILE_APPEND);
-        return;
-    }
+    if (!file_exists($path)) return;
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
         if (strpos(trim($line), '#') === 0) continue;
@@ -48,14 +40,8 @@ loadEnv(__DIR__ . '/../.env');
 
 $apiKey = getenv("GEMINI_API_KEY");
 if (!$apiKey) {
-    file_put_contents("chat_debug.log", "GEMINI_API_KEY MISSING\n", FILE_APPEND);
-    echo json_encode(["error" => "Gemini API key not loaded"]);
+    echo json_encode(["error" => "API key not found"]);
     exit;
-}
-
-// Check allow_url_fopen
-if (!ini_get('allow_url_fopen')) {
-    file_put_contents("chat_debug.log", "WARNING: allow_url_fopen is OFF on server\n", FILE_APPEND);
 }
 
 // --- Handle input ---
@@ -91,53 +77,43 @@ Return ONLY valid JSON:
 }
 EOT;
 
-// ---- Gemini API Request (NEW FORMAT + cURL) ----
-$url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$apiKey";
+$url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" . $apiKey;
 
-$payload = [
+$data = [
     "contents" => [
         [
-            "role" => "user",
             "parts" => [
-                ["text" => $systemPrompt . "\nUser: $userMessage"]
+                ["text" => $systemPrompt],
+                ["text" => "User: $userMessage"]
             ]
         ]
     ]
 ];
 
-$ch = curl_init($url);
-curl_setopt($ch, CURLOPT_POST, true);
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    "Content-Type: application/json"
-]);
-curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+$options = [
+    "http" => [
+        "header"  => "Content-Type: application/json\r\n",
+        "method"  => "POST",
+        "content" => json_encode($data),
+    ]
+];
 
-$response = curl_exec($ch);
-$httpStatus = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$context  = stream_context_create($options);
+$response = file_get_contents($url, false, $context);
 
-if (curl_errno($ch)) {
-    file_put_contents("chat_debug.log", "CURL ERROR: " . curl_error($ch) . "\n", FILE_APPEND);
-    echo json_encode(["error" => "Curl error: " . curl_error($ch)]);
+if ($response === FALSE) {
+    echo json_encode(["error" => "API request failed"]);
     exit;
 }
 
-curl_close($ch);
-
 $responseData = json_decode($response, true);
-
-// Extract model text output
 $rawIntent = $responseData["candidates"][0]["content"]["parts"][0]["text"] ?? "{}";
-// Extract JSON from model text (handles extra text around it)
-$raw = trim($rawIntent);
 
-if (preg_match('/\{(?:[^{}]|(?R))*\}/', $raw, $m)) {
-    $jsonText = $m[0];
-    $intentData = json_decode($jsonText, true);
+if (preg_match('/\{.*\}/s', $rawIntent, $matches)) {
+    $intentData = json_decode($matches[0], true);
 } else {
     $intentData = null;
 }
-
 
 if (!$intentData || !isset($intentData["intent"])) {
     echo json_encode([
