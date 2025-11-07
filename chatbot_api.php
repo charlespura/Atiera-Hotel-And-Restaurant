@@ -126,10 +126,11 @@ curl_close($ch);
 
 $responseData = json_decode($response, true);
 
-// Try to extract JSON object from response text
+// Extract model text output
+$rawIntent = $responseData["candidates"][0]["content"]["parts"][0]["text"] ?? "{}";
+// Extract JSON from model text (handles extra text around it)
 $raw = trim($rawIntent);
 
-// Remove text before/after JSON
 if (preg_match('/\{(?:[^{}]|(?R))*\}/', $raw, $m)) {
     $jsonText = $m[0];
     $intentData = json_decode($jsonText, true);
