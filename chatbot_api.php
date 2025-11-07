@@ -187,6 +187,7 @@ if ($intent === "get_attendance") {
         $finalAnswer = "No attendance record found for {$displayName} on $date.";
     }
 }
+
 // ---------------------------
 // 2. Schedule Today
 // ---------------------------
@@ -237,19 +238,34 @@ elseif ($intent === "get_schedule_today") {
 // 3. Leave Balance
 // ---------------------------
 elseif ($intent === "get_leave_balance") {
-    $leaveJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/leaveApi.php");
+
+    // ✅ Use cURL instead of file_get_contents
+    function getAPI($url) {
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        $response = curl_exec($ch);
+        curl_close($ch);
+        return $response;
+    }
+
+    $leaveJson = getAPI("https://hr3.atierahotelandrestaurant.com/api/leaveApi.php");
     $leaveData = json_decode($leaveJson, true) ?: [];
 
+    // ✅ Filter leave records
     $filtered = array_filter($leaveData, function($row) use ($employee) {
         if (!$employee) return true;
         return strcasecmp($row['employee_name'], $employee) === 0 || $row['employee_id'] === $employee;
     });
 
+    // ✅ Build response
     if (!empty($filtered)) {
         $answers = [];
         foreach ($filtered as $row) {
             $empName = $row['employee_name'] ?? $row['employee_id'];
             $msg = "$empName's Leave Balances:\n\n";
+
             if (!empty($row['leave_balances']) && is_array($row['leave_balances'])) {
                 foreach ($row['leave_balances'] as $lb) {
                     $msg .= "{$lb['leave_name']} - Remaining: {$lb['remaining_days']}, Total: {$lb['total_days']}, Used: {$lb['used_days']}\n";
@@ -257,8 +273,10 @@ elseif ($intent === "get_leave_balance") {
             } else {
                 $msg .= "No leave balance records available.\n";
             }
+
             $answers[] = $msg;
         }
+
         $finalAnswer = implode("\n", $answers);
     } else {
         $finalAnswer = "No leave balance found for " . ($employee ?? "any employee") . ".";
