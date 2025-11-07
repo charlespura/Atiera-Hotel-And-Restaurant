@@ -65,6 +65,7 @@ $userMessage = $input["message"] ?? "Hello";
 // Logged in employee
 $employeeId = $_SESSION['employee_id'] ?? null;
 $userId = $_SESSION['user_id'] ?? $employeeId ?? null;
+
 if (!$userId) {
     echo json_encode(["error" => "User not logged in"]); exit;
 }
@@ -113,8 +114,9 @@ if (!$intentData) {
     echo json_encode(["answer" => "I couldn't understand your request."]); exit;
 }
 
+// ✅ FIX: Correct employee identification
 $intent = $intentData["intent"];
-$employee = $employeeId ?: ($intentData["employee"] ?? null);
+$employee = $intentData["employee"] ?? $employeeId;
 $date = $intentData["date"] ?? date("Y-m-d");
 
 // Save user msg
@@ -126,9 +128,7 @@ $finalAnswer = "";
 // ✅ Intent Handlers
 // =====================================================
 
-// ---------------------------
-// 1. Attendance
-// ---------------------------
+// Attendance
 if ($intent === "get_attendance") {
 
     $attendanceJson = getAPI("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php");
@@ -147,9 +147,7 @@ if ($intent === "get_attendance") {
     }
 }
 
-// ---------------------------
-// 2. Schedule Today
-// ---------------------------
+// Schedule Today
 elseif ($intent === "get_schedule_today") {
 
     $today = date("Y-m-d");
@@ -163,15 +161,13 @@ elseif ($intent === "get_schedule_today") {
 
     if ($filtered) {
         $finalAnswer = implode("\n", array_map(fn($r) =>
-            "{$r['employee_name']} has shift {$r['shift_details']['shift_code']} ({$r['shift_details']['start_time']} - {$r['shift_details']['end_time']})", $filtered));
+            "{$r['employee_name']} has shift {$r['shift_details']['shift_code']} ({$r['shift_details']['start_time']} - {$r['shift_details']['end_time']})", $r));
     } else {
         $finalAnswer = "No schedule found for today.";
     }
 }
 
-// ---------------------------
-// 3. Leave Balance
-// ---------------------------
+// Leave Balance
 elseif ($intent === "get_leave_balance") {
 
     $leaveJson = getAPI("https://hr3.atierahotelandrestaurant.com/api/leaveApi.php");
@@ -196,10 +192,9 @@ elseif ($intent === "get_leave_balance") {
     }
 }
 
-// ---------------------------
-// 4. Anomalies
-// ---------------------------
+// Anomalies
 elseif ($intent === "get_anomalies") {
+
     $anomalyJson = getAPI("https://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=attendance_anomalies");
     $data = json_decode($anomalyJson, true) ?: [];
 
@@ -213,9 +208,7 @@ elseif ($intent === "get_anomalies") {
     } else $finalAnswer = "No anomalies found.";
 }
 
-// ---------------------------
-// 5. Timesheet
-// ---------------------------
+// Timesheet
 elseif ($intent === "get_timesheet") {
 
     $timesheetJson = getAPI("https://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=timesheet");
@@ -232,15 +225,11 @@ elseif ($intent === "get_timesheet") {
     } else $finalAnswer = "No timesheet found.";
 }
 
-// ---------------------------
-// Default
-// ---------------------------
+// ✅ Default small talk
 else $finalAnswer = "Hello 👋 How can I help you today?";
 
-// Save bot reply
 saveChatHistory($chatConn, $employee, 'bot', $finalAnswer, $intent, $date);
 
-// Reply
 echo json_encode([
     "answer"=>$finalAnswer,
     "intent"=>$intentData,
