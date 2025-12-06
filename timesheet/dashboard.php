@@ -186,75 +186,99 @@ if (in_array($roles, ['Admin', 'Manager'])):
 <!-- Dashboard Cards -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mt-6">
 
-<!-- Card: Total Employees (Clickable with Icon Animation) -->
-<a href="/public_html/employee/employee.php" 
-   class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-          hover:bg-blue-50 transition duration-200">
-  <div>
-    <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
-    <p class="text-2xl font-bold text-gray-800"><?= $totalEmployees ?></p>
-  </div>
-  <i data-lucide="users" 
-     class="w-10 h-10 text-blue-500 transform transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110">
-  </i>
-</a>
+  <!-- Card: Total Employees -->
+  <a href="/public_html/employee/employee.php" 
+     class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+            hover:bg-blue-50 transition duration-200">
+    <div>
+      <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
+      <p class="text-2xl font-bold text-gray-800"><?= $totalEmployees ?></p>
+    </div>
+    <i data-lucide="users" 
+       class="w-10 h-10 text-blue-500 transform transition-transform duration-300 
+              group-hover:-translate-y-1 group-hover:scale-110">
+    </i>
+  </a>
 
-<!-- Card: Total Claims -->
-<div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-  <div>
-    <h3 class="text-gray-500 text-sm font-medium">Total Claims</h3>
-    <p class="text-2xl font-bold text-gray-800"><?= $totalClaims ?></p>
-  </div>
-  <i data-lucide="file-text" class="w-10 h-10 text-green-500"></i>
-</div>
+  <!-- Card: Total Claims -->
+  <a href="/public_html/claims/viewAssignClaim.php"
+     class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+            hover:bg-green-50 transition duration-200">
+    <div>
+      <h3 class="text-gray-500 text-sm font-medium">Total Claims</h3>
+      <p class="text-2xl font-bold text-gray-800"><?= $totalClaims ?></p>
+    </div>
+    <i data-lucide="file-text" 
+       class="w-10 h-10 text-green-500 transform transition-transform duration-300 
+              group-hover:-translate-y-1 group-hover:scale-110"></i>
+  </a>
 
   <!-- Card: Active Employees -->
-  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+  <a href="/public_html/employee/employee.php"
+     class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+            hover:bg-green-50 transition duration-200">
     <div>
       <h3 class="text-gray-500 text-sm font-medium">Active Employees</h3>
       <p class="text-2xl font-bold text-gray-800"><?= $activeEmployees ?></p>
     </div>
-    <i data-lucide="user-check" class="w-10 h-10 text-green-500"></i>
-  </div>
+    <i data-lucide="user-check" 
+       class="w-10 h-10 text-green-500 transform transition-transform duration-300 
+              group-hover:-translate-y-1 group-hover:scale-110"></i>
+  </a>
 
   <!-- Card: Leave Requests -->
-  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+  <a href="/public_html/leave/assignLeave.php"
+     class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+            hover:bg-orange-50 transition duration-200">
     <div>
       <h3 class="text-gray-500 text-sm font-medium">Leave Requests</h3>
       <p class="text-2xl font-bold text-gray-800"><?= $totalLeave ?></p>
     </div>
-    <i data-lucide="file-text" class="w-10 h-10 text-orange-500"></i>
-  </div>
+    <i data-lucide="file-text" 
+       class="w-10 h-10 text-orange-500 transform transition-transform duration-300 
+              group-hover:-translate-y-1 group-hover:scale-110"></i>
+  </a>
 
   <!-- Card: Pending Leave -->
-  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+  <a href="/public_html/leave/assignLeave.php"
+     class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+            hover:bg-yellow-50 transition duration-200">
     <div>
       <h3 class="text-gray-500 text-sm font-medium">Pending Leave</h3>
       <p class="text-2xl font-bold text-gray-800"><?= $pendingLeave ?></p>
     </div>
-    <i data-lucide="clock" class="w-10 h-10 text-yellow-500"></i>
-  </div>
+    <i data-lucide="clock" 
+       class="w-10 h-10 text-yellow-500 transform transition-transform duration-300 
+              group-hover:-translate-y-1 group-hover:scale-110"></i>
+  </a>
 
   <!-- Card: Attendance Today -->
-  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+  <a href="/public_html/timeAndattendance/time.php"
+     class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+            hover:bg-pink-50 transition duration-200">
     <div>
       <h3 class="text-gray-500 text-sm font-medium">Attendance Today</h3>
       <p class="text-2xl font-bold text-gray-800"><?= $attendanceToday ?></p>
     </div>
-    <i data-lucide="check-square" class="w-10 h-10 text-pink-500"></i>
-  </div>
+    <i data-lucide="check-square" 
+       class="w-10 h-10 text-pink-500 transform transition-transform duration-300 
+              group-hover:-translate-y-1 group-hover:scale-110"></i>
+  </a>
 
   <!-- Card: Anomalies -->
-  <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+  <a href="/public_html/timeAndattendance/timeAnomaly.php"
+     class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+            hover:bg-red-50 transition duration-200">
     <div>
       <h3 class="text-gray-500 text-sm font-medium">Attendance Anomalies</h3>
       <p class="text-2xl font-bold text-gray-800"><?= $totalAnomalies ?></p>
     </div>
-    <i data-lucide="alert-circle" class="w-10 h-10 text-red-500"></i>
-  </div>
+    <i data-lucide="alert-circle" 
+       class="w-10 h-10 text-red-500 transform transition-transform duration-300 
+              group-hover:-translate-y-1 group-hover:scale-110"></i>
+  </a>
 
 </div>
-
 
             <!-- 🔹 CHARTS SECTION -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
