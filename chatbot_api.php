@@ -4,7 +4,7 @@ header("Content-Type: application/json");
 header("Access-Control-Allow-Origin: *");
 
 // ---------------------------
-// Load environment
+// Load environment variables
 // ---------------------------
 function loadEnv($path) {
     if (!file_exists($path)) return;
@@ -17,7 +17,7 @@ function loadEnv($path) {
 }
 loadEnv(__DIR__ . '/../.env');
 
-$apiKey = getenv("GEMINI_API_KEY2"); 
+$apiKey = getenv("GEMINI_API_KEY2");
 if (!$apiKey) {
     echo json_encode(["error" => "API key not found"]);
     exit;
@@ -71,7 +71,7 @@ function fetchJsonCurl($url, $name = "API") {
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true); // verify SSL
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
     $json = curl_exec($ch);
     if ($json === false) {
         error_log("$name fetch failed: " . curl_error($ch));
@@ -116,7 +116,7 @@ $payload = [
     "generationConfig" => ["maxOutputTokens" => 200, "temperature" => 0]
 ];
 
-// cURL request for Gemini
+// cURL request to Gemini
 $ch = curl_init($url);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_POST, true);
