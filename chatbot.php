@@ -3,6 +3,12 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 
+// Redirect if not logged in
+if (!isset($_SESSION['user_id'])) {
+    header("Location: ../index.php");
+    exit;
+}
+
 
 $employeeId = $_SESSION['employee_id'] ?? null;
 $roles = $_SESSION['roles'] ?? 'Employee';
