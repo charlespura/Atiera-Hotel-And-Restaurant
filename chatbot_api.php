@@ -15,7 +15,7 @@ function loadEnv($path) {
         putenv(trim($name) . "=" . trim($value));
     }
 }
-loadEnv(__DIR__ . '/.env');
+loadEnv(__DIR__ . '/../.env');
 
 $apiKey = getenv("GEMINI_API_KEY2"); // updated key name
 if (!$apiKey) {
@@ -172,7 +172,7 @@ $finalAnswer = "";
 
 // 1. Attendance
 if ($intent === "get_attendance") {
-    $attendanceData = fetchJson("public_html/api/TimeAndAttendance.php", "Attendance");
+    $attendanceData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php", "Attendance");
     if ($attendanceData === null) {
         $finalAnswer = "Could not fetch attendance data at this time.";
     } else {
