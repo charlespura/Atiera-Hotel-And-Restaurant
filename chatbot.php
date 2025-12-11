@@ -285,17 +285,18 @@ const typingIndicator = document.createElement("div");
 typingIndicator.className = "chat-bubble chat-bot typing";
 typingIndicator.innerHTML = `<span class="dot"></span><span class="dot"></span><span class="dot"></span>`;
 
+
 // --- Send message ---
-async function sendMessage(message = null) {
+async function sendMessage(message = null, displayText = null) {
   const text = message || userInput.value.trim();
   if (!text) return;
 
   if (!message) userInput.value = "";
 
-  // Append user message immediately
+  // Use displayText for UI if provided, otherwise use text
   const userDiv = document.createElement("div");
   userDiv.className = "chat-bubble chat-user";
-  userDiv.textContent = text;
+  userDiv.textContent = displayText || text;
   chatContent.appendChild(userDiv);
   chatContent.scrollTop = chatContent.scrollHeight;
 
@@ -329,6 +330,7 @@ async function sendMessage(message = null) {
   }
 }
 
+
 // --- Event listeners ---
 sendBtn.addEventListener("click", () => sendMessage());
 userInput.addEventListener("keypress", e => { if (e.key === "Enter") sendMessage(); });
@@ -354,21 +356,33 @@ document.querySelectorAll(".leaveBtn").forEach(btn => {
     leaveQuickActions.classList.add("hidden");
   });
 });
-
 // --- Quick buttons ---
 quickBtns.forEach(btn => {
   btn.addEventListener("click", () => {
     const action = btn.dataset.action;
     let message = "";
-    if (action === "shift_today") message = "get_schedule_today";
+    let displayText = ""; // Text to show in UI
+
+    if (action === "shift_today") {
+      message = "get_schedule_today";
+      displayText = "Shift Today"; // friendly text
+    } 
     else if (action === "attendance") {
       const date = attendanceDateInput.value;
-      if (!date) { alert("Please select a date first!"); return; }
+      if (!date) { 
+        alert("Please select a date first!"); 
+        return; 
+      }
       message = `get_attendance on ${date}`;
+      displayText = `Attendance for ${date}`;
     }
-    if (message && action !== "leavebalance") sendMessage(message);
+
+    if (message && action !== "leavebalance") {
+      sendMessage(message, displayText); // pass display text too
+    }
   });
 });
+
 
 // // --- Collapse quick actions on scroll ---
 // let lastScrollTop = 0;
