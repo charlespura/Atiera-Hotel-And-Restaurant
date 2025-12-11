@@ -1,6 +1,4 @@
 <?php
-
-
 // --- Load .env ---
 function loadEnv($path) {
     if (!file_exists($path)) return;
@@ -15,13 +13,17 @@ loadEnv(__DIR__ . '/.env');
 
 $apiKey = getenv('GEMINI_API_KEY2');
 
-if (isset($_POST['message'])) {
-    $message = $_POST['message'];
+header('Content-Type: application/json');
 
-    // Correct REST endpoint for text generation
+if (isset($_POST['message'])) {
+    $message = trim($_POST['message']);
+    if (!$message) {
+        echo json_encode(['error' => ['message' => 'Message cannot be empty']]);
+        exit;
+    }
+
     $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" . urlencode($apiKey);
 
-    // Correct request body
     $payload = [
         "contents" => [
             [
@@ -31,7 +33,6 @@ if (isset($_POST['message'])) {
                 ]
             ]
         ],
-        // Optional generation config (safe defaults)
         "generationConfig" => [
             "maxOutputTokens" => 150,
             "temperature" => 0.7
@@ -45,17 +46,28 @@ if (isset($_POST['message'])) {
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
 
     $response = curl_exec($ch);
+
     if (curl_errno($ch)) {
-        echo json_encode(["error" => curl_error($ch)]);
+        echo json_encode(['error' => ['message' => curl_error($ch)]]);
         exit;
     }
+
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
 
-    echo $response;
+    $data = json_decode($response, true);
+
+    // Handle authentication or API errors
+    if ($httpCode >= 400) {
+        $errorMsg = $data['error']['message'] ?? 'Unknown API error';
+        echo json_encode(['error' => ['message' => $errorMsg]]);
+        exit;
+    }
+
+    echo json_encode($data);
     exit;
 }
 ?>
-
 <!DOCTYPE html>
 <html>
 <head>
@@ -71,10 +83,10 @@ if (isset($_POST['message'])) {
     </style>
 </head>
 <body>
-    <h1>Gemini Chatbot</h1>
-    <div id="chat"></div>
-    <input type="text" id="message" placeholder="Type your message..." />
-    <button onclick="sendMessage()">Send</button>
+<h1>Gemini Chatbot</h1>
+<div id="chat"></div>
+<input type="text" id="message" placeholder="Type your message..." />
+<button onclick="sendMessage()">Send</button>
 
 <script>
 async function sendMessage() {
@@ -83,29 +95,34 @@ async function sendMessage() {
     const message = messageInput.value.trim();
     if (!message) return;
 
-    chatDiv.innerHTML += '<div class="message user"><b>You:</b> ' + message + '</div>';
+    chatDiv.innerHTML += `<div class="message user"><b>You:</b> ${message}</div>`;
     messageInput.value = '';
     chatDiv.scrollTop = chatDiv.scrollHeight;
 
-    const res = await fetch('', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-        body: 'message=' + encodeURIComponent(message)
-    });
-    const data = await res.json();
+    try {
+        const res = await fetch('', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: 'message=' + encodeURIComponent(message)
+        });
 
-    let botReply = '';
-    if (data.candidates && data.candidates[0] && data.candidates[0].content &&
-        data.candidates[0].content.parts && data.candidates[0].content.parts[0]) {
-        botReply = data.candidates[0].content.parts[0].text;
-    } else if (data.error) {
-        botReply = 'Error: ' + data.error.message;
-    } else {
-        botReply = JSON.stringify(data);
+        const data = await res.json();
+        let botReply = '';
+
+        if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+            botReply = data.candidates[0].content.parts[0].text;
+        } else if (data.error?.message) {
+            botReply = 'Error: ' + data.error.message;
+        } else {
+            botReply = JSON.stringify(data);
+        }
+
+        chatDiv.innerHTML += `<div class="message bot"><b>Bot:</b> ${botReply}</div>`;
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+
+    } catch (err) {
+        chatDiv.innerHTML += `<div class="message bot"><b>Bot:</b> Fetch error: ${err.message}</div>`;
     }
-
-    chatDiv.innerHTML += '<div class="message bot"><b>Bot:</b> ' + botReply + '</div>';
-    chatDiv.scrollTop = chatDiv.scrollHeight;
 }
 </script>
 </body>
