@@ -28,6 +28,22 @@ if (!$apiKey) {
 // ---------------------------
 $input = json_decode(file_get_contents("php://input"), true);
 $userMessage = $input["message"] ?? "Hello";
+$forcedIntent = null;
+
+// Simple keyword detection
+if (stripos($userMessage, 'schedule') !== false) {
+    $forcedIntent = "get_schedule_today";
+} elseif (stripos($userMessage, 'timesheet') !== false || stripos($userMessage, 'my hours') !== false) {
+    $forcedIntent = "get_timesheet";
+} elseif (stripos($userMessage, 'anomalies') !== false || stripos($userMessage, 'issue') !== false) {
+    $forcedIntent = "get_anomalies";
+}
+
+// Use forced intent if detected
+if ($forcedIntent) {
+    $intent = $forcedIntent;
+    $date = date("Y-m-d"); // default to today
+}
 
 // ---------------------------
 // Logged-in employee
