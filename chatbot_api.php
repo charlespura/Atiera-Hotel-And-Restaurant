@@ -2,9 +2,6 @@
 session_start();
 header("Content-Type: application/json");
 header("Access-Control-Allow-Origin: *");
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
 
 // ---------------------------
 // Load environment
@@ -68,7 +65,7 @@ function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null,
 }
 
 // ---------------------------
-// Helper: fetch JSON safely via cURL
+// Helper: fetch JSON safely using cURL
 // ---------------------------
 function fetchJsonCurl($url, $name = "API") {
     $ch = curl_init($url);
@@ -119,6 +116,7 @@ $payload = [
     "generationConfig" => ["maxOutputTokens" => 200, "temperature" => 0]
 ];
 
+// cURL request for Gemini
 $ch = curl_init($url);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_POST, true);
