@@ -9,13 +9,14 @@ function loadEnv($path) {
         putenv(trim($name) . "=" . trim($value));
     }
 }
-loadEnv(__DIR__ . '/.env');
+loadEnv(__DIR__ . '/../.env');
 
 $apiKey = getenv('GEMINI_API_KEY2');
 
-header('Content-Type: application/json');
+// Handle POST request for chatbot
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
+    header('Content-Type: application/json');
 
-if (isset($_POST['message'])) {
     $message = trim($_POST['message']);
     if (!$message) {
         echo json_encode(['error' => ['message' => 'Message cannot be empty']]);
@@ -46,7 +47,6 @@ if (isset($_POST['message'])) {
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
 
     $response = curl_exec($ch);
-
     if (curl_errno($ch)) {
         echo json_encode(['error' => ['message' => curl_error($ch)]]);
         exit;
@@ -57,7 +57,6 @@ if (isset($_POST['message'])) {
 
     $data = json_decode($response, true);
 
-    // Handle authentication or API errors
     if ($httpCode >= 400) {
         $errorMsg = $data['error']['message'] ?? 'Unknown API error';
         echo json_encode(['error' => ['message' => $errorMsg]]);
