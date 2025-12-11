@@ -4,7 +4,7 @@ header("Content-Type: application/json");
 header("Access-Control-Allow-Origin: *");
 
 // ---------------------------
-// Load .env
+// Load environment
 // ---------------------------
 function loadEnv($path) {
     if (!file_exists($path)) return;
@@ -17,45 +17,30 @@ function loadEnv($path) {
 }
 loadEnv(__DIR__ . '/../.env');
 
-$apiKey = getenv("GEMINI_API_KEY2");
+$apiKey = getenv("GEMINI_API_KEY2"); // updated key name
 if (!$apiKey) {
     echo json_encode(["error" => "API key not found"]);
     exit;
 }
 
 // ---------------------------
-// Input message
+// Handle input
 // ---------------------------
 $input = json_decode(file_get_contents("php://input"), true);
 $userMessage = $input["message"] ?? "Hello";
-$forcedIntent = null;
-
-// Simple keyword detection
-if (stripos($userMessage, 'schedule') !== false) {
-    $forcedIntent = "get_schedule_today";
-} elseif (stripos($userMessage, 'timesheet') !== false || stripos($userMessage, 'my hours') !== false) {
-    $forcedIntent = "get_timesheet";
-} elseif (stripos($userMessage, 'anomalies') !== false || stripos($userMessage, 'issue') !== false) {
-    $forcedIntent = "get_anomalies";
-}
-
-// Use forced intent if detected
-if ($forcedIntent) {
-    $intent = $forcedIntent;
-    $date = date("Y-m-d"); // default to today
-}
 
 // ---------------------------
-// Logged-in employee
+// Current logged in employee
 // ---------------------------
 $employeeId = $_SESSION['employee_id'] ?? null;
-if (!$employeeId) {
+$userId = $_SESSION['user_id'] ?? ($employeeId ?? null);
+if (!$userId) {
     echo json_encode(["error" => "User not logged in"]);
     exit;
 }
 
 // ---------------------------
-// DB connections (if needed)
+// DB Connections
 // ---------------------------
 include __DIR__ . '/dbconnection/dbEmployee.php';
 $empConn = $conn;
@@ -64,13 +49,19 @@ include __DIR__ . '/dbconnection/mainDb.php';
 $chatConn = $conn;
 
 // ---------------------------
-// Save chat history
+// Save chat history function
 // ---------------------------
 function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null, $date_used = null) {
     $stmt = $conn->prepare("INSERT INTO chat_history (employee_id, sender, message, intent, date_used) VALUES (?, ?, ?, ?, ?)");
     if ($stmt) {
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_used)) $date_used = date("Y-m-d");
-        $stmt->bind_param("sssss", $employee_id, $sender, $message, $intent, $date_used);
+        $empIdParam = $employee_id ?: null;
+
+        // Ensure date is valid YYYY-MM-DD for MySQL
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_used)) {
+            $date_used = date("Y-m-d");
+        }
+
+        $stmt->bind_param("sssss", $empIdParam, $sender, $message, $intent, $date_used);
         $stmt->execute();
         $stmt->close();
     }
@@ -81,7 +72,8 @@ function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null,
 // ---------------------------
 $systemPrompt = <<<EOT
 You are a company HR chatbot.
-You help employees with attendance, schedules, leave balances, timesheets, and anomalies.
+You help employees with attendance, schedules, leave balances, and anomalies.
+
 Return ONLY valid JSON:
 {
   "intent": "get_attendance" | "get_leave_balance" | "get_schedule_today" | "get_anomalies" | "get_timesheet" | "small_talk",
@@ -108,8 +100,14 @@ $payload = [
     ]
 ];
 
-$options = ["http" => ["header" => "Content-Type: application/json\r\n", "method" => "POST", "content" => json_encode($payload)]];
-$context = stream_context_create($options);
+$options = [
+    "http" => [
+        "header"  => "Content-Type: application/json\r\n",
+        "method"  => "POST",
+        "content" => json_encode($payload),
+    ]
+];
+$context  = stream_context_create($options);
 $response = @file_get_contents($url, false, $context);
 
 if ($response === FALSE) {
@@ -125,9 +123,25 @@ if (preg_match('/\{.*\}/s', $rawIntent, $matches)) {
     $intentData = null;
 }
 
-$intent = $intentData["intent"] ?? "small_talk";
+if (!$intentData || !isset($intentData["intent"])) {
+    echo json_encode([
+        "answer" => "Sorry, I couldn’t understand your request.",
+        "debug_raw" => $rawIntent,
+        "debug_response" => $responseData
+    ]);
+    exit;
+}
+
+$intent = $intentData["intent"];
+$employee = $employeeId ?: ($intentData["employee"] ?? null);
+
+// ---------------------------
+// Normalize date for MySQL
+// ---------------------------
 $date = $intentData["date"] ?? date("Y-m-d");
-$employee = $employeeId;
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+    $date = date("Y-m-d");
+}
 
 // ---------------------------
 // Save user message
@@ -135,80 +149,208 @@ $employee = $employeeId;
 saveChatHistory($chatConn, $employee, 'user', $userMessage, $intent, $date);
 
 // ---------------------------
-// Fetch JSON helper
+// Helper: fetch JSON safely
 // ---------------------------
-function fetchJson($url) {
+function fetchJson($url, $name = "API") {
     $json = @file_get_contents($url);
-    return $json ? json_decode($json, true) : null;
+    if ($json === false) {
+        error_log("$name fetch failed: $url");
+        return null;
+    }
+    $data = json_decode($json, true);
+    if ($data === null) {
+        error_log("$name returned invalid JSON: " . substr($json, 0, 200));
+        return null;
+    }
+    return $data;
 }
 
 // ---------------------------
-// Handle intents for logged-in user
+// Handle intents
 // ---------------------------
 $finalAnswer = "";
 
-switch ($intent) {
+// 1. Attendance
+if ($intent === "get_attendance") {
+    $attendanceData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php", "Attendance");
+    if ($attendanceData === null) {
+        $finalAnswer = "Could not fetch attendance data at this time.";
+    } else {
+        $filtered = array_filter($attendanceData, function($row) use ($employee, $date) {
+            $matchDate = ($row["work_date"] === $date);
+            if (!$employee) return $matchDate;
+            return (
+                strcasecmp($row["username"], $employee) === 0 ||
+                strcasecmp($row["employee_name"], $employee) === 0 ||
+                strcasecmp($row["employee_id"], $employee) === 0
+            ) && $matchDate;
+        });
 
-    case "get_schedule_today":
-        $scheduleData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php?employeeId={$employee}");
-        if (!empty($scheduleData)) {
-            $finalAnswer = "Your schedule today:\n";
-            foreach ($scheduleData as $shift) {
-                $finalAnswer .= "- " . ($shift['time'] ?? 'N/A') . " at " . ($shift['location'] ?? 'Unknown') . "\n";
-            }
+        if (!empty($filtered)) {
+            $answers = array_map(fn($row) => "{$row['employee_name']} worked {$row['hours_worked']} on {$row['work_date']}. (Clock-in: {$row['clock_in']}, Clock-out: {$row['clock_out']})", $filtered);
+            $finalAnswer = implode("\n", $answers);
         } else {
-            $finalAnswer = "No schedule found for today.";
+            $finalAnswer = "No attendance record found for " . ($employee ?? "the employee") . " on $date.";
         }
-        break;
+    }
+}
 
-    case "get_timesheet":
-        $timesheetData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=timesheet") ?: [];
-        $userTimesheets = array_filter($timesheetData, fn($row) => $row['user_id'] === $employee);
+// 2. Schedule Today
+elseif ($intent === "get_schedule_today") {
+    $today = date('Y-m-d');
+    $scheduleData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/scheduleApi.php", "Schedule");
+    if ($scheduleData === null) {
+        $finalAnswer = "Could not fetch schedule data at this time.";
+    } else {
+        $filtered = array_filter($scheduleData, function($row) use ($employee, $today) {
+            $matchDate = ($row["work_date"] === $today);
+            if (!$employee) return $matchDate;
+            return $matchDate && ($row['employee_id'] === $employee || strcasecmp($row['employee_name'] ?? '', $employee) === 0);
+        });
+
+        if (!empty($filtered)) {
+            $answers = array_map(function($row) {
+                $empName = $row['employee_name'] ?? $row['employee_id'];
+                $shift = is_array($row['shift_details'] ?? null) ? $row['shift_details'] : [];
+                $shiftName = ($shift['shift_code'] ?? '') . ' - ' . ($shift['shift_name'] ?? '');
+                $timeRange = ($shift['start_time'] ?? '') . ' - ' . ($shift['end_time'] ?? '');
+                $notes = $row['notes'] ?: 'No notes';
+                return "$empName has shift $shiftName ($timeRange) today. Status: {$row['status']}. Notes: $notes";
+            }, $filtered);
+            $finalAnswer = implode("\n", $answers);
+        } else {
+            $finalAnswer = "No schedule found for " . ($employee ?? "any employee") . " today.";
+        }
+    }
+}
+
+// 3. Leave Balance
+elseif ($intent === "get_leave_balance") {
+    $leaveData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/leaveApi.php", "Leave Balance");
+    if ($leaveData === null) {
+        $finalAnswer = "Could not fetch leave balance at this time.";
+    } else {
+        $filtered = array_filter($leaveData, function($row) use ($employee) {
+            if (!$employee) return true;
+            return strcasecmp($row['employee_name'], $employee) === 0 || $row['employee_id'] === $employee;
+        });
+
+        if (!empty($filtered)) {
+            $answers = [];
+            foreach ($filtered as $row) {
+                $empName = $row['employee_name'] ?? $row['employee_id'];
+                $msg = "$empName's Leave Balances:\n\n";
+                if (!empty($row['leave_balances']) && is_array($row['leave_balances'])) {
+                    foreach ($row['leave_balances'] as $lb) {
+                        $msg .= "{$lb['leave_name']} - Remaining: {$lb['remaining_days']}, Total: {$lb['total_days']}, Used: {$lb['used_days']}\n";
+                    }
+                } else {
+                    $msg .= "No leave balance records available.\n";
+                }
+                $answers[] = $msg;
+            }
+            $finalAnswer = implode("\n", $answers);
+        } else {
+            $finalAnswer = "No leave balance found for " . ($employee ?? "any employee") . ".";
+        }
+    }
+}
+
+// 4. Anomalies
+elseif ($intent === "get_anomalies") {
+    $anomalyData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=attendance_anomalies", "Anomalies");
+    if ($anomalyData === null) {
+        $finalAnswer = "Could not fetch anomaly data at this time.";
+    } else {
+        $filtered = array_filter($anomalyData, function($row) use ($employee) {
+            if (!$employee) return true;
+            return $row['employee_id'] === $employee;
+        });
+
+        if (!empty($filtered)) {
+            $answers = [];
+            foreach ($filtered as $row) {
+                $anomaliesList = json_decode($row['anomalies'], true) ?: [];
+                $answers[] = "Anomaly #{$row['id']} on {$row['work_date']}: " 
+                    . implode(", ", $anomaliesList) 
+                    . " - {$row['explanation']}";
+            }
+            $finalAnswer = implode("\n", $answers);
+        } else {
+            $finalAnswer = "No anomalies found for " . ($employee ?? "the employee") . ".";
+        }
+    }
+}
+
+// 5. Timesheet
+elseif ($intent === "get_timesheet") {
+    $userId = $_SESSION['user_id'] ?? null;
+    $userName = $_SESSION['user_name'] ?? 'You';
+    if (!$userId) {
+        $finalAnswer = "You need to be logged in to view your timesheets.";
+    } else {
+        $timesheetData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=timesheet", "Timesheet") ?: [];
+        $userTimesheets = array_filter($timesheetData, fn($row) => $row['user_id'] === $userId);
+
         if (!empty($userTimesheets)) {
             $lines = [];
             foreach ($userTimesheets as $ts) {
-                $lines[] = "Period: {$ts['period_start']} - {$ts['period_end']}, Total Hours: {$ts['total_hours']}, Overtime: {$ts['overtime_hours']}, Status: {$ts['status']}";
+                $period = "{$ts['period_start']} to {$ts['period_end']}";
+                $line = "🗓️ Period: $period\n"
+                      . "⏱️ Total Hours: {$ts['total_hours']} | Break: {$ts['break_hours']} | Overtime: {$ts['overtime_hours']}\n"
+                      . "⚠️ Undertime: {$ts['undertime_hours']} | Late Minutes: {$ts['late_minutes']} | Break Violations: {$ts['break_violation']}\n"
+                      . "📄 Status: {$ts['status']}";
+                if (!empty($ts['remarks'])) $line .= " | Remarks: {$ts['remarks']}";
+                $lines[] = $line;
             }
-            $finalAnswer = "Your timesheet history:\n" . implode("\n", $lines);
+            $finalAnswer = "Hello $userName! Here is your timesheet history:\n\n" . implode("\n\n", $lines);
         } else {
-            $finalAnswer = "No timesheet records found.";
+            $finalAnswer = "Hi $userName, it looks like you don't have any timesheet records yet.";
         }
-        break;
+    }
+}
 
-    case "get_anomalies":
-        $anomalyData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/fullApi.php?table=attendance_anomalies") ?: [];
-        $userAnomalies = array_filter($anomalyData, fn($row) => $row['employee_id'] === $employee);
-        if (!empty($userAnomalies)) {
-            $lines = [];
-            foreach ($userAnomalies as $row) {
-                $anomaliesList = json_decode($row['anomalies'], true) ?: [];
-                $lines[] = "Anomaly #{$row['id']} on {$row['work_date']}: " . implode(", ", $anomaliesList) . " - {$row['explanation']}";
-            }
-            $finalAnswer = implode("\n", $lines);
-        } else {
-            $finalAnswer = "No anomalies found for you.";
-        }
-        break;
+// 6. Small Talk / Fallback
+else {
+    $systemPromptFree = <<<EOT
+You are a helpful assistant. Answer the user's question directly and clearly.
+Respond in plain text.
+EOT;
 
-    default:
-        // Small talk fallback using Gemini
-        $systemPromptFree = "You are a helpful assistant. Respond in plain text.";
-        $payloadFree = [
-            "contents" => [[
+    $payloadFree = [
+        "contents" => [
+            [
                 "role" => "user",
                 "parts" => [
                     ["text" => $systemPromptFree],
                     ["text" => "User: $userMessage"]
                 ]
-            ]],
-            "generationConfig" => ["maxOutputTokens" => 200, "temperature" => 0.7]
-        ];
-        $optionsFree = ["http" => ["header" => "Content-Type: application/json\r\n", "method" => "POST", "content" => json_encode($payloadFree)]];
-        $contextFree = stream_context_create($optionsFree);
-        $responseFree = @file_get_contents($url, false, $contextFree);
-        $responseDataFree = $responseFree ? json_decode($responseFree, true) : null;
+            ]
+        ],
+        "generationConfig" => [
+            "maxOutputTokens" => 200,
+            "temperature" => 0.7
+        ]
+    ];
+
+    $optionsFree = [
+        "http" => [
+            "header"  => "Content-Type: application/json\r\n",
+            "method"  => "POST",
+            "content" => json_encode($payloadFree),
+        ]
+    ];
+
+    $contextFree  = stream_context_create($optionsFree);
+    $responseFree = @file_get_contents($url, false, $contextFree);
+
+    if ($responseFree === false) {
+        error_log("Gemini API failed for message: $userMessage");
+        $finalAnswer = "Sorry, I couldn't connect to the AI service.";
+    } else {
+        $responseDataFree = json_decode($responseFree, true);
         $finalAnswer = $responseDataFree["candidates"][0]["content"]["parts"][0]["text"] ?? "Sorry, I couldn't generate an answer.";
-        break;
+    }
 }
 
 // ---------------------------
@@ -217,13 +359,12 @@ switch ($intent) {
 saveChatHistory($chatConn, $employee, 'bot', $finalAnswer, $intent, $date);
 
 // ---------------------------
-// Return JSON
+// Return JSON response
 // ---------------------------
 echo json_encode([
     "answer" => $finalAnswer,
-    "intent" => $intent,
+    "intent" => $intentData,
     "employee_used" => $employee,
     "date_used" => $date
 ]);
 exit;
-?>
