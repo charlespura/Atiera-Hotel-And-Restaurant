@@ -94,3 +94,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
     exit;
 }
 ?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Gemini Chatbot</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        #chat { border: 1px solid #ccc; padding: 10px; height: 300px; overflow-y: scroll; margin-bottom: 10px; }
+        #message { width: 80%; padding: 5px; }
+        button { padding: 5px 10px; }
+        .user { color: blue; }
+        .bot { color: green; }
+        .message { margin: 5px 0; }
+    </style>
+</head>
+<body>
+<h1>Gemini Chatbot</h1>
+<div id="chat"></div>
+<input type="text" id="message" placeholder="Type your message..." />
+<button onclick="sendMessage()">Send</button>
+
+<script>
+async function sendMessage() {
+    const messageInput = document.getElementById('message');
+    const chatDiv = document.getElementById('chat');
+    const message = messageInput.value.trim();
+    if (!message) return;
+
+    chatDiv.innerHTML += `<div class="message user"><b>You:</b> ${message}</div>`;
+    messageInput.value = '';
+    chatDiv.scrollTop = chatDiv.scrollHeight;
+
+    try {
+        const res = await fetch('', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: 'message=' + encodeURIComponent(message)
+        });
+
+        const data = await res.json();
+        let botReply = '';
+
+        if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+            botReply = data.candidates[0].content.parts[0].text;
+        } else if (data.error?.message) {
+            botReply = 'Error: ' + data.error.message;
+        } else {
+            botReply = JSON.stringify(data);
+        }
+
+        chatDiv.innerHTML += `<div class="message bot"><b>Bot:</b> ${botReply}</div>`;
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+
+    } catch (err) {
+        chatDiv.innerHTML += `<div class="message bot"><b>Bot:</b> Fetch error: ${err.message}</div>`;
+    }
+}
+</script>
+</body>
+</html>
