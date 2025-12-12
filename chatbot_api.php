@@ -172,7 +172,7 @@ $finalAnswer = "";
 
 // 1. Attendance
 if ($intent === "get_attendance") {
-    $attendanceData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/TimeAndAttendance.php", "Attendance");
+    $attendanceData = fetchJson("https://hr3.atierahotelandrestaurant.com/api/TimeandAttendance.php", "Attendance");
     if ($attendanceData === null) {
         $finalAnswer = "Could not fetch attendance data at this time.";
     } else {
