@@ -217,6 +217,46 @@ if ($base_url == '?') $base_url = ''; // avoid lone ?
 </div>
 
 
+<style>
+/* MOBILE STACKED TABLE */
+@media (max-width: 640px) {
+  table thead {
+    display: none;
+  }
+
+  table tr {
+    display: block;
+    margin-bottom: 1rem;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  table td {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border: none !important;
+    border-bottom: 1px solid #eee !important;
+  }
+
+  table td:last-child {
+    border-bottom: none !important;
+  }
+
+  table td::before {
+    content: attr(data-label);
+    font-weight: bold;
+    color: #555;
+    margin-right: 10px;
+  }
+
+  /* Checkbox column */
+  td.checkbox-col {
+    justify-content: flex-start;
+  }
+}
+</style>
 <h2 class="text-xl font-bold mb-4 flex justify-between items-center">
   <span>
     Employee List 
@@ -225,7 +265,6 @@ if ($base_url == '?') $base_url = ''; // avoid lone ?
   <button id="deleteSelectedBtn" 
           onclick="openDeleteModalSelected()" 
           class="hidden flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white py-1 px-4 rounded">
-    <!-- Trash Icon -->
     <svg xmlns="http://www.w3.org/2000/svg" 
          class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" 
@@ -235,81 +274,92 @@ if ($base_url == '?') $base_url = ''; // avoid lone ?
   </button>
 </h2>
 
-
-
 <div class="overflow-x-auto">
-    <table class="table-auto w-full border border-gray-300 text-sm sm:text-base">
-        <thead>
-            <tr class="bg-gray-200">
-                <th class="border px-4 py-2 text-center">
-                    <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)">
-                </th>
-                <th class="border px-4 py-2">Code</th>
-                <th class="border px-4 py-2">Name</th>
-                <th class="border px-4 py-2">Department</th>
-                <th class="border px-4 py-2">Position</th>
-                <th class="border px-4 py-2">Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php if ($result->num_rows > 0): ?>
-                <?php while($row = $result->fetch_assoc()): ?>
-                    <tr class="hover:bg-gray-100">
-                        <td class="border px-4 py-2 text-center">
-                            <input type="checkbox" class="rowCheckbox" value="<?php echo $row['employee_id']; ?>" onclick="toggleDeleteButton()">
-                        </td>
-                        <td class="border px-4 py-2"><?php echo htmlspecialchars($row['employee_code'] ?? ''); ?></td>
-                        <td class="border px-4 py-2"><?php echo htmlspecialchars(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')); ?></td>
-                        <td class="border px-4 py-2"><?php echo htmlspecialchars($row['department'] ?? ''); ?></td>
-                        <td class="border px-4 py-2"><?php echo htmlspecialchars($row['position'] ?? ''); ?></td>
-            <td class="border px-4 py-2 text-center">
-  <div class="flex items-center justify-center space-x-2">
-    <!-- Edit (Pencil-Square Icon) -->
-    <a href="viewPersonalDetails.php?id=<?php echo urlencode($row['employee_id']); ?>" 
-       class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center">
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
-                 8.486-8.486a1.5 1.5 0 012.121 0z" />
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
-      </svg>
-    </a>
+  <table class="table-auto w-full border border-gray-300 text-sm sm:text-base">
+    <thead>
+      <tr class="bg-gray-200">
+        <th class="border px-4 py-2 text-center">
+          <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)">
+        </th>
+        <th class="border px-4 py-2">Code</th>
+        <th class="border px-4 py-2">Name</th>
+        <th class="border px-4 py-2">Department</th>
+        <th class="border px-4 py-2">Position</th>
+        <th class="border px-4 py-2">Action</th>
+      </tr>
+    </thead>
 
-    <!-- Delete (Trash Icon) -->
-    <a href="javascript:void(0);" 
-       onclick="openDeleteModal('<?php echo $row['employee_id']; ?>')" 
-       class="p-2 bg-red-500 hover:bg-red-700 text-white rounded flex items-center justify-center">
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
-                 01-1.995-1.858L5 7m5-4h4m-4 
-                 0a1 1 0 00-1 1v1h6V4a1 1 0 
-                 00-1-1m-4 0h4" />
-      </svg>
-    </a>
-  </div>
-</td>
+    <tbody>
+      <?php if ($result->num_rows > 0): ?>
+        <?php while($row = $result->fetch_assoc()): ?>
+          <tr class="hover:bg-gray-100">
+            
+            <td class="border px-4 py-2 text-center checkbox-col" data-label="Select">
+              <input type="checkbox" class="rowCheckbox" 
+                     value="<?php echo $row['employee_id']; ?>" 
+                     onclick="toggleDeleteButton()">
+            </td>
 
-                    </tr>
-                <?php endwhile; ?>
-            <?php else: ?>
-                <tr>
-                    <td colspan="6" class="border px-4 py-2 text-center">No employees found</td>
-                </tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
+            <td class="border px-4 py-2" data-label="Code">
+              <?php echo htmlspecialchars($row['employee_code'] ?? ''); ?>
+            </td>
+
+            <td class="border px-4 py-2" data-label="Name">
+              <?php echo htmlspecialchars(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')); ?>
+            </td>
+
+            <td class="border px-4 py-2" data-label="Department">
+              <?php echo htmlspecialchars($row['department'] ?? ''); ?>
+            </td>
+
+            <td class="border px-4 py-2" data-label="Position">
+              <?php echo htmlspecialchars($row['position'] ?? ''); ?>
+            </td>
+
+            <td class="border px-4 py-2 text-center" data-label="Action">
+              <div class="flex items-center justify-center space-x-2">
+                
+                <!-- Edit -->
+                <a href="viewPersonalDetails.php?id=<?php echo urlencode($row['employee_id']); ?>" 
+                   class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" 
+                       class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" 
+                          d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
+                            8.486-8.486a1.5 1.5 0 012.121 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" 
+                          d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 
+                            0 012-2h6" />
+                  </svg>
+                </a>
+
+                <!-- Delete -->
+                <a href="javascript:void(0);" 
+                   onclick="openDeleteModal('<?php echo $row['employee_id']; ?>')" 
+                   class="p-2 bg-red-500 hover:bg-red-700 text-white rounded flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" 
+                       class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" 
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
+                             01-1.995-1.858L5 7m5-4h4m-4 
+                             0a1 1 0 00-1 1v1h6V4a1 1 0 
+                             00-1-1m-4 0h4" />
+                  </svg>
+                </a>
+
+              </div>
+            </td>
+          </tr>
+        <?php endwhile; ?>
+
+      <?php else: ?>
+        <tr>
+          <td colspan="6" class="border px-4 py-2 text-center">No employees found</td>
+        </tr>
+      <?php endif; ?>
+    </tbody>
+
+  </table>
 </div>
 
     
