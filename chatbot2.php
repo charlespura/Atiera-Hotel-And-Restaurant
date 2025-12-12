@@ -57,7 +57,8 @@ function loadEnv($path) {
         putenv("$name=$value");
     }
 }
-loadEnv(__DIR__ . '/.env');
+loadEnv(__DIR__ . '/../.env');
+
 $apiKey = getenv("GEMINI_API_KEY2");
 
 /* ---------------------------------------
@@ -364,7 +365,6 @@ async function loadChatHistory() {
 /* ------------------------------
    Send message
 ------------------------------- */
-const endpoint = "https://hr3.atierahotelandrestaurant.com/chatbot2.php";
 
 async function sendMessage() {
     const msg = userInput.value.trim();
@@ -380,7 +380,7 @@ async function sendMessage() {
     chatContent.appendChild(typing);
 
     try {
-        const res = await fetch(endpoint, {
+        const res = await fetch("/public_html/chatbot2.php", {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: "message=" + encodeURIComponent(msg)
@@ -395,8 +395,6 @@ async function sendMessage() {
         chatContent.innerHTML += `<div class="chat-bubble chat-bot">Error sending message.</div>`;
     }
 }
-
-
 
 /* ------------------------------
    Initialize
