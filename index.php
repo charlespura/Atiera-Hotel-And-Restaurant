@@ -1110,12 +1110,20 @@ $remaining = $step - ($currentUnixTime % $step);
   const wmImg     = $('#wm');
 
   /* ---------- Dark mode toggle ---------- */
-  modeBtn.addEventListener('click', ()=>{
-    const root = document.documentElement;
-    const dark = root.classList.toggle('dark');
-    modeBtn.setAttribute('aria-pressed', String(dark));
-    wmImg.style.transform = 'scale(1.01)'; setTimeout(()=> wmImg.style.transform = '', 220);
-  });
+modeBtn.addEventListener('click', () => {
+  const root = document.documentElement;
+  const dark = root.classList.toggle('dark');
+  localStorage.setItem('darkMode', dark); // save preference
+  modeBtn.setAttribute('aria-pressed', String(dark));
+  wmImg.style.transform = 'scale(1.01)';
+  setTimeout(() => wmImg.style.transform = '', 220);
+});
+// Apply dark mode based on saved preference
+if (localStorage.getItem('darkMode') === 'true') {
+  document.documentElement.classList.add('dark');
+  modeBtn.setAttribute('aria-pressed', 'true');
+}
+
 
   /* ---------- Alerts helpers ---------- */
   const showError = (msg)=>{ alertBox.textContent = msg; alertBox.classList.remove('hidden'); };
