@@ -364,6 +364,8 @@ async function loadChatHistory() {
 /* ------------------------------
    Send message
 ------------------------------- */
+const endpoint = "/public_html/chatbot2.php"; // always point to this file
+
 async function sendMessage() {
     const msg = userInput.value.trim();
     if (!msg) return;
@@ -377,14 +379,12 @@ async function sendMessage() {
     typing.innerHTML = `<div class="dot"></div><div class="dot"></div><div class="dot"></div>`;
     chatContent.appendChild(typing);
 
-    
     try {
-  const res = await fetch("<?php echo basename(__FILE__); ?>", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: "message=" + encodeURIComponent(msg)
-});
-
+        const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "message=" + encodeURIComponent(msg)
+        });
         const data = await res.json();
         typing.remove();
         chatContent.innerHTML += `<div class="chat-bubble chat-bot">${data.reply}</div>`;
@@ -395,6 +395,7 @@ async function sendMessage() {
         chatContent.innerHTML += `<div class="chat-bubble chat-bot">Error sending message.</div>`;
     }
 }
+
 
 /* ------------------------------
    Initialize
