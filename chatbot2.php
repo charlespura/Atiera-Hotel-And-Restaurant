@@ -364,7 +364,7 @@ async function loadChatHistory() {
 /* ------------------------------
    Send message
 ------------------------------- */
-const endpoint = "/public_html/chatbot2.php"; // always point to this file
+const endpoint = "chatbot2.php"; // always point to this file
 
 async function sendMessage() {
     const msg = userInput.value.trim();
