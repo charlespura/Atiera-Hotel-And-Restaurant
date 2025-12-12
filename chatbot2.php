@@ -316,12 +316,56 @@ display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
   <!-- Chat Content -->
   <div id="chatContent" class="p-4 text-white flex flex-col gap-2 overflow-y-auto flex-1"></div>
 
-  <!-- Input -->
-  <div class="p-3 bg-gray-900 border-t border-gray-700 flex gap-2">
+ <!-- Input -->
+<div class="p-3 bg-gray-900 border-t border-gray-700 flex gap-2 items-center">
     <input id="userInput" type="text" placeholder="Type a message..."
            class="flex-1 rounded-lg px-3 py-2 text-black text-sm">
+    
+    <!-- Voice button -->
+    <button id="voiceBtn" class="bg-green-600 px-3 py-2 text-white rounded-lg">🎤</button>
+
     <button id="sendBtn" class="bg-blue-600 px-3 py-2 text-white rounded-lg">Send</button>
-  </div>
+</div>
+
+<script>
+const voiceBtn = document.getElementById("voiceBtn");
+const userInput = document.getElementById("userInput");
+
+// Check if browser supports Web Speech API
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    voiceBtn.addEventListener("click", () => {
+        recognition.start();
+        voiceBtn.textContent = "🎙️ Listening...";
+    });
+
+    recognition.addEventListener("result", (event) => {
+        const transcript = event.results[0][0].transcript;
+        userInput.value = transcript;
+        voiceBtn.textContent = "🎤";
+    });
+
+    recognition.addEventListener("speechend", () => {
+        recognition.stop();
+        voiceBtn.textContent = "🎤";
+    });
+
+    recognition.addEventListener("error", (event) => {
+        console.error("Speech recognition error:", event.error);
+        voiceBtn.textContent = "🎤";
+    });
+} else {
+    voiceBtn.disabled = true;
+    voiceBtn.textContent = "❌ Not supported";
+}
+</script>
+
 </div>
 
 <script>
