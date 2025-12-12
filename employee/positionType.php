@@ -123,66 +123,75 @@ function closeDeleteModal(){
                     <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Add Position</button>
                 </div>
 
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Code</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grade</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hours/Week</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created At</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                    <?php
-                    $sql = "SELECT * FROM positions ORDER BY created_at DESC";
-                    $result = $empConn->query($sql);
+            <!-- Mobile Responsive Wrapper -->
+<div class="overflow-x-auto w-full">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Code</th>
+                <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Title</th>
+                <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Grade</th>
+                <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Hours/Week</th>
+                <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Created At</th>
+                <th class="px-4 py-2 text-center text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+            </tr>
+        </thead>
 
-                    if($result->num_rows > 0){
-                        while($row = $result->fetch_assoc()){
-                            $id = $row['position_id'];
-                            $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
-                            $title = htmlspecialchars($row['title'] ?? '', ENT_QUOTES);
-                            $grade = htmlspecialchars($row['grade'] ?? '', ENT_QUOTES);
-                            $hours = $row['default_hours_per_week'] ?? 40;
-                            echo "<tr>";
-                            echo "<td class='px-6 py-4'>{$code}</td>";
-                            echo "<td class='px-6 py-4'>{$title}</td>";
-                            echo "<td class='px-6 py-4'>{$grade}</td>";
-                            echo "<td class='px-6 py-4'>{$hours}</td>";
-                            echo "<td class='px-6 py-4'>{$row['created_at']}</td>";
-                        echo "<td class='border px-4 py-2 text-center'>
-        <div class='flex items-center justify-center space-x-2'>
-            <!-- Edit (Blue Button with Pencil Icon) -->
-            <button 
-                onclick=\"editPosition('{$id}','{$code}','{$title}','{$grade}','{$hours}')\" 
-                class='p-2 bg-blue-500 hover:bg-blue-600 text-white rounded flex items-center justify-center transition-colors duration-200'>
-                <svg xmlns='http://www.w3.org/2000/svg' class='h-5 w-5' fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'>
-                    <path stroke-linecap='round' stroke-linejoin='round' d='M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 8.486-8.486a1.5 1.5 0 012.121 0z' />
-                    <path stroke-linecap='round' stroke-linejoin='round' d='M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6' />
-                </svg>
-            </button>
+        <tbody class="bg-white divide-y divide-gray-200">
+            <?php
+            $sql = "SELECT * FROM positions ORDER BY created_at DESC";
+            $result = $empConn->query($sql);
 
-            <!-- Delete (Red Button with Trash Icon) -->
-            <button 
-                onclick=\"openDeleteModal('{$id}')\" 
-                class='p-2 bg-red-500 hover:bg-red-700 text-white rounded flex items-center justify-center transition-colors duration-200'>
-                <svg xmlns='http://www.w3.org/2000/svg' class='h-5 w-5' fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'>
-                    <path stroke-linecap='round' stroke-linejoin='round' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4' />
-                </svg>
-            </button>
-        </div>
-      </td>";
+            if($result->num_rows > 0){
+                while($row = $result->fetch_assoc()){
+                    $id = $row['position_id'];
+                    $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
+                    $title = htmlspecialchars($row['title'] ?? '', ENT_QUOTES);
+                    $grade = htmlspecialchars($row['grade'] ?? '', ENT_QUOTES);
+                    $hours = $row['default_hours_per_week'] ?? 40;
 
-                            echo "</tr>";
-                        }
-                    } else {
-                        echo "<tr><td colspan='6' class='px-6 py-4 text-center'>No positions found.</td></tr>";
-                    }
-                    ?>
-                    </tbody>
-                </table>
+                    echo "<tr class='text-xs sm:text-sm'>";
+                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$code}</td>";
+                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$title}</td>";
+                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$grade}</td>";
+                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$hours}</td>";
+                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['created_at']}</td>";
+
+                    echo "<td class='px-4 py-3 text-center whitespace-nowrap'>
+                            <div class='flex items-center justify-center space-x-2'>
+
+                                <!-- Edit Button -->
+                                <button 
+                                    onclick=\"editPosition('{$id}','{$code}','{$title}','{$grade}','{$hours}')\" 
+                                    class='p-2 bg-blue-500 hover:bg-blue-600 text-white rounded transition'>
+                                    <svg xmlns='http://www.w3.org/2000/svg' class='h-4 w-4 sm:h-5 sm:w-5' fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'>
+                                        <path stroke-linecap='round' stroke-linejoin='round' d='M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 8.486-8.486a1.5 1.5 0 012.121 0z' />
+                                        <path stroke-linecap='round' stroke-linejoin='round' d='M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6' />
+                                    </svg>
+                                </button>
+
+                                <!-- Delete Button -->
+                                <button 
+                                    onclick=\"openDeleteModal('{$id}')\" 
+                                    class='p-2 bg-red-500 hover:bg-red-700 text-white rounded transition'>
+                                    <svg xmlns='http://www.w3.org/2000/svg' class='h-4 w-4 sm:h-5 sm:w-5' fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'>
+                                        <path stroke-linecap='round' stroke-linejoin='round' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4' />
+                                    </svg>
+                                </button>
+
+                            </div>
+                          </td>";
+
+                    echo "</tr>";
+                }
+            } else {
+                echo "<tr><td colspan='6' class='px-6 py-4 text-center text-sm'>No positions found.</td></tr>";
+            }
+            ?>
+        </tbody>
+    </table>
+</div>
+
             </div>
         </main>
     </div>

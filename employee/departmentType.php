@@ -100,66 +100,68 @@ if(isset($_GET['delete'])){
             <h2 class="text-2xl font-semibold">Department Types</h2>
             <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Add Department</button>
           </div>
+<!-- Responsive Wrapper -->
+<div class="overflow-x-auto w-full">
+  <table class="min-w-full divide-y divide-gray-200">
+    <thead class="bg-gray-50">
+      <tr>
+        <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Code</th>
+        <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Name</th>
+        <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Description</th>
+        <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Created</th>
+        <th class="px-4 py-2 text-center text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+      </tr>
+    </thead>
 
-          <!-- Departments Table -->
-          <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-              <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Code</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created At</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
-              <?php
-              $sql = "SELECT * FROM `departments` ORDER BY `created_at` DESC";
-              $result = $empConn->query($sql);
+    <tbody class="bg-white divide-y divide-gray-200">
+      <?php
+      $sql = "SELECT * FROM `departments` ORDER BY `created_at` DESC";
+      $result = $empConn->query($sql);
 
-              if($result->num_rows > 0){
-                  while($row = $result->fetch_assoc()){
-                      $id = $row['department_id'];
-                      $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
-                      $name = htmlspecialchars($row['name'] ?? '', ENT_QUOTES);
-                      $description = htmlspecialchars($row['description'] ?? '', ENT_QUOTES);
+      if($result->num_rows > 0){
+          while($row = $result->fetch_assoc()){
+              $id = $row['department_id'];
+              $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
+              $name = htmlspecialchars($row['name'] ?? '', ENT_QUOTES);
+              $description = htmlspecialchars($row['description'] ?? '', ENT_QUOTES);
 
-                      echo "<tr>";
-                      echo "<td class='px-6 py-4'>{$row['code']}</td>";
-                      echo "<td class='px-6 py-4'>{$row['name']}</td>";
-                      echo "<td class='px-6 py-4'>{$row['description']}</td>";
-                      echo "<td class='px-6 py-4'>{$row['created_at']}</td>";
-                    // Inside your table loop
-echo "<td class='border px-4 py-2 text-center'>
-        <div class='flex items-center justify-center space-x-2'>
-            <!-- Edit (Blue Button) -->
-            <button 
-                onclick=\"editDepartment('{$id}','{$code}','{$name}','{$description}')\" 
-                class='p-2 bg-blue-500 hover:bg-blue-600 text-white rounded flex items-center justify-center transition-colors duration-200'>
-                <svg xmlns='http://www.w3.org/2000/svg' class='h-5 w-5' fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'>
-                    <path stroke-linecap='round' stroke-linejoin='round' d='M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 8.486-8.486a1.5 1.5 0 012.121 0z' />
-                    <path stroke-linecap='round' stroke-linejoin='round' d='M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6' />
-                </svg>
-            </button>
+              echo "<tr class='text-xs sm:text-sm'>";
+              echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['code']}</td>";
+              echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['name']}</td>";
+              echo "<td class='px-4 py-3'>{$row['description']}</td>";
+              echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['created_at']}</td>";
 
-            <!-- Delete (Red Button) -->
-            <button 
-                onclick=\"openDeleteModal('{$id}')\" 
-                class='p-2 bg-red-500 hover:bg-red-700 text-white rounded flex items-center justify-center transition-colors duration-200'>
-                <svg xmlns='http://www.w3.org/2000/svg' class='h-5 w-5' fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'>
-                    <path stroke-linecap='round' stroke-linejoin='round' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4' />
-                </svg>
-            </button>
-        </div>
-      </td>";
-                      echo "</tr>";
-                  }
-              } else {
-                  echo "<tr><td colspan='5' class='px-6 py-4 text-center'>No departments found.</td></tr>";
-              }
-              ?>
-            </tbody>
-          </table>
+              // Actions column
+              echo "<td class='px-4 py-3 text-center whitespace-nowrap'>
+                      <div class='flex items-center justify-center space-x-2'>
+                        <button 
+                          onclick=\"editDepartment('{$id}','{$code}','{$name}','{$description}')\" 
+                          class='p-2 bg-blue-500 hover:bg-blue-600 text-white rounded transition'>
+                          <svg xmlns='http://www.w3.org/2000/svg' class='h-4 w-4 sm:h-5 sm:w-5' fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'>
+                            <path stroke-linecap='round' stroke-linejoin='round' d='M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 8.486-8.486a1.5 1.5 0 012.121 0z' />
+                            <path stroke-linecap='round' stroke-linejoin='round' d='M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6' />
+                          </svg>
+                        </button>
+                        
+                        <button 
+                          onclick=\"openDeleteModal('{$id}')\" 
+                          class='p-2 bg-red-500 hover:bg-red-700 text-white rounded transition'>
+                          <svg xmlns='http://www.w3.org/2000/svg' class='h-4 w-4 sm:h-5 sm:w-5' fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'>
+                            <path stroke-linecap='round' stroke-linejoin='round' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4' />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>";
+              echo "</tr>";
+          }
+      } else {
+          echo "<tr><td colspan='5' class='px-6 py-4 text-center text-sm'>No departments found.</td></tr>";
+      }
+      ?>
+    </tbody>
+  </table>
+</div>
+
         </div>
       </main>
     </div>
