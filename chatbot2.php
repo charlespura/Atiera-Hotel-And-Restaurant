@@ -304,7 +304,7 @@ display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
   <div class="flex items-center justify-between p-4 bg-gray-900 border-b border-gray-700 text-white">
     <div class="flex items-center gap-3">
       <img src="/picture/logo2.png" class="w-8 h-8 rounded-full">
-      <span>ATIERAbot</span>
+      <span>ATIERAbot | HR3</span>
     </div>
 
     <div class="flex gap-2">
