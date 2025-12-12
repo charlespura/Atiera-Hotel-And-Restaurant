@@ -215,7 +215,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     
-    <?php include 'chatbot.php'; ?>
+    <?php include 'chatbot2.php'; ?>
 <?php
 $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard.php
 ?>
