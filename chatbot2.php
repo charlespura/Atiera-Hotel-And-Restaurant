@@ -1,4 +1,10 @@
+
 <?php
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -27,23 +33,32 @@ $empConn = $conn; // Employee database connection
 
 include __DIR__ . '/dbconnection/mainDb.php';
 $shiftConn = $conn; // Chat history database connection
-
-/* ---------------------------------------
-   SAVE CHAT HISTORY
----------------------------------------- */
 function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null, $date_used = null) {
     if (!$date_used) $date_used = date("Y-m-d");
 
+    // Prepare statement
     $stmt = $conn->prepare("
         INSERT INTO chat_history (employee_id, sender, message, intent, date_used)
         VALUES (?, ?, ?, ?, ?)
     ");
 
-    if ($stmt) {
-        $stmt->bind_param("sssss", $employee_id, $sender, $message, $intent, $date_used);
-        $stmt->execute();
-        $stmt->close();
+    if (!$stmt) {
+        error_log("DB Prepare Failed: " . $conn->error);
+        return false; // failed to prepare
     }
+
+    // Bind parameters
+    $stmt->bind_param("sssss", $employee_id, $sender, $message, $intent, $date_used);
+
+    // Execute and check for errors
+    if (!$stmt->execute()) {
+        error_log("DB Execute Failed: " . $stmt->error);
+        $stmt->close();
+        return false; // failed to execute
+    }
+
+    $stmt->close();
+    return true; // success
 }
 
 /* ---------------------------------------
@@ -57,8 +72,15 @@ function loadEnv($path) {
         putenv("$name=$value");
     }
 }
-loadEnv(__DIR__ . '/../.env');
+
+// Automatically detect environment
+$envPath = (strpos($_SERVER['HTTP_HOST'], 'localhost') !== false)
+    ? __DIR__ . '/.env'        // local
+    : __DIR__ . '/../.env';    // online
+
+loadEnv($envPath);
 $apiKey = getenv("GEMINI_API_KEY2");
+
 
 /* ---------------------------------------
    API ROUTES
