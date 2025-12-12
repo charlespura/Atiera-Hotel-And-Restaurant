@@ -2,21 +2,23 @@
 session_start();
 header("Content-Type: application/json");
 
-// ==========================
-// DB Connection
-// ==========================
-include __DIR__ . '/dbconnection/mainDb.php'; // chat_history table
-$conn = $conn;
+/* ---------------------------------------
+   DB CONNECTIONS
+---------------------------------------- */
+include __DIR__ . '/dbconnection/dbEmployee.php';
+$empConn = $conn;
 
-// Get current logged-in employee
+include __DIR__ . '/dbconnection/mainDb.php';
+$shiftConn = $conn; // Chat history DB
+
 $employeeId = $_SESSION['employee_id'] ?? null;
 if (!$employeeId) {
     echo json_encode([]);
     exit;
 }
 
-// Fetch chat history for this employee, order by oldest first
-$stmt = $conn->prepare("SELECT sender, message, created_at FROM chat_history WHERE employee_id = ? ORDER BY created_at ASC");
+// Fetch chat history for this employee
+$stmt = $shiftConn->prepare("SELECT sender, message, created_at FROM chat_history WHERE employee_id = ? ORDER BY created_at ASC");
 $stmt->bind_param("s", $employeeId);
 $stmt->execute();
 $result = $stmt->get_result();
