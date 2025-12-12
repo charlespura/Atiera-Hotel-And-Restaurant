@@ -72,13 +72,6 @@ function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null,
     return true;
 }
 
-/* ----------------------------
-   Debug Example Usage
------------------------------ */
-$result = saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "user", "Hello World", "greeting");
-if (!$result) {
-    error_log("Failed to save chat history for employee_id: $CURRENT_EMPLOYEE");
-}
 
 /* ---------------------------------------
    LOAD .env (GEMINI KEY)
