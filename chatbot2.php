@@ -364,8 +364,7 @@ async function loadChatHistory() {
 /* ------------------------------
    Send message
 ------------------------------- */
-
-const endpoint = "/public_html/chatbot2.php"; // always points to the backend
+const endpoint = "https://hr3.atierahotelandrestaurant.com/chatbot2.php";
 
 async function sendMessage() {
     const msg = userInput.value.trim();
@@ -396,6 +395,7 @@ async function sendMessage() {
         chatContent.innerHTML += `<div class="chat-bubble chat-bot">Error sending message.</div>`;
     }
 }
+
 
 
 /* ------------------------------
