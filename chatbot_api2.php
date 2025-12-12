@@ -23,10 +23,10 @@ $CURRENT_EMPLOYEE = $employeeId;
    DB CONNECTIONS
 ---------------------------------------- */
 include __DIR__ . '/dbconnection/dbEmployee.php';
-$empConn = $conn; // Employee database connection
+$empConn = $conn;
 
 include __DIR__ . '/dbconnection/mainDb.php';
-$shiftConn = $conn; // Chat history database connection
+$shiftConn = $conn;
 
 /* ---------------------------------------
    SAVE CHAT HISTORY
@@ -38,7 +38,6 @@ function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null,
         INSERT INTO chat_history (employee_id, sender, message, intent, date_used)
         VALUES (?, ?, ?, ?, ?)
     ");
-
     if ($stmt) {
         $stmt->bind_param("sssss", $employee_id, $sender, $message, $intent, $date_used);
         $stmt->execute();
@@ -47,7 +46,7 @@ function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null,
 }
 
 /* ---------------------------------------
-   LOAD .env (GEMINI KEY)
+   LOAD GEMINI KEY
 ---------------------------------------- */
 function loadEnv($path) {
     if (!file_exists($path)) return;
@@ -80,131 +79,87 @@ function fetchAPI($url) {
 }
 
 /* ---------------------------------------
+   FETCH CHAT HISTORY
+---------------------------------------- */
+if ($_SERVER["REQUEST_METHOD"] === "GET") {
+    header("Content-Type: application/json");
+    $res = $shiftConn->query("SELECT sender, message FROM chat_history WHERE employee_id='$CURRENT_EMPLOYEE' ORDER BY id ASC");
+    $history = [];
+    while ($row = $res->fetch_assoc()) $history[] = $row;
+    echo json_encode($history);
+    exit;
+}
+
+/* ---------------------------------------
    HANDLE CHAT MESSAGE
 ---------------------------------------- */
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["message"])) {
-
     header("Content-Type: application/json");
 
     $msg = strtolower(trim($_POST["message"]));
     saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "user", $msg);
 
-    /* ------------------ SHIFT / SCHEDULE ------------------ */
+    // ---------------- Shift / Schedule ----------------
     if (str_contains($msg, "shift") || str_contains($msg, "schedule")) {
-
         $data = fetchAPI($API_SCHEDULE);
         $my = array_filter($data, fn($s) => $s["employee_id"] === $CURRENT_EMPLOYEE);
-
-        if (!$my) {
-            $reply = "You have no schedule.";
-            saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "bot", $reply);
-            echo json_encode(["reply" => $reply]);
-            exit;
-        }
-
         $today = date("Y-m-d");
         $todayShift = array_filter($my, fn($s) => $s["work_date"] === $today);
 
-        if ($todayShift) {
-            $s = array_values($todayShift)[0];
-            $reply = "Your shift today ({$s['work_date']}): {$s['shift_details']['shift_name']} ".
-                     "{$s['shift_details']['start_time']} - {$s['shift_details']['end_time']}";
-        } else {
-            $reply = "You have no shift today.";
-        }
-
+        $reply = $todayShift ? "Your shift today ({$todayShift[array_key_first($todayShift)]['work_date']}): ".
+                               "{$todayShift[array_key_first($todayShift)]['shift_details']['shift_name']} ".
+                               "{$todayShift[array_key_first($todayShift)]['shift_details']['start_time']} - ".
+                               "{$todayShift[array_key_first($todayShift)]['shift_details']['end_time']}"
+                             : "You have no shift today.";
         saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "bot", $reply);
-        echo json_encode(["reply" => $reply]);
+        echo json_encode(["reply"=>$reply]);
         exit;
     }
 
-    /* ------------------ ATTENDANCE ------------------ */
+    // ---------------- Attendance ----------------
     if (str_contains($msg, "attendance") || str_contains($msg, "clock")) {
-
         $data = fetchAPI($API_ATTENDANCE);
         $my = array_filter($data, fn($a) => $a["employee_id"] === $CURRENT_EMPLOYEE);
-
-        if (!$my) {
-            $reply = "No attendance found.";
-            saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "bot", $reply);
-            echo json_encode(["reply" => $reply]);
-            exit;
+        if (!$my) $reply="No attendance found.";
+        else {
+            $reply = "Your attendance:\n";
+            foreach ($my as $a) $reply .= "- {$a['work_date']}: IN {$a['clock_in']} | OUT {$a['clock_out']} (Hours: {$a['hours_worked']})\n";
         }
-
-        $reply = "Your attendance:\n";
-        foreach ($my as $a) {
-            $reply .= "- {$a['work_date']}: IN {$a['clock_in']} | OUT {$a['clock_out']} (Hours: {$a['hours_worked']})\n";
-        }
-
         saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "bot", $reply);
-        echo json_encode(["reply" => $reply]);
+        echo json_encode(["reply"=>$reply]);
         exit;
     }
 
-    /* ------------------ LEAVE BALANCE ------------------ */
+    // ---------------- Leave ----------------
     if (str_contains($msg, "leave")) {
-
         $data = fetchAPI($API_LEAVE);
-
+        $reply = "No leave record found.";
         foreach ($data as $emp) {
-            if ($emp["employee_id"] === $CURRENT_EMPLOYEE) {
-
-                if (!$emp["leave_balances"]) {
-                    $reply = "You have no leave balances.";
-                    saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "bot", $reply);
-                    echo json_encode(["reply" => $reply]);
-                    exit;
-                }
-
+            if ($emp["employee_id"] === $CURRENT_EMPLOYEE && $emp["leave_balances"]) {
                 $reply = "Your leave balance:\n";
-                foreach ($emp["leave_balances"] as $l) {
+                foreach ($emp["leave_balances"] as $l)
                     $reply .= "- {$l['leave_name']}: {$l['remaining_days']} remaining (Used {$l['used_days']})\n";
-                }
-
-                saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "bot", $reply);
-                echo json_encode(["reply" => $reply]);
-                exit;
+                break;
             }
         }
-
-        $reply = "No leave record found.";
         saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "bot", $reply);
-        echo json_encode(["reply" => $reply]);
+        echo json_encode(["reply"=>$reply]);
         exit;
     }
 
-    /* ------------------ ANOMALIES ------------------ */
+    // ---------------- Anomalies ----------------
     if (str_contains($msg, "anomal") || str_contains($msg, "violation")) {
-
         $data = fetchAPI($API_ANOMALIES);
         $my = array_filter($data, fn($a) => $a["employee_id"] === $CURRENT_EMPLOYEE);
-
-        if (!$my) {
-            $reply = "You have no anomalies.";
-            saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "bot", $reply);
-            echo json_encode(["reply" => $reply]);
-            exit;
-        }
-
-        $reply = "Your anomalies:\n";
-        foreach ($my as $a) {
-            $reply .= "- {$a['work_date']}: {$a['explanation']}\n";
-        }
-
+        $reply = $my ? "Your anomalies:\n" . implode("\n", array_map(fn($a)=>"- {$a['work_date']}: {$a['explanation']}", $my)) : "You have no anomalies.";
         saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "bot", $reply);
-        echo json_encode(["reply" => $reply]);
+        echo json_encode(["reply"=>$reply]);
         exit;
     }
 
-    /* ------------------ GEMINI FALLBACK ------------------ */
+    // ---------------- Gemini fallback ----------------
     $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey";
-
-    $payload = [
-        "contents" => [
-            ["role" => "user", "parts" => [["text" => $_POST["message"]]]]
-        ]
-    ];
-
+    $payload = ["contents"=>[["role"=>"user","parts"=>[["text"=>$_POST["message"]]]]]];
     $c = curl_init($url);
     curl_setopt_array($c, [
         CURLOPT_RETURNTRANSFER => true,
@@ -212,16 +167,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["message"])) {
         CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
         CURLOPT_POSTFIELDS => json_encode($payload)
     ]);
-
     $res = curl_exec($c);
     curl_close($c);
-
-    $data = json_decode($res, true);
+    $data = json_decode($res,true);
     $reply = $data["candidates"][0]["content"]["parts"][0]["text"] ?? "No response.";
-
     saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "bot", $reply);
-
-    echo json_encode(["reply" => $reply]);
+    echo json_encode(["reply"=>$reply]);
     exit;
 }
 ?>
