@@ -57,7 +57,7 @@ function loadEnv($path) {
         putenv("$name=$value");
     }
 }
-loadEnv(__DIR__ . '/.env');
+loadEnv(__DIR__ . '/../.env');
 $apiKey = getenv("GEMINI_API_KEY2");
 
 /* ---------------------------------------
