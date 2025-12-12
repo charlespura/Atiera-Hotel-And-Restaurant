@@ -57,8 +57,7 @@ function loadEnv($path) {
         putenv("$name=$value");
     }
 }
-loadEnv(__DIR__ . '/../.env');
-
+loadEnv(__DIR__ . '/.env');
 $apiKey = getenv("GEMINI_API_KEY2");
 
 /* ---------------------------------------
@@ -294,77 +293,50 @@ display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
 <script>
 const box = document.getElementById("chatbotBox");
 const chatContent = document.getElementById("chatContent");
-const toggleBtn = document.getElementById("chatbotToggle");
-const closeBtn = document.getElementById("closeBtn");
-const zoomBtn = document.getElementById("zoomBtn");
-const sendBtn = document.getElementById("sendBtn");
-const userInput = document.getElementById("userInput");
 
-/* ------------------------------
-   Restore chatbot state from localStorage
-------------------------------- */
-function restoreChatbotState() {
-    const state = localStorage.getItem("chatbotOpen");
-    if (state === "true") {
-        openChatbot();
-    }
-}
-
-/* ------------------------------
-   Open/Close functions
-------------------------------- */
-function openChatbot() {
+document.getElementById("chatbotToggle").onclick = () => {
     box.style.opacity = 1;
     box.style.scale = 1;
     box.style.pointerEvents = "auto";
-    localStorage.setItem("chatbotOpen", "true");
     loadChatHistory();
-}
+};
 
-function closeChatbot() {
+document.getElementById("closeBtn").onclick = () => {
     box.style.opacity = 0;
-    box.style.scale = 0.95;
+    box.style.scale = .95;
     box.style.pointerEvents = "none";
-    localStorage.setItem("chatbotOpen", "false");
-}
+};
 
-/* ------------------------------
-   Event listeners
-------------------------------- */
-toggleBtn.addEventListener("click", openChatbot);
-closeBtn.addEventListener("click", closeChatbot);
-zoomBtn.addEventListener("click", () => box.classList.toggle("fullscreen"));
-
-sendBtn.addEventListener("click", sendMessage);
-userInput.addEventListener("keypress", e => {
-    if(e.key === "Enter") sendMessage();
+document.getElementById("zoomBtn").onclick = () => box.classList.toggle("fullscreen");
+document.getElementById("sendBtn").onclick = sendMessage;
+document.getElementById("userInput").addEventListener("keypress",e=>{
+    if(e.key==="Enter") sendMessage();
 });
 
-/* ------------------------------
-   Chat history loader
-------------------------------- */
+/* ---------------------------------------
+   SEND MESSAGE
+---------------------------------------- */
+
 async function loadChatHistory() {
-    try {
-        const res = await fetch("/public_html/get_chat_history.php");
-        const history = await res.json();
-        chatContent.innerHTML = "";
-        history.forEach(msg => {
-            const div = document.createElement("div");
-            div.className = msg.sender === "user"
-                ? "chat-bubble chat-user"
-                : "chat-bubble chat-bot";
-            div.textContent = msg.message;
-            chatContent.appendChild(div);
-        });
-        chatContent.scrollTop = chatContent.scrollHeight;
-    } catch(err) {
-        console.error("Failed to load chat history:", err);
-    }
+    const res = await fetch("/public_html/get_chat_history.php");
+    const history = await res.json();
+
+    chatContent.innerHTML = "";
+    history.forEach(msg => {
+        const div = document.createElement("div");
+        div.className = msg.sender === "user"
+            ? "chat-bubble chat-user"
+            : "chat-bubble chat-bot";
+        div.textContent = msg.message;
+        chatContent.appendChild(div);
+    });
+    chatContent.scrollTop = chatContent.scrollHeight;
 }
 
 /* ------------------------------
    Send message
 ------------------------------- */
+const endpoint = "/public_html/chatbot2.php"; // always point to this file
 
 async function sendMessage() {
     const msg = userInput.value.trim();
@@ -380,7 +352,7 @@ async function sendMessage() {
     chatContent.appendChild(typing);
 
     try {
-        const res = await fetch("/public_html/chatbot2.php", {
+        const res = await fetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: "message=" + encodeURIComponent(msg)
@@ -395,13 +367,7 @@ async function sendMessage() {
         chatContent.innerHTML += `<div class="chat-bubble chat-bot">Error sending message.</div>`;
     }
 }
-
-/* ------------------------------
-   Initialize
-------------------------------- */
-restoreChatbotState();
 </script>
-
 
 </body>
 </html>
