@@ -24,7 +24,6 @@ if (!$employeeId || !$userId) {
 }
 
 $CURRENT_EMPLOYEE = $employeeId;
-
 /* ---------------------------------------
    DB CONNECTIONS
 ---------------------------------------- */
@@ -33,8 +32,15 @@ $empConn = $conn; // Employee database connection
 
 include __DIR__ . '/dbconnection/mainDb.php';
 $shiftConn = $conn; // Chat history database connection
+
+/* ---------------------------------------
+   SAVE CHAT HISTORY (Improved)
+---------------------------------------- */
 function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null, $date_used = null) {
     if (!$date_used) $date_used = date("Y-m-d");
+
+    // Ensure $intent is string or null
+    if ($intent === null) $intent = null;
 
     // Prepare statement
     $stmt = $conn->prepare("
@@ -43,22 +49,35 @@ function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null,
     ");
 
     if (!$stmt) {
+        // Log detailed error for debugging online
         error_log("DB Prepare Failed: " . $conn->error);
-        return false; // failed to prepare
+        return false;
     }
 
     // Bind parameters
-    $stmt->bind_param("sssss", $employee_id, $sender, $message, $intent, $date_used);
+    if (!$stmt->bind_param("sssss", $employee_id, $sender, $message, $intent, $date_used)) {
+        error_log("DB Bind Failed: " . $stmt->error);
+        $stmt->close();
+        return false;
+    }
 
-    // Execute and check for errors
+    // Execute
     if (!$stmt->execute()) {
         error_log("DB Execute Failed: " . $stmt->error);
         $stmt->close();
-        return false; // failed to execute
+        return false;
     }
 
     $stmt->close();
-    return true; // success
+    return true;
+}
+
+/* ----------------------------
+   Debug Example Usage
+----------------------------- */
+$result = saveChatHistory($shiftConn, $CURRENT_EMPLOYEE, "user", "Hello World", "greeting");
+if (!$result) {
+    error_log("Failed to save chat history for employee_id: $CURRENT_EMPLOYEE");
 }
 
 /* ---------------------------------------
