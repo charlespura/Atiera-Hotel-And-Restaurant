@@ -37,11 +37,7 @@
                class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
              Position Type
             </a>
-                <a href="contractType.php"
-               class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
-             Contract Type
-            </a>
-
+               
         </div>
     </div>
 
