@@ -76,12 +76,14 @@ function saveChatHistory($conn, $employee_id, $sender, $message, $intent = null,
 /* ---------------------------------------
    LOAD .env (GEMINI KEY)
 ---------------------------------------- */
-function loadEnv($path) {
-    if (!file_exists($path)) return;
-    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        if (str_starts_with(trim($line), "#")) continue;
-        list($name, $value) = explode("=", $line, 2);
-        putenv("$name=$value");
+if (!function_exists('loadEnv')) {
+    function loadEnv($path) {
+        if (!file_exists($path)) return;
+        foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+            if (str_starts_with(trim($line), "#")) continue;
+            list($name, $value) = explode("=", $line, 2);
+            putenv("$name=$value");
+        }
     }
 }
 
