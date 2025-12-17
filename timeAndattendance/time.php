@@ -422,36 +422,39 @@ function formatHoursWorked($decimalHours) {
 }
 ?>
 
-
 <div class="overflow-x-auto p-4 bg-gray-50">
   <table id="attendanceTable" class="min-w-full divide-y divide-gray-300 table-auto text-sm md:text-base">
-    <thead class="bg-gray-100">
-      <tr>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Employee ID</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Name</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Department</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Position</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Username</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Work Date</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock In</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock Out</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Break In</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Break Out</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Break Violation</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock In Photo</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock Out Photo</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Hours Worked</th>
-        <th class="px-4 py-2 text-left font-semibold text-gray-700">Remarks</th>
-      </tr>
-    </thead>
+  <thead class="bg-gray-100">
+  <tr>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Employee</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Username</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Work Date</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock In</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock Out</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Break In</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Break Out</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Break Violation</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock In Photo</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock Out Photo</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Hours Worked</th>
+    <th class="px-4 py-2 text-left font-semibold text-gray-700">Remarks</th>
+  </tr>
+</thead>
+
     <tbody class="bg-white divide-y divide-gray-200">
       <?php if ($result->num_rows > 0): ?>
         <?php while ($row = $result->fetch_assoc()): ?>
           <tr class="<?= $row['break_violation'] ? 'bg-red-100' : '' ?>">
-            <td class="px-4 py-2"><?= htmlspecialchars($row['employee_id']) ?></td>
-            <td class="px-4 py-2"><?= htmlspecialchars($row['employee_name']) ?></td>
-            <td class="px-4 py-2"><?= htmlspecialchars($row['department_name']) ?></td>
-            <td class="px-4 py-2"><?= htmlspecialchars($row['position']) ?></td>
+            <td class="px-4 py-2">
+              <div class="font-semibold text-gray-900"><?= htmlspecialchars($row['employee_name']) ?></div>
+              <div class="text-sm text-gray-600">
+                <?= htmlspecialchars($row['position']) ?> • <?= htmlspecialchars($row['department_name']) ?>
+              </div>
+              <div class="text-xs text-gray-400">
+                ID: <?= htmlspecialchars($row['employee_id']) ?>
+              </div>
+            </td>
+
             <td class="px-4 py-2"><?= htmlspecialchars($row['username']) ?></td>
             <td class="px-4 py-2"><?= htmlspecialchars($row['work_date']) ?></td>
             <td class="px-4 py-2"><?= htmlspecialchars($row['clock_in'] ?? 'Not Clocked In') ?></td>
@@ -481,12 +484,13 @@ function formatHoursWorked($decimalHours) {
         <?php endwhile; ?>
       <?php else: ?>
         <tr>
-          <td colspan="15" class="text-center text-gray-500 py-4">No attendance records found.</td>
+          <td colspan="12" class="text-center text-gray-500 py-4">No attendance records found.</td>
         </tr>
       <?php endif; ?>
     </tbody>
   </table>
 </div>
+
 
 <!-- jQuery + DataTables -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
@@ -495,27 +499,27 @@ function formatHoursWorked($decimalHours) {
 
 <script>
 $(document).ready(function () {
-    $('#attendanceTable').DataTable({
-        "pageLength": 10,
-        "lengthMenu": [5, 10, 25, 50, 100],
-        "ordering": true,
-        "searching": true,
-        "language": {
-            "search": "🔍 Search:",
-            "lengthMenu": "Show _MENU_ entries",
-            "info": "Showing _START_ to _END_ of _TOTAL_ records",
-            "paginate": {
-                "first": "First",
-                "last": "Last",
-                "next": "Next",
-                "previous": "Prev"
-            }
-        },
-        // Disable sorting on the image columns
-        "columnDefs": [
-            { "orderable": false, "targets": [11, 12] }
-        ]
-    });
+$('#attendanceTable').DataTable({
+    "pageLength": 10,
+    "lengthMenu": [5, 10, 25, 50, 100],
+    "ordering": true,
+    "searching": true,
+    "language": {
+        "search": "🔍 Search:",
+        "lengthMenu": "Show _MENU_ entries",
+        "info": "Showing _START_ to _END_ of _TOTAL_ records",
+        "paginate": {
+            "first": "First",
+            "last": "Last",
+            "next": "Next",
+            "previous": "Prev"
+        }
+    },
+    "columnDefs": [
+        { "orderable": false, "targets": [9, 10] } // Correct zero-based indices for image columns
+    ]
+});
+
 });
 </script>
 
