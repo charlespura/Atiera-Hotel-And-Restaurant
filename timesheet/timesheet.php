@@ -286,7 +286,7 @@ if(isset($_GET['download_pdf'])){
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Timesheet</title>
+<title>Timesheet | View Timesheet</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
