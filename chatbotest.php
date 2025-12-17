@@ -11,7 +11,7 @@ function loadEnv($path) {
 }
 loadEnv(__DIR__ . '/.env');
 
-$apiKey = getenv('GEMINI_API_KEY2');
+$apiKey = getenv('GEMINI_API_KEY');
 
 // Your example employee ID
 $employeeId = '68a01f412773c';

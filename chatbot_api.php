@@ -17,7 +17,7 @@ function loadEnv($path) {
 }
 loadEnv(__DIR__ . '/../.env');
 
-$apiKey = getenv("GEMINI_API_KEY2"); // updated key name
+$apiKey = getenv("GEMINI_API_KEY"); // updated key name
 if (!$apiKey) {
     echo json_encode(["error" => "API key not found"]);
     exit;
