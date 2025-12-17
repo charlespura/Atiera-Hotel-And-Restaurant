@@ -106,7 +106,7 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Employee Claims</title>
+  <title>Claims | View Claims</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   
