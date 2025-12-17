@@ -1,6 +1,5 @@
 <?php
 
-
 use Mpdf\Mpdf;
 
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -66,7 +65,6 @@ $html = '
 <h2 style="text-align:center;">Attendance Anomalies Report</h2>
 <p>Generated on: '.date("Y-m-d H:i").'</p>
 
-
 <table border="1" width="100%" cellpadding="6" style="border-collapse:collapse;">
 <tr style="background:#f0f0f0;">
 <th>Employee</th>
@@ -94,11 +92,34 @@ while ($row = $result->fetch_assoc()) {
 
 $html .= "</table>";
 
+/* ---------------- GET PDF PASSWORD ---------------- */
+$reportName = "Time And attendance Report"; // Match your `report_passwords.report_name`
+$password = '';
+$stmtPass = $conn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
+$stmtPass->bind_param("s", $reportName);
+$stmtPass->execute();
+$resultPass = $stmtPass->get_result();
+if ($rowPass = $resultPass->fetch_assoc()) {
+    if ($rowPass['is_protected']) {
+        $password = $rowPass['password']; // Use password from DB
+    }
+}
+$stmtPass->close();
+
 /* ---------------- MPDF ---------------- */
-$mpdf = new Mpdf([
+$mpdfConfig = [
     'tempDir' => __DIR__ . '/../tmp', // make sure this folder is writable
     'margin_top' => 15
-]);
+];
+
+$mpdf = new Mpdf($mpdfConfig);
+
+// Apply password if set
+if (!empty($password)) {
+    $mpdf->SetProtection(['print', 'copy'], $password, $password); // user & owner password same
+}
 
 $mpdf->WriteHTML($html);
-$mpdf->Output("Attendance_Anomalies_Report.pdf", "I");
+$mpdf->Output("Attendance_Anomalies_Report.pdf", "I"); 
+exit;
+?>

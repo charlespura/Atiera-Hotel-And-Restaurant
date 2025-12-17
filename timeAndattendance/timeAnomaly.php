@@ -123,36 +123,38 @@ Run Anomaly Check
 </button>
 </form>
 
-<!-- FILTER FORM -->
-<form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 bg-gray-50 p-4 rounded-lg">
-<input type="text" name="employee_id" placeholder="Employee Name or ID"
-value="<?= $_GET['employee_id'] ?? '' ?>"
-class="border px-3 py-2 rounded">
+<!-- Filter + Export Section -->
+<div class="flex flex-wrap items-center justify-between mb-6 space-y-2 bg-gray-50 p-4 rounded-lg">
+  <!-- Filters -->
+  <form id="filterForm" method="GET" class="flex flex-wrap items-center space-x-2 space-y-2 md:space-y-0">
+    <input type="text" name="employee_id" placeholder="Employee Name or ID"
+           value="<?= $_GET['employee_id'] ?? '' ?>"
+           class="border px-3 py-2 rounded text-sm">
 
-<input type="date" name="date_from"
-value="<?= $_GET['date_from'] ?? '' ?>"
-class="border px-3 py-2 rounded">
+    <input type="date" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>"
+           class="border px-3 py-2 rounded text-sm">
 
-<input type="date" name="date_to"
-value="<?= $_GET['date_to'] ?? '' ?>"
-class="border px-3 py-2 rounded">
+    <input type="date" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>"
+           class="border px-3 py-2 rounded text-sm">
 
-<button class="bg-gray-800 text-white rounded px-4 py-2 hover:bg-gray-900">
-Apply Filter
-</button>
+    <button type="submit"
+            class="bg-gray-800 text-white rounded px-4 py-2 hover:bg-gray-900 text-sm">
+      Apply Filter
+    </button>
+  </form>
 
-</form>
+  <!-- Export PDF Button -->
+  <form id="exportPDFForm" method="POST" action="attendance_anomaly_report_pdf.php" target="_blank">
+    <input type="hidden" name="employee_id" value="<?= $_GET['employee_id'] ?? '' ?>">
+    <input type="hidden" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>">
+    <input type="hidden" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>">
 
-<!-- PDF EXPORT -->
-<form method="POST" action="attendance_anomaly_report_pdf.php" class="mb-6">
-<input type="hidden" name="employee_id" value="<?= $_GET['employee_id'] ?? '' ?>">
-<input type="hidden" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>">
-<input type="hidden" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>">
+    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm">
+      Export PDF Report
+    </button>
+  </form>
+</div>
 
-<button class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
-Export PDF Report
-</button>
-</form>
 
 <!-- TABLE -->
 <div class="overflow-x-auto">

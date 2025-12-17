@@ -369,6 +369,8 @@ if (in_array($roles, ['Admin', 'Manager'])):
   });
 </script>
 
+
+
 <?php
 // DB connections
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
@@ -376,6 +378,28 @@ $empConn = $conn;
 
 include __DIR__ . '/../dbconnection/mainDb.php'; // hr3_maindbhr3
 $mainConn = $conn;
+
+// Helper function for hours worked
+function formatHoursWorked($decimalHours) {
+    if ($decimalHours === null || $decimalHours === '') return '';
+    $totalMinutes = round($decimalHours * 60);
+    $hours = floor($totalMinutes / 60);
+    $minutes = $totalMinutes % 60;
+    $text = '';
+    if ($hours > 0) $text .= $hours . ' hr' . ($hours > 1 ? 's ' : ' ');
+    if ($minutes > 0) $text .= $minutes . ' min';
+    if ($hours == 0 && $minutes == 0) $text = '0 min';
+    return $text;
+}
+
+// Optional: imageUrl function, avoid redeclaration
+if (!function_exists('imageUrl')) {
+    function imageUrl($filename) {
+        if (!$filename) return '';
+        $fullPath = __DIR__ . '/../uploads/attendance/' . $filename;
+        return file_exists($fullPath) ? $fullPath : '';
+    }
+}
 
 // Query attendance with break info and images
 $sql = "
@@ -407,39 +431,102 @@ ORDER BY e.employee_id ASC, s.work_date DESC
 
 $result = $mainConn->query($sql);
 if (!$result) die("Query failed: " . $mainConn->error);
-
-// Helper function for hours worked
-function formatHoursWorked($decimalHours) {
-    if ($decimalHours === null || $decimalHours === '') return '';
-    $totalMinutes = round($decimalHours * 60);
-    $hours = floor($totalMinutes / 60);
-    $minutes = $totalMinutes % 60;
-    $text = '';
-    if ($hours > 0) $text .= $hours . ' hr' . ($hours > 1 ? 's ' : ' ');
-    if ($minutes > 0) $text .= $minutes . ' min';
-    if ($hours == 0 && $minutes == 0) $text = '0 min';
-    return $text;
-}
 ?>
 
 <div class="overflow-x-auto p-4 bg-gray-50">
+  
+<!-- Filter + Export Section -->
+<div class="flex flex-wrap items-center justify-between mb-4 space-y-2">
+  <div class="flex items-center space-x-2">
+    <label for="employeeFilter" class="font-semibold text-gray-700">Employee:</label>
+    <input type="text" id="employeeFilter" class="border rounded px-2 py-1 text-sm" placeholder="Enter employee name">
+  </div>
+
+  <div class="flex items-center space-x-2">
+    <label for="startDate" class="font-semibold text-gray-700">From:</label>
+    <input type="date" id="startDate" class="border rounded px-2 py-1 text-sm">
+
+    <label for="endDate" class="font-semibold text-gray-700">To:</label>
+    <input type="date" id="endDate" class="border rounded px-2 py-1 text-sm">
+
+    <button id="applyFilter" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 text-sm">Apply Filter</button>
+
+    <!-- Export PDF Button -->
+    <button id="exportPDF" class="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 text-sm">Export PDF</button>
+  </div>
+</div>
+
+<script>
+$(document).ready(function () {
+    // Initialize DataTable only once
+    var table = $('#attendanceTable').DataTable({
+        "pageLength": 10,
+        "lengthMenu": [5, 10, 25, 50, 100],
+        "ordering": true,
+        "columnDefs": [{ "orderable": false, "targets": [9, 10] }], // update if photos removed
+        "language": {
+            "search": "🔍 Search:",
+            "lengthMenu": "Show _MENU_ entries",
+            "info": "Showing _START_ to _END_ of _TOTAL_ records",
+            "paginate": { "first": "First", "last": "Last", "next": "Next", "previous": "Prev" }
+        }
+    });
+
+    // Custom Filter
+    $('#applyFilter').click(function() {
+        var employeeName = $('#employeeFilter').val().toLowerCase();
+        var startDate = $('#startDate').val();
+        var endDate = $('#endDate').val();
+
+        $.fn.dataTable.ext.search = []; // clear previous filters
+        $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+            var name = data[0].toLowerCase(); // Employee column
+            var date = data[2]; // Work Date column
+
+            if (employeeName && name.indexOf(employeeName) === -1) return false;
+            if (startDate && date < startDate) return false;
+            if (endDate && date > endDate) return false;
+
+            return true;
+        });
+        table.draw();
+    });
+
+    // Export PDF Button
+    $('#exportPDF').click(function() {
+        var employeeName = $('#employeeFilter').val();
+        var startDate = $('#startDate').val();
+        var endDate = $('#endDate').val();
+
+        // Redirect to PDF script with GET parameters
+        var url = '/public_html/timeAndattendance/employeeAttendanceReport.php?employee=' 
+                  + encodeURIComponent(employeeName)
+                  + '&start=' + encodeURIComponent(startDate)
+                  + '&end=' + encodeURIComponent(endDate);
+
+        window.open(url, '_blank');
+    });
+});
+</script>
+
+
   <table id="attendanceTable" class="min-w-full divide-y divide-gray-300 table-auto text-sm md:text-base">
-  <thead class="bg-gray-100">
-  <tr>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Employee</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Username</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Work Date</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock In</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock Out</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Break In</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Break Out</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Break Violation</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock In Photo</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock Out Photo</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Hours Worked</th>
-    <th class="px-4 py-2 text-left font-semibold text-gray-700">Remarks</th>
-  </tr>
-</thead>
+    <thead class="bg-gray-100">
+      <tr>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Employee</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Username</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Work Date</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock In</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock Out</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Break In</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Break Out</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Break Violation</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock In Photo</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Clock Out Photo</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Hours Worked</th>
+        <th class="px-4 py-2 text-left font-semibold text-gray-700">Remarks</th>
+      </tr>
+    </thead>
 
     <tbody class="bg-white divide-y divide-gray-200">
       <?php if ($result->num_rows > 0): ?>
@@ -447,14 +534,9 @@ function formatHoursWorked($decimalHours) {
           <tr class="<?= $row['break_violation'] ? 'bg-red-100' : '' ?>">
             <td class="px-4 py-2">
               <div class="font-semibold text-gray-900"><?= htmlspecialchars($row['employee_name']) ?></div>
-              <div class="text-sm text-gray-600">
-                <?= htmlspecialchars($row['position']) ?> • <?= htmlspecialchars($row['department_name']) ?>
-              </div>
-              <div class="text-xs text-gray-400">
-                ID: <?= htmlspecialchars($row['employee_id']) ?>
-              </div>
+              <div class="text-sm text-gray-600"><?= htmlspecialchars($row['position']) ?> • <?= htmlspecialchars($row['department_name']) ?></div>
+              <div class="text-xs text-gray-400">ID: <?= htmlspecialchars($row['employee_id']) ?></div>
             </td>
-
             <td class="px-4 py-2"><?= htmlspecialchars($row['username']) ?></td>
             <td class="px-4 py-2"><?= htmlspecialchars($row['work_date']) ?></td>
             <td class="px-4 py-2"><?= htmlspecialchars($row['clock_in'] ?? 'Not Clocked In') ?></td>
@@ -464,64 +546,39 @@ function formatHoursWorked($decimalHours) {
             <td class="px-4 py-2 text-red-600 font-semibold">
               <?= $row['break_violation'] ? "Exceeded {$row['break_over_minutes']} min" : '-' ?>
             </td>
-            <td class="px-4 py-2">
-              <?php if ($row['clock_in_image']): ?>
-                <img src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_in_image'])) ?>" 
-                     class="h-20 w-20 object-cover rounded border cursor-pointer preview-img" 
-                     data-src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_in_image'])) ?>">
-              <?php else: ?>No Photo<?php endif; ?>
-            </td>
-            <td class="px-4 py-2">
-              <?php if ($row['clock_out_image']): ?>
-                <img src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>" 
-                     class="h-20 w-20 object-cover rounded border cursor-pointer preview-img" 
-                     data-src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>">
-              <?php else: ?>No Photo<?php endif; ?>
-            </td>
+         <td class="px-4 py-2">
+  <?php if ($row['clock_in_image']): ?>
+    <img src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_in_image'])) ?>"
+         data-src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_in_image'])) ?>"
+         class="h-20 w-20 object-cover rounded border preview-img">
+  <?php else: ?>No Photo<?php endif; ?>
+</td>
+
+<td class="px-4 py-2">
+  <?php if ($row['clock_out_image']): ?>
+    <img src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>"
+         data-src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>"
+         class="h-20 w-20 object-cover rounded border preview-img">
+  <?php else: ?>No Photo<?php endif; ?>
+</td>
+
             <td class="px-4 py-2"><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
             <td class="px-4 py-2"><?= htmlspecialchars($row['remarks'] ?? '-') ?></td>
           </tr>
         <?php endwhile; ?>
       <?php else: ?>
-        <tr>
-          <td colspan="12" class="text-center text-gray-500 py-4">No attendance records found.</td>
-        </tr>
+        <tr><td colspan="12" class="text-center text-gray-500 py-4">No attendance records found.</td></tr>
       <?php endif; ?>
     </tbody>
   </table>
 </div>
-
 
 <!-- jQuery + DataTables -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
-<script>
-$(document).ready(function () {
-$('#attendanceTable').DataTable({
-    "pageLength": 10,
-    "lengthMenu": [5, 10, 25, 50, 100],
-    "ordering": true,
-    "searching": true,
-    "language": {
-        "search": "🔍 Search:",
-        "lengthMenu": "Show _MENU_ entries",
-        "info": "Showing _START_ to _END_ of _TOTAL_ records",
-        "paginate": {
-            "first": "First",
-            "last": "Last",
-            "next": "Next",
-            "previous": "Prev"
-        }
-    },
-    "columnDefs": [
-        { "orderable": false, "targets": [9, 10] } // Correct zero-based indices for image columns
-    ]
-});
 
-});
-</script>
 
 
 <!-- Image Preview Modal -->

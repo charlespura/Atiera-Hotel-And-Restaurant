@@ -40,8 +40,7 @@ if (in_array($roles, ['Admin'])):
                class="block px-3 py-2 rounded hover:bg-gray-700 text-white">Employee Attendance Report</a>
            <a href=".php"
                class="block px-3 py-2 rounded hover:bg-gray-700 text-white"> Attendance Summary Report</a>
-                       <a href=".php"
-               class="block px-3 py-2 rounded hover:bg-gray-700 text-white"> Attendance Anomalies Report</a>
+                      
         </div>
     </div>
 
