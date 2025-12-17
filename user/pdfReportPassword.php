@@ -116,48 +116,186 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
         </form>
     </div>
 
-    <!-- Table of report passwords -->
-    <div class="bg-white shadow rounded p-6 overflow-x-auto">
-        <table class="w-full table-auto">
-            <thead>
-                <tr class="bg-gray-100">
-                    <th class="px-3 py-2 text-left">Report Name</th>
-                    <th class="px-3 py-2 text-left">Password</th>
-                    <th class="px-3 py-2 text-center">Protected</th>
-                    <th class="px-3 py-2 text-left">Updated By</th>
-                    <th class="px-3 py-2 text-left">Updated At</th>
-                    <th class="px-3 py-2 text-center">Actions</th>
+
+<!-- Table of report passwords -->
+<div class="bg-white shadow rounded p-6 overflow-x-auto">
+    <table class="w-full table-auto">
+        <thead>
+            <tr class="bg-gray-100">
+                <th class="px-3 py-2 text-left">Report Name</th>
+                <th class="px-3 py-2 text-left">Password</th>
+                <th class="px-3 py-2 text-center">Protected</th>
+                <th class="px-3 py-2 text-left">Updated By</th>
+                <th class="px-3 py-2 text-left">Updated At</th>
+                <th class="px-3 py-2 text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($reports as $r): ?>
+                <tr class="border-b">
+                    <td class="px-3 py-2"><?= htmlspecialchars($r['report_name']) ?></td>
+                    <td class="px-3 py-2"><?= htmlspecialchars($r['password']) ?></td>
+                    <td class="px-3 py-2 text-center"><?= $r['is_protected'] ? '✅' : '❌' ?></td>
+                    <td class="px-3 py-2"><?= htmlspecialchars($r['updated_by']) ?></td>
+                    <td class="px-3 py-2"><?= htmlspecialchars($r['updated_at']) ?></td>
+                    <td class="px-3 py-2 text-center space-x-1">
+                        <!-- Edit Button -->
+                        <button onclick="editReport(<?= $r['id'] ?>, '<?= htmlspecialchars($r['report_name']) ?>', '<?= htmlspecialchars($r['password']) ?>', <?= $r['is_protected'] ?>)" 
+                                class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded text-sm">Edit</button>
+                        
+                        <!-- Delete Button -->
+                        <button onclick="openDeleteModal(<?= $r['id'] ?>, '<?= htmlspecialchars($r['report_name']) ?>')" 
+                                class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-sm">Delete</button>
+
+                        <!-- Enable/Disable triggers modal -->
+                        <button onclick="openToggleModal(<?= $r['id'] ?>, '<?= htmlspecialchars($r['report_name']) ?>', <?= $r['is_protected'] ?>)" 
+                                class="bg-gray-500 hover:bg-gray-600 text-white px-2 py-1 rounded text-sm">
+                            <?= $r['is_protected'] ? 'Disable' : 'Enable' ?>
+                        </button>
+                    </td>
                 </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($reports as $r): ?>
-                    <tr class="border-b">
-                        <td class="px-3 py-2"><?= htmlspecialchars($r['report_name']) ?></td>
-                        <td class="px-3 py-2"><?= htmlspecialchars($r['password']) ?></td>
-                        <td class="px-3 py-2 text-center"><?= $r['is_protected'] ? '✅' : '❌' ?></td>
-                        <td class="px-3 py-2"><?= htmlspecialchars($r['updated_by']) ?></td>
-                        <td class="px-3 py-2"><?= htmlspecialchars($r['updated_at']) ?></td>
-                        <td class="px-3 py-2 text-center space-x-1">
-                            <button onclick="editReport(<?= $r['id'] ?>, '<?= htmlspecialchars($r['report_name']) ?>', '<?= htmlspecialchars($r['password']) ?>', <?= $r['is_protected'] ?>)" class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded text-sm">Edit</button>
-                            <form method="POST" class="inline">
-                                <input type="hidden" name="action" value="delete">
-                                <input type="hidden" name="id" value="<?= $r['id'] ?>">
-                                <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-sm">Delete</button>
-                            </form>
-                            <form method="POST" class="inline">
-                                <input type="hidden" name="action" value="toggle">
-                                <input type="hidden" name="id" value="<?= $r['id'] ?>">
-                                <button type="submit" class="bg-gray-500 hover:bg-gray-600 text-white px-2 py-1 rounded text-sm">
-                                    <?= $r['is_protected'] ? 'Disable' : 'Enable' ?>
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
 </div>
+
+<!-- Disable/Enable Confirmation Modal -->
+<div id="toggleModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
+  <div id="toggleModalContent" class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="text-lg font-bold mb-4 text-gray-800">Confirm Action</h2>
+    <p id="toggleMessage" class="mb-4 text-gray-600"></p>
+
+    <input type="text" id="toggleInput" placeholder="" 
+           class="border rounded w-full px-3 py-2 mb-4" />
+
+    <div class="flex justify-end space-x-3">
+      <button onclick="closeToggleModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
+        Cancel
+      </button>
+      <form method="POST" id="toggleForm">
+        <input type="hidden" name="action" id="toggleAction">
+        <input type="hidden" name="id" id="toggleId">
+        <button type="submit" id="toggleConfirmBtn" class="px-4 py-2 rounded bg-gray-600 hover:bg-gray-700 text-white" disabled>
+          Confirm
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function openToggleModal(id, reportName, currentStatus) {
+    const modal = document.getElementById('toggleModal');
+    const content = document.getElementById('toggleModalContent');
+    const message = document.getElementById('toggleMessage');
+    const input = document.getElementById('toggleInput');
+    const confirmBtn = document.getElementById('toggleConfirmBtn');
+
+    document.getElementById('toggleId').value = id;
+    document.getElementById('toggleAction').value = 'toggle';
+    input.value = '';
+    confirmBtn.disabled = true;
+
+    if(currentStatus) {
+        message.textContent = `Type "disable" to disable password protection for "${reportName}"`;
+        input.placeholder = 'Type disable to confirm';
+        input.dataset.confirmText = 'disable';
+    } else {
+        message.textContent = `Type "enable" to enable password protection for "${reportName}"`;
+        input.placeholder = 'Type enable to confirm';
+        input.dataset.confirmText = 'enable';
+    }
+
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => {
+        modal.style.opacity = '1';
+        content.style.opacity = '1';
+        content.style.transform = 'scale(1)';
+    });
+
+    input.addEventListener('input', function() {
+        confirmBtn.disabled = input.value.trim().toLowerCase() !== input.dataset.confirmText;
+    });
+}
+
+function closeToggleModal() {
+    const modal = document.getElementById('toggleModal');
+    const content = document.getElementById('toggleModalContent');
+    modal.style.opacity = '0';
+    content.style.opacity = '0';
+    content.style.transform = 'scale(0.95)';
+    setTimeout(() => modal.classList.add('hidden'), 300);
+}
+
+// Close modal when clicking outside
+document.getElementById('toggleModal').addEventListener('click', function(e) {
+    if(e.target === this) closeToggleModal();
+});
+</script>
+
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
+  <div id="deleteModalContent" class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="text-lg font-bold mb-4 text-gray-800">Are you sure?</h2>
+    <p id="deleteMessage" class="mb-6 text-gray-600">
+      The selected record will be permanently deleted. Are you sure you want to continue?
+    </p>
+
+    <div class="flex justify-end space-x-3">
+      <button onclick="closeDeleteModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
+        Cancel
+      </button>
+      <form method="POST" id="confirmDeleteForm">
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="id" id="deleteId">
+        <button type="submit" class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
+          Yes, Delete
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+<script>
+function openDeleteModal(id, name) {
+    const modal = document.getElementById('deleteModal');
+    const content = document.getElementById('deleteModalContent');
+
+    document.getElementById('deleteId').value = id;
+    document.getElementById('deleteMessage').textContent = `Are you sure you want to delete "${name}"? This action cannot be undone.`;
+
+    modal.classList.remove('hidden');
+
+    // Animate in
+    requestAnimationFrame(() => {
+        modal.style.opacity = '1';
+        content.style.opacity = '1';
+        content.style.transform = 'scale(1)';
+    });
+}
+
+function closeDeleteModal() {
+    const modal = document.getElementById('deleteModal');
+    const content = document.getElementById('deleteModalContent');
+
+    // Animate out
+    content.style.opacity = '0';
+    content.style.transform = 'scale(0.95)';
+    modal.style.opacity = '0';
+
+    setTimeout(() => {
+        modal.classList.add('hidden');
+    }, 300); // match transition duration
+}
+
+// Close modal when clicking outside content
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeleteModal();
+});
+</script>
+
 
 <script>
 function editReport(id, name, password, isProtected) {
