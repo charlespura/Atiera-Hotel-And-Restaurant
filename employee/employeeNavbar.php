@@ -1,4 +1,4 @@
-<div class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md overflow-x-auto relative">
+<div class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md overflow-x-visible relative">
 
     <a href="addemployee.php"
        class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
@@ -20,23 +20,19 @@
             <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="configArrow"></i>
         </button>
 
-        <!-- Fixed Dropdown overlay -->
+        <!-- Dropdown inside navbar -->
         <div id="configMenu"
-             class="hidden fixed bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2 space-y-2 w-48 z-50"
-             style="top:0; left:0;">
-        
+             class="hidden absolute bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2 space-y-2 w-48 z-50">
             <a href="departmentType.php"
-               class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
-             Department Type
+               class="dropdown-link block px-3 py-2 rounded hover:bg-gray-700 text-white">
+               Department Type
             </a>
-                <a href="positionType.php"
-               class="block px-3 py-2 rounded hover:bg-gray-700 text-white">
-             Position Type
+            <a href="positionType.php"
+               class="dropdown-link block px-3 py-2 rounded hover:bg-gray-700 text-white">
+               Position Type
             </a>
-               
         </div>
     </div>
-
 </div>
 
 <script>
@@ -44,18 +40,25 @@ const btn = document.getElementById("configBtn");
 const menu = document.getElementById("configMenu");
 const arrow = document.getElementById("configArrow");
 
-// Dropdown toggle
+// Function to position dropdown below the button
+function positionDropdown() {
+    menu.style.top = (btn.offsetTop + btn.offsetHeight) + "px";
+    menu.style.left = btn.offsetLeft + "px";
+}
+
+// Toggle dropdown
 btn.addEventListener("click", (e) => {
     e.preventDefault();
     menu.classList.toggle("hidden");
     arrow.classList.toggle("rotate-180");
-
-    // Position dropdown below the button
-    const rect = btn.getBoundingClientRect();
-    menu.style.top = rect.bottom + window.scrollY + "px";
-    menu.style.left = rect.left + window.scrollX + "px";
+    positionDropdown();
 });
 
+// Update position on window resize or scroll to follow the button
+window.addEventListener("resize", positionDropdown);
+window.addEventListener("scroll", positionDropdown);
+
+// Close dropdown when clicking outside
 document.addEventListener("click", (e) => {
     if (!btn.contains(e.target) && !menu.contains(e.target)) {
         menu.classList.add("hidden");
@@ -63,8 +66,8 @@ document.addEventListener("click", (e) => {
     }
 });
 
-// Highlight active links
-const currentPath = window.location.pathname.split("/").pop(); // get filename only
+// Highlight active nav links
+const currentPath = window.location.pathname.split("/").pop();
 
 document.querySelectorAll(".nav-link").forEach(link => {
     if(link.getAttribute("href") === currentPath) {
@@ -75,7 +78,6 @@ document.querySelectorAll(".nav-link").forEach(link => {
 document.querySelectorAll(".dropdown-link").forEach(link => {
     if(link.getAttribute("href") === currentPath) {
         link.classList.add("bg-gray-700", "font-semibold");
-        // Also show dropdown if active
         menu.classList.remove("hidden");
         arrow.classList.add("rotate-180");
     }
@@ -86,3 +88,4 @@ if (typeof lucide !== "undefined" && lucide.createIcons) {
     lucide.createIcons();
 }
 </script>
+
