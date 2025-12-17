@@ -556,9 +556,10 @@ const userStatusChart = new Chart(ctx, {
 </script>
 
   <!-- Edit Modal -->
-   <!-- Edit Modal -->
-<div id="editModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
-  <div class="bg-white rounded-lg shadow-lg w-96 p-6">
+
+<!-- Edit Modal -->
+<div id="editModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 opacity-0 transition-opacity duration-300">
+  <div class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
     <form method="POST" enctype="multipart/form-data" class="space-y-3">
       <h2 class="text-lg font-bold mb-4">Edit User Profile</h2>
       
@@ -613,6 +614,66 @@ const userStatusChart = new Chart(ctx, {
     </form>
   </div>
 </div>
+<script>
+// Combined Edit Modal Script
+function openEditModal(data) {
+    const modal = document.getElementById("editModal");
+
+    // Fill form fields with user data (safe fallback)
+    document.getElementById("edit_user_id").value = data.user_id ?? "";
+    document.getElementById("edit_first_name").value = data.first_name ?? "";
+    document.getElementById("edit_last_name").value = data.last_name ?? "";
+    document.getElementById("edit_phone").value = data.phone ?? "";
+    document.getElementById("edit_address").value = data.address ?? "";
+    document.getElementById("edit_timezone").value = data.timezone ?? "";
+    document.getElementById("edit_locale").value = data.locale ?? "";
+
+    // Update reference image preview
+    const preview = document.getElementById("edit_reference_image_preview");
+    if (data.reference_image) {
+        preview.src = "/public_html/" + data.reference_image; // adjust path if needed
+    } else {
+        preview.src = "https://via.placeholder.com/150?text=No+Image";
+    }
+
+    // Listen for new file selection and update preview
+    const fileInput = document.getElementById("edit_reference_image");
+    fileInput.addEventListener("change", function(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Show modal with animation
+    modal.classList.remove("hidden");
+    setTimeout(() => {
+        modal.classList.remove("opacity-0");          // fade in
+        modal.firstElementChild.classList.remove("scale-90"); // scale up
+    }, 10);
+}
+
+function closeEditModal() {
+    const modal = document.getElementById("editModal");
+
+    modal.classList.add("opacity-0");             // fade out
+    modal.firstElementChild.classList.add("scale-90"); // scale down
+
+    setTimeout(() => {
+        modal.classList.add("hidden");           // hide after animation
+    }, 300); // match duration-300
+}
+
+// Optional: click outside modal content closes it
+document.getElementById("editModal").addEventListener("click", function(e) {
+    if (e.target === this) closeEditModal();
+});
+</script>
+
 
 <!-- Delete Modal -->
 <div id="deleteModal" 
@@ -689,6 +750,7 @@ document.getElementById("deleteModal").addEventListener("click", function(e) {
     if (e.target === this) closeDeleteModal();
 });
 </script>
+<!-- 
 <script>
 function openEditModal(data) {
   document.getElementById("edit_user_id").value = data.user_id;
@@ -725,7 +787,7 @@ function closeEditModal() {
   document.getElementById("editModal").classList.add("hidden");
 }
 
-</script>
+</script> -->
 
 </body>
 </html>
