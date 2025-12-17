@@ -113,3 +113,34 @@ if (typeof lucide !== "undefined" && lucide.createIcons) {
     lucide.createIcons();
 }
 </script>
+<script>
+// --- Active Link Highlighting ---
+const currentFile = window.location.pathname.split("/").pop(); // get current file name
+
+// Highlight main top navbar links
+document.querySelectorAll('.bg-gray-800 > a').forEach(link => {
+    if(link.getAttribute('href') === currentFile) {
+        link.classList.add('bg-gray-700', 'font-semibold');
+    }
+});
+
+// Highlight dropdown links and open dropdown if active
+document.querySelectorAll('#configMenu a').forEach(link => {
+    if(link.getAttribute('href') === currentFile) {
+        // Highlight the dropdown link
+        link.classList.add('bg-gray-700', 'font-semibold');
+
+        // Highlight the parent dropdown button
+        if(btn) btn.classList.add('bg-gray-700', 'font-semibold');
+
+        // Make sure the dropdown is open
+        if(menu) menu.classList.remove('hidden');
+        if(arrow) arrow.classList.add('rotate-180');
+
+        // Position the dropdown below the button
+        const rect = btn.getBoundingClientRect();
+        menu.style.top = rect.bottom + window.scrollY + "px";
+        menu.style.left = rect.left + window.scrollX + "px";
+    }
+});
+</script>

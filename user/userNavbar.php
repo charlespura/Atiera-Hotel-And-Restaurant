@@ -80,3 +80,31 @@ else:
   
 endif; 
 ?>
+<script>
+// --- Active Link Highlighting for User Management Navbar ---
+const currentFile = window.location.pathname.split("/").pop(); // Get current file name
+
+// Highlight main navbar links
+document.querySelectorAll('.bg-gray-800 > a').forEach(link => {
+    const linkHref = link.getAttribute('href').split("?")[0]; // ignore query params
+    if(linkHref === currentFile) {
+        link.classList.add('bg-gray-700', 'font-semibold');
+    }
+});
+
+// Highlight dropdown links and open dropdown if active
+document.querySelectorAll('#configMenu a').forEach(link => {
+    const linkHref = link.getAttribute('href').split("?")[0]; // ignore query params
+    if(linkHref === currentFile) {
+        // Highlight the dropdown link
+        link.classList.add('bg-gray-700', 'font-semibold');
+
+        // Highlight the parent dropdown button
+        if(btn) btn.classList.add('bg-gray-700', 'font-semibold');
+
+        // Show the dropdown naturally (absolute inside relative parent)
+        if(menu) menu.classList.remove('hidden');
+        if(arrow) arrow.classList.add('rotate-180');
+    }
+});
+</script>

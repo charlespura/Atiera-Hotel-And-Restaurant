@@ -20,23 +20,15 @@
         
    
 </div>
-
 <script>
-const btn = document.getElementById("configBtn");
-const menu = document.getElementById("configMenu");
-const arrow = document.getElementById("configArrow");
+// Highlight active link based on current page
+const currentPage = window.location.pathname.split("/").pop(); // e.g., timesheet.php
+const links = document.querySelectorAll('.bg-gray-800 a');
 
-btn.addEventListener("click", (e) => {
-    e.preventDefault();
-    menu.classList.toggle("hidden");
-    arrow.classList.toggle("rotate-180");
-});
-
-// Close dropdown if clicked outside
-document.addEventListener("click", (e) => {
-    if (!btn.contains(e.target) && !menu.contains(e.target)) {
-        menu.classList.add("hidden");
-        arrow.classList.remove("rotate-180");
+links.forEach(link => {
+    const href = link.getAttribute('href');
+    if (href === currentPage) {
+        link.classList.add('bg-gray-700', 'font-semibold');
     }
 });
 

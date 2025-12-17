@@ -218,7 +218,7 @@ document.addEventListener("DOMContentLoaded", function () {
     <?php include 'chatbot2.php'; ?>
 
 
-
+    
 <?php
 $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard.php
 ?>
@@ -328,6 +328,7 @@ $currentPath = $_SERVER['REQUEST_URI']; // Full URI path
     });
   });
 </script>
+
 
   </div>
 
