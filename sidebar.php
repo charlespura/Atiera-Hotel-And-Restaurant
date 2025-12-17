@@ -280,14 +280,18 @@ $currentPath = $_SERVER['REQUEST_URI']; // Full URI path
     <i data-lucide="calendar-range" class="w-5 h-5"></i>
     <span class="sidebar-text">Shift & Schedule</span>
   </a>
-
-  <!-- Timesheet -->
-  <a href="/public_html/timesheet/timesheet.php"
-     class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-     <?= isActive('/timesheet/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
+<!-- Timesheet -->
+<a href="/public_html/timesheet/timesheet.php"
+   class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
+   <?= (isActive('/timesheet/timesheet.php') || 
+        isActive('/timesheet/timesheetReport.php') || 
+        isActive('/timesheet/timesheet15day.php')) 
+        ? 'bg-gray-700 text-white font-semibold' 
+        : 'hover:bg-gray-700' ?>">
     <i data-lucide="file-text" class="w-5 h-5"></i>
     <span class="sidebar-text">Timesheet</span>
-  </a>
+</a>
+
 
   <!-- Leave Management -->
   <a href="/public_html/leave/assignLeave.php"
