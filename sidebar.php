@@ -216,8 +216,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     
     <?php include 'chatbot2.php'; ?>
+
+
+
 <?php
 $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard.php
+?>
+<?php
+$currentPath = $_SERVER['REQUEST_URI']; // Full URI path
 ?>
 
 <!-- Navigation -->
@@ -233,13 +239,19 @@ $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard
     >
   </div>
 
+  <?php
+  // Helper function to check if the current path is inside a folder
+  function isActive($folderOrPage) {
+      global $currentPath;
+      return strpos($currentPath, $folderOrPage) !== false;
+  }
+  ?>
+
   <!-- Employee (Admin/Manager only) -->
   <?php if ($roles !== 'Employee'): ?>
     <a href="/public_html/employee/employee.php"
        class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-       <?php echo ($currentPage == 'employee.php') 
-                ? 'bg-gray-700 text-white font-semibold' 
-                : 'hover:bg-gray-700'; ?>">
+       <?= isActive('/employee/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
       <i data-lucide="users" class="w-5 h-5"></i>
       <span class="sidebar-text">Employee</span>
     </a>
@@ -248,9 +260,7 @@ $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard
   <!-- Dashboard -->
   <a href="/public_html/timesheet/dashboard.php"
      class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-     <?php echo ($currentPage == 'dashboard.php') 
-              ? 'bg-gray-700 text-white font-semibold' 
-              : 'hover:bg-gray-700'; ?>">
+     <?= isActive('/timesheet/dashboard.php') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
     <i data-lucide="home" class="w-5 h-5"></i>
     <span class="sidebar-text">Dashboard</span>
   </a>
@@ -258,9 +268,7 @@ $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard
   <!-- Time and Attendance -->
   <a href="/public_html/timeAndattendance/time.php"
      class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-     <?php echo ($currentPage == 'time.php') 
-              ? 'bg-gray-700 text-white font-semibold' 
-              : 'hover:bg-gray-700'; ?>">
+     <?= isActive('/timeAndattendance/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
     <i data-lucide="clock" class="w-5 h-5"></i>
     <span class="sidebar-text">Time and Attendance</span>
   </a>
@@ -268,9 +276,7 @@ $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard
   <!-- Shift & Schedule -->
   <a href="/public_html/shift/assignShift.php"
      class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-     <?php echo ($currentPage == 'assignShift.php') 
-              ? 'bg-gray-700 text-white font-semibold' 
-              : 'hover:bg-gray-700'; ?>">
+     <?= isActive('/shift/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
     <i data-lucide="calendar-range" class="w-5 h-5"></i>
     <span class="sidebar-text">Shift & Schedule</span>
   </a>
@@ -278,9 +284,7 @@ $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard
   <!-- Timesheet -->
   <a href="/public_html/timesheet/timesheet.php"
      class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-     <?php echo ($currentPage == 'timesheet.php') 
-              ? 'bg-gray-700 text-white font-semibold' 
-              : 'hover:bg-gray-700'; ?>">
+     <?= isActive('/timesheet/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
     <i data-lucide="file-text" class="w-5 h-5"></i>
     <span class="sidebar-text">Timesheet</span>
   </a>
@@ -288,9 +292,7 @@ $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard
   <!-- Leave Management -->
   <a href="/public_html/leave/assignLeave.php"
      class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-     <?php echo ($currentPage == 'assignLeave.php') 
-              ? 'bg-gray-700 text-white font-semibold' 
-              : 'hover:bg-gray-700'; ?>">
+     <?= isActive('/leave/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
     <i data-lucide="plane" class="w-5 h-5"></i>
     <span class="sidebar-text">Leave Management</span>
   </a>
@@ -298,35 +300,20 @@ $currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard
   <!-- Claims & Reimbursement -->
   <a href="/public_html/claims/viewAssignClaim.php"
      class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-     <?php echo ($currentPage == 'claims.php') 
-              ? 'bg-gray-700 text-white font-semibold' 
-              : 'hover:bg-gray-700'; ?>">
+     <?= isActive('/claims/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
     <i data-lucide="dollar-sign" class="w-5 h-5"></i>
     <span class="sidebar-text">Claims & Reimbursement</span>
   </a>
 
   <!-- User Management (Admin/Manager only) -->
-<?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
-
-if (in_array($roles, ['Admin', 'Manager'])): 
-?>
-
+  <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
     <a href="/public_html/user/userProfile.php"
        class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-       <?php echo ($currentPage == 'userProfile.php') 
-                ? 'bg-gray-700 text-white font-semibold' 
-                : 'hover:bg-gray-700'; ?>">
+       <?= isActive('/user/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
       <i data-lucide="user-plus" class="w-5 h-5"></i>
       <span class="sidebar-text">User Management</span>
     </a>
-
-        <?php 
-else: 
-  
-endif; 
-?>
+  <?php endif; ?>
 </nav>
 
 <!-- Sidebar search script -->
