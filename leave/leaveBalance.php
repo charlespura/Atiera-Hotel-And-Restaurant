@@ -194,7 +194,7 @@ $balances = $shiftConn->query(
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title> Leave</title>
+  <title> Leave | Leave Balance</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
