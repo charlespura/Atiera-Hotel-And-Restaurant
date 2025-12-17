@@ -72,7 +72,7 @@ if (!$result) {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title> Shift and Schedule</title>
+  <title> Shift and Schedule | Request Types</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
