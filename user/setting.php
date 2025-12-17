@@ -218,6 +218,8 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
                 <?php include '../profile.php'; ?>
             </div>
 
+                 <?php include 'settingNavbar.php'; ?>  
+                 
 <?php if (isset($_SESSION['recovery_codes'])): ?>
     <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-center">
         <p class="font-medium text-lg">Save Your Recovery Codes</p>
