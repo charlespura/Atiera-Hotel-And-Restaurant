@@ -56,7 +56,7 @@ $events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Claim Event Types</title>
+  <title>Claim | Event Types</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />

@@ -56,7 +56,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Claim Expense Types</title>
+  <title>Claim | Expense Types</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
