@@ -55,7 +55,7 @@ $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Employee  </title>
+  <title>User Management | Role Types</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
