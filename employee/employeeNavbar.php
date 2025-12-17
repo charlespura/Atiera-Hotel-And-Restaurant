@@ -1,20 +1,16 @@
-
-
- <div class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md overflow-x-auto relative">
+<div class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md overflow-x-auto relative">
 
     <a href="addemployee.php"
-       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+       class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
        <i data-lucide="calendar-range" class="w-4 h-4"></i>
        <span> Add Employee</span>
     </a>
 
-   <a href="employee.php"
-       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+    <a href="employee.php"
+       class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
        <i data-lucide="calendar-range" class="w-4 h-4"></i>
        <span> Employee List</span>
     </a>
-
-    
 
     <div class="relative inline-block text-left">
         <button id="configBtn" type="button"
@@ -48,6 +44,7 @@ const btn = document.getElementById("configBtn");
 const menu = document.getElementById("configMenu");
 const arrow = document.getElementById("configArrow");
 
+// Dropdown toggle
 btn.addEventListener("click", (e) => {
     e.preventDefault();
     menu.classList.toggle("hidden");
@@ -63,6 +60,24 @@ document.addEventListener("click", (e) => {
     if (!btn.contains(e.target) && !menu.contains(e.target)) {
         menu.classList.add("hidden");
         arrow.classList.remove("rotate-180");
+    }
+});
+
+// Highlight active links
+const currentPath = window.location.pathname.split("/").pop(); // get filename only
+
+document.querySelectorAll(".nav-link").forEach(link => {
+    if(link.getAttribute("href") === currentPath) {
+        link.classList.add("bg-gray-700", "font-semibold");
+    }
+});
+
+document.querySelectorAll(".dropdown-link").forEach(link => {
+    if(link.getAttribute("href") === currentPath) {
+        link.classList.add("bg-gray-700", "font-semibold");
+        // Also show dropdown if active
+        menu.classList.remove("hidden");
+        arrow.classList.add("rotate-180");
     }
 });
 

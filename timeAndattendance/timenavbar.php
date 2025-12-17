@@ -124,3 +124,33 @@ toggleNavbarSkeleton(!navigator.onLine);
 window.addEventListener("offline", () => toggleNavbarSkeleton(true));
 window.addEventListener("online", () => toggleNavbarSkeleton(false));
 </script>
+<script>
+// --- Highlight active link ---
+const currentPath = window.location.pathname.split("/").pop(); // get the current filename
+
+// Highlight main nav links
+document.querySelectorAll("#navbar-container > a").forEach(link => {
+    if(link.getAttribute("href") === currentPath) {
+        link.classList.add("bg-gray-700", "font-semibold");
+    }
+});
+
+// Highlight dropdown links and parent button
+document.querySelectorAll("#configMenu a").forEach(link => {
+    if(link.getAttribute("href") === currentPath) {
+        // Highlight the link
+        link.classList.add("bg-gray-700", "font-semibold");
+        
+        // Open the parent dropdown
+        if(menu) {
+            menu.classList.remove("hidden");
+            if(arrow) arrow.classList.add("rotate-180");
+        }
+
+        // Highlight the parent button
+        if(btn) {
+            btn.classList.add("bg-gray-700", "font-semibold");
+        }
+    }
+});
+</script>
