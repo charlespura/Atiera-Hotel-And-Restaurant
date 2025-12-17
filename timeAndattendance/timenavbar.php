@@ -17,6 +17,39 @@
            <span>Attendance Anomaly</span>
         </a>
 
+<?php
+// Assume $roles contains the role of the currently logged-in user
+// e.g., $roles = $_SESSION['user_role'];
+
+if (in_array($roles, ['Admin'])): 
+?>
+
+    <!-- Dropdown wrapper -->
+    <div class="relative inline-block text-left">
+        <button id="configBtn" type="button"
+            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span>Report</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="configArrow"></i>
+        </button>
+
+        <!-- Dropdown menu -->
+        <div id="configMenu"
+             class="hidden absolute mt-2 bg-gray-800 border border-gray-700 rounded-lg shadow-lg w-48 z-50">
+            <a href="employeeAttendanceReport.php"
+               class="block px-3 py-2 rounded hover:bg-gray-700 text-white">Employee Attendance Report</a>
+           <a href=".php"
+               class="block px-3 py-2 rounded hover:bg-gray-700 text-white"> Attendance Summary Report</a>
+                       <a href=".php"
+               class="block px-3 py-2 rounded hover:bg-gray-700 text-white"> Attendance Anomalies Report</a>
+        </div>
+    </div>
+
+        <?php 
+else: 
+  
+endif; 
+?>
         <!-- Dropdown wrapper
         <div class="relative inline-block text-left">
             <button id="configBtn" type="button"

@@ -512,7 +512,7 @@ document.getElementById('disable-confirm-input')
   .addEventListener('input', updateDisableButton);
 </script>
 <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10 space-y-6">
-    <div class="bg-white shadow-lg rounded-2xl p-8 space-y-6">
+   
         <h2 class="text-2xl font-bold text-gray-800 text-center">Connect Your Discord</h2>
         <p class="text-gray-500 text-center">
             Register your Discord account to receive your shift updates directly in Discord.
