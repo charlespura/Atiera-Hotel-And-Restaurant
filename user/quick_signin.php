@@ -86,7 +86,7 @@ if (isset($_POST['approve_code'])) {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Quick Sign-In Approval</title>
+  <title>User Management | Quick Sign-In</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 </head>
