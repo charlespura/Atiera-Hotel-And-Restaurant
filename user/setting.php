@@ -203,7 +203,7 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>2FA Settings</title>
+<title>Settings | 2FA</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
 </head>
