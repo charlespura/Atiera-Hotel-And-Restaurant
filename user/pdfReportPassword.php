@@ -69,7 +69,7 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>2FA Settings</title>
+<title>Settings | PDF Report Passwords</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
 </head>
