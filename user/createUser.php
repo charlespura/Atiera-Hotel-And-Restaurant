@@ -125,13 +125,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 
 
+<?php
+session_start();
+
+if (!isset($_SESSION['roles'])) {
+    $roles = 'Employee'; // fallback to default
+} else {
+    $roles = $_SESSION['roles'];
+}
+?>
 
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>User Management | Create User</title>
+
+  <?php
+  if (in_array($roles, ['Admin', 'Manager'])) {
+      echo '<title>User Management | Create User</title>';
+  } elseif ($roles === 'Employee') {
+      echo '<title>User Management | Profile</title>';
+  } else {
+      echo '<title>User Management</title>';
+  }
+  ?>
+
+
+
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />

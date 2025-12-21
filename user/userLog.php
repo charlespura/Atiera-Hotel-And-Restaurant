@@ -15,31 +15,46 @@ $mainConn = $conn;
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>User Login Logs</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-<link rel="icon" type="image/png" href="../picture/logo2.png" />
-<script>
+  <meta charset="UTF-8">
+  <title>User Management | Login Logs</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+
+  <script>
     document.addEventListener("DOMContentLoaded", function () {
-        lucide.createIcons();
+      lucide.createIcons();
     });
-</script>
+  </script>
 </head>
 <body class="h-screen overflow-hidden">
 
-<div class="flex h-full">
+  <!-- FLEX LAYOUT: Sidebar + Main -->
+  <div class="flex h-full">
 
     <!-- Sidebar -->
     <?php include '../sidebar.php'; ?>
 
     <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto p-6">
-        <div class="flex items-center justify-between border-b pb-4 mb-6">
-            <h2 class="text-xl font-semibold text-gray-800">User Login Logs</h2>
-            <?php include '../profile.php'; ?>
+    <div class="flex-1 flex flex-col overflow-y-auto">
+
+      <!-- Main Top Header (inside content) -->
+      <main class="p-6 space-y-">
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b py-6">
+          <!-- Left: Title -->
+          <h2 class="text-xl font-semibold text-gray-800" id="main-content-title">Login Logs</h2>
+
+
+          <!-- ito yung profile ng may login wag kalimutan lagyan ng session yung profile.php para madetect nya if may login or wala -->
+<?php include '../profile.php'; ?>
+
         </div>
-        <?php include 'userNavbar.php'; ?>
+<!-- Second Header: Submodules -->
+
+
+<?php 
+include 'userNavbar.php'; ?>
 
 <!-- Include jQuery and DataTables CSS/JS in the <head> or before </body> -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">

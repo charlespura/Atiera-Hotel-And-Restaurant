@@ -82,7 +82,7 @@ $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
         <!-- Header -->
         <div class="flex items-center justify-between border-b py-6">
           <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800" id="main-content-title">Employee  </h2>
+          <h2 class="text-xl font-semibold text-gray-800" id="main-content-title">Role Types</h2>
 
   <?php include '../profile.php'; ?>
 
