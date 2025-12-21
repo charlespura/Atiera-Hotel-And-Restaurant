@@ -254,18 +254,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
         } else {
             $password = $_POST['password'] ?? '';
             if ($username && $password && empty($errors)) {
-                $stmt = $mainConn->prepare("
-                    SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active, u.is_verified,
-                           u.failed_login_attempts,
-                           r.name AS role_name,
-                           e.employee_id, e.first_name, e.last_name
-                    FROM users u
-                    LEFT JOIN user_roles ur ON u.user_id = ur.user_id
-                    LEFT JOIN roles r ON ur.role_id = r.role_id
-                    LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
-                    WHERE (u.username = ? OR u.email = ?) AND r.name IS NOT NULL
-                    LIMIT 1
-                ");
+            $stmt = $mainConn->prepare("
+    SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active, u.is_verified,
+           u.failed_login_attempts,
+           r.name AS role_name,
+           e.employee_id, e.first_name, e.last_name
+    FROM users u
+    LEFT JOIN user_roles ur ON u.user_id = ur.user_id
+    LEFT JOIN roles r ON ur.role_id = r.role_id
+    LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
+    WHERE (u.username = ? OR u.email = ?) AND r.name IS NOT NULL
+    LIMIT 1
+");
+
+if (!$stmt) {
+    die("Prepare failed: (" . $mainConn->errno . ") " . $mainConn->error);
+}
+
                 $stmt->bind_param("ss", $username, $username);
                 $stmt->execute();
                 $user = $stmt->get_result()->fetch_assoc();
@@ -408,8 +413,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
     }
 } 
 
-
-  
 
 // ALTER TABLE users
 // ADD COLUMN failed_login_attempts INT NOT NULL DEFAULT 0 COMMENT 'Number of consecutive failed login attempts',
