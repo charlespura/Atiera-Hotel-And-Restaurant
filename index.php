@@ -40,29 +40,46 @@ $ga = new PHPGangsta_GoogleAuthenticator();
 $errors = [];
 $recaptcha_secret = '6LcWessrAAAAAEldogR_ObH_We1gKnL3YHrnSG60';
 
+
+/**
+ * 🔹 Log user login attempts
+ */
+function logUserLogin($mainConn, $user_id, $login_status) {
+    $ip_address = $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
+    $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
+    $stmt = $mainConn->prepare("
+        INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status)
+        VALUES (?, NOW(), ?, ?, ?)
+    ");
+    $stmt->bind_param("ssss", $user_id, $ip_address, $user_agent, $login_status);
+    $stmt->execute();
+}
+
 /**
  * 🔹 Helper: finalize login
  */
 
 function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false) {
-    // Basic session info
+    // 🔹 Log successful login
+    logUserLogin($mainConn, $user['user_id'], 'SUCCESS');
+
+    // 🔹 Start session variables
     $_SESSION['user_id']      = $user['user_id'];
     $_SESSION['username']     = $user['username'];
     $_SESSION['roles']        = $user['role_name'] ?? 'Employee';
     $_SESSION['employee_id']  = $user['employee_id'];
     $_SESSION['user_name']    = $user['first_name'] . ' ' . $user['last_name'];
-    // Use employee DB connection
 
     global $empConn;
-    // Fetch department info
+
+    // 🔹 Fetch department info
     $stmtDept = $empConn->prepare("
         SELECT d.department_id, d.name 
         FROM employees e
         INNER JOIN departments d ON e.department_id = d.department_id
-        WHERE e.employee_id = ?
+        WHERE e.employee_id = ? 
         LIMIT 1
     ");
-
     $stmtDept->bind_param("s", $user['employee_id']);
     $stmtDept->execute();
     $deptResult = $stmtDept->get_result()->fetch_assoc();
@@ -70,7 +87,7 @@ function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false
     $_SESSION['department_id']   = $deptResult['department_id'] ?? '';
     $_SESSION['department_name'] = $deptResult['name'] ?? '';
 
-    // Update last login & consent
+    // 🔹 Update last login & consent
     if ($acceptTerms) {
         $stmt = $mainConn->prepare("UPDATE users SET last_login = NOW(), consent_accepted_at = NOW() WHERE user_id = ?");
     } else {
@@ -79,7 +96,7 @@ function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false
     $stmt->bind_param("s", $user['user_id']);
     $stmt->execute();
 
-    // Handle remember me
+    // 🔹 Handle "Remember Me" cookie
     if ($remember) {
         $token = bin2hex(random_bytes(32));
         setcookie('remember_me', $token, time() + (30*24*60*60), "/", "", true, true);
@@ -88,6 +105,7 @@ function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false
         $stmt->execute();
     }
 
+    // 🔹 Redirect to dashboard
     header("Location: timesheet/dashboard.php");
     exit;
 }
@@ -161,6 +179,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
 /**
  * 🔹 Auto-login via Remember Me cookie
  */
+
 if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
     $token = $_COOKIE['remember_me'];
     $stmt = $mainConn->prepare("
@@ -209,26 +228,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
         $errors[] = "Please complete the reCAPTCHA before logging in.";
     } else {
         $recaptcha_response = $_POST['g-recaptcha-response'];
-    $verify_url = "https://www.google.com/recaptcha/api/siteverify";
-$data = [
-    'secret'   => $recaptcha_secret,
-    'response' => $recaptcha_response,
-    'remoteip' => $_SERVER['REMOTE_ADDR'] ?? ''
-];
+        $verify_url = "https://www.google.com/recaptcha/api/siteverify";
+        $data = [
+            'secret'   => $recaptcha_secret,
+            'response' => $recaptcha_response,
+            'remoteip' => $_SERVER['REMOTE_ADDR'] ?? ''
+        ];
 
-$ch = curl_init($verify_url);
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
-curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+        $ch = curl_init($verify_url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
 
-$recaptcha_verify = curl_exec($ch);
-if ($recaptcha_verify === false) {
-    error_log("reCAPTCHA cURL error: " . curl_error($ch));
-}
-curl_close($ch);
+        $recaptcha_verify = curl_exec($ch);
+        if ($recaptcha_verify === false) {
+            error_log("reCAPTCHA cURL error: " . curl_error($ch));
+        }
+        curl_close($ch);
 
-$recaptcha_result = json_decode($recaptcha_verify, true);
+        $recaptcha_result = json_decode($recaptcha_verify, true);
 
         if (empty($recaptcha_result['success'])) {
             $errors[] = "reCAPTCHA verification failed. Please try again.";
@@ -237,6 +256,7 @@ $recaptcha_result = json_decode($recaptcha_verify, true);
             if ($username && $password && empty($errors)) {
                 $stmt = $mainConn->prepare("
                     SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active, u.is_verified,
+                           u.failed_login_attempts,
                            r.name AS role_name,
                            e.employee_id, e.first_name, e.last_name
                     FROM users u
@@ -248,59 +268,61 @@ $recaptcha_result = json_decode($recaptcha_verify, true);
                 ");
                 $stmt->bind_param("ss", $username, $username);
                 $stmt->execute();
-                $result = $stmt->get_result();
+                $user = $stmt->get_result()->fetch_assoc();
 
-                if ($result->num_rows === 1) {
-                    $user = $result->fetch_assoc();
-
-                    if (!$user['is_active']) {
+                if (!$user) {
+                    $errors[] = "User not found.";
+                    logUserLogin($mainConn, null, 'FAILED');
+                } else {
+                    // 🔹 Account lock check
+                    if ($user['failed_login_attempts'] >= 5) {
+                        $errors[] = "Your account is temporarily locked due to multiple failed login attempts.";
+                        logUserLogin($mainConn, $user['user_id'], 'LOCKED');
+                    }
+                    elseif (!$user['is_active']) {
                         $errors[] = "Account is inactive.";
+                        logUserLogin($mainConn, $user['user_id'], 'FAILED');
                     } else {
+                        // Verify password
                         $passwordVerified = password_verify($password, $user['password_hash']);
                         $firebaseLogin = null;
 
-                        // fallback to Firebase
+                        // 🔹 Firebase fallback
                         if (!$passwordVerified) {
-                   $apiKey = getenv('FIREBASE_API_KEY');
-if (!$apiKey) {
-    die("Firebase API key not loaded from .env");
-}
+                            $apiKey = getenv('FIREBASE_API_KEY');
+                            if ($apiKey) {
+                                $payload = json_encode([
+                                    "email" => $user['email'],
+                                    "password" => $password,
+                                    "returnSecureToken" => true
+                                ]);
+                                $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$apiKey");
+                                curl_setopt_array($ch, [
+                                    CURLOPT_RETURNTRANSFER => true,
+                                    CURLOPT_POST => true,
+                                    CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
+                                    CURLOPT_POSTFIELDS => $payload
+                                ]);
+                                $firebaseLogin = json_decode(curl_exec($ch), true);
+                                curl_close($ch);
 
-                            $payload = json_encode([
-                                "email" => $user['email'],
-                                "password" => $password,
-                                "returnSecureToken" => true
-                            ]);
-                            $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$apiKey");
-                            curl_setopt_array($ch, [
-                                CURLOPT_RETURNTRANSFER => true,
-                                CURLOPT_POST => true,
-                                CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
-                                CURLOPT_POSTFIELDS => $payload
-                            ]);
-                            $firebaseLogin = json_decode(curl_exec($ch), true);
-                            curl_close($ch);
-
-                            if (isset($firebaseLogin['idToken'])) {
-                                $newHash = password_hash($password, PASSWORD_BCRYPT);
-                                $stmt = $mainConn->prepare("UPDATE users SET password_hash=? WHERE email=?");
-                                $stmt->bind_param("ss", $newHash, $user['email']);
-                                $stmt->execute();
-                                $passwordVerified = true;
-                            } elseif (isset($firebaseLogin['error'])) {
-                                $errors[] = "Firebase login failed: " . $firebaseLogin['error']['message'];
+                                if (isset($firebaseLogin['idToken'])) {
+                                    $newHash = password_hash($password, PASSWORD_BCRYPT);
+                                    $stmtUpdate = $mainConn->prepare("UPDATE users SET password_hash=? WHERE email=?");
+                                    $stmtUpdate->bind_param("ss", $newHash, $user['email']);
+                                    $stmtUpdate->execute();
+                                    $passwordVerified = true;
+                                } elseif (isset($firebaseLogin['error'])) {
+                                    $errors[] = "Firebase login failed: " . $firebaseLogin['error']['message'];
+                                }
                             }
                         }
 
-                        // verify email
+                        // 🔹 Email verification check
                         $idToken = $firebaseLogin['idToken'] ?? null;
                         $emailVerified = true;
                         if ($idToken) {
-                        $apiKey = getenv('FIREBASE_API_KEY');
-if (!$apiKey) {
-    die("Firebase API key not loaded from .env");
-}
-
+                            $apiKey = getenv('FIREBASE_API_KEY');
                             $payload = json_encode(["idToken" => $idToken]);
                             $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=$apiKey");
                             curl_setopt_array($ch, [
@@ -320,7 +342,6 @@ if (!$apiKey) {
                                 $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=$apiKey");
                                 curl_setopt_array($ch, [
                                     CURLOPT_RETURNTRANSFER => true,
-                                    CURLOPT_POST => true,
                                     CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
                                     CURLOPT_POSTFIELDS => $payload
                                 ]);
@@ -331,12 +352,38 @@ if (!$apiKey) {
                             }
                         }
 
-                        // 🔹 Check 2FA
-                        if ($passwordVerified && $emailVerified && empty($errors)) {
-                            $stmt = $mainConn->prepare("SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?");
-                            $stmt->bind_param("s", $user['user_id']);
-                            $stmt->execute();
-                            $twoFA = $stmt->get_result()->fetch_assoc();
+                        // 🔹 Handle failed password
+                        if (!$passwordVerified) {
+                            $errors[] = "Incorrect password.";
+                            logUserLogin($mainConn, $user['user_id'], 'FAILED');
+
+                            // Increment failed login attempts
+                            $stmtInc = $mainConn->prepare("
+                                UPDATE users 
+                                SET failed_login_attempts = failed_login_attempts + 1, last_failed_login = NOW()
+                                WHERE user_id = ?
+                            ");
+                            $stmtInc->bind_param("s", $user['user_id']);
+                            $stmtInc->execute();
+                        }
+                        // 🔹 Successful login
+                        elseif ($passwordVerified && $emailVerified && empty($errors)) {
+                            // Reset failed login attempts
+                            $stmtReset = $mainConn->prepare("
+                                UPDATE users 
+                                SET failed_login_attempts = 0, last_failed_login = NULL
+                                WHERE user_id = ?
+                            ");
+                            $stmtReset->bind_param("s", $user['user_id']);
+                            $stmtReset->execute();
+
+                            logUserLogin($mainConn, $user['user_id'], 'SUCCESS');
+
+                            // 🔹 Check 2FA
+                            $stmt2FA = $mainConn->prepare("SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?");
+                            $stmt2FA->bind_param("s", $user['user_id']);
+                            $stmt2FA->execute();
+                            $twoFA = $stmt2FA->get_result()->fetch_assoc();
 
                             $acceptTerms = isset($_POST['terms']);
                             $remember    = isset($_POST['remember']);
@@ -351,12 +398,8 @@ if (!$apiKey) {
                             } else {
                                 finalizeLogin($user, $mainConn, $acceptTerms, $remember);
                             }
-                        } elseif (!$passwordVerified) {
-                            $errors[] = "Incorrect password.";
                         }
                     }
-                } else {
-                    $errors[] = "User not found.";
                 }
             } else {
                 $errors[] = "Email and password are required.";
@@ -364,10 +407,26 @@ if (!$apiKey) {
         }
     }
 }
+
+// ALTER TABLE users
+// ADD COLUMN failed_login_attempts INT NOT NULL DEFAULT 0 COMMENT 'Number of consecutive failed login attempts',
+// ADD COLUMN last_failed_login DATETIME DEFAULT NULL COMMENT 'Timestamp of last failed login';
+
+// CREATE TABLE user_logins (
+//     log_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+//     user_id CHAR(36) NOT NULL,
+//     login_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//     logout_time DATETIME NULL,
+//     ip_address VARCHAR(45) NULL,
+//     user_agent VARCHAR(255) NULL,
+//     login_status ENUM('SUCCESS','FAILED') NOT NULL DEFAULT 'SUCCESS',
+//     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+// );
+
+
+// ALTER TABLE user_logins MODIFY user_id CHAR(36) NULL;
+
 ?>
-
-
-
 <!-- 
 
 *** © 2025 ATIERA BSIT 4101 CLUSTER 1  ***
