@@ -336,6 +336,7 @@ else:
 endif; 
 ?>
 
+
 <?php
 date_default_timezone_set('Asia/Manila');
 
@@ -358,26 +359,26 @@ if (!isset($_SESSION['user_id'])) {
 
 // --- USER INFO ---
 $emp_id = $_SESSION['user_id'];
-$role   = strtolower($_SESSION['roles'] ?? 'employee'); // use 'roles' same as in your working code
+$role   = strtolower($_SESSION['roles'] ?? 'employee');
 
 // --- DATABASE NAMES ---
 $employeeDB = 'hr3_employeedbhr3';
 $claimsDB   = 'hr3_maindbhr3';
 
 // --- CHECK IF event_types TABLE EXISTS ---
-$eventTypesCheck = $claimConn->query("SHOW TABLES LIKE 'event_types'");
+$eventTypesCheck = $claimConn->query("SHOW TABLES LIKE 'claim_event_types'");
 $hasEventTypes = $eventTypesCheck && $eventTypesCheck->num_rows > 0;
 
-// --- USE event_type_id OR event_types.event_name ---
+// Select event labels
 $eventSelect = $hasEventTypes
     ? "et.event_name AS event_name"
     : "c.event_type_id AS event_name";
 
 $eventJoin = $hasEventTypes
-    ? "LEFT JOIN {$claimsDB}.event_types et ON c.event_type_id = et.event_type_id"
+    ? "LEFT JOIN {$claimsDB}.claim_event_types et ON c.event_type_id = et.event_type_id"
     : "";
 
-// --- ✅ FIND THE CORRECT EMPLOYEE UUID ---
+// --- FIND EMPLOYEE UUID ---
 $empUuid = null;
 
 $stmtEmp = $empConn->prepare("
@@ -388,62 +389,14 @@ $stmtEmp = $empConn->prepare("
 $stmtEmp->bind_param("sss", $emp_id, $emp_id, $emp_id);
 $stmtEmp->execute();
 $res = $stmtEmp->get_result()->fetch_assoc();
+$stmtEmp->close();
+
 if ($res) {
     $empUuid = $res['employee_id'];
 }
-$stmtEmp->close();
 
-// --- BUILD QUERY BASED ON ROLE ---
-if (in_array($role, ['admin', 'manager'])) {
-    // Admin & Manager see all claims
-  $query = "
-    SELECT 
-        c.claim_id,
-        c.reference_id,
-        c.employee_id,
-        et.event_name,
-        c.currency_code,
-        c.created_at AS submitted_date,
-        c.status,
-        c.total_amount,
-        CONCAT(e.first_name, ' ', e.last_name) AS employee_name
-    FROM {$claimsDB}.claims c
-    JOIN {$employeeDB}.employees e ON c.employee_id = e.employee_id
-    LEFT JOIN {$claimsDB}.claim_event_types et ON c.event_type_id = et.event_type_id
-    ORDER BY c.created_at DESC
-";
-
-    $stmt = $claimConn->prepare($query);
-
-} else {
-    // Employee sees only their own claims (use resolved UUID)
-$query = "
-    SELECT 
-        c.claim_id,
-        c.reference_id,
-        c.employee_id,
-        et.event_name,
-        c.currency_code,
-        c.created_at AS submitted_date,
-        c.status,
-        c.total_amount,
-        CONCAT(e.first_name, ' ', e.last_name) AS employee_name
-    FROM {$claimsDB}.claims c
-    JOIN {$employeeDB}.employees e ON c.employee_id = e.employee_id
-    LEFT JOIN {$claimsDB}.claim_event_types et ON c.event_type_id = et.event_type_id
-    WHERE c.employee_id = ?
-    ORDER BY c.created_at DESC
-";
-
-$stmt = $claimConn->prepare($query);
-$stmt->bind_param("s", $empUuid);
-
-}
-
-$stmt->execute();
-$claims = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
 ?>
+
 
 
 <!-- ================== RESULTS ================== -->
