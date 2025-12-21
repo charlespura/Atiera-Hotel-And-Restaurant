@@ -525,11 +525,14 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
                 </tr>
             <?php endwhile; ?>
         <?php else: ?>
-            <tr>
-                <td colspan="<?= $canEdit ? 9 : 8 ?>" class="py-4 px-3 border text-center text-gray-500">
-                    No timesheet records found.
-                </td>
-            </tr>
+        <tr>
+    <?php for ($i = 0; $i < ($canEdit ? 9 : 8); $i++): ?>
+        <td class="py-4 px-3 border text-center text-gray-500">
+            <?php if ($i == 0): ?>No timesheet records found.<?php endif; ?>
+        </td>
+    <?php endfor; ?>
+</tr>
+
         <?php endif; ?>
     </tbody>
 </table>
@@ -542,27 +545,23 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
 
 <script>
 $(document).ready(function () {
-    $('#timesheetTable').DataTable({
-        "pageLength": 10,
-        "lengthMenu": [5, 10, 25, 50, 100],
-        "ordering": true,
-        "searching": true,
-        "language": {
-            "search": "🔍 Search:",
-            "lengthMenu": "Show _MENU_ entries",
-            "info": "Showing _START_ to _END_ of _TOTAL_ timesheets",
-            "paginate": {
-                "first": "First",
-                "last": "Last",
-                "next": "Next",
-                "previous": "Prev"
-            }
-        },
-        // Disable sorting on Actions (and checkbox if present)
-        "columnDefs": [
-            { "orderable": false, "targets": [<?= $canEdit ? '0, 8' : '7' ?>] }
-        ]
-    });
+$('#timesheetTable').DataTable({
+    "pageLength": 10,
+    "lengthMenu": [5, 10, 25, 50, 100],
+    "ordering": true,
+    "searching": true,
+    "language": { ... },
+    "columnDefs": [
+        { "orderable": false, "targets": [<?= $canEdit ? '0, 8' : '7' ?>] }
+    ],
+    "drawCallback": function(settings) {
+        // Fix colspan row for empty table
+        if (!settings.aoData.length) {
+            $(settings.nTBody).html('<tr><td colspan="<?= $canEdit ? 9 : 8 ?>" class="text-center">No timesheet records found.</td></tr>');
+        }
+    }
+});
+
 
     // Select all checkboxes
     $('#select_all').on('click', function() {
