@@ -1,15 +1,25 @@
-
-
-
-
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-?>
 
-<?php
 session_start();
 include __DIR__ . '/dbconnection/mainDb.php';
+
+// 🔹 Log logout by updating the latest successful login for this user
+if (isset($_SESSION['user_id'])) {
+    $user_id = $_SESSION['user_id'];
+
+    // Update the most recent login record where logout_time is NULL
+    $stmt = $conn->prepare("
+        UPDATE user_logins 
+        SET logout_time = NOW() 
+        WHERE user_id = ? AND login_status = 'SUCCESS' AND logout_time IS NULL
+        ORDER BY login_time DESC
+        LIMIT 1
+    ");
+    $stmt->bind_param("s", $user_id);
+    $stmt->execute();
+}
 
 // 🔹 Remove Remember Me token from DB and cookie if it exists
 if (isset($_COOKIE['remember_me'])) {

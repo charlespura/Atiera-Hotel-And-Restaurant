@@ -2,7 +2,8 @@
 if (!function_exists('finalizeLogin')) {
     /**
      * Finalizes user login by setting session info, updating last login,
-     * optionally recording consent, and handling "remember me" tokens.
+     * optionally recording consent, handling "remember me" tokens,
+     * and logging the login attempt.
      *
      * @param array $user User info from DB.
      * @param mysqli $mainConn Main DB connection (users table).
@@ -11,6 +12,18 @@ if (!function_exists('finalizeLogin')) {
      */
     function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false) {
         session_start();
+
+        // 🔹 Log successful login
+        $ip_address = $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
+        $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
+        $stmtLog = $mainConn->prepare("
+            INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status)
+            VALUES (?, NOW(), ?, ?, 'SUCCESS')
+        ");
+        $stmtLog->bind_param("sss", $user['user_id'], $ip_address, $user_agent);
+        if (!$stmtLog->execute()) {
+            error_log("Failed to log login for user {$user['user_id']}: " . $stmtLog->error);
+        }
 
         // Basic session info
         $_SESSION['user_id']      = $user['user_id'];
