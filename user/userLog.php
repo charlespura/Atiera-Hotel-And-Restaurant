@@ -46,8 +46,142 @@ $mainConn = $conn;
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
+<?php
+// Fetch login counts and failed logins per day for the last 30 days
+$days = 30;
+$loginCounts = [];
+$failedCounts = [];
+for ($i = 0; $i < $days; $i++) {
+    $loginCounts[$i] = 0;
+    $failedCounts[$i] = 0;
+}
 
-<div class="overflow-x-auto mt-6">
+$query = "
+    SELECT DATE(login_time) AS login_date, 
+           SUM(login_status = 'SUCCESS') AS success_count,
+           SUM(login_status = 'FAILED') AS failed_count
+    FROM user_logins
+    WHERE login_time >= CURDATE() - INTERVAL ? DAY
+    GROUP BY login_date
+";
+if ($stmt = $mainConn->prepare($query)) {
+    $stmt->bind_param("i", $days);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    while ($row = $result->fetch_assoc()) {
+        $diff = (int) ((strtotime(date('Y-m-d')) - strtotime($row['login_date'])) / 86400);
+        if ($diff < $days) {
+            $loginCounts[$diff] = $row['success_count'];
+            $failedCounts[$diff] = $row['failed_count'];
+        }
+    }
+    $stmt->close();
+}
+
+$maxLogins = max($loginCounts);
+$maxFailed = max($failedCounts);
+?>
+
+<?php
+// ... Your existing PHP logic for fetching counts ...
+
+$totalSuccess = array_sum($loginCounts);
+$totalFailed = array_sum($failedCounts);
+$totalAttempts = $totalSuccess + $totalFailed;
+
+$successRate = $totalAttempts > 0 
+    ? number_format(($totalSuccess / $totalAttempts) * 100, 2) 
+    : "100.00"; 
+?>
+
+<div class="p-6 mb-12 bg-white rounded-lg shadow-sm border border-gray-100 flex flex-col space-y-2 font-sans">
+    <div class="flex justify-between items-start">
+        <div>
+            <h3 class="text-lg font-semibold text-gray-800">Login Activity</h3>
+            <p class="text-sm text-gray-500">Over the past 30 days</p>
+        </div>
+        <div class="text-right">
+            <div class="text-emerald-500 font-medium text-sm">Operational</div>
+            <div class="text-gray-900 font-bold text-xl"><?= $successRate ?>% <span class="text-xs text-gray-400 font-normal">success</span></div>
+        </div>
+    </div>
+
+    <div class="flex items-end space-x-1 h-12 mt-6">
+        <?php
+        foreach (array_reverse(array_keys($loginCounts)) as $i) {
+            $success = $loginCounts[$i];
+            $dateLabel = date('d M Y', strtotime("-$i days"));
+            $height = $maxLogins > 0 ? max(4, ($success / $maxLogins) * 40) : 4;
+            $barColor = $success > 0 ? '#10b981' : '#f3f4f6'; 
+            ?>
+            
+            <div class="relative flex-1 group h-full flex flex-col justify-end">
+                <div style="height:<?= $height ?>px; background-color:<?= $barColor ?>;" class="w-full rounded-sm transition-all duration-200 group-hover:brightness-90"></div>
+
+                <div class="absolute top-full left-1/2 -translate-x-1/2 mt-3 hidden group-hover:block z-50">
+                    <div class="w-3 h-3 bg-white border-l border-t border-gray-200 rotate-45 absolute -top-1.5 left-1/2 -translate-x-1/2"></div>
+                    
+                    <div class="bg-white border border-gray-200 shadow-2xl rounded-lg p-3 text-center min-w-[140px]">
+                        <p class="text-[10px] uppercase tracking-tighter text-gray-400 font-bold mb-1"><?= $dateLabel ?></p>
+                        <p class="text-sm font-bold text-gray-800"><?= $success ?> logins</p>
+                    </div>
+                </div>
+            </div>
+            
+        <?php } ?>
+    </div>
+    
+    <div class="flex justify-between items-center text-xs text-gray-400 mt-3 pt-2">
+        <span>30 days ago</span>
+        <div class="h-px bg-gray-100 flex-grow mx-4"></div>
+        <span>Today</span>
+    </div>
+</div>
+
+<div class="p-6 mb-6 bg-white rounded-lg shadow-sm border border-gray-100 flex flex-col space-y-2 font-sans">
+    <div class="flex justify-between items-start">
+        <div>
+            <h3 class="text-lg font-semibold text-red-600">Failed Login Activity</h3>
+            <p class="text-sm text-gray-500">Security Monitoring</p>
+        </div>
+        <div class="text-right">
+            <div class="text-red-500 font-bold text-xl"><?= $totalFailed ?> <span class="text-xs text-gray-400 font-normal">total failures</span></div>
+        </div>
+    </div>
+
+    <div class="flex items-end space-x-1 h-12 mt-6">
+        <?php
+        foreach (array_reverse(array_keys($failedCounts)) as $i) {
+            $failed = $failedCounts[$i];
+            $dateLabel = date('d M Y', strtotime("-$i days"));
+            $height = $maxFailed > 0 ? max(4, ($failed / $maxFailed) * 40) : 4;
+            $barColor = $failed > 0 ? '#f87171' : '#f3f4f6'; 
+            ?>
+            
+            <div class="relative flex-1 group h-full flex flex-col justify-end">
+                <div style="height:<?= $height ?>px; background-color:<?= $barColor ?>;" class="w-full rounded-sm transition-all duration-200 group-hover:brightness-90"></div>
+
+                <div class="absolute top-full left-1/2 -translate-x-1/2 mt-3 hidden group-hover:block z-50">
+                    <div class="w-3 h-3 bg-white border-l border-t border-gray-200 rotate-45 absolute -top-1.5 left-1/2 -translate-x-1/2"></div>
+                    
+                    <div class="bg-white border border-gray-200 shadow-2xl rounded-lg p-3 text-center min-w-[140px]">
+                        <p class="text-[10px] uppercase tracking-tighter text-gray-400 font-bold mb-1"><?= $dateLabel ?></p>
+                        <p class="text-sm font-bold text-red-600"><?= $failed ?> failed</p>
+                    </div>
+                </div>
+            </div>
+            
+        <?php } ?>
+    </div>
+    
+    <div class="flex justify-between items-center text-xs text-gray-400 mt-3 pt-2">
+        <span>30 days ago</span>
+        <div class="h-px bg-gray-100 flex-grow mx-4"></div>
+        <span>Today</span>
+    </div>
+</div>
+
+<div class="overflow-x mt-6">
     <table id="userLogsTable" class="min-w-full text-sm border border-gray-200 divide-y divide-gray-200">
         <thead class="bg-gray-100">
             <tr>
