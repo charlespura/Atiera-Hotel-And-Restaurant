@@ -259,7 +259,8 @@ if (in_array($roles, ['Admin', 'Manager'])):
 </div>
  
 <!-- FILTER FORM -->
-<form id="filterForm" method="GET" class="bg-white shadow-md rounded-2xl p-6 mt-6 space-y-4">
+<form id="filterForm" class="bg-white shadow-md rounded-2xl p-6 mt-6 space-y-4">
+
   <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
     <div>
       <label class="block text-sm font-medium mb-1">Employee Name</label>
@@ -308,26 +309,52 @@ if (in_array($roles, ['Admin', 'Manager'])):
 </form>
 
 <script>
-  const form = document.getElementById('filterForm');
+function fetchFilteredResults() {
+    let formData = new FormData(document.getElementById("filterForm"));
 
-  // Debounce function: waits until typing stops
-  function debounce(func, delay) {
+    fetch("ajax_filter_claims.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.text())
+    .then(html => {
+        let table = $("#claimsTable").DataTable();
+
+        // Clear old rows
+        table.clear().draw();
+
+        // Inject new rows
+        $("#claimsTable tbody").html(html);
+
+        // If there are actual data rows (not the "No records found" row), add to DataTable
+        if ($("#claimsTable tbody tr").find("td[colspan]").length === 0) {
+            table.rows.add($("#claimsTable tbody tr")).draw();
+        }
+        // Otherwise, just leave the "No records found" row visible
+    });
+}
+
+// --- Debounce function to avoid excessive requests ---
+function debounce(func, delay = 500) {
     let timeout;
     return function(...args) {
-      clearTimeout(timeout);
-      timeout = setTimeout(() => func.apply(this, args), delay);
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), delay);
     };
-  }
+}
 
-  // Auto-submit for text inputs with debounce
-  form.querySelectorAll('input[type="text"]').forEach(input => {
-    input.addEventListener('input', debounce(() => form.submit(), 500)); // waits 500ms
-  });
+let debouncedFetch = debounce(fetchFilteredResults, 600);
 
-  // Auto-submit immediately for selects, checkboxes, and dates
-  form.querySelectorAll('select, input[type="checkbox"], input[type="date"]').forEach(element => {
-    element.addEventListener('change', () => form.submit());
-  });
+// Auto-search for text inputs
+document.querySelectorAll('#filterForm input[type="text"]').forEach(input => {
+    input.addEventListener('input', debouncedFetch);
+});
+
+// Auto-search for date & selects
+document.querySelectorAll('#filterForm select, #filterForm input[type="date"]').forEach(item => {
+    item.addEventListener('change', fetchFilteredResults);
+});
+
 </script>
 
        <?php 
@@ -370,9 +397,16 @@ $eventTypesCheck = $claimConn->query("SHOW TABLES LIKE 'claim_event_types'");
 $hasEventTypes = $eventTypesCheck && $eventTypesCheck->num_rows > 0;
 
 // Select event labels
-$eventSelect = $hasEventTypes
-    ? "et.event_name AS event_name"
-    : "c.event_type_id AS event_name";
+/* SELECT */
+$eventSelect = $hasEventTypes ? "et.event_name AS event_name" : "c.event_type_id AS event_name";
+$eventColumn = $hasEventTypes ? "et.event_name" : "c.event_type_id";
+
+/* FILTERS */
+if ($filters['event_type']) {
+    $query .= " AND $eventColumn LIKE ?";
+    $params[] = "%".$filters['event_type']."%";
+    $types   .= "s";
+}
 
 $eventJoin = $hasEventTypes
     ? "LEFT JOIN {$claimsDB}.claim_event_types et ON c.event_type_id = et.event_type_id"
@@ -395,9 +429,38 @@ if ($res) {
     $empUuid = $res['employee_id'];
 }
 
+// // --- ROLE-BASED CLAIM QUERY ---
+
+// // IMPORTANT: Admin/Manager already received filtered data earlier
+// if (!in_array($role, ['admin', 'manager'])) {
+
+//     // Employees should only see their own claims
+//     $query = "
+//         SELECT 
+//             c.claim_id,
+//             c.reference_id,
+//             c.employee_id,
+//             $eventSelect,
+//             c.currency_code,
+//             c.created_at AS submitted_date,
+//             c.status,
+//             c.total_amount,
+//             CONCAT(e.first_name, ' ', e.last_name) AS employee_name
+//         FROM {$claimsDB}.claims c
+//         JOIN {$employeeDB}.employees e 
+//             ON c.employee_id = e.employee_id
+//         $eventJoin
+//         WHERE c.employee_id = ?
+//         ORDER BY c.created_at DESC
+//     ";
+
+//     $stmt = $claimConn->prepare($query);
+//     $stmt->bind_param("s", $empUuid);
+//     $stmt->execute();
+//     $claims = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+//     $stmt->close();
+// }
 ?>
-
-
 
 <!-- ================== RESULTS ================== -->
 <div class="bg-white shadow-md rounded-2xl p-6 mt-6">
@@ -421,36 +484,44 @@ if ($res) {
         </tr>
       </thead>
       <tbody>
-        <?php foreach ($claims as $row): ?>
-        <tr class="border-t hover:bg-gray-50 transition-colors">
-          <td><?= htmlspecialchars($row['reference_id'] ?? '-') ?></td>
-          <td><?= htmlspecialchars($row['employee_name'] ?? '-') ?></td>
-          <td><?= htmlspecialchars($row['event_name'] ?? '-') ?></td>
-          <td><?= htmlspecialchars($row['currency_code'] ?? '-') ?></td>
-          <td><?= htmlspecialchars($row['submitted_date'] ?? '-') ?></td>
-          <td>
-            <?php 
-              $status = htmlspecialchars($row['status'] ?? '');
-              $statusColor = match(strtolower($status)) {
-                'approved'  => 'bg-green-100 text-green-700',
-                'submitted' => 'bg-blue-100 text-blue-700',
-                'pending'   => 'bg-yellow-100 text-yellow-700',
-                'rejected'  => 'bg-red-100 text-red-700',
-                'cancelled' => 'bg-purple-100 text-purple-700',
-                default     => 'bg-gray-100 text-gray-700'
-              };
-            ?>
-            <span class="px-2 py-1 rounded-full text-xs font-medium <?= $statusColor ?>">
-              <?= $status ?: '-' ?>
-            </span>
-          </td>
-          <td><?= number_format($row['total_amount'] ?? 0, 2) ?></td>
-          <td class="text-center">
-            <a href="claims.php?claim_id=<?= $row['claim_id'] ?? 0 ?>" 
-               class="text-blue-600 hover:underline font-medium">View Details</a>
-          </td>
-        </tr>
-        <?php endforeach; ?>
+        <?php if (!empty($claims)): ?>
+          <?php foreach ($claims as $row): ?>
+            <tr class="border-t hover:bg-gray-50 transition-colors">
+              <td><?= htmlspecialchars($row['reference_id'] ?? '-') ?></td>
+              <td><?= htmlspecialchars($row['employee_name'] ?? '-') ?></td>
+              <td><?= htmlspecialchars($row['event_name'] ?? '-') ?></td>
+              <td><?= htmlspecialchars($row['currency_code'] ?? '-') ?></td>
+              <td><?= htmlspecialchars($row['submitted_date'] ?? '-') ?></td>
+              <td>
+                <?php 
+                  $status = htmlspecialchars($row['status'] ?? '');
+                  $statusColor = match(strtolower($status)) {
+                    'approved'  => 'bg-green-100 text-green-700',
+                    'submitted' => 'bg-blue-100 text-blue-700',
+                    'pending'   => 'bg-yellow-100 text-yellow-700',
+                    'rejected'  => 'bg-red-100 text-red-700',
+                    'cancelled' => 'bg-purple-100 text-purple-700',
+                    default     => 'bg-gray-100 text-gray-700'
+                  };
+                ?>
+                <span class="px-2 py-1 rounded-full text-xs font-medium <?= $statusColor ?>">
+                  <?= $status ?: '-' ?>
+                </span>
+              </td>
+              <td><?= number_format($row['total_amount'] ?? 0, 2) ?></td>
+              <td class="text-center">
+                <a href="claims.php?claim_id=<?= $row['claim_id'] ?? 0 ?>" 
+                   class="text-blue-600 hover:underline font-medium">View Details</a>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+        <?php else: ?>
+          <tr>
+            <td colspan="8" class="text-center text-gray-500 py-4">
+              No claims records found.
+            </td>
+          </tr>
+        <?php endif; ?>
       </tbody>
     </table>
   </div>
@@ -463,19 +534,17 @@ if ($res) {
 
 <script>
 $(document).ready(function () {
-    var columnCount = $('#claimsTable thead th').length;
-
-    $('#claimsTable').DataTable({
+    var table = $('#claimsTable').DataTable({
         "pageLength": 10,
         "lengthMenu": [5, 10, 25, 50, 100],
         "ordering": true,
-        "searching": true,
+        "searching": false,
         "language": {
             "search": "🔍 Search:",
             "lengthMenu": "Show _MENU_ entries",
             "info": "Showing _START_ to _END_ of _TOTAL_ claims",
             "infoEmpty": "No records found.",
-            "emptyTable": "No records found.", // THIS is key
+            "emptyTable": "No claims records found.",
             "paginate": {
                 "first": "First",
                 "last": "Last",
@@ -484,13 +553,20 @@ $(document).ready(function () {
             }
         },
         "columnDefs": [
-            { "orderable": false, "targets": columnCount - 1 }
-        ]
+            { "orderable": false, "targets": -1 } // Last column = Actions
+        ],
+   "drawCallback": function(settings) {
+    if (!settings.aoData.length) {
+        var colspan = settings.aoColumns.length;
+        $(settings.nTBody).html(
+            '<tr><td colspan="' + colspan + '" class="text-center text-gray-500 py-4">No claims records found.</td></tr>'
+        );
+    }
+}
+
     });
 });
 </script>
-
-
 
 
 
