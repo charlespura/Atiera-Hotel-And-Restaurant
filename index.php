@@ -406,7 +406,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
             }
         }
     }
-}
+} 
+
+
+  
 
 // ALTER TABLE users
 // ADD COLUMN failed_login_attempts INT NOT NULL DEFAULT 0 COMMENT 'Number of consecutive failed login attempts',
