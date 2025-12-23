@@ -255,32 +255,90 @@ function generateTimesheetHTML($res) {
     return $html;
 }
 
+
 // --- HANDLE PDF VIEW ---
 if(isset($_GET['view_pdf'])){
     $html = generateTimesheetHTML($res);
+
     // Add buttons inside the PDF view (optional)
     $html .= '
     <div style="margin-top:20px; text-align:center;">
         <a href="timesheet.php" style="padding:8px 15px; background:#3490dc; color:#fff; text-decoration:none; border-radius:4px;">Back</a>
-     
     </div>';
-//    <a href="timesheet.php?download_pdf=1" style="padding:8px 15px; background:#38c172; color:#fff; text-decoration:none; border-radius:4px;">Download PDF</a>
-    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>__DIR__.'/../tmp']);
+
+    // --- GET PDF PASSWORD ---
+    $reportName = "Timesheet Report"; // Report name in your DB
+    $password = '';
+    $stmtPass = $conn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
+    $stmtPass->bind_param("s", $reportName);
+    $stmtPass->execute();
+    $resultPass = $stmtPass->get_result();
+    if ($rowPass = $resultPass->fetch_assoc()) {
+        if ($rowPass['is_protected']) {
+            $password = $rowPass['password'];
+        }
+    }
+    $stmtPass->close();
+
+    // --- GENERATE PDF ---
+    $mpdf = new Mpdf([
+        'format'=>'A4',
+        'margin_left'=>10,
+        'margin_right'=>10,
+        'margin_top'=>15,
+        'margin_bottom'=>15,
+        'tempDir'=>__DIR__.'/../tmp'
+    ]);
+
+    // Apply password if protected
+    if (!empty($password)) {
+        $mpdf->SetProtection(['print','copy'], $password, $password);
+    }
+
     $mpdf->WriteHTML($html);
-    $mpdf->Output('timesheet_report.pdf','I');
+    $mpdf->Output('timesheet_report.pdf','I'); // Inline view
     exit;
 }
 
 // --- HANDLE PDF DOWNLOAD ---
 if(isset($_GET['download_pdf'])){
-    $html = generateTimesheetHTML($res); // <-- generate HTML again for download
+    $html = generateTimesheetHTML($res);
 
-    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>__DIR__.'/../tmp']);
+    // --- GET PDF PASSWORD ---
+    $reportName = "Timesheet Report";
+    $password = '';
+    $stmtPass = $conn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
+    $stmtPass->bind_param("s", $reportName);
+    $stmtPass->execute();
+    $resultPass = $stmtPass->get_result();
+    if ($rowPass = $resultPass->fetch_assoc()) {
+        if ($rowPass['is_protected']) {
+            $password = $rowPass['password'];
+        }
+    }
+    $stmtPass->close();
+
+    // --- GENERATE PDF ---
+    $mpdf = new Mpdf([
+        'format'=>'A4',
+        'margin_left'=>10,
+        'margin_right'=>10,
+        'margin_top'=>15,
+        'margin_bottom'=>15,
+        'tempDir'=>__DIR__.'/../tmp'
+    ]);
+
+    if (!empty($password)) {
+        $mpdf->SetProtection(['print','copy'], $password, $password);
+    }
+
     $mpdf->WriteHTML($html);
-    $mpdf->Output('timesheet_report.pdf','D'); // Force download
+
+    // Use current date in filename
+    $filename = 'Timesheet_Report_' . date("Y-m-d") . '.pdf';
+    $mpdf->Output($filename, 'D'); // Force download
     exit;
 }
-
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -377,13 +435,20 @@ if (in_array($roles, ['Admin', 'Manager'])):
         <input type="date" name="end_date" class="border rounded px-2 py-1 w-full md:w-40" 
                value="<?= htmlspecialchars($endDate) ?>" onchange="this.form.submit()">
     </div>
-    <div class="flex flex-col gap-1">
-        <button type="submit" name="view_pdf" value="1" class="bg-green-500 text-white px-3 py-1 rounded w-full md:w-auto">View PDF</button>
-        <a href="<?= strtok($_SERVER['REQUEST_URI'], '?') ?>" 
-           class="bg-gray-500 text-white px-3 py-1 rounded w-full md:w-auto text-center">
-           Clear Filters
-        </a>
-    </div>
+
+<div class="flex flex-col gap-1">
+    <button type="submit" name="view_pdf" value="1" 
+            class="bg-green-500 text-white px-3 py-1 rounded w-full md:w-auto"
+            onclick="this.form.target='_blank';">
+        View PDF
+    </button>
+
+    <a href="<?= strtok($_SERVER['REQUEST_URI'], '?') ?>" 
+       class="bg-gray-500 text-white px-3 py-1 rounded w-full md:w-auto text-center">
+       Clear Filters
+    </a>
+</div>
+
 </form>
 
         <?php 
@@ -398,7 +463,7 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
     clearTimeout(typingTimer);
     typingTimer = setTimeout(() => {
         document.getElementById("filterForm").submit();
-    }, 500);
+    }, 1000);
 });
 </script>
 
@@ -415,8 +480,6 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
                 <button type="submit" class="bg-blue-500 text-white px-3 py-1 rounded">Apply</button>
             </div>
         <?php endif; ?>
-
-
 <!-- TIMESHEET TABLE -->
 <h2 class="text-2xl font-bold mb-4">All Timesheets</h2>
 
@@ -439,102 +502,105 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
             <th class="py-2 px-3 border text-left text-sm md:text-base">Actions</th>
         </tr>
     </thead>
-    <tbody>
-        <?php if ($res && $res->num_rows > 0): ?>
-            <?php while($row = $res->fetch_assoc()): ?>
-                <?php
-                    $totalHours = floatval($row['total_hours']);
-                    $hours = floor($totalHours);
-                    $minutes = round(($totalHours - $hours) * 60);
-                ?>
-                <tr class="hover:bg-gray-50">
+   <tbody>
+    <?php if ($res && $res->num_rows > 0): ?>
+        <?php while($row = $res->fetch_assoc()): ?>
+            <?php
+                $totalHours = floatval($row['total_hours']);
+                $hours = floor($totalHours);
+                $minutes = round(($totalHours - $hours) * 60);
+            ?>
+            <tr class="hover:bg-gray-50">
+                <?php if ($canEdit): ?>
+                    <td class="py-2 px-3 border text-sm md:text-base text-center">
+                        <input type="checkbox" name="timesheet_ids[]" value="<?= $row['timesheet_id'] ?>">
+                    </td>
+                <?php endif; ?>
+
+                <td class="py-2 px-3 border text-sm md:text-base">
+                    <div class="text-gray-800 font-medium"><?= htmlspecialchars($row['employee_name']) ?></div>
+                    <div class="text-xs text-gray-500">
+                        <?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> • <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?>
+                    </div>
+                </td>
+
+                <td class="py-2 px-3 border text-sm md:text-base">
+                    <?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?>
+                </td>
+
+                <td class="py-2 px-3 border text-sm md:text-base">
+                    <?= $hours ?> hrs <?= $minutes ?> mins
+                </td>
+
+                <td class="py-2 px-3 border text-green-600 text-sm md:text-base">
+                    <?= $row['overtime_hours'] ?? 0 ?> hrs
+                </td>
+
+                <td class="py-2 px-3 border text-red-600 text-sm md:text-base">
+                    <?= $row['undertime_hours'] ?? 0 ?> hrs
+                </td>
+
+                <td class="py-2 px-3 border text-sm md:text-base">
+                    <?= $row['break_hours'] ?? 0 ?> hrs
+                </td>
+
+                <td class="py-2 px-3 border text-sm md:text-base">
+                    <span class="px-2 py-1 rounded-full text-xs font-medium 
+                        <?= $row['status']=='Approved' ? 'bg-green-100 text-green-700' : 
+                           ($row['status']=='Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') ?>">
+                        <?= htmlspecialchars($row['status']) ?>
+                    </span>
+                </td>
+
+                <td class="py-2 px-3 border text-sm md:text-base">
                     <?php if ($canEdit): ?>
-                        <td class="py-2 px-3 border text-sm md:text-base text-center">
-                            <input type="checkbox" name="timesheet_ids[]" value="<?= $row['timesheet_id'] ?>">
-                        </td>
-                    <?php endif; ?>
-
-                    <td class="py-2 px-3 border text-sm md:text-base">
-                        <div class="text-gray-800 font-medium"><?= htmlspecialchars($row['employee_name']) ?></div>
-                        <div class="text-xs text-gray-500">
-                            <?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> • <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?>
-                        </div>
-                    </td>
-
-                    <td class="py-2 px-3 border text-sm md:text-base">
-                        <?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?>
-                    </td>
-
-                    <td class="py-2 px-3 border text-sm md:text-base">
-                        <?= $hours ?> hrs <?= $minutes ?> mins
-                    </td>
-
-                    <td class="py-2 px-3 border text-green-600 text-sm md:text-base">
-                        <?= $row['overtime_hours'] ?? 0 ?> hrs
-                    </td>
-
-                    <td class="py-2 px-3 border text-red-600 text-sm md:text-base">
-                        <?= $row['undertime_hours'] ?? 0 ?> hrs
-                    </td>
-
-                    <td class="py-2 px-3 border text-sm md:text-base">
-                        <?= $row['break_hours'] ?? 0 ?> hrs
-                    </td>
-
-                    <td class="py-2 px-3 border text-sm md:text-base">
-                        <span class="px-2 py-1 rounded-full text-xs font-medium 
-                            <?= $row['status']=='Approved' ? 'bg-green-100 text-green-700' : 
-                               ($row['status']=='Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') ?>">
-                            <?= htmlspecialchars($row['status']) ?>
-                        </span>
-                    </td>
-
-                    <td class="py-2 px-3 border text-sm md:text-base">
-                        <?php if ($canEdit): ?>
                         <div class="flex items-center justify-center space-x-2">
-                            <!-- Approve Button -->
-                            <button type="button" 
-                                    class="p-2 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center approve-btn"
-                                    data-id="<?= $row['timesheet_id'] ?>" 
-                                    data-action="Approved" 
-                                    title="Approve">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
-                                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" 
-                                          d="M5 13l4 4L19 7" />
-                                </svg>
-                            </button>
+                            <!-- Approve / Reject buttons here -->
+<!-- Approve Button -->
+<button type="button" 
+        class="p-3 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center approve-btn"
+        data-id="<?= $row['timesheet_id'] ?>" 
+        data-action="Approved" 
+        title="Approve">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+</button>
 
-                            <!-- Reject Button -->
-                            <button type="button" 
-                                    class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center reject-btn"
-                                    data-id="<?= $row['timesheet_id'] ?>" 
-                                    data-action="Rejected" 
-                                    title="Reject">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
-                                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" 
-                                          d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
+<!-- Reject Button -->
+<button type="button" 
+        class="p-3 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center reject-btn"
+        data-id="<?= $row['timesheet_id'] ?>" 
+        data-action="Rejected" 
+        title="Reject">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+    </svg>
+</button>
+
+
                         </div>
-                        <?php else: ?>
-                            <span class="text-gray-400 text-xs">No Actions</span>
-                        <?php endif; ?>
-                    </td>
-                </tr>
-            <?php endwhile; ?>
-        <?php else: ?>
+                    <?php else: ?>
+                        <span class="text-gray-400 text-xs">No Actions</span>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endwhile; ?>
+    <?php else: ?>
+        <!-- Empty row matching column count -->
         <tr>
-    <?php for ($i = 0; $i < ($canEdit ? 9 : 8); $i++): ?>
-        <td class="py-4 px-3 border text-center text-gray-500">
-            <?php if ($i == 0): ?>No timesheet records found.<?php endif; ?>
-        </td>
-    <?php endfor; ?>
-</tr>
+            <?php 
+                $cols = $canEdit ? 9 : 8; 
+                for ($i = 0; $i < $cols; $i++): 
+            ?>
+                <td class="py-4 px-3 border text-center text-gray-500">
+                    <?php if ($i == 0): ?>No timesheet records found.<?php endif; ?>
+                </td>
+            <?php endfor; ?>
+        </tr>
+    <?php endif; ?>
+</tbody>
 
-        <?php endif; ?>
-    </tbody>
 </table>
 </div>
 
@@ -545,29 +611,26 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
 
 <script>
 $(document).ready(function () {
-$('#timesheetTable').DataTable({
-    "pageLength": 10,
-    "lengthMenu": [5, 10, 25, 50, 100],
-    "ordering": true,
-    "searching": true,
-    "language": { ... },
-    "columnDefs": [
-        { "orderable": false, "targets": [<?= $canEdit ? '0, 8' : '7' ?>] }
-    ],
-    "drawCallback": function(settings) {
-        // Fix colspan row for empty table
-        if (!settings.aoData.length) {
-            $(settings.nTBody).html('<tr><td colspan="<?= $canEdit ? 9 : 8 ?>" class="text-center">No timesheet records found.</td></tr>');
-        }
-    }
-});
+    $('#timesheetTable').DataTable({
+        pageLength: 10,
+        lengthMenu: [5, 10, 25, 50, 100],
+        ordering: true,
+        searching: true,
+        columnDefs: [
+            { orderable: false, targets: [<?= $canEdit ? '0, 8' : '7' ?>] }
+        ]
+    });
 
-
-    // Select all checkboxes
+    // Select All logic
     $('#select_all').on('click', function() {
         $('input[name="timesheet_ids[]"]').prop('checked', this.checked);
     });
+
+    $(document).on('change', 'input[name="timesheet_ids[]"]', function() {
+        $('#select_all').prop('checked', $('input[name="timesheet_ids[]"]').length === $('input[name="timesheet_ids[]"]:checked').length);
+    });
 });
+
 </script>
 
     <?php if ($role === 'Employee'): ?>
