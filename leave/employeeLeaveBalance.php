@@ -109,7 +109,7 @@ $balances = $shiftConn->query("
 
 
 
-<h2 class="text-xl font-semibold mb-4">Employee Leave Balances</h2>
+<h2 class="text-xl font-semibold mb-4 mt-4">Employee Leave Balances</h2>
 
 <?php if ($message): ?>
 <div class="mb-4 px-4 py-3 rounded-lg text-white <?= $messageType === 'success' ? 'bg-green-500' : 'bg-red-500' ?>">

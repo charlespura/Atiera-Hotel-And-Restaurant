@@ -286,8 +286,9 @@ if ($result && $result->num_rows > 0) {
 
 
 <!-- Edit Modal -->
-<div id="editModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
-  <div class="bg-white rounded-lg shadow-lg w-96 p-6">
+<div id="editModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300 ease-out opacity-0">
+  <div class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 transition-transform duration-300 ease-out">
+    <!-- form content here -->
     <h2 class="text-lg font-bold mb-4">Edit Leave Type</h2>
     <form method="POST" class="space-y-3">
       <input type="hidden" name="leave_type_id" id="edit_leave_type_id">
@@ -324,44 +325,53 @@ document.addEventListener("DOMContentLoaded", function () {
   lucide.createIcons();
 });
 
-function openDeleteModal(id) {
-  const modal = document.getElementById("deleteModal");
-  const content = document.getElementById("deleteModalContent");
+// Generic function to open a modal with smooth animation
+function openModal(modalId) {
+  const modal = document.getElementById(modalId);
+  const content = modal.querySelector(".bg-white, #deleteModalContent");
 
-  document.getElementById("confirmDeleteBtn").href = "?delete_id=" + id;
   modal.classList.remove("hidden");
-
-  // Start animation
   setTimeout(() => {
     modal.classList.remove("opacity-0");
     content.classList.remove("scale-95");
   }, 10);
 }
 
-function closeDeleteModal() {
-  const modal = document.getElementById("deleteModal");
-  const content = document.getElementById("deleteModalContent");
+// Generic function to close a modal with smooth animation
+function closeModal(modalId) {
+  const modal = document.getElementById(modalId);
+  const content = modal.querySelector(".bg-white, #deleteModalContent");
 
-  // Animate out
   modal.classList.add("opacity-0");
   content.classList.add("scale-95");
 
-  // Wait for animation, then hide
   setTimeout(() => {
     modal.classList.add("hidden");
   }, 300);
 }
 
+// Open Delete Modal and set confirm link
+function openDeleteModal(id) {
+  document.getElementById("confirmDeleteBtn").href = "?delete_id=" + id;
+  openModal("deleteModal");
+}
+
+function closeDeleteModal() {
+  closeModal("deleteModal");
+}
+
+// Open Edit Modal and set form values
 function openEditModal(id, name, description, maxDays, gender) {
-  document.getElementById("editModal").classList.remove("hidden");
   document.getElementById("edit_leave_type_id").value = id;
   document.getElementById("edit_leave_name").value = name;
   document.getElementById("edit_description").value = description || '';
   document.getElementById("edit_max_days").value = maxDays || '';
   document.getElementById("edit_gender").value = gender || 'Both';
+  openModal("editModal");
 }
+
 function closeEditModal() {
-  document.getElementById("editModal").classList.add("hidden");
+  closeModal("editModal");
 }
 </script>
 
