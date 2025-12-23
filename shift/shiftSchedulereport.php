@@ -1,6 +1,3 @@
-
-
-
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -38,13 +35,21 @@ if ($filter_notes)  $sql .= " AND es.notes LIKE '%" . $shiftConn->real_escape_st
 
 $sql .= " ORDER BY es.work_date DESC, e.first_name";
 $result = $shiftConn->query($sql);
+// Set timezone to Manila
+date_default_timezone_set('Asia/Manila');
 
 // Build HTML for PDF
 $html = '<div style="text-align:center; margin-bottom:20px;">
     <img src="../picture/logo2.png" style="width:100px; margin-bottom:10px;">
     <h2 style="margin:0; font-size:18pt;">ATIÉRA Hotel and Restaurant</h2>
     <h3 style="margin:5px 0; font-size:14pt;">Employee Shift Schedule</h3>';
+
+// Optional filtered date
 if($filter_date) $html .= '<p>📅 Date: ' . htmlspecialchars($filter_date) . '</p>';
+
+// Add current generation date in Manila timezone
+$html .= '<p>🖨️ Generated on: ' . date("Y-m-d H:i") . '</p>';
+
 $html .= '</div>';
 
 $html .= '<table border="1" cellpadding="5" cellspacing="0" width="100%" style="border-collapse:collapse;">
@@ -77,11 +82,39 @@ if($result && $result->num_rows > 0){
 
 $html .= '</tbody></table>';
 
-// Generate PDF
-$mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>__DIR__.'/../tmp']);
+/* ---------------- GET PDF PASSWORD ---------------- */
+$reportName = "Shift and Schedule"; // Report name
+$password = '';
+$stmtPass = $shiftConn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
+$stmtPass->bind_param("s", $reportName);
+$stmtPass->execute();
+$resultPass = $stmtPass->get_result();
+if ($rowPass = $resultPass->fetch_assoc()) {
+    if ($rowPass['is_protected']) {
+        $password = $rowPass['password'];
+    }
+}
+$stmtPass->close();
+
+/* ---------------- GENERATE PDF ---------------- */
+$mpdf = new Mpdf([
+    'format' => 'A4',
+    'margin_left' => 10,
+    'margin_right' => 10,
+    'margin_top' => 15,
+    'margin_bottom' => 15,
+    'tempDir' => __DIR__ . '/../tmp'
+]);
+
+// Apply password protection if available
+if (!empty($password)) {
+    $mpdf->SetProtection(['print', 'copy'], $password, $password);
+}
+
 $mpdf->WriteHTML($html);
 
 // Optional: filename
 $filename = 'shift_schedule_' . date('Ymd_His') . '.pdf';
-$mpdf->Output($filename, 'D'); // Force download
+$mpdf->Output($filename, 'I'); // open new tab download _blank
 exit;
+?>

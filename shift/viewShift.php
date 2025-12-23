@@ -104,7 +104,7 @@ $result = $shiftConn->query($sql);
 <!-- Schedule Table -->
 
 <a id="downloadPdf" 
-   href="/public_html/shift/shiftSchedulereport.php" 
+   href="/public_html/shift/shiftSchedulereport.php" target="_blank"
    class="inline-block bg-green-500 text-white px-4 py-2 rounded mt-3">
    Download PDF
 </a>
