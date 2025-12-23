@@ -365,7 +365,8 @@ document.addEventListener("DOMContentLoaded", function () {
 if (in_array($roles, ['Admin', 'Manager'])): 
 ?>
 
-      <!-- FILTER FORM -->
+    
+<!-- 
 <form method="GET" class="mb-6 flex flex-wrap gap-2 items-end" id="filterForm">
     <div class="flex flex-col">
         <label class="text-sm">Employee</label>
@@ -426,7 +427,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
            Clear Filters
         </a>
     </div>
-</form>
+</form> -->
 
         <?php 
 else: 
@@ -446,7 +447,7 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
 </script>
 
 
-        <!-- BULK ACTION -->
+        <!-- BULK ACTION
         <?php if ($canEdit): ?>
         <form method="POST">
             <div class="mb-4 flex flex-wrap gap-2 items-center">
@@ -457,6 +458,9 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
                 </select>
                 <button type="submit" class="bg-blue-500 text-white px-3 py-1 rounded">Apply</button>
             </div>
+            
+            ----->
+
         <?php endif; ?>
 
 <!-- ================= MODAL ================= -->

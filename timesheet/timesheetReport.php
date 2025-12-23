@@ -111,26 +111,54 @@ function generateReportHTML($rows, $employeeName, $startDate, $endDate, $totalHo
 
     return $html;
 }
-
-// Handle PDF download
 if(isset($_GET['download_pdf']) && $selectedUserId){
     $employeeName = '';
     foreach($employeeList as $emp){
-        if($emp['user_id']==$selectedUserId){
+        if($emp['user_id'] == $selectedUserId){
             $employeeName = $emp['full_name'];
             break;
         }
     }
+
     $html = generateReportHTML($rows, $employeeName, $startDate, $endDate, $totalHours);
-    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>__DIR__.'/../tmp']);
+
+    $mpdf = new Mpdf([
+        'format'=>'A4',
+        'margin_left'=>10,
+        'margin_right'=>10,
+        'margin_top'=>15,
+        'margin_bottom'=>15,
+        'tempDir'=>__DIR__.'/../tmp'
+    ]);
+
+    // --- GET PDF PASSWORD ---
+    $reportName = "Timesheet Report";
+    $password = '';
+    $stmtPass = $mainConn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
+    $stmtPass->bind_param("s", $reportName);
+    $stmtPass->execute();
+    $resultPass = $stmtPass->get_result();
+    if($rowPass = $resultPass->fetch_assoc()){
+        if($rowPass['is_protected']){
+            $password = $rowPass['password']; // user & owner password same
+        }
+    }
+    $stmtPass->close();
+
+    // Apply password if set (user & owner)
+    if(!empty($password)){
+        $mpdf->SetProtection(['print','copy'], $password, $password);
+    }
+
+    // Sanitize employee name for filename
+    $employeeFileName = preg_replace("/[^a-zA-Z0-9_-]/", "_", $employeeName);
+    $filename = "Timesheet_Report_{$employeeFileName}_" . date("Y-m-d") . ".pdf";
+
     $mpdf->WriteHTML($html);
-      // Sanitize employee name for filename (remove spaces/special chars)
-$employeeFileName = preg_replace("/[^a-zA-Z0-9_-]/", "_", $employeeName);
-$mpdf->Output("timesheet_report_{$employeeFileName}.pdf", 'D');
-
+    $mpdf->Output($filename, 'I'); // will prompt password if protected
     exit;
-
 }
+
 ?>
 
 
@@ -262,7 +290,7 @@ $totalMinutes = round(($totalHours - $totalHoursInt) * 60); // remaining minutes
 ?>
 <p class="mt-2 font-bold">Total Hours Worked: <?= $totalHoursInt ?> hrs <?= $totalMinutes ?> mins</p>
 
-    <a href="?employee_id=<?= $selectedUserId ?>&start_date=<?= $startDate ?>&end_date=<?= $endDate ?>&download_pdf=1" class="mt-3 inline-block bg-green-500 text-white px-4 py-2 rounded">Download PDF</a>
+    <a href="?employee_id=<?= $selectedUserId ?>&start_date=<?= $startDate ?>&end_date=<?= $endDate ?>&download_pdf=1" class="mt-3 inline-block bg-green-500 text-white px-4 py-2 rounded" target="_blank">Download PDF</a>
 <?php endif; ?>
 
 </body>
