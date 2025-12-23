@@ -1,5 +1,15 @@
 <div id="claimsnavbar" class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md overflow-x-visible relative">
 
+
+   <a href="viewAssignClaim.php"
+       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+       <i data-lucide="calendar-range" class="w-4 h-4"></i>
+       <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
+           <span>Employee Claims</span>
+       <?php elseif ($roles === 'Employee'): ?>
+           <span>My Claims</span>
+       <?php endif; ?>
+    </a>
     <!-- Claims Links -->
     <a href="claims.php?reset=1"
        class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
@@ -11,15 +21,7 @@
        <?php endif; ?>
     </a>
 
-    <a href="viewAssignClaim.php"
-       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
-       <i data-lucide="calendar-range" class="w-4 h-4"></i>
-       <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
-           <span>Employee Claims</span>
-       <?php elseif ($roles === 'Employee'): ?>
-           <span>My Claims</span>
-       <?php endif; ?>
-    </a>
+ 
 
     <!-- Configure dropdown only for Admin/Manager -->
     <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
