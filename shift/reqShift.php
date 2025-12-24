@@ -495,7 +495,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
     <option value="">-- Select Employee --</option>
     <?php foreach ($employees as $e): ?>
       <option value="<?= $e['employee_id'] ?>">
-        <?= htmlspecialchars($e['first_name'] . ' ' . $e['last_name']) ?>
+       <?= htmlspecialchars($e['fullname']) ?>
       </option>
     <?php endforeach; ?>
   </select>
