@@ -1,3 +1,5 @@
+
+
 <?php
 include __DIR__ . '/dbconnection/mainDb.php';
 
@@ -65,20 +67,19 @@ if (!empty($_SESSION['user_id'])) {
 
 
   <!-- User Dropdown Toggle -->
-  <button id="userDropdownToggle" class="flex items-center gap-2 focus:outline-none">
+<button id="userDropdownToggle" class="flex items-center gap-3 focus:outline-none">
     <img src="/public_html/<?php echo htmlspecialchars($profileImage); ?>" 
          alt="profile picture" 
          class="w-8 h-8 rounded-full border object-cover" />
+
     <div class="flex flex-col items-start">
-        <span class="text-sm text-gray-800 font-medium">
-            <?php echo htmlspecialchars($fullName); ?>
-        </span>
-        <span class="text-xs text-gray-500">
-            <?php echo htmlspecialchars($roleName); ?>
-        </span>
+        <span class="text-sm text-gray-800 font-medium"><?php echo htmlspecialchars($fullName); ?></span>
+        <span class="text-xs text-gray-500"><?php echo htmlspecialchars($roleName); ?></span>
     </div>
-    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-600"></i>
-  </button>
+
+    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-600 shrink-0"></i>
+</button>
+
 
   <!-- Dropdown -->
   <div id="userDropdown" class="absolute right-0 mt-52 w-40 bg-white rounded shadow-lg hidden z-20">
