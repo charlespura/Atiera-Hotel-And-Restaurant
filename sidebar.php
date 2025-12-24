@@ -306,7 +306,7 @@ $currentPath = $_SERVER['REQUEST_URI']; // Full URI path
      class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
      <?= isActive('/claims/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
     <i data-lucide="dollar-sign" class="w-5 h-5"></i>
-    <span class="sidebar-text">Claims & Reimbursement</span>
+    <span class="sidebar-text whitespace-nowrap">Claims & Reimbursement</span>
   </a>
 
   <!-- User Management (Admin/Manager only) -->
