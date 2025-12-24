@@ -44,7 +44,7 @@ if (!empty($_SESSION['user_id'])) {
 <?php include '../loader.php'; ?>
 
 <!-- Right: User Info -->
-<div class="relative flex items-center gap-4" id="headerContainer">
+<div class="relative flex items-center gap-4 mt-4" id="headerContainer">
 
   <!-- Clock + SVG -->
   <div class="flex items-center gap-2">
