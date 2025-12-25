@@ -216,82 +216,82 @@ include 'timesheetnavbar.php'; ?>
       </main>
      
 
-      
-<div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
+      <div class="bg-white shadow-md rounded-2xl p-4 sm:p-10 w-full mx-auto mt-10 mb-10">
 
+    <h1 class="text-2xl font-bold mb-4">Timesheet Report</h1>
 
-
-
-
-
-
-
-<h1 class="text-2xl font-bold mb-4">Timesheet Report</h1>
-
-<form method="GET" class="mb-4 flex gap-2">
-    <div>
-        <label>Employee:</label>
-        <input list="employees" name="employee_id" class="border px-2 py-1 rounded" required>
-        <datalist id="employees">
-            <?php foreach($employeeList as $emp): ?>
-                <option value="<?= $emp['user_id'] ?>"><?= htmlspecialchars($emp['full_name']) ?></option>
-            <?php endforeach; ?>
-        </datalist>
-    </div>
-    <div>
-        <label>Start Date:</label>
-        <input type="date" name="start_date" class="border px-2 py-1 rounded" value="<?= htmlspecialchars($startDate) ?>">
-    </div>
-    <div>
-        <label>End Date:</label>
-        <input type="date" name="end_date" class="border px-2 py-1 rounded" value="<?= htmlspecialchars($endDate) ?>">
-    </div>
-    <div class="flex flex-col justify-end">
-        <button type="submit" class="bg-blue-500 text-white px-3 py-1 rounded">Search</button>
-    </div>
-</form>
-
-<?php if($selectedUserId): ?>
-    <h2 class="text-xl font-semibold mb-2">Timesheet Records</h2>
-    <table class="w-full border border-gray-300 text-left">
-        <thead class="bg-gray-100">
-            <tr>
-                <th class="px-3 py-2">Period</th>
-                <th class="px-3 py-2">Total Hours</th>
-                <th class="px-3 py-2">Overtime</th>
-                <th class="px-3 py-2">Undertime</th>
-                <th class="px-3 py-2">Break</th>
-                <th class="px-3 py-2">Status</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php if($rows): ?>
-                <?php foreach($rows as $row): 
-                    $hours = floor($row['total_hours']);
-                    $minutes = round(($row['total_hours'] - $hours)*60);
-                ?>
-                <tr class="border-t">
-                    <td class="px-3 py-2"><?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?></td>
-                    <td class="px-3 py-2"><?= $hours ?> hrs <?= $minutes ?> mins</td>
-                    <td class="px-3 py-2"><?= $row['overtime_hours'] ?? 0 ?> hrs</td>
-                    <td class="px-3 py-2"><?= $row['undertime_hours'] ?? 0 ?> hrs</td>
-                    <td class="px-3 py-2"><?= $row['break_hours'] ?? 0 ?> hrs</td>
-                    <td class="px-3 py-2"><?= htmlspecialchars($row['status']) ?></td>
-                </tr>
+    <!-- Search Form -->
+    <form method="GET" class="mb-4 flex flex-wrap gap-2 sm:flex-nowrap">
+        <div class="flex-1 min-w-[120px]">
+            <label class="block text-sm mb-1">Employee:</label>
+            <input list="employees" name="employee_id" class="border px-2 py-1 rounded w-full" required>
+            <datalist id="employees">
+                <?php foreach($employeeList as $emp): ?>
+                    <option value="<?= $emp['user_id'] ?>"><?= htmlspecialchars($emp['full_name']) ?></option>
                 <?php endforeach; ?>
-            <?php else: ?>
-                <tr><td colspan="6" class="px-3 py-4 text-center">No records found</td></tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
-   <?php
-$totalHoursInt = floor($totalHours); // whole hours
-$totalMinutes = round(($totalHours - $totalHoursInt) * 60); // remaining minutes
-?>
-<p class="mt-2 font-bold">Total Hours Worked: <?= $totalHoursInt ?> hrs <?= $totalMinutes ?> mins</p>
+            </datalist>
+        </div>
+        <div class="flex-1 min-w-[120px]">
+            <label class="block text-sm mb-1">Start Date:</label>
+            <input type="date" name="start_date" class="border px-2 py-1 rounded w-full" value="<?= htmlspecialchars($startDate) ?>">
+        </div>
+        <div class="flex-1 min-w-[120px]">
+            <label class="block text-sm mb-1">End Date:</label>
+            <input type="date" name="end_date" class="border px-2 py-1 rounded w-full" value="<?= htmlspecialchars($endDate) ?>">
+        </div>
+        <div class="flex flex-col justify-end">
+            <button type="submit" class="bg-blue-500 text-white px-3 py-1 rounded mt-2 sm:mt-0">Search</button>
+        </div>
+    </form>
 
-    <a href="?employee_id=<?= $selectedUserId ?>&start_date=<?= $startDate ?>&end_date=<?= $endDate ?>&download_pdf=1" class="mt-3 inline-block bg-green-500 text-white px-4 py-2 rounded" target="_blank">Download PDF</a>
-<?php endif; ?>
+    <?php if($selectedUserId): ?>
+        <h2 class="text-xl font-semibold mb-2">Timesheet Records</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full border border-gray-300 text-left table-auto text-sm min-w-[600px]">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-2 py-1">Period</th>
+                        <th class="px-2 py-1">Total Hours</th>
+                        <th class="px-2 py-1">Overtime</th>
+                        <th class="px-2 py-1">Undertime</th>
+                        <th class="px-2 py-1">Break</th>
+                        <th class="px-2 py-1">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if($rows): ?>
+                        <?php foreach($rows as $row): 
+                            $hours = floor($row['total_hours']);
+                            $minutes = round(($row['total_hours'] - $hours)*60);
+                        ?>
+                        <tr class="border-t">
+                            <td class="px-2 py-1"><?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?></td>
+                            <td class="px-2 py-1"><?= $hours ?> hrs <?= $minutes ?> mins</td>
+                            <td class="px-2 py-1"><?= $row['overtime_hours'] ?? 0 ?> hrs</td>
+                            <td class="px-2 py-1"><?= $row['undertime_hours'] ?? 0 ?> hrs</td>
+                            <td class="px-2 py-1"><?= $row['break_hours'] ?? 0 ?> hrs</td>
+                            <td class="px-2 py-1"><?= htmlspecialchars($row['status']) ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <tr><td colspan="6" class="px-2 py-4 text-center">No records found</td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <?php
+        $totalHoursInt = floor($totalHours); // whole hours
+        $totalMinutes = round(($totalHours - $totalHoursInt) * 60); // remaining minutes
+        ?>
+        <p class="mt-2 font-bold">Total Hours Worked: <?= $totalHoursInt ?> hrs <?= $totalMinutes ?> mins</p>
+
+        <a href="?employee_id=<?= $selectedUserId ?>&start_date=<?= $startDate ?>&end_date=<?= $endDate ?>&download_pdf=1" 
+           class="mt-3 inline-block bg-green-500 text-white px-4 py-2 rounded" target="_blank">Download PDF</a>
+    <?php endif; ?>
+</div>
+    </div>
+  </div>
 
 </body>
 </html>
