@@ -443,6 +443,15 @@ const userStatusChart = new Chart(ctx, {
         </button>
     </a>
 
+    <!-- jQuery (required) -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<!-- DataTables CSS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+
+<!-- DataTables JS -->
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
     <div class="bg-white shadow-lg rounded-2xl p-4 md:p-6">
         <h2 class="text-2xl font-bold mb-4">User Profiles</h2>
 
@@ -528,6 +537,21 @@ const userStatusChart = new Chart(ctx, {
             </table>
         </div>
     </div>
+    
+<script>
+$(document).ready(function() {
+    $('table').DataTable({
+        pageLength: 10,        // Show 10 entries per page by default
+        lengthChange: true,    // Show "Show X entries" dropdown
+        searching: true,       // Enable search box
+        ordering: true,        // Enable column sorting
+        info: true,            // Show "Showing X of Y entries"
+        columnDefs: [
+            { orderable: false, targets: -1 } // Disable sorting on Actions column
+        ]
+    });
+});
+</script>
 
     <!-- Image Preview Modal -->
     <div id="imagePreviewModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50">
