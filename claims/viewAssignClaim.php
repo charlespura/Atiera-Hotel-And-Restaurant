@@ -469,8 +469,11 @@ if ($res) {
     <span class="text-sm text-gray-600">(<?= count($claims) ?>) Records Found</span>
   </div>
 
-  <div class="overflow-x-auto">
-    <table id="claimsTable" class="w-full text-sm border border-gray-200 rounded-lg">
+
+            <!-- Responsive Table Wrapper -->
+        <div class="overflow-x-auto">
+
+    <table id="claimsTable" class="min-w-full border border-gray-300 rounded-lg overflow-hidden min-w-max md:min-w-full inline-block align-middle">
       <thead class="bg-gray-100 text-gray-700">
         <tr>
           <th class="px-3 py-2 text-left">Reference ID</th>
@@ -526,7 +529,7 @@ if ($res) {
     </table>
   </div>
 </div>
-
+        </div>
 <!-- jQuery + DataTables -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -539,6 +542,7 @@ $(document).ready(function () {
         "lengthMenu": [5, 10, 25, 50, 100],
         "ordering": true,
         "searching": false,
+        "scrollX": true, // Enable horizontal scrolling
         "language": {
             "search": "🔍 Search:",
             "lengthMenu": "Show _MENU_ entries",
@@ -555,17 +559,17 @@ $(document).ready(function () {
         "columnDefs": [
             { "orderable": false, "targets": -1 } // Last column = Actions
         ],
-   "drawCallback": function(settings) {
-    if (!settings.aoData.length) {
-        var colspan = settings.aoColumns.length;
-        $(settings.nTBody).html(
-            '<tr><td colspan="' + colspan + '" class="text-center text-gray-500 py-4">No claims records found.</td></tr>'
-        );
-    }
-}
-
+        "drawCallback": function(settings) {
+            if (!settings.aoData.length) {
+                var colspan = settings.aoColumns.length;
+                $(settings.nTBody).html(
+                    '<tr><td colspan="' + colspan + '" class="text-center text-gray-500 py-4">No claims records found.</td></tr>'
+                );
+            }
+        }
     });
 });
+
 </script>
 
 
