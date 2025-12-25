@@ -107,21 +107,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // DELETE SHIFT
-    if (isset($_POST['action']) && $_POST['action'] === 'delete') {
-        $shift_id = $_POST['shift_id'] ?? '';
-        if ($shift_id) {
-            $stmt = $shiftConn->prepare("DELETE FROM shifts WHERE shift_id=?");
+// DELETE SHIFT
+if (isset($_POST['action']) && $_POST['action'] === 'delete') {
+
+    $shift_id = $_POST['shift_id'] ?? '';
+
+    if ($shift_id) {
+
+        // 1. Check if shift is used in employee_schedules
+        $checkStmt = $shiftConn->prepare(
+            "SELECT COUNT(*) FROM employee_schedules WHERE shift_id = ?"
+        );
+        $checkStmt->bind_param("s", $shift_id);
+        $checkStmt->execute();
+        $checkStmt->bind_result($count);
+        $checkStmt->fetch();
+        $checkStmt->close();
+
+        // 2. If shift is in use, block deletion
+        if ($count > 0) {
+            echo '<div class="bg-yellow-100 text-yellow-700 p-3 mb-4 rounded">
+                    Cannot delete shift. This shift is already assigned to employees.
+                  </div>';
+        } else {
+
+            // 3. Safe to delete
+            $stmt = $shiftConn->prepare("DELETE FROM shifts WHERE shift_id = ?");
             $stmt->bind_param("s", $shift_id);
+
             if ($stmt->execute()) {
-                echo '<div class="bg-green-100 text-green-700 p-3 mb-4 rounded">Shift deleted successfully!</div>';
+                echo '<div class="bg-green-100 text-green-700 p-3 mb-4 rounded">
+                        Shift deleted successfully!
+                      </div>';
             } else {
-                echo '<div class="bg-red-100 text-red-700 p-3 mb-4 rounded"> Error: ' . htmlspecialchars($stmt->error) . '</div>';
+                echo '<div class="bg-red-100 text-red-700 p-3 mb-4 rounded">
+                        Error: ' . htmlspecialchars($stmt->error) . '
+                      </div>';
             }
+
+            $stmt->close();
         }
     }
 }
-
+}
 // FETCH ALL SHIFTS
 $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
 ?>
@@ -157,83 +185,92 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
         <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">➕ Add Shift</button>
     </div>
 </form>
-<div class="overflow-x-auto">
 
-<!-- SHIFT TABLE -->
-<h2 class="text-2xl font-bold mb-4">All Shifts</h2>
-<table id="shiftsTable" class="min-w-full bg-white border rounded shadow">
-    <thead class="bg-gray-100">
-        <tr>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Code</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Name</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Start</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">End</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Break</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Overnight</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-    <?php while($s = $shifts->fetch_assoc()): ?>
-        <tr class="hover:bg-gray-50">
-            <td class="py-2 px-3 border text-sm md:text-base"><?= htmlspecialchars($s['shift_code']) ?></td>
-            <td class="py-2 px-3 border text-sm md:text-base"><?= htmlspecialchars($s['name']) ?></td>
-            <td class="py-2 px-3 border text-sm md:text-base"><?= $s['start_time'] ?></td>
-            <td class="py-2 px-3 border text-sm md:text-base"><?= $s['end_time'] ?></td>
-            <td class="py-2 px-3 border text-sm md:text-base"><?= $s['break_minutes'] ?> min</td>
-            <td class="py-2 px-3 border text-sm md:text-base"><?= $s['is_overnight'] ? 'Yes' : 'No' ?></td>
-        <td class="py-2 px-3 border text-sm md:text-base">
-  <div class="flex items-center justify-center space-x-2">
-    <!-- Edit Button (Pencil-Square Icon) -->
-    <button type="button" 
-            onclick="openEditModal(
-              '<?= $s['shift_id'] ?>',
-              '<?= htmlspecialchars($s['shift_code'],ENT_QUOTES) ?>',
-              '<?= htmlspecialchars($s['name'],ENT_QUOTES) ?>',
-              '<?= $s['start_time'] ?>',
-              '<?= $s['end_time'] ?>',
-              '<?= $s['break_minutes'] ?>',
-              '<?= $s['is_overnight'] ?>'
-            )" 
-            class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center">
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
-                 8.486-8.486a1.5 1.5 0 012.121 0z" />
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
-      </svg>
-    </button>
 
-    <!-- Delete Button (Trash Icon) -->
-    <button type="button" 
-            onclick="openDeleteModal('<?= $s['shift_id'] ?>','<?= htmlspecialchars($s['name'],ENT_QUOTES) ?>')" 
-            class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center">
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
-                 01-1.995-1.858L5 7m5-4h4m-4 
-                 0a1 1 0 00-1 1v1h6V4a1 1 0 
-                 00-1-1m-4 0h4" />
-      </svg>
-    </button>
-  </div>
-</td>
+<div class="relative -mx-4 sm:-mx-0">
 
-        </tr>
-    <?php endwhile; ?>
-    </tbody>
-</table>
+    <!-- SHIFT TABLE -->
+    <h2 class="text-2xl font-bold mb-4">All Shifts</h2>
+
+    <div class="overflow-x-auto overflow-y-hidden">
+        <table id="shiftsTable"
+               class="min-w-[950px] w-full bg-white border rounded shadow whitespace-nowrap">
+            <thead class="bg-gray-100 text-sm">
+                <tr>
+                    <th class="py-2 px-3 border text-left">Code</th>
+                    <th class="py-2 px-3 border text-left">Name</th>
+                    <th class="py-2 px-3 border text-left">Start</th>
+                    <th class="py-2 px-3 border text-left">End</th>
+                    <th class="py-2 px-3 border text-left">Break</th>
+                    <th class="py-2 px-3 border text-left">Overnight</th>
+                    <th class="py-2 px-3 border text-left">Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <?php while($s = $shifts->fetch_assoc()): ?>
+                    <tr class="hover:bg-gray-50 text-sm">
+                        <td class="py-2 px-3 border"><?= htmlspecialchars($s['shift_code']) ?></td>
+                        <td class="py-2 px-3 border"><?= htmlspecialchars($s['name']) ?></td>
+                        <td class="py-2 px-3 border"><?= $s['start_time'] ?></td>
+                        <td class="py-2 px-3 border"><?= $s['end_time'] ?></td>
+
+                        <td class="py-2 px-3 border">
+                            <?= $s['break_minutes'] ?> min
+                        </td>
+
+                        <td class="py-2 px-3 border">
+                            <?= $s['is_overnight'] ? 'Yes' : 'No' ?>
+                        </td>
+
+                        <td class="py-2 px-3 border">
+                            <div class="flex items-center justify-center gap-2">
+                                <!-- Edit -->
+                                <button type="button"
+                                    onclick="openEditModal(
+                                      '<?= $s['shift_id'] ?>',
+                                      '<?= htmlspecialchars($s['shift_code'],ENT_QUOTES) ?>',
+                                      '<?= htmlspecialchars($s['name'],ENT_QUOTES) ?>',
+                                      '<?= $s['start_time'] ?>',
+                                      '<?= $s['end_time'] ?>',
+                                      '<?= $s['break_minutes'] ?>',
+                                      '<?= $s['is_overnight'] ?>'
+                                    )"
+                                    class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+                                         fill="none" viewBox="0 0 24 24"
+                                         stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
+                                                 8.486-8.486a1.5 1.5 0 012.121 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
+                                    </svg>
+                                </button>
+
+                                <!-- Delete -->
+                                <button type="button"
+                                    onclick="openDeleteModal(
+                                      '<?= $s['shift_id'] ?>',
+                                      '<?= htmlspecialchars($s['name'],ENT_QUOTES) ?>'
+                                    )"
+                                    class="p-2 bg-red-500 hover:bg-red-600 text-white rounded">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+                                         fill="none" viewBox="0 0 24 24"
+                                         stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
+                                                 01-1.995-1.858L5 7m5-4h4" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endwhile; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
 
 <!-- jQuery + DataTables -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
