@@ -520,86 +520,91 @@ if (!empty($displayEmployeeId)) {
   </div>
 </form>
 
-<table class="w-full border mb-6">
-  <thead class="bg-gray-100">
-    <tr>
-      <th class="border p-2">File Name</th>
-      <th class="border p-2">Description</th>
-      <th class="border p-2">Size</th>
-      <th class="border p-2">Type</th>
-      <th class="border p-2">Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    <?php if($attRows->num_rows > 0): ?>
-      <?php while($r = $attRows->fetch_assoc()): ?>
+<div class="w-full border rounded-lg shadow-sm overflow-x-auto">
+  <table class="min-w-full border-collapse border border-gray-300">
+    <thead class="bg-gray-100">
       <tr>
-  <td class="border p-2">
-    <?php if (!empty($r['file_path'])): ?>
-      <a href="/public_html/<?= htmlspecialchars($r['file_path']) ?>" target="_blank" class="text-blue-600 hover:underline">
-        <?= htmlspecialchars($r['file_name']) ?>
-      </a>
-    <?php else: ?>
-      <?= htmlspecialchars($r['file_name'] ?? '-') ?>
-    <?php endif; ?>
-  </td>
-  <td class="border p-2"><?= htmlspecialchars($r['description'] ?? '-') ?></td>
-  <td class="border p-2"><?= number_format($r['file_size']/1024,1) ?> KB</td>
-  <td class="border p-2"><?= htmlspecialchars($r['file_type'] ?? '-') ?></td>
-  <td class="border p-2 text-center">
-    <?php if (!empty($r['file_path'])): ?>
-      <a href="/public_html/<?= htmlspecialchars($r['file_path']) ?>" download class="text-green-600 hover:underline">
-        Download
-      </a>
-    <?php else: ?>
-      <span class="text-gray-400 italic">Unavailable</span>
-    <?php endif; ?>
-  </td>
-</tr>
-
-      <?php endwhile; ?>
-    <?php else: ?>
-      <tr>
-        <td colspan="5" class="text-center text-gray-500 py-4 italic">
-          No attachments found.
-        </td>
+        <th class="border p-2 text-left">File Name</th>
+        <th class="border p-2 text-left hidden sm:table-cell">Description</th>
+        <th class="border p-2 text-left hidden sm:table-cell">Size</th>
+        <th class="border p-2 text-left hidden sm:table-cell">Type</th>
+        <th class="border p-2 text-center">Actions</th>
       </tr>
-    <?php endif; ?>
-  </tbody>
-</table>
-
-
-
-<div class="text-right mt-6 flex gap-2">
-    <a href="claims.php?reset=1" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
-        Back
-    </a>
-
-    <form method="POST" class="inline-block">
-        <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
-
-        <?php if ($roles === 'Admin'): ?>
-            <!-- Admin Buttons -->
-            <button type="submit" name="approve_claim" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
-                Approve
-            </button>
-            <button type="submit" name="decline_claim" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600">
-                Rejected
-            </button>
-            <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
-                Cancel
-            </button>
-        <?php else: ?>
-            <!-- Employee Buttons -->
-            <button type="submit" name="submit_claim" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-                Submit
-            </button>
-            <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
-                Cancel
-            </button>
-        <?php endif; ?>
-    </form>
+    </thead>
+    <tbody>
+      <?php if($attRows->num_rows > 0): ?>
+        <?php while($r = $attRows->fetch_assoc()): ?>
+        <tr class="hover:bg-gray-50">
+          <td class="border p-2 break-words">
+            <div class="sm:block">
+              <?php if (!empty($r['file_path'])): ?>
+                <a href="/public_html/<?= htmlspecialchars($r['file_path']) ?>" target="_blank" class="text-blue-600 hover:underline">
+                  <?= htmlspecialchars($r['file_name']) ?>
+                </a>
+              <?php else: ?>
+                <?= htmlspecialchars($r['file_name'] ?? '-') ?>
+              <?php endif; ?>
+            </div>
+            <!-- Mobile stacked info -->
+            <div class="sm:hidden mt-1 text-gray-500 text-sm">
+              <div>Description: <?= htmlspecialchars($r['description'] ?? '-') ?></div>
+              <div>Size: <?= number_format($r['file_size']/1024,1) ?> KB</div>
+              <div>Type: <?= htmlspecialchars($r['file_type'] ?? '-') ?></div>
+            </div>
+          </td>
+          <td class="border p-2 text-center whitespace-nowrap">
+            <?php if (!empty($r['file_path'])): ?>
+              <a href="/public_html/<?= htmlspecialchars($r['file_path']) ?>" download class="text-green-600 hover:underline">
+                Download
+              </a>
+            <?php else: ?>
+              <span class="text-gray-400 italic">Unavailable</span>
+            <?php endif; ?>
+          </td>
+        </tr>
+        <?php endwhile; ?>
+      <?php else: ?>
+        <tr>
+          <td colspan="5" class="text-center text-gray-500 py-4 italic">
+            No attachments found.
+          </td>
+        </tr>
+      <?php endif; ?>
+    </tbody>
+  </table>
 </div>
+
+
+
+<div class="flex flex-col sm:flex-row sm:justify-end gap-2 mt-6">
+  <a href="claims.php?reset=1" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 w-full sm:w-auto text-center">
+      Back
+  </a>
+
+  <form method="POST" class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+      <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
+
+      <?php if ($roles === 'Admin'): ?>
+          <button type="submit" name="approve_claim" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 w-full sm:w-auto text-center">
+              Approve
+          </button>
+          <button type="submit" name="decline_claim" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 w-full sm:w-auto text-center">
+              Rejected
+          </button>
+          <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 w-full sm:w-auto text-center">
+              Cancel
+          </button>
+      <?php else: ?>
+          <button type="submit" name="submit_claim" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full sm:w-auto text-center">
+              Submit
+          </button>
+          <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 w-full sm:w-auto text-center">
+              Cancel
+          </button>
+      <?php endif; ?>
+  </form>
+</div>
+
 
 <!-- Cancel Modal -->
 <div id="cancelModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
