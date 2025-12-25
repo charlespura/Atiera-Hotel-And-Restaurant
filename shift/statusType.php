@@ -4,6 +4,37 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ?>
 
+<?php
+include __DIR__ . '/../dbconnection/mainDb.php';
+$shiftConn = $conn;
+
+// Handle form submission
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+    $status_id = $_POST['status_id'] ?? '';
+    $status_name = $_POST['status_name'] ?? '';
+    $description = $_POST['description'] ?? '';
+    $is_active = isset($_POST['is_active']) ? 1 : 0;
+
+    if ($action === 'add') {
+        $stmt = $shiftConn->prepare("INSERT INTO request_statuses (status_id, status_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())");
+        $stmt->bind_param("ssi", $status_name, $description, $is_active);
+        $stmt->execute();
+    } elseif ($action === 'edit' && $status_id) {
+        $stmt = $shiftConn->prepare("UPDATE request_statuses SET status_name=?, description=?, is_active=?, updated_at=NOW() WHERE status_id=?");
+        $stmt->bind_param("ssis", $status_name, $description, $is_active, $status_id);
+        $stmt->execute();
+    } elseif ($action === 'delete' && $status_id) {
+        $stmt = $shiftConn->prepare("DELETE FROM request_statuses WHERE status_id=?");
+        $stmt->bind_param("s", $status_id);
+        $stmt->execute();
+    }
+
+    header("Location: " . $_SERVER['PHP_SELF']);
+    exit();
+}
+
+?>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -46,37 +77,11 @@ ini_set('display_errors', 1);
 
 <?php
 include 'shiftnavbar.php';
-include __DIR__ . '/../dbconnection/mainDb.php';
-$shiftConn = $conn;
-
-// Handle form submission
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action = $_POST['action'] ?? '';
-    $status_id = $_POST['status_id'] ?? '';
-    $status_name = $_POST['status_name'] ?? '';
-    $description = $_POST['description'] ?? '';
-    $is_active = isset($_POST['is_active']) ? 1 : 0;
-
-    if ($action === 'add') {
-        $stmt = $shiftConn->prepare("INSERT INTO request_statuses (status_id, status_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())");
-        $stmt->bind_param("ssi", $status_name, $description, $is_active);
-        $stmt->execute();
-    } elseif ($action === 'edit' && $status_id) {
-        $stmt = $shiftConn->prepare("UPDATE request_statuses SET status_name=?, description=?, is_active=?, updated_at=NOW() WHERE status_id=?");
-        $stmt->bind_param("ssis", $status_name, $description, $is_active, $status_id);
-        $stmt->execute();
-    } elseif ($action === 'delete' && $status_id) {
-        $stmt = $shiftConn->prepare("DELETE FROM request_statuses WHERE status_id=?");
-        $stmt->bind_param("s", $status_id);
-        $stmt->execute();
-    }
-
-    header("Location: " . $_SERVER['PHP_SELF']);
-    exit();
-}
-
-// Fetch statuses
-$result = $shiftConn->query("SELECT * FROM request_statuses ORDER BY created_at DESC");
+?>
+<?php
+// Fetch all request statuses
+$result = $shiftConn->query("SELECT * FROM request_statuses ORDER BY created_at DESC
+");
 ?>
 
 <div class="container mx-auto p-6">
@@ -120,7 +125,16 @@ $result = $shiftConn->query("SELECT * FROM request_statuses ORDER BY created_at 
                 <tr class="hover:bg-gray-50">
                     <td class="px-4 py-2 border"><?= htmlspecialchars($row['status_name']) ?></td>
                     <td class="px-4 py-2 border"><?= htmlspecialchars($row['description']) ?></td>
-                    <td class="px-4 py-2 border"><?= $row['is_active'] ? 'Yes' : 'No' ?></td>
+                 <td class="px-4 py-2 border">
+    <?php if ($row['is_active'] == 1): ?>
+        <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">Yes</span>
+    <?php elseif ($row['is_active'] == 0): ?>
+        <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">No</span>
+    <?php else: ?>
+        <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">Unknown</span>
+    <?php endif; ?>
+</td>
+
                <td class="px-4 py-2 border">
   <div class="flex items-center space-x-2">
     <!-- Edit Button (Pencil-Square Icon) -->
