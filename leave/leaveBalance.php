@@ -238,13 +238,13 @@ $balances = $shiftConn->query(
 <!-- Admin Assign Leave Balance -->
 <!-- ========================== -->
 <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
-<div class="bg-white shadow-md rounded-2xl p-6 mb-6">
+ <div class="bg-white shadow-md rounded-2xl p-4 sm:p-6 mb-6">
     <h3 class="text-lg font-semibold mb-4">Assign Leave Balance</h3>
-    <form method="POST" class="grid grid-cols-3 gap-4">
+    <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
         <!-- Employee Input -->
         <div>
-            <label class="block">Employee</label>
+            <label class="block mb-1">Employee</label>
             <input type="text" id="employeeInput" class="w-full border p-2 rounded" placeholder="Type employee name..." autocomplete="off" required>
             <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
             <p id="employeeGender" class="mt-2 text-sm text-gray-600 hidden"></p>
@@ -265,17 +265,20 @@ $balances = $shiftConn->query(
 
         <!-- Total Days -->
         <div>
-            <label class="block">Total Days</label>
+            <label class="block mb-1">Total Days</label>
             <input type="number" name="total_days" class="w-full border p-2 rounded" required>
         </div>
 
         <!-- Submit Button -->
-        <div class="col-span-3 flex justify-end mt-4">
-            <button type="submit" name="assign_balance" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">Assign / Update Balance</button>
+        <div class="col-span-1 sm:col-span-2 lg:col-span-3 flex justify-end mt-4">
+            <button type="submit" name="assign_balance" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
+                Assign / Update Balance
+            </button>
         </div>
 
     </form>
 </div>
+
 
 <script>
 const employees = <?php echo json_encode($employees); ?>;
