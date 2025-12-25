@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $shiftConn->prepare("INSERT INTO request_types (type_id, type_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())");
             $stmt->bind_param("ssi", $type_name, $description, $is_active);
             if ($stmt->execute()) {
-                $message = "Request type <b>$type_name</b> added successfully.";
+                $message = "Request type $type_name added successfully.";
                 $messageType = "success";
             }
         }
@@ -166,7 +166,16 @@ $result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DES
                         <td class="px-4 py-2 border"><?= htmlspecialchars($row['type_id']) ?></td>
                         <td class="px-4 py-2 border"><?= htmlspecialchars($row['type_name']) ?></td>
                         <td class="px-4 py-2 border"><?= htmlspecialchars($row['description']) ?></td>
-                        <td class="px-4 py-2 border"><?= $row['is_active'] ? 'Yes' : 'No' ?></td>
+                      <td class="px-4 py-2 border">
+    <?php if ($row['is_active'] == 1): ?>
+        <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">Yes</span>
+    <?php elseif ($row['is_active'] == 0): ?>
+        <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">No</span>
+    <?php else: ?>
+        <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">Unknown</span>
+    <?php endif; ?>
+</td>
+
                         <td class="px-4 py-2 border"><?= htmlspecialchars($row['created_at']) ?></td>
                         <td class="px-4 py-2 border"><?= htmlspecialchars($row['updated_at']) ?></td>
                      <td class="px-4 py-2 border">
