@@ -684,81 +684,184 @@ $requests = $shiftConn->query("
 <!-- Include DataTables CSS -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <!-- Leave Requests Table -->
-<div class="bg-white shadow rounded-2xl p-6">
+<div class="bg-white shadow rounded-2xl p-4 md:p-6">
   <h3 class="text-lg font-semibold mb-4">Leave Requests</h3>
-  <table id="leaveTable" class="display w-full border-collapse border">
-    <thead class="bg-gray-200">
-      <tr>
-        <th class="border px-3 py-2">Leave Id</th>
-        <th class="border px-3 py-2">Employee</th>
-        <th class="border px-3 py-2">Leave Type</th>
-        <th class="border px-3 py-2">Dates</th>
-        <th class="border px-3 py-2">Days</th>
-        <th class="border px-3 py-2">Status</th>
-        <th class="border px-3 py-2">Approved By</th>
-        <th class="border px-3 py-2">Attachment</th> <!-- New column -->
-        <th class="border px-3 py-2">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      <?php foreach ($requests as $r): ?>
-      <tr class="hover:bg-gray-50">
-        <td class="border px-3 py-2"><?= $r['leave_request_id'] ?></td>
-        <td class="border px-3 py-2"><?= htmlspecialchars($r['emp_first'].' '.$r['emp_last']) ?></td>
-        <td class="border px-3 py-2"><?= htmlspecialchars($r['leave_name']) ?></td>
-        <td class="border px-3 py-2"><?= $r['start_date'] ?> → <?= $r['end_date'] ?></td>
-        <td class="border px-3 py-2 text-center"><?= $r['total_days'] ?></td>
-        <td class="border px-3 py-2"><?= $r['status'] ?></td>
-        <td class="border px-3 py-2">
-          <?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?>
-        </td>
-        <td class="border px-3 py-2 text-center">
-          <?php if (!empty($r['attachment'])): ?>
-            <a href="/public_html/<?= htmlspecialchars($r['attachment']) ?>" target="_blank" 
-               class="text-blue-600 hover:underline">
-              View / Download
-            </a>
-          <?php else: ?>
-            -
-          <?php endif; ?>
-        </td>
-        <td class="border px-3 py-2 flex space-x-2">
-          <?php if ($r['status']=='Pending'): ?>
-            <a href="?action=Approved&id=<?= $r['leave_request_id'] ?>" 
-               class="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600">
-               Approve
-            </a>
-            <a href="?action=Rejected&id=<?= $r['leave_request_id'] ?>" 
-               class="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600">
-               Reject
-            </a>
-          <?php endif; ?>
+  
+  <!-- Enhanced Mobile Responsive Container with Horizontal Scroll -->
+  <div class="relative">
 
-          <!-- Trash Icon Button -->
-          <button onclick="openDeleteModal('<?= $r['leave_request_id'] ?>')" 
-                  class="p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" 
-                 class="h-5 w-5" 
-                 fill="none" 
-                 viewBox="0 0 24 24" 
-                 stroke="currentColor" 
-                 stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" 
-                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 
-                       0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
-            </svg>
-          </button>
-        </td>
-      </tr>
-      <?php endforeach; ?>
-    </tbody>
-  </table>
+    <div class="overflow-x-auto -mx-4 md:mx-0">
+      <div class="min-w-max md:min-w-full inline-block align-middle">
+        <table id="leaveTable" class="display w-full border-collapse border">
+          <thead class="bg-gray-200">
+            <tr>
+              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Leave Id</th>
+              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Employee</th>
+              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Leave Type</th>
+              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Dates</th>
+              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Days</th>
+              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Status</th>
+              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Approved By</th>
+              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Attachment</th>
+              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach ($requests as $r): ?>
+            <tr class="hover:bg-gray-50">
+              <td class="border px-3 py-2 text-xs md:text-sm font-medium"><?= $r['leave_request_id'] ?></td>
+              <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
+                <?= htmlspecialchars($r['emp_first'].' '.$r['emp_last']) ?>
+              </td>
+              <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
+                <?= htmlspecialchars($r['leave_name']) ?>
+              </td>
+              <td class="border px-3 py-2 text-xs md:text-sm">
+                <div class="whitespace-nowrap"><?= $r['start_date'] ?></div>
+                <div class="text-gray-500 text-xs">→</div>
+                <div class="whitespace-nowrap"><?= $r['end_date'] ?></div>
+              </td>
+              <td class="border px-3 py-2 text-center text-xs md:text-sm font-bold">
+                <?= $r['total_days'] ?>
+              </td>
+              <td class="border px-3 py-2 text-xs md:text-sm">
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap
+                  <?= $r['status'] == 'Approved' ? 'bg-green-100 text-green-800' : 
+                     ($r['status'] == 'Rejected' ? 'bg-red-100 text-red-800' : 
+                     'bg-yellow-100 text-yellow-800') ?>">
+                  <?= $r['status'] ?>
+                </span>
+              </td>
+              <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
+                <?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?>
+              </td>
+              <td class="border px-3 py-2 text-center text-xs md:text-sm">
+                <?php if (!empty($r['attachment'])): ?>
+                  <a href="/public_html/<?= htmlspecialchars($r['attachment']) ?>" target="_blank" 
+                     class="text-blue-600 hover:underline inline-flex items-center gap-1 whitespace-nowrap">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                    <span class="truncate max-w-[80px] md:max-w-none">View</span>
+                  </a>
+                <?php else: ?>
+                  <span class="text-gray-400">-</span>
+                <?php endif; ?>
+              </td>
+              <td class="border px-3 py-2">
+                <div class="flex gap-1 md:gap-2 justify-start">
+                  <?php if ($r['status']=='Pending'): ?>
+                    <div class="flex gap-1">
+                      <a href="?action=Approved&id=<?= $r['leave_request_id'] ?>" 
+                         class="px-2 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-xs whitespace-nowrap flex items-center gap-1 min-w-[60px] justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Approve
+                      </a>
+                      <a href="?action=Rejected&id=<?= $r['leave_request_id'] ?>" 
+                         class="px-2 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 text-xs whitespace-nowrap flex items-center gap-1 min-w-[60px] justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        Reject
+                      </a>
+                    </div>
+                  <?php endif; ?>
+
+                  <!-- Trash Icon Button -->
+                  <button onclick="openDeleteModal('<?= $r['leave_request_id'] ?>')" 
+                          class="p-1 md:p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center min-w-[32px] h-full">
+                    <svg xmlns="http://www.w3.org/2000/svg" 
+                         class="h-4 w-4" 
+                         fill="none" 
+                         viewBox="0 0 24 24" 
+                         stroke="currentColor" 
+                         stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" 
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 
+                               0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+
+  </div>
 </div>
-
 
 <!-- jQuery + DataTables JS -->
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<style>
+  /* Mobile-specific styles for better horizontal scrolling */
+  @media (max-width: 768px) {
+    .overflow-x-auto {
+      -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
+      scrollbar-width: thin; /* Firefox */
+      overflow-x: auto !important;
+      overflow-y: hidden;
+      position: relative;
+    }
+    
+    .overflow-x-auto::-webkit-scrollbar {
+      height: 6px; /* Slim scrollbar for mobile */
+    }
+    
+    .overflow-x-auto::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    
+    .overflow-x-auto::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 10px;
+    }
+    
+    .overflow-x-auto::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+    
+    #leaveTable {
+      min-width: 1200px; /* Force table to be wider than screen */
+      margin-bottom: 10px;
+    }
+    
+    .dataTables_wrapper .dataTables_length,
+    .dataTables_wrapper .dataTables_filter,
+    .dataTables_wrapper .dataTables_info,
+    .dataTables_wrapper .dataTables_paginate {
+      font-size: 12px;
+    }
+    
+    .dataTables_wrapper .dataTables_length select,
+    .dataTables_wrapper .dataTables_filter input {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    
+    /* Make sure the table container doesn't constrain width */
+    .dataTables_scroll {
+      overflow-x: auto;
+      width: 100%;
+    }
+  }
+  
+  /* Tablet styles */
+  @media (min-width: 769px) and (max-width: 1024px) {
+    #leaveTable {
+      min-width: 1000px;
+    }
+  }
+</style>
 
 <script>
   $(document).ready(function () {
@@ -767,6 +870,10 @@ $requests = $shiftConn->query("
       "lengthMenu": [5, 10, 25, 50, 100], // rows per page options
       "ordering": true,      // enable column sorting
       "searching": true,     // enable search box
+      "autoWidth": false,    // disable auto width
+      "scrollX": true,       // enable horizontal scrolling
+      "scrollCollapse": true, // collapse table when scrolling
+      "fixedColumns": false, // don't fix columns (for better mobile experience)
       "language": {
         "search": "🔍 Search:",
         "lengthMenu": "Show _MENU_ entries",
@@ -777,7 +884,40 @@ $requests = $shiftConn->query("
           "next": "Next",
           "previous": "Prev"
         }
+      },
+      // Mobile-friendly layout
+      "dom": '<"flex flex-col md:flex-row justify-between items-start md:items-center mb-4"<"mb-2 md:mb-0"l><"mb-2 md:mb-0"f>><"table-container"t><"flex flex-col md:flex-row justify-between items-start md:items-center mt-4"<"mb-2 md:mb-0"i><"mb-2 md:mb-0"p>>',
+      "initComplete": function() {
+        // Add custom styles after initialization
+        $('.dataTables_scrollHead').css('overflow', 'visible');
+        $('.dataTables_scrollBody').css('overflow-x', 'auto');
+        
+        // Add responsive classes to controls
+        $('.dataTables_length select').addClass('border rounded px-2 py-1 text-sm');
+        $('.dataTables_filter input').addClass('border rounded px-3 py-1 text-sm w-full md:w-auto');
+        $('.dataTables_paginate .paginate_button').addClass('px-2 py-1 border rounded mx-1 text-sm');
       }
+    });
+    
+    // Add touch-friendly scrolling
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+    
+    $('.overflow-x-auto').on('mousedown', function(e) {
+      isDown = true;
+      startX = e.pageX - $(this).offset().left;
+      scrollLeft = $(this).scrollLeft();
+    }).on('mouseleave', function() {
+      isDown = false;
+    }).on('mouseup', function() {
+      isDown = false;
+    }).on('mousemove', function(e) {
+      if(!isDown) return;
+      e.preventDefault();
+      const x = e.pageX - $(this).offset().left;
+      const walk = (x - startX) * 2; // Scroll multiplier
+      $(this).scrollLeft(scrollLeft - walk);
     });
   });
 </script>
