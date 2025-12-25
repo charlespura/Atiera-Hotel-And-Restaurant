@@ -106,83 +106,90 @@ $events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at
         </form>
       </div>
 
-      <div class="bg-white shadow-md rounded-2xl p-6 mt-8">
-        <h3 class="text-lg font-semibold mb-4">Existing Event Types</h3>
-        <table class="min-w-full border text-sm">
-          <thead class="bg-gray-50">
-            <tr class="border-b">
-              <th class="px-4 py-2 text-left">Event Name</th>
-              <th class="px-4 py-2 text-left">Description</th>
-              <th class="px-4 py-2 text-center">Active</th>
-              <th class="px-4 py-2 text-center">Created At</th>
-              <th class="px-4 py-2 text-center">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php while($r = $events->fetch_assoc()): ?>
-              <tr class="border-b hover:bg-gray-50">
-                <td class="px-4 py-2"><?= htmlspecialchars($r['event_name']) ?></td>
-                <td class="px-4 py-2"><?= htmlspecialchars($r['description']) ?></td>
-                <td class="px-4 py-2 text-center">
-                  <?= $r['is_active'] ? '✅' : '❌' ?>
-                </td>
-                <td class="px-4 py-2 text-center"><?= htmlspecialchars($r['created_at']) ?></td>
-<td class="px-4 py-2 text-center">
-  <div class="flex items-center justify-center space-x-2">
-    <!-- Edit Button -->
-    <button type="button"
-      class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center"
-      onclick="editEvent(
-        '<?= $r['event_type_id'] ?>', 
-        '<?= htmlspecialchars(addslashes($r['event_name'])) ?>', 
-        '<?= htmlspecialchars(addslashes($r['description'])) ?>', 
-        <?= $r['is_active'] ?>
-      )"
-      title="Edit"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
-                 8.486-8.486a1.5 1.5 0 012.121 0z" />
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 13v6a2 2 0 01-2 2H7a2 2 0 
-                 01-2-2V7a2 2 0 012-2h6" />
-      </svg>
-    </button>
 
-    <!-- Delete Button -->
-    <button type="button"
-      onclick="openDeleteModal('<?= $r['event_type_id'] ?>', '<?= htmlspecialchars(addslashes($r['event_name'])) ?>')"
-      class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center"
-      title="Delete"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
-                 01-1.995-1.858L5 7m5-4h4m-4 
-                 0a1 1 0 00-1 1v1h6V4a1 1 0 
-                 00-1-1m-4 0h4" />
-      </svg>
-    </button>
-  </div>
-</td>
+      <div class="bg-white shadow-md rounded-2xl p-6">
+        <h3 class="text-lg font-semibold mb-4">Event Types List</h3>
+<!-- Force the wrapper to handle horizontal scroll -->
+<div class="w-full overflow-x-scroll border rounded-lg">
+  
+  <!-- Force the table to be wider than the container to GUARANTEE a scrollbar -->
+  <table class="min-w-[800px] w-full table-auto border text-sm">
+    <thead class="bg-gray-50">
+      <tr class="border-b">
+        <!-- 'whitespace-nowrap' prevents text from squashing -->
+        <th class="px-4 py-2 text-left whitespace-nowrap">Event Name</th>
+        <th class="px-4 py-2 text-left whitespace-nowrap">Description</th>
+        <th class="px-4 py-2 text-center whitespace-nowrap">Active</th>
+        <th class="px-4 py-2 text-center whitespace-nowrap">Created At</th>
+        <th class="px-4 py-2 text-center whitespace-nowrap">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- ... your rows ... -->
+          <?php while($r = $events->fetch_assoc()): ?>
+          <tr class="border-b hover:bg-gray-50">
+            <!-- max-w-xs and truncate work best if the container has space -->
+            <td class="px-2 sm:px-4 py-2 max-w-[200px] truncate" title="<?= htmlspecialchars($r['event_name']) ?>">
+              <?= htmlspecialchars($r['event_name']) ?>
+            </td>
+            <td class="px-2 sm:px-4 py-2 max-w-[200px] truncate" title="<?= htmlspecialchars($r['description']) ?>">
+              <?= htmlspecialchars($r['description']) ?>
+            </td>
+            <td class="px-2 sm:px-4 py-2 text-center whitespace-nowrap"><?= $r['is_active'] ? '✅' : '❌' ?></td>
+            <td class="px-2 sm:px-4 py-2 text-center whitespace-nowrap"><?= htmlspecialchars($r['created_at']) ?></td>
+            <td class="px-2 sm:px-4 py-2 text-center">
+              <div class="flex items-center justify-center space-x-1 sm:space-x-2">
+                <!-- Edit Button -->
+                <button type="button"
+                  class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center"
+                  onclick="editEvent('<?= $r['event_type_id'] ?>', '<?= htmlspecialchars(addslashes($r['event_name'])) ?>', '<?= htmlspecialchars(addslashes($r['description'])) ?>', <?= $r['is_active'] ?>)"
+                  title="Edit">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 8.486-8.486a1.5 1.5 0 012.121 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
+                  </svg>
+                </button>
+
+                <!-- Delete Button -->
+                <button type="button"
+                  onclick="openDeleteModal('<?= $r['event_type_id'] ?>', '<?= htmlspecialchars(addslashes($r['event_name'])) ?>')"
+                  class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center"
+                  title="Delete">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        <?php endwhile; ?>
+    </tbody>
+  </table>
+</div>
 
 
-              </tr>
-            <?php endwhile; ?>
-          </tbody>
-        </table>
-      </div>
+<style>
+  /* Custom scrollbar styling for the wrapper */
+.overflow-x-scroll::-webkit-scrollbar {
+  height: 8px; /* Thickness of the horizontal scrollbar */
+}
+
+.overflow-x-scroll::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.overflow-x-scroll::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 10px;
+}
+
+.overflow-x-scroll::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+</style>
+
     </main>
   </div>
 </div>

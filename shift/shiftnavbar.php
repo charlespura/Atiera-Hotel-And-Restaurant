@@ -90,14 +90,15 @@ document.querySelectorAll(".bg-gray-800 > a").forEach(link => {
     }
 });
 
-// Dropdown links
+// Dropdown links highlighting without opening
 document.querySelectorAll("#configMenu a").forEach(link => {
     if(link.getAttribute("href") === currentPath){
-        link.classList.add("bg-gray-700", "font-semibold");
-        if(btn) btn.classList.add("bg-gray-700", "font-semibold");
-        if(menu) menu.classList.remove("hidden");
-        if(arrow) arrow.classList.add("rotate-180");
-        positionDropdown();
+        link.classList.add("bg-gray-700", "font-semibold"); // highlight the active link
+        if(btn) btn.classList.add("bg-gray-700", "font-semibold"); // highlight the button
+        // Do NOT open dropdown automatically
+        // if(menu) menu.classList.remove("hidden");
+        // if(arrow) arrow.classList.add("rotate-180");
+        // positionDropdown(); // optional, only needed when dropdown is opened
     }
 });
 

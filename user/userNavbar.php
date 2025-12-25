@@ -99,18 +99,31 @@ document.querySelectorAll('.bg-gray-800 > a').forEach(link => {
 });
 
 // Highlight dropdown links and open dropdown if active
+// document.querySelectorAll('#configMenu a').forEach(link => {
+//     const linkHref = link.getAttribute('href').split("?")[0]; // ignore query params
+//     if(linkHref === currentFile) {
+//         // Highlight the dropdown link
+//         link.classList.add('bg-gray-700', 'font-semibold');
+
+//         // Highlight the parent dropdown button
+//         if(btn) btn.classList.add('bg-gray-700', 'font-semibold');
+
+//         // Show the dropdown naturally (absolute inside relative parent)
+//         if(menu) menu.classList.remove('hidden');
+//         if(arrow) arrow.classList.add('rotate-180');
+//     }
+// });
+
+// Highlight dropdown links and open dropdown if active
 document.querySelectorAll('#configMenu a').forEach(link => {
     const linkHref = link.getAttribute('href').split("?")[0]; // ignore query params
-    if(linkHref === currentFile) {
-        // Highlight the dropdown link
-        link.classList.add('bg-gray-700', 'font-semibold');
-
-        // Highlight the parent dropdown button
-        if(btn) btn.classList.add('bg-gray-700', 'font-semibold');
-
-        // Show the dropdown naturally (absolute inside relative parent)
-        if(menu) menu.classList.remove('hidden');
-        if(arrow) arrow.classList.add('rotate-180');
+    if(linkHref === currentFile){
+        link.classList.add('bg-gray-700','font-semibold');
+        if(btn) btn.classList.add('bg-gray-700','font-semibold');
+        // DO NOT open dropdown automatically
+        // if(menu) menu.classList.remove('hidden');
+        // if(arrow) arrow.classList.add('rotate-180');
     }
 });
+
 </script>

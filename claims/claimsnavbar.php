@@ -24,22 +24,22 @@
  
 
     <!-- Configure dropdown only for Admin/Manager -->
-    <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
-        <div class="relative inline-block text-left">
-            <button id="configBtn" type="button"
-                class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
-                <i data-lucide="settings" class="w-4 h-4"></i>
-                <span>Configure</span>
-                <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="configArrow"></i>
-            </button>
+<?php if (in_array($roles, ['Admin', 'Manager'])): ?>
+    <div class="relative inline-block text-left">
+        <button id="configBtn" type="button"
+            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span>Configure</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="configArrow"></i>
+        </button>
 
-            <!-- Dropdown inside navbar -->
-            <div id="configMenu" class="hidden absolute bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2 space-y-2 w-48 z-50">
-                <a href="eventType.php" class="block px-3 py-2 rounded hover:bg-gray-700 text-white">Event Type</a>
-                <a href="expensesType.php" class="block px-3 py-2 rounded hover:bg-gray-700 text-white">Expenses Type</a>
-            </div>
+        <!-- Dropdown inside navbar -->
+        <div id="configMenu" class="hidden absolute bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2 space-y-2 w-48 z-50">
+            <a href="eventType.php" class="block px-3 py-2 rounded hover:bg-gray-700 text-white">Event Type</a>
+            <a href="expensesType.php" class="block px-3 py-2 rounded hover:bg-gray-700 text-white">Expenses Type</a>
         </div>
-    <?php endif; ?>
+    </div>
+<?php endif; ?>
 
 </div>
 
@@ -92,11 +92,12 @@ document.querySelectorAll('#configMenu a').forEach(link => {
     if(linkHref === currentFile){
         link.classList.add('bg-gray-700','font-semibold');
         if(btn) btn.classList.add('bg-gray-700','font-semibold');
-        if(menu) menu.classList.remove('hidden');
-        if(arrow) arrow.classList.add('rotate-180');
-        positionDropdown();
+        // DO NOT open dropdown automatically
+        // if(menu) menu.classList.remove('hidden');
+        // if(arrow) arrow.classList.add('rotate-180');
     }
 });
+
 
 // Initialize Lucide icons
 if(typeof lucide !== "undefined" && lucide.createIcons){

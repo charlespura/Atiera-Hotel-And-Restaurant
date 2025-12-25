@@ -119,7 +119,7 @@ function closeDeleteModal(){
 
             <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
                 <div class="flex justify-between items-center mb-6">
-                    <h2 class="text-2xl font-semibold">Positions</h2>
+                    <h2 class="text-2xl font-semibold">Positions Types</h2>
                     <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Add Position</button>
                 </div>
 
