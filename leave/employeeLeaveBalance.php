@@ -120,55 +120,62 @@ $balances = $shiftConn->query("
 
 <!-- DataTables CSS -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-
 <!-- Leave Balance Table -->
-<div class="bg-white shadow rounded-2xl p-6">
+<div class="bg-white shadow rounded-2xl p-6 relative -mx-4 sm:-mx-0">
+
   <h3 class="text-lg font-semibold mb-4">Leave Balances</h3>
 
-  <table class="w-full border-collapse border text-sm" id="balanceTable">
-    <thead class="bg-gray-200">
-      <tr>
-        <th class="border px-3 py-2">Employee</th>
-        <th class="border px-3 py-2">Leave Type</th>
-        <th class="border px-3 py-2">Total Days</th>
-        <th class="border px-3 py-2">Used Days</th>
-        <th class="border px-3 py-2">Remaining</th>
-        <?php if (in_array($roles, ['Admin','Manager'])): ?>
-        <th class="border px-3 py-2">Actions</th>
-        <?php endif; ?>
-      </tr>
-    </thead>
-    <tbody>
-      <?php foreach ($balances as $b): ?>
-      <tr class="hover:bg-gray-50">
-        <td class="border px-3 py-2"><?= htmlspecialchars($b['first_name'].' '.$b['last_name']) ?></td>
-        <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
-        <td class="border px-3 py-2">
+  <!-- Optional mobile scroll hint
+  <div class="text-xs text-gray-500 mb-2 sm:hidden">
+    ← Swipe left / right to see full table →
+  </div> -->
+
+  <div class="overflow-x-auto overflow-y-hidden">
+    <table class="min-w-[800px] w-full border-collapse border text-sm whitespace-nowrap" id="balanceTable">
+      <thead class="bg-gray-200 text-sm">
+        <tr>
+          <th class="border px-3 py-2">Employee</th>
+          <th class="border px-3 py-2">Leave Type</th>
+          <th class="border px-3 py-2">Total Days</th>
+          <th class="border px-3 py-2 text-center">Used Days</th>
+          <th class="border px-3 py-2 text-center">Remaining</th>
           <?php if (in_array($roles, ['Admin','Manager'])): ?>
-          <form method="POST" class="flex items-center gap-2">
-            <input type="number" name="total_days" value="<?= $b['total_days'] ?>" class="w-20 border p-1 rounded" required>
-            <input type="hidden" name="balance_id" value="<?= $b['balance_id'] ?>">
-            <button type="submit" name="update_balance" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded">Update</button>
-          </form>
-          <?php else: ?>
-            <?= $b['total_days'] ?>
+          <th class="border px-3 py-2">Actions</th>
           <?php endif; ?>
-        </td>
-        <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
-        <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
-        <?php if (in_array($roles, ['Admin','Manager'])): ?>
-        <td class="border px-3 py-2">
-          <!-- Styled Delete button -->
-          <button onclick="openDeleteModal(<?= $b['balance_id'] ?>)" 
-                  class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">
-            Delete
-          </button>
-        </td>
-        <?php endif; ?>
-      </tr>
-      <?php endforeach; ?>
-    </tbody>
-  </table>
+        </tr>
+      </thead>
+
+      <tbody>
+        <?php foreach ($balances as $b): ?>
+        <tr class="hover:bg-gray-50">
+          <td class="border px-3 py-2"><?= htmlspecialchars($b['first_name'].' '.$b['last_name']) ?></td>
+          <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
+          <td class="border px-3 py-2">
+            <?php if (in_array($roles, ['Admin','Manager'])): ?>
+            <form method="POST" class="flex items-center gap-2">
+              <input type="number" name="total_days" value="<?= $b['total_days'] ?>" class="w-20 border p-1 rounded" required>
+              <input type="hidden" name="balance_id" value="<?= $b['balance_id'] ?>">
+              <button type="submit" name="update_balance" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded">Update</button>
+            </form>
+            <?php else: ?>
+              <?= $b['total_days'] ?>
+            <?php endif; ?>
+          </td>
+          <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
+          <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
+          <?php if (in_array($roles, ['Admin','Manager'])): ?>
+          <td class="border px-3 py-2">
+            <button onclick="openDeleteModal(<?= $b['balance_id'] ?>)" 
+                    class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">
+              Delete
+            </button>
+          </td>
+          <?php endif; ?>
+        </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <!-- jQuery + DataTables JS -->
