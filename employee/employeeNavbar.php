@@ -77,11 +77,14 @@ document.querySelectorAll(".nav-link").forEach(link => {
 
 document.querySelectorAll(".dropdown-link").forEach(link => {
     if(link.getAttribute("href") === currentPath) {
-        link.classList.add("bg-gray-700", "font-semibold");
-        menu.classList.remove("hidden");
-        arrow.classList.add("rotate-180");
+        link.classList.add("bg-gray-700", "font-semibold"); // highlight active link
+        if(btn) btn.classList.add("bg-gray-700", "font-semibold"); // highlight the button
+        // Do NOT open dropdown automatically
+        // menu.classList.remove("hidden");
+        // arrow.classList.add("rotate-180");
     }
 });
+
 
 // Initialize Lucide icons
 if (typeof lucide !== "undefined" && lucide.createIcons) {

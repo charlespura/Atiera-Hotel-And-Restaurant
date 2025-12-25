@@ -85,16 +85,17 @@ document.querySelectorAll('.bg-gray-800 > a').forEach(link => {
     }
 });
 
-// Highlight dropdown links and open dropdown if active
+// Highlight dropdown links without opening dropdown
 document.querySelectorAll('#configMenu a').forEach(link => {
     if(link.getAttribute('href') === currentFile){
-        link.classList.add('bg-gray-700','font-semibold');
-        if(btn) btn.classList.add('bg-gray-700','font-semibold');
-        if(menu) menu.classList.remove('hidden');
-        if(arrow) arrow.classList.add('rotate-180');
-        positionDropdown();
+        link.classList.add('bg-gray-700','font-semibold'); // highlight active link
+        if(btn) btn.classList.add('bg-gray-700','font-semibold'); // highlight button
+        // Do NOT open dropdown automatically
+        // if(menu) menu.classList.remove('hidden');
+        // if(arrow) arrow.classList.add('rotate-180');
     }
 });
+
 
 // Initialize Lucide icons
 if(typeof lucide !== "undefined" && lucide.createIcons){
