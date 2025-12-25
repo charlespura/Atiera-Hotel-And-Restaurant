@@ -155,111 +155,160 @@ if ($result && $result->num_rows > 0) {
        <!-- DataTables CSS -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 
+
 <!-- Leave Types Table -->
-<div class="bg-white shadow rounded-2xl p-6">
+<div class="bg-white shadow rounded-2xl p-4 md:p-6">
   <h3 class="text-lg font-semibold mb-4">Leave Types List</h3>
+<!-- Responsive Scroll Container -->
+<div class="relative">
+  <div class="overflow-x-auto -mx-4 md:mx-0">
+    <div class="inline-block align-middle min-w-full">
 
-  <table id="leaveTypesTable" class="min-w-full border text-sm">
-    <thead>
-      <tr class="bg-gray-200">
-        <th class="py-2 px-4 border">ID</th>
-        <th class="py-2 px-4 border">Leave Name</th>
-        <th class="py-2 px-4 border">Description</th>
-        <th class="py-2 px-4 border">Max Days</th>
-        <th class="py-2 px-4 border">Gender</th>
-        <th class="py-2 px-4 border">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      <?php foreach ($leaveTypes as $row): ?>
-      <tr class="hover:bg-gray-50">
-        <td class="py-2 px-4 border"><?= $row['leave_type_id'] ?></td>
-        <td class="py-2 px-4 border"><?= htmlspecialchars($row['leave_name']) ?></td>
-        <td class="py-2 px-4 border">
-          <?= $row['description'] !== null ? htmlspecialchars($row['description']) : 'N/A' ?>
-        </td>
-        <td class="py-2 px-4 border">
-          <?= $row['max_days_per_year'] !== null ? (int)$row['max_days_per_year'] : 'N/A' ?>
-        </td>
-   
-        <td class="py-2 px-4 border"><?= htmlspecialchars($row['gender']) ?></td>
-       <td class="py-2 px-4 border text-center">
-  <div class="flex items-center justify-center space-x-2">
-    <!-- Edit Button (Pencil-Square Icon) -->
-    <button 
-      onclick="openEditModal(
-        <?= $row['leave_type_id'] ?>,
-        '<?= htmlspecialchars($row['leave_name'], ENT_QUOTES) ?>',
-        '<?= $row['description'] !== null ? htmlspecialchars($row['description'], ENT_QUOTES) : '' ?>',
-        '<?= $row['max_days_per_year'] !== null ? (int)$row['max_days_per_year'] : '' ?>',
-        '<?= htmlspecialchars($row['gender'], ENT_QUOTES) ?>'
-      )"
-      class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
-                 8.486-8.486a1.5 1.5 0 012.121 0z" />
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
-      </svg>
-    </button>
+      <table id="leaveTypesTable" class="min-w-[900px] border-collapse border">
+        <thead class="bg-gray-200">
+          <tr>
+            <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">ID</th>
+            <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Leave Name</th>
+            <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Description</th>
+            <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Max Days</th>
+            <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Gender</th>
+            <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+       <?php foreach ($leaveTypes as $row): ?>
+            <tr class="hover:bg-gray-50">
+              <td class="border px-3 py-2 text-xs md:text-sm font-medium whitespace-nowrap">
+                <?= $row['leave_type_id'] ?>
+              </td>
 
-    <!-- Delete Button (Trash Icon) -->
-    <button 
-      onclick="openDeleteModal(<?= $row['leave_type_id'] ?>)" 
-      class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
-                 01-1.995-1.858L5 7m5-4h4m-4 
-                 0a1 1 0 00-1 1v1h6V4a1 1 0 
-                 00-1-1m-4 0h4" />
-      </svg>
-    </button>
-  </div>
+              <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
+                <?= htmlspecialchars($row['leave_name']) ?>
+              </td>
+
+              <td class="border px-3 py-2 text-xs md:text-sm max-w-sm break-words">
+                <?= $row['description'] ? htmlspecialchars($row['description']) : '-' ?>
+              </td>
+
+              <td class="border px-3 py-2 text-xs md:text-sm text-center font-bold whitespace-nowrap">
+                <?= $row['max_days_per_year'] ?? '-' ?>
+              </td>
+
+          <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
+  <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium
+    <?= $row['gender'] === 'Both'
+        ? 'bg-blue-100 text-blue-800'
+        : ($row['gender'] === 'Male'
+            ? 'bg-green-100 text-green-800'
+            : ($row['gender'] === 'Female'
+                ? 'bg-pink-100 text-pink-800'
+                : 'bg-gray-100 text-gray-800')) ?>">
+    <?= htmlspecialchars($row['gender']) ?>
+  </span>
 </td>
 
 
-      </tr>
-      <?php endforeach; ?>
-    </tbody>
-  </table>
+              <td class="border px-3 py-2 whitespace-nowrap">
+                <div class="flex gap-2">
+
+                  <!-- Keep Edit button as is -->
+                  <button
+                    onclick="openEditModal(
+                      <?= $row['leave_type_id'] ?>,
+                      '<?= htmlspecialchars($row['leave_name'], ENT_QUOTES) ?>',
+                      '<?= htmlspecialchars($row['description'] ?? '', ENT_QUOTES) ?>',
+                      '<?= $row['max_days_per_year'] ?>',
+                      '<?= htmlspecialchars($row['gender'], ENT_QUOTES) ?>'
+                    )"
+                    class="p-2 bg-gray-800 text-white rounded hover:bg-gray-900 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                      viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
+                           8.486-8.486a1.5 1.5 0 012.121 0z" />
+                    </svg>
+                  </button>
+
+                  <!-- Keep Delete button as is -->
+                  <button
+                    onclick="openDeleteModal(<?= $row['leave_type_id'] ?>)"
+                    class="p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                      viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
+                           01-1.995-1.858L5 7m5-4h4" />
+                    </svg>
+                  </button>
+
+                </div>
+              </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+      </table>
+
+    </div>
+  </div>
 </div>
+
+<style>
+@media (max-width: 768px) {
+  #leaveTypesTable {
+    min-width: 900px; /* reduced width to make scroll easier */
+  }
+
+  .overflow-x-auto {
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .overflow-x-auto::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .overflow-x-auto::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 10px;
+  }
+}
+</style>
+
+
 
 <!-- jQuery + DataTables JS -->
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
 <script>
+  
   $(document).ready(function () {
     $('#leaveTypesTable').DataTable({
-      "pageLength": 10,
-      "lengthMenu": [5, 10, 25, 50, 100],
-      "ordering": true,
-      "searching": true,
-      "language": {
-        "search": "🔍 Search:",
-        "searchPlaceholder": "Search leave types...",
-        "lengthMenu": "Show _MENU_ entries",
-        "info": "Showing _START_ to _END_ of _TOTAL_ leave types",
-        "paginate": {
-          "first": "First",
-          "last": "Last",
-          "next": "Next",
-          "previous": "Prev"
+      pageLength: 10,
+      lengthMenu: [5, 10, 25, 50, 100],
+      ordering: true,
+      searching: true,
+      autoWidth: false,
+      scrollX: true,
+      scrollCollapse: true,
+      language: {
+        search: "🔍 Search:",
+        lengthMenu: "Show _MENU_ entries",
+        info: "Showing _START_ to _END_ of _TOTAL_ leave types",
+        paginate: {
+          next: "Next",
+          previous: "Prev"
         }
+      },
+      dom:
+        '<"flex flex-col md:flex-row justify-between items-start md:items-center mb-4"<"mb-2 md:mb-0"l><"mb-2 md:mb-0"f>>' +
+        '<"table-container"t>' +
+        '<"flex flex-col md:flex-row justify-between items-start md:items-center mt-4"<"mb-2 md:mb-0"i><"mb-2 md:mb-0"p>>',
+      initComplete: function () {
+        $('.dataTables_length select').addClass('border rounded px-2 py-1 text-sm');
+        $('.dataTables_filter input').addClass('border rounded px-3 py-1 text-sm');
+        $('.dataTables_paginate .paginate_button').addClass('px-2 py-1 border rounded mx-1 text-sm');
       }
     });
   });
