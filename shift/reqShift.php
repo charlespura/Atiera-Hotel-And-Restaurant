@@ -563,102 +563,82 @@ toggleShiftSelect();
 
 <!-- Bulk Delete Button -->
 <button id="bulkDeleteBtn" onclick="showDeleteModal()" 
-        class="bg-red-600 text-white px-4 py-2 rounded mb-4 hidden">
+        class="bg-red-600 text-white px-4 py-2 rounded mb-4 hidden mt-10">
     Delete Selected
 </button>
 
-<!-- Requests Table -->
-<div class="bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-10">
+<div class="relative max-w-6xl mx-auto bg-white shadow-md rounded-2xl p-4 sm:p-6 mt-10">
+
     <h2 class="text-xl font-bold mb-4">Submitted Requests</h2>
-    <div class="overflow-x-auto">
-        <table class="min-w-full border border-gray-200 rounded-lg">
+
+    <div class="overflow-x-auto overflow-y-hidden">
+        <table class="w-full border border-gray-200 rounded-lg whitespace-nowrap table-auto text-sm">
             <thead>
                 <tr class="bg-gray-100 text-left">
-                    <th class="px-4 py-2 border">
+                    <th class="px-2 py-1 border">
                         <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)">
                     </th>
-                    <th class="px-4 py-2 border">Employee</th>
-                    <th class="px-4 py-2 border">Request Date</th>
-                    <th class="px-4 py-2 border">Type</th>
-                    <th class="px-4 py-2 border">Shift</th>
-                    <th class="px-4 py-2 border">Notes</th>
-                    <th class="px-4 py-2 border">Status</th>
-                    <th class="px-4 py-2 border">Submitted</th>
-                    <th class="px-4 py-2 border">Action</th>
+                    <th class="px-2 py-1 border">Employee</th>
+                    <th class="px-2 py-1 border">Request Date</th>
+                    <th class="px-2 py-1 border">Type</th>
+                    <th class="px-2 py-1 border">Shift</th>
+                    <th class="px-2 py-1 border">Notes</th>
+                    <th class="px-2 py-1 border">Status</th>
+                    <th class="px-2 py-1 border">Submitted</th>
+                    <th class="px-2 py-1 border">Action</th>
                 </tr>
             </thead>
-          <tbody>
-<?php if ($requests->num_rows > 0): ?>
-    <?php while ($row = $requests->fetch_assoc()): ?>
-        <tr class="hover:bg-gray-50">
-            <!-- Checkbox -->
-            <td class="px-4 py-2 border text-center">
-                <input type="checkbox" class="request_checkbox" value="<?= htmlspecialchars($row['request_id']) ?>" onchange="toggleBulkButton()">
-            </td>
-
-            <!-- Employee Name -->
-            <td class="px-4 py-2 border"><?= htmlspecialchars($employeeLookup[$row['employee_id']] ?? "Unknown") ?></td>
-
-            <!-- Request Date -->
-            <td class="px-4 py-2 border"><?= htmlspecialchars($row['request_date']) ?></td>
-
-            <!-- Request Type -->
-            <td class="px-4 py-2 border capitalize"><?= htmlspecialchars($row['request_type']) ?></td>
-
-            <!-- Shift -->
-            <td class="px-4 py-2 border">
-                <?= $row['shift_id'] 
-                    ? htmlspecialchars($row['shift_code'] . " - " . $row['shift_name'] . " (" . substr($row['start_time'],0,5) . " - " . substr($row['end_time'],0,5) . ")") 
-                    : "-" ?>
-            </td>
-
-            <!-- Notes -->
-            <td class="px-4 py-2 border"><?= htmlspecialchars($row['notes'] ?? "") ?></td>
-
-            <!-- Status -->
-            <td class="px-4 py-2 border">
-                <?php if ($row['status'] === "pending"): ?>
-                    <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-sm">Pending</span>
-                    <form method="POST" class="inline">
-                        <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
-                        <button type="submit" name="approve_request" class="ml-2 bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded text-sm">Approve</button>
-                    </form>
-                    <form method="POST" class="inline">
-                        <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
-                        <button type="submit" name="reject_request" class="ml-1 bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm">Reject</button>
-                    </form>
-                <?php elseif ($row['status'] === "approved"): ?>
-                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">Approved</span>
-                <?php elseif ($row['status'] === "rejected"): ?>
-                    <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">Rejected</span>
+            <tbody>
+                <?php if ($requests->num_rows > 0): ?>
+                    <?php while ($row = $requests->fetch_assoc()): ?>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-2 py-1 border text-center">
+                                <input type="checkbox" class="request_checkbox" value="<?= htmlspecialchars($row['request_id']) ?>" onchange="toggleBulkButton()">
+                            </td>
+                            <td class="px-2 py-1 border truncate max-w-[120px]" title="<?= htmlspecialchars($employeeLookup[$row['employee_id']] ?? "Unknown") ?>">
+                                <?= htmlspecialchars($employeeLookup[$row['employee_id']] ?? "Unknown") ?>
+                            </td>
+                            <td class="px-2 py-1 border"><?= htmlspecialchars($row['request_date']) ?></td>
+                            <td class="px-2 py-1 border capitalize"><?= htmlspecialchars($row['request_type']) ?></td>
+                            <td class="px-2 py-1 border truncate max-w-[140px]" title="<?= $row['shift_id'] ? htmlspecialchars($row['shift_code'] . " - " . $row['shift_name'] . " (" . substr($row['start_time'],0,5) . " - " . substr($row['end_time'],0,5) . ")") : "-" ?>">
+                                <?= $row['shift_id'] ? htmlspecialchars($row['shift_code'] . " - " . $row['shift_name'] . " (" . substr($row['start_time'],0,5) . " - " . substr($row['end_time'],0,5) . ")") : "-" ?>
+                            </td>
+                            <td class="px-2 py-1 border truncate max-w-[120px]" title="<?= htmlspecialchars($row['notes'] ?? "") ?>">
+                                <?= htmlspecialchars($row['notes'] ?? "") ?>
+                            </td>
+                            <td class="px-2 py-1 border">
+                                <?php if ($row['status'] === "pending"): ?>
+                                    <span class="bg-yellow-100 text-yellow-800 px-1 py-0.5 rounded text-xs">Pending</span>
+                                <?php elseif ($row['status'] === "approved"): ?>
+                                    <span class="bg-green-100 text-green-800 px-1 py-0.5 rounded text-xs">Approved</span>
+                                <?php elseif ($row['status'] === "rejected"): ?>
+                                    <span class="bg-red-100 text-red-800 px-1 py-0.5 rounded text-xs">Rejected</span>
+                                <?php else: ?>
+                                    <span class="bg-gray-100 text-gray-800 px-1 py-0.5 rounded text-xs">Unknown</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="px-2 py-1 border text-gray-600 text-xs"><?= htmlspecialchars($row['created_at']) ?></td>
+                            <td class="px-2 py-1 border text-center">
+                                <button type="button" 
+                                        class="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-xs"
+                                        onclick="showDeleteModalSingle('<?= htmlspecialchars($row['request_id']) ?>')">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    <?php endwhile; ?>
                 <?php else: ?>
-                    <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">Unknown</span>
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-gray-500">No requests submitted yet.</td>
+                    </tr>
                 <?php endif; ?>
-            </td>
-
-            <!-- Submitted -->
-            <td class="px-4 py-2 border text-sm text-gray-600"><?= htmlspecialchars($row['created_at']) ?></td>
-
-            <!-- Action -->
-            <td class="px-4 py-2 border text-center">
-                <button type="button" 
-                        class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-                        onclick="showDeleteModalSingle('<?= htmlspecialchars($row['request_id']) ?>')">
-                    Delete
-                </button>
-            </td>
-        </tr>
-    <?php endwhile; ?>
-<?php else: ?>
-    <tr>
-        <td colspan="9" class="text-center py-4 text-gray-500">No requests submitted yet.</td>
-    </tr>
-<?php endif; ?>
-</tbody>
-
+            </tbody>
         </table>
     </div>
 </div>
+
+
+
 
 <!-- Delete Confirmation Modal -->
 <div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
