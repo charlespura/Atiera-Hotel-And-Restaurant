@@ -51,10 +51,6 @@ ini_set('display_errors', 1);
 include 'shiftnavbar.php'; ?>
 
 
-
-<div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
-    <h2 class="text-2xl font-bold mb-6">Employee Shift Schedule</h2>
-
 <?php
 // Include employee DB connection
 include __DIR__ . '/../dbconnection/dbEmployee.php';
@@ -95,133 +91,148 @@ $result = $shiftConn->query($sql);
 ?>
 
 
+<div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
+    <h2 class="text-2xl font-bold mb-6">Employee Shift Schedule</h2>
 
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 
+    <!-- Download PDF -->
+    <a id="downloadPdf" 
+       href="/public_html/shift/shiftSchedulereport.php" target="_blank"
+       class="inline-block bg-green-500 text-white px-4 py-2 rounded mt-3">
+       Download PDF
+    </a>
 
-<!-- DataTables CSS -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-
-<!-- Schedule Table -->
-
-<a id="downloadPdf" 
-   href="/public_html/shift/shiftSchedulereport.php" target="_blank"
-   class="inline-block bg-green-500 text-white px-4 py-2 rounded mt-3">
-   Download PDF
-</a>
-
-<div class="mb-4 grid grid-cols-5 gap-4">
-  <input type="date" id="dateFilter" class="p-2 border rounded" placeholder="Filter by Date">
-  <input type="text" id="empFilter" class="p-2 border rounded" placeholder="Filter by Employee">
-  <input type="text" id="shiftFilter" class="p-2 border rounded" placeholder="Filter by Shift">
-  <input type="text" id="statusFilter" class="p-2 border rounded" placeholder="Filter by Status">
-  <input type="text" id="notesFilter" class="p-2 border rounded" placeholder="Filter by Notes">
+   <!-- Filters -->
+<div class="mb-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+  <input type="date" id="dateFilter" class="p-2 border rounded w-full" placeholder="Filter by Date">
+  <input type="text" id="empFilter" class="p-2 border rounded w-full" placeholder="Filter by Employee">
+  <input type="text" id="shiftFilter" class="p-2 border rounded w-full" placeholder="Filter by Shift">
+  <input type="text" id="statusFilter" class="p-2 border rounded w-full" placeholder="Filter by Status">
+  <input type="text" id="notesFilter" class="p-2 border rounded w-full" placeholder="Filter by Notes">
 </div>
 
-  <table id="scheduleTable" class="w-full border text-sm">
-    <thead class="bg-gray-100">
-      <tr>
-        <th class="p-2 border">Date</th>
-        <th class="p-2 border">Employee</th>
-        <th class="p-2 border">Shift</th>
-        <th class="p-2 border">Time</th>
-        <th class="p-2 border">Status</th>
-        <th class="p-2 border">Notes</th>
-      </tr>
-    </thead>
-    <tbody>
-      <?php if ($result && $result->num_rows > 0): ?>
-        <?php while ($row = $result->fetch_assoc()): ?>
-        <tr class="hover:bg-gray-50">
-          <td class="p-2 border"><?php echo htmlspecialchars($row['work_date']); ?></td>
-          <td class="p-2 border"><?php echo htmlspecialchars($row['first_name'] . ' ' . $row['last_name']); ?></td>
-          <td class="p-2 border"><?php echo htmlspecialchars($row['shift_code'] . " - " . $row['shift_name']); ?></td>
-          <td class="p-2 border"><?php echo substr($row['start_time'],0,5) . " - " . substr($row['end_time'],0,5); ?></td>
-          <td class="p-2 border"><?php echo htmlspecialchars($row['status']); ?></td>
-          <td class="p-2 border"><?= htmlspecialchars($row['notes'] ?? "No notes") ?></td>
-        </tr>
-        <?php endwhile; ?>
-      <?php else: ?>
-        <tr>
-          <td colspan="6" class="p-4 text-center text-gray-500">No schedules found.</td>
-        </tr>
-      <?php endif; ?>
-    </tbody>
-  </table>
+
+    <!-- Table Wrapper for horizontal scroll -->
+    <div class="overflow-x-auto">
+        <table id="scheduleTable" class="w-full border text-sm whitespace-nowrap">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="p-2 border">Date</th>
+                <th class="p-2 border">Employee</th>
+                <th class="p-2 border">Shift</th>
+                <th class="p-2 border">Time</th>
+                <th class="p-2 border">Status</th>
+                <th class="p-2 border">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php if ($result && $result->num_rows > 0): ?>
+                <?php while ($row = $result->fetch_assoc()): ?>
+                <tr class="hover:bg-gray-50">
+                  <td class="p-2 border"><?php echo htmlspecialchars($row['work_date']); ?></td>
+                  <td class="p-2 border"><?php echo htmlspecialchars($row['first_name'] . ' ' . $row['last_name']); ?></td>
+                  <td class="p-2 border"><?php echo htmlspecialchars($row['shift_code'] . " - " . $row['shift_name']); ?></td>
+                  <td class="p-2 border"><?php echo substr($row['start_time'],0,5) . " - " . substr($row['end_time'],0,5); ?></td>
+                  <td class="p-2 border"><?php echo htmlspecialchars($row['status']); ?></td>
+                  <td class="p-2 border"><?= htmlspecialchars($row['notes'] ?? "No notes") ?></td>
+                </tr>
+                <?php endwhile; ?>
+              <?php else: ?>
+                <tr>
+                  <td colspan="6" class="p-4 text-center text-gray-500">No schedules found.</td>
+                </tr>
+              <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
 </div>
+
+<!-- DataTables JS -->
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<!-- jQuery + DataTables JS -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
 <style>
+/* Hide default DataTables search input since we use custom filters */
 .dataTables_filter {
     display: none;
 }
 </style>
 
-<!-- jQuery + DataTables JS -->
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script>
 $(document).ready(function () {
+    // Initialize DataTable with horizontal scroll and standard options
     var table = $('#scheduleTable').DataTable({
-        "pageLength": 10,
-        "lengthMenu": [5, 10, 25, 50, 100],
-        "ordering": true,
-        "searching": true,
-        "language": {
-            "search": "🔍 Search:",
-            "lengthMenu": "Show _MENU_ entries",
-            "info": "Showing _START_ to _END_ of _TOTAL_ schedules",
-            "paginate": {
-                "first": "First",
-                "last": "Last",
-                "next": "Next",
-                "previous": "Prev"
+        responsive: false,       // keep all columns visible
+        scrollX: true,           // horizontal scroll
+        autoWidth: false,
+        pageLength: 10,
+        lengthMenu: [5, 10, 25, 50, 100],
+        ordering: true,
+        searching: true,
+        language: {
+            search: "🔍 Search:",
+            lengthMenu: "Show _MENU_ entries",
+            info: "Showing _START_ to _END_ of _TOTAL_ schedules",
+            paginate: {
+                first: "First",
+                last: "Last",
+                next: "Next",
+                previous: "Prev"
             }
         }
     });
 
-    // Date filter (exact match)
+    // --- Column Filters ---
     $('#dateFilter').on('change', function () {
         var val = this.value;
+        // Exact match for date
         table.column(0).search(val ? '^' + val + '$' : '', true, false).draw();
+        updatePdfLink();
     });
 
-    // Employee filter
-    $('#empFilter').on('keyup', function () {
+    $('#empFilter').on('keyup change', function () {
         table.column(1).search(this.value).draw();
+        updatePdfLink();
     });
 
-    // Shift filter
-    $('#shiftFilter').on('keyup', function () {
+    $('#shiftFilter').on('keyup change', function () {
         table.column(2).search(this.value).draw();
+        updatePdfLink();
     });
 
-    // Status filter
-    $('#statusFilter').on('keyup', function () {
+    $('#statusFilter').on('keyup change', function () {
         table.column(4).search(this.value).draw();
+        updatePdfLink();
     });
 
-    // Notes filter
-    $('#notesFilter').on('keyup', function () {
+    $('#notesFilter').on('keyup change', function () {
         table.column(5).search(this.value).draw();
+        updatePdfLink();
     });
+
+    // --- Update PDF Link dynamically based on filters ---
+    function updatePdfLink() {
+        let baseUrl = '/public_html/shift/shiftSchedulereport.php';
+        let params = new URLSearchParams({
+            filter_date: $('#dateFilter').val(),
+            filter_emp: $('#empFilter').val(),
+            filter_shift: $('#shiftFilter').val(),
+            filter_status: $('#statusFilter').val(),
+            filter_notes: $('#notesFilter').val()
+        });
+        $('#downloadPdf').attr('href', baseUrl + '?' + params.toString());
+    }
+
+    // Initialize PDF link on page load
+    updatePdfLink();
 });
-function updatePdfLink() {
-    let baseUrl = '/public_html/shift/shiftSchedulereport.php';
-    let params = new URLSearchParams({
-        filter_date: $('#dateFilter').val(),
-        filter_emp: $('#empFilter').val(),
-        filter_shift: $('#shiftFilter').val(),
-        filter_status: $('#statusFilter').val(),
-        filter_notes: $('#notesFilter').val()
-    });
-    $('#downloadPdf').attr('href', baseUrl + '?' + params.toString());
-}
-
-// Call whenever any filter changes
-$('#dateFilter, #empFilter, #shiftFilter, #statusFilter, #notesFilter').on('change keyup', updatePdfLink);
-
-// Initialize link on page load
-updatePdfLink();
-
 </script>
+
 
 
 

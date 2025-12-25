@@ -146,98 +146,101 @@ include 'shiftnavbar.php';
 $result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DESC");
 ?>
 
-<div class="overflow-x-auto">
-    <table class="min-w-full border border-gray-200 rounded-lg">
-        <thead>
-            <tr class="bg-gray-100 text-left">
-                <th class="px-4 py-2 border">Type ID</th>
-                <th class="px-4 py-2 border">Type Name</th>
-                <th class="px-4 py-2 border">Description</th>
-                <th class="px-4 py-2 border">Active</th>
-                <th class="px-4 py-2 border">Created</th>
-                <th class="px-4 py-2 border">Updated</th>
-                <th class="px-4 py-2 border">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php if ($result && $result->num_rows > 0): ?>
-                <?php while ($row = $result->fetch_assoc()): ?>
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-2 border"><?= htmlspecialchars($row['type_id']) ?></td>
-                        <td class="px-4 py-2 border"><?= htmlspecialchars($row['type_name']) ?></td>
-                        <td class="px-4 py-2 border"><?= htmlspecialchars($row['description']) ?></td>
-                      <td class="px-4 py-2 border">
-    <?php if ($row['is_active'] == 1): ?>
-        <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">Yes</span>
-    <?php elseif ($row['is_active'] == 0): ?>
-        <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">No</span>
-    <?php else: ?>
-        <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">Unknown</span>
-    <?php endif; ?>
-</td>
+<div class="relative -mx-4 sm:-mx-0">
+    <!-- Mobile scroll hint -->
+  
 
-                        <td class="px-4 py-2 border"><?= htmlspecialchars($row['created_at']) ?></td>
-                        <td class="px-4 py-2 border"><?= htmlspecialchars($row['updated_at']) ?></td>
-                     <td class="px-4 py-2 border">
-  <div class="flex items-center space-x-2">
-    <!-- Edit Button (Pencil-Square Icon) -->
-    <button 
-      class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center editBtn"
-      data-id="<?= $row['type_id'] ?>"
-      data-name="<?= htmlspecialchars($row['type_name']) ?>"
-      data-desc="<?= htmlspecialchars($row['description']) ?>"
-      data-active="<?= $row['is_active'] ?>"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
-                 8.486-8.486a1.5 1.5 0 012.121 0z" />
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
-      </svg>
-    </button>
-
-    <!-- Delete Button (Trash Icon) -->
-    <button 
-      class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center deleteBtn"
-      data-id="<?= $row['type_id'] ?>"
-      data-name="<?= htmlspecialchars($row['type_name']) ?>"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
-                 01-1.995-1.858L5 7m5-4h4m-4 
-                 0a1 1 0 00-1 1v1h6V4a1 1 0 
-                 00-1-1m-4 0h4" />
-      </svg>
-    </button>
-  </div>
-</td>
-
-                    </tr>
-                <?php endwhile; ?>
-            <?php else: ?>
-                <tr>
-                    <td colspan="7" class="px-4 py-2 border text-yellow-600">
-                         No request types found in the database.
-                    </td>
+    <div class="overflow-x-auto overflow-y-hidden">
+        <table class="min-w-[900px] w-full border border-gray-200 rounded-lg whitespace-nowrap">
+            <thead>
+                <tr class="bg-gray-100 text-left text-sm">
+                    <th class="px-3 py-2 border">Type ID</th>
+                    <th class="px-3 py-2 border">Type Name</th>
+                    <th class="px-3 py-2 border">Description</th>
+                    <th class="px-3 py-2 border">Active</th>
+                    <th class="px-3 py-2 border hidden md:table-cell">Created</th>
+                    <th class="px-3 py-2 border hidden md:table-cell">Updated</th>
+                    <th class="px-3 py-2 border">Actions</th>
                 </tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
+            </thead>
+
+            <tbody>
+                <?php if ($result && $result->num_rows > 0): ?>
+                    <?php while ($row = $result->fetch_assoc()): ?>
+                        <tr class="hover:bg-gray-50 text-sm">
+                            <td class="px-3 py-2 border"><?= htmlspecialchars($row['type_id']) ?></td>
+                            <td class="px-3 py-2 border"><?= htmlspecialchars($row['type_name']) ?></td>
+                            <td class="px-3 py-2 border"><?= htmlspecialchars($row['description']) ?></td>
+
+                            <td class="px-3 py-2 border">
+                                <?php if ($row['is_active'] == 1): ?>
+                                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">Yes</span>
+                                <?php elseif ($row['is_active'] == 0): ?>
+                                    <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs">No</span>
+                                <?php else: ?>
+                                    <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs">Unknown</span>
+                                <?php endif; ?>
+                            </td>
+
+                            <td class="px-3 py-2 border hidden md:table-cell">
+                                <?= htmlspecialchars($row['created_at']) ?>
+                            </td>
+
+                            <td class="px-3 py-2 border hidden md:table-cell">
+                                <?= htmlspecialchars($row['updated_at']) ?>
+                            </td>
+
+                            <td class="px-3 py-2 border">
+                                <div class="flex items-center gap-2">
+                                    <!-- Edit -->
+                                    <button
+                                        class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded editBtn"
+                                        data-id="<?= $row['type_id'] ?>"
+                                        data-name="<?= htmlspecialchars($row['type_name']) ?>"
+                                        data-desc="<?= htmlspecialchars($row['description']) ?>"
+                                        data-active="<?= $row['is_active'] ?>"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                             viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                  d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
+                                                     8.486-8.486a1.5 1.5 0 012.121 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                  d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
+                                        </svg>
+                                    </button>
+
+                                    <!-- Delete -->
+                                    <button
+                                        class="p-2 bg-red-500 hover:bg-red-600 text-white rounded deleteBtn"
+                                        data-id="<?= $row['type_id'] ?>"
+                                        data-name="<?= htmlspecialchars($row['type_name']) ?>"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                             viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
+                                                     01-1.995-1.858L5 7m5-4h4" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endwhile; ?>
+                <?php else: ?>
+                    <tr>
+                        <td colspan="7" class="px-4 py-2 border text-yellow-600 text-center">
+                            No request types found in the database.
+                        </td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
 </div>
 
-</div>
+
+
 
 <!-- Delete Confirmation Modal -->
 <div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
