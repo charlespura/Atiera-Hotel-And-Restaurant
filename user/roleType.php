@@ -1,26 +1,50 @@
-
-
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-?>
 
-<?php
 // DB connection
 include __DIR__ . '/../dbconnection/mainDb.php';
 
+$message = "";
+$messageType = "";
+
+// Enable exceptions for mysqli
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+// Function to generate UUID (v4)
+function generate_uuid() {
+    return sprintf(
+        '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
+        mt_rand(0, 0xffff), mt_rand(0, 0xffff),
+        mt_rand(0, 0xffff),
+        mt_rand(0, 0x0fff) | 0x4000,
+        mt_rand(0, 0x3fff) | 0x8000,
+        mt_rand(0, 0xffff), mt_rand(0, 0xffff), mt_rand(0, 0xffff)
+    );
+}
+
 // Handle Add Role
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_role'])) {
-    $role_id = uniqid(); // generate role_id
+    $role_id = generate_uuid();
     $name = $_POST['name'];
     $description = $_POST['description'];
 
-    $stmt = $conn->prepare("INSERT INTO roles (role_id, name, description, created_at) VALUES (?, ?, ?, NOW())");
-    $stmt->bind_param("sss", $role_id, $name, $description);
-    $stmt->execute();
+    try {
+        $stmt = $conn->prepare("INSERT INTO roles (role_id, name, description, created_at) VALUES (?, ?, ?, NOW())");
+        $stmt->bind_param("sss", $role_id, $name, $description);
+        $stmt->execute();
 
-    header("Location: " . $_SERVER['PHP_SELF']);
-    exit;
+        $message = "Role added successfully!";
+        $messageType = "success";
+    } catch (mysqli_sql_exception $e) {
+        // If duplicate entry, show error
+        if (strpos($e->getMessage(), 'Duplicate entry') !== false) {
+            $message = "Role name '$name' already exists. Please choose another name.";
+        } else {
+            $message = "Failed to add role: " . $e->getMessage();
+        }
+        $messageType = "error";
+    }
 }
 
 // Handle Edit Role
@@ -29,28 +53,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_role'])) {
     $name = $_POST['name'];
     $description = $_POST['description'];
 
-    $stmt = $conn->prepare("UPDATE roles SET name=?, description=? WHERE role_id=?");
-    $stmt->bind_param("sss", $name, $description, $role_id);
-    $stmt->execute();
+    try {
+        $stmt = $conn->prepare("UPDATE roles SET name=?, description=? WHERE role_id=?");
+        $stmt->bind_param("sss", $name, $description, $role_id);
+        $stmt->execute();
 
-    header("Location: " . $_SERVER['PHP_SELF']);
-    exit;
+        $message = "Role updated successfully!";
+        $messageType = "success";
+    } catch (mysqli_sql_exception $e) {
+        $message = "Failed to update role: " . $e->getMessage();
+        $messageType = "error";
+    }
 }
 
 // Handle Delete Role
 if (isset($_GET['delete'])) {
     $deleteId = $_GET['delete'];
-    $stmt = $conn->prepare("DELETE FROM roles WHERE role_id=?");
-    $stmt->bind_param("s", $deleteId);
-    $stmt->execute();
 
-    header("Location: " . $_SERVER['PHP_SELF']);
-    exit;
+    try {
+        // Check if role is assigned to users
+        $stmt = $conn->prepare("SELECT COUNT(*) FROM user_roles WHERE role_id = ?");
+        $stmt->bind_param("s", $deleteId);
+        $stmt->execute();
+        $stmt->bind_result($count);
+        $stmt->fetch();
+        $stmt->close();
+
+        if ($count > 0) {
+            $message = "Cannot delete role. It is assigned to $count user(s).";
+            $messageType = "error";
+        } else {
+            $stmt = $conn->prepare("DELETE FROM roles WHERE role_id=?");
+            $stmt->bind_param("s", $deleteId);
+            $stmt->execute();
+
+            $message = "Role deleted successfully!";
+            $messageType = "success";
+        }
+    } catch (mysqli_sql_exception $e) {
+        $message = "Failed to delete role: " . $e->getMessage();
+        $messageType = "error";
+    }
 }
 
 // Fetch roles
 $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -105,6 +154,14 @@ include 'userNavbar.php'; ?>
 
   <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
 
+
+<!-- Alert Message -->
+<?php if($message): ?>
+<div class="mb-4 px-4 py-3 rounded 
+            <?php echo $messageType === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
+    <?php echo htmlspecialchars($message); ?>
+</div>
+<?php endif; ?>
 
 
 
