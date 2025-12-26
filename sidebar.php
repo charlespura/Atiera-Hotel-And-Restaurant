@@ -1,15 +1,18 @@
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
+?>
 
+
+<?php
 // Start session only if not already started
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    session_start(); // Must be first
 }
 
 // Make sure user is logged in
 if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
+    header("Location: ../index.php"); // redirect to login
     exit;
 }
 
@@ -23,7 +26,7 @@ if (isset($_SESSION['last_activity'])) {
         exit;
     }
 }
-$_SESSION['last_activity'] = time();
+$_SESSION['last_activity'] = time(); // update last activity timestamp
 
 // Get user info from session safely
 $roles = $_SESSION['roles'] ?? 'Employee';   
@@ -36,8 +39,78 @@ if (!$loggedInUserId) {
     exit;
 }
 ?>
+<!-- Add JavaScript idle detection for better UX -->
+<script>
+(function() {
+    let timer;
+    const timeout = 15 * 60 * 1000; // 15 min in ms
+ //const timeout = 15 * 1000; // 15 min in ms
 
-<!-- Sidebar HTML starts here (no <html>, <head>, <body> tags) -->
+    function logout() {
+        // Redirect to server logout
+        window.location.href = "/public_html/logout.php";
+    }
+
+    function resetTimer() {
+        clearTimeout(timer);
+        timer = setTimeout(logout, timeout);
+    }
+
+    // Activity listeners
+    window.onload = resetTimer;
+    document.onmousemove = resetTimer;
+    document.onkeydown = resetTimer;
+    document.onclick = resetTimer;
+    document.onscroll = resetTimer;
+})();
+</script>
+
+<!-- HTML content here -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sidebar</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="icon" type="image/png" href="picture/logo2.png" />
+  
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+
+  <style>
+    @media (max-width: 768px) {
+      #sidebar {
+        position: fixed;
+        left: -100%;
+        z-index: 50;
+        transition: left 0.3s ease;
+      }
+      #sidebar.sidebar-open {
+        left: 0;
+      }
+      #mobile-menu-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 40;
+      }
+      #sidebar.sidebar-open ~ #mobile-menu-overlay {
+        display: block;
+      }
+    }
+  </style>
+</head>
+
+
+<body class="flex">
 <!-- Mobile menu button -->
 <div class="md:hidden fixed top-4 left-4 z-30">
   <button 
@@ -47,6 +120,7 @@ if (!$loggedInUserId) {
     <i data-lucide="menu" class="w-6 h-6"></i>
   </button>
 </div>
+
 
 <!-- Sidebar -->
 <div id="sidebar" class="relative bg-gray-800 text-white w-64 transition-all duration-300 h-screen flex flex-col overflow-visible">
@@ -72,12 +146,84 @@ if (!$loggedInUserId) {
       <img src="../picture/logo2.png" alt="Logo" class="h-20 sidebar-logo-collapsed hidden" />
     </a>
   </div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const toggleBtn = document.getElementById("sidebar-toggle");
+  const sidebar = document.getElementById("sidebar");
+  const logoExpanded = document.querySelector(".sidebar-logo-expanded");
+  const logoCollapsed = document.querySelector(".sidebar-logo-collapsed");
+  const sidebarText = document.querySelectorAll(".sidebar-text");
+  const chevronLeft = document.querySelector(".chevron-left");
+  const chevronRight = document.querySelector(".chevron-right");
+  const mobileMenuButton = document.getElementById("mobile-menu-button");
+  const mobileMenuOverlay = document.getElementById("mobile-menu-overlay");
+
+  let isOpen = true; // Desktop sidebar state
+
+  // Desktop sidebar toggle
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      isOpen = !isOpen;
+
+      sidebar.classList.toggle("w-64", isOpen);
+      sidebar.classList.toggle("w-20", !isOpen);
+      sidebar.classList.toggle("overflow-hidden", !isOpen);
+
+      if (logoExpanded && logoCollapsed) {
+        logoExpanded.classList.toggle("hidden", !isOpen);
+        logoCollapsed.classList.toggle("hidden", isOpen);
+      }
+
+      sidebarText.forEach(el => {
+        el.classList.toggle("hidden", !isOpen);
+      });
+
+      // Chevrons only on desktop
+      if (window.innerWidth >= 768 && chevronLeft && chevronRight) {
+        chevronLeft.classList.toggle("hidden", !isOpen);
+        chevronRight.classList.toggle("hidden", isOpen);
+      }
+
+      const icon = toggleBtn.querySelector("i");
+      if (icon) {
+        icon.classList.toggle("rotate-180");
+      }
+    });
+  }
+
+  // Mobile menu toggle (hamburger button)
+  if (mobileMenuButton) {
+    mobileMenuButton.addEventListener("click", () => {
+      sidebar.classList.toggle("sidebar-open");
+    });
+  }
+
+  if (mobileMenuOverlay) {
+    mobileMenuOverlay.addEventListener("click", () => {
+      sidebar.classList.remove("sidebar-open");
+    });
+  }
+
+  // Initialize Lucide icons
+  if (typeof lucide !== "undefined" && lucide.createIcons) {
+    lucide.createIcons();
+  }
+});
+</script>
+
+
     
-<?php include 'chatbot2.php'; ?>
+    <?php include 'chatbot2.php'; ?>
+
+
     
 <?php
-$currentPage = basename($_SERVER['PHP_SELF']);
-$currentPath = $_SERVER['REQUEST_URI'];
+$currentPage = basename($_SERVER['PHP_SELF']); // only file name, e.g. dashboard.php
+?>
+<?php
+$currentPath = $_SERVER['REQUEST_URI']; // Full URI path
 ?>
 
 <!-- Navigation -->
@@ -94,6 +240,7 @@ $currentPath = $_SERVER['REQUEST_URI'];
   </div>
 
   <?php
+  // Helper function to check if the current path is inside a folder
   function isActive($folderOrPage) {
       global $currentPath;
       return strpos($currentPath, $folderOrPage) !== false;
@@ -133,18 +280,18 @@ $currentPath = $_SERVER['REQUEST_URI'];
     <i data-lucide="calendar-range" class="w-5 h-5"></i>
     <span class="sidebar-text">Shift & Schedule</span>
   </a>
-
-  <!-- Timesheet -->
-  <a href="/public_html/timesheet/timesheet.php"
-     class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-     <?= (isActive('/timesheet/timesheet.php') || 
-          isActive('/timesheet/timesheetReport.php') || 
-          isActive('/timesheet/timesheet15day.php')) 
-          ? 'bg-gray-700 text-white font-semibold' 
-          : 'hover:bg-gray-700' ?>">
+<!-- Timesheet -->
+<a href="/public_html/timesheet/timesheet.php"
+   class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
+   <?= (isActive('/timesheet/timesheet.php') || 
+        isActive('/timesheet/timesheetReport.php') || 
+        isActive('/timesheet/timesheet15day.php')) 
+        ? 'bg-gray-700 text-white font-semibold' 
+        : 'hover:bg-gray-700' ?>">
     <i data-lucide="file-text" class="w-5 h-5"></i>
     <span class="sidebar-text">Timesheet</span>
-  </a>
+</a>
+
 
   <!-- Leave Management -->
   <a href="/public_html/leave/assignLeave.php"
@@ -172,10 +319,6 @@ $currentPath = $_SERVER['REQUEST_URI'];
     </a>
   <?php endif; ?>
 </nav>
-</div>
-
-<!-- Mobile menu overlay -->
-<div id="mobile-menu-overlay"></div>
 
 <!-- Sidebar search script -->
 <script>
@@ -189,3 +332,13 @@ $currentPath = $_SERVER['REQUEST_URI'];
     });
   });
 </script>
+
+
+  </div>
+
+  <!-- Mobile menu overlay -->
+  <div id="mobile-menu-overlay"></div>
+
+</body>
+</html>
+
