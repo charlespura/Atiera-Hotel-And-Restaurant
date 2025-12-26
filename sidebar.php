@@ -121,6 +121,16 @@ if (!$loggedInUserId) {
   </button>
 </div>
 
+<style>
+/* Prevent initial animation */
+#sidebar {
+  visibility: hidden;
+}
+
+#sidebar.initialized {
+  visibility: visible;
+}
+</style>
 
 <!-- Sidebar -->
 <div id="sidebar" class="relative bg-gray-800 text-white w-64 transition-all duration-300 h-screen flex flex-col overflow-visible">
@@ -147,11 +157,10 @@ if (!$loggedInUserId) {
     </a>
   </div>
 
-
-<script>
+  <script>
 document.addEventListener("DOMContentLoaded", function () {
-  const toggleBtn = document.getElementById("sidebar-toggle");
   const sidebar = document.getElementById("sidebar");
+  const toggleBtn = document.getElementById("sidebar-toggle");
   const logoExpanded = document.querySelector(".sidebar-logo-expanded");
   const logoCollapsed = document.querySelector(".sidebar-logo-collapsed");
   const sidebarText = document.querySelectorAll(".sidebar-text");
@@ -160,59 +169,103 @@ document.addEventListener("DOMContentLoaded", function () {
   const mobileMenuButton = document.getElementById("mobile-menu-button");
   const mobileMenuOverlay = document.getElementById("mobile-menu-overlay");
 
-  let isOpen = true; // Desktop sidebar state
+  // Mark sidebar as initialized to make it visible
+  sidebar.classList.add("initialized");
 
-  // Desktop sidebar toggle
-  if (toggleBtn) {
-    toggleBtn.addEventListener("click", () => {
-      isOpen = !isOpen;
-
-      sidebar.classList.toggle("w-64", isOpen);
-      sidebar.classList.toggle("w-20", !isOpen);
-      sidebar.classList.toggle("overflow-hidden", !isOpen);
-
-      if (logoExpanded && logoCollapsed) {
-        logoExpanded.classList.toggle("hidden", !isOpen);
-        logoCollapsed.classList.toggle("hidden", isOpen);
-      }
-
-      sidebarText.forEach(el => {
-        el.classList.toggle("hidden", !isOpen);
-      });
-
-      // Chevrons only on desktop
-      if (window.innerWidth >= 768 && chevronLeft && chevronRight) {
-        chevronLeft.classList.toggle("hidden", !isOpen);
-        chevronRight.classList.toggle("hidden", isOpen);
-      }
-
-      const icon = toggleBtn.querySelector("i");
-      if (icon) {
-        icon.classList.toggle("rotate-180");
-      }
-    });
+  function isDesktop() {
+    return window.innerWidth >= 768;
   }
 
-  // Mobile menu toggle (hamburger button)
-  if (mobileMenuButton) {
-    mobileMenuButton.addEventListener("click", () => {
-      sidebar.classList.toggle("sidebar-open");
-    });
+  // -------- Desktop state --------
+  let isOpen = localStorage.getItem("sidebarOpen") !== "false";
+
+  function applyDesktopState(animate = true) {
+    if (!animate) {
+      // Remove transition for initial load
+      sidebar.classList.remove("transition-all", "duration-300");
+    }
+    
+    sidebar.classList.remove("sidebar-open"); // Remove mobile class
+    sidebar.classList.toggle("w-64", isOpen);
+    sidebar.classList.toggle("w-20", !isOpen);
+    sidebar.classList.toggle("overflow-hidden", !isOpen);
+
+    logoExpanded?.classList.toggle("hidden", !isOpen);
+    logoCollapsed?.classList.toggle("hidden", isOpen);
+
+    sidebarText.forEach(el => el.classList.toggle("hidden", !isOpen));
+
+    chevronLeft?.classList.toggle("hidden", !isOpen);
+    chevronRight?.classList.toggle("hidden", isOpen);
+    
+    if (!animate) {
+      // Restore transition after a small delay
+      setTimeout(() => {
+        sidebar.classList.add("transition-all", "duration-300");
+      }, 100);
+    }
   }
 
-  if (mobileMenuOverlay) {
-    mobileMenuOverlay.addEventListener("click", () => {
-      sidebar.classList.remove("sidebar-open");
-    });
+  // Apply state immediately on load WITHOUT animation
+  if (isDesktop()) {
+    applyDesktopState(false); // false = no animation on initial load
+  } else {
+    // On mobile, ensure sidebar is in correct initial state
+    sidebar.classList.remove("w-64", "w-20", "overflow-hidden");
   }
 
-  // Initialize Lucide icons
-  if (typeof lucide !== "undefined" && lucide.createIcons) {
+  toggleBtn?.addEventListener("click", () => {
+    isOpen = !isOpen;
+    localStorage.setItem("sidebarOpen", isOpen);
+    applyDesktopState(true); // true = animate on user click
+  });
+
+  // -------- Mobile state --------
+  let isMobileOpen = false;
+
+  function applyMobileState() {
+    sidebar.classList.toggle("sidebar-open", isMobileOpen);
+  }
+
+  mobileMenuButton?.addEventListener("click", () => {
+    isMobileOpen = !isMobileOpen;
+    applyMobileState();
+  });
+
+  mobileMenuOverlay?.addEventListener("click", () => {
+    isMobileOpen = false;
+    applyMobileState();
+  });
+
+  // Close mobile menu on link click
+  document.querySelectorAll(".sidebar-link").forEach(link => {
+    link.addEventListener("click", () => {
+      if (!isDesktop()) {
+        isMobileOpen = false;
+        applyMobileState();
+      }
+    });
+  });
+
+  // -------- On window resize --------
+  window.addEventListener("resize", () => {
+    if (isDesktop()) {
+      applyDesktopState(true); // Animate on resize
+    } else {
+      sidebar.classList.remove("w-64", "w-20", "overflow-hidden");
+      logoExpanded?.classList.remove("hidden");
+      logoCollapsed?.classList.add("hidden");
+      sidebarText.forEach(el => el.classList.remove("hidden"));
+      chevronLeft?.classList.remove("hidden");
+      chevronRight?.classList.add("hidden");
+    }
+  });
+
+  if (typeof lucide !== "undefined") {
     lucide.createIcons();
   }
 });
 </script>
-
 
     
     <?php include 'chatbot2.php'; ?>
