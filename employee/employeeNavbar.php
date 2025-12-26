@@ -1,16 +1,19 @@
 <div class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md overflow-x-visible relative">
 
+
+   <a href="employee.php"
+       class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+       <i data-lucide="calendar-range" class="w-4 h-4"></i>
+       <span> Employee List</span>
+    </a>
+
     <a href="addemployee.php"
        class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
        <i data-lucide="calendar-range" class="w-4 h-4"></i>
        <span> Add Employee</span>
     </a>
 
-    <a href="employee.php"
-       class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
-       <i data-lucide="calendar-range" class="w-4 h-4"></i>
-       <span> Employee List</span>
-    </a>
+ 
 
     <div class="relative inline-block text-left">
         <button id="configBtn" type="button"

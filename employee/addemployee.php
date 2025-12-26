@@ -32,7 +32,7 @@ ini_set('display_errors', 1);
     <div class="flex-1 flex flex-col overflow-y-auto">
 
       <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
+      <main class="p-6 space-y-4 main-animate">
         <!-- Header -->
         <div class="flex items-center justify-between border-b py-6">
           <!-- Left: Title -->
@@ -50,13 +50,30 @@ include 'employeeNavbar.php'; ?>
 
         <!-- Page Body -->
         <p class="text-gray-600"></p>
-      </main>
+   
      
 
       
 <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
 
+<style>
+/* Keyframe animation */
+@keyframes fadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
+/* Apply the animation to main */
+.main-animate {
+  animation: fadeSlideUp 0.6s ease-out forwards;
+}
+</style>
 
 <?php
 // Include the database connection file
@@ -263,7 +280,7 @@ $statuses = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY
 <?php $conn->close(); ?>
 </div>
 
-
+   </main>
 
 
 </body>
