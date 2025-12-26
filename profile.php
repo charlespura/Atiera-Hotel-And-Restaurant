@@ -42,9 +42,8 @@ if (!empty($_SESSION['user_id'])) {
 }
 ?>
 <?php include '../loader.php'; ?>
-
 <!-- Right: User Info -->
-<div class="relative flex items-center gap-4 mt-4" id="headerContainer">
+<div class="relative flex items-center gap-2 mt-4" id="headerContainer">
 
   <!-- Clock + SVG -->
   <div class="flex items-center gap-2">
@@ -52,41 +51,39 @@ if (!empty($_SESSION['user_id'])) {
 
     <!-- Zoomable SVG with tooltip (hover only on SVG) -->
     <div class="relative group">
-      <svg id="clockIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-6 h-6 text-gray-600 cursor-pointer">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+      <svg id="clockIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" 
+           class="w-6 h-6 text-gray-600 cursor-pointer transition-transform duration-200 hover:scale-110">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+              d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
       </svg>
 
       <!-- Tooltip only shows when hovering the SVG -->
-      <span class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+      <span class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
         Toggle Fullscreen
       </span>
     </div>
   </div>
 
-
-
-
   <!-- User Dropdown Toggle -->
-<button id="userDropdownToggle" class="flex items-center gap-3 focus:outline-none">
+  <button id="userDropdownToggle" class="flex items-center gap-2 md:gap-3 focus:outline-none">
     <img src="/public_html/<?php echo htmlspecialchars($profileImage); ?>" 
          alt="profile picture" 
          class="w-8 h-8 rounded-full border object-cover" />
 
-    <div class="flex flex-col items-start">
+    <!-- Hide name/role on small screens -->
+    <div class="hidden sm:flex flex-col items-start">
         <span class="text-sm text-gray-800 font-medium"><?php echo htmlspecialchars($fullName); ?></span>
         <span class="text-xs text-gray-500"><?php echo htmlspecialchars($roleName); ?></span>
     </div>
 
     <i data-lucide="chevron-down" class="w-4 h-4 text-gray-600 shrink-0"></i>
-</button>
-
+  </button>
 
   <!-- Dropdown -->
-  <div id="userDropdown" class="absolute right-0 mt-52 w-40 bg-white rounded shadow-lg hidden z-20">
+  <div id="userDropdown" class="absolute right-0 mt-12 w-44 bg-white rounded shadow-lg hidden z-20 sm:mt-16">
       <a href="/public_html/user/createUser.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 <?php echo ($currentPage == '/user/createUser.php') ? 'bg-gray-700 text-white' : ''; ?>">Profile</a>
       <a href="/public_html/user/changePassword.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Change Password</a>
-        <a href="/public_html/user/quick_signin.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Quick Sign In</a>
-    
+      <a href="/public_html/user/quick_signin.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Quick Sign In</a>
       <a href="/public_html/user/setting.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Settings</a>
       <a href="/public_html/logout.php" class="flex items-center gap-3 px-3 py-2 rounded hover:bg-red-600 hover:text-white transition-colors <?php echo ($currentPage == '/logout.php') ? 'bg-red-500 text-white' : 'text-red-500'; ?>">
           <i data-lucide="log-out" class="w-5 h-5"></i>
@@ -96,11 +93,12 @@ if (!empty($_SESSION['user_id'])) {
 </div>
 
 <!-- Fullscreen Overlay -->
-<div id="fullscreenOverlay" class="fixed inset-0 bg-white z-50 hidden flex items-center justify-center transition-all duration-300">
-  <div class="flex items-center gap-6 text-4xl font-bold" id="overlayContent">
+<div id="fullscreenOverlay" class="fixed inset-0 bg-white z-50 hidden flex flex-col items-center justify-center transition-all duration-300 p-4 sm:p-0">
+  <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-2xl sm:text-4xl font-bold" id="overlayContent">
     <span id="overlayClock"></span>
     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-16 h-16 text-gray-800">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+            d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
     </svg>
   </div>
 </div>
