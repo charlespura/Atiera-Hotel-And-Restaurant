@@ -148,7 +148,7 @@ if (!$loggedInUserId) {
   </div>
 
 
-<script> 
+<script>
 document.addEventListener("DOMContentLoaded", function () {
   const toggleBtn = document.getElementById("sidebar-toggle");
   const sidebar = document.getElementById("sidebar");
@@ -160,55 +160,46 @@ document.addEventListener("DOMContentLoaded", function () {
   const mobileMenuButton = document.getElementById("mobile-menu-button");
   const mobileMenuOverlay = document.getElementById("mobile-menu-overlay");
 
-  // Read saved state from localStorage (default: true)
-  let isOpen = localStorage.getItem("sidebarOpen") === "false" ? false : true;
+  let isOpen = true; // Desktop sidebar state
 
-  function applySidebarState() {
-    sidebar.classList.toggle("w-64", isOpen);
-    sidebar.classList.toggle("w-20", !isOpen);
-    sidebar.classList.toggle("overflow-hidden", !isOpen);
-
-    if (logoExpanded && logoCollapsed) {
-      logoExpanded.classList.toggle("hidden", !isOpen);
-      logoCollapsed.classList.toggle("hidden", isOpen);
-    }
-
-    sidebarText.forEach(el => {
-      el.classList.toggle("hidden", !isOpen);
-    });
-
-    if (window.innerWidth >= 768 && chevronLeft && chevronRight) {
-      chevronLeft.classList.toggle("hidden", !isOpen);
-      chevronRight.classList.toggle("hidden", isOpen);
-    }
-
-    // Optional: rotate toggle icon
-    if (toggleBtn) {
-      const icon = toggleBtn.querySelector("i");
-      if (icon) icon.classList.toggle("rotate-180", !isOpen);
-    }
-  }
-
-  // Apply initial state
-  applySidebarState();
-
-  // Desktop toggle button
+  // Desktop sidebar toggle
   if (toggleBtn) {
     toggleBtn.addEventListener("click", () => {
       isOpen = !isOpen;
-      localStorage.setItem("sidebarOpen", isOpen); // save state
-      applySidebarState();
+
+      sidebar.classList.toggle("w-64", isOpen);
+      sidebar.classList.toggle("w-20", !isOpen);
+      sidebar.classList.toggle("overflow-hidden", !isOpen);
+
+      if (logoExpanded && logoCollapsed) {
+        logoExpanded.classList.toggle("hidden", !isOpen);
+        logoCollapsed.classList.toggle("hidden", isOpen);
+      }
+
+      sidebarText.forEach(el => {
+        el.classList.toggle("hidden", !isOpen);
+      });
+
+      // Chevrons only on desktop
+      if (window.innerWidth >= 768 && chevronLeft && chevronRight) {
+        chevronLeft.classList.toggle("hidden", !isOpen);
+        chevronRight.classList.toggle("hidden", isOpen);
+      }
+
+      const icon = toggleBtn.querySelector("i");
+      if (icon) {
+        icon.classList.toggle("rotate-180");
+      }
     });
   }
 
-  // Mobile menu toggle
+  // Mobile menu toggle (hamburger button)
   if (mobileMenuButton) {
     mobileMenuButton.addEventListener("click", () => {
       sidebar.classList.toggle("sidebar-open");
     });
   }
 
-  // Mobile overlay click
   if (mobileMenuOverlay) {
     mobileMenuOverlay.addEventListener("click", () => {
       sidebar.classList.remove("sidebar-open");
@@ -220,7 +211,6 @@ document.addEventListener("DOMContentLoaded", function () {
     lucide.createIcons();
   }
 });
-
 </script>
 
 
