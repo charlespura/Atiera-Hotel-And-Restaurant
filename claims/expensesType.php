@@ -67,10 +67,12 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
   <?php include '../sidebar.php'; ?>
 
   <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-4">
-      <!-- Header -->
-      <div class="flex items-center justify-between border-b pb-4">
-        <h2 class="text-2xl font-semibold text-gray-800">Claim Expense Types</h2>
+      <main class="p-6 space-y-4">
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b py-6">
+          <!-- Left: Title -->
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Claim Expense Types</h2>
+
         <?php include '../profile.php'; ?>
       </div>
 

@@ -80,7 +80,7 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
     <div class="flex-1 flex flex-col overflow-y-auto">
         <main class="p-6 ">
             <div class="flex items-center justify-between border-b py-6">
-                <h2 class="text-xl font-semibold text-gray-800">Settings</h2>
+                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings</h2>
                 <?php include '../profile.php'; ?>
             </div>
 

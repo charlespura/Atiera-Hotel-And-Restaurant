@@ -99,7 +99,7 @@ while ($row = $result->fetch_assoc()) {
 
 <!-- Header -->
 <div class="flex items-center justify-between border-b py-6">
-    <h2 class="text-xl font-semibold text-gray-800">Attendance Anomalies</h2>
+    <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Attendance Anomalies</h2>
     <?php include '../profile.php'; ?>
 </div>
 

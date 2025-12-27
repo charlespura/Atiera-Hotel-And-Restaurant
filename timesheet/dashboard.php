@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -171,8 +170,9 @@ new Chart(document.getElementById('polarLeave').getContext('2d'), {
         <main class="p-6 space-y-8">
 
             <!-- Header -->
-            <div class="flex items-center justify-between border-b pb-4">
-                <h2 class="text-2xl font-semibold text-gray-800">HR Dashboard</h2>
+            <div class="flex items-center justify-between border-b py-6">
+                   <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">HR Dashboard</h2>
+            
                 <?php include '../profile.php'; ?>
             </div>
 
