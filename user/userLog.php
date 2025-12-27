@@ -43,7 +43,7 @@ $mainConn = $conn;
         <!-- Header -->
         <div class="flex items-center justify-between border-b py-6">
           <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800" id="main-content-title">Login Logs</h2>
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Login Logs</h2>
 
 
           <!-- ito yung profile ng may login wag kalimutan lagyan ng session yung profile.php para madetect nya if may login or wala -->

@@ -99,7 +99,7 @@ $balances = $shiftConn->query("
   <div class="flex-1 flex flex-col overflow-y-auto">
     <main class="p-6 bg-gray-100 flex-1">
       <div class="flex items-center justify-between border-b py-6">
-        <h2 class="text-xl font-semibold text-gray-800">Leave Management</h2>
+        <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Leave Management</h2>
         <?php include '../profile.php'; ?>
       </div>
 
