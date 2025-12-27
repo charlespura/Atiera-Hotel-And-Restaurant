@@ -684,7 +684,7 @@ html.dark input:-webkit-autofill:active {
 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 
 
-<form id="loginForm" class="space-y-4" novalidate action="index.php" method="POST">
+<form id="loginForm" class="space-y-2" novalidate action="index.php" method="POST">
 
   <?php if (!empty($errors)): ?>
   <div class="mb-4 p-3 rounded bg-red-100 border border-red-400 text-red-700">
