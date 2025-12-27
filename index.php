@@ -660,8 +660,8 @@ html.dark input:-webkit-autofill:active {
         <div class="md:hidden flex items-center gap-3">
           <img src="picture/logo.png" alt="ATIERA" class="h-10 w-auto">
           <div>
-            <div class="text-sm font-semibold leading-4">ATIERA Finance Suite</div>
-            <div class="text-[10px] text-[color:var(--muted)]">Blue • White • <span class="font-medium" style="color:var(--gold)">Gold</span></div>
+            <div class="text-sm font-semibold leading-4">ATIERA Hr3</div>
+            <!-- <div class="text-[10px] text-[color:var(--muted)]">Blue • White • <span class="font-medium" style="color:var(--gold)">Gold</span></div> -->
           </div>
         </div>
         <button id="modeBtn" class="px-3 py-2 rounded-lg border border-slate-200 text-sm hover:bg-white/60 dark:hover:bg-slate-800" aria-pressed="false" title="Toggle dark mode">🌓</button>
