@@ -138,7 +138,7 @@ if (!$loggedInUserId) {
   </button>
 
   <!-- Logo + header -->
-  <div class="flex items-center justify-between px-4 py-4 border-b border-gray-700">
+  <div class="flex items-center justify-between px-4 py-4 border-b border-gray-700 mt-3">
     <a href="/public_html/timesheet/dashboard.php">
       <img src="../picture/logo.png" alt="Logo" class="h-20 sidebar-logo-expanded" />
     </a>
