@@ -595,15 +595,53 @@ html.dark input:-webkit-autofill:active {
   html.dark .icon-right{ color:#94a3b8; }
 
   /* ===== Buttons ===== */
-  .btn{
-    width:100%; display:inline-flex; align-items:center; justify-content:center; gap:.6rem;
-    background:linear-gradient(180deg, var(--blue-600), var(--blue-800));
-    color:#fff; font-weight:800; border-radius:14px; padding:.95rem 1rem; border:1px solid rgba(255,255,255,.06);
-    transition:transform .08s ease, filter .15s ease, box-shadow .2s ease; box-shadow:0 8px 18px rgba(2,6,23,.18);
-  }
-  .btn:hover{ filter:saturate(1.08); box-shadow:0 12px 26px rgba(2,6,23,.26); }
-  .btn:active{ transform:translateY(1px) scale(.99); }
-  .btn[disabled]{ opacity:.85; cursor:not-allowed; }
+/* ===== Buttons ===== */
+.btn{
+  width:100%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.6rem;
+  background:linear-gradient(180deg, var(--blue-600), var(--blue-800));
+  color:#fff;
+  font-weight:800;
+  border-radius:14px;
+  padding:.95rem 1rem;
+  border:1px solid rgba(255,255,255,.06);
+  transition:transform .08s ease, filter .15s ease, box-shadow .2s ease;
+  box-shadow:0 8px 18px rgba(2,6,23,.18);
+}
+
+.btn:hover:not(:disabled){
+  filter:saturate(1.08);
+  box-shadow:0 12px 26px rgba(2,6,23,.26);
+}
+
+.btn:active:not(:disabled){
+  transform:translateY(1px) scale(.99);
+}
+
+.btn:disabled{
+  opacity:.7;
+  cursor:not-allowed;
+  filter:grayscale(.2);
+}
+
+/* Loading spinner */
+.btn.loading::after{
+  content:"";
+  width:18px;
+  height:18px;
+  border:3px solid rgba(255,255,255,.4);
+  border-top-color:#fff;
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+
+@keyframes spin{
+  to{ transform:rotate(360deg); }
+}
+
 
   /* ===== Alerts (inline attempts/info) ===== */
   .alert{ border-radius:12px; padding:.65rem .8rem; font-size:.9rem }
@@ -761,10 +799,23 @@ html.dark input:-webkit-autofill:active {
 </div>
 
   <!-- Submit -->
-  <button id="submitBtn" type="submit" class="btn" aria-live="polite">
-    <span id="btnText">Sign In</span>
-  </button>
+<button id="submitBtn" type="submit" class="btn" aria-live="polite">
+  <span id="btnText">Sign In</span>
+</button>
+
+
 <div class="text-center text-gray-500 my-2">Or</div>
+<script>
+document.querySelector("form").addEventListener("submit", function () {
+  const btn = document.getElementById("submitBtn");
+  const text = document.getElementById("btnText");
+
+  // Prevent multiple clicks
+  btn.disabled = true;
+  btn.classList.add("loading");
+  text.textContent = "Signing in...";
+});
+</script>
 
 <style>
 
