@@ -158,7 +158,7 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
         </tbody>
     </table>
 </div>
-
+</main>
 <!-- Disable/Enable Confirmation Modal -->
 <div id="toggleModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
   <div id="toggleModalContent" class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
@@ -315,5 +315,6 @@ document.getElementById('cancel_edit').addEventListener('click', function() {
     document.getElementById('form_action').value = 'add';
 });
 </script>
+
 </body>
 </html>
