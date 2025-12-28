@@ -39,7 +39,7 @@ $mainConn = $conn;
     <div class="flex-1 flex flex-col overflow-y-auto">
 
       <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-">
+      <main class="p-6 space-y-4">
         <!-- Header -->
         <div class="flex items-center justify-between border-b py-6">
           <!-- Left: Title -->
@@ -55,7 +55,7 @@ $mainConn = $conn;
 
 <?php 
 include 'userNavbar.php'; ?>
-
+</main>
 <!-- Include jQuery and DataTables CSS/JS in the <head> or before </body> -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>

@@ -32,7 +32,7 @@ ini_set('display_errors', 1);
     <div class="flex-1 flex flex-col overflow-y-auto">
 
       <!-- Main Top Header (inside content) -->
-      <main class="p-6 ">
+      <main class="p-6 space-y-4">
         <!-- Header -->
         <div class="flex items-center justify-between border-b py-6">
           <!-- Left: Title -->
@@ -51,6 +51,7 @@ include '../profile.php';
 include 'shiftnavbar.php';
 ?>
 
+</main>
 
 <?php
 error_reporting(E_ALL);

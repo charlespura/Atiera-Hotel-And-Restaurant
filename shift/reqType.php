@@ -95,7 +95,7 @@ if (!$result) {
     <div class="flex-1 flex flex-col overflow-y-auto">
 
       <!-- Main Top Header (inside content) -->
-      <main class="p-6">
+      <main class="p-6 space-y-4">
         <!-- Header -->
         <div class="flex items-center justify-between border-b py-6">
           <!-- Left: Title -->
@@ -109,6 +109,8 @@ if (!$result) {
         <?php
 include 'shiftnavbar.php';
 ?>
+
+</main>
 <div class="container mx-auto p-6">
     <h2 class="text-2xl font-bold mb-4">Manage Request Types</h2>
 

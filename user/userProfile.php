@@ -237,7 +237,7 @@ $res = $shiftConn->query("
 
 <?php 
 include 'userNavbar.php'; ?>
-
+</main>
 <?php
 // ================== DB Connections ==================
 include __DIR__ . '/../dbconnection/dbEmployee.php';
