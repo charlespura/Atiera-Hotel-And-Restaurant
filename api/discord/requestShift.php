@@ -1,16 +1,15 @@
 <?php
 /*************************************************
  * Discord Shift Request API (PHP ONLY)
- * File: api/discord/requestShift.php
  *************************************************/
 
 error_reporting(E_ALL);
 ini_set('display_errors', 0);
 header('Content-Type: application/json');
 
-/* =========================
-   LOAD ENV FUNCTION
-========================= */
+// =========================
+// Load .env file
+// =========================
 function loadEnv($path) {
     if (!file_exists($path)) return;
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
@@ -24,25 +23,25 @@ function loadEnv($path) {
     }
 }
 
-/* =========================
-   AUTO DETECT ENVIRONMENT
-========================= */
-$host = $_SERVER['HTTP_HOST'] ?? php_uname('n'); // fallback to machine name
+// Detect environment
+$host = $_SERVER['HTTP_HOST'] ?? php_uname('n');
 if (in_array($host, ['localhost', '127.0.0.1'])) {
-    // Local environment
     loadEnv(__DIR__ . '/../../.env');
 } else {
-    // Online / Production environment
     loadEnv(__DIR__ . '/../.env');
 }
 
+// =========================
+// DB Connection
+// =========================
 include __DIR__ . '/../dbconnection/mainDb.php';
 
-/* =========================
-   DISCORD SIGNATURE VERIFY
-========================= */
-$signature = $_SERVER['HTTP_X_SIGNATURE_ED25519'] ?? '';
-$timestamp = $_SERVER['HTTP_X_SIGNATURE_TIMESTAMP'] ?? '';
+// =========================
+// Discord Signature Verification
+// =========================
+$headers = getallheaders();
+$signature = $headers['X-Signature-Ed25519'] ?? '';
+$timestamp = $headers['X-Signature-Timestamp'] ?? '';
 $rawBody   = file_get_contents('php://input');
 $publicKey = getenv('DISCORD_PUBLIC_KEY');
 
@@ -62,23 +61,28 @@ if (!sodium_crypto_sign_verify_detached(
     exit;
 }
 
-/* =========================
-   PARSE REQUEST
-========================= */
+// =========================
+// Parse payload
+// =========================
 $payload = json_decode($rawBody, true);
+if (!$payload) {
+    echo json_encode([
+        "type" => 4,
+        "data" => ["content" => "❌ Invalid JSON payload."]
+    ]);
+    exit;
+}
 
-/* =========================
-   DISCORD PING
-========================= */
-if ($payload['type'] === 1) {
+// Respond to PING
+if (($payload['type'] ?? 0) === 1) {
     echo json_encode(["type" => 1]);
     exit;
 }
 
-/* =========================
-   SLASH COMMAND DATA
-========================= */
-$data = $payload['data'];
+// =========================
+// Extract data
+// =========================
+$data = $payload['data'] ?? [];
 $discord_id = $payload['member']['user']['id'] ?? null;
 
 if (!$discord_id) {
@@ -89,22 +93,21 @@ if (!$discord_id) {
     exit;
 }
 
-/* =========================
-   EXTRACT OPTIONS
-========================= */
+// Extract options
 $options = [];
 foreach ($data['options'] ?? [] as $opt) {
     $options[$opt['name']] = $opt['value'];
 }
 
-$request_date = $options['date']  ?? '';
-$request_type = $options['type']  ?? '';
-$shift_code   = $options['shift'] ?? null;
-$notes        = trim($options['notes'] ?? '');
+$request_date = $options['date'] ?? '';
+$request_type_input = $options['type'] ?? '';
+$shift_code = $options['shift'] ?? null;
+$notes = trim($options['notes'] ?? '');
 
-/* =========================
-   BASIC VALIDATION
-========================= */
+// Normalize request_type (e.g., "Day Off" -> "day_off")
+$request_type = strtolower(str_replace(' ', '_', $request_type_input));
+
+// Basic validation
 if (!$request_date || !$request_type) {
     echo json_encode([
         "type" => 4,
@@ -113,14 +116,10 @@ if (!$request_date || !$request_type) {
     exit;
 }
 
-/* =========================
-   FIND EMPLOYEE
-========================= */
-$stmt = $conn->prepare("
-    SELECT employee_id 
-    FROM employee_discord 
-    WHERE discord_id = ?
-");
+// =========================
+// Lookup employee
+// =========================
+$stmt = $conn->prepare("SELECT employee_id FROM employee_discord WHERE discord_id=?");
 $stmt->bind_param("s", $discord_id);
 $stmt->execute();
 $emp = $stmt->get_result()->fetch_assoc();
@@ -129,21 +128,17 @@ $stmt->close();
 if (!$emp) {
     echo json_encode([
         "type" => 4,
-        "data" => ["content" => "❌ Your Discord is not linked to an employee account."]
+        "data" => ["content" => "❌ Your Discord is not linked to an employee account. Please link first."]
     ]);
     exit;
 }
 
 $employee_id = $emp['employee_id'];
 
-/* =========================
-   REQUEST TYPE ID
-========================= */
-$stmt = $conn->prepare("
-    SELECT type_id 
-    FROM request_types 
-    WHERE type_name = ?
-");
+// =========================
+// Lookup request_type_id
+// =========================
+$stmt = $conn->prepare("SELECT type_id FROM request_types WHERE type_name=?");
 $stmt->bind_param("s", $request_type);
 $stmt->execute();
 $type = $stmt->get_result()->fetch_assoc();
@@ -152,22 +147,17 @@ $stmt->close();
 if (!$type) {
     echo json_encode([
         "type" => 4,
-        "data" => ["content" => "❌ Invalid request type."]
+        "data" => ["content" => "❌ Invalid request type: $request_type_input"]
     ]);
     exit;
 }
 
 $request_type_id = $type['type_id'];
 
-/* =========================
-   PENDING STATUS
-========================= */
-$statusRow = $conn->query("
-    SELECT status_id 
-    FROM request_statuses 
-    WHERE status_name = 'pending'
-")->fetch_assoc();
-
+// =========================
+// Get pending status
+// =========================
+$statusRow = $conn->query("SELECT status_id FROM request_statuses WHERE status_name='pending'")->fetch_assoc();
 $status_id = $statusRow['status_id'] ?? null;
 
 if (!$status_id) {
@@ -178,16 +168,12 @@ if (!$status_id) {
     exit;
 }
 
-/* =========================
-   SHIFT ID (OPTIONAL)
-========================= */
+// =========================
+// Get shift_id if provided
+// =========================
 $shift_id = null;
 if ($shift_code) {
-    $stmt = $conn->prepare("
-        SELECT shift_id 
-        FROM shifts 
-        WHERE shift_code = ?
-    ");
+    $stmt = $conn->prepare("SELECT shift_id FROM shifts WHERE shift_code=?");
     $stmt->bind_param("s", $shift_code);
     $stmt->execute();
     $shift = $stmt->get_result()->fetch_assoc();
@@ -195,17 +181,15 @@ if ($shift_code) {
     $shift_id = $shift['shift_id'] ?? null;
 }
 
-/* =========================
-   INSERT REQUEST
-========================= */
+// =========================
+// Insert shift request
+// =========================
 $request_id = bin2hex(random_bytes(16));
-
 $stmt = $conn->prepare("
     INSERT INTO employee_shift_requests
     (request_id, employee_id, shift_id, request_date, request_type_id, status_id, notes, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
 ");
-
 $stmt->bind_param(
     "sssssss",
     $request_id,
@@ -217,20 +201,17 @@ $stmt->bind_param(
     $notes
 );
 
-$stmt->execute();
+if ($stmt->execute()) {
+    $response_msg = "✅ **Shift request submitted!**\n📅 Date: **$request_date**\n📌 Type: **$request_type_input**\n⏳ Status: **Pending approval**";
+} else {
+    $response_msg = "❌ Failed to submit request: " . $stmt->error;
+}
 $stmt->close();
 
-/* =========================
-   DISCORD RESPONSE
-========================= */
+// =========================
+// Respond to Discord
+// =========================
 echo json_encode([
     "type" => 4,
-    "data" => [
-        "content" =>
-            "✅ **Shift request submitted!**\n" .
-            "📅 Date: **$request_date**\n" .
-            "📌 Type: **$request_type**\n" .
-            "⏳ Status: **Pending approval**"
-    ]
+    "data" => ["content" => $response_msg]
 ]);
-?>
