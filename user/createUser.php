@@ -224,7 +224,7 @@ if (!isset($_SESSION['roles'])) {
 <?php 
 include 'userNavbar.php'; ?>
 
-
+  </main>
 
 
 
@@ -393,6 +393,21 @@ if (in_array($roles, ['Admin', 'Manager'])):
       Capture from Camera
     </button>
 
+
+    <!-- Submit Button -->
+    <div class="text-center mt-5">
+      <button type="submit" 
+              class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-400 px-6 py-3 rounded-lg w-full sm:w-auto transition">
+        Create Account
+      </button>
+    </div>
+
+</form>
+</div>
+
+</div>
+
+
     <!-- Camera Modal -->
     <div id="cameraModal"
          class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-60 hidden z-50">
@@ -424,21 +439,6 @@ if (in_array($roles, ['Admin', 'Manager'])):
         </div>
       </div>
     </div>
-
-    <!-- Submit Button -->
-    <div class="text-center mt-5">
-      <button type="submit" 
-              class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-400 px-6 py-3 rounded-lg w-full sm:w-auto transition">
-        Create Account
-      </button>
-    </div>
-
-</form>
-</div>
-
-</div>
-
-
 
 <script>
   const infoBtn = document.getElementById('profileInfoBtn');
