@@ -116,46 +116,51 @@ echo "</pre>";
 /* =========================
    REGISTER OR UPDATE SLASH COMMAND
 ========================= */
-if ($bot_in_guild) {
-    $command_url = "https://discord.com/api/v10/applications/$appId/guilds/$guildId/commands";
+/* =========================
+   REGISTER OR UPDATE SLASH COMMAND
+========================= */
 
-    // Get all existing commands
-    $ch = curl_init($command_url);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        "Authorization: Bot $botToken",
-        "Content-Type: application/json"
-    ]);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    $existing_commands = json_decode(curl_exec($ch), true);
-    curl_close($ch);
+$command_url = "https://discord.com/api/v10/applications/$appId/guilds/$guildId/commands";
 
-    // Check if "request_shift" exists
-    $update_url = null;
-    if (is_array($existing_commands)) {
-        foreach ($existing_commands as $cmd) {
-            if ($cmd['name'] === 'request_shift') {
-                $update_url = $command_url . '/' . $cmd['id'];
-                break;
-            }
+/* Fetch existing commands */
+$ch = curl_init($command_url);
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    "Authorization: Bot $botToken",
+    "Content-Type: application/json"
+]);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+$existing_commands = json_decode(curl_exec($ch), true);
+curl_close($ch);
+
+/* Check if command exists */
+$update_url = null;
+
+if (is_array($existing_commands) && isset($existing_commands[0])) {
+    foreach ($existing_commands as $cmd) {
+        if (is_array($cmd) && isset($cmd['name']) && $cmd['name'] === 'request_shift') {
+            $update_url = $command_url . '/' . $cmd['id'];
+            break;
         }
     }
-
-    // POST to create or PATCH to update
-    $ch = curl_init($update_url ?? $command_url);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        "Authorization: Bot $botToken",
-        "Content-Type: application/json"
-    ]);
-    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $update_url ? 'PATCH' : 'POST');
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($command_data));
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    $response = curl_exec($ch);
-    $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    echo "<br>Slash Command Registration:<br>HTTP Status: $httpcode<br>Response: <pre>$response</pre><br>";
-} else {
-    echo "<br>❌ Bot is not in the guild or missing permissions. Add the bot using the invite link:<br>";
-    echo "<a href='$bot_invite_link'>$bot_invite_link</a><br>";
 }
+
+
+/* Create or Update command */
+$ch = curl_init($update_url ?? $command_url);
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    "Authorization: Bot $botToken",
+    "Content-Type: application/json"
+]);
+curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $update_url ? 'PATCH' : 'POST');
+curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($command_data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+$httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+echo "<br>Slash Command Registration<br>";
+echo "HTTP Status: $httpcode<br>";
+echo "<pre>$response</pre>";
+
 ?>

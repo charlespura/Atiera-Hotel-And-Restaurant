@@ -1,12 +1,13 @@
+
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 header('Content-Type: application/json');
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-
-
 include __DIR__ . '/../../dbconnection/mainDb.php';
+
+
 /* ---------------------------------------
    LOAD .env FILE FUNCTION
 ---------------------------------------- */
@@ -35,7 +36,6 @@ $envPath = (strpos($_SERVER['HTTP_HOST'] ?? '', 'localhost') !== false)
     : __DIR__ . '/../../../.env';   // online
 
 loadEnv($envPath);
-
 /* =========================
    DISCORD CONFIG
 ========================= */
@@ -106,47 +106,42 @@ if (($payload['type'] ?? 0) === 1) {
 }
 
 /* =========================
-   EXTRACT DATA
+   EXTRACT DISCORD ID
 ========================= */
-$discord_id = strval($payload['member']['user']['id'] ?? null);
+$discord_id = strval($payload['member']['user']['id'] ?? $payload['user']['id'] ?? ($_GET['discord_id'] ?? null));
 if (!$discord_id) {
     echo json_encode(["type"=>4,"data"=>["content"=>"❌ Discord ID is missing."]]);
     exit;
 }
 
+/* =========================
+   EXTRACT REQUEST DATA
+========================= */
 $options = $payload['data']['options'] ?? [];
 $request_date = $options[0]['value'] ?? date('Y-m-d');
 $request_type = $options[1]['value'] ?? 'day_off';
 $shift_code   = $options[2]['value'] ?? null;
 $notes        = $options[3]['value'] ?? '';
+
 /* =========================
    LOOKUP EMPLOYEE
 ========================= */
-// Ensure $discord_id is a string
-$discord_id = strval($discord_id);
-
-// Prepare query using string binding
 $stmt = $conn->prepare("SELECT employee_id FROM employee_discord WHERE discord_id = ?");
-$stmt->bind_param("s", $discord_id); // 's' for string
+$stmt->bind_param("s", $discord_id);
 $stmt->execute();
-
-// Get result
 $result = $stmt->get_result();
 $emp = $result->fetch_assoc();
 $stmt->close();
 
-// Check if employee is linked
 if (!$emp) {
     echo json_encode([
-        "type" => 4,
-        "data" => ["content" => "❌ Discord not linked to any employee. Please link your Discord first."]
+        "type"=>4,
+        "data"=>["content"=>"❌ Discord not linked to any employee. Please link your Discord first."]
     ]);
     exit;
 }
 
-// Store employee_id for further use
 $employee_id = $emp['employee_id'];
-
 
 /* =========================
    LOOKUP REQUEST TYPE
@@ -164,7 +159,7 @@ if (!$type) {
 $request_type_id = $type['type_id'];
 
 /* =========================
-   PENDING STATUS
+   GET PENDING STATUS
 ========================= */
 $status_id = $conn
     ->query("SELECT status_id FROM request_statuses WHERE status_name='pending'")
