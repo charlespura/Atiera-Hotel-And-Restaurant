@@ -217,3 +217,39 @@ echo json_encode([
     "type" => 4,
     "data" => ["content" => $response_msg]
 ]);
+
+function sendDiscordDM($botToken, $discordId, $message) {
+    // 1️⃣ Create DM channel
+    $ch = curl_init("https://discord.com/api/v10/users/@me/channels");
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        "Authorization: Bot $botToken",
+        "Content-Type: application/json"
+    ]);
+    curl_setopt($ch, CURLOPT_POST, 1);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["recipient_id" => $discordId]));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    $res = curl_exec($ch);
+    $data = json_decode($res, true);
+    curl_close($ch);
+
+    $channelId = $data['id'] ?? null;
+    if (!$channelId) return false;
+
+    // 2️⃣ Send message
+    $ch = curl_init("https://discord.com/api/v10/channels/$channelId/messages");
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        "Authorization: Bot $botToken",
+        "Content-Type: application/json"
+    ]);
+    curl_setopt($ch, CURLOPT_POST, 1);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["content" => $message]));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_exec($ch);
+    curl_close($ch);
+    return true;
+}
+sendDiscordDM(
+    $botToken,
+    $discord_id,
+    "Your shift request for $request_date has been submitted and is pending approval."
+);
