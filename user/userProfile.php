@@ -553,32 +553,72 @@ $(document).ready(function() {
 });
 </script>
 
-    <!-- Image Preview Modal -->
-    <div id="imagePreviewModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50">
-        <div class="relative">
-            <button id="closeImagePreview" class="absolute top-2 right-2 text-red-600 text-2xl">&times;</button>
-            <img id="imagePreview" src="" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg" alt="Preview">
-        </div>
+   <!-- Image Preview Modal -->
+<!-- Image Preview Modal -->
+<div id="imagePreviewModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-end md:items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    <div id="modalContent" class="relative transform translate-y-10 md:translate-y-0 md:scale-90 opacity-0 transition-all duration-300">
+        <button id="closeImagePreview" class="absolute top-2 right-2 text-red-600 text-2xl">&times;</button>
+        <img id="imagePreview" src="" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg mx-auto" alt="Preview">
     </div>
 </div>
 
 <script>
-    // Image Preview Logic
-    document.querySelectorAll('.preview-img').forEach(img => {
-        img.addEventListener('click', function() {
-            const src = this.getAttribute('data-src');
-            const modal = document.getElementById('imagePreviewModal');
-            const preview = document.getElementById('imagePreview');
-            preview.src = src;
-            modal.classList.remove('hidden');
-        });
-    });
+const modal = document.getElementById('imagePreviewModal');
+const modalContent = document.getElementById('modalContent');
+const preview = document.getElementById('imagePreview');
 
-    document.getElementById('closeImagePreview').addEventListener('click', function() {
-        document.getElementById('imagePreviewModal').classList.add('hidden');
+// Function to close modal
+function closeModal() {
+    modal.classList.add('opacity-0');
+    if (window.innerWidth >= 768) {
+        modalContent.classList.add('scale-90', 'opacity-0');
+    } else {
+        modalContent.classList.add('translate-y-10', 'opacity-0');
+    }
+    setTimeout(() => {
+        modal.classList.add('hidden', 'pointer-events-none');
+    }, 300);
+}
+
+// Open modal on image click
+document.querySelectorAll('.preview-img').forEach(img => {
+    img.addEventListener('click', function() {
+        const src = this.getAttribute('data-src');
+        preview.src = src;
+
+        modal.classList.remove('hidden', 'pointer-events-none');
+        setTimeout(() => {
+            modal.classList.remove('opacity-0');
+            if (window.innerWidth >= 768) {
+                modalContent.classList.remove('scale-90', 'opacity-0');
+            } else {
+                modalContent.classList.remove('translate-y-10', 'opacity-0');
+            }
+        }, 10);
     });
+});
+
+// Close button click
+document.getElementById('closeImagePreview').addEventListener('click', closeModal);
+
+// Click outside image
+modal.addEventListener('click', (e) => {
+    if (!modalContent.contains(e.target)) {
+        closeModal();
+    }
+});
+
+// ESC key press
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        closeModal();
+    }
+});
 </script>
 
+
+
+</div>
   <!-- Edit Modal -->
 
 <!-- Edit Modal -->
