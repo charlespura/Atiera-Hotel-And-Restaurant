@@ -114,7 +114,7 @@ $failureRate = $totalAttempts > 0
     ? number_format(($totalFailed / $totalAttempts) * 100, 2) 
     : "0.00";
 ?>
-<div class="bg-white shadow-lg rounded-2xl p-4 md:p-6">
+<div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mb-10">
 <div class="p-6 mb-16 bg-white rounded-lg shadow-sm border border-gray-100 flex flex-col font-sans ">
     <div class="flex justify-between items-center mb-6 ">
         
