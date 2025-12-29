@@ -2,7 +2,9 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-// Load env
+/* =========================
+   LOAD ENV
+========================= */
 function loadEnv($path) {
     if (!file_exists($path)) return;
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
@@ -17,27 +19,53 @@ function loadEnv($path) {
 }
 loadEnv(__DIR__ . '/../../.env');
 
-// Config
-$botToken = getenv('DISCORD_BOT_TOKEN');
-$appId    = getenv('DISCORD_CLIENT_ID'); // Application ID
-$guildId  = getenv('DISCORD_GUILD_ID');  // Your testing guild ID
+/* =========================
+   CONFIG
+========================= */
+$botToken  = getenv('DISCORD_BOT_TOKEN');
+$appId     = getenv('DISCORD_CLIENT_ID'); // Your bot's application ID
+$guildId   = getenv('DISCORD_GUILD_ID');  // Your testing server (guild) ID
 
 $url = "https://discord.com/api/v10/applications/$appId/guilds/$guildId/commands";
 
-// Command payload
+/* =========================
+   SLASH COMMAND PAYLOAD
+========================= */
 $data = [
     "name" => "request_shift",
-    "type" => 1, // Slash command
+    "type" => 1, // 1 = Slash command
     "description" => "Request a shift for a specific date",
     "options" => [
-        ["name"=>"date", "description"=>"Shift date (YYYY-MM-DD)", "type"=>3, "required"=>true],
-        ["name"=>"type", "description"=>"Type of request", "type"=>3, "required"=>true],
-        ["name"=>"shift", "description"=>"Shift code", "type"=>3, "required"=>false],
-        ["name"=>"notes", "description"=>"Notes", "type"=>3, "required"=>false]
+        [
+            "name" => "date",
+            "description" => "Shift date (YYYY-MM-DD)",
+            "type" => 3,
+            "required" => true
+        ],
+        [
+            "name" => "type",
+            "description" => "Type of request (e.g., day_off, regular)",
+            "type" => 3,
+            "required" => true
+        ],
+        [
+            "name" => "shift",
+            "description" => "Shift code (optional)",
+            "type" => 3,
+            "required" => false
+        ],
+        [
+            "name" => "notes",
+            "description" => "Additional notes (optional)",
+            "type" => 3,
+            "required" => false
+        ]
     ]
 ];
 
-// Send POST to Discord API
+/* =========================
+   SEND TO DISCORD
+========================= */
 $ch = curl_init($url);
 curl_setopt($ch, CURLOPT_HTTPHEADER, [
     "Authorization: Bot $botToken",
@@ -46,7 +74,13 @@ curl_setopt($ch, CURLOPT_HTTPHEADER, [
 curl_setopt($ch, CURLOPT_POST, 1);
 curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
 $response = curl_exec($ch);
+$httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
-echo $response;
+/* =========================
+   OUTPUT RESULT
+========================= */
+echo "HTTP Status: $httpcode\n";
+echo "Response: $response\n";

@@ -133,14 +133,17 @@ $stmt->close();
 
 $connected = !empty($discord_data['discord_id']); // true if linked
 
-// Build Combined Discord OAuth2 link
 $client_id = '1418948681310404670';
 $redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php';
 $employee_id = $employee_id ?? '';
 
-$permissions = '2147592672'; // Send messages, embeds, etc.
-$scope = 'identify%20bot%20applications.commands'; // multiple scopes, space-separated and URL-encoded
+// Permissions for the bot (send messages, embed links, etc.)
+$permissions = '2147592672'; 
 
+// Combined scopes: bot + applications.commands (for slash commands)
+$scope = 'bot%20applications.commands'; // space-separated and URL-encoded
+
+// Build OAuth2 link with redirect (for employee linking + slash commands)
 $discord_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_id
               . '&redirect_uri=' . urlencode($redirect_uri)
               . '&response_type=code'
@@ -148,12 +151,13 @@ $discord_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_id
               . '&permissions=' . $permissions
               . '&state=' . urlencode($employee_id);
 
-
-// Build Bot Invite link (for adding bot to server)
-$permissions = '2147592672'; // Safe and useful permissions (send messages, embed, etc.)
+// Optional: direct bot invite link (for adding bot + slash commands)
 $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_id
-                 . '&scope=bot'
+                 . '&scope=bot%20applications.commands'
                  . '&permissions=' . $permissions;
+
+// echo "Discord OAuth2 Link (with slash commands): $discord_link\n";
+// echo "Bot Invite Link (with slash commands): $bot_invite_link\n";
 
 ?>
 
