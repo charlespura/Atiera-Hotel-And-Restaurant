@@ -1,166 +1,91 @@
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
+header('Content-Type: application/json');
 
-/* =========================
-   LOAD ENV FUNCTION
-========================= */
+if (session_status() === PHP_SESSION_NONE) session_start();
+include __DIR__ . '/../../dbconnection/mainDb.php';
+
+// Load .env
 function loadEnv($path) {
     if (!file_exists($path)) return;
-    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
+    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
         $line = trim($line);
         if ($line === '' || str_starts_with($line, '#')) continue;
         [$name, $value] = explode('=', $line, 2);
-        $value = trim($value, "\"'");
-        putenv("$name=$value");
-        $_ENV[$name] = $value;
+        $_ENV[trim($name)] = trim($value, "\"'");
+        putenv("$name=" . $_ENV[trim($name)]);
     }
 }
 
-/* =========================
-   AUTO DETECT ENV
-========================= */
-$envPath = (isset($_SERVER['HTTP_HOST']) && str_contains($_SERVER['HTTP_HOST'], 'localhost')) 
-           ? __DIR__ . '/../../.env' 
-           : __DIR__ . '/../../../.env';
+$envPath = (strpos($_SERVER['HTTP_HOST'] ?? '', 'localhost') !== false)
+    ? __DIR__ . '/../../.env'
+    : __DIR__ . '/../../../.env';
 loadEnv($envPath);
 
-/* =========================
-   CONFIG
-========================= */
+$publicKey = getenv('DISCORD_PUBLIC_KEY');
 $botToken  = getenv('DISCORD_BOT_TOKEN');
-$appId     = getenv('DISCORD_CLIENT_ID');
-$guildId   = getenv('DISCORD_GUILD_ID');
 
-include __DIR__ . '/../../dbconnection/mainDb.php';
-$employee_id = $employee_id ?? '68a01f412773c';
+// Get raw body & headers
+$body = file_get_contents('php://input');
+$headers = getallheaders();
+$signature = $headers['X-Signature-Ed25519'] ?? '';
+$timestamp = $headers['X-Signature-Timestamp'] ?? '';
 
-/* =========================
-   CHECK IF EMPLOYEE IS LINKED
-========================= */
-$stmt = $conn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id=?");
-$stmt->bind_param("s", $employee_id);
-$stmt->execute();
-$result = $stmt->get_result();
-$discord_data = $result->fetch_assoc();
-$stmt->close();
-
-$connected = !empty($discord_data['discord_id']); // true if linked
-
-/* =========================
-   BUILD DISCORD OAUTH2 LINK
-========================= */
-$client_id = $appId;
-$redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php';
-$permissions = '2147592672';
-$scope = 'bot%20applications.commands';
-
-$discord_link = "https://discord.com/oauth2/authorize?client_id=$client_id&redirect_uri=" . urlencode($redirect_uri) .
-                "&response_type=code&scope=$scope&permissions=$permissions&state=" . urlencode($employee_id);
-
-$bot_invite_link = "https://discord.com/oauth2/authorize?client_id=$client_id&scope=bot%20applications.commands&permissions=$permissions";
-
-if (!$connected) {
-    echo "<a href='$discord_link'>🔗 Connect your Discord account</a><br>";
-} else {
-    echo "✅ Your Discord account is already linked.<br>";
-    echo "Discord ID: " . $discord_data['discord_id'] . "<br>";
-}
-
-/* =========================
-   CHECK IF BOT IS IN GUILD
-========================= */
-$guildCheckUrl = "https://discord.com/api/v10/users/@me/guilds";
-$ch = curl_init($guildCheckUrl);
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    "Authorization: Bot $botToken",
-    "Content-Type: application/json"
-]);
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-$guilds = json_decode(curl_exec($ch), true);
-curl_close($ch);
-
-$bot_in_guild = false;
-if (is_array($guilds)) {
-    foreach ($guilds as $g) {
-        if (isset($g['id']) && $g['id'] == $guildId) {
-            $bot_in_guild = true;
-            break;
-        }
+// Debug bypass
+$debug = $_GET['debug'] ?? 0;
+if (!$debug) {
+    if (!$signature || !$timestamp || !$publicKey) {
+        http_response_code(401);
+        echo json_encode(['error'=>'Missing signature']);
+        exit;
+    }
+    if (!sodium_crypto_sign_verify_detached(
+        hex2bin($signature),
+        $timestamp.$body,
+        hex2bin($publicKey)
+    )) {
+        http_response_code(401);
+        echo json_encode(['error'=>'Invalid signature']);
+        exit;
     }
 }
 
-/* =========================
-   SLASH COMMAND DATA
-========================= */
-$command_data = [
-    "name" => "request_shift",
-    "type" => 1,
-    "description" => "Request a shift for a specific date",
-    "options" => [
-        ["name"=>"date","description"=>"Shift date (YYYY-MM-DD)","type"=>3,"required"=>true],
-        ["name"=>"type","description"=>"Type of request (day_off, regular, etc.)","type"=>3,"required"=>true],
-        ["name"=>"shift","description"=>"Shift code (optional)","type"=>3,"required"=>false],
-        ["name"=>"notes","description"=>"Additional notes (optional)","type"=>3,"required"=>false]
-    ]
-];
-
-/* =========================
-   DEBUG OUTPUT - JSON PAYLOAD
-========================= */
-echo "<pre>DEBUG: JSON Payload being sent to Discord:\n";
-echo json_encode($command_data, JSON_PRETTY_PRINT);
-echo "</pre>";
-
-/* =========================
-   REGISTER OR UPDATE SLASH COMMAND
-========================= */
-/* =========================
-   REGISTER OR UPDATE SLASH COMMAND
-========================= */
-
-$command_url = "https://discord.com/api/v10/applications/$appId/guilds/$guildId/commands";
-
-/* Fetch existing commands */
-$ch = curl_init($command_url);
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    "Authorization: Bot $botToken",
-    "Content-Type: application/json"
-]);
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-$existing_commands = json_decode(curl_exec($ch), true);
-curl_close($ch);
-
-/* Check if command exists */
-$update_url = null;
-
-if (is_array($existing_commands) && isset($existing_commands[0])) {
-    foreach ($existing_commands as $cmd) {
-        if (is_array($cmd) && isset($cmd['name']) && $cmd['name'] === 'request_shift') {
-            $update_url = $command_url . '/' . $cmd['id'];
-            break;
-        }
-    }
+// Decode payload
+$payload = json_decode($body, true);
+if (!$payload && $debug) {
+    $payload = [
+        'type' => 2,
+        'member' => ['user'=>['id'=>$_GET['discord_id'] ?? '0']],
+        'data' => ['options'=>[
+            ['name'=>'date','value'=>$_GET['date']??date('Y-m-d')],
+            ['name'=>'type','value'=>$_GET['type']??'day_off'],
+            ['name'=>'shift','value'=>$_GET['shift']??null],
+            ['name'=>'notes','value'=>$_GET['notes']??'Test shift']
+        ]]
+    ];
 }
 
+if (!$payload) {
+    echo json_encode(['error'=>'Invalid JSON']); exit;
+}
 
-/* Create or Update command */
-$ch = curl_init($update_url ?? $command_url);
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    "Authorization: Bot $botToken",
-    "Content-Type: application/json"
-]);
-curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $update_url ? 'PATCH' : 'POST');
-curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($command_data));
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+// Handle ping
+if (($payload['type'] ?? 0) === 1) {
+    echo json_encode(['type'=>1]); exit;
+}
 
-$response = curl_exec($ch);
-$httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-curl_close($ch);
+// Extract Discord ID
+$discord_id = strval($payload['member']['user']['id'] ?? $payload['user']['id'] ?? ($_GET['discord_id']??null));
+if (!$discord_id) {
+    echo json_encode(["type"=>4,"data"=>["content"=>"❌ Discord ID missing"]]); exit;
+}
 
-echo "<br>Slash Command Registration<br>";
-echo "HTTP Status: $httpcode<br>";
-echo "<pre>$response</pre>";
+// Forward to requestshift.php
+$_GET['discord_id'] = $discord_id;
+$_GET['date']       = $payload['data']['options'][0]['value'] ?? date('Y-m-d');
+$_GET['type']       = $payload['data']['options'][1]['value'] ?? 'day_off';
+$_GET['shift']      = $payload['data']['options'][2]['value'] ?? null;
+$_GET['notes']      = $payload['data']['options'][3]['value'] ?? '';
 
-?>
+include __DIR__.'/requestshift.php';
