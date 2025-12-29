@@ -452,7 +452,7 @@ const userStatusChart = new Chart(ctx, {
 <!-- DataTables JS -->
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
-    <div class="bg-white shadow-lg rounded-2xl p-4 md:p-6">
+    <!-- <div class="bg-white shadow-lg rounded-2xl p-4 md:p-6"> -->
         <h2 class="text-2xl font-bold mb-4">User Profiles</h2>
 
         <!-- Responsive Table Wrapper -->

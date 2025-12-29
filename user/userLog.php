@@ -42,6 +42,7 @@ $mainConn = $conn;
       <main class="p-6 space-y-4">
         <!-- Header -->
         <div class="flex items-center justify-between border-b py-6">
+            
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Login Logs</h2>
 
@@ -113,9 +114,10 @@ $failureRate = $totalAttempts > 0
     ? number_format(($totalFailed / $totalAttempts) * 100, 2) 
     : "0.00";
 ?>
-
-<div class="p-6 mb-16 bg-white rounded-lg shadow-sm border border-gray-100 flex flex-col font-sans">
-    <div class="flex justify-between items-center mb-6">
+<div class="bg-white shadow-lg rounded-2xl p-4 md:p-6">
+<div class="p-6 mb-16 bg-white rounded-lg shadow-sm border border-gray-100 flex flex-col font-sans ">
+    <div class="flex justify-between items-center mb-6 ">
+        
         <div>
             <h3 class="text-lg font-semibold text-gray-800 leading-tight">Login Activity</h3>
             <p class="text-sm text-gray-500">Over the past 30 days</p>
@@ -274,5 +276,6 @@ $(document).ready(function() {
 
     </div>
 </div>
+   </div>
 </body>
 </html>
