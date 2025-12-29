@@ -1228,6 +1228,7 @@ $remaining = $step - ($currentUnixTime % $step);
   const wmImg     = $('#wm');
 
   /* ---------- Dark mode toggle ---------- */
+  
 modeBtn.addEventListener('click', () => {
   const root = document.documentElement;
   const dark = root.classList.toggle('dark');
