@@ -118,8 +118,10 @@ if (!$request_date || !$request_type) {
 /* =========================
    LOOKUP EMPLOYEE
 ========================= */
+$discord_id = (string) $discord_id; // safe
 $stmt = $conn->prepare("SELECT employee_id FROM employee_discord WHERE discord_id=?");
 $stmt->bind_param("s", $discord_id);
+
 $stmt->execute();
 $emp = $stmt->get_result()->fetch_assoc();
 $stmt->close();
