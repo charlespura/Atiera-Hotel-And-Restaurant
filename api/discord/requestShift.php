@@ -39,27 +39,27 @@ include __DIR__ . '/../dbconnection/mainDb.php';
 // =========================
 // Discord Signature Verification
 // =========================
-$headers = getallheaders();
-$signature = $headers['X-Signature-Ed25519'] ?? '';
-$timestamp = $headers['X-Signature-Timestamp'] ?? '';
-$rawBody   = file_get_contents('php://input');
-$publicKey = getenv('DISCORD_PUBLIC_KEY');
+// $headers = getallheaders();
+// $signature = $headers['X-Signature-Ed25519'] ?? '';
+// $timestamp = $headers['X-Signature-Timestamp'] ?? '';
+// $rawBody   = file_get_contents('php://input');
+// $publicKey = getenv('DISCORD_PUBLIC_KEY');
 
-if (!$signature || !$timestamp || !$publicKey) {
-    http_response_code(401);
-    echo json_encode(["error" => "Missing Discord signature headers"]);
-    exit;
-}
+// if (!$signature || !$timestamp || !$publicKey) {
+//     http_response_code(401);
+//     echo json_encode(["error" => "Missing Discord signature headers"]);
+//     exit;
+// }
 
-if (!sodium_crypto_sign_verify_detached(
-    hex2bin($signature),
-    $timestamp . $rawBody,
-    hex2bin($publicKey)
-)) {
-    http_response_code(401);
-    echo json_encode(["error" => "Invalid Discord signature"]);
-    exit;
-}
+// if (!sodium_crypto_sign_verify_detached(
+//     hex2bin($signature),
+//     $timestamp . $rawBody,
+//     hex2bin($publicKey)
+// )) {
+//     http_response_code(401);
+//     echo json_encode(["error" => "Invalid Discord signature"]);
+//     exit;
+// }
 
 // =========================
 // Parse payload
