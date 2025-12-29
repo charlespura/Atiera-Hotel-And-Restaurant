@@ -738,7 +738,7 @@ html.dark input:-webkit-autofill:active {
     <input id="username" name="username" type="text" autocomplete="username"
       class="input peer" placeholder=" " required aria-describedby="userHelp">
     <label for="username" class="float-label">Email</label>
-    <span class="icon-right" aria-hidden="true">
+    <span class="icon-right pr-2" aria-hidden="true">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
         <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-5.33 0-8 2.67-8 5v1h16v-1c0-2.33-2.67-5-8-5Z" fill="currentColor"/>
       </svg>
