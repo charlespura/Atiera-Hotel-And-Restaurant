@@ -244,7 +244,6 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
 
 
-<h2 class="text-2xl font-bold mb-6">Create Employee Account</h2>
 <!-- Display Message -->
 <?php if (!empty($message)): ?>
 <?php
@@ -259,40 +258,41 @@ if (in_array($roles, ['Admin', 'Manager'])):
     <?= htmlspecialchars($message) ?>
 </div>
 <?php endif; ?>
+<h2 class="text-2xl font-bold mb-6">Create Employee Account</h2>
 
 
 
 <!-- Full Page Center Wrapper -->
-<div class="min-h-screen flex items-center justify-center bg-gray-100">
- 
-<form action="" method="POST" enctype="multipart/form-data" class="space-y-6 w-full">
+<div class="min-h-screen flex items-center justify-center">
+
+<form action="" method="POST" enctype="multipart/form-data" class="w-full max-w-4xl space-y-6">
 
     <!-- ✅ Employee + Username + Email in ONE ROW -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <!-- Employee -->
         <div>
-          <label class="block text-gray-700 font-semibold mb-1">Employee</label>
+          <label class="block text-gray-800 font-semibold mb-2">Employee</label>
           <input type="text" id="employeeInput"
-            class="w-full border p-2 rounded focus:ring-2 focus:ring-blue-400"
+            class="w-full border border-gray-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 transition"
             placeholder="Type employee name..." autocomplete="off" required>
           <input type="hidden" id="employee_id" name="employee_id">
           <div id="suggestions"
-               class="border rounded mt-1 max-h-40 overflow-auto hidden bg-white shadow"></div>
+               class="border border-gray-300 rounded mt-1 max-h-44 overflow-auto hidden bg-white shadow-lg"></div>
         </div>
 
         <!-- Username -->
         <div>
-          <label for="username" class="block text-gray-700 font-semibold mb-1">Username</label>
+          <label for="username" class="block text-gray-800 font-semibold mb-2">Username</label>
           <input type="text" id="username" name="username" required
-            class="w-full border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-400"
+            class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-400 transition"
             placeholder="Enter username">
         </div>
 
         <!-- Email -->
         <div>
-          <label for="email" class="block text-gray-700 font-semibold mb-1">Email</label>
+          <label for="email" class="block text-gray-800 font-semibold mb-2">Email</label>
           <input type="email" id="email" name="email" required readonly
-            class="w-full border-gray-300 rounded-lg p-2 bg-gray-100"
+            class="w-full border border-gray-300 rounded-lg p-3 bg-gray-100 text-gray-600"
             placeholder="Employee email will auto-fill">
         </div>
     </div>
@@ -300,34 +300,34 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
     <!-- Password Section -->
     <div class="relative">
-      <label for="password" class="block text-gray-700 font-semibold mb-1">Password</label>
+      <label for="password" class="block text-gray-800 font-semibold mb-2">Password</label>
       <div class="flex items-center relative">
         <input type="password" id="password" name="password" required
-          class="w-full border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-400"
+          class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-400 transition"
           placeholder="Enter password">
         <button type="button" id="togglePassword"
-          class="absolute right-3 text-gray-600 hover:text-gray-800">
+          class="absolute right-3 text-gray-500 hover:text-gray-700 transition">
           <i data-lucide="eye" class="w-5 h-5"></i>
         </button>
       </div>
 
       <!-- Generate button -->
       <button type="button" id="generatePassword"
-        class="mt-2 bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
+        class="mt-3 bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-400 px-5 py-2 rounded-lg transition w-full sm:w-auto">
         Generate Strong Password
       </button>
 
       <!-- Strength Meter -->
       <div id="strengthWrapper" class="mt-3">
         <div class="w-full bg-gray-200 rounded-full h-2">
-          <div id="strengthBar" class="h-2 rounded-full bg-red-500 w-0"></div>
+          <div id="strengthBar" class="h-2 rounded-full bg-red-500 w-0 transition-all duration-300"></div>
         </div>
         <p id="strengthText" class="mt-1 text-sm font-medium text-gray-700"></p>
       </div>
 
       <!-- Tips -->
-      <div class="mt-3 text-sm text-gray-600 bg-gray-100 p-3 rounded-lg">
-        <p class="font-semibold text-gray-800 mb-1">Tips for a good password:</p>
+      <div class="mt-3 text-sm text-gray-700 bg-gray-50 p-4 rounded-xl border border-gray-200">
+        <p class="font-semibold text-gray-800 mb-2">Tips for a good password:</p>
         <ul class="list-disc pl-5 space-y-1">
           <li>Use both <span class="font-medium">uppercase</span> and <span class="font-medium">lowercase</span> letters</li>
           <li>Include at least one <span class="font-medium">symbol</span> (# $ ! % &amp; etc...)</li>
@@ -340,9 +340,9 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
     <!-- Role Selection -->
     <div>
-      <label for="role_id" class="block text-gray-700 font-semibold mb-1">Assign Role</label>
+      <label for="role_id" class="block text-gray-800 font-semibold mb-2">Assign Role</label>
       <select id="role_id" name="role_id" required
-        class="w-full border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-400">
+        class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-400 transition">
         <?php
         $rolesRes = $mainConn->query("SELECT role_id, name FROM roles");
         while($role = $rolesRes->fetch_assoc()) {
@@ -355,10 +355,10 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
     <!-- Profile Image -->
     <div class="mb-4 relative">
-      <label class="block text-gray-700 font-semibold mb-2 flex items-center">
+      <label class="block text-gray-800 font-semibold mb-2 flex items-center">
         Profile Image
         <button type="button" id="profileInfoBtn" 
-                class="ml-5 text-gray-400 hover:text-gray-600 focus:outline-none"
+                class="ml-4 text-gray-400 hover:text-gray-600 focus:outline-none transition"
                 aria-label="Info">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
                viewBox="0 0 24 24" stroke="currentColor">
@@ -370,54 +370,54 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
       <!-- Tooltip -->
       <div id="profileInfoNote"
-           class="hidden absolute top-6 left-6 bg-gray-100 border border-gray-300 text-gray-700 p-2 rounded shadow-md text-sm w-64 z-10">
+           class="hidden absolute top-8 left-0 bg-gray-50 border border-gray-300 text-gray-700 p-3 rounded shadow-md text-sm w-64 z-10">
         This profile image will also be used for clock-in and clock-out purposes.
       </div>
 
       <!-- Image Preview -->
-      <div class="mb-2">
+      <div class="mb-3">
         <img id="profile_preview" src="/public_html/picture/placeholder.jpg"
-             class="w-32 h-32 rounded-full object-cover border"
+             class="w-32 h-32 rounded-full object-cover border border-gray-300 shadow-sm"
              alt="Profile Preview">
       </div>
 
       <!-- File Input -->
       <input type="file" id="reference_image" name="reference_image" accept="image/*"
-             class="w-full border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-400 mb-2">
+             class="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-400 transition mb-2">
     </div>
 
 
     <!-- Camera Button -->
     <button type="button" id="openCamera" 
-            class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition mb-2">
+            class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition mb-2 w-full sm:w-auto">
       Capture from Camera
     </button>
 
     <!-- Camera Modal -->
     <div id="cameraModal"
-         class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
-      <div class="bg-white rounded-2xl p-6 w-96 relative">
-        <h3 class="text-lg font-bold mb-2">Capture & Crop Image</h3>
-        <video id="cameraVideo" autoplay class="w-full rounded-lg mb-2"></video>
+         class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-60 hidden z-50">
+      <div class="bg-white rounded-3xl p-6 w-full max-w-md relative shadow-xl">
+        <h3 class="text-lg font-bold mb-3">Capture & Crop Image</h3>
+        <video id="cameraVideo" autoplay class="w-full rounded-lg mb-3 shadow-inner"></video>
         <canvas id="cameraCanvas" class="hidden"></canvas>
 
         <div class="flex justify-between mt-2">
           <button type="button" id="snapBtn" 
-                  class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">
+                  class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition">
             Take Photo
           </button>
           <button type="button" id="closeCamera" 
-                  class="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400">
+                  class="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 transition">
             Cancel
           </button>
         </div>
 
         <!-- Cropper Container -->
         <div class="mt-4 hidden" id="cropContainer">
-          <img id="cropImage" class="w-full rounded-lg">
+          <img id="cropImage" class="w-full rounded-lg shadow-inner">
           <div class="flex justify-end mt-2">
             <button type="button" id="cropBtn" 
-                    class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
               Crop & Use
             </button>
           </div>
@@ -426,15 +426,16 @@ if (in_array($roles, ['Admin', 'Manager'])):
     </div>
 
     <!-- Submit Button -->
-    <div class="text-center mt-4">
+    <div class="text-center mt-5">
       <button type="submit" 
-              class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-6 py-2 rounded w-full sm:w-auto">
+              class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-400 px-6 py-3 rounded-lg w-full sm:w-auto transition">
         Create Account
       </button>
     </div>
 
 </form>
 </div>
+
 </div>
 
 
