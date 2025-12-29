@@ -285,8 +285,8 @@ $inactiveUsers = $totalUsers - $activeUsers;
 
 
 
-      <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mb-10">
-
+     <div class="bg-white shadow-md rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 w-full mx-auto mb-10">
+ 
 <!-- Dashboard Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
 
