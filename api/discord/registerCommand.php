@@ -62,7 +62,7 @@ $scope = 'bot%20applications.commands'; // bot + slash commands
 $discord_link = "https://discord.com/oauth2/authorize?client_id=$client_id&redirect_uri=" . urlencode($redirect_uri) .
                 "&response_type=code&scope=$scope&permissions=$permissions&state=" . urlencode($employee_id);
 
-$bot_invite_link = "https://discord.com/oauth2/authorize?client_id=$client_id&scope=bot%20applications.commands&permissions=$permissions";
+$bot_invite_link = "https://discord.com/oauth2/authorize?client_id=1418948681310404670&scope=bot%20applications.commands&permissions=2147592672";
 
 /* =========================
    SHOW LINK OR STATUS
