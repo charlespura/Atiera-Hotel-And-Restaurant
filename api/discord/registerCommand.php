@@ -5,23 +5,45 @@ ini_set('display_errors', 1);
 /* =========================
    LOAD ENV
 ========================= */
+
 function loadEnv($path) {
     if (!file_exists($path)) return;
+
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
         $line = trim($line);
+
+        // Skip comments and empty lines
         if ($line === '' || str_starts_with($line, '#')) continue;
+
+        // Split by first '=' only
         [$name, $value] = explode('=', $line, 2);
+
+        // Remove surrounding quotes
         $value = trim($value, "\"'");
+
+        // Set environment variable
         putenv("$name=$value");
         $_ENV[$name] = $value;
+        $_SERVER[$name] = $value; // optional, sometimes useful
     }
 }
-loadEnv(__DIR__ . '/../../.env');
 
+// Automatically detect environment
+if (isset($_SERVER['HTTP_HOST']) && str_contains($_SERVER['HTTP_HOST'], 'localhost')) {
+    // Local environment
+    $envPath = __DIR__ . '/../../.env';
+} else {
+    // Online / production
+    $envPath = __DIR__ . '/../../../.env';
+}
+
+// Load .env file
+loadEnv($envPath);
 /* =========================
    CONFIG
 ========================= */
+
 $botToken  = getenv('DISCORD_BOT_TOKEN');
 $appId     = getenv('DISCORD_CLIENT_ID'); // Your bot's application ID
 $guildId   = getenv('DISCORD_GUILD_ID');  // Your testing server (guild) ID
