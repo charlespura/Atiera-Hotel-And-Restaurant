@@ -118,15 +118,32 @@ if (!$request_date || !$request_type) {
 /* =========================
    LOOKUP EMPLOYEE
 ========================= */
-$discord_id = (string) $discord_id; // safe
-$stmt = $conn->prepare("SELECT employee_id FROM employee_discord WHERE discord_id=?");
-$stmt->bind_param("s", $discord_id);
+/* =========================
+   CHECK IF EMPLOYEE IS LINKED
+========================= */
+// Make sure $employee_id is already set from your payload or debug GET
+$employee_id = $employee_id ?? $_GET['employee_id'] ?? null;
 
+if (!$employee_id) {
+    echo json_encode([
+        "type" => 4,
+        "data" => ["content" => "❌ Employee ID is missing."]
+    ]);
+    exit;
+}
+
+// Check the database
+$stmt = $conn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id=?");
+$stmt->bind_param("s", $employee_id);
 $stmt->execute();
-$emp = $stmt->get_result()->fetch_assoc();
+$result = $stmt->get_result();
+$discord_data = $result->fetch_assoc();
 $stmt->close();
 
-if (!$emp) {
+// Is the employee linked?
+$connected = !empty($discord_data['discord_id']); // true if linked
+
+if (!$connected) {
     echo json_encode([
         "type" => 4,
         "data" => ["content" => "❌ Discord not linked to employee."]
@@ -134,7 +151,8 @@ if (!$emp) {
     exit;
 }
 
-$employee_id = $emp['employee_id'];
+// Optional: store discord_id for later use
+$discord_id = $discord_data['discord_id'];
 
 /* =========================
    LOOKUP REQUEST TYPE
