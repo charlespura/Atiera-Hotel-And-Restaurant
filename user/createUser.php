@@ -1,52 +1,62 @@
 
-
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-?>
+session_start();
 
-<?php
 // Enable MySQLi exceptions instead of fatal errors
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 // Include DB connections
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
+include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php'; // hr3_maindbhr3
+include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn;
 
 // Face++ credentials
 $apiKey = "mK15o6e5bp8DgIJOdTKHDOfq9pP4a8C1";
 $apiSecret = "EuNwJz7niOZTLTZ-eA1FuSFIm7Q1NZ8q";
 
+// Display message from session if exists
 $message = '';
-$messageType = ''; // success / error
+$messageType = '';
+if (isset($_SESSION['message'])) {
+    $message = $_SESSION['message'];
+    $messageType = $_SESSION['messageType'];
+    unset($_SESSION['message'], $_SESSION['messageType']);
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $employee_id = $_POST['employee_id'];
-    $username    = $_POST['username'];
-    $password    = $_POST['password'];
-    $role_id     = $_POST['role_id'];
+    $employee_id = $_POST['employee_id'] ?? '';
+    $username    = $_POST['username'] ?? '';
+    $password    = $_POST['password'] ?? '';
+    $role_id     = $_POST['role_id'] ?? '';
 
     $user_id = uniqid();
     $password_hash = password_hash($password, PASSWORD_BCRYPT);
 
-    // 🔹 Fetch email from employees.personal_email
+    // Fetch employee email
     $stmt = $empConn->prepare("SELECT personal_email FROM employees WHERE employee_id = ?");
     $stmt->bind_param("s", $employee_id);
     $stmt->execute();
     $stmt->bind_result($employee_email);
     $stmt->fetch();
     $stmt->close();
+    $email = $employee_email ?: '';
 
-    $email = $employee_email ?: ''; // fallback empty string if null
-
-    // Handle image upload
+    // Initialize
     $reference_image = null;
     $faceToken = null;
-    if (isset($_FILES['reference_image']) && $_FILES['reference_image']['error'] === UPLOAD_ERR_OK) {
+    $faceError = null;
+
+    // Default message
+    $message = "User account created successfully. Firebase Auth pending verification.";
+    $messageType = 'success';
+
+    // Handle image upload
+    if (!empty($_FILES['reference_image']['name']) && $_FILES['reference_image']['error'] === UPLOAD_ERR_OK) {
         $uploadDir = __DIR__ . '/../uploads/reference_image/';
         if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
 
@@ -57,27 +67,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (move_uploaded_file($_FILES['reference_image']['tmp_name'], $filePath)) {
             $reference_image = 'uploads/reference_image/' . $filename;
 
-            // 🔹 Call Face++ Detect API to get face_token
-            $ch = curl_init();
-            $data = [
-                'api_key' => $apiKey,
-                'api_secret' => $apiSecret,
-                'image_file' => new CURLFile($filePath)
-            ];
-            curl_setopt($ch, CURLOPT_URL, "https://api-us.faceplusplus.com/facepp/v3/detect");
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-            curl_setopt($ch, CURLOPT_POST, 1);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-            $result = curl_exec($ch);
-            curl_close($ch);
+            // Call Face++ API
+            try {
+                $ch = curl_init();
+                $data = [
+                    'api_key' => $apiKey,
+                    'api_secret' => $apiSecret,
+                    'image_file' => new CURLFile($filePath)
+                ];
+                curl_setopt($ch, CURLOPT_URL, "https://api-us.faceplusplus.com/facepp/v3/detect");
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+                curl_setopt($ch, CURLOPT_POST, 1);
+                curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+                $result = curl_exec($ch);
+                $curl_error = curl_error($ch);
+                curl_close($ch);
 
-            $response = json_decode($result, true);
-            $faceToken = $response['faces'][0]['face_token'] ?? null;
+                if ($curl_error) {
+                    $faceToken = null;
+                    $faceError = "Face++ API request failed: $curl_error";
+                } else {
+                    $response = json_decode($result, true);
+                    if (isset($response['faces'][0]['face_token'])) {
+                        $faceToken = $response['faces'][0]['face_token'];
+                    } else {
+                        $faceToken = null;
+                        $faceError = "Face++ did not detect a face in the uploaded image.";
+                    }
+                }
+            } catch (Exception $e) {
+                $faceToken = null;
+                $faceError = "Face++ API call failed: " . $e->getMessage();
+            }
+
+            if ($faceError) {
+                $messageType = 'warning';
+                $message .= " ⚠️ " . $faceError;
+            }
+
+        } else {
+            $faceError = "Failed to move uploaded image.";
+            $messageType = 'warning';
+            $message .= " ⚠️ " . $faceError;
         }
     }
 
+    // Insert into DB
     try {
-        // Insert into MySQL users
         $firebase_uid = $_POST['firebase_uid'] ?? null;
 
         $stmt = $mainConn->prepare("
@@ -87,7 +123,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param("sssssss", $user_id, $username, $email, $password_hash, $reference_image, $faceToken, $firebase_uid);
         $stmt->execute();
 
-        // Insert into user_profiles
         $stmt = $mainConn->prepare("
             INSERT INTO user_profiles (user_id, first_name, last_name)
             SELECT ?, first_name, last_name FROM hr3_employeedbhr3.employees WHERE employee_id = ?
@@ -95,7 +130,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param("ss", $user_id, $employee_id);
         $stmt->execute();
 
-        // Assign role
         $assigned_by = null;
         $stmt = $mainConn->prepare("
             INSERT INTO user_roles (user_id, role_id, assigned_by)
@@ -104,29 +138,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param("sss", $user_id, $role_id, $assigned_by);
         $stmt->execute();
 
-        // Update employee record
         $stmt = $empConn->prepare("
             UPDATE employees SET user_id = ? WHERE employee_id = ?
         ");
         $stmt->bind_param("ss", $user_id, $employee_id);
         $stmt->execute();
 
-        $message = "User account created successfully. Firebase Auth pending verification.";
-        if ($faceToken === null) {
-            $message .= " ⚠️ Face++ did not detect a face.";
-        }
-        $messageType = 'success';
-
     } catch (mysqli_sql_exception $e) {
-        $message = " Error: " . $e->getMessage();
+        $message = "Error: " . $e->getMessage();
         $messageType = 'error';
     }
+
+    // ✅ Store message in session and redirect to avoid refresh issues
+    $_SESSION['message'] = $message;
+    $_SESSION['messageType'] = $messageType;
+    header("Location: " . $_SERVER['PHP_SELF']);
+    exit;
 }
 ?>
 
-
 <?php
-session_start();
 
 if (!isset($_SESSION['roles'])) {
     $roles = 'Employee'; // fallback to default
@@ -208,16 +239,28 @@ include 'userNavbar.php'; ?>
 
 if (in_array($roles, ['Admin', 'Manager'])): 
 ?>
+
 <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
 
+
+
+<h2 class="text-2xl font-bold mb-6">Create Employee Account</h2>
 <!-- Display Message -->
-<?php if ($message): ?>
-<div class="mb-4 px-4 py-3 rounded-lg text-white <?= $messageType === 'success' ? 'bg-green-500' : 'bg-red-500' ?>">
+<?php if (!empty($message)): ?>
+<?php
+    // Determine Tailwind class based on message type
+    $bgClass = match($messageType) {
+        'success' => 'bg-green-500',
+        'warning' => 'bg-yellow-500',
+        default   => 'bg-red-500',
+    };
+?>
+<div class="mb-4 px-4 py-3 rounded-lg text-white <?= $bgClass ?>">
     <?= htmlspecialchars($message) ?>
 </div>
 <?php endif; ?>
 
-<h2 class="text-2xl font-bold mb-6">Create Employee Account</h2>
+
 
 <!-- Full Page Center Wrapper -->
 <div class="min-h-screen flex items-center justify-center bg-gray-100">
