@@ -185,20 +185,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // Approve Claim (Admin)
-    if (isset($_POST['approve_claim']) && $claimId && $roles === 'Admin') {
-        $stmt = $shiftConn->prepare("UPDATE claims SET status='Approved', updated_at=NOW() WHERE claim_id=?");
-        $stmt->bind_param("s", $claimId);
-        if ($stmt->execute()) {
-            $message = 'Claim approved successfully!';
-            $messageType = 'success';
-            unset($_SESSION['created_claim_id']);
-        } else {
-            $message = 'Error approving claim: ' . $stmt->error;
-            $messageType = 'error';
-        }
-        $stmt->close();
+// Approve Claim (Admin)
+if (isset($_POST['approve_claim']) && $claimId && $roles === 'Admin') {
+
+    // 1. Get employee_id and reference_id from claims
+    $stmtGet = $shiftConn->prepare("SELECT employee_id, reference_id FROM claims WHERE claim_id=?");
+    $stmtGet->bind_param("s", $claimId);
+    $stmtGet->execute();
+    $stmtGet->bind_result($employeeId, $referenceId);
+    $stmtGet->fetch();
+    $stmtGet->close();
+
+    // 2. Get employee name from employees table
+    $stmtEmp = $empConn->prepare("SELECT CONCAT(first_name, ' ', last_name) FROM employees WHERE employee_id=?");
+    $stmtEmp->bind_param("s", $employeeId);
+    $stmtEmp->execute();
+    $stmtEmp->bind_result($employeeName);
+    $stmtEmp->fetch();
+    $stmtEmp->close();
+
+    // 3. Approve the claim
+    $stmt = $shiftConn->prepare("UPDATE claims SET status='Approved', updated_at=NOW() WHERE claim_id=?");
+    $stmt->bind_param("s", $claimId);
+
+    if ($stmt->execute()) {
+        // Use reference_id in the message
+        $message = "Claim {$referenceId} ({$employeeName}) approved successfully!";
+        $messageType = 'success';
+        unset($_SESSION['created_claim_id']);
+    } else {
+        $message = 'Error approving claim: ' . $stmt->error;
+        $messageType = 'error';
     }
+    $stmt->close();
+}
+
 
     // Decline Claim (Admin)
     if (isset($_POST['decline_claim']) && $claimId && $roles === 'Admin') {
