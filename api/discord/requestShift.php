@@ -2,21 +2,16 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 header('Content-Type: application/json');
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 
-$employeeId = $_SESSION['employee_id'] ?? null;
-
+if (session_status() === PHP_SESSION_NONE) session_start();
 include __DIR__ . '/../../dbconnection/mainDb.php';
 
 /* =========================
-   LOAD ENV
+   LOAD ENV FUNCTION
 ========================= */
 function loadEnv($path) {
     if (!file_exists($path)) return;
-    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
+    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
         $line = trim($line);
         if ($line === '' || str_starts_with($line, '#')) continue;
         [$name, $value] = explode('=', $line, 2);
@@ -51,7 +46,6 @@ if (!$debug) {
         echo json_encode(['error' => 'Missing Discord signature headers']);
         exit;
     }
-
     if (!sodium_crypto_sign_verify_detached(
         hex2bin($signature),
         $timestamp . $body,
@@ -64,28 +58,29 @@ if (!$debug) {
 }
 
 /* =========================
-   DECODE JSON
+   DECODE PAYLOAD
 ========================= */
 $payload = json_decode($body, true);
-if (!$payload) {
-    if ($debug) {
-        // allow manual testing in browser
-        $payload = [
-            'type' => 2,
-            'member' => ['user' => ['id' => $_GET['discord_id'] ?? 'test_user']],
-            'data' => [
-                'options' => [
-                    ['name' => 'date', 'value' => $_GET['date'] ?? date('Y-m-d')],
-                    ['name' => 'type', 'value' => $_GET['type'] ?? 'day_off'],
-                    ['name' => 'shift', 'value' => $_GET['shift'] ?? 'A'],
-                    ['name' => 'notes', 'value' => $_GET['notes'] ?? 'Test shift']
-                ]
+
+// Debug mode: populate payload manually
+if (!$payload && $debug) {
+    $payload = [
+        'type' => 2,
+        'member' => ['user' => ['id' => $_GET['discord_id'] ?? '0']],
+        'data' => [
+            'options' => [
+                ['name'=>'date','value'=>$_GET['date']??date('Y-m-d')],
+                ['name'=>'type','value'=>$_GET['type']??'day_off'],
+                ['name'=>'shift','value'=>$_GET['shift']??null],
+                ['name'=>'notes','value'=>$_GET['notes']??'Test shift']
             ]
-        ];
-    } else {
-        echo json_encode(['error' => 'Invalid JSON']);
-        exit;
-    }
+        ]
+    ];
+}
+
+if (!$payload) {
+    echo json_encode(['error'=>'Invalid JSON']);
+    exit;
 }
 
 /* =========================
@@ -99,43 +94,23 @@ if (($payload['type'] ?? 0) === 1) {
 /* =========================
    EXTRACT DATA
 ========================= */
-$data = $payload['data'] ?? [];
-$discord_id = $payload['member']['user']['id'] ?? null;
-
-$options = [];
-foreach ($data['options'] ?? [] as $opt) {
-    $options[$opt['name']] = $opt['value'];
-}
-
-$request_date = $options['date'] ?? '';
-$request_type = $options['type'] ?? '';
-$shift_code   = $options['shift'] ?? null;
-$notes        = trim($options['notes'] ?? '');
-
-if (!$request_date || !$request_type) {
-    echo json_encode([
-        "type" => 4,
-        "data" => ["content" => "❌ Date and request type are required."]
-    ]);
+$discord_id = strval($payload['member']['user']['id'] ?? null);
+if (!$discord_id) {
+    echo json_encode(["type"=>4,"data"=>["content"=>"❌ Discord ID is missing."]]);
     exit;
 }
+
+$options = $payload['data']['options'] ?? [];
+$request_date = $options[0]['value'] ?? date('Y-m-d');
+$request_type = $options[1]['value'] ?? 'day_off';
+$shift_code   = $options[2]['value'] ?? null;
+$notes        = $options[3]['value'] ?? '';
 
 /* =========================
-   LOOKUP EMPLOYEE VIA DISCORD ID
+   LOOKUP EMPLOYEE
 ========================= */
-$discord_id = $payload['member']['user']['id'] ?? $_GET['discord_id'] ?? null;
-
-if (!$discord_id) {
-    echo json_encode([
-        "type" => 4,
-        "data" => ["content" => "❌ Discord ID is missing."]
-    ]);
-    exit;
-}
-
-// Query employee_discord table using discord_id
 $stmt = $conn->prepare("SELECT employee_id FROM employee_discord WHERE discord_id=?");
-$stmt->bind_param("s", $discord_id);
+$stmt->bind_param("s", $discord_id); // Use string to handle BIGINT
 $stmt->execute();
 $result = $stmt->get_result();
 $emp = $result->fetch_assoc();
@@ -143,13 +118,12 @@ $stmt->close();
 
 if (!$emp) {
     echo json_encode([
-        "type" => 4,
-        "data" => ["content" => "❌ Discord not linked to employee."]
+        "type"=>4,
+        "data"=>["content"=>"❌ Discord not linked to any employee. Please link your Discord first."]
     ]);
     exit;
 }
 
-// Set employee_id for later
 $employee_id = $emp['employee_id'];
 
 /* =========================
@@ -162,13 +136,9 @@ $type = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
 if (!$type) {
-    echo json_encode([
-        "type" => 4,
-        "data" => ["content" => "❌ Invalid request type."]
-    ]);
+    echo json_encode(["type"=>4,"data"=>["content"=>"❌ Invalid request type."]]);
     exit;
 }
-
 $request_type_id = $type['type_id'];
 
 /* =========================
@@ -179,10 +149,7 @@ $status_id = $conn
     ->fetch_assoc()['status_id'] ?? null;
 
 if (!$status_id) {
-    echo json_encode([
-        "type" => 4,
-        "data" => ["content" => "❌ Request status not found."]
-    ]);
+    echo json_encode(["type"=>4,"data"=>["content"=>"❌ Pending status not found."]]);
     exit;
 }
 
@@ -218,54 +185,40 @@ $stmt->bind_param(
     $status_id,
     $notes
 );
-
-if ($stmt->execute()) {
-    $response_msg = "✅ Shift request submitted for **$request_date** (Pending approval)";
-} else {
-    $response_msg = "❌ Failed to submit request: " . $stmt->error;
-}
+$response_msg = $stmt->execute()
+    ? "✅ Shift request submitted for **$request_date** (Pending approval)"
+    : "❌ Failed to submit request: " . $stmt->error;
 $stmt->close();
 
 /* =========================
    RESPOND TO DISCORD
 ========================= */
-echo json_encode([
-    "type" => 4,
-    "data" => ["content" => $response_msg]
-]);
+echo json_encode(["type"=>4,"data"=>["content"=>$response_msg]]);
 
+/* =========================
+   SEND DISCORD DM
+========================= */
 function sendDiscordDM($botToken, $discordId, $message) {
-    // 1️⃣ Create DM channel
     $ch = curl_init("https://discord.com/api/v10/users/@me/channels");
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        "Authorization: Bot $botToken",
-        "Content-Type: application/json"
-    ]);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, ["Authorization: Bot $botToken","Content-Type: application/json"]);
     curl_setopt($ch, CURLOPT_POST, 1);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["recipient_id" => $discordId]));
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["recipient_id"=>$discordId]));
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     $res = curl_exec($ch);
-    $data = json_decode($res, true);
     curl_close($ch);
 
+    $data = json_decode($res,true);
     $channelId = $data['id'] ?? null;
     if (!$channelId) return false;
 
-    // 2️⃣ Send message
     $ch = curl_init("https://discord.com/api/v10/channels/$channelId/messages");
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        "Authorization: Bot $botToken",
-        "Content-Type: application/json"
-    ]);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, ["Authorization: Bot $botToken","Content-Type: application/json"]);
     curl_setopt($ch, CURLOPT_POST, 1);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["content" => $message]));
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["content"=>$message]));
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_exec($ch);
     curl_close($ch);
     return true;
 }
-sendDiscordDM(
-    $botToken,
-    $discord_id,
-    "Your shift request for $request_date has been submitted and is pending approval."
-);
+
+sendDiscordDM($botToken, $discord_id, "Your shift request for $request_date has been submitted and is pending approval.");
