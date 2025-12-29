@@ -1,15 +1,13 @@
 <?php
-/*************************************************
- * Discord Shift Request API (PHP ONLY)
- *************************************************/
-
 error_reporting(E_ALL);
-ini_set('display_errors', 0);
+ini_set('display_errors', 1);
 header('Content-Type: application/json');
 
-// =========================
-// Load .env file
-// =========================
+include __DIR__ . '/../dbconnection/mainDb.php';
+
+/* =========================
+   LOAD ENV
+========================= */
 function loadEnv($path) {
     if (!file_exists($path)) return;
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
@@ -22,92 +20,93 @@ function loadEnv($path) {
         $_ENV[$name] = $value;
     }
 }
+loadEnv(__DIR__ . '/../../.env');
 
-// Detect environment
-$host = $_SERVER['HTTP_HOST'] ?? php_uname('n');
-if (in_array($host, ['localhost', '127.0.0.1'])) {
-    loadEnv(__DIR__ . '/../../.env');
-} else {
-    loadEnv(__DIR__ . '/../.env');
+/* =========================
+   DISCORD CONFIG
+========================= */
+$publicKey = getenv('DISCORD_PUBLIC_KEY');
+$botToken  = getenv('DISCORD_BOT_TOKEN');
+
+/* =========================
+   READ RAW BODY
+========================= */
+$body = file_get_contents('php://input');
+$headers = getallheaders();
+$signature = $headers['X-Signature-Ed25519'] ?? '';
+$timestamp = $headers['X-Signature-Timestamp'] ?? '';
+
+/* =========================
+   DEBUG / BYPASS SIGNATURE
+========================= */
+$debug = $_GET['debug'] ?? 0;
+if (!$debug) {
+    if (!$signature || !$timestamp || !$publicKey) {
+        http_response_code(401);
+        echo json_encode(['error' => 'Missing Discord signature headers']);
+        exit;
+    }
+
+    if (!sodium_crypto_sign_verify_detached(
+        hex2bin($signature),
+        $timestamp . $body,
+        hex2bin($publicKey)
+    )) {
+        http_response_code(401);
+        echo json_encode(['error' => 'Invalid Discord signature']);
+        exit;
+    }
 }
 
-// =========================
-// DB Connection
-// =========================
-include __DIR__ . '/../dbconnection/mainDb.php';
-
-// =========================
-// Discord Signature Verification
-// =========================
-// $headers = getallheaders();
-// $signature = $headers['X-Signature-Ed25519'] ?? '';
-// $timestamp = $headers['X-Signature-Timestamp'] ?? '';
-// $rawBody   = file_get_contents('php://input');
-// $publicKey = getenv('DISCORD_PUBLIC_KEY');
-
-// if (!$signature || !$timestamp || !$publicKey) {
-//     http_response_code(401);
-//     echo json_encode(["error" => "Missing Discord signature headers"]);
-//     exit;
-// }
-
-// if (!sodium_crypto_sign_verify_detached(
-//     hex2bin($signature),
-//     $timestamp . $rawBody,
-//     hex2bin($publicKey)
-// )) {
-//     http_response_code(401);
-//     echo json_encode(["error" => "Invalid Discord signature"]);
-//     exit;
-// }
-
-// =========================
-// Parse payload
-// =========================
-$payload = json_decode($rawBody, true);
+/* =========================
+   DECODE JSON
+========================= */
+$payload = json_decode($body, true);
 if (!$payload) {
-    echo json_encode([
-        "type" => 4,
-        "data" => ["content" => "❌ Invalid JSON payload."]
-    ]);
-    exit;
+    if ($debug) {
+        // allow manual testing in browser
+        $payload = [
+            'type' => 2,
+            'member' => ['user' => ['id' => $_GET['discord_id'] ?? 'test_user']],
+            'data' => [
+                'options' => [
+                    ['name' => 'date', 'value' => $_GET['date'] ?? date('Y-m-d')],
+                    ['name' => 'type', 'value' => $_GET['type'] ?? 'day_off'],
+                    ['name' => 'shift', 'value' => $_GET['shift'] ?? 'A'],
+                    ['name' => 'notes', 'value' => $_GET['notes'] ?? 'Test shift']
+                ]
+            ]
+        ];
+    } else {
+        echo json_encode(['error' => 'Invalid JSON']);
+        exit;
+    }
 }
 
-// Respond to PING
+/* =========================
+   HANDLE PING
+========================= */
 if (($payload['type'] ?? 0) === 1) {
-    echo json_encode(["type" => 1]);
+    echo json_encode(['type' => 1]);
     exit;
 }
 
-// =========================
-// Extract data
-// =========================
+/* =========================
+   EXTRACT DATA
+========================= */
 $data = $payload['data'] ?? [];
 $discord_id = $payload['member']['user']['id'] ?? null;
 
-if (!$discord_id) {
-    echo json_encode([
-        "type" => 4,
-        "data" => ["content" => "❌ Unable to identify Discord user."]
-    ]);
-    exit;
-}
-
-// Extract options
 $options = [];
 foreach ($data['options'] ?? [] as $opt) {
     $options[$opt['name']] = $opt['value'];
 }
 
 $request_date = $options['date'] ?? '';
-$request_type_input = $options['type'] ?? '';
-$shift_code = $options['shift'] ?? null;
-$notes = trim($options['notes'] ?? '');
+$request_type = $options['type'] ?? '';
+$shift_code   = $options['shift'] ?? null;
+$notes        = trim($options['notes'] ?? '');
 
-// Normalize request_type (e.g., "Day Off" -> "day_off")
-$request_type = strtolower(str_replace(' ', '_', $request_type_input));
-
-// Basic validation
 if (!$request_date || !$request_type) {
     echo json_encode([
         "type" => 4,
@@ -116,9 +115,9 @@ if (!$request_date || !$request_type) {
     exit;
 }
 
-// =========================
-// Lookup employee
-// =========================
+/* =========================
+   LOOKUP EMPLOYEE
+========================= */
 $stmt = $conn->prepare("SELECT employee_id FROM employee_discord WHERE discord_id=?");
 $stmt->bind_param("s", $discord_id);
 $stmt->execute();
@@ -128,16 +127,16 @@ $stmt->close();
 if (!$emp) {
     echo json_encode([
         "type" => 4,
-        "data" => ["content" => "❌ Your Discord is not linked to an employee account. Please link first."]
+        "data" => ["content" => "❌ Discord not linked to employee."]
     ]);
     exit;
 }
 
 $employee_id = $emp['employee_id'];
 
-// =========================
-// Lookup request_type_id
-// =========================
+/* =========================
+   LOOKUP REQUEST TYPE
+========================= */
 $stmt = $conn->prepare("SELECT type_id FROM request_types WHERE type_name=?");
 $stmt->bind_param("s", $request_type);
 $stmt->execute();
@@ -147,30 +146,31 @@ $stmt->close();
 if (!$type) {
     echo json_encode([
         "type" => 4,
-        "data" => ["content" => "❌ Invalid request type: $request_type_input"]
+        "data" => ["content" => "❌ Invalid request type."]
     ]);
     exit;
 }
 
 $request_type_id = $type['type_id'];
 
-// =========================
-// Get pending status
-// =========================
-$statusRow = $conn->query("SELECT status_id FROM request_statuses WHERE status_name='pending'")->fetch_assoc();
-$status_id = $statusRow['status_id'] ?? null;
+/* =========================
+   PENDING STATUS
+========================= */
+$status_id = $conn
+    ->query("SELECT status_id FROM request_statuses WHERE status_name='pending'")
+    ->fetch_assoc()['status_id'] ?? null;
 
 if (!$status_id) {
     echo json_encode([
         "type" => 4,
-        "data" => ["content" => "❌ Request status not configured."]
+        "data" => ["content" => "❌ Request status not found."]
     ]);
     exit;
 }
 
-// =========================
-// Get shift_id if provided
-// =========================
+/* =========================
+   LOOKUP SHIFT (OPTIONAL)
+========================= */
 $shift_id = null;
 if ($shift_code) {
     $stmt = $conn->prepare("SELECT shift_id FROM shifts WHERE shift_code=?");
@@ -181,9 +181,9 @@ if ($shift_code) {
     $shift_id = $shift['shift_id'] ?? null;
 }
 
-// =========================
-// Insert shift request
-// =========================
+/* =========================
+   INSERT SHIFT REQUEST
+========================= */
 $request_id = bin2hex(random_bytes(16));
 $stmt = $conn->prepare("
     INSERT INTO employee_shift_requests
@@ -202,15 +202,15 @@ $stmt->bind_param(
 );
 
 if ($stmt->execute()) {
-    $response_msg = "✅ **Shift request submitted!**\n📅 Date: **$request_date**\n📌 Type: **$request_type_input**\n⏳ Status: **Pending approval**";
+    $response_msg = "✅ Shift request submitted for **$request_date** (Pending approval)";
 } else {
     $response_msg = "❌ Failed to submit request: " . $stmt->error;
 }
 $stmt->close();
 
-// =========================
-// Respond to Discord
-// =========================
+/* =========================
+   RESPOND TO DISCORD
+========================= */
 echo json_encode([
     "type" => 4,
     "data" => ["content" => $response_msg]
