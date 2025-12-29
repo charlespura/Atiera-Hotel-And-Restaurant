@@ -21,23 +21,20 @@ function loadEnv($path) {
 /* =========================
    AUTO DETECT ENV
 ========================= */
-if (isset($_SERVER['HTTP_HOST']) && str_contains($_SERVER['HTTP_HOST'], 'localhost')) {
-    $envPath = __DIR__ . '/../../.env';
-} else {
-    $envPath = __DIR__ . '/../../../.env';
-}
+$envPath = (isset($_SERVER['HTTP_HOST']) && str_contains($_SERVER['HTTP_HOST'], 'localhost')) 
+           ? __DIR__ . '/../../.env' 
+           : __DIR__ . '/../../../.env';
 loadEnv($envPath);
 
 /* =========================
    CONFIG
 ========================= */
 $botToken  = getenv('DISCORD_BOT_TOKEN');
-$appId     = getenv('DISCORD_CLIENT_ID'); // Your bot's application ID
-$guildId   = getenv('DISCORD_GUILD_ID');  // Your testing server (guild) ID
+$appId     = getenv('DISCORD_CLIENT_ID');
+$guildId   = getenv('DISCORD_GUILD_ID');
 
-include __DIR__ . '/../../dbconnection/mainDb.php'; // include your DB connection
-
-$employee_id = $employee_id ?? '68a01f412773c'; // Example employee ID
+include __DIR__ . '/../../dbconnection/mainDb.php';
+$employee_id = $employee_id ?? '68a01f412773c';
 
 /* =========================
    CHECK IF EMPLOYEE IS LINKED
@@ -56,17 +53,14 @@ $connected = !empty($discord_data['discord_id']); // true if linked
 ========================= */
 $client_id = $appId;
 $redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php';
-$permissions = '2147592672'; // send messages, embed links, etc.
-$scope = 'bot%20applications.commands'; // bot + slash commands
+$permissions = '2147592672';
+$scope = 'bot%20applications.commands';
 
 $discord_link = "https://discord.com/oauth2/authorize?client_id=$client_id&redirect_uri=" . urlencode($redirect_uri) .
                 "&response_type=code&scope=$scope&permissions=$permissions&state=" . urlencode($employee_id);
 
-$bot_invite_link = "https://discord.com/oauth2/authorize?client_id=1418948681310404670&scope=bot%20applications.commands&permissions=2147592672";
+$bot_invite_link = "https://discord.com/oauth2/authorize?client_id=$client_id&scope=bot%20applications.commands&permissions=$permissions";
 
-/* =========================
-   SHOW LINK OR STATUS
-========================= */
 if (!$connected) {
     echo "<a href='$discord_link'>🔗 Connect your Discord account</a><br>";
 } else {
@@ -75,11 +69,32 @@ if (!$connected) {
 }
 
 /* =========================
-   REGISTER SLASH COMMAND (GUILD) - OPTIONAL
+   CHECK IF BOT IS IN GUILD
 ========================= */
-$command_url = "https://discord.com/api/v10/applications/$appId/guilds/$guildId/commands";
+$guildCheckUrl = "https://discord.com/api/v10/users/@me/guilds";
+$ch = curl_init($guildCheckUrl);
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    "Authorization: Bot $botToken",
+    "Content-Type: application/json"
+]);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+$guilds = json_decode(curl_exec($ch), true);
+curl_close($ch);
 
-$data = [
+$bot_in_guild = false;
+if (is_array($guilds)) {
+    foreach ($guilds as $g) {
+        if (isset($g['id']) && $g['id'] == $guildId) {
+            $bot_in_guild = true;
+            break;
+        }
+    }
+}
+
+/* =========================
+   SLASH COMMAND DATA
+========================= */
+$command_data = [
     "name" => "request_shift",
     "type" => 1,
     "description" => "Request a shift for a specific date",
@@ -91,18 +106,56 @@ $data = [
     ]
 ];
 
-$ch = curl_init($command_url);
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    "Authorization: Bot $botToken",
-    "Content-Type: application/json"
-]);
-curl_setopt($ch, CURLOPT_POST, 1);
-curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+/* =========================
+   DEBUG OUTPUT - JSON PAYLOAD
+========================= */
+echo "<pre>DEBUG: JSON Payload being sent to Discord:\n";
+echo json_encode($command_data, JSON_PRETTY_PRINT);
+echo "</pre>";
 
-$response = curl_exec($ch);
-$httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-curl_close($ch);
+/* =========================
+   REGISTER OR UPDATE SLASH COMMAND
+========================= */
+if ($bot_in_guild) {
+    $command_url = "https://discord.com/api/v10/applications/$appId/guilds/$guildId/commands";
 
-echo "<br>Slash Command Registration:<br>HTTP Status: $httpcode<br>Response: $response<br>";
+    // Get all existing commands
+    $ch = curl_init($command_url);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        "Authorization: Bot $botToken",
+        "Content-Type: application/json"
+    ]);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    $existing_commands = json_decode(curl_exec($ch), true);
+    curl_close($ch);
+
+    // Check if "request_shift" exists
+    $update_url = null;
+    if (is_array($existing_commands)) {
+        foreach ($existing_commands as $cmd) {
+            if ($cmd['name'] === 'request_shift') {
+                $update_url = $command_url . '/' . $cmd['id'];
+                break;
+            }
+        }
+    }
+
+    // POST to create or PATCH to update
+    $ch = curl_init($update_url ?? $command_url);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        "Authorization: Bot $botToken",
+        "Content-Type: application/json"
+    ]);
+    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $update_url ? 'PATCH' : 'POST');
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($command_data));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    $response = curl_exec($ch);
+    $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    echo "<br>Slash Command Registration:<br>HTTP Status: $httpcode<br>Response: <pre>$response</pre><br>";
+} else {
+    echo "<br>❌ Bot is not in the guild or missing permissions. Add the bot using the invite link:<br>";
+    echo "<a href='$bot_invite_link'>$bot_invite_link</a><br>";
+}
 ?>
