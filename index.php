@@ -505,7 +505,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 
 <!DOCTYPE html>
 
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="scroll-smooth antialiased ">
 <head>
   
 <meta charset="UTF-8"/>
