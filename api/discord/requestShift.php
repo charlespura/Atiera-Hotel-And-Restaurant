@@ -4,23 +4,37 @@ ini_set('display_errors', 1);
 header('Content-Type: application/json');
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-include __DIR__ . '/../../dbconnection/mainDb.php';
 
-/* =========================
-   LOAD ENV FUNCTION
-========================= */
-function loadEnv($path) {
-    if (!file_exists($path)) return;
-    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        $line = trim($line);
-        if ($line === '' || str_starts_with($line, '#')) continue;
-        [$name, $value] = explode('=', $line, 2);
-        $value = trim($value, "\"'");
-        putenv("$name=$value");
-        $_ENV[$name] = $value;
+
+include __DIR__ . '/../../dbconnection/mainDb.php';
+/* ---------------------------------------
+   LOAD .env FILE FUNCTION
+---------------------------------------- */
+if (!function_exists('loadEnv')) {
+    function loadEnv($path) {
+        if (!file_exists($path)) return;
+
+        foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#')) continue;
+
+            // Split only at the first '='
+            [$name, $value] = explode('=', $line, 2);
+            $value = trim($value, "\"'"); // Remove quotes if present
+
+            // Set environment variable
+            putenv("$name=$value");
+            $_ENV[$name] = $value;
+        }
     }
 }
-loadEnv(__DIR__ . '/../../.env');
+
+// Automatically detect environment and load .env
+$envPath = (strpos($_SERVER['HTTP_HOST'] ?? '', 'localhost') !== false)
+    ? __DIR__ . '/../../.env'       // local
+    : __DIR__ . '/../../../.env';   // online
+
+loadEnv($envPath);
 
 /* =========================
    DISCORD CONFIG
@@ -105,26 +119,34 @@ $request_date = $options[0]['value'] ?? date('Y-m-d');
 $request_type = $options[1]['value'] ?? 'day_off';
 $shift_code   = $options[2]['value'] ?? null;
 $notes        = $options[3]['value'] ?? '';
-
 /* =========================
    LOOKUP EMPLOYEE
 ========================= */
-$stmt = $conn->prepare("SELECT employee_id FROM employee_discord WHERE discord_id=?");
-$stmt->bind_param("s", $discord_id); // Use string to handle BIGINT
+// Ensure $discord_id is a string
+$discord_id = strval($discord_id);
+
+// Prepare query using string binding
+$stmt = $conn->prepare("SELECT employee_id FROM employee_discord WHERE discord_id = ?");
+$stmt->bind_param("s", $discord_id); // 's' for string
 $stmt->execute();
+
+// Get result
 $result = $stmt->get_result();
 $emp = $result->fetch_assoc();
 $stmt->close();
 
+// Check if employee is linked
 if (!$emp) {
     echo json_encode([
-        "type"=>4,
-        "data"=>["content"=>"❌ Discord not linked to any employee. Please link your Discord first."]
+        "type" => 4,
+        "data" => ["content" => "❌ Discord not linked to any employee. Please link your Discord first."]
     ]);
     exit;
 }
 
+// Store employee_id for further use
 $employee_id = $emp['employee_id'];
+
 
 /* =========================
    LOOKUP REQUEST TYPE
