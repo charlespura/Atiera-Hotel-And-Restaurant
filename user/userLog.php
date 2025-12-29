@@ -114,7 +114,9 @@ $failureRate = $totalAttempts > 0
     ? number_format(($totalFailed / $totalAttempts) * 100, 2) 
     : "0.00";
 ?>
-<div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mb-10">
+
+<div class="bg-white shadow-md rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 w-full mx-auto mb-10">
+ 
 <div class="p-6 mb-16 bg-white rounded-lg shadow-sm border border-gray-100 flex flex-col font-sans ">
     <div class="flex justify-between items-center mb-6 ">
         
@@ -205,7 +207,7 @@ $failureRate = $totalAttempts > 0
 </div>
 
 
-<div class="overflow-x mt-6">
+<div class="overflow-x mt-6 p-0 sm:p-6 md:p-8 lg:p-10">
     <table id="userLogsTable" class="min-w-full text-sm border border-gray-200 divide-y divide-gray-200">
         <thead class="bg-gray-100">
             <tr>
