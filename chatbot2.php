@@ -358,7 +358,7 @@ async function loadChatHistory() {
 // Load request types
 async function loadRequestTypes() {
     try {
-        const res = await fetch("http://localhost/public_html/shift/get_request_types.php", {
+        const res = await fetch("https://hr3.atierahotelandrestaurant.com/shift/get_request_types.php", {
             credentials: "include" // important if PHP session is used
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -383,7 +383,7 @@ async function loadRequestTypes() {
 // Load shifts
 async function loadShifts() {
     try {
-        const res = await fetch("http://localhost/public_html/shift/get_shifts.php", {
+        const res = await fetch("https://hr3.atierahotelandrestaurant.com/shift/get_shifts.php", {
             credentials: "include" // include session info
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
