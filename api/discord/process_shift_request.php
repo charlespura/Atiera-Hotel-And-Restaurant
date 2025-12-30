@@ -2,6 +2,31 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ?>
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+function loadEnv($path) {
+    if (!file_exists($path)) return;
+    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if (!$line || strpos($line, '#') === 0) continue;
+
+        if (strpos($line, '=') !== false) {
+            list($name, $value) = explode('=', $line, 2);
+            $value = trim($value);
+            // Remove surrounding quotes if present
+            $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
+            putenv(trim($name) . "=" . $value);
+            $_ENV[trim($name)] = $value;
+        }
+    }
+}
+
+// Load env first
+loadEnv(__DIR__ . '/../../.env');
+?>
 
 <?php
 
@@ -105,7 +130,9 @@ function process_shift_request($shiftConn, $employeeId, $request_date, $request_
 /* ======================================================================
     DISCORD DM SENDER (Same Style as savesch.php)
    ====================================================================== */
-function send_shift_request_discord_dm($shiftConn, $employeeId, $request_type, $request_date, $shift_id, $notes)
+
+
+   function send_shift_request_discord_dm($shiftConn, $employeeId, $request_type, $request_date, $shift_id, $notes)
 {
     // Fetch the employee's Discord ID
     $stmt = $shiftConn->prepare("
@@ -118,15 +145,22 @@ function send_shift_request_discord_dm($shiftConn, $employeeId, $request_type, $
     $data = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
-    if (!$data || !$data["discord_id"]) return;
+    if (!$data || empty($data["discord_id"])) {
+        error_log("Discord DM Error: No Discord ID found for employee_id=$employeeId");
+        return;
+    }
 
-    $discord_id = $data["discord_id"];
+    $discord_id = trim($data["discord_id"]);
+    error_log("Discord DM Debug: Sending to discord_id=$discord_id");
 
     // Get bot token
     $bot_token = getenv("DISCORD_BOT_TOKEN");
-    if (!$bot_token) return;
+    if (!$bot_token) {
+        error_log("Discord DM Error: DISCORD_BOT_TOKEN not set or empty");
+        return;
+    }
 
-    // Create DM channel
+    // Step 1: Create DM channel
     $url = "https://discord.com/api/v10/users/@me/channels";
     $payload = ["recipient_id" => $discord_id];
 
@@ -142,17 +176,24 @@ function send_shift_request_discord_dm($shiftConn, $employeeId, $request_type, $
     ]);
 
     $res = curl_exec($ch);
+    if ($res === false) {
+        error_log("Discord DM Error: cURL error: " . curl_error($ch));
+        curl_close($ch);
+        return;
+    }
     curl_close($ch);
 
     $dmData = json_decode($res, true);
-    $channel_id = $dmData["id"] ?? null;
+    if (isset($dmData["id"])) {
+        $channel_id = $dmData["id"];
+        error_log("Discord DM Debug: DM channel created successfully, channel_id=$channel_id");
+    } else {
+        error_log("Discord DM Error: Failed to create DM channel. Response: " . $res);
+        return;
+    }
 
-    if (!$channel_id) return;
-
-    // Build simple message like ShiftWizard style
+    // Step 2: Send the message
     $msg = "Your shift request for $request_date has been submitted and is pending approval.";
-
-    // Send DM
     $url = "https://discord.com/api/v10/channels/$channel_id/messages";
     $payload = ["content" => $msg];
 
@@ -166,8 +207,21 @@ function send_shift_request_discord_dm($shiftConn, $employeeId, $request_type, $
         CURLOPT_POSTFIELDS => json_encode($payload),
         CURLOPT_RETURNTRANSFER => true
     ]);
-    curl_exec($ch);
+
+    $res = curl_exec($ch);
+    if ($res === false) {
+        error_log("Discord DM Error: Failed to send message: " . curl_error($ch));
+        curl_close($ch);
+        return;
+    }
     curl_close($ch);
+
+    $msgResponse = json_decode($res, true);
+    if (isset($msgResponse["id"])) {
+        error_log("Discord DM Debug: Message sent successfully. message_id=" . $msgResponse["id"]);
+    } else {
+        error_log("Discord DM Error: Failed to send message. Response: " . $res);
+    }
 }
 
 
