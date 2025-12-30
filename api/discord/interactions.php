@@ -7,17 +7,19 @@ declare(strict_types=1);
 error_reporting(0); // Suppress warnings/notices
 header('Content-Type: application/json');
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) session_start();
 
 /* =========================
    1. LOAD .ENV
 ========================= */
-function loadEnv($path) {
+function loadEnv(string $path): void {
     if (!file_exists($path)) return;
+
     foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
         $line = trim($line);
         if ($line === '' || str_starts_with($line, '#')) continue;
-        [$name, $value] = explode('=', $line, 2);
+        [$name, $value] = explode('=', $line, 2) + [null, null];
+        if (!$name) continue;
         $value = trim($value, "\"'");
         if (getenv($name) === false) {
             putenv("$name=$value");
@@ -26,7 +28,7 @@ function loadEnv($path) {
     }
 }
 
-// Adjust path for localhost vs production
+// Determine path depending on environment
 $envPath = (strpos($_SERVER['HTTP_HOST'] ?? '', 'localhost') !== false)
     ? __DIR__ . '/../../.env'
     : __DIR__ . '/../../../.env';
@@ -34,7 +36,7 @@ $envPath = (strpos($_SERVER['HTTP_HOST'] ?? '', 'localhost') !== false)
 loadEnv($envPath);
 
 /* =========================
-   2. CONNECT DATABASE
+   2. DATABASE CONNECTION
 ========================= */
 include __DIR__ . '/../../dbconnection/mainDb.php';
 
@@ -44,7 +46,7 @@ include __DIR__ . '/../../dbconnection/mainDb.php';
 $publicKey = getenv('DISCORD_PUBLIC_KEY');
 if (!$publicKey) {
     http_response_code(500);
-    echo json_encode(['error'=>'Public key not found']);
+    echo json_encode(['error' => 'Public key not found']);
     exit;
 }
 
@@ -57,33 +59,39 @@ $payload = json_decode($body, true);
 /* =========================
    5. HANDLE PING (type=1)
 ========================= */
-if (isset($payload['type']) && $payload['type'] === 1) {
-    echo json_encode(['type'=>1]);
+if (($payload['type'] ?? 0) === 1) {
+    echo json_encode(['type' => 1]);
     exit;
 }
 
 /* =========================
    6. VERIFY SIGNATURE
 ========================= */
-$headers   = getallheaders();
+$headers = getallheaders();
 $signature = $headers['X-Signature-Ed25519'] ?? '';
 $timestamp = $headers['X-Signature-Timestamp'] ?? '';
 
 if (!$signature || !$timestamp) {
     http_response_code(401);
-    echo json_encode(['error'=>'Missing signature']);
+    echo json_encode(['error' => 'Missing signature']);
     exit;
 }
 
-$verified = sodium_crypto_sign_verify_detached(
-    hex2bin($signature),
-    $timestamp . $body,
-    hex2bin($publicKey)
-);
+try {
+    $verified = sodium_crypto_sign_verify_detached(
+        hex2bin($signature),
+        $timestamp . $body,
+        hex2bin($publicKey)
+    );
+} catch (\Throwable $e) {
+    http_response_code(401);
+    echo json_encode(['error' => 'Invalid signature']);
+    exit;
+}
 
 if (!$verified) {
     http_response_code(401);
-    echo json_encode(['error'=>'Invalid signature']);
+    echo json_encode(['error' => 'Invalid signature']);
     exit;
 }
 
@@ -96,15 +104,15 @@ if (($payload['type'] ?? 0) === 2) {
     if (!$discord_id) {
         echo json_encode([
             "type" => 4,
-            "data" => ["content" => "❌ Discord ID missing", "flags"=>64]
+            "data" => ["content" => "❌ Discord ID missing", "flags" => 64]
         ]);
         exit;
     }
 
-    // Extract options safely
+    // Parse options safely
     $options = [];
     foreach ($payload['data']['options'] ?? [] as $opt) {
-        $options[$opt['name']] = $opt['value'];
+        $options[$opt['name']] = $opt['value'] ?? null;
     }
 
     // Forward to your shift request handler
@@ -135,5 +143,5 @@ if (($payload['type'] ?? 0) === 2) {
    8. FALLBACK
 ========================= */
 http_response_code(400);
-echo json_encode(['error'=>'Unhandled interaction type']);
+echo json_encode(['error' => 'Unhandled interaction type']);
 exit;
