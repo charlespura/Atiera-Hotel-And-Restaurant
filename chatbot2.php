@@ -418,85 +418,39 @@ async function loadChatHistory() {
     });
     chatContent.scrollTop = chatContent.scrollHeight;
 }
-// Dynamically get base URL
-async function getBaseUrl() {
-    const hostname = window.location.hostname;
-    let base;
-
-    if (hostname === "localhost") {
-        base = "http://localhost/public_html/shift";
-    } else {
-        base = `http://${hostname}`;
-        // Check if /shift exists by pinging it
-        try {
-            const res = await fetch(`${base}/shift/get_shifts.php`, { method: 'HEAD' });
-            if (res.ok) base += "/shift"; // Folder exists, include it
-        } catch {
-            // Folder does not exist, leave base as root
-        }
-    }
-
-    return base;
-}
-
-// Load shifts dynamically
 async function loadShifts() {
-    const select = document.getElementById("shiftId");
-    select.innerHTML = '<option value="">Loading...</option>';
-
     try {
-        const base = await getBaseUrl();
-        const res = await fetch(`${base}/get_shifts.php`, { credentials: "include" });
-        if (!res.ok) throw new Error(`HTTP error ${res.status}`);
-
-        const shifts = await res.json();
-        if (!Array.isArray(shifts)) throw new Error("Invalid JSON format");
-
-        select.innerHTML = '<option value="">None</option>';
-        shifts.forEach(s => {
-            const opt = document.createElement("option");
-            opt.value = s.shift_id;
-            opt.textContent = `${s.shift_code} - ${s.name} (${s.start_time} - ${s.end_time})`;
-            select.appendChild(opt);
+        const response = await fetch("https://hr3.atierahotelandrestaurant.com/shift/get_shifts.php", {
+            method: "GET",
+            credentials: "include",
         });
-    } catch (err) {
-        console.error("Failed to load shifts:", err);
-        select.innerHTML = '<option value="">Failed to load</option>';
+
+        if (!response.ok) throw new Error("Network response was not ok");
+
+        const data = await response.json();
+        console.log("Shifts loaded:", data);
+        return data;
+    } catch (error) {
+        console.error("Failed to load shifts:", error);
     }
 }
 
-// Load request types similarly
 async function loadRequestTypes() {
-    const select = document.getElementById("requestType");
-    select.innerHTML = '<option value="">Loading...</option>';
-
     try {
-        const base = await getBaseUrl();
-        const res = await fetch(`${base}/get_request_types.php`, { credentials: "include" });
-        if (!res.ok) throw new Error(`HTTP error ${res.status}`);
-
-        const types = await res.json();
-        if (!Array.isArray(types)) throw new Error("Invalid JSON format");
-
-        select.innerHTML = '<option value="">Select Request Type</option>';
-        types.forEach(t => {
-            const opt = document.createElement("option");
-            opt.value = t.type_name;
-            opt.textContent = t.type_name.replace("_", " ");
-            select.appendChild(opt);
+        const response = await fetch("https://hr3.atierahotelandrestaurant.com/shift/get_request_types.php", {
+            method: "GET",
+            credentials: "include",
         });
-    } catch (err) {
-        console.error("Failed to load request types:", err);
-        select.innerHTML = '<option value="">Failed to load</option>';
+
+        if (!response.ok) throw new Error("Network response was not ok");
+
+        const data = await response.json();
+        console.log("Request types loaded:", data);
+        return data;
+    } catch (error) {
+        console.error("Failed to load request types:", error);
     }
 }
-
-// Automatically load data on page load
-window.addEventListener("DOMContentLoaded", () => {
-    loadRequestTypes();
-    loadShifts();
-});
-
 
 // Close button always works
 const closeBtn = document.getElementById('closeShiftForm');
