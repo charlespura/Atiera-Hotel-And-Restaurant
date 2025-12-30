@@ -1,15 +1,13 @@
 <?php
 /**
- * Discord Interactions Endpoint
- * Handles slash commands and verifies signatures
+ * Discord Interactions Endpoint with .env support
  */
 
-error_reporting(E_ALL);
+declare(strict_types=1);
+error_reporting(0); // Suppress warnings/notices
 header('Content-Type: application/json');
 
-if (session_status() === PHP_SESSION_NONE) session_start();
-
-include __DIR__ . '/../../dbconnection/mainDb.php';
+session_start();
 
 /* =========================
    1. LOAD .ENV
@@ -28,6 +26,7 @@ function loadEnv($path) {
     }
 }
 
+// Adjust path for localhost vs production
 $envPath = (strpos($_SERVER['HTTP_HOST'] ?? '', 'localhost') !== false)
     ? __DIR__ . '/../../.env'
     : __DIR__ . '/../../../.env';
@@ -35,41 +34,36 @@ $envPath = (strpos($_SERVER['HTTP_HOST'] ?? '', 'localhost') !== false)
 loadEnv($envPath);
 
 /* =========================
-   2. DEBUG FLAG
+   2. CONNECT DATABASE
 ========================= */
-$debug = $_GET['debug'] ?? 0;
-$debugOutput = [];
+include __DIR__ . '/../../dbconnection/mainDb.php';
 
 /* =========================
-   3. GET PUBLIC KEY
+   3. LOAD PUBLIC KEY
 ========================= */
 $publicKey = getenv('DISCORD_PUBLIC_KEY');
 if (!$publicKey) {
-    if ($debug) $debugOutput[] = "❌ DISCORD_PUBLIC_KEY not found";
     http_response_code(500);
-    echo json_encode(['error' => 'Public key not found', 'debug'=>$debugOutput]);
+    echo json_encode(['error'=>'Public key not found']);
     exit;
 }
-if ($debug) $debugOutput[] = "✅ DISCORD_PUBLIC_KEY loaded";
 
 /* =========================
    4. READ RAW BODY
 ========================= */
 $body = file_get_contents('php://input');
 $payload = json_decode($body, true);
-if ($debug) $debugOutput[] = "✅ Raw body read";
 
 /* =========================
-   5. HANDLE PING BEFORE SIGNATURE
+   5. HANDLE PING (type=1)
 ========================= */
 if (isset($payload['type']) && $payload['type'] === 1) {
-    if ($debug) $debugOutput[] = "⚡ PING received";
-    echo json_encode(['type'=>1, 'debug'=>$debug ? $debugOutput : null]);
+    echo json_encode(['type'=>1]);
     exit;
 }
 
 /* =========================
-   6. VERIFY SIGNATURE FOR COMMANDS ONLY
+   6. VERIFY SIGNATURE
 ========================= */
 $headers   = getallheaders();
 $signature = $headers['X-Signature-Ed25519'] ?? '';
@@ -77,32 +71,28 @@ $timestamp = $headers['X-Signature-Timestamp'] ?? '';
 
 if (!$signature || !$timestamp) {
     http_response_code(401);
-    echo json_encode(['error' => 'Missing signature', 'debug'=>$debugOutput]);
+    echo json_encode(['error'=>'Missing signature']);
     exit;
 }
 
-if (!sodium_crypto_sign_verify_detached(
+$verified = sodium_crypto_sign_verify_detached(
     hex2bin($signature),
-    $timestamp.$body,
+    $timestamp . $body,
     hex2bin($publicKey)
-)) {
+);
+
+if (!$verified) {
     http_response_code(401);
-    echo json_encode(['error' => 'Invalid signature', 'debug'=>$debugOutput]);
+    echo json_encode(['error'=>'Invalid signature']);
     exit;
 }
-
-if ($debug) $debugOutput[] = "✅ Signature verified";
 
 /* =========================
-   7. HANDLE SLASH COMMANDS
+   7. HANDLE SLASH COMMANDS (type=2)
 ========================= */
 if (($payload['type'] ?? 0) === 2) {
 
-    // Extract Discord user ID
-    $discord_id = $payload['member']['user']['id']
-        ?? $payload['user']['id']
-        ?? null;
-
+    $discord_id = $payload['member']['user']['id'] ?? $payload['user']['id'] ?? null;
     if (!$discord_id) {
         echo json_encode([
             "type" => 4,
@@ -117,14 +107,13 @@ if (($payload['type'] ?? 0) === 2) {
         $options[$opt['name']] = $opt['value'];
     }
 
-    // Forward to requestShift.php via $_GET
+    // Forward to your shift request handler
     $_GET['discord_id'] = $discord_id;
     $_GET['date']       = $options['date']  ?? date('Y-m-d');
     $_GET['type']       = $options['type']  ?? 'day_off';
     $_GET['shift']      = $options['shift'] ?? null;
     $_GET['notes']      = $options['notes'] ?? '';
 
-    // Capture requestShift output
     ob_start();
     include __DIR__ . '/requestShift.php';
     $result = ob_get_clean();
@@ -136,8 +125,7 @@ if (($payload['type'] ?? 0) === 2) {
         "type" => 4,
         "data" => [
             "content" => "✅ $msg",
-            "flags" => 64, // EPHEMERAL
-            "debug" => $debug ? $debugOutput : null
+            "flags" => 64 // EPHEMERAL message
         ]
     ]);
     exit;
@@ -146,8 +134,6 @@ if (($payload['type'] ?? 0) === 2) {
 /* =========================
    8. FALLBACK
 ========================= */
-echo json_encode([
-    'error' => 'Unhandled interaction type',
-    'debug' => $debug ? $debugOutput : null
-]);
+http_response_code(400);
+echo json_encode(['error'=>'Unhandled interaction type']);
 exit;
