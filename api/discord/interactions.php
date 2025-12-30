@@ -40,6 +40,9 @@ include __DIR__ . '/../../dbconnection/mainDb.php';
 /* =========================
    5. LOAD .ENV
 ========================= */
+
+
+// Load env (use your existing function)
 function loadEnv($path) {
     if (!file_exists($path)) return;
 
@@ -63,8 +66,37 @@ $envPath = (strpos($_SERVER['HTTP_HOST'] ?? '', 'localhost') !== false)
 
 loadEnv($envPath);
 
-$publicKey = getenv('DISCORD_PUBLIC_KEY');
+// =========================
+// DISCORD KEY TEST
+// =========================
+$key = getenv('DISCORD_PUBLIC_KEY');
 
+echo "<pre>";
+
+if (!$key) {
+    echo "❌ DISCORD_PUBLIC_KEY not found in environment\n";
+    exit;
+}
+
+echo "✅ DISCORD_PUBLIC_KEY loaded\n";
+
+// Check length
+if (strlen($key) !== 64) {
+    echo "❌ Invalid length: " . strlen($key) . " (expected 64)\n";
+    exit;
+}
+
+// Check hex format
+if (!ctype_xdigit($key)) {
+    echo "❌ Key is not valid hex\n";
+    exit;
+}
+
+echo "✅ Key format looks valid\n";
+echo "✅ Environment setup is correct\n";
+
+echo "</pre>";
+$publicKey = getenv('DISCORD_PUBLIC_KEY');
 /* =========================
    6. VERIFY SIGNATURE
 ========================= */
