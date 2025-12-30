@@ -421,9 +421,10 @@ async function loadChatHistory() {
 
 // Base URL
 function getBaseUrl() {
-    return window.location.hostname === "localhost"
-        ? "http://localhost/public_html/shift"
-        : "http://hr3.atierahotelandrestaurant.com/shift";
+    if (location.hostname === "localhost") {
+        return "http://localhost/public_html/shift";
+    }
+    return `${window.location.origin}/shift`;
 }
 
 // Load request types
