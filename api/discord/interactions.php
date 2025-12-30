@@ -64,12 +64,12 @@ if ($debug) $debugOutput[] = "✅ Raw body read";
 ========================= */
 if (isset($payload['type']) && $payload['type'] === 1) {
     if ($debug) $debugOutput[] = "⚡ PING received";
-    echo json_encode(['type'=>1, 'debug'=>$debugOutput]);
+    echo json_encode(['type'=>1, 'debug'=>$debug ? $debugOutput : null]);
     exit;
 }
 
 /* =========================
-   6. VERIFY SIGNATURE
+   6. VERIFY SIGNATURE FOR COMMANDS ONLY
 ========================= */
 $headers   = getallheaders();
 $signature = $headers['X-Signature-Ed25519'] ?? '';
@@ -96,7 +96,7 @@ if ($debug) $debugOutput[] = "✅ Signature verified";
 /* =========================
    7. HANDLE SLASH COMMANDS
 ========================= */
-if ($payload['type'] === 2) {
+if (($payload['type'] ?? 0) === 2) {
 
     // Extract Discord user ID
     $discord_id = $payload['member']['user']['id']
