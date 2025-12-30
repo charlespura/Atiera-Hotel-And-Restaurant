@@ -418,37 +418,49 @@ async function loadChatHistory() {
     });
     chatContent.scrollTop = chatContent.scrollHeight;
 }
-async function loadShifts() {
+
+// Base URL
+function getBaseUrl() {
+    return window.location.hostname === "localhost"
+        ? "http://localhost/public_html/shift"
+        : "http://hr3.atierahotelandrestaurant.com/shift";
+}
+
+// Load request types
+async function loadRequestTypes() {
+    const select = document.getElementById("requestType");
     try {
-        const response = await fetch("https://hr3.atierahotelandrestaurant.com/shift/get_shifts.php", {
-            method: "GET",
-            credentials: "include",
+        const res = await fetch(`${getBaseUrl()}/get_request_types.php`, { credentials: "include" });
+        if(!res.ok) throw new Error(`HTTP ${res.status}`);
+        const types = await res.json();
+        select.innerHTML = '<option value="">Select Request Type</option>';
+        types.forEach(t => {
+            const opt = document.createElement("option");
+            opt.value = t.type_name;
+            opt.textContent = t.type_name.replace("_"," ");
+            select.appendChild(opt);
         });
-
-        if (!response.ok) throw new Error("Network response was not ok");
-
-        const data = await response.json();
-        console.log("Shifts loaded:", data);
-        return data;
-    } catch (error) {
-        console.error("Failed to load shifts:", error);
+    } catch {
+        select.innerHTML = '<option value="">Failed to load</option>';
     }
 }
 
-async function loadRequestTypes() {
+// Load shifts
+async function loadShifts() {
+    const select = document.getElementById("shiftId");
     try {
-        const response = await fetch("https://hr3.atierahotelandrestaurant.com/shift/get_request_types.php", {
-            method: "GET",
-            credentials: "include",
+        const res = await fetch(`${getBaseUrl()}/get_shifts.php`, { credentials: "include" });
+        if(!res.ok) throw new Error(`HTTP ${res.status}`);
+        const shifts = await res.json();
+        select.innerHTML = '<option value="">None</option>';
+        shifts.forEach(s => {
+            const opt = document.createElement("option");
+            opt.value = s.shift_id;
+            opt.textContent = `${s.shift_code} - ${s.name} (${s.start_time} - ${s.end_time})`;
+            select.appendChild(opt);
         });
-
-        if (!response.ok) throw new Error("Network response was not ok");
-
-        const data = await response.json();
-        console.log("Request types loaded:", data);
-        return data;
-    } catch (error) {
-        console.error("Failed to load request types:", error);
+    } catch {
+        select.innerHTML = '<option value="">Failed to load</option>';
     }
 }
 
