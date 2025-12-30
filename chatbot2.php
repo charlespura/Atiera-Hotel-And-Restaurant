@@ -418,49 +418,35 @@ async function loadChatHistory() {
     });
     chatContent.scrollTop = chatContent.scrollHeight;
 }
-// Get the correct base URL depending on environment
-function getBaseUrl() {
+// Dynamically get base URL
+async function getBaseUrl() {
     const hostname = window.location.hostname;
+    let base;
+
     if (hostname === "localhost") {
-        return "http://localhost/public_html/shift";
+        base = "http://localhost/public_html/shift";
     } else {
-        // Remove '/shift' if your PHP files are in the root
-        return "http://hr3.atierahotelandrestaurant.com/shift";
+        base = `http://${hostname}`;
+        // Check if /shift exists by pinging it
+        try {
+            const res = await fetch(`${base}/shift/get_shifts.php`, { method: 'HEAD' });
+            if (res.ok) base += "/shift"; // Folder exists, include it
+        } catch {
+            // Folder does not exist, leave base as root
+        }
     }
+
+    return base;
 }
 
-// Load request types into a select element
-async function loadRequestTypes() {
-    const select = document.getElementById("requestType");
-    select.innerHTML = '<option value="">Loading...</option>';
-
-    try {
-        const res = await fetch(`${getBaseUrl()}/get_request_types.php`, { credentials: "include" });
-        if (!res.ok) throw new Error(`HTTP error ${res.status}`);
-
-        const types = await res.json();
-        if (!Array.isArray(types)) throw new Error("Invalid JSON format");
-
-        select.innerHTML = '<option value="">Select Request Type</option>';
-        types.forEach(t => {
-            const opt = document.createElement("option");
-            opt.value = t.type_name;
-            opt.textContent = t.type_name.replace("_", " ");
-            select.appendChild(opt);
-        });
-    } catch (err) {
-        console.error("Failed to load request types:", err);
-        select.innerHTML = '<option value="">Failed to load</option>';
-    }
-}
-
-// Load shifts into a select element
+// Load shifts dynamically
 async function loadShifts() {
     const select = document.getElementById("shiftId");
     select.innerHTML = '<option value="">Loading...</option>';
 
     try {
-        const res = await fetch(`${getBaseUrl()}/get_shifts.php`, { credentials: "include" });
+        const base = await getBaseUrl();
+        const res = await fetch(`${base}/get_shifts.php`, { credentials: "include" });
         if (!res.ok) throw new Error(`HTTP error ${res.status}`);
 
         const shifts = await res.json();
@@ -475,6 +461,32 @@ async function loadShifts() {
         });
     } catch (err) {
         console.error("Failed to load shifts:", err);
+        select.innerHTML = '<option value="">Failed to load</option>';
+    }
+}
+
+// Load request types similarly
+async function loadRequestTypes() {
+    const select = document.getElementById("requestType");
+    select.innerHTML = '<option value="">Loading...</option>';
+
+    try {
+        const base = await getBaseUrl();
+        const res = await fetch(`${base}/get_request_types.php`, { credentials: "include" });
+        if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+
+        const types = await res.json();
+        if (!Array.isArray(types)) throw new Error("Invalid JSON format");
+
+        select.innerHTML = '<option value="">Select Request Type</option>';
+        types.forEach(t => {
+            const opt = document.createElement("option");
+            opt.value = t.type_name;
+            opt.textContent = t.type_name.replace("_", " ");
+            select.appendChild(opt);
+        });
+    } catch (err) {
+        console.error("Failed to load request types:", err);
         select.innerHTML = '<option value="">Failed to load</option>';
     }
 }
