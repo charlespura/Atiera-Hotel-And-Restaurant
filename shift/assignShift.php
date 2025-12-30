@@ -160,8 +160,8 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
 // -------------------------
 // Output Links
 // -------------------------
-echo "🔗 Employee Connect Link (with slash commands):\n$discord_link\n\n";
-echo "🤖 Direct Bot Invite Link (with slash commands):\n$bot_invite_link\n";
+// echo "🔗 Employee Connect Link (with slash commands):\n$discord_link\n\n";
+// echo "🤖 Direct Bot Invite Link (with slash commands):\n$bot_invite_link\n";
 
 ?>
 
