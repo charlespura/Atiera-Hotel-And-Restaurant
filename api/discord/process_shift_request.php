@@ -43,7 +43,7 @@ $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 
 if (in_array($host, ['localhost', '127.0.0.1'])) {
     // Running on local
-    loadEnv(__DIR__ . '/../../../.env');
+    loadEnv(__DIR__ . '/../../.env');
 } else {
     // Running on live domain
     loadEnv(__DIR__ . '/../../../.env');
