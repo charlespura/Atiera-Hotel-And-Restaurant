@@ -46,7 +46,7 @@ if (in_array($host, ['localhost', '127.0.0.1'])) {
     loadEnv(__DIR__ . '/../../../.env');
 } else {
     // Running on live domain
-    loadEnv(__DIR__ . '/../../../../.env');
+    loadEnv(__DIR__ . '/../../../.env');
 }
 ?>
 
