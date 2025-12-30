@@ -269,13 +269,73 @@ display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
         </button>
     </div>
 </div>
-  <!-- Chat Input -->
-  <div class="p-3 bg-gray-900 border-t border-gray-700 flex gap-2 items-center">
-      <input id="userInput" type="text" placeholder="Type a message..." class="flex-1 rounded-lg px-3 py-2 text-black text-sm">
-      <button id="voiceBtn" class="bg-green-600 px-3 py-2 text-white rounded-lg">🎤</button>
-      <button id="sendBtn" class="bg-blue-600 px-3 py-2 text-white rounded-lg">Send</button>
-  </div>
+<!-- Chat Input -->
+<div class="p-3 bg-gray-900 border-t border-gray-700 flex gap-2 items-center relative">
+    <input id="userInput" type="text" placeholder="Type a message..." class="flex-1 rounded-lg px-3 py-2 text-black text-sm">
+    <button id="voiceBtn" class="bg-green-600 px-3 py-2 text-white rounded-lg">🎤</button>
+    <button id="sendBtn" class="bg-blue-600 px-3 py-2 text-white rounded-lg">Send</button>
+
+    <!-- Autocomplete Dropdown -->
+    <ul id="commandList" class="absolute bottom-full left-0 mb-1 w-full bg-gray-800 text-white rounded-lg overflow-hidden hidden z-10"></ul>
 </div>
+
+<script>
+const input = document.getElementById('userInput');
+const list = document.getElementById('commandList');
+
+// List of Hask commands
+const haskCommands = [
+ 
+  '/request_shift'
+];
+
+input.addEventListener('input', () => {
+    const value = input.value;
+
+    // Only show dropdown if user types "/" 
+    if (value.startsWith('/')) {
+        // Filter commands that match the input
+        const filtered = haskCommands.filter(cmd => cmd.startsWith(value));
+        
+        // Clear previous list
+        list.innerHTML = '';
+        
+        // If matches exist, show them
+        if (filtered.length > 0) {
+            filtered.forEach(cmd => {
+                const li = document.createElement('li');
+                li.textContent = cmd;
+                li.className = 'px-3 py-2 cursor-pointer hover:bg-gray-700';
+                
+                // Click to insert command into input
+                li.addEventListener('click', () => {
+                    input.value = cmd + ' ';
+                    list.style.display = 'none';
+                    input.focus();
+                });
+
+                list.appendChild(li);
+            });
+            list.style.display = 'block';
+        } else {
+            list.style.display = 'none';
+        }
+    } else {
+        list.style.display = 'none';
+    }
+});
+
+// Optional: hide list when clicking outside
+document.addEventListener('click', (e) => {
+    if (!input.contains(e.target) && !list.contains(e.target)) {
+        list.style.display = 'none';
+    }
+});
+</script>
+
+</div>
+
+
 <script>
 const box = document.getElementById("chatbotBox");
 const chatContent = document.getElementById("chatContent");
