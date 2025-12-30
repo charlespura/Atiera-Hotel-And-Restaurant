@@ -355,12 +355,23 @@ async function loadChatHistory() {
     chatContent.scrollTop = chatContent.scrollHeight;
 }
 
+// Get the base URL depending on environment
+function getBaseUrl() {
+    if (window.location.hostname === "localhost") {
+        return "http://localhost/public_html/shift";
+    } else {
+        return "http://hr3.atierahotelandrestaurant.com/shift";
+    }
+}
+
 // Load request types
 async function loadRequestTypes() {
     try {
-        const res = await fetch("https://hr3.atierahotelandrestaurant.com/shift/get_request_types.php", {
+        const baseUrl = getBaseUrl();
+        const res = await fetch(`${baseUrl}/get_request_types.php`, {
             credentials: "include" // important if PHP session is used
         });
+
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const types = await res.json();
         console.log("Request types fetched:", types); // debug
@@ -383,9 +394,11 @@ async function loadRequestTypes() {
 // Load shifts
 async function loadShifts() {
     try {
-        const res = await fetch("https://hr3.atierahotelandrestaurant.com/shift/get_shifts.php", {
+        const baseUrl = getBaseUrl();
+        const res = await fetch(`${baseUrl}/get_shifts.php`, {
             credentials: "include" // include session info
         });
+
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const shifts = await res.json();
         console.log("Shifts fetched:", shifts); // debug
@@ -405,7 +418,7 @@ async function loadShifts() {
     }
 }
 
-// Call these when showing the form
+// Show the form and load options
 async function showShiftForm() {
     const shiftForm = document.getElementById("shiftRequestForm");
     shiftForm.classList.remove("hidden");
