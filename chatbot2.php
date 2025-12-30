@@ -241,28 +241,34 @@ display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
 
   <!-- Chat Content -->
   <div id="chatContent" class="p-4 text-white flex flex-col gap-2 overflow-y-auto flex-1"></div>
+<!-- SHIFT REQUEST FORM (hidden by default) -->
+<div id="shiftRequestForm" class="p-3 bg-gray-900 border-t border-gray-700 flex flex-col gap-2 hidden">
+    <label class="text-white">Select Date:</label>
+    <input type="date" id="requestDate" class="rounded px-2 py-1 text-black">
 
-  <!-- SHIFT REQUEST FORM (hidden by default) -->
-  <div id="shiftRequestForm" class="p-3 bg-gray-900 border-t border-gray-700 flex flex-col gap-2 hidden">
-      <label class="text-white">Select Date:</label>
-      <input type="date" id="requestDate" class="rounded px-2 py-1 text-black">
+    <label class="text-white">Request Type:</label>
+    <select id="requestType" class="rounded px-2 py-1 text-black">
+        <option value="">Loading...</option>
+    </select>
 
-      <label class="text-white">Request Type:</label>
-      <select id="requestType" class="rounded px-2 py-1 text-black">
-          <option value="">Loading...</option>
-      </select>
+    <label class="text-white">Select Shift (optional):</label>
+    <select id="shiftId" class="rounded px-2 py-1 text-black">
+        <option value="">None</option>
+    </select>
 
-      <label class="text-white">Select Shift (optional):</label>
-      <select id="shiftId" class="rounded px-2 py-1 text-black">
-          <option value="">None</option>
-      </select>
+    <label class="text-white">Notes (optional):</label>
+    <input type="text" id="shiftNotes" placeholder="Enter notes" class="rounded px-2 py-1 text-black">
 
-      <label class="text-white">Notes (optional):</label>
-      <input type="text" id="shiftNotes" placeholder="Enter notes" class="rounded px-2 py-1 text-black">
-
-      <button id="submitShiftRequest" class="bg-blue-600 px-3 py-2 text-white rounded-lg mt-2">Submit Request</button>
-  </div>
-
+    <!-- Buttons row -->
+    <div class="flex gap-2 mt-2">
+        <button id="submitShiftRequest" class="flex-1 bg-green-600 hover:bg-green-700 px-3 py-2 text-white rounded-lg transition-colors">
+            Submit Request
+        </button>
+        <button id="closeShiftForm" class="flex-1 bg-red-600 hover:bg-red-700 px-3 py-2 text-white rounded-lg transition-colors">
+            Close Form
+        </button>
+    </div>
+</div>
   <!-- Chat Input -->
   <div class="p-3 bg-gray-900 border-t border-gray-700 flex gap-2 items-center">
       <input id="userInput" type="text" placeholder="Type a message..." class="flex-1 rounded-lg px-3 py-2 text-black text-sm">
@@ -270,12 +276,14 @@ display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
       <button id="sendBtn" class="bg-blue-600 px-3 py-2 text-white rounded-lg">Send</button>
   </div>
 </div>
-
 <script>
 const box = document.getElementById("chatbotBox");
 const chatContent = document.getElementById("chatContent");
 const shiftForm = document.getElementById("shiftRequestForm");
 const userInput = document.getElementById("userInput");
+const endpoint = window.location.hostname.includes("localhost")
+    ? "/public_html/chatbot2.php"
+    : "/chatbot2.php";
 
 // Chat toggle
 document.getElementById("chatbotToggle").onclick = () => {
@@ -286,7 +294,7 @@ document.getElementById("chatbotToggle").onclick = () => {
 };
 document.getElementById("closeBtn").onclick = () => {
     box.style.opacity = 0;
-    box.style.scale = .95;
+    box.style.scale = 0.95;
     box.style.pointerEvents = "none";
 };
 document.getElementById("zoomBtn").onclick = () => box.classList.toggle("fullscreen");
@@ -306,10 +314,6 @@ if (SpeechRecognition) {
 // Send message
 document.getElementById("sendBtn").onclick = sendMessage;
 userInput.addEventListener("keypress", e => { if(e.key==="Enter") sendMessage(); });
-
-const endpoint = window.location.hostname.includes("localhost")
-    ? "/public_html/chatbot2.php"
-    : "/chatbot2.php";
 
 async function sendMessage() {
     const msg = userInput.value.trim();
@@ -355,55 +359,39 @@ async function loadChatHistory() {
     chatContent.scrollTop = chatContent.scrollHeight;
 }
 
-// Get the base URL depending on environment
+// Base URL
 function getBaseUrl() {
-    if (window.location.hostname === "localhost") {
-        return "http://localhost/public_html/shift";
-    } else {
-        return "http://hr3.atierahotelandrestaurant.com/shift";
-    }
+    return window.location.hostname === "localhost"
+        ? "http://localhost/public_html/shift"
+        : "http://hr3.atierahotelandrestaurant.com/shift";
 }
 
 // Load request types
 async function loadRequestTypes() {
+    const select = document.getElementById("requestType");
     try {
-        const baseUrl = getBaseUrl();
-        const res = await fetch(`${baseUrl}/get_request_types.php`, {
-            credentials: "include" // important if PHP session is used
-        });
-
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const res = await fetch(`${getBaseUrl()}/get_request_types.php`, { credentials: "include" });
+        if(!res.ok) throw new Error(`HTTP ${res.status}`);
         const types = await res.json();
-        console.log("Request types fetched:", types); // debug
-
-        const select = document.getElementById("requestType");
         select.innerHTML = '<option value="">Select Request Type</option>';
         types.forEach(t => {
             const opt = document.createElement("option");
-            opt.value = t.type_name; // backend expects type_name
-            opt.textContent = t.type_name.replace("_", " ");
+            opt.value = t.type_name;
+            opt.textContent = t.type_name.replace("_"," ");
             select.appendChild(opt);
         });
-    } catch (err) {
-        console.error("Failed to load request types:", err);
-        const select = document.getElementById("requestType");
+    } catch {
         select.innerHTML = '<option value="">Failed to load</option>';
     }
 }
 
 // Load shifts
 async function loadShifts() {
+    const select = document.getElementById("shiftId");
     try {
-        const baseUrl = getBaseUrl();
-        const res = await fetch(`${baseUrl}/get_shifts.php`, {
-            credentials: "include" // include session info
-        });
-
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const res = await fetch(`${getBaseUrl()}/get_shifts.php`, { credentials: "include" });
+        if(!res.ok) throw new Error(`HTTP ${res.status}`);
         const shifts = await res.json();
-        console.log("Shifts fetched:", shifts); // debug
-
-        const select = document.getElementById("shiftId");
         select.innerHTML = '<option value="">None</option>';
         shifts.forEach(s => {
             const opt = document.createElement("option");
@@ -411,45 +399,51 @@ async function loadShifts() {
             opt.textContent = `${s.shift_code} - ${s.name} (${s.start_time} - ${s.end_time})`;
             select.appendChild(opt);
         });
-    } catch (err) {
-        console.error("Failed to load shifts:", err);
-        const select = document.getElementById("shiftId");
+    } catch {
         select.innerHTML = '<option value="">Failed to load</option>';
     }
 }
 
-// Show the form and load options
-async function showShiftForm() {
-    const shiftForm = document.getElementById("shiftRequestForm");
-    shiftForm.classList.remove("hidden");
-    await loadRequestTypes();
-    await loadShifts();
-}
+// Close button always works
+const closeBtn = document.getElementById('closeShiftForm');
+closeBtn.addEventListener('click', () => {
+    shiftForm.classList.add('hidden');
+});
 
-// Handle form submission
+// Submit shift request — append messages immediately, then hide form
 document.getElementById("submitShiftRequest").addEventListener("click", async () => {
     const date = document.getElementById("requestDate").value;
     const type = document.getElementById("requestType").value;
     const shift = document.getElementById("shiftId").value;
     const notes = document.getElementById("shiftNotes").value;
 
-    if(!date || !type){
+    if (!date || !type) {
         alert("Please select date and request type.");
         return;
     }
 
     const message = `/request_shift ${date} ${type} ${shift} ${notes}`;
+
+    // Append user message immediately
+    chatContent.innerHTML += `<div class="chat-bubble chat-user">${message}</div>`;
+    chatContent.scrollTop = chatContent.scrollHeight;
+
+    // Send to backend
     const res = await fetch(endpoint, {
-        method:"POST",
-        headers:{"Content-Type":"application/x-www-form-urlencoded"},
-        body:"message="+encodeURIComponent(message),
-        credentials:"same-origin"
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "message=" + encodeURIComponent(message),
+        credentials: "same-origin"
     });
+
     const data = await res.json();
+
+    // Append bot reply immediately
     chatContent.innerHTML += `<div class="chat-bubble chat-bot">${data.reply}</div>`;
     chatContent.scrollTop = chatContent.scrollHeight;
 
-    shiftForm.classList.add("hidden");
+    // Hide the form after submission
+    shiftForm.classList.add('hidden');
 });
 </script>
 
