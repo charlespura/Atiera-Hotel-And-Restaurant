@@ -2,12 +2,26 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ?>
+
 <?php
+session_start();
+$employeeId = $_SESSION['employee_id'] ?? null;
+
+if (!$employeeId) {
+    echo "Error: employee not logged in";
+    exit;
+}
+
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
+include __DIR__ . '/../../dbconnection/mainDb.php';
+$shiftConn = $conn; // For clarity
+
 function loadEnv($path) {
     if (!file_exists($path)) return;
+    
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
         $line = trim($line);
@@ -24,8 +38,16 @@ function loadEnv($path) {
     }
 }
 
-// Load env first
-loadEnv(__DIR__ . '/../../.env');
+// Detect environment
+$host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+
+if (in_array($host, ['localhost', '127.0.0.1'])) {
+    // Running on local
+    loadEnv(__DIR__ . '/../../../.env');
+} else {
+    // Running on live domain
+    loadEnv(__DIR__ . '/../../../../.env');
+}
 ?>
 
 <?php
@@ -134,6 +156,8 @@ function process_shift_request($shiftConn, $employeeId, $request_date, $request_
 
    function send_shift_request_discord_dm($shiftConn, $employeeId, $request_type, $request_date, $shift_id, $notes)
 {
+   
+   
     // Fetch the employee's Discord ID
     $stmt = $shiftConn->prepare("
         SELECT discord_id 
@@ -224,5 +248,17 @@ function process_shift_request($shiftConn, $employeeId, $request_date, $request_
     }
 }
 
+
+$stmt = $shiftConn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id = ?");
+$stmt->bind_param("s", $employeeId);
+$stmt->execute();
+$result = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+
+if ($result && !empty($result['discord_id'])) {
+    echo "Discord ID exists: " . $result['discord_id'];
+} else {
+    echo "No Discord ID found for employee_id: $employeeId";
+}
 
 ?>
