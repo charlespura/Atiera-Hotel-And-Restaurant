@@ -216,8 +216,40 @@ function process_shift_request($shiftConn, $employeeId, $request_date, $request_
         return;
     }
 
-    // Step 2: Send the message
-    $msg = "Your shift request for $request_date has been submitted and is pending approval.";
+
+// Assume $shift_id, $request_date, $request_type, $notes are already defined
+
+// Fetch shift details if $shift_id exists
+$shift_text = "N/A";
+if (!empty($shift_id)) {
+    $stmt = $shiftConn->prepare("
+        SELECT shift_code, name, start_time, end_time, break_minutes, is_overnight 
+        FROM shifts 
+        WHERE shift_id = ?
+    ");
+    $stmt->bind_param("s", $shift_id);
+    $stmt->execute();
+    $shiftData = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if ($shiftData) {
+        $overnight = $shiftData['is_overnight'] ? "Yes" : "No";
+        $shift_text = "{$shiftData['shift_code']} - {$shiftData['name']} ({$shiftData['start_time']} - {$shiftData['end_time']}, {$shiftData['break_minutes']} min break, Overnight: $overnight)";
+    }
+}
+
+// Build Discord message
+$msg = "📢 **Shift Request Submitted** 📢\n\n"
+     . "**Date:** $request_date\n"
+     . "**Request Type:** $request_type\n"
+     . "**Shift:** $shift_text\n"
+     . "**Notes:** " . (!empty($notes) ? $notes : "None") . "\n\n"
+     . "_This is an automated message._";
+
+// Now you can send $msg to Discord via your existing send_shift_request_discord_dm function
+
+    // Step 2: Send message
+    
     $url = "https://discord.com/api/v10/channels/$channel_id/messages";
     $payload = ["content" => $msg];
 
