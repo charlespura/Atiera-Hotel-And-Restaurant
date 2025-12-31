@@ -71,7 +71,28 @@ This project is a comprehensive **Hotel and Restaurant and HR3 Management System
 - **PDF Report Protection**: set passwords for exported reports like claims, timesheets, shifts, and attendance.  
 - **Discord Integration**: link accounts for shift notifications and alerts.
 
+
+# HR Dashboard — Module 7
+## Real-Time Overview of HR Metrics
+
+This module provides administrators with a **centralized dashboard** for key HR metrics at HR3 Atiera Hotel & Restaurant.
+
 ---
+
+## Features
+
+- **Key Metrics**: Total Employees, Active Employees, Total Claims, Leave Requests, Attendance Today, Attendance Anomalies  
+- **Visual Analytics**: Leave Distribution, Anomaly Ratio, Employee Status, Weekly Attendance Trend, Leave Request Status, Claims Over Time  
+- **Admin Tools**: Quick access to Attendance, Leave, Claims, Timesheets modules; PDF export of reports  
+
+---
+
+
+
+---
+
+The **HR Dashboard** provides a clear snapshot of workforce activity, trends, and actionable insights for administrators.
+
 
 ## Technologies Used
 - **Face++ API** for biometric attendance verification  
