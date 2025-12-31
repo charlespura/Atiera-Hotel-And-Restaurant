@@ -4,6 +4,8 @@ A complete **HR3 Management System** with 7 integrated modules, designed for att
 
 ---
 
+commit no 365
+
 ## Table of Contents
 1. [Module 1: Time & Attendance](#module-1-time-and-attendance)  
 2. [Module 2: Shift & Schedule Management](#module-2-shift--schedule-management)  
