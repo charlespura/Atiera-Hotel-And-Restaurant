@@ -130,8 +130,8 @@ This suite provides a **complete HR management solution** for HR3 Atiera Hotel &
 - Centralized HR analytics for informed decision-making  
 
 
-59
 
+59
 <!-- This suite provides a **full HR management solution** for HR3 Atiera Hotel & Restaurant, ensuring accurate attendance tracking, fair scheduling, streamlined leave and claims management, and secure user control.
 # HR3 Atiera Hotel & Restaurant — Time & Attendance Suite
 
