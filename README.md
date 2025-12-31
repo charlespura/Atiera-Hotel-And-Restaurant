@@ -24,7 +24,7 @@ A complete **HR Management System** with 7 integrated modules, designed for atte
 - Anomaly Detection: missing breaks, short/incomplete shifts, missing clock-ins/outs  
 - PDF export for attendance logs and anomalies  
 - Admin tools: manual clock in/out, filtering, date range selection
-- <img width="800" height="600" alt="Screenshot 2025-12-31 at 3 28 18 PM" src="https://github.com/user-attachments/assets/4c4fc1f5-34ab-42ac-94ea-d40182f1b650">
+- <img width="800" height="600" alt="Screenshot 2025-12-31 at 3 28 18 PM" src="https://github.com/user-attachments/assets/4c4fc1f5-34ab-42ac-94ea-d40182f1b650"/>
 ---
 
 ## Module 2: Shift & Schedule Management
@@ -37,7 +37,7 @@ A complete **HR Management System** with 7 integrated modules, designed for atte
 - Employee shift requests: add, swap, remove, change schedule  
 - **Discord Bot**: notifications for new shifts and request updates  
 - Slash command `/request_shift` for employee requests  
-
+<img width="1453" height="833" alt="Screenshot 2025-12-31 at 3 32 32 PM" src="https://github.com/user-attachments/assets/195e93df-d697-4ec1-a543-03617e47c633" />
 ---
 
 ## Module 3: Timesheet Management
