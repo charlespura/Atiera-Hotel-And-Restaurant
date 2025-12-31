@@ -23,8 +23,8 @@ A complete **HR Management System** with 7 integrated modules, designed for atte
 - Attendance logs: Clock In/Out, Breaks, Hours Worked, Photos, Remarks  
 - Anomaly Detection: missing breaks, short/incomplete shifts, missing clock-ins/outs  
 - PDF export for attendance logs and anomalies  
-- Admin tools: manual clock in/out, filtering, date range selection  
-
+- Admin tools: manual clock in/out, filtering, date range selection
+- <img width="800" height="600" alt="Screenshot 2025-12-31 at 3 28 18 PM" src="https://github.com/user-attachments/assets/4c4fc1f5-34ab-42ac-94ea-d40182f1b650"/>
 ---
 
 ## Module 2: Shift & Schedule Management
@@ -33,10 +33,11 @@ A complete **HR Management System** with 7 integrated modules, designed for atte
 - Assign shifts by department, role, week, and templates  
 - View, filter, and download schedules  
 - Monitor employees with no assigned shifts  
+
 - Employee shift requests: add, swap, remove, change schedule  
 - **Discord Bot**: notifications for new shifts and request updates  
 - Slash command `/request_shift` for employee requests  
-
+<img  width="800" height="600" alt="Screenshot 2025-12-31 at 3 32 32 PM" src="https://github.com/user-attachments/assets/195e93df-d697-4ec1-a543-03617e47c633" />
 ---
 
 ## Module 3: Timesheet Management
@@ -46,6 +47,7 @@ A complete **HR Management System** with 7 integrated modules, designed for atte
 - Track total hours, overtime, undertime, break duration  
 - Approve or reject timesheets individually or in bulk  
 - Generate PDF reports for selected periods  
+<img  width="800" height="600" alt="Screenshot 2025-12-31 at 3 33 34 PM" src="https://github.com/user-attachments/assets/112c6935-9354-45d2-b01c-cf9fecfa0e85" />
 
 ---
 
@@ -57,6 +59,7 @@ A complete **HR Management System** with 7 integrated modules, designed for atte
 - Track leave balances per employee and leave type  
 - PDF reports of leave activity and balances  
 - Monitor upcoming leaves  
+<img  width="800" height="600" alt="Screenshot 2025-12-31 at 3 33 58 PM" src="https://github.com/user-attachments/assets/d32aef28-bbce-4d09-8be2-ccebe71fd49f" />
 
 ---
 
@@ -67,6 +70,7 @@ A complete **HR Management System** with 7 integrated modules, designed for atte
 - Admin claim management: approve, reject, mark as paid  
 - Track claim statuses: pending, approved, paid, rejected, cancelled  
 - Automatic total calculations and PDF export  
+<img  width="800" height="600" alt="Screenshot 2025-12-31 at 3 34 15 PM" src="https://github.com/user-attachments/assets/d7d8a9e4-1b9e-4f61-9759-dca2791ae1d0" />
 
 ---
 
@@ -79,6 +83,7 @@ A complete **HR Management System** with 7 integrated modules, designed for atte
 - Security: Two-Factor Authentication (2FA), quick sign-in, failed login monitoring  
 - PDF report password protection for sensitive exports  
 - Discord integration for notifications  
+<img width="800" height="600" alt="Screenshot 2025-12-31 at 3 34 37 PM" src="https://github.com/user-attachments/assets/25e5b9c1-fc76-42ac-b77e-eeb259f85afa" />
 
 ---
 
@@ -89,6 +94,7 @@ A complete **HR Management System** with 7 integrated modules, designed for atte
 - Visual analytics: leave distribution, anomaly ratio, employee status, weekly attendance trend, leave request status, claims over time  
 - Quick access to detailed modules  
 - Export charts and reports as PDFs  
+<img width="800" height="600" alt="Screenshot 2025-12-31 at 3 34 55 PM" src="https://github.com/user-attachments/assets/7dc694c7-2163-4f03-9b8b-9903060a0183" />
 
 ---
 
