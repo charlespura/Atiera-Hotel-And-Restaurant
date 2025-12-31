@@ -1,107 +1,133 @@
-# HR3 Atiera Hotel & Restaurant — HR3 Management System by Charles Pura 
+# HR3 Atiera Hotel & Restaurant — Time & Attendance Suite
 
-# Do not copy
-This project is a comprehensive **Hotel and Restaurant and HR3 Management System** with 6 integrated modules, designed to track attendance, schedules, timesheets, leave, claims, and users efficiently. It combines biometric verification, scheduling automation, reporting, and security features into one admin-friendly platform.
+A complete **HR Management System** with 7 integrated modules, designed for attendance tracking, shift scheduling, timesheets, leave, claims, user management, and a centralized HR dashboard.
+
+---
+
+## Table of Contents
+1. [Module 1: Time & Attendance](#module-1-time-and-attendance)  
+2. [Module 2: Shift & Schedule Management](#module-2-shift--schedule-management)  
+3. [Module 3: Timesheet Management](#module-3-timesheet-management)  
+4. [Module 4: Leave Management](#module-4-leave-management)  
+5. [Module 5: Claims & Reimbursement](#module-5-claims--reimbursement)  
+6. [Module 6: User Management](#module-6-user-management)  
+7. [Module 7: HR Dashboard](#module-7-hr-dashboard)  
+8. [Technologies & Deployment](#technologies--deployment)  
 
 ---
 
 ## Module 1: Time and Attendance
-**Face++ Integration with Time Anomaly Detection**
+**Face++ Integration with Time Anomaly Detection**  
 
-- **Face Recognition Clock-In/Out**: verify employee identity via Face++ API.  
-- **Attendance Log Management**: view, filter, and export logs including Clock In/Out, Breaks, Hours Worked, Photos, and Remarks.  
-- **Anomaly Detection**: automatically flags issues such as missing breaks, short or incomplete shifts, and missing clock-ins/outs.  
-- **PDF Export**: generate reports of attendance logs and anomalies.  
-- **Admin Tools**: manual clock in/out, employee filtering, and date range selection.
+- Face Recognition Clock-In/Out via **Face++ API**  
+- Attendance logs: Clock In/Out, Breaks, Hours Worked, Photos, Remarks  
+- Anomaly Detection: missing breaks, short/incomplete shifts, missing clock-ins/outs  
+- PDF export for attendance logs and anomalies  
+- Admin tools: manual clock in/out, filtering, date range selection  
 
 ---
 
 ## Module 2: Shift & Schedule Management
-**Department-Based Scheduling with Discord Integration**
+**Department-Based Scheduling with Discord Integration**  
 
-- Assign shifts based on **department, role, week, and shift templates** (morning, mid, night).  
-- **Employee Schedule Viewer**: view, filter, and download schedules.  
-- Track employees **without assigned shifts** for proactive scheduling.  
-- **Shift Request System**: employees can submit requests (add, swap, remove) and admins can review, approve, or reject.  
-- **Discord Notifications**: real-time alerts for new shifts and request updates.  
-- Slash command `/request_shift` allows employees to request or swap shifts directly via Discord.
+- Assign shifts by department, role, week, and templates  
+- View, filter, and download schedules  
+- Monitor employees with no assigned shifts  
+- Employee shift requests: add, swap, remove, change schedule  
+- **Discord Bot**: notifications for new shifts and request updates  
+- Slash command `/request_shift` for employee requests  
 
 ---
 
 ## Module 3: Timesheet Management
-**Admin-Controlled Timesheet Review and Reporting**
+**Admin Timesheet Review, Approval & Reporting**  
 
-- View timesheets filtered by **employee, department, position, status, or date range**.  
-- Track **total hours, overtime, undertime, break duration, and status**.  
-- Approve or reject timesheets individually or in bulk.  
-- Generate **timesheet reports** for selected periods.  
-- Export detailed **PDF reports** for record-keeping and audits.
+- Filter and view timesheets by employee, department, position, status, or date  
+- Track total hours, overtime, undertime, break duration  
+- Approve or reject timesheets individually or in bulk  
+- Generate PDF reports for selected periods  
 
 ---
 
 ## Module 4: Leave Management
-**Employee Leave Tracking, Approval, and Balance Management**
+**Leave Tracking, Approval & Balance Management**  
 
-- Assign leave specifying **employee, leave type, start/end dates, reason, and attachments**.  
-- Track and manage **leave requests**: pending, approved, or rejected.  
-- Maintain **leave balances** per employee and leave type, including total, used, and remaining days.  
-- Generate **PDF reports** to summarize leave activity and balances.  
-- Supports **future leave planning and monitoring** of upcoming leaves.
+- Assign leave with type, dates, reason, and optional attachment  
+- Manage leave requests: pending, approved, rejected  
+- Track leave balances per employee and leave type  
+- PDF reports of leave activity and balances  
+- Monitor upcoming leaves  
 
 ---
 
 ## Module 5: Claims & Reimbursement
-**Expense Submission, Approval, and Reimbursement Tracking**
+**Expense Submission, Approval & Reimbursement Tracking**  
 
-- Employees can submit claims with **event, currency, expense entries, notes, and attachments**.  
-- Admins can approve, reject, or mark claims as paid.  
-- Track claim **statuses**: pending, approved, paid, rejected, and cancelled.  
-- Automatic calculation of **total claimed amounts** per employee or event.  
-- Export **PDF reports** for claims and reimbursement audits.
+- Employee claim submission: event, currency, expenses, notes, attachments  
+- Admin claim management: approve, reject, mark as paid  
+- Track claim statuses: pending, approved, paid, rejected, cancelled  
+- Automatic total calculations and PDF export  
 
 ---
 
 ## Module 6: User Management
-**Account Administration, Security, and PDF Protection**
+**Account Administration, Security & PDF Protection**  
 
-- Create and manage **employee accounts**, assign roles, and set secure passwords.  
-- View and edit **user profiles**, including timezone, locale, and contact details.  
-- Monitor **user activity and login logs**, including active vs inactive users.  
-- **Security features**: Two-Factor Authentication (2FA), quick sign-in approval, and failed login tracking.  
-- **PDF Report Protection**: set passwords for exported reports like claims, timesheets, shifts, and attendance.  
-- **Discord Integration**: link accounts for shift notifications and alerts.
-
-
-# HR Dashboard — Module 7
-## Real-Time Overview of HR Metrics
-
-This module provides administrators with a **centralized dashboard** for key HR metrics at HR3 Atiera Hotel & Restaurant.
+- Create/manage employee accounts and assign roles  
+- User profile viewing and editing (timezone, locale, contact info)  
+- Monitor login activity: active vs inactive, success/failure logs  
+- Security: Two-Factor Authentication (2FA), quick sign-in, failed login monitoring  
+- PDF report password protection for sensitive exports  
+- Discord integration for notifications  
 
 ---
 
-## Features
+## Module 7: HR Dashboard
+**Centralized HR Overview & Analytics**  
 
-- **Key Metrics**: Total Employees, Active Employees, Total Claims, Leave Requests, Attendance Today, Attendance Anomalies  
-- **Visual Analytics**: Leave Distribution, Anomaly Ratio, Employee Status, Weekly Attendance Trend, Leave Request Status, Claims Over Time  
-- **Admin Tools**: Quick access to Attendance, Leave, Claims, Timesheets modules; PDF export of reports  
-
----
-
-
+- Key metrics: total employees, active employees, total claims, leave requests, attendance today, anomalies  
+- Visual analytics: leave distribution, anomaly ratio, employee status, weekly attendance trend, leave request status, claims over time  
+- Quick access to detailed modules  
+- Export charts and reports as PDFs  
 
 ---
 
-The **HR Dashboard** provides a clear snapshot of workforce activity, trends, and actionable insights for administrators.
+## Technologies & Deployment
+
+### Front-End
+- **HTML, CSS, JavaScript**  
+- **Tailwind CSS** for responsive UI  
+
+### Back-End & API
+- **PHP** for server-side logic and custom APIs  
+- **Composer** with **mPDF** for password-protected PDFs  
+- **Google reCAPTCHA** for form security  
+- **Google Authenticator (PHP)** for 2FA  
+
+### Authentication & Database
+- **Firebase Authentication** for secure login and sessions  
+
+### Notifications & Integrations
+- **Discord Bot API** for shift notifications and requests  
+
+### Deployment & Workflow
+- Hosted on **https://manage.indevfinite.com/**  
+- GitHub Actions for automated deployment:
 
 
-## Technologies Used
-- **Face++ API** for biometric attendance verification  
-- **Firebase** for authentication and user management  
-- **Discord Bot API** for shift notifications and request management  
-- **PDF generation** for reports  
-- Admin dashboards with **role-based access** and security monitoring
+This suite provides a **complete HR management solution** for HR3 Atiera Hotel & Restaurant, ensuring:
 
----
+- Accurate attendance tracking  
+- Efficient scheduling and shift management  
+- Streamlined leave and claims processing  
+- Secure user authentication and PDF protection  
+- Centralized HR analytics for informed decision-making  
+
+
+
+
+
+
 
 <!-- This suite provides a **full HR management solution** for HR3 Atiera Hotel & Restaurant, ensuring accurate attendance tracking, fair scheduling, streamlined leave and claims management, and secure user control.
 # HR3 Atiera Hotel & Restaurant — Time & Attendance Suite
