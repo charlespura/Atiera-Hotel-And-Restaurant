@@ -245,6 +245,7 @@ $balances = $shiftConn->query(
         <!-- Employee Input -->
         <div>
             <label class="block mb-1">Employee</label>
+            <input type="hidden" name="employee_id" id="employeeIdInput" required>
             <input type="text" id="employeeInput" class="w-full border p-2 rounded" placeholder="Type employee name..." autocomplete="off" required>
             <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
             <p id="employeeGender" class="mt-2 text-sm text-gray-600 hidden"></p>
@@ -279,103 +280,106 @@ $balances = $shiftConn->query(
     </form>
 </div>
 
-
 <script>
-const employees = <?php echo json_encode($employees); ?>;
-const input = document.getElementById('employeeInput');
-const suggestions = document.getElementById('suggestions');
-const empGenderEl = document.getElementById('employeeGender');
-const leaveTypeContainer = document.getElementById('leaveTypeContainer');
+    window.phpEmployees = <?= json_encode($employees) ?>;
+</script>
+<script>
+    // leaveAssign.js
 
-leaveTypeContainer.classList.add('hidden'); // hide initially
-let selectedEmployeeId = null;
+// leaveAssign.js
 
-// Helper function to hide leave types and reset checkboxes
-function resetLeaveTypes() {
-    leaveTypeContainer.classList.add('hidden');
-    empGenderEl.classList.add('hidden');
-    const leaveTypes = document.querySelectorAll('.leave-type input[type="checkbox"]');
-    leaveTypes.forEach(cb => cb.checked = false);
-}
+document.addEventListener("DOMContentLoaded", () => {
+    const employeeInput = document.getElementById("employeeInput");
+    const employeeIdInput = document.getElementById("employeeIdInput"); // hidden input
+    const suggestions = document.getElementById("suggestions");
+    const leaveTypeContainer = document.getElementById("leaveTypeContainer");
+    const employeeGenderElem = document.getElementById("employeeGender");
 
-input.addEventListener('input', () => {
-    const value = input.value.toLowerCase();
-    suggestions.innerHTML = '';
+    let employees = [];
 
-    // If user types after selecting, reset
-    if (selectedEmployeeId && input.value !== '') {
-        selectedEmployeeId = null;
-        resetLeaveTypes();
+    // Load employees from PHP
+    if (window.phpEmployees) {
+        employees = window.phpEmployees; // [{employee_id, first_name, last_name, gender}]
     }
 
-    if (!value) {
-        suggestions.classList.add('hidden');
-        return;
+    function filterEmployees(query) {
+        query = query.toLowerCase().trim();
+        return employees.filter(emp => {
+            const fullName = `${emp.first_name} ${emp.last_name}`.toLowerCase();
+            return fullName.includes(query);
+        });
     }
 
-    const matches = employees.filter(emp =>
-        (emp.first_name + ' ' + emp.last_name).toLowerCase().includes(value)
-    );
-
-    if (matches.length === 0) {
-        suggestions.classList.add('hidden');
-        return;
+    function showSuggestions(filtered) {
+        suggestions.innerHTML = '';
+        if (filtered.length === 0) {
+            suggestions.classList.add("hidden");
+            return;
+        }
+        filtered.forEach(emp => {
+            const div = document.createElement("div");
+            div.className = "px-2 py-1 hover:bg-gray-200 cursor-pointer";
+            div.textContent = `${emp.first_name} ${emp.last_name}`;
+            div.dataset.employeeId = emp.employee_id;
+            div.dataset.gender = emp.gender;
+            div.addEventListener("click", () => selectEmployee(emp));
+            suggestions.appendChild(div);
+        });
+        suggestions.classList.remove("hidden");
     }
 
-    matches.forEach(emp => {
-        const div = document.createElement('div');
-        div.classList.add('p-2', 'cursor-pointer', 'hover:bg-gray-200');
-        div.textContent = emp.first_name + ' ' + emp.last_name;
+    function selectEmployee(emp) {
+        // Set input values
+        employeeInput.value = `${emp.first_name} ${emp.last_name}`;
+        employeeIdInput.value = emp.employee_id; // hidden input for PHP
+        employeeGenderElem.textContent = `Gender: ${emp.gender || "Unspecified"}`;
+        employeeGenderElem.classList.remove("hidden");
+        suggestions.classList.add("hidden");
 
-        div.addEventListener('click', () => {
-            input.value = emp.first_name + ' ' + emp.last_name;
-            suggestions.classList.add('hidden');
-            selectedEmployeeId = emp.employee_id;
-
-            // Hidden employee_id
-            let hiddenInput = document.getElementById('employee_id');
-            if (!hiddenInput) {
-                hiddenInput = document.createElement('input');
-                hiddenInput.type = 'hidden';
-                hiddenInput.name = 'employee_id';
-                hiddenInput.id = 'employee_id';
-                input.parentNode.appendChild(hiddenInput);
+        // Show/hide leave types based on gender
+        const leaveDivs = leaveTypeContainer.querySelectorAll(".leave-type");
+        let anyVisible = false;
+        leaveDivs.forEach(div => {
+            const ltGender = div.dataset.gender;
+            if (ltGender === "Both" || ltGender.toLowerCase() === emp.gender?.toLowerCase()) {
+                div.style.display = "flex";
+                anyVisible = true;
+            } else {
+                div.style.display = "none";
+                div.querySelector("input").checked = false;
             }
-            hiddenInput.value = emp.employee_id;
-
-            // Show employee gender
-            empGenderEl.textContent = "Gender: " + (emp.gender || "Not specified");
-            empGenderEl.classList.remove('hidden');
-
-            // Show leave types container
-            leaveTypeContainer.classList.remove('hidden');
-
-            // Filter leave types by gender
-            const leaveTypes = document.querySelectorAll('.leave-type');
-            leaveTypes.forEach(lt => {
-                const gender = lt.dataset.gender;
-                const checkbox = lt.querySelector("input[type='checkbox']");
-                if (gender === 'Both' || gender === emp.gender) {
-                    lt.classList.remove('hidden');
-                } else {
-                    lt.classList.add('hidden');
-                    checkbox.checked = false;
-                }
-            });
         });
 
-        suggestions.appendChild(div);
+        if (anyVisible) {
+            leaveTypeContainer.classList.remove("hidden");
+        } else {
+            leaveTypeContainer.classList.add("hidden");
+        }
+    }
+
+    employeeInput.addEventListener("input", () => {
+        const query = employeeInput.value;
+        // Reset hidden ID if typing manually
+        employeeIdInput.value = "";
+        employeeGenderElem.classList.add("hidden");
+        leaveTypeContainer.classList.add("hidden");
+
+        if (!query) {
+            suggestions.classList.add("hidden");
+            return;
+        }
+        const filtered = filterEmployees(query);
+        showSuggestions(filtered);
     });
 
-    suggestions.classList.remove('hidden');
+    // Hide suggestions when clicking outside
+    document.addEventListener("click", (e) => {
+        if (!employeeInput.contains(e.target) && !suggestions.contains(e.target)) {
+            suggestions.classList.add("hidden");
+        }
+    });
 });
 
-// Hide suggestions when clicking outside
-document.addEventListener('click', (e) => {
-    if (!input.contains(e.target) && !suggestions.contains(e.target)) {
-        suggestions.classList.add('hidden');
-    }
-});
 </script>
 
 <!-- ========================== -->
