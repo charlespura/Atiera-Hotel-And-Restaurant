@@ -130,7 +130,7 @@ This suite provides a **complete HR management solution** for HR3 Atiera Hotel &
 - Centralized HR analytics for informed decision-making  
 
 
-47
+48
 
 
 
