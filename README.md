@@ -1,6 +1,6 @@
-# HR3 Atiera Hotel & Restaurant — Time & Attendance Suite
+# HR3 Atiera Hotel & Restaurant 
 
-A complete **HR Management System** with 7 integrated modules, designed for attendance tracking, shift scheduling, timesheets, leave, claims, user management, and a centralized HR dashboard.
+A complete **HR3 Management System** with 7 integrated modules, designed for attendance tracking, shift scheduling, timesheets, leave, claims, user management, and a centralized HR dashboard.
 
 ---
 
@@ -131,7 +131,7 @@ This suite provides a **complete HR management solution** for HR3 Atiera Hotel &
 
 
 
-62
+
 <!-- This suite provides a **full HR management solution** for HR3 Atiera Hotel & Restaurant, ensuring accurate attendance tracking, fair scheduling, streamlined leave and claims management, and secure user control.
 # HR3 Atiera Hotel & Restaurant — Time & Attendance Suite
 
