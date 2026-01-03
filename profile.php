@@ -1,5 +1,82 @@
+<style>
+  /* Dark Mode - Add .dark to body or html to enable */
+body.dark {
+    --bg-primary: #1f2937;       /* dark gray background */
+    --bg-secondary: #374151;     /* slightly lighter for hover / overlays */
+    --text-primary: #e5e7eb;     /* light text */
+    --text-secondary: #9ca3af;   /* gray text */
+    --accent-red: rgba(248, 113, 113, 1);       /* red for logout */
+}
 
+/* Header Container */
+body.dark #headerContainer {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+}
 
+/* Clock text */
+body.dark #clock, body.dark #overlayClock {
+    color: var(--text-primary);
+}
+
+/* Clock icon */
+body.dark #clockIcon {
+    color: var(--text-secondary);
+}
+
+/* Fullscreen overlay */
+body.dark #fullscreenOverlay {
+    background-color: var(--bg-primary);
+}
+body.dark #fullscreenOverlay svg {
+    color: var(--text-primary);
+}
+
+/* Dropdown */
+body.dark #userDropdown {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+}
+
+/* Dropdown links */
+body.dark #userDropdown a {
+    color: var(--text-primary);
+}
+
+body.dark #userDropdown a:hover {
+    background-color: var(--bg-secondary);
+    color: #fff;
+}
+
+/* Logout link */
+body.dark #userDropdown a[href*="logout.php"] {
+    color: var(--accent-red);
+}
+body.dark #userDropdown a[href*="logout.php"]:hover {
+    background-color: #b91c1c;
+    color: #fff;
+}
+
+/* Tooltip */
+body.dark #headerContainer .group span {
+    background-color: #111827; /* dark tooltip bg */
+    color: #e5e7eb;
+}
+/* Theme Toggle Button */
+body.dark #themeToggleBtn {
+    background-color: #374151;
+    color: #e5e7eb;
+    border-color: #6b7280;
+}
+
+#themeToggleBtn {
+    background-color: #f3f4f6;
+    color: #1f2937;
+    border-color: #d1d5db;
+}
+
+</style>
 <?php
 include __DIR__ . '/dbconnection/mainDb.php';
 
@@ -80,11 +157,20 @@ if (!empty($_SESSION['user_id'])) {
   </button>
 
   <!-- Dropdown -->
-  <div id="userDropdown" class="absolute right-0 mt-12 w-44 bg-white rounded shadow-lg hidden z-20 sm:mt-16">
+  <div id="userDropdown" class="absolute right-0 top-full mt-4 w-44
+       bg-white rounded shadow-lg z-20
+       pt-2 pb-2 hidden">
       <a href="/public_html/user/createUser.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 <?php echo ($currentPage == '/user/createUser.php') ? 'bg-gray-700 text-white' : ''; ?>">Profile</a>
       <a href="/public_html/user/changePassword.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Change Password</a>
       <a href="/public_html/user/quick_signin.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Quick Sign In</a>
       <a href="/public_html/user/setting.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Settings</a>
+      <?php include 'include/googleTranslate.php'; ?>
+<!-- Theme Toggle -->
+<div class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer flex items-center justify-between" id="themeToggle">
+    <span>Theme</span>
+    <button id="themeToggleBtn" class="px-2 py-1 text-xs rounded border border-gray-400">Light/Dark</button>
+</div>
+
       <a href="/public_html/logout.php" class="flex items-center gap-3 px-3 py-2 rounded hover:bg-red-600 hover:text-white transition-colors <?php echo ($currentPage == '/logout.php') ? 'bg-red-500 text-white' : 'text-red-500'; ?>">
           <i data-lucide="log-out" class="w-5 h-5"></i>
           <span class="sidebar-text">Logout</span>
@@ -237,5 +323,25 @@ window.addEventListener('popstate', function(event) {
         loadContent(window.location.href);
     }
 });
+// Dark/Light theme toggle
+const themeToggleBtn = document.getElementById('themeToggleBtn');
+
+// Initialize theme based on localStorage
+if(localStorage.getItem('theme') === 'dark') {
+    document.body.classList.add('dark');
+} else {
+    document.body.classList.remove('dark');
+}
+
+themeToggleBtn.addEventListener('click', () => {
+    document.body.classList.toggle('dark');
+    
+    if(document.body.classList.contains('dark')) {
+        localStorage.setItem('theme', 'dark');
+    } else {
+        localStorage.setItem('theme', 'light');
+    }
+});
+
 </script>
 
