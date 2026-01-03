@@ -112,15 +112,25 @@ if (!$loggedInUserId) {
 
 <body class="flex">
 <!-- Mobile menu button -->
-<div class="md:hidden fixed top-4 left-4 z-30">
+<!-- <div class="md:hidden fixed top-4 left-4 z-30">
   <button 
     id="mobile-menu-button" 
     class="bg-gray-800 text-white p-2 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-300"
   >
     <i data-lucide="menu" class="w-6 h-6"></i>
   </button>
+</div> -->
+  <!-- Mobile menu button -->
+<div class="md:hidden fixed top-1/2 left-4 transform -translate-y-1/2 z-30">
+  <button 
+    id="mobile-menu-button" 
+    class="bg-gray-800 text-white p-2 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-300 flex items-center justify-start gap-2"
+  >
+    <!-- Chevron on left -->
+    <i data-lucide="chevron-right" class="w-6 h-6"></i>
+    <span class="sr-only">Open menu</span>
+  </button>
 </div>
-
 
 <!-- Sidebar -->
 <div id="sidebar" class="relative bg-gray-800 text-white w-64 transition-all duration-300 h-screen flex flex-col overflow-visible">
