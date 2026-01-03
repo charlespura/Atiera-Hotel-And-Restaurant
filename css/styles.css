@@ -1,0 +1,119 @@
+/* Theme Toggle Button */
+body.dark #themeToggleBtn {
+    background-color: #374151;
+    color: #e5e7eb;
+    border-color: #6b7280;
+}
+
+#themeToggleBtn {
+    background-color: #f3f4f6;
+    color: #1f2937;
+    border-color: #d1d5db;
+}
+/* Header dark mode */
+body.dark .flex.items-center.justify-between.border-b.py-6 {
+    background-color: var(--bg-primary); /* dark background */
+    border-color: #374151;               /* dark border instead of default gray */
+    color: var(--text-primary);          /* text color */
+}
+
+/* Header links/buttons inside it (if any) */
+body.dark .flex.items-center.justify-between.border-b.py-6 a,
+body.dark .flex.items-center.justify-between.border-b.py-6 span {
+    color: var(--text-primary);
+}
+
+/* Optional: hover effect for links in dark mode */
+body.dark .flex.items-center.justify-between.border-b.py-6 a:hover {
+    color: #fff;
+}
+/* Dark mode for specific element */
+body.dark #main-content-title {
+    color: #e5e7eb; /* light gray for dark mode */
+}
+/* Automatically apply light text to all headings in dark mode */
+body.dark h1, 
+body.dark h2, 
+body.dark h3, 
+body.dark h4, 
+body.dark h5, 
+body.dark h6 {
+    color: #e5e7eb;
+}
+/* Dark mode for main content */
+body.dark main {
+    background-color: #1f2937; /* dark gray background */
+    color: #e5e7eb;           /* light text */
+}
+
+/* Ensure spacing and padding stay the same */
+body.dark main p,
+body.dark main span,
+body.dark main h1,
+body.dark main h2,
+body.dark main h3,
+body.dark main h4,
+body.dark main h5,
+body.dark main h6,
+body.dark main a {
+    color: #e5e7eb; /* text adapts to dark mode */
+}
+
+/* Optional: links hover in dark mode */
+body.dark main a:hover {
+    color: #fff;
+}
+/* Navbar dark mode */
+body.dark .bg-gray-800 {
+    background-color: #1f2937; /* Dark background */
+    color: #e5e7eb;            /* Light text */
+    border-color: #374151;     /* For dropdown borders */
+}
+
+/* Nav links in dark mode */
+body.dark .nav-link,
+body.dark .dropdown-link {
+    color: #e5e7eb;            /* light text */
+}
+
+/* Hover state for nav links */
+body.dark .nav-link:hover,
+body.dark .dropdown-link:hover {
+    background-color: #374151; /* slightly lighter dark for hover */
+    color: #fff;
+}
+
+/* Active nav links */
+body.dark .nav-link.bg-gray-700,
+body.dark .dropdown-link.bg-gray-700 {
+    background-color: #4b5563; /* highlight for active */
+    color: #fff;
+}
+
+/* Dropdown background and border */
+body.dark #configMenu {
+    background-color: #1f2937;
+    border-color: #374151;
+}
+
+/* Dropdown hover links */
+body.dark #configMenu a:hover {
+    background-color: #374151;
+    color: #fff;
+}
+
+/* Configure button hover */
+body.dark #configBtn:hover {
+    background-color: #374151;
+    color: #fff;
+}
+
+/* Rotate icon in dark mode */
+body.dark #configArrow.rotate-180 {
+    transform: rotate(180deg);
+}
+
+/* Optional: scrollbar for dropdown if needed */
+body.dark #configMenu {
+    scrollbar-color: #374151 #1f2937;
+}
