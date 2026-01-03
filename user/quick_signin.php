@@ -99,7 +99,7 @@ if (isset($_POST['approve_code'])) {
          <!-- Main Top Header (inside content) -->
       <main class="p-6 space-y-4">
         <!-- Header -->
-        <div class="flex items-center justify-between border-b py-6">
+        <div class="flex items-center justify-between border-b">
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Quick Sign-In</h2>
             <!-- Right: Profile menu -->
