@@ -121,16 +121,18 @@ if (!$loggedInUserId) {
   </button>
 </div> -->
   <!-- Mobile menu button -->
-<div class="md:hidden fixed top-1/2 left-4 transform -translate-y-1/2 z-30">
+<!-- Small mobile menu button -->
+<div class="md:hidden fixed top-1/2 -left-2 transform -translate-y-1/2 z-30">
   <button 
     id="mobile-menu-button" 
-    class="bg-gray-800 text-white p-2 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-300 flex items-center justify-start gap-2"
+    class="bg-gray-800 text-white p-1.5 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-300 flex items-center justify-center gap-1"
   >
-    <!-- Chevron on left -->
-    <i data-lucide="chevron-right" class="w-6 h-6"></i>
+    <!-- Smaller Chevron -->
+    <i data-lucide="chevron-right" class="w-4 h-4"></i>
     <span class="sr-only">Open menu</span>
   </button>
 </div>
+
 
 <!-- Sidebar -->
 <div id="sidebar" class="relative bg-gray-800 text-white w-64 transition-all duration-300 h-screen flex flex-col overflow-visible">
@@ -148,7 +150,8 @@ if (!$loggedInUserId) {
   </button>
 
   <!-- Logo + header -->
-  <div class="flex items-center justify-between px-4 py-4 border-b border-gray-700 mt-3">
+  <div class="flex items-center justify-between px-6  border-b border-gray-700">
+    
     <a href="/public_html/timesheet/dashboard.php">
       <img src="../picture/logo.png" alt="Logo" class="h-20 sidebar-logo-expanded" />
     </a>

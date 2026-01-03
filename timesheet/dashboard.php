@@ -170,7 +170,7 @@ new Chart(document.getElementById('polarLeave').getContext('2d'), {
         <main class="p-6 space-y-8">
 
             <!-- Header -->
-            <div class="flex items-center justify-between border-b py-6">
+            <div class="flex items-center justify-between border-b">
                    <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">HR Dashboard</h2>
             
                 <?php include '../profile.php'; ?>

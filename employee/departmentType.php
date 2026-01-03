@@ -87,7 +87,7 @@ if(isset($_GET['delete'])){
       <main class="p-6 space-y-4">
 
         <!-- Header -->
-        <div class="flex items-center justify-between border-b py-6">
+        <div class="flex items-center justify-between border-b">
                 <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Department Types</h2>
           <?php include '../profile.php'; ?>
         </div>
