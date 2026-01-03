@@ -124,13 +124,15 @@ if (!$loggedInUserId) {
 <!-- Mobile menu button with line matching menu background -->
 <div id="mobile-menu-container" class="md:hidden fixed top-0 left-0 h-screen z-30 flex flex-col items-center cursor-pointer ">
   <div class="w-1.5 bg-gray-800 h-full"></div>
-  <button 
-    id="mobile-menu-button" 
-    class="absolute top-1/2 left-0 transform -translate-y-1/2 -translate-x-1/2 bg-gray-800 text-white p-2 rounded-md shadow-md flex items-center justify-center gap-1 pl-6 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-300"
-  >
-    <i data-lucide="chevron-right" class="w-4 h-4"></i>
-    <span class="sr-only">Open menu</span>
-  </button>
+<button 
+  id="mobile-menu-button" 
+  class="absolute left-0 top-[45%] transform -translate-y-1/2 bg-gray-800 text-white p-2 rounded-md shadow-md flex items-center justify-center gap-1 pl-1 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-300"
+>
+  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+  <span class="sr-only">Open menu</span>
+</button>
+
+
 </div>
 
 
