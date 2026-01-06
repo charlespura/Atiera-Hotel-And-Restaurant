@@ -44,7 +44,7 @@ if (!$loggedInUserId) {
 (function() {
     let timer;
     const timeout = 15 * 60 * 1000; // 15 min in ms
- //const timeout = 15 * 1000; // 15 min in ms
+//  const timeout = 15 * 1000; // 15 secs in ms
 
     function logout() {
         // Redirect to server logout
@@ -70,6 +70,19 @@ if (!$loggedInUserId) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
+<script>
+  (function () {
+    try {
+      const state = localStorage.getItem('sidebar_state');
+      if (state === 'collapsed') {
+        document.documentElement.classList.add('sidebar-collapsed');
+      }
+    } catch (e) {}
+  })();
+</script>
+
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sidebar</title>
@@ -82,6 +95,8 @@ if (!$loggedInUserId) {
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 
   <style>
+
+
     @media (max-width: 768px) {
       #sidebar {
         position: fixed;
@@ -106,6 +121,38 @@ if (!$loggedInUserId) {
         display: block;
       }
     }
+
+   /* ===== NO FLASH COLLAPSE ===== */
+.sidebar-collapsed #sidebar {
+  width: 4rem;
+}
+
+/* Hide text */
+.sidebar-collapsed #sidebar .sidebar-text {
+  display: none;
+}
+
+/* Logo swap */
+.sidebar-collapsed #sidebar .sidebar-logo-expanded {
+  display: none;
+}
+.sidebar-collapsed #sidebar .sidebar-logo-collapsed {
+  display: block;
+}
+
+/* Chevron swap */
+.sidebar-collapsed #sidebar .chevron-left {
+  display: none;
+}
+.sidebar-collapsed #sidebar .chevron-right {
+  display: flex;
+}
+
+/* Smooth animation AFTER paint */
+#sidebar {
+  transition: width 0.3s ease;
+}
+
   </style>
 </head>
 
@@ -163,7 +210,7 @@ if (!$loggedInUserId) {
   </div>
 
 
-<script>
+<!-- <script>
 document.addEventListener("DOMContentLoaded", function () {
   const toggleBtn = document.getElementById("sidebar-toggle");
   const sidebar = document.getElementById("sidebar");
@@ -175,7 +222,41 @@ document.addEventListener("DOMContentLoaded", function () {
   const mobileMenuButton = document.getElementById("mobile-menu-button");
   const mobileMenuOverlay = document.getElementById("mobile-menu-overlay");
 
-  let isOpen = true; // Desktop sidebar state
+  // Load saved state from localStorage, default to true (open) if not set
+  let isOpen = localStorage.getItem('sidebarState') !== 'closed';
+
+  // Initialize sidebar based on saved state
+  function initializeSidebar() {
+    if (!sidebar) return;
+
+    // Apply initial classes based on saved state
+    sidebar.classList.toggle("w-64", isOpen);
+    sidebar.classList.toggle("w-20", !isOpen);
+    sidebar.classList.toggle("overflow-hidden", !isOpen);
+
+    if (logoExpanded && logoCollapsed) {
+      logoExpanded.classList.toggle("hidden", !isOpen);
+      logoCollapsed.classList.toggle("hidden", isOpen);
+    }
+
+    sidebarText.forEach(el => {
+      el.classList.toggle("hidden", !isOpen);
+    });
+
+    // Chevrons only on desktop
+    if (window.innerWidth >= 768 && chevronLeft && chevronRight) {
+      chevronLeft.classList.toggle("hidden", !isOpen);
+      chevronRight.classList.toggle("hidden", isOpen);
+    }
+
+    const icon = toggleBtn ? toggleBtn.querySelector("i") : null;
+    if (icon) {
+      icon.classList.toggle("rotate-180", !isOpen);
+    }
+  }
+
+  // Run initialization on page load
+  initializeSidebar();
 
   // Desktop sidebar toggle
   if (toggleBtn) {
@@ -205,17 +286,19 @@ document.addEventListener("DOMContentLoaded", function () {
       if (icon) {
         icon.classList.toggle("rotate-180");
       }
+
+      // Save state to localStorage
+      localStorage.setItem('sidebarState', isOpen ? 'open' : 'closed');
     });
   }
 
   // Mobile menu toggle (hamburger button)
-if (mobileMenuButton) {
-  mobileMenuButton.addEventListener("click", (e) => {
-    e.stopPropagation(); // Prevent container click
-    sidebar.classList.toggle("sidebar-open");
-  });
-}
-
+  if (mobileMenuButton) {
+    mobileMenuButton.addEventListener("click", (e) => {
+      e.stopPropagation(); // Prevent container click
+      sidebar.classList.toggle("sidebar-open");
+    });
+  }
 
   if (mobileMenuOverlay) {
     mobileMenuOverlay.addEventListener("click", () => {
@@ -228,6 +311,7 @@ if (mobileMenuButton) {
     lucide.createIcons();
   }
 });
+
 const mobileMenuContainer = document.getElementById("mobile-menu-container");
 
 if (mobileMenuContainer) {
@@ -236,7 +320,12 @@ if (mobileMenuContainer) {
   });
 }
 
-</script>
+// Optional: Add a reset function for testing
+function resetSidebarState() {
+  localStorage.removeItem('sidebarState');
+  location.reload();
+}
+</script> -->
 
 
     
@@ -254,8 +343,9 @@ $currentPath = $_SERVER['REQUEST_URI']; // Full URI path
 <!-- Navigation -->
 <nav class="flex-1 px-2 py-4 space-y-2">
   <!-- Search input -->
-  <div class="px-3 py-2 relative">
-    <i data-lucide="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+
+  <div class=" py-2 relative">
+    <i data-lucide="search" class="absolute left-6 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
     <input 
       type="text" 
       id="sidebarSearch" 
@@ -263,7 +353,6 @@ $currentPath = $_SERVER['REQUEST_URI']; // Full URI path
       class="w-full pl-10 pr-3 py-2 rounded bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
     >
   </div>
-
   <?php
   // Helper function to check if the current path is inside a folder
   function isActive($folderOrPage) {
@@ -361,8 +450,101 @@ $currentPath = $_SERVER['REQUEST_URI']; // Full URI path
 
   </div>
 
+
   <!-- Mobile menu overlay -->
   <div id="mobile-menu-overlay"></div>
+
+  
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const sidebar = document.getElementById('sidebar');
+  const toggleBtn = document.getElementById('sidebar-toggle');
+  const root = document.documentElement;
+
+  // Sync sidebar class (NO animation on load)
+  if (root.classList.contains('sidebar-collapsed')) {
+    sidebar.classList.add('collapsed');
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    const isCollapsed = root.classList.toggle('sidebar-collapsed');
+
+    sidebar.classList.toggle('collapsed', isCollapsed);
+    localStorage.setItem(
+      'sidebar_state',
+      isCollapsed ? 'collapsed' : 'expanded'
+    );
+  });
+});
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const sidebar = document.getElementById("sidebar");
+  const toggleBtn = document.getElementById("sidebar-toggle");
+  const root = document.documentElement;
+
+  const logoExpanded = document.querySelector(".sidebar-logo-expanded");
+  const logoCollapsed = document.querySelector(".sidebar-logo-collapsed");
+  const sidebarText = document.querySelectorAll(".sidebar-text");
+  const chevronLeft = document.querySelector(".chevron-left");
+  const chevronRight = document.querySelector(".chevron-right");
+
+  const mobileMenuButton = document.getElementById("mobile-menu-button");
+  const mobileMenuOverlay = document.getElementById("mobile-menu-overlay");
+
+  // ✅ Read state applied BEFORE paint
+  let isOpen = !root.classList.contains("sidebar-collapsed");
+
+  function applyState(animate = true) {
+    sidebar.classList.toggle("w-64", isOpen);
+    sidebar.classList.toggle("w-20", !isOpen);
+    sidebar.classList.toggle("overflow-hidden", !isOpen);
+
+    if (logoExpanded && logoCollapsed) {
+      logoExpanded.classList.toggle("hidden", !isOpen);
+      logoCollapsed.classList.toggle("hidden", isOpen);
+    }
+
+    sidebarText.forEach(el => el.classList.toggle("hidden", !isOpen));
+
+    if (window.innerWidth >= 768 && chevronLeft && chevronRight) {
+      chevronLeft.classList.toggle("hidden", !isOpen);
+      chevronRight.classList.toggle("hidden", isOpen);
+    }
+
+    if (!animate) {
+      sidebar.style.transition = "none";
+      requestAnimationFrame(() => sidebar.style.transition = "");
+    }
+  }
+
+  // ✅ Initialize WITHOUT animation
+  applyState(false);
+
+  // ✅ Desktop toggle
+  toggleBtn?.addEventListener("click", () => {
+    isOpen = !isOpen;
+    root.classList.toggle("sidebar-collapsed", !isOpen);
+    localStorage.setItem("sidebarState", isOpen ? "open" : "closed");
+    applyState();
+  });
+
+  // ✅ Mobile toggle
+  mobileMenuButton?.addEventListener("click", e => {
+    e.stopPropagation();
+    sidebar.classList.toggle("sidebar-open");
+  });
+
+  mobileMenuOverlay?.addEventListener("click", () => {
+    sidebar.classList.remove("sidebar-open");
+  });
+
+  // ✅ Lucide icons
+  if (window.lucide?.createIcons) {
+    lucide.createIcons();
+  }
+});
+</script>
 
 </body>
 </html>
