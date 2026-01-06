@@ -354,7 +354,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
 
                         // 🔹 Handle failed password
                         if (!$passwordVerified) {
-                            $errors[] = "Incorrect password.";
+                            $errors[] = "Email or Password Password.";
                             logUserLogin($mainConn, $user['user_id'], 'FAILED');
 
                             // Increment failed login attempts
