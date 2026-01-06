@@ -7,26 +7,26 @@ session_start();
 |--------------------------------------------------------------------------
 */
 
-// Allowed IP prefix
-$allowed_prefix = '175.176';
+// // Allowed IP prefix
+// $allowed_prefix = '175.176';
 
-// Detect visitor IP (works behind proxies)
-$client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
-if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
-    $client_ip = $_SERVER['HTTP_CF_CONNECTING_IP'];
-} elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-    $parts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
-    $client_ip = trim($parts[0]);
-}
+// // Detect visitor IP (works behind proxies)
+// $client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
+// if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+//     $client_ip = $_SERVER['HTTP_CF_CONNECTING_IP'];
+// } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+//     $parts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
+//     $client_ip = trim($parts[0]);
+// }
 
-// Check if visitor IP starts with allowed prefix
-if (strpos($client_ip, $allowed_prefix) !== 0) {
-    header('HTTP/1.1 403 Forbidden');
-    echo "<h2>Access denied.</h2>";
-    echo "<p>This page can only be accessed from an allowed IP range.</p>";
-    echo "<p>Your detected IP: <strong>$client_ip</strong></p>";
-    exit;
-}
+// // Check if visitor IP starts with allowed prefix
+// if (strpos($client_ip, $allowed_prefix) !== 0) {
+//     header('HTTP/1.1 403 Forbidden');
+//     echo "<h2>Access denied.</h2>";
+//     echo "<p>This page can only be accessed from an allowed IP range.</p>";
+//     echo "<p>Your detected IP: <strong>$client_ip</strong></p>";
+//     exit;
+// }
 
 // ✅ Allowed: continue normal page logic
 // echo "Welcome! Your IP is allowed.";
