@@ -78,23 +78,40 @@ function renderLangList(active = localStorage.getItem('selectedLanguage') || 'en
 }
 renderLangList();
 
-// Toggle Popup
-const wrapper = document.getElementById('translateWrapper');
-const popup   = document.getElementById('translatePopup');
-const btn     = document.getElementById('translateBtn');
+// ------------------ Reusable Dropdown Function ------------------
+function setupDropdown(buttonId, menuId, arrowId = null) {
+  const btn = document.getElementById(buttonId);
+  const menu = document.getElementById(menuId);
+  const arrow = arrowId ? document.getElementById(arrowId) : null;
 
-btn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  popup.classList.toggle('opacity-0');
-  popup.classList.toggle('translate-y-[-10px]');
-  popup.classList.toggle('pointer-events-none');
-});
+  if (!btn || !menu) return;
 
-// Close on outside click
-document.addEventListener('click', (e) => {
-  if (!wrapper.contains(e.target)) {
-    popup.classList.add('opacity-0', 'translate-y-[-10px]', 'pointer-events-none');
-  }
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.classList.toggle("hidden");
+    menu.classList.toggle("opacity-0");
+    menu.classList.toggle("translate-y-[-10px]");
+    menu.classList.toggle("pointer-events-none");
+
+    if (arrow) arrow.classList.toggle("rotate-180");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!btn.contains(e.target) && !menu.contains(e.target)) {
+      menu.classList.add("hidden", "opacity-0", "translate-y-[-10px]", "pointer-events-none");
+      if (arrow) arrow.classList.remove("rotate-180");
+    }
+  });
+}
+
+// Initialize translate dropdown
+setupDropdown("translateBtn", "translatePopup");
+
+// Click language
+langList.addEventListener('click', (e) => {
+  const lang = e.target.closest('[data-lang]')?.dataset.lang;
+  if (!lang) return;
+  setLanguage(lang);
 });
 
 // Change language without reload
@@ -106,16 +123,9 @@ function setLanguage(langCode) {
   select.dispatchEvent(new Event('change'));
   localStorage.setItem('selectedLanguage', langCode);
 
-  renderLangList(langCode);   // Active highlight
-  popup.classList.add('opacity-0', 'translate-y-[-10px]', 'pointer-events-none'); // Auto-close
+  renderLangList(langCode); // Update active highlight
+  document.getElementById("translatePopup").classList.add("opacity-0", "translate-y-[-10px]", "pointer-events-none");
 }
-
-// Click language
-langList.addEventListener('click', (e) => {
-  const lang = e.target.closest('[data-lang]')?.dataset.lang;
-  if (!lang) return;
-  setLanguage(lang);
-});
 </script>
 
 <script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
