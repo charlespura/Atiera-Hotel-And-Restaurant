@@ -345,7 +345,7 @@ $currentPath = $_SERVER['REQUEST_URI']; // Full URI path
   <!-- Search input -->
 
   <div class=" py-2 relative">
-    <i data-lucide="search" class="absolute left-6 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+    <i data-lucide="search" class="pr-2 absolute left-6 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
     <input 
       type="text" 
       id="sidebarSearch" 
