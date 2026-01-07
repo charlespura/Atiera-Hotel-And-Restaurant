@@ -547,10 +547,56 @@ if (!empty($days)) {
 
   </button>
 </div>
+<!-- Zoom Modal -->
+<div id="zoomModal" 
+     class="fixed inset-0 bg-white z-50 hidden overflow-auto p-2 sm:p-4">
+
+  <div class="flex flex-col gap-3 sm:gap-4">
+
+    <!-- Header -->
+    <div class="flex justify-between items-center 
+                mb-2 sm:mb-4 
+                sticky top-0 bg-white py-2 border-b">
+      <h2 class="font-semibold text-base sm:text-xl">
+        Zoomed Schedule
+      </h2>
+
+      <button onclick="closeZoom()" 
+        class="bg-red-500 text-white 
+               px-2 py-1 sm:px-3 sm:py-1 
+               rounded text-xs sm:text-base 
+               hover:bg-red-600">
+        Close
+      </button>
+    </div>
+
+    <!-- Schedule table content will go here -->
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  let scheduleTable = document.getElementById('scheduleTable');
+  let zoomModal = document.getElementById('zoomModal');
+  let originalParent = scheduleTable.parentNode;
+
+  window.openZoom = function () {
+    zoomModal.appendChild(scheduleTable);
+    zoomModal.classList.remove('hidden');
+  }
+
+  window.closeZoom = function () {
+    originalParent.appendChild(scheduleTable);
+    zoomModal.classList.add('hidden');
+  }
+});
+</script>
+
 
 <!-- Schedule Table -->
-<div class="bg-white shadow rounded-lg overflow-x-auto overflow-y-hidden p-2">
-  <table class="table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
+<div class=" bg-white shadow rounded-lg overflow-x-auto overflow-y-hidden p-2">
+<table id="scheduleTable" class="table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
+
     <thead>
       <tr class="bg-gray-100">
         <th class="px-2 py-2 text-left font-semibold w-32">Employee</th>
@@ -605,30 +651,6 @@ if (!empty($days)) {
 <?php elseif($selected_role): ?>
 <p class="text-gray-600 italic">No employees found for this role.</p>
 <?php endif; ?>
-
-<!-- Zoom Modal -->
-<div id="zoomModal" class="fixed inset-0 bg-white z-50 hidden overflow-auto p-4">
-  <div class="flex justify-between items-center mb-4">
-    <h2 class="font-semibold text-xl">Zoomed Schedule</h2>
-    <button onclick="closeZoom()" class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">Close</button>
-  </div>
-</div>
-
-<script>
-let scheduleTable = document.getElementById('scheduleTable');
-let zoomModal = document.getElementById('zoomModal');
-let originalParent = scheduleTable.parentNode; // keep original container
-
-function openZoom() {
-  zoomModal.appendChild(scheduleTable); // move table into modal
-  zoomModal.classList.remove('hidden');
-}
-
-function closeZoom() {
-  originalParent.appendChild(scheduleTable); // move table back to original place
-  zoomModal.classList.add('hidden');
-}
-</script>
 
 
 
