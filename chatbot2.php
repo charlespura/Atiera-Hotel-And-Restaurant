@@ -344,19 +344,61 @@ const userInput = document.getElementById("userInput");
 const endpoint = window.location.hostname.includes("localhost")
     ? "/public_html/chatbot2.php"
     : "/chatbot2.php";
+    
+// Chat toggle + outside close
+const toggleBtn = document.getElementById("chatbotToggle");
+const closeBtnX = document.getElementById("closeBtn");
 
-// Chat toggle
-document.getElementById("chatbotToggle").onclick = () => {
-    box.style.opacity = 1;
-    box.style.scale = 1;
-    box.style.pointerEvents = "auto";
-    loadChatHistory();
-};
-document.getElementById("closeBtn").onclick = () => {
+// open / close function
+function toggleChat() {
+    const isOpen = box.style.opacity == "1";
+
+    if (isOpen) {
+        box.style.opacity = 0;
+        box.style.scale = 0.95;
+        box.style.pointerEvents = "none";
+    } else {
+        box.style.opacity = 1;
+        box.style.scale = 1;
+        box.style.pointerEvents = "auto";
+        loadChatHistory();
+    }
+}
+
+// click chatbot button = toggle
+toggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleChat();
+});
+
+// close button
+closeBtnX.addEventListener("click", (e) => {
+    e.stopPropagation();
     box.style.opacity = 0;
     box.style.scale = 0.95;
     box.style.pointerEvents = "none";
-};
+});
+// Close chatbot with ESC key
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+        box.style.opacity = 0;
+        box.style.scale = 0.95;
+        box.style.pointerEvents = "none";
+    }
+});
+
+// close when clicking outside
+document.addEventListener("click", (e) => {
+    const isOpen = box.style.opacity == "1";
+
+    if (isOpen && !box.contains(e.target) && !toggleBtn.contains(e.target)) {
+        box.style.opacity = 0;
+        box.style.scale = 0.95;
+        box.style.pointerEvents = "none";
+    }
+});
+
+// zoom still works
 document.getElementById("zoomBtn").onclick = () => box.classList.toggle("fullscreen");
 
 // Voice recognition
