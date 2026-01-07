@@ -344,7 +344,7 @@ const userInput = document.getElementById("userInput");
 const endpoint = window.location.hostname.includes("localhost")
     ? "/public_html/chatbot2.php"
     : "/chatbot2.php";
-    
+
 // Chat toggle + outside close
 const toggleBtn = document.getElementById("chatbotToggle");
 const closeBtnX = document.getElementById("closeBtn");
@@ -370,6 +370,7 @@ toggleBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     toggleChat();
 });
+
 
 // close button
 closeBtnX.addEventListener("click", (e) => {
