@@ -1,119 +1,131 @@
 <?php
-header('Content-Type: application/json');
+// monitoring.php
+header('Content-Type: text/html');
 
-$os = PHP_OS_FAMILY;
+// ----------- Helper functions -----------
 
-// Default values
-$cpuPercent = 0;
-$memPercent = 0;
-$diskPercent = 0;
-$uptime = "Unknown";
-$alerts = [];
-
-try {
-    // ----------------------
-    // DISK USAGE (Safe path)
-    // ----------------------
+function getDiskPercent() {
     $diskPercent = round(100 - (disk_free_space(__DIR__) / disk_total_space(__DIR__) * 100), 2);
-
-    if ($diskPercent > 90) $alerts[] = "Disk usage is high: {$diskPercent}%";
-
-    // ----------------------
-    // SYSTEM-SPECIFIC
-    // ----------------------
-    if ($os === 'Linux') {
-        // CPU Load
-        $load = sys_getloadavg();
-        $cpuCores = (int)shell_exec("nproc");
-        $cpuPercent = round(($load[0]/$cpuCores)*100, 2);
-        if($cpuPercent > 85) $alerts[] = "CPU usage is high: {$cpuPercent}%";
-
-        // Memory
-        $memInfo = file_get_contents("/proc/meminfo");
-        preg_match('/MemTotal:\s+(\d+) kB/', $memInfo, $totalMatches);
-        preg_match('/MemAvailable:\s+(\d+) kB/', $memInfo, $availMatches);
-        if(isset($totalMatches[1], $availMatches[1]) && $totalMatches[1] > 0) {
-            $memPercent = round((($totalMatches[1]-$availMatches[1])/$totalMatches[1])*100,2);
-            if($memPercent > 90) $alerts[] = "Memory usage is high: {$memPercent}%";
-        }
-
-        // Uptime
-        $uptimeRaw = file_get_contents("/proc/uptime");
-        if($uptimeRaw) {
-            $seconds = (int)explode(' ', $uptimeRaw)[0];
-            $uptime = sprintf("%d days, %d hours, %d minutes", floor($seconds/86400), floor(($seconds%86400)/3600), floor(($seconds%3600)/60));
-        }
-
-    } elseif($os === 'Darwin') {
-        // macOS
-        $load = sys_getloadavg();
-        $cpuCores = (int)shell_exec("sysctl -n hw.ncpu");
-        $cpuPercent = round(($load[0]/$cpuCores)*100,2);
-        if($cpuPercent > 85) $alerts[] = "CPU usage is high: {$cpuPercent}%";
-
-        // Memory
-        $vm = shell_exec("vm_stat");
-        if($vm){
-            preg_match('/page size of (\d+) bytes/', $vm, $pageSizeMatches);
-            $pageSize = $pageSizeMatches[1] ?? 4096;
-            preg_match_all('/Pages (active|wired down|speculative|inactive):\s+(\d+)/', $vm, $matches, PREG_SET_ORDER);
-            $usedPages = 0;
-            $freePages = 0;
-            foreach($matches as $m){
-                if(in_array($m[1], ['active','wired down','speculative','inactive'])){
-                    $usedPages += $m[2];
-                }
-            }
-            preg_match('/Pages free:\s+(\d+)/', $vm, $freeMatch);
-            $freePages = $freeMatch[1] ?? 0;
-            $totalPages = $usedPages + $freePages;
-            if($totalPages > 0){
-                $memPercent = round(($usedPages/$totalPages)*100,2);
-                if($memPercent > 90) $alerts[] = "Memory usage is high: {$memPercent}%";
-            }
-        }
-
-        // Uptime
-        $uptimeRaw = shell_exec("uptime");
-        preg_match('/up\s+(.*?),\s+\d+\s+users?/', $uptimeRaw, $matches);
-        $uptime = $matches[1] ?? "Unknown";
-
-    } elseif($os === 'Windows') {
-        // CPU
-        $load = shell_exec("wmic cpu get loadpercentage /value");
-        if(preg_match('/LoadPercentage=(\d+)/', $load, $match)) {
-            $cpuPercent = (float)$match[1];
-            if($cpuPercent > 85) $alerts[] = "CPU usage is high: {$cpuPercent}%";
-        }
-
-        // Memory
-        $memInfo = shell_exec("wmic OS get FreePhysicalMemory,TotalVisibleMemorySize /value");
-        preg_match('/FreePhysicalMemory=(\d+)/', $memInfo, $free);
-        preg_match('/TotalVisibleMemorySize=(\d+)/', $memInfo, $total);
-        if(isset($free[1], $total[1]) && $total[1] > 0){
-            $memPercent = round((($total[1]-$free[1])/$total[1])*100,2);
-            if($memPercent > 90) $alerts[] = "Memory usage is high: {$memPercent}%";
-        }
-
-        // Uptime
-        $uptimeRaw = shell_exec("net stats srv");
-        if(preg_match('/Statistics since (.*)/', $uptimeRaw, $match)){
-            $start = strtotime($match[1]);
-            $seconds = time() - $start;
-            $uptime = sprintf("%d days, %d hours, %d minutes", floor($seconds/86400), floor(($seconds%86400)/3600), floor(($seconds%3600)/60));
-        }
-    }
-
-} catch(Exception $e){
-    // keep defaults if any error occurs
+    return $diskPercent;
 }
 
-// Return JSON
-echo json_encode([
-    "cpu_percent" => $cpuPercent,
-    "memory_percent" => $memPercent,
-    "disk_percent" => $diskPercent,
-    "uptime" => $uptime,
-    "alerts" => $alerts
-]);
+function getMemoryPercent() {
+    // Script memory usage (not system memory)
+    return round((memory_get_usage(true) / memory_get_peak_usage(true)) * 100, 2);
+}
+
+function checkDatabase($host="localhost",$user="root",$pass="",$dbname="hr3_maindbhr3"){
+    $conn = @new mysqli($host,$user,$pass,$dbname);
+    if($conn->connect_error){
+        return "Connection Failed: ".$conn->connect_error;
+    }
+    $conn->close();
+    return "Connection Successful!";
+}
+
+// Example HRMS module heartbeat status
+function getModuleStatus() {
+    // Replace with actual heartbeat tracking if you have a table
+    return [
+        ["name"=>"Time & Attendance","status"=>"OK"],
+        ["name"=>"Leave Management","status"=>"OK"],
+        ["name"=>"Claims & Reimbursements","status"=>"OK"],
+        ["name"=>"Shift Management","status"=>"OK"]
+    ];
+}
+
+// Alerts based on thresholds
+function getAlerts($diskPercent,$memPercent){
+    $alerts = [];
+    if($diskPercent > 90) $alerts[] = "Disk usage is high: {$diskPercent}%";
+    if($memPercent > 90) $alerts[] = "PHP script memory usage high: {$memPercent}%";
+    return $alerts;
+}
+
+$diskPercent = getDiskPercent();
+$memPercent  = getMemoryPercent();
+$dbStatus    = checkDatabase();
+$modules     = getModuleStatus();
+$alerts      = getAlerts($diskPercent,$memPercent);
 ?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>HRMS Monitoring Dashboard</title>
+<style>
+body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+h1 { text-align: center; color: #333; }
+.card { background: #fff; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); padding: 20px; margin-bottom: 20px; }
+h2 { color: #444; margin-top: 0; }
+.status-ok { color: green; font-weight: bold; }
+.status-alert { color: red; font-weight: bold; }
+.module-list div { margin-bottom: 5px; }
+</style>
+</head>
+<body>
+
+<h1>HRMS Monitoring Dashboard</h1>
+
+<div class="card">
+    <h2>System Metrics</h2>
+    <p>Disk Usage: <span id="diskPercent"><?php echo $diskPercent; ?></span>%</p>
+    <p>PHP Memory Usage: <span id="memPercent"><?php echo $memPercent; ?></span>%</p>
+    <p>Database Status: <span id="dbStatus"><?php echo $dbStatus; ?></span></p>
+</div>
+
+<div class="card">
+    <h2>Module Status</h2>
+    <div id="modules" class="module-list">
+        <?php
+        foreach($modules as $module){
+            $class = $module['status']=="OK"?"status-ok":"status-alert";
+            echo "<div>{$module['name']}: <span class='{$class}'>{$module['status']}</span></div>";
+        }
+        ?>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Alerts</h2>
+    <div id="alerts">
+        <?php
+        if(count($alerts)>0){
+            foreach($alerts as $alert){
+                echo "<div class='status-alert'>{$alert}</div>";
+            }
+        } else {
+            echo "<div class='status-ok'>No alerts</div>";
+        }
+        ?>
+    </div>
+</div>
+
+<script>
+// Auto-refresh metrics every 10 seconds
+setInterval(() => {
+    fetch(window.location.href)
+    .then(res => res.text())
+    .then(html => {
+        // Parse updated values
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, "text/html");
+
+        document.getElementById("diskPercent").innerText = doc.getElementById("diskPercent").innerText;
+        document.getElementById("memPercent").innerText = doc.getElementById("memPercent").innerText;
+        document.getElementById("dbStatus").innerText = doc.getElementById("dbStatus").innerText;
+
+        // Update modules
+        const newModules = doc.getElementById("modules").innerHTML;
+        document.getElementById("modules").innerHTML = newModules;
+
+        // Update alerts
+        const newAlerts = doc.getElementById("alerts").innerHTML;
+        document.getElementById("alerts").innerHTML = newAlerts;
+    });
+}, 10000); // 10 seconds
+</script>
+
+</body>
+</html>
