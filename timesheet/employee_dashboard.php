@@ -6,7 +6,7 @@ ini_set('display_errors', 1);
 
 // ✅ Ensure the employee is logged in
 if (!isset($_SESSION['employee_id'])) {
-    header("Location: ../login.php");
+    header("Location: ../index.php");
     exit();
 }
 
