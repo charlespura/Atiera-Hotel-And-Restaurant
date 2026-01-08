@@ -36,15 +36,17 @@ if (in_array($roles, ['Admin'])):
         <button id="configBtn" type="button"
             class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
             <i data-lucide="settings" class="w-4 h-4"></i>
-            <span></span>
+       <span>Configure</span>
             <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="configArrow"></i>
         </button>
 
         <!-- Dropdown menu -->
         <div id="configMenu"
+        
              class="hidden absolute mt-2 bg-gray-800 border border-gray-700 rounded-lg shadow-lg w-48 z-50">
-            <a href=".php"
-               class="block px-3 py-2 rounded hover:bg-gray-700 text-white"></a>
+             
+            <a href="/public_html/settings/module_name.php"
+               class="block px-3 py-2 rounded hover:bg-gray-700 text-white">Module Status Detected</a>
         
         </div>
     </div>
