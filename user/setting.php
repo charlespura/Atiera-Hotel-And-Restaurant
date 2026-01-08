@@ -1,5 +1,10 @@
 <?php
 session_start();
+require_once '../config/heartbeat.php';
+
+// Update heartbeat for Time & Attendance module
+updateModuleHeartbeat('Settings');
+
 include __DIR__ . '/../dbconnection/mainDb.php';
 require __DIR__ . '/../config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
 

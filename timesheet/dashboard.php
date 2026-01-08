@@ -3,6 +3,11 @@ session_start();
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
+// Include heartbeat file
+require_once '../config/heartbeat.php';
+
+// Update heartbeat for Time & Attendance module
+updateModuleHeartbeat('HR3 Dashboard');
 
 // ✅ CONNECT TO BOTH DATABASES
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // employees DB
