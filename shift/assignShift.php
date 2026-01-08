@@ -4,6 +4,12 @@
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
+// Include heartbeat file
+require_once '../config/heartbeat.php';
+
+// Update heartbeat for Time & Attendance module
+updateModuleHeartbeat('Shift and Schedule');
+
 ?>
 
 <?php

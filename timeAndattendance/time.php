@@ -1,4 +1,16 @@
 <?php
+
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+// Include heartbeat file
+require_once '../config/heartbeat.php';
+
+// Update heartbeat for Time & Attendance module
+updateModuleHeartbeat('Time & Attendance time.php');
+
+// Your existing time.php logic continues here
+
 // Start session
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -24,8 +36,6 @@ function imageUrl($fullPath) {
 
 <?php
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 date_default_timezone_set('Asia/Manila');
 

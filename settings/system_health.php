@@ -1,0 +1,386 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+// ----------- Helper functions -----------
+
+// Disk usage (safe for shared hosting)
+function getDiskPercent() {
+    return round(100 - (disk_free_space(__DIR__) / disk_total_space(__DIR__) * 100), 2);
+}
+
+// Convert PHP memory limit to bytes
+function memoryLimitBytes() {
+    $val = ini_get('memory_limit');
+    $last = strtolower($val[strlen($val)-1]);
+    $val = (int)$val;
+    switch($last){
+        case 'g': $val *= 1024;
+        case 'm': $val *= 1024;
+        case 'k': $val *= 1024;
+    }
+    return $val;
+}
+
+// PHP memory usage as % of memory limit
+function getMemoryPercent() {
+    return round((memory_get_usage(true) / memoryLimitBytes()) * 100, 2);
+}
+
+// Detect environment and return DB credentials
+function getDBCredentials($dbType) {
+    if (strpos($_SERVER['SERVER_NAME'], 'localhost') !== false || strpos($_SERVER['SERVER_NAME'], '127.0.0.1') !== false) {
+        // Localhost
+        if ($dbType === 'main') return ["host"=>"localhost","user"=>"root","pass"=>"","db"=>"hr3_maindbhr3"];
+        if ($dbType === 'employee') return ["host"=>"localhost","user"=>"root","pass"=>"","db"=>"hr3_employeedbhr3"];
+    } else {
+        // Live server
+        if ($dbType === 'main') return ["host"=>"localhost","user"=>"hratier2","pass"=>"REMOVED_DB_PASSWORD","db"=>"hr3_maindbhr3"];
+        if ($dbType === 'employee') return ["host"=>"localhost","user"=>"hratier2","pass"=>"REMOVED_DB_PASSWORD","db"=>"hr3_employeedbhr3"];
+    }
+    return null;
+}
+
+// Database connection check
+function checkDatabase($dbType) {
+    $creds = getDBCredentials($dbType);
+    $conn = @new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
+    if($conn->connect_error){
+        return "Connection Failed ({$dbType} DB): ".$conn->connect_error;
+    }
+    $conn->close();
+    return "Connection Successful ({$dbType} DB)";
+}
+
+// Example HRMS module heartbeat status
+function getModuleStatus() {
+    $creds = getDBCredentials('main');
+    $conn = new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
+    $statuses = [];
+    if($conn->connect_error) return $statuses;
+
+    $res = $conn->query("SELECT module_name, last_heartbeat FROM module_heartbeat");
+    $now = time();
+    while($row = $res->fetch_assoc()){
+        $last = strtotime($row['last_heartbeat']);
+        // If last heartbeat within 60 minutes, OK; else Offline
+        $status = ($now - $last < 3600) ? "OK" : "Offline";
+        $statuses[] = ["name"=>$row['module_name'], "status"=>$status];
+    }
+
+    $conn->close();
+    return $statuses;
+}
+
+
+// Alerts based on thresholds
+function getAlerts($diskPercent,$memPercent){
+    $alerts = [];
+    if($diskPercent > 90) $alerts[] = "Disk usage is high: {$diskPercent}%";
+    if($memPercent > 85) $alerts[] = "PHP memory usage high: {$memPercent}%";
+    return $alerts;
+}
+
+// --------------------
+// Gather Metrics
+// --------------------
+$diskPercent = getDiskPercent();
+$memPercent  = getMemoryPercent();
+$dbStatusMain = checkDatabase('main');
+$dbStatusEmp  = checkDatabase('employee');
+$modules     = getModuleStatus();
+$alerts      = getAlerts($diskPercent,$memPercent);
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Setting | Monitoring & Maintenance </title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      lucide.createIcons();
+    });
+  </script>
+</head>
+<body class="h-screen overflow-hidden">
+
+  <!-- FLEX LAYOUT: Sidebar + Main -->
+  <div class="flex h-full">
+
+    <!-- Sidebar -->
+    <?php include '../sidebar.php'; ?>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-y-auto">
+
+      <!-- Main Top Header (inside content) -->
+      <main class="p-6 space-y-4">
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b">
+          <!-- Left: Title -->
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Monitoring & Maintenance  </h2>
+
+  <?php include '../profile.php'; ?>
+
+
+        </div>
+
+
+
+
+<!-- Second Header: Submodules -->
+        
+<?php 
+include '../user/settingNavbar.php'; ?>
+
+
+
+      <!-- Page Body -->
+      <p class="text-gray-600"></p>
+    </main>
+
+    <div class="bg-white shadow-lg rounded-2xl p-8 mx-6">
+      <!-- Dashboard Header -->
+      <div class="mb-10">
+        <h1 class="text-3xl font-bold text-gray-800">HRMS-HR3 Monitoring Dashboard</h1>
+        <p class="text-gray-600 mt-2">Real-time system health and performance metrics</p>
+        
+        <!-- Auto-refresh Indicator -->
+        <div class="flex items-center mt-4 text-sm text-gray-500">
+          <i data-lucide="refresh-cw" class="w-4 h-4 mr-2"></i>
+          <span>Auto-refreshes every 10 seconds</span>
+          <div class="ml-2 h-2 w-2 bg-green-500 rounded-full animate-pulse"></div>
+        </div>
+      </div>
+
+      <!-- Metrics Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+        <!-- Disk Usage Card -->
+        <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 shadow-sm border border-blue-200">
+          <div class="flex items-center justify-between mb-4">
+            <div class="p-3 bg-blue-500 rounded-lg">
+              <i data-lucide="hard-drive" class="w-6 h-6 text-white"></i>
+            </div>
+            <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo $diskPercent > 90 ? 'bg-red-100 text-red-800' : ($diskPercent > 70 ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'); ?>">
+              <?php echo $diskPercent > 90 ? 'Critical' : ($diskPercent > 70 ? 'Warning' : 'Normal'); ?>
+            </span>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-700 mb-2">Disk Usage</h3>
+          <div class="mb-4">
+            <div class="flex justify-between text-sm text-gray-600 mb-1">
+              <span>Usage</span>
+              <span class="font-bold"><?php echo $diskPercent; ?>%</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+              <div class="h-2.5 rounded-full <?php echo $diskPercent > 90 ? 'bg-red-500' : ($diskPercent > 70 ? 'bg-yellow-500' : 'bg-green-500'); ?>" 
+                   style="width: <?php echo $diskPercent; ?>%"></div>
+            </div>
+          </div>
+          <p class="text-xs text-gray-500">Total: <?php echo round(disk_total_space(__DIR__) / (1024*1024*1024), 2); ?> GB</p>
+        </div>
+
+        <!-- Memory Usage Card -->
+        <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 shadow-sm border border-purple-200">
+          <div class="flex items-center justify-between mb-4">
+            <div class="p-3 bg-purple-500 rounded-lg">
+              <i data-lucide="cpu" class="w-6 h-6 text-white"></i>
+            </div>
+            <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo $memPercent > 85 ? 'bg-red-100 text-red-800' : ($memPercent > 70 ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'); ?>">
+              <?php echo $memPercent > 85 ? 'Critical' : ($memPercent > 70 ? 'Warning' : 'Normal'); ?>
+            </span>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-700 mb-2">PHP Memory</h3>
+          <div class="mb-4">
+            <div class="flex justify-between text-sm text-gray-600 mb-1">
+              <span>Usage</span>
+              <span class="font-bold"><?php echo $memPercent; ?>%</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+              <div class="h-2.5 rounded-full <?php echo $memPercent > 85 ? 'bg-red-500' : ($memPercent > 70 ? 'bg-yellow-500' : 'bg-green-500'); ?>" 
+                   style="width: <?php echo $memPercent; ?>%"></div>
+            </div>
+          </div>
+          <p class="text-xs text-gray-500">Limit: <?php echo ini_get('memory_limit'); ?></p>
+        </div>
+
+        <!-- Main DB Status Card -->
+        <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 shadow-sm border border-green-200">
+          <div class="flex items-center justify-between mb-4">
+            <div class="p-3 <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-500' : 'bg-red-500'; ?> rounded-lg">
+              <i data-lucide="database" class="w-6 h-6 text-white"></i>
+            </div>
+            <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
+              <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'Online' : 'Offline'; ?>
+            </span>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-700 mb-2">Main Database</h3>
+          <p class="text-sm text-gray-600 mb-3 truncate">hr3_maindbhr3</p>
+          <div class="flex items-center text-sm <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'text-green-600' : 'text-red-600'; ?>">
+            <i data-lucide="<?php echo strpos($dbStatusMain, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
+               class="w-4 h-4 mr-2"></i>
+            <span class="truncate"><?php echo $dbStatusMain; ?></span>
+          </div>
+        </div>
+
+        <!-- Employee DB Status Card -->
+        <div class="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-xl p-6 shadow-sm border border-indigo-200">
+          <div class="flex items-center justify-between mb-4">
+            <div class="p-3 <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-500' : 'bg-red-500'; ?> rounded-lg">
+              <i data-lucide="server" class="w-6 h-6 text-white"></i>
+            </div>
+            <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-800'; ?>">
+              <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'Online' : 'Offline'; ?>
+            </span>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-700 mb-2">Employee Database</h3>
+          <p class="text-sm text-gray-600 mb-3 truncate">hr3_employeedbhr3</p>
+          <div class="flex items-center text-sm <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'text-indigo-600' : 'text-red-600'; ?>">
+            <i data-lucide="<?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
+               class="w-4 h-4 mr-2"></i>
+            <span class="truncate"><?php echo $dbStatusEmp; ?></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Section: Modules and Alerts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Module Status -->
+        <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-6 shadow-sm border border-gray-200">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-bold text-gray-800">Module Status</h2>
+            <span class="text-sm text-gray-500">Last Heartbeat Check</span>
+          </div>
+          <div id="modules" class="space-y-4">
+            <?php foreach($modules as $module): ?>
+            <div class="flex items-center justify-between p-4 bg-white rounded-lg border <?php echo $module['status']=="OK"?'border-green-200':'border-red-200'; ?>">
+              <div class="flex items-center">
+                <div class="p-2 mr-4 rounded-lg <?php echo $module['status']=="OK"?'bg-green-100':'bg-red-100'; ?>">
+                  <i data-lucide="<?php echo $module['status']=="OK"?'check-circle':'alert-circle'; ?>" 
+                     class="w-5 h-5 <?php echo $module['status']=="OK"?'text-green-600':'text-red-600'; ?>"></i>
+                </div>
+                <div>
+                  <h3 class="font-medium text-gray-800"><?php echo htmlspecialchars($module['name']); ?></h3>
+                  <p class="text-sm text-gray-500">HRMS Module</p>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full text-sm font-medium <?php echo $module['status']=="OK"?'bg-green-100 text-green-800':'bg-red-100 text-red-800'; ?>">
+                <?php echo $module['status']; ?>
+              </span>
+            </div>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <!-- Alerts Panel -->
+        <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 shadow-sm border border-orange-200">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-bold text-gray-800">System Alerts</h2>
+            <?php if(count($alerts) > 0): ?>
+              <span class="flex items-center px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm font-medium">
+                <i data-lucide="alert-triangle" class="w-4 h-4 mr-2"></i>
+                <?php echo count($alerts); ?> Alert<?php echo count($alerts) > 1 ? 's' : ''; ?>
+              </span>
+            <?php endif; ?>
+          </div>
+          <div id="alerts" class="space-y-4">
+            <?php if(count($alerts) > 0): ?>
+              <?php foreach($alerts as $alert): ?>
+                <div class="flex items-start p-4 bg-white rounded-lg border border-red-200">
+                  <div class="p-2 mr-4 rounded-lg bg-red-100">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>
+                  </div>
+                  <div class="flex-1">
+                    <h3 class="font-medium text-gray-800 mb-1">Warning</h3>
+                    <p class="text-gray-600"><?php echo htmlspecialchars($alert); ?></p>
+                    <div class="mt-2">
+                      <span class="text-xs text-gray-500"><?php echo date('Y-m-d H:i:s'); ?></span>
+                    </div>
+                  </div>
+                  <button class="text-gray-400 hover:text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              <?php endforeach; ?>
+            <?php else: ?>
+              <div class="text-center py-10">
+                <div class="p-4 mb-4 rounded-full bg-green-100 inline-flex">
+                  <i data-lucide="check-circle" class="w-12 h-12 text-green-600"></i>
+                </div>
+                <h3 class="text-lg font-medium text-gray-800 mb-2">All Systems Operational</h3>
+                <p class="text-gray-600">No alerts at this time. All systems are running normally.</p>
+              </div>
+            <?php endif; ?>
+          </div>
+        </div>
+      </div>
+
+      <!-- Last Updated -->
+      <div class="mt-8 pt-6 border-t border-gray-200 text-center">
+        <p class="text-sm text-gray-500">
+          Last updated: <?php echo date('F j, Y, g:i a'); ?> | 
+          Next refresh: <span id="countdown">10</span> seconds
+        </p>
+      </div>
+    </div>
+
+    <script>
+    // Auto-refresh metrics every 10 seconds
+    let countdown = 10;
+    const countdownEl = document.getElementById('countdown');
+    
+    setInterval(() => {
+      countdown--;
+      if(countdownEl) countdownEl.textContent = countdown;
+      
+      if(countdown <= 0) {
+        countdown = 10;
+        fetch(window.location.href)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, "text/html");
+            
+            // Update disk usage
+            const diskEl = document.querySelector('[data-metric="disk"]');
+            if(diskEl) {
+              const newPercent = doc.getElementById("diskPercent")?.innerText || "0";
+              diskEl.textContent = newPercent + '%';
+              diskEl.parentElement.nextElementSibling.querySelector('.rounded-full').style.width = newPercent + '%';
+              
+              // Update status badge
+              const statusBadge = diskEl.closest('.rounded-xl').querySelector('.rounded-full');
+              if(statusBadge) {
+                if(newPercent > 90) {
+                  statusBadge.className = "text-sm font-medium px-3 py-1 rounded-full bg-red-100 text-red-800";
+                  statusBadge.textContent = "Critical";
+                } else if(newPercent > 70) {
+                  statusBadge.className = "text-sm font-medium px-3 py-1 rounded-full bg-yellow-100 text-yellow-800";
+                  statusBadge.textContent = "Warning";
+                } else {
+                  statusBadge.className = "text-sm font-medium px-3 py-1 rounded-full bg-green-100 text-green-800";
+                  statusBadge.textContent = "Normal";
+                }
+              }
+            }
+            
+            // Similar updates for other metrics...
+            // (You can expand this to update all UI elements)
+            
+            // Refresh Lucide icons
+            lucide.createIcons();
+          })
+          .catch(err => console.error('Refresh error:', err));
+      }
+    }, 1000);
+    </script>
+
+  </div>
+</div>
+
+</body>
+</html>
