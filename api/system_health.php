@@ -6,15 +6,27 @@ $os = PHP_OS_FAMILY;
 // Default values
 $cpuPercent = 0;
 $memPercent = 0;
-$diskPercent = round(100 - (disk_free_space("/") / disk_total_space("/") * 100), 2);
+$diskPercent = 0;
 $uptime = "Unknown";
+$alerts = [];
 
 try {
-    if($os === 'Linux') {
+    // ----------------------
+    // DISK USAGE (Safe path)
+    // ----------------------
+    $diskPercent = round(100 - (disk_free_space(__DIR__) / disk_total_space(__DIR__) * 100), 2);
+
+    if ($diskPercent > 90) $alerts[] = "Disk usage is high: {$diskPercent}%";
+
+    // ----------------------
+    // SYSTEM-SPECIFIC
+    // ----------------------
+    if ($os === 'Linux') {
         // CPU Load
         $load = sys_getloadavg();
         $cpuCores = (int)shell_exec("nproc");
         $cpuPercent = round(($load[0]/$cpuCores)*100, 2);
+        if($cpuPercent > 85) $alerts[] = "CPU usage is high: {$cpuPercent}%";
 
         // Memory
         $memInfo = file_get_contents("/proc/meminfo");
@@ -22,6 +34,7 @@ try {
         preg_match('/MemAvailable:\s+(\d+) kB/', $memInfo, $availMatches);
         if(isset($totalMatches[1], $availMatches[1]) && $totalMatches[1] > 0) {
             $memPercent = round((($totalMatches[1]-$availMatches[1])/$totalMatches[1])*100,2);
+            if($memPercent > 90) $alerts[] = "Memory usage is high: {$memPercent}%";
         }
 
         // Uptime
@@ -33,11 +46,10 @@ try {
 
     } elseif($os === 'Darwin') {
         // macOS
-
-        // CPU Load
         $load = sys_getloadavg();
         $cpuCores = (int)shell_exec("sysctl -n hw.ncpu");
         $cpuPercent = round(($load[0]/$cpuCores)*100,2);
+        if($cpuPercent > 85) $alerts[] = "CPU usage is high: {$cpuPercent}%";
 
         // Memory
         $vm = shell_exec("vm_stat");
@@ -57,6 +69,7 @@ try {
             $totalPages = $usedPages + $freePages;
             if($totalPages > 0){
                 $memPercent = round(($usedPages/$totalPages)*100,2);
+                if($memPercent > 90) $alerts[] = "Memory usage is high: {$memPercent}%";
             }
         }
 
@@ -66,12 +79,11 @@ try {
         $uptime = $matches[1] ?? "Unknown";
 
     } elseif($os === 'Windows') {
-        // Windows
-
         // CPU
         $load = shell_exec("wmic cpu get loadpercentage /value");
         if(preg_match('/LoadPercentage=(\d+)/', $load, $match)) {
             $cpuPercent = (float)$match[1];
+            if($cpuPercent > 85) $alerts[] = "CPU usage is high: {$cpuPercent}%";
         }
 
         // Memory
@@ -80,6 +92,7 @@ try {
         preg_match('/TotalVisibleMemorySize=(\d+)/', $memInfo, $total);
         if(isset($free[1], $total[1]) && $total[1] > 0){
             $memPercent = round((($total[1]-$free[1])/$total[1])*100,2);
+            if($memPercent > 90) $alerts[] = "Memory usage is high: {$memPercent}%";
         }
 
         // Uptime
@@ -90,8 +103,9 @@ try {
             $uptime = sprintf("%d days, %d hours, %d minutes", floor($seconds/86400), floor(($seconds%86400)/3600), floor(($seconds%3600)/60));
         }
     }
+
 } catch(Exception $e){
-    // Keep defaults if any error occurs
+    // keep defaults if any error occurs
 }
 
 // Return JSON
@@ -99,6 +113,7 @@ echo json_encode([
     "cpu_percent" => $cpuPercent,
     "memory_percent" => $memPercent,
     "disk_percent" => $diskPercent,
-    "uptime" => $uptime
+    "uptime" => $uptime,
+    "alerts" => $alerts
 ]);
 ?>
