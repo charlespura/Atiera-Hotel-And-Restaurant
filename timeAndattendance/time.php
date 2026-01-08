@@ -7,7 +7,7 @@ ini_set('display_errors', 1);
 require_once '../config/heartbeat.php';
 
 // Update heartbeat for Time & Attendance module
-updateModuleHeartbeat('Time & Attendance time.php');
+updateModuleHeartbeat('Time & Attendance');
 
 // Your existing time.php logic continues here
 

@@ -1,6 +1,7 @@
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
+date_default_timezone_set('Asia/Manila');
 
 // ----------- Helper functions -----------
 
@@ -51,8 +52,6 @@ function checkDatabase($dbType) {
     $conn->close();
     return "Connection Successful ({$dbType} DB)";
 }
-
-// Example HRMS module heartbeat status
 function getModuleStatus() {
     $creds = getDBCredentials('main');
     $conn = new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
@@ -63,9 +62,20 @@ function getModuleStatus() {
     $now = time();
     while($row = $res->fetch_assoc()){
         $last = strtotime($row['last_heartbeat']);
-        // If last heartbeat within 60 minutes, OK; else Offline
-        $status = ($now - $last < 3600) ? "OK" : "Offline";
-        $statuses[] = ["name"=>$row['module_name'], "status"=>$status];
+        // If last heartbeat within 60 minutes, OK; else Offline with last time
+        if($now - $last < 3600) {
+            $statuses[] = [
+                "name" => $row['module_name'], 
+                "status" => "OK", 
+                "last_heartbeat" => $row['last_heartbeat']
+            ];
+        } else {
+            $statuses[] = [
+                "name" => $row['module_name'], 
+                "status" => "Offline", 
+                "last_heartbeat" => $row['last_heartbeat']
+            ];
+        }
     }
 
     $conn->close();
@@ -247,34 +257,46 @@ include '../user/settingNavbar.php'; ?>
         </div>
       </div>
 
-      <!-- Bottom Section: Modules and Alerts -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <!-- Module Status -->
-        <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-6 shadow-sm border border-gray-200">
-          <div class="flex items-center justify-between mb-6">
-            <h2 class="text-xl font-bold text-gray-800">Module Status</h2>
-            <span class="text-sm text-gray-500">Last Heartbeat Check</span>
+  <!-- Bottom Section: Modules and Alerts -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+  <!-- Module Status -->
+  <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-4 md:p-6 shadow-sm border border-gray-200">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
+      <h2 class="text-xl font-bold text-gray-800 mb-2 sm:mb-0">Module Status</h2>
+      <span class="text-sm text-gray-500">Last Heartbeat Check</span>
+    </div>
+
+    <div id="modules" class="space-y-4">
+      <?php foreach($modules as $module): ?>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-white rounded-lg border <?php echo $module['status']=="OK"?'border-green-200':'border-red-200'; ?>">
+        
+        <!-- Left: Icon + Module Info -->
+        <div class="flex items-center mb-2 sm:mb-0">
+          <div class="p-2 mr-4 rounded-lg <?php echo $module['status']=="OK"?'bg-green-100':'bg-red-100'; ?>">
+            <i data-lucide="<?php echo $module['status']=="OK"?'check-circle':'alert-circle'; ?>" 
+               class="w-5 h-5 <?php echo $module['status']=="OK"?'text-green-600':'text-red-600'; ?>"></i>
           </div>
-          <div id="modules" class="space-y-4">
-            <?php foreach($modules as $module): ?>
-            <div class="flex items-center justify-between p-4 bg-white rounded-lg border <?php echo $module['status']=="OK"?'border-green-200':'border-red-200'; ?>">
-              <div class="flex items-center">
-                <div class="p-2 mr-4 rounded-lg <?php echo $module['status']=="OK"?'bg-green-100':'bg-red-100'; ?>">
-                  <i data-lucide="<?php echo $module['status']=="OK"?'check-circle':'alert-circle'; ?>" 
-                     class="w-5 h-5 <?php echo $module['status']=="OK"?'text-green-600':'text-red-600'; ?>"></i>
-                </div>
-                <div>
-                  <h3 class="font-medium text-gray-800"><?php echo htmlspecialchars($module['name']); ?></h3>
-                  <p class="text-sm text-gray-500">HRMS Module</p>
-                </div>
-              </div>
-              <span class="px-3 py-1 rounded-full text-sm font-medium <?php echo $module['status']=="OK"?'bg-green-100 text-green-800':'bg-red-100 text-red-800'; ?>">
-                <?php echo $module['status']; ?>
-              </span>
-            </div>
-            <?php endforeach; ?>
+          <div>
+            <h3 class="font-medium text-gray-800"><?php echo htmlspecialchars($module['name']); ?></h3>
+            <p class="text-sm text-gray-500">HRMS Module</p>
           </div>
         </div>
+
+        <!-- Right: Status Badge -->
+        <span class="px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap <?php echo $module['status']=="OK"?'bg-green-100 text-green-800':'bg-red-100 text-red-800'; ?>">
+          <?php 
+            echo $module['status']; 
+            if($module['status'] === 'Offline') {
+                echo ' (Last: '.date('Y-m-d H:i:s', strtotime($module['last_heartbeat'])).')';
+            }
+          ?>
+        </span>
+
+      </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+
 
         <!-- Alerts Panel -->
         <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 shadow-sm border border-orange-200">
@@ -321,10 +343,11 @@ include '../user/settingNavbar.php'; ?>
 
       <!-- Last Updated -->
       <div class="mt-8 pt-6 border-t border-gray-200 text-center">
-        <p class="text-sm text-gray-500">
-          Last updated: <?php echo date('F j, Y, g:i a'); ?> | 
-          Next refresh: <span id="countdown">10</span> seconds
-        </p>
+      <p class="text-sm text-gray-500" id="lastUpdated">
+  Last updated: <?php echo date('l, d M Y | H:i:s'); ?> |
+  Next refresh: <span id="countdown">10</span> seconds
+</p>
+
       </div>
     </div>
 
@@ -377,6 +400,11 @@ include '../user/settingNavbar.php'; ?>
           .catch(err => console.error('Refresh error:', err));
       }
     }, 1000);
+    const newLastUpdated = doc.querySelector('#lastUpdated');
+if(newLastUpdated){
+   document.querySelector('#lastUpdated').innerHTML = newLastUpdated.innerHTML;
+}
+
     </script>
 
   </div>
