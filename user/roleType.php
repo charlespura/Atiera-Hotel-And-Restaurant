@@ -297,61 +297,73 @@ include 'userNavbar.php'; ?>
 </div>
 </div>
 <script>
-function openEditModal(data) {
-  document.getElementById("edit_role_id").value = data.role_id;
-  document.getElementById("edit_name").value = data.name ?? "";
-  document.getElementById("edit_description").value = data.description ?? "";
+  // ---------- EDIT MODAL ----------
+  const editModal = document.getElementById('editModal');
+  const editModalContent = document.getElementById('editModalContent');
+  const editRoleId = document.getElementById('edit_role_id');
+  const editName = document.getElementById('edit_name');
+  const editDescription = document.getElementById('edit_description');
 
-  const modal = document.getElementById("editModal");
-  const content = document.getElementById("editModalContent");
+  function openEditModal(role) {
+    editRoleId.value = role.role_id;
+    editName.value = role.name;
+    editDescription.value = role.description || '';
 
-  modal.classList.remove("hidden");
+    // Show modal
+    editModal.classList.remove('hidden');
+    setTimeout(() => {
+      editModal.classList.remove('opacity-0');
+      editModal.classList.add('opacity-100');
+      editModalContent.classList.remove('scale-90');
+      editModalContent.classList.add('scale-100');
+    }, 10); // tiny delay to trigger transition
+  }
 
-  // fade + scale animation
-  setTimeout(() => {
-    modal.classList.add("opacity-100");
-    content.classList.remove("scale-90");
-    content.classList.add("scale-100");
-  }, 10);
-}
+  function closeEditModal() {
+    editModal.classList.remove('opacity-100');
+    editModal.classList.add('opacity-0');
+    editModalContent.classList.remove('scale-100');
+    editModalContent.classList.add('scale-90');
 
-function closeEditModal() {
-  const modal = document.getElementById("editModal");
-  const content = document.getElementById("editModalContent");
+    setTimeout(() => editModal.classList.add('hidden'), 300);
+  }
 
-  modal.classList.remove("opacity-100");
-  content.classList.add("scale-90");
-  content.classList.remove("scale-100");
+  // Close modal on clicking outside content
+  editModal.addEventListener('click', (e) => {
+    if (e.target === editModal) closeEditModal();
+  });
 
-  setTimeout(() => modal.classList.add("hidden"), 300);
-}
-
+  // ---------- DELETE MODAL ----------
 function openDeleteModal(roleId) {
-  document.getElementById("confirmDeleteBtn").href = "?delete=" + roleId;
+  // Set the confirm button to use the current page with ?delete=roleId
+  confirmDeleteBtn.href = `${window.location.href.split('?')[0]}?delete=${roleId}`;
 
-  const modal = document.getElementById("deleteModal");
-  const content = document.getElementById("deleteModalContent");
-
-  modal.classList.remove("hidden");
-
+  // Show modal with animation
+  deleteModal.classList.remove('hidden');
   setTimeout(() => {
-    modal.classList.add("opacity-100");
-    content.classList.remove("scale-90");
-    content.classList.add("scale-100");
+    deleteModal.classList.remove('opacity-0');
+    deleteModal.classList.add('opacity-100');
+    deleteModalContent.classList.remove('scale-90');
+    deleteModalContent.classList.add('scale-100');
   }, 10);
 }
 
-function closeDeleteModal() {
-  const modal = document.getElementById("deleteModal");
-  const content = document.getElementById("deleteModalContent");
 
-  modal.classList.remove("opacity-100");
-  content.classList.add("scale-90");
-  content.classList.remove("scale-100");
+  function closeDeleteModal() {
+    deleteModal.classList.remove('opacity-100');
+    deleteModal.classList.add('opacity-0');
+    deleteModalContent.classList.remove('scale-100');
+    deleteModalContent.classList.add('scale-90');
 
-  setTimeout(() => modal.classList.add("hidden"), 300);
-}
+    setTimeout(() => deleteModal.classList.add('hidden'), 300);
+  }
+
+  // Close modal on clicking outside content
+  deleteModal.addEventListener('click', (e) => {
+    if (e.target === deleteModal) closeDeleteModal();
+  });
 </script>
+
 
 
 
