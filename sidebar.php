@@ -199,10 +199,10 @@ if (!$loggedInUserId) {
   </button>
 
   <!-- Logo + header -->
-  <div class="flex items-center justify-between px-6  border-b border-gray-700">
+  <div class="flex items-center justify-between  border-b border-gray-700">
     
     <a href="/public_html/timesheet/dashboard.php">
-      <img src="../picture/logo.png" alt="Logo" class="h-20 sidebar-logo-expanded" />
+      <img src="../picture/logo.png" alt="Logo" class="ml-10 h-20 sidebar-logo-expanded" />
     </a>
     <a href="/public_html/timesheet/dashboard.php">
       <img src="../picture/logo2.png" alt="Logo" class="h-20 sidebar-logo-collapsed hidden" />
