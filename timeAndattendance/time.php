@@ -519,65 +519,67 @@ $(document).ready(function () {
 });
 </script>
 
-<table id="attendanceTable" class="min-w-full divide-y divide-gray-300 table-auto text-xs md:text-sm">
-  <thead class="bg-gray-100">
-    <tr>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Employee</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Username</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Work Date</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Clock In</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Clock Out</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Break In</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Break Out</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Break Violation</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Clock In Photo</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Clock Out Photo</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Hours Worked</th>
-      <th class="px-2 py-1 text-left font-semibold text-gray-700">Remarks</th>
-    </tr>
-  </thead>
+<div class="overflow-x-auto">
+  <table id="attendanceTable" class="min-w-full divide-y divide-gray-300 table-auto text-xs md:text-sm">
+    <thead class="bg-gray-100">
+      <tr>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Employee</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Username</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Work Date</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Clock In</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Clock Out</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Break In</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Break Out</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Break Violation</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Clock In Photo</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Clock Out Photo</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Hours Worked</th>
+        <th class="px-2 py-1 text-left font-semibold text-gray-700">Remarks</th>
+      </tr>
+    </thead>
 
-  <tbody class="bg-white divide-y divide-gray-200">
-    <?php if ($result->num_rows > 0): ?>
-      <?php while ($row = $result->fetch_assoc()): ?>
-        <tr class="<?= $row['break_violation'] ? 'bg-red-50' : '' ?>">
-          <td class="px-2 py-1">
-            <div class="font-semibold text-gray-900 text-sm"><?= htmlspecialchars($row['employee_name']) ?></div>
-            <div class="text-xs text-gray-600"><?= htmlspecialchars($row['position']) ?> • <?= htmlspecialchars($row['department_name']) ?></div>
-            <div class="text-[10px] text-gray-400">ID: <?= htmlspecialchars($row['employee_id']) ?></div>
-          </td>
-          <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['username']) ?></td>
-          <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['work_date']) ?></td>
-          <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['clock_in'] ?? 'Not Clocked In') ?></td>
-          <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['clock_out'] ?? 'Not Clocked Out') ?></td>
-          <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['break_in'] ?? 'Not Started') ?></td>
-          <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['break_out'] ?? 'Not Ended') ?></td>
-          <td class="px-2 py-1 text-red-600 font-semibold text-sm">
-            <?= $row['break_violation'] ? "Exceeded {$row['break_over_minutes']} min" : '-' ?>
-          </td>
-          <td class="px-2 py-1">
-            <?php if ($row['clock_in_image']): ?>
-              <img src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_in_image'])) ?>"
-                   data-src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_in_image'])) ?>"
-                   class="h-12 w-12 object-cover rounded border preview-img">
-            <?php else: ?>No Photo<?php endif; ?>
-          </td>
-          <td class="px-2 py-1">
-            <?php if ($row['clock_out_image']): ?>
-              <img src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>"
-                   data-src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>"
-                   class="h-12 w-12 object-cover rounded border preview-img">
-            <?php else: ?>No Photo<?php endif; ?>
-          </td>
-          <td class="px-2 py-1 text-sm"><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
-          <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['remarks'] ?? '-') ?></td>
-        </tr>
-      <?php endwhile; ?>
-    <?php else: ?>
-      <tr><td colspan="12" class="text-center text-gray-500 py-2 text-sm">No attendance records found.</td></tr>
-    <?php endif; ?>
-  </tbody>
-</table>
+    <tbody class="bg-white divide-y divide-gray-200">
+      <?php if ($result->num_rows > 0): ?>
+        <?php while ($row = $result->fetch_assoc()): ?>
+          <tr class="<?= $row['break_violation'] ? 'bg-red-50' : '' ?>">
+            <td class="px-2 py-1">
+              <div class="font-semibold text-gray-900 text-sm"><?= htmlspecialchars($row['employee_name']) ?></div>
+              <div class="text-xs text-gray-600"><?= htmlspecialchars($row['position']) ?> • <?= htmlspecialchars($row['department_name']) ?></div>
+              <div class="text-[10px] text-gray-400">ID: <?= htmlspecialchars($row['employee_id']) ?></div>
+            </td>
+            <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['username']) ?></td>
+            <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['work_date']) ?></td>
+            <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['clock_in'] ?? 'Not Clocked In') ?></td>
+            <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['clock_out'] ?? 'Not Clocked Out') ?></td>
+            <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['break_in'] ?? 'Not Started') ?></td>
+            <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['break_out'] ?? 'Not Ended') ?></td>
+            <td class="px-2 py-1 text-red-600 font-semibold text-sm">
+              <?= $row['break_violation'] ? "Exceeded {$row['break_over_minutes']} min" : '-' ?>
+            </td>
+            <td class="px-2 py-1">
+              <?php if ($row['clock_in_image']): ?>
+                <img src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_in_image'])) ?>"
+                     data-src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_in_image'])) ?>"
+                     class="h-12 w-12 object-cover rounded border preview-img">
+              <?php else: ?>No Photo<?php endif; ?>
+            </td>
+            <td class="px-2 py-1">
+              <?php if ($row['clock_out_image']): ?>
+                <img src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>"
+                     data-src="/public_html/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>"
+                     class="h-12 w-12 object-cover rounded border preview-img">
+              <?php else: ?>No Photo<?php endif; ?>
+            </td>
+            <td class="px-2 py-1 text-sm"><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
+            <td class="px-2 py-1 text-sm"><?= htmlspecialchars($row['remarks'] ?? '-') ?></td>
+          </tr>
+        <?php endwhile; ?>
+      <?php else: ?>
+        <tr><td colspan="12" class="text-center text-gray-500 py-2 text-sm">No attendance records found.</td></tr>
+      <?php endif; ?>
+    </tbody>
+  </table>
+</div>
 
 </div>
 
