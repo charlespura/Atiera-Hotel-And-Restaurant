@@ -18,6 +18,10 @@
         <i data-lucide="calendar" class="w-4 h-4"></i>
         <span>No Shift Employee</span>
     </a>
+       <a href="shiftAutoBalance.php" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+        <i data-lucide="calendar" class="w-4 h-4"></i>
+        <span>Shift Auto Balance</span>
+    </a>
     <?php endif; ?>
 
     <a href="reqShift.php" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">

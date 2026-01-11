@@ -1,0 +1,305 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+session_start();
+
+// --- Database Connections ---
+include __DIR__ . '/../dbconnection/dbEmployee.php';
+$empConn = $conn;
+include __DIR__ . '/../dbconnection/mainDb.php';
+$shiftConn = $conn;
+
+// --- .env loader ---
+function loadEnv($path) {
+    if (!file_exists($path)) return;
+    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if (!$line || strpos($line, '#') === 0) continue;
+        if (strpos($line, '=') !== false) {
+            list($name, $value) = explode('=', $line, 2);
+            $value = trim($value);
+            $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
+            putenv(trim($name) . "=" . $value);
+            $_ENV[trim($name)] = $value;
+        }
+    }
+}
+
+// Load .env and get Discord bot token
+loadEnv(__DIR__ . '/../../.env');
+$bot_token = getenv('DISCORD_BOT_TOKEN');
+if (!$bot_token) die("Discord bot token missing in .env");
+
+// --- Discord DM function ---
+function sendDiscordDM($bot_token, $discord_id, $message) {
+    $url = "https://discord.com/api/v10/users/@me/channels";
+    $data = ['recipient_id' => $discord_id];
+
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        "Authorization: Bot $bot_token",
+        "Content-Type: application/json"
+    ]);
+    curl_setopt($ch, CURLOPT_POST, 1);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    $res = curl_exec($ch);
+    curl_close($ch);
+
+    $res_data = json_decode($res, true);
+    $channel_id = $res_data['id'] ?? null;
+
+    if ($channel_id) {
+        $url = "https://discord.com/api/v10/channels/$channel_id/messages";
+        $data = ['content' => $message];
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            "Authorization: Bot $bot_token",
+            "Content-Type: application/json"
+        ]);
+        curl_setopt($ch, CURLOPT_POST, 1);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_exec($ch);
+        curl_close($ch);
+    }
+}
+
+// --- Initialize variables ---
+$message = '';
+$messageType = '';
+
+// --- Handle form submission ---
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    $department_id = $_POST['department_id'] ?? '';
+    $position_id   = $_POST['position_id'] ?? '';
+    $start_date    = $_POST['start_date'] ?? '';
+    $duration_days = intval($_POST['duration_days'] ?? 0);
+
+    if (!$department_id || !$position_id || !$start_date || !$duration_days) {
+        $message = "Please fill in all required fields.";
+        $messageType = "error";
+    } else {
+
+        // --- Fetch employees ---
+        $empStmt = $empConn->prepare("
+            SELECT employee_id, first_name, last_name 
+            FROM employees 
+            WHERE department_id=? AND position_id=? AND status=1
+        ");
+        $empStmt->bind_param("ss", $department_id, $position_id);
+        $empStmt->execute();
+        $employees = $empStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $empStmt->close();
+
+        if (empty($employees)) {
+            $message = "No employees found for this department and position.";
+            $messageType = "error";
+        } else {
+
+            // --- Fetch shifts ---
+            $shiftsResult = $shiftConn->query("SELECT * FROM shifts ORDER BY is_overnight ASC");
+            $shifts = [];
+            while ($row = $shiftsResult->fetch_assoc()) $shifts[] = $row;
+
+            // --- Function to insert or update schedule ---
+            function insertOrUpdateSchedule($conn, $employee_id, $shift_id, $work_date) {
+                $stmt = $conn->prepare("
+                    INSERT INTO employee_schedules (employee_id, shift_id, work_date, status, created_at, updated_at)
+                    VALUES (?, ?, ?, 'scheduled', NOW(), NOW())
+                    ON DUPLICATE KEY UPDATE shift_id=VALUES(shift_id), updated_at=NOW()
+                ");
+                $stmt->bind_param("sss", $employee_id, $shift_id, $work_date);
+                $stmt->execute();
+                if ($stmt->error) error_log("Schedule insert/update error for $employee_id: " . $stmt->error);
+                $stmt->close();
+            }
+
+            $previousShifts = [];
+            $totalAssignments = 0;
+            $employeeShifts = []; // employee_id => array of assigned shifts
+
+            // --- Auto-balance shifts ---
+            for ($i = 0; $i < $duration_days; $i++) {
+                $date = date('Y-m-d', strtotime("$start_date +$i days"));
+                $shuffledEmployees = $employees;
+                shuffle($shuffledEmployees);
+
+                foreach ($shuffledEmployees as $emp) {
+                    $emp_id = $emp['employee_id'];
+
+                    // Avoid consecutive overnight shifts
+                    $availableShifts = $shifts;
+                    if (isset($previousShifts[$emp_id]) && !empty($previousShifts[$emp_id]['is_overnight'])) {
+                        $availableShifts = array_filter($shifts, fn($s) => $s['is_overnight'] == 0);
+                        if (empty($availableShifts)) $availableShifts = $shifts;
+                    }
+
+                    $shiftToAssign = array_values($availableShifts)[array_rand($availableShifts)];
+
+                    insertOrUpdateSchedule($shiftConn, $emp_id, $shiftToAssign['shift_id'], $date);
+                    $previousShifts[$emp_id] = $shiftToAssign;
+                    $totalAssignments++;
+
+                    // Collect shifts for Discord message
+                    $employeeShifts[$emp_id][] = [
+                        'date' => $date,
+                        'shift_code' => $shiftToAssign['shift_code'],
+                        'shift_name' => $shiftToAssign['name'],
+                        'start_time' => $shiftToAssign['start_time'],
+                        'end_time' => $shiftToAssign['end_time']
+                    ];
+                }
+            }
+
+            // --- Send one Discord DM per employee ---
+            foreach ($employeeShifts as $emp_id => $shiftsAssigned) {
+                $discord_stmt = $shiftConn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id=?");
+                $discord_stmt->bind_param("s", $emp_id);
+                $discord_stmt->execute();
+                $discord_data = $discord_stmt->get_result()->fetch_assoc();
+                $discord_stmt->close();
+
+                $discord_id = $discord_data['discord_id'] ?? null;
+                if ($discord_id) {
+                    $msg = "✅ Your shifts have been assigned for the upcoming period:\n";
+                    foreach ($shiftsAssigned as $s) {
+                        $msg .= "{$s['date']}: ⏰ {$s['shift_code']} - {$s['shift_name']} ({$s['start_time']} - {$s['end_time']})\n";
+                    }
+                    sendDiscordDM($bot_token, $discord_id, $msg);
+                }
+            }
+
+            $message = "Shifts auto-balanced successfully for $totalAssignments assignments from $start_date for $duration_days days.";
+            $messageType = 'success';
+        }
+    }
+}
+
+// --- Fetch departments and positions ---
+$departments = $empConn->query("SELECT * FROM departments")->fetch_all(MYSQLI_ASSOC);
+$positions   = $empConn->query("SELECT * FROM positions")->fetch_all(MYSQLI_ASSOC);
+?>
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shift and Schedule | Auto Balance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      lucide.createIcons();
+    });
+  </script>
+</head>
+<body class="h-screen overflow-hidden">
+
+<div class="flex h-full">
+    <?php include '../sidebar.php'; ?>
+
+    <div class="flex-1 flex flex-col overflow-y-auto">
+        <main class="p-6 space-y-4">
+            <div class="flex items-center justify-between border-b">
+                <h2 class="text-xl font-semibold text-gray-800 mt-4">Shift and Schedule</h2>
+                <?php include '../profile.php'; ?>
+            </div>
+
+            <?php include 'shiftnavbar.php'; ?>
+
+            <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
+
+                <!-- Feedback Message -->
+                <?php if ($message): ?>
+                <div class="mb-4 px-4 py-3 rounded-lg text-white <?= $messageType === 'success' ? 'bg-green-500' : 'bg-red-500' ?>">
+                    <?= htmlspecialchars($message) ?>
+                </div>
+                <?php endif; ?>
+
+                <h2 class="text-2xl font-bold mb-6">Shift Auto Balance</h2>
+
+                <form method="POST" class="space-y-4">
+                    <div>
+                        <label class="block mb-2 font-semibold">Department</label>
+                        <select name="department_id" id="department" class="border p-2 w-full">
+                            <option value="">--Select Department--</option>
+                            <?php foreach($departments as $dept): ?>
+                                <option value="<?= $dept['department_id'] ?>"><?= $dept['name'] ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block mb-2 font-semibold">Position</label>
+                        <select name="position_id" id="position" class="border p-2 w-full">
+                            <option value="">--Select Position--</option>
+                            <?php foreach($positions as $pos): ?>
+                                <option value="<?= $pos['position_id'] ?>"><?= $pos['title'] ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block mb-2 font-semibold">Employees in Selection</label>
+                        <ul id="employeeList" class="border p-2 h-32 overflow-auto bg-gray-50"></ul>
+                    </div>
+
+                    <div>
+                        <label class="block mb-2 font-semibold">Start Date</label>
+                        <input type="date" name="start_date" class="border p-2 w-full" required>
+                    </div>
+
+                    <div>
+                        <label class="block mb-2 font-semibold">Duration (days)</label>
+                        <select name="duration_days" class="border p-2 w-full">
+                            <option value="7">1 Week</option>
+                            <option value="14">2 Weeks</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="bg-blue-500 text-white p-3 rounded-lg mt-4">Auto Balance Shifts</button>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+    const deptSelect = document.getElementById("department");
+    const posSelect = document.getElementById("position");
+    const empList = document.getElementById("employeeList");
+
+    function fetchEmployees(){
+        const dept = deptSelect.value;
+        const pos = posSelect.value;
+        if(dept && pos){
+            fetch(`getEmployees.php?department_id=${dept}&position_id=${pos}`)
+                .then(res => res.json())
+                .then(data => {
+                    empList.innerHTML = "";
+                    if(data.length === 0){
+                        empList.innerHTML = "<li>No employees found</li>";
+                    } else {
+                        data.forEach(emp => {
+                            empList.innerHTML += `<li>${emp.first_name} ${emp.last_name}</li>`;
+                        });
+                    }
+                });
+        } else {
+            empList.innerHTML = "";
+        }
+    }
+
+    deptSelect.addEventListener("change", fetchEmployees);
+    posSelect.addEventListener("change", fetchEmployees);
+});
+</script>
+
+</body>
+</html>
