@@ -3,7 +3,6 @@
 namespace PhpOffice\PhpSpreadsheet\Worksheet;
 
 use ArrayObject;
-use Composer\Pcre\Preg;
 use PhpOffice\PhpSpreadsheet\Calculation\Calculation;
 use PhpOffice\PhpSpreadsheet\Calculation\Functions;
 use PhpOffice\PhpSpreadsheet\Cell\AddressRange;
@@ -14,31 +13,28 @@ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Cell\Hyperlink;
-use PhpOffice\PhpSpreadsheet\Cell\IValueBinder;
 use PhpOffice\PhpSpreadsheet\Chart\Chart;
 use PhpOffice\PhpSpreadsheet\Collection\Cells;
 use PhpOffice\PhpSpreadsheet\Collection\CellsFactory;
 use PhpOffice\PhpSpreadsheet\Comment;
 use PhpOffice\PhpSpreadsheet\DefinedName;
 use PhpOffice\PhpSpreadsheet\Exception;
+use PhpOffice\PhpSpreadsheet\IComparable;
 use PhpOffice\PhpSpreadsheet\ReferenceHelper;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Shared;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Color;
 use PhpOffice\PhpSpreadsheet\Style\Conditional;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Style\Style;
 
-class Worksheet
+class Worksheet implements IComparable
 {
     // Break types
     public const BREAK_NONE = 0;
     public const BREAK_ROW = 1;
     public const BREAK_COLUMN = 2;
-    // Maximum column for row break
-    public const BREAK_ROW_MAX_COLUMN = 16383;
 
     // Sheet state
     public const SHEETSTATE_VISIBLE = 'visible';
@@ -68,7 +64,7 @@ class Worksheet
     /**
      * Parent spreadsheet.
      *
-     * @var ?Spreadsheet
+     * @var Spreadsheet
      */
     private $parent;
 
@@ -192,18 +188,11 @@ class Worksheet
     private $conditionalStylesCollection = [];
 
     /**
-     * Collection of row breaks.
+     * Collection of breaks.
      *
-     * @var PageBreak[]
+     * @var int[]
      */
-    private $rowBreaks = [];
-
-    /**
-     * Collection of column breaks.
-     *
-     * @var PageBreak[]
-     */
-    private $columnBreaks = [];
+    private $breaks = [];
 
     /**
      * Collection of merged cell ranges.
@@ -339,9 +328,16 @@ class Worksheet
     private $tabColor;
 
     /**
+     * Dirty flag.
+     *
+     * @var bool
+     */
+    private $dirty = true;
+
+    /**
      * Hash.
      *
-     * @var int
+     * @var string
      */
     private $hash;
 
@@ -361,7 +357,6 @@ class Worksheet
     {
         // Set parent and title
         $this->parent = $parent;
-        $this->hash = spl_object_id($this);
         $this->setTitle($title, false);
         // setTitle can change $pTitle
         $this->setCodeName($this->getTitle());
@@ -404,6 +399,7 @@ class Worksheet
             $this->cellCollection = null;
         }
         //    detach ourself from the workbook, so that it can then delete this worksheet successfully
+        // @phpstan-ignore-next-line
         $this->parent = null;
     }
 
@@ -416,11 +412,6 @@ class Worksheet
 
         $this->disconnectCells();
         $this->rowDimensions = [];
-    }
-
-    public function __wakeup(): void
-    {
-        $this->hash = spl_object_id($this);
     }
 
     /**
@@ -542,16 +533,7 @@ class Worksheet
      */
     public function getColumnDimensions()
     {
-        /** @var callable */
-        $callable = [self::class, 'columnDimensionCompare'];
-        uasort($this->columnDimensions, $callable);
-
         return $this->columnDimensions;
-    }
-
-    private static function columnDimensionCompare(ColumnDimension $a, ColumnDimension $b): int
-    {
-        return $a->getColumnNumeric() - $b->getColumnNumeric();
     }
 
     /**
@@ -662,9 +644,13 @@ class Worksheet
      */
     public function getChartByName($chartName)
     {
+        $chartCount = count($this->chartCollection);
+        if ($chartCount == 0) {
+            return false;
+        }
         foreach ($this->chartCollection as $index => $chart) {
             if ($chart->getName() == $chartName) {
-                return $chart;
+                return $this->chartCollection[$index];
             }
         }
 
@@ -752,7 +738,14 @@ class Worksheet
                 }
             }
 
-            $autoFilterIndentRanges = (new AutoFit($this))->getAutoFilterIndentRanges();
+            $autoFilterRange = $autoFilterFirstRowRange = $this->autoFilter->getRange();
+            if (!empty($autoFilterRange)) {
+                $autoFilterRangeBoundaries = Coordinate::rangeBoundaries($autoFilterRange);
+                $autoFilterFirstRowRange = (string) new CellRange(
+                    CellAddress::fromColumnAndRow($autoFilterRangeBoundaries[0][0], $autoFilterRangeBoundaries[0][1]),
+                    CellAddress::fromColumnAndRow($autoFilterRangeBoundaries[1][0], $autoFilterRangeBoundaries[0][1])
+                );
+            }
 
             // loop through all cells in the worksheet
             foreach ($this->getCoordinates(false) as $coordinate) {
@@ -767,7 +760,7 @@ class Worksheet
 
                     //The only exception is if it's a merge range value cell of a 'vertical' range (1 column wide)
                     if ($isMerged && $cell->isMergeRangeValueCell()) {
-                        $range = (string) $cell->getMergeRange();
+                        $range = $cell->getMergeRange();
                         $rangeBoundaries = Coordinate::rangeDimension($range);
                         if ($rangeBoundaries[0] === 1) {
                             $isMergedButProceed = true;
@@ -779,41 +772,31 @@ class Worksheet
                         // Determine if we need to make an adjustment for the first row in an AutoFilter range that
                         //    has a column filter dropdown
                         $filterAdjustment = false;
-                        if (!empty($autoFilterIndentRanges)) {
-                            foreach ($autoFilterIndentRanges as $autoFilterFirstRowRange) {
-                                if ($cell->isInRange($autoFilterFirstRowRange)) {
-                                    $filterAdjustment = true;
-
-                                    break;
-                                }
-                            }
+                        if (!empty($autoFilterRange) && $cell->isInRange($autoFilterFirstRowRange)) {
+                            $filterAdjustment = true;
                         }
 
                         $indentAdjustment = $cell->getStyle()->getAlignment()->getIndent();
-                        $indentAdjustment += (int) ($cell->getStyle()->getAlignment()->getHorizontal() === Alignment::HORIZONTAL_CENTER);
 
                         // Calculated value
                         // To formatted string
                         $cellValue = NumberFormat::toFormattedString(
                             $cell->getCalculatedValue(),
-                            (string) $this->getParentOrThrow()->getCellXfByIndex($cell->getXfIndex())
+                            $this->getParent()->getCellXfByIndex($cell->getXfIndex())
                                 ->getNumberFormat()->getFormatCode()
                         );
 
                         if ($cellValue !== null && $cellValue !== '') {
                             $autoSizes[$this->cellCollection->getCurrentColumn()] = max(
-                                $autoSizes[$this->cellCollection->getCurrentColumn()],
-                                round(
-                                    Shared\Font::calculateColumnWidth(
-                                        $this->getParentOrThrow()->getCellXfByIndex($cell->getXfIndex())->getFont(),
-                                        $cellValue,
-                                        (int) $this->getParentOrThrow()->getCellXfByIndex($cell->getXfIndex())
-                                            ->getAlignment()->getTextRotation(),
-                                        $this->getParentOrThrow()->getDefaultStyle()->getFont(),
-                                        $filterAdjustment,
-                                        $indentAdjustment
-                                    ),
-                                    3
+                                (float) $autoSizes[$this->cellCollection->getCurrentColumn()],
+                                (float) Shared\Font::calculateColumnWidth(
+                                    $this->getParent()->getCellXfByIndex($cell->getXfIndex())->getFont(),
+                                    $cellValue,
+                                    $this->getParent()->getCellXfByIndex($cell->getXfIndex())
+                                        ->getAlignment()->getTextRotation(),
+                                    $this->getParent()->getDefaultStyle()->getFont(),
+                                    $filterAdjustment,
+                                    $indentAdjustment
                                 )
                             );
                         }
@@ -834,23 +817,13 @@ class Worksheet
     }
 
     /**
-     * Get parent or null.
+     * Get parent.
+     *
+     * @return Spreadsheet
      */
-    public function getParent(): ?Spreadsheet
+    public function getParent()
     {
         return $this->parent;
-    }
-
-    /**
-     * Get parent, throw exception if null.
-     */
-    public function getParentOrThrow(): Spreadsheet
-    {
-        if ($this->parent !== null) {
-            return $this->parent;
-        }
-
-        throw new Exception('Sheet does not have a parent.');
     }
 
     /**
@@ -913,7 +886,7 @@ class Worksheet
             // Syntax check
             self::checkSheetTitle($title);
 
-            if ($this->parent && $this->parent->getIndex($this, true) >= 0) {
+            if ($this->parent) {
                 // Is there already such sheet name?
                 if ($this->parent->sheetNameExists($title)) {
                     // Use name, but append with lowest possible integer
@@ -942,8 +915,9 @@ class Worksheet
 
         // Set title
         $this->title = $title;
+        $this->dirty = true;
 
-        if ($this->parent && $this->parent->getIndex($this, true) >= 0 && $this->parent->getCalculationEngine()) {
+        if ($this->parent && $this->parent->getCalculationEngine()) {
             // New title
             $newTitle = $this->getTitle();
             $this->parent->getCalculationEngine()
@@ -1086,6 +1060,7 @@ class Worksheet
     public function setProtection(Protection $protection)
     {
         $this->protection = $protection;
+        $this->dirty = true;
 
         return $this;
     }
@@ -1166,14 +1141,13 @@ class Worksheet
      * @param array<int>|CellAddress|string $coordinate Coordinate of the cell as a string, eg: 'C5';
      *               or as an array of [$columnIndex, $row] (e.g. [3, 5]), or a CellAddress object.
      * @param mixed $value Value for the cell
-     * @param null|IValueBinder $binder Value Binder to override the currently set Value Binder
      *
      * @return $this
      */
-    public function setCellValue($coordinate, $value, ?IValueBinder $binder = null)
+    public function setCellValue($coordinate, $value)
     {
         $cellAddress = Functions::trimSheetFromCellReference(Validations::validateCellAddress($coordinate));
-        $this->getCell($cellAddress)->setValue($value, $binder);
+        $this->getCell($cellAddress)->setValue($value);
 
         return $this;
     }
@@ -1189,13 +1163,12 @@ class Worksheet
      * @param int $columnIndex Numeric column coordinate of the cell
      * @param int $row Numeric row coordinate of the cell
      * @param mixed $value Value of the cell
-     * @param null|IValueBinder $binder Value Binder to override the currently set Value Binder
      *
      * @return $this
      */
-    public function setCellValueByColumnAndRow($columnIndex, $row, $value, ?IValueBinder $binder = null)
+    public function setCellValueByColumnAndRow($columnIndex, $row, $value)
     {
-        $this->getCell(Coordinate::stringFromColumnIndex($columnIndex) . $row)->setValue($value, $binder);
+        $this->getCell(Coordinate::stringFromColumnIndex($columnIndex) . $row)->setValue($value);
 
         return $this;
     }
@@ -1301,15 +1274,15 @@ class Worksheet
         if (strpos($coordinate, '!') !== false) {
             $worksheetReference = self::extractSheetTitle($coordinate, true);
 
-            $sheet = $this->getParentOrThrow()->getSheetByName($worksheetReference[0]);
+            $sheet = $this->parent->getSheetByName($worksheetReference[0]);
             $finalCoordinate = strtoupper($worksheetReference[1]);
 
             if ($sheet === null) {
                 throw new Exception('Sheet not found for name: ' . $worksheetReference[0]);
             }
         } elseif (
-            !Preg::isMatch('/^' . Calculation::CALCULATION_REGEXP_CELLREF . '$/i', $coordinate) &&
-            Preg::isMatch('/^' . Calculation::CALCULATION_REGEXP_DEFINEDNAME . '$/iu', $coordinate)
+            !preg_match('/^' . Calculation::CALCULATION_REGEXP_CELLREF . '$/i', $coordinate) &&
+            preg_match('/^' . Calculation::CALCULATION_REGEXP_DEFINEDNAME . '$/iu', $coordinate)
         ) {
             // Named range?
             $namedRange = $this->validateNamedRange($coordinate, true);
@@ -1536,12 +1509,12 @@ class Worksheet
         $cellCoordinate = Validations::validateCellOrCellRange($cellCoordinate);
 
         // set this sheet as active
-        $this->getParentOrThrow()->setActiveSheetIndex($this->getParentOrThrow()->getIndex($this));
+        $this->parent->setActiveSheetIndex($this->parent->getIndex($this));
 
         // set cell coordinate as active
         $this->setSelectedCells($cellCoordinate);
 
-        return $this->getParentOrThrow()->getCellXfSupervisor();
+        return $this->parent->getCellXfSupervisor();
     }
 
     /**
@@ -1693,8 +1666,8 @@ class Worksheet
     public function duplicateStyle(Style $style, $range)
     {
         // Add the style to the workbook if necessary
-        $workbook = $this->getParentOrThrow();
-        if ($existingStyle = $workbook->getCellXfByHashCode($style->getHashCode())) {
+        $workbook = $this->parent;
+        if ($existingStyle = $this->parent->getCellXfByHashCode($style->getHashCode())) {
             // there is already such cell Xf in our collection
             $xfIndex = $existingStyle->getIndex();
         } else {
@@ -1770,16 +1743,16 @@ class Worksheet
      *
      * @return $this
      */
-    public function setBreak($coordinate, $break, int $max = -1)
+    public function setBreak($coordinate, $break)
     {
         $cellAddress = Functions::trimSheetFromCellReference(Validations::validateCellAddress($coordinate));
 
         if ($break === self::BREAK_NONE) {
-            unset($this->rowBreaks[$cellAddress], $this->columnBreaks[$cellAddress]);
-        } elseif ($break === self::BREAK_ROW) {
-            $this->rowBreaks[$cellAddress] = new PageBreak($break, $cellAddress, $max);
-        } elseif ($break === self::BREAK_COLUMN) {
-            $this->columnBreaks[$cellAddress] = new PageBreak($break, $cellAddress, $max);
+            if (isset($this->breaks[$cellAddress])) {
+                unset($this->breaks[$cellAddress]);
+            }
+        } else {
+            $this->breaks[$cellAddress] = $break;
         }
 
         return $this;
@@ -1811,65 +1784,7 @@ class Worksheet
      */
     public function getBreaks()
     {
-        $breaks = [];
-        /** @var callable */
-        $compareFunction = [self::class, 'compareRowBreaks'];
-        uksort($this->rowBreaks, $compareFunction);
-        foreach ($this->rowBreaks as $break) {
-            $breaks[$break->getCoordinate()] = self::BREAK_ROW;
-        }
-        /** @var callable */
-        $compareFunction = [self::class, 'compareColumnBreaks'];
-        uksort($this->columnBreaks, $compareFunction);
-        foreach ($this->columnBreaks as $break) {
-            $breaks[$break->getCoordinate()] = self::BREAK_COLUMN;
-        }
-
-        return $breaks;
-    }
-
-    /**
-     * Get row breaks.
-     *
-     * @return PageBreak[]
-     */
-    public function getRowBreaks()
-    {
-        /** @var callable */
-        $compareFunction = [self::class, 'compareRowBreaks'];
-        uksort($this->rowBreaks, $compareFunction);
-
-        return $this->rowBreaks;
-    }
-
-    protected static function compareRowBreaks(string $coordinate1, string $coordinate2): int
-    {
-        $row1 = Coordinate::indexesFromString($coordinate1)[1];
-        $row2 = Coordinate::indexesFromString($coordinate2)[1];
-
-        return $row1 - $row2;
-    }
-
-    protected static function compareColumnBreaks(string $coordinate1, string $coordinate2): int
-    {
-        $column1 = Coordinate::indexesFromString($coordinate1)[0];
-        $column2 = Coordinate::indexesFromString($coordinate2)[0];
-
-        return $column1 - $column2;
-    }
-
-    /**
-     * Get column breaks.
-     *
-     * @return PageBreak[]
-     */
-    public function getColumnBreaks()
-    {
-        /** @var callable */
-        $compareFunction = [self::class, 'compareColumnBreaks'];
-        uksort($this->columnBreaks, $compareFunction);
-
-        return $this->columnBreaks;
+        return $this->breaks;
     }
 
     /**
@@ -1894,7 +1809,7 @@ class Worksheet
             $range .= ":{$range}";
         }
 
-        if (!Preg::isMatch('/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/', $range, $matches)) {
+        if (preg_match('/^([A-Z]+)(\\d+):([A-Z]+)(\\d+)$/', $range, $matches) !== 1) {
             throw new Exception('Merge must be on a valid range of cells.');
         }
 
@@ -1984,7 +1899,7 @@ class Worksheet
     public function mergeCellBehaviour(Cell $cell, string $upperLeft, string $behaviour, array $leftCellValue): array
     {
         if ($cell->getCoordinate() !== $upperLeft) {
-            Calculation::getInstance($cell->getWorksheet()->getParentOrThrow())->flushInstance();
+            Calculation::getInstance($cell->getWorksheet()->getParent())->flushInstance();
             if ($behaviour === self::MERGE_CELL_CONTENT_MERGE) {
                 $cellValue = $cell->getFormattedValue();
                 if ($cellValue !== '') {
@@ -2321,12 +2236,6 @@ class Worksheet
         return $tableNames;
     }
 
-    /** @var null|Table */
-    private static $scrutinizerNullTable;
-
-    /** @var null|int */
-    private static $scrutinizerNullInt;
-
     /**
      * @param string $name the table name to search
      *
@@ -2336,7 +2245,7 @@ class Worksheet
     {
         $tableIndex = $this->getTableIndexByName($name);
 
-        return ($tableIndex === null) ? self::$scrutinizerNullTable : $this->tableCollection[$tableIndex];
+        return ($tableIndex === null) ? null : $this->tableCollection[$tableIndex];
     }
 
     /**
@@ -2354,7 +2263,7 @@ class Worksheet
             }
         }
 
-        return self::$scrutinizerNullInt;
+        return null;
     }
 
     /**
@@ -2484,12 +2393,12 @@ class Worksheet
     /**
      * Insert a new row, updating all possible related data.
      *
-     * @param int $before Insert before this row number
-     * @param int $numberOfRows Number of new rows to insert
+     * @param int $before Insert before this one
+     * @param int $numberOfRows Number of rows to insert
      *
      * @return $this
      */
-    public function insertNewRowBefore(int $before, int $numberOfRows = 1)
+    public function insertNewRowBefore($before, $numberOfRows = 1)
     {
         if ($before >= 1) {
             $objReferenceHelper = ReferenceHelper::getInstance();
@@ -2504,12 +2413,12 @@ class Worksheet
     /**
      * Insert a new column, updating all possible related data.
      *
-     * @param string $before Insert before this column Name, eg: 'A'
-     * @param int $numberOfColumns Number of new columns to insert
+     * @param string $before Insert before this one, eg: 'A'
+     * @param int $numberOfColumns Number of columns to insert
      *
      * @return $this
      */
-    public function insertNewColumnBefore(string $before, int $numberOfColumns = 1)
+    public function insertNewColumnBefore($before, $numberOfColumns = 1)
     {
         if (!is_numeric($before)) {
             $objReferenceHelper = ReferenceHelper::getInstance();
@@ -2524,12 +2433,12 @@ class Worksheet
     /**
      * Insert a new column, updating all possible related data.
      *
-     * @param int $beforeColumnIndex Insert before this column ID (numeric column coordinate of the cell)
-     * @param int $numberOfColumns Number of new columns to insert
+     * @param int $beforeColumnIndex Insert before this one (numeric column coordinate of the cell)
+     * @param int $numberOfColumns Number of columns to insert
      *
      * @return $this
      */
-    public function insertNewColumnBeforeByIndex(int $beforeColumnIndex, int $numberOfColumns = 1)
+    public function insertNewColumnBeforeByIndex($beforeColumnIndex, $numberOfColumns = 1)
     {
         if ($beforeColumnIndex >= 1) {
             return $this->insertNewColumnBefore(Coordinate::stringFromColumnIndex($beforeColumnIndex), $numberOfColumns);
@@ -2541,51 +2450,15 @@ class Worksheet
     /**
      * Delete a row, updating all possible related data.
      *
-     * @param int $row Remove rows, starting with this row number
+     * @param int $row Remove starting with this one
      * @param int $numberOfRows Number of rows to remove
      *
      * @return $this
      */
-    public function removeRow(int $row, int $numberOfRows = 1)
+    public function removeRow($row, $numberOfRows = 1)
     {
         if ($row < 1) {
             throw new Exception('Rows to be deleted should at least start from row 1.');
-        }
-        $startRow = $row;
-        $endRow = $startRow + $numberOfRows - 1;
-        $removeKeys = [];
-        $addKeys = [];
-        foreach ($this->mergeCells as $key => $value) {
-            if (
-                Preg::isMatch(
-                    '/^([a-z]{1,3})(\d+):([a-z]{1,3})(\d+)/i',
-                    $key,
-                    $matches
-                )
-            ) {
-                $startMergeInt = (int) $matches[2];
-                $endMergeInt = (int) $matches[4];
-                if ($startMergeInt >= $startRow) {
-                    if ($startMergeInt <= $endRow) {
-                        $removeKeys[] = $key;
-                    }
-                } elseif ($endMergeInt >= $startRow) {
-                    if ($endMergeInt <= $endRow) {
-                        $temp = $endMergeInt - 1;
-                        $removeKeys[] = $key;
-                        if ($temp !== $startMergeInt) {
-                            $temp3 = $matches[1] . $matches[2] . ':' . $matches[3] . $temp;
-                            $addKeys[] = $temp3;
-                        }
-                    }
-                }
-            }
-        }
-        foreach ($removeKeys as $key) {
-            unset($this->mergeCells[$key]);
-        }
-        foreach ($addKeys as $key) {
-            $this->mergeCells[$key] = $key;
         }
 
         $holdRowDimensions = $this->removeRowDimensions($row, $numberOfRows);
@@ -2622,7 +2495,7 @@ class Worksheet
             } elseif ($num > $highRow) {
                 $num -= $numberOfRows;
                 $cloneDimension = clone $rowDimension;
-                $cloneDimension->setRowIndex(/** @scrutinizer ignore-type */ $num);
+                $cloneDimension->setRowIndex($num);
                 $holdRowDimensions[$num] = $cloneDimension;
             }
         }
@@ -2633,52 +2506,15 @@ class Worksheet
     /**
      * Remove a column, updating all possible related data.
      *
-     * @param string $column Remove columns starting with this column name, eg: 'A'
+     * @param string $column Remove starting with this one, eg: 'A'
      * @param int $numberOfColumns Number of columns to remove
      *
      * @return $this
      */
-    public function removeColumn(string $column, int $numberOfColumns = 1)
+    public function removeColumn($column, $numberOfColumns = 1)
     {
         if (is_numeric($column)) {
             throw new Exception('Column references should not be numeric.');
-        }
-        $startColumnInt = Coordinate::columnIndexFromString($column);
-        $endColumnInt = $startColumnInt + $numberOfColumns - 1;
-        $removeKeys = [];
-        $addKeys = [];
-        foreach ($this->mergeCells as $key => $value) {
-            if (
-                Preg::isMatch(
-                    '/^([a-z]{1,3})(\d+):([a-z]{1,3})(\d+)/i',
-                    $key,
-                    $matches
-                )
-            ) {
-                $startMergeInt = Coordinate::columnIndexFromString($matches[1]);
-                $endMergeInt = Coordinate::columnIndexFromString($matches[3]);
-                if ($startMergeInt >= $startColumnInt) {
-                    if ($startMergeInt <= $endColumnInt) {
-                        $removeKeys[] = $key;
-                    }
-                } elseif ($endMergeInt >= $startColumnInt) {
-                    if ($endMergeInt <= $endColumnInt) {
-                        $temp = Coordinate::columnIndexFromString($matches[3]) - 1;
-                        $temp2 = Coordinate::stringFromColumnIndex($temp);
-                        $removeKeys[] = $key;
-                        if ($temp2 !== $matches[1]) {
-                            $temp3 = $matches[1] . $matches[2] . ':' . $temp2 . $matches[4];
-                            $addKeys[] = $temp3;
-                        }
-                    }
-                }
-            }
-        }
-        foreach ($removeKeys as $key) {
-            unset($this->mergeCells[$key]);
-        }
-        foreach ($addKeys as $key) {
-            $this->mergeCells[$key] = $key;
         }
 
         $highestColumn = $this->getHighestDataColumn();
@@ -2732,12 +2568,12 @@ class Worksheet
     /**
      * Remove a column, updating all possible related data.
      *
-     * @param int $columnIndex Remove starting with this column Index (numeric column coordinate)
+     * @param int $columnIndex Remove starting with this one (numeric column coordinate of the cell)
      * @param int $numColumns Number of columns to remove
      *
      * @return $this
      */
-    public function removeColumnByIndex(int $columnIndex, int $numColumns = 1)
+    public function removeColumnByIndex($columnIndex, $numColumns = 1)
     {
         if ($columnIndex >= 1) {
             return $this->removeColumn(Coordinate::stringFromColumnIndex($columnIndex), $numColumns);
@@ -3098,57 +2934,20 @@ class Worksheet
     }
 
     /**
-     * @param mixed $nullValue
-     *
-     * @throws Exception
-     * @throws \PhpOffice\PhpSpreadsheet\Calculation\Exception
-     *
-     * @return mixed
-     */
-    protected function cellToArray(Cell $cell, bool $calculateFormulas, bool $formatData, $nullValue)
-    {
-        $returnValue = $nullValue;
-
-        if ($cell->getValue() !== null) {
-            if ($cell->getValue() instanceof RichText) {
-                $returnValue = $cell->getValue()->getPlainText();
-            } else {
-                $returnValue = ($calculateFormulas) ? $cell->getCalculatedValue() : $cell->getValue();
-            }
-
-            if ($formatData) {
-                $style = $this->getParentOrThrow()->getCellXfByIndex($cell->getXfIndex());
-                $returnValue = NumberFormat::toFormattedString(
-                    $returnValue,
-                    $style->getNumberFormat()->getFormatCode() ?? NumberFormat::FORMAT_GENERAL
-                );
-            }
-        }
-
-        return $returnValue;
-    }
-
-    /**
      * Create array from a range of cells.
      *
+     * @param string $range Range of cells (i.e. "A1:B10"), or just one cell (i.e. "A1")
      * @param mixed $nullValue Value returned in the array entry if a cell doesn't exist
      * @param bool $calculateFormulas Should formulas be calculated?
      * @param bool $formatData Should formatting be applied to cell values?
      * @param bool $returnCellRef False - Return a simple array of rows and columns indexed by number counting from zero
-     *                             True - Return rows and columns indexed by their actual row and column IDs
-     * @param bool $ignoreHidden False - Return values for rows/columns even if they are defined as hidden.
-     *                            True - Don't return values for rows/columns that are defined as hidden.
+     *                               True - Return rows and columns indexed by their actual row and column IDs
+     *
+     * @return array
      */
-    public function rangeToArray(
-        string $range,
-        $nullValue = null,
-        bool $calculateFormulas = true,
-        bool $formatData = true,
-        bool $returnCellRef = false,
-        bool $ignoreHidden = false
-    ): array {
-        $range = Validations::validateCellOrCellRange($range);
-
+    public function rangeToArray($range, $nullValue = null, $calculateFormulas = true, $formatData = true, $returnCellRef = false)
+    {
+        // Returnvalue
         $returnValue = [];
         //    Identify the range that we need to extract from the worksheet
         [$rangeStart, $rangeEnd] = Coordinate::rangeBoundaries($range);
@@ -3161,23 +2960,41 @@ class Worksheet
         // Loop through rows
         $r = -1;
         for ($row = $minRow; $row <= $maxRow; ++$row) {
-            if (($ignoreHidden === true) && ($this->getRowDimension($row)->getVisible() === false)) {
-                continue;
-            }
-            $rowRef = $returnCellRef ? $row : ++$r;
+            $rRef = $returnCellRef ? $row : ++$r;
             $c = -1;
             // Loop through columns in the current row
-            for ($col = $minCol; $col !== $maxCol; ++$col) {
-                if (($ignoreHidden === true) && ($this->getColumnDimension($col)->getVisible() === false)) {
-                    continue;
-                }
-                $columnRef = $returnCellRef ? $col : ++$c;
+            for ($col = $minCol; $col != $maxCol; ++$col) {
+                $cRef = $returnCellRef ? $col : ++$c;
                 //    Using getCell() will create a new cell if it doesn't already exist. We don't want that to happen
                 //        so we test and retrieve directly against cellCollection
-                $cell = $this->cellCollection->get("{$col}{$row}");
-                $returnValue[$rowRef][$columnRef] = $nullValue;
-                if ($cell !== null) {
-                    $returnValue[$rowRef][$columnRef] = $this->cellToArray($cell, $calculateFormulas, $formatData, $nullValue);
+                if ($this->cellCollection->has($col . $row)) {
+                    // Cell exists
+                    $cell = $this->cellCollection->get($col . $row);
+                    if ($cell->getValue() !== null) {
+                        if ($cell->getValue() instanceof RichText) {
+                            $returnValue[$rRef][$cRef] = $cell->getValue()->getPlainText();
+                        } else {
+                            if ($calculateFormulas) {
+                                $returnValue[$rRef][$cRef] = $cell->getCalculatedValue();
+                            } else {
+                                $returnValue[$rRef][$cRef] = $cell->getValue();
+                            }
+                        }
+
+                        if ($formatData) {
+                            $style = $this->parent->getCellXfByIndex($cell->getXfIndex());
+                            $returnValue[$rRef][$cRef] = NumberFormat::toFormattedString(
+                                $returnValue[$rRef][$cRef],
+                                ($style && $style->getNumberFormat()) ? $style->getNumberFormat()->getFormatCode() : NumberFormat::FORMAT_GENERAL
+                            );
+                        }
+                    } else {
+                        // Cell holds a NULL
+                        $returnValue[$rRef][$cRef] = $nullValue;
+                    }
+                } else {
+                    // Cell doesn't exist
+                    $returnValue[$rRef][$cRef] = $nullValue;
                 }
             }
         }
@@ -3205,17 +3022,14 @@ class Worksheet
             throw new Exception('Defined Named ' . $definedName . ' is a formula, not a range or cell.');
         }
 
-        if ($namedRange->getLocalOnly()) {
-            $worksheet = $namedRange->getWorksheet();
-            if ($worksheet === null || $this->getHashInt() !== $worksheet->getHashInt()) {
-                if ($returnNullIfInvalid) {
-                    return null;
-                }
-
-                throw new Exception(
-                    'Named range ' . $definedName . ' is not accessible from within sheet ' . $this->getTitle()
-                );
+        if ($namedRange->getLocalOnly() && $this->getHashCode() !== $namedRange->getWorksheet()->getHashCode()) {
+            if ($returnNullIfInvalid) {
+                return null;
             }
+
+            throw new Exception(
+                'Named range ' . $definedName . ' is not accessible from within sheet ' . $this->getTitle()
+            );
         }
 
         return $namedRange;
@@ -3229,30 +3043,19 @@ class Worksheet
      * @param bool $calculateFormulas Should formulas be calculated?
      * @param bool $formatData Should formatting be applied to cell values?
      * @param bool $returnCellRef False - Return a simple array of rows and columns indexed by number counting from zero
-     *                             True - Return rows and columns indexed by their actual row and column IDs
-     * @param bool $ignoreHidden False - Return values for rows/columns even if they are defined as hidden.
-     *                            True - Don't return values for rows/columns that are defined as hidden.
+     *                                True - Return rows and columns indexed by their actual row and column IDs
+     *
+     * @return array
      */
-    public function namedRangeToArray(
-        string $definedName,
-        $nullValue = null,
-        bool $calculateFormulas = true,
-        bool $formatData = true,
-        bool $returnCellRef = false,
-        bool $ignoreHidden = false
-    ): array {
-        $retVal = [];
+    public function namedRangeToArray(string $definedName, $nullValue = null, $calculateFormulas = true, $formatData = true, $returnCellRef = false)
+    {
         $namedRange = $this->validateNamedRange($definedName);
-        if ($namedRange !== null) {
-            $cellRange = ltrim(substr($namedRange->getValue(), (int) strrpos($namedRange->getValue(), '!')), '!');
-            $cellRange = str_replace('$', '', $cellRange);
-            $workSheet = $namedRange->getWorksheet();
-            if ($workSheet !== null) {
-                $retVal = $workSheet->rangeToArray($cellRange, $nullValue, $calculateFormulas, $formatData, $returnCellRef, $ignoreHidden);
-            }
-        }
+        $workSheet = $namedRange->getWorksheet();
+        /** @phpstan-ignore-next-line */
+        $cellRange = ltrim(substr($namedRange->getValue(), strrpos($namedRange->getValue(), '!')), '!');
+        $cellRange = str_replace('$', '', $cellRange);
 
-        return $retVal;
+        return $workSheet->rangeToArray($cellRange, $nullValue, $calculateFormulas, $formatData, $returnCellRef);
     }
 
     /**
@@ -3262,17 +3065,12 @@ class Worksheet
      * @param bool $calculateFormulas Should formulas be calculated?
      * @param bool $formatData Should formatting be applied to cell values?
      * @param bool $returnCellRef False - Return a simple array of rows and columns indexed by number counting from zero
-     *                             True - Return rows and columns indexed by their actual row and column IDs
-     * @param bool $ignoreHidden False - Return values for rows/columns even if they are defined as hidden.
-     *                            True - Don't return values for rows/columns that are defined as hidden.
+     *                               True - Return rows and columns indexed by their actual row and column IDs
+     *
+     * @return array
      */
-    public function toArray(
-        $nullValue = null,
-        bool $calculateFormulas = true,
-        bool $formatData = true,
-        bool $returnCellRef = false,
-        bool $ignoreHidden = false
-    ): array {
+    public function toArray($nullValue = null, $calculateFormulas = true, $formatData = true, $returnCellRef = false)
+    {
         // Garbage collect...
         $this->garbageCollect();
 
@@ -3281,7 +3079,7 @@ class Worksheet
         $maxRow = $this->getHighestRow();
 
         // Return
-        return $this->rangeToArray("A1:{$maxCol}{$maxRow}", $nullValue, $calculateFormulas, $formatData, $returnCellRef, $ignoreHidden);
+        return $this->rangeToArray('A1:' . $maxCol . $maxRow, $nullValue, $calculateFormulas, $formatData, $returnCellRef);
     }
 
     /**
@@ -3348,20 +3146,17 @@ class Worksheet
     }
 
     /**
-     * @deprecated 3.5.0 use getHashInt instead.
+     * Get hash code.
      *
      * @return string Hash code
      */
     public function getHashCode()
     {
-        return (string) $this->hash;
-    }
+        if ($this->dirty) {
+            $this->hash = md5($this->title . $this->autoFilter . ($this->protection->isProtectionEnabled() ? 't' : 'f') . __CLASS__);
+            $this->dirty = false;
+        }
 
-    /**
-     * @return int Hash code
-     */
-    public function getHashInt()
-    {
         return $this->hash;
     }
 
@@ -3693,7 +3488,6 @@ class Worksheet
                 }
             }
         }
-        $this->hash = spl_object_id($this);
     }
 
     /**
@@ -3722,16 +3516,16 @@ class Worksheet
 
             // We use the same code that setTitle to find a valid codeName else not using a space (Excel don't like) but a '_'
 
-            if ($this->parent !== null) {
+            if ($this->getParent()) {
                 // Is there already such sheet name?
-                if ($this->parent->sheetCodeNameExists($codeName)) {
+                if ($this->getParent()->sheetCodeNameExists($codeName)) {
                     // Use name, but append with lowest possible integer
 
                     if (Shared\StringHelper::countCharacters($codeName) > 29) {
                         $codeName = Shared\StringHelper::substring($codeName, 0, 29);
                     }
                     $i = 1;
-                    while ($this->getParentOrThrow()->sheetCodeNameExists($codeName . '_' . $i)) {
+                    while ($this->getParent()->sheetCodeNameExists($codeName . '_' . $i)) {
                         ++$i;
                         if ($i == 10) {
                             if (Shared\StringHelper::countCharacters($codeName) > 28) {
@@ -3776,6 +3570,6 @@ class Worksheet
 
     public static function nameRequiresQuotes(string $sheetName): bool
     {
-        return !Preg::isMatch(self::SHEET_NAME_REQUIRES_NO_QUOTES, $sheetName);
+        return preg_match(self::SHEET_NAME_REQUIRES_NO_QUOTES, $sheetName) !== 1;
     }
 }
