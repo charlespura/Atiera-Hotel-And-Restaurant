@@ -44,6 +44,7 @@ $showRequestForm = false;
 $mode    = $_GET['mode']    ?? null;
 $oobCode = $_GET['oobCode'] ?? null;
 
+
 // ✅ 1. Handle Email Verification
 if ($mode === 'verifyEmail' && $oobCode) {
     $payload = json_encode(["oobCode" => $oobCode]);
