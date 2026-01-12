@@ -143,36 +143,51 @@ Run Anomaly Check
     </button>
   </form>
 
-  <!-- Export PDF Button -->
-  <form id="exportPDFForm" method="POST" action="attendance_anomaly_report_pdf.php" target="_blank">
-    <input type="hidden" name="employee_id" value="<?= $_GET['employee_id'] ?? '' ?>">
-    <input type="hidden" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>">
-    <input type="hidden" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>">
+<!-- Export Report Dropdown -->
+<form id="exportReportForm" method="POST" target="_blank">
+  <input type="hidden" name="employee_id" value="<?= $_GET['employee_id'] ?? '' ?>">
+  <input type="hidden" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>">
+  <input type="hidden" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>">
 
-    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm">
-      Export PDF Report
+  <div class="flex items-center gap-2">
+    <select id="reportType" class="border rounded px-3 py-2 text-sm">
+      <option value="">Select Report Type</option>
+      <option value="pdf">PDF</option>
+      <option value="csv">CSV</option>
+      <option value="excel">Excel</option>
+    </select>
+    <button type="submit" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 text-sm">
+      Export
     </button>
-  </form>
-
-<!-- Export CSV -->
-<form method="POST" action="attendance_anomaly_report_csv.php" target="_blank">
-  <input type="hidden" name="employee_id" value="<?= $_GET['employee_id'] ?? '' ?>">
-  <input type="hidden" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>">
-  <input type="hidden" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>">
-  <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 text-sm">
-    Export CSV Report
-  </button>
+  </div>
 </form>
 
-<!-- Export Excel -->
-<form method="POST" action="attendance_anomaly_report_excel.php" target="_blank">
-  <input type="hidden" name="employee_id" value="<?= $_GET['employee_id'] ?? '' ?>">
-  <input type="hidden" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>">
-  <input type="hidden" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>">
-  <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm">
-    Export Excel Report
-  </button>
-</form>
+<script>
+  const form = document.getElementById('exportReportForm');
+  const reportSelect = document.getElementById('reportType');
+
+  form.addEventListener('submit', function(e) {
+    e.preventDefault(); // prevent default submission
+
+    const type = reportSelect.value;
+    if (!type) {
+      alert('Please select a report type.');
+      return;
+    }
+
+    // Set form action based on selection
+    if (type === 'pdf') {
+      form.action = 'attendance_anomaly_report_pdf.php';
+    } else if (type === 'csv') {
+      form.action = 'attendance_anomaly_report_csv.php';
+    } else if (type === 'excel') {
+      form.action = 'attendance_anomaly_report_excel.php';
+    }
+
+    form.submit(); // submit the form
+  });
+</script>
+
 </div>
 
 
