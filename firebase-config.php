@@ -4,21 +4,12 @@ function loadEnv($path) {
     if (!file_exists($path)) return;
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
-        $line = trim($line);
-        if (!$line || strpos($line, '#') === 0) continue;
-
-        if (strpos($line, '=') !== false) {
-            list($name, $value) = explode('=', $line, 2);
-            $value = trim($value);
-            $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
-            putenv(trim($name) . "=" . $value);
-            $_ENV[trim($name)] = $value;
-        }
+        if (strpos(trim($line), '#') === 0) continue;
+        list($name, $value) = explode("=", $line, 2);
+        putenv(trim($name) . "=" . trim($value));
     }
 }
 loadEnv(__DIR__ . '/../.env');
-// loadEnv(__DIR__ . '/../.env');
-
 
 // Send safe config to frontend
 header("Content-Type: application/json");
