@@ -14,18 +14,18 @@ $params = [];
 $types = "";
 
 if (!empty($_POST['employee_id'])) {
-    $where[] = "(e.employee_id LIKE ? OR CONCAT(e.first_name,' ',e.last_name) LIKE ?)";
+    $where[] = "(a.employee_id LIKE ? OR CONCAT(e.first_name,' ',e.last_name) LIKE ?)";
     $params[] = "%".$_POST['employee_id']."%";
     $params[] = "%".$_POST['employee_id']."%";
     $types .= "ss";
 }
 if (!empty($_POST['date_from'])) {
-    $where[] = "s.work_date >= ?";
+    $where[] = "a.work_date >= ?";
     $params[] = $_POST['date_from'];
     $types .= "s";
 }
 if (!empty($_POST['date_to'])) {
-    $where[] = "s.work_date <= ?";
+    $where[] = "a.work_date <= ?";
     $params[] = $_POST['date_to'];
     $types .= "s";
 }
@@ -33,25 +33,18 @@ if (!empty($_POST['date_to'])) {
 /* ---------------- QUERY ---------------- */
 $sql = "
 SELECT 
+    a.*,
     CONCAT(e.first_name,' ',e.last_name) AS employee_name,
     d.name AS department_name,
-    p.title AS position_title,
-    s.work_date,
-    a.clock_in,
-    a.clock_out,
-    a.break_violation,
-    a.break_over_minutes,
-    a.hours_worked,
-    a.remarks
-FROM hr3_maindbhr3.attendance a
-JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
-JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
+    p.title AS position_title
+FROM attendance_anomalies a
+LEFT JOIN hr3_employeedbhr3.employees e ON a.employee_id = e.employee_id
 LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
 LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
 ";
 
 if ($where) $sql .= " WHERE " . implode(" AND ", $where);
-$sql .= " ORDER BY e.employee_id, s.work_date DESC";
+$sql .= " ORDER BY a.work_date DESC";
 
 $stmt = $mainConn->prepare($sql);
 if ($params) $stmt->bind_param($types, ...$params);
@@ -61,36 +54,31 @@ $result = $stmt->get_result();
 /* ---------------- EXCEL ---------------- */
 $spreadsheet = new Spreadsheet();
 $sheet = $spreadsheet->getActiveSheet();
-$sheet->setTitle("Attendance Report");
+$sheet->setTitle("Attendance Anomalies");
 
 // Header row
-$headers = ["Employee","Department","Position","Date","Clock In","Clock Out","Violation","Hours","Remarks"];
+$headers = ["Employee","Work Date","Anomalies","Explanation"];
 $sheet->fromArray($headers, NULL, "A1");
-$sheet->getStyle('A1:I1')->getFont()->setBold(true);
+$sheet->getStyle('A1:D1')->getFont()->setBold(true);
 $sheet->freezePane('A2');
 
 $rowNum = 2;
 while ($row = $result->fetch_assoc()) {
-    $violation = $row['break_violation'] ? "Exceeded {$row['break_over_minutes']} min" : "-";
-    $employee_info = $row['employee_name'] . ' • ' . ($row['position_title'] ?? '-') . ' / ' . ($row['department_name'] ?? '-');
+    $anoms = implode(", ", json_decode($row['anomalies'], true) ?? []);
+    $employee_info = $row['employee_name'] . ' • ' . ($row['position_title'] ?? '-') . ' / ' . ($row['department_name'] ?? '-') . ' (ID: '.$row['employee_id'].')';
 
     $sheet->fromArray([
         $employee_info,
-        $row['department_name'],
-        $row['position_title'],
         $row['work_date'],
-        $row['clock_in'],
-        $row['clock_out'],
-        $violation,
-        $row['hours_worked'],
-        $row['remarks']
+        $anoms,
+        $row['explanation']
     ], NULL, "A$rowNum");
 
     $rowNum++;
 }
 
 // Auto-width
-foreach(range('A','I') as $col){
+foreach(range('A','D') as $col){
     $sheet->getColumnDimension($col)->setAutoSize(true);
 }
 
@@ -109,37 +97,36 @@ if ($rowPass = $resultPass->fetch_assoc()) {
 $stmtPass->close();
 
 /* ---------------- SAVE TEMP XLSX ---------------- */
-// Make sure tmp folder exists and is writable
 $tmpFolder = __DIR__ . "/../tmp";
 if (!is_dir($tmpFolder)) mkdir($tmpFolder, 0777, true);
 
-$tempXlsx = $tmpFolder . "/Attendance_Report.xlsx";
+$tempXlsx = $tmpFolder . "/Attendance_Anomalies_Report.xlsx";
 $writer = new Xlsx($spreadsheet);
 $writer->save($tempXlsx);
 
 /* ---------------- CREATE PASSWORD-PROTECTED ZIP ---------------- */
 if (!empty($password)) {
     $zip = new ZipArchive();
-    $zipFile = $tmpFolder . "/Attendance_Report.zip";
+    $zipFile = $tmpFolder . "/Attendance_Anomalies_Report.zip";
 
     if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) === TRUE) {
         $zip->setPassword($password);
-        $zip->addFile($tempXlsx, "Attendance_Report.xlsx");
-        $zip->setEncryptionName("Attendance_Report.xlsx", ZipArchive::EM_AES_256, $password);
+        $zip->addFile($tempXlsx, "Attendance_Anomalies_Report.xlsx");
+        $zip->setEncryptionName("Attendance_Anomalies_Report.xlsx", ZipArchive::EM_AES_256, $password);
         $zip->close();
 
         // Send zip to browser
         header('Content-Type: application/zip');
-        header('Content-Disposition: attachment; filename="Attendance_Report.zip"');
+        header('Content-Disposition: attachment; filename="Attendance_Anomalies_Report.zip"');
         readfile($zipFile);
         unlink($tempXlsx);
         unlink($zipFile);
         exit;
     }
 } else {
-    // No password → just send XLSX
+    // No password → just download XLSX
     header("Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    header("Content-Disposition: attachment; filename=Attendance_Report.xlsx");
+    header("Content-Disposition: attachment; filename=Attendance_Anomalies_Report.xlsx");
     readfile($tempXlsx);
     unlink($tempXlsx);
     exit;
