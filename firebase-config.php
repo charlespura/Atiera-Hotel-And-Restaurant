@@ -9,7 +9,7 @@ function loadEnv($path) {
         putenv(trim($name) . "=" . trim($value));
     }
 }
-loadEnv(__DIR__ . '/.env');
+loadEnv(__DIR__ . '/../../.env');
 
 // Send safe config to frontend
 header("Content-Type: application/json");
