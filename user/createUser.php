@@ -842,7 +842,7 @@ cropBtn.addEventListener('click', () => {
     from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
   async function initFirebase() {
-    const res = await fetch("firebase-config.php");
+    const res = await fetch("/public_html/firebase-config.php");
     const firebaseConfig = await res.json();
 
     const app = initializeApp(firebaseConfig);
