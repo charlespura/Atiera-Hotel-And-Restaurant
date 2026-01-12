@@ -1,5 +1,11 @@
 {
-    "require": {
-        "mpdf/mpdf": "^8.2"
+  "require": {
+    "mpdf/mpdf": "^8.2",
+    "phpoffice/phpspreadsheet": "^1.29"
+  },
+  "config": {
+    "platform": {
+      "php": "8.2.4"
     }
+  }
 }

@@ -153,6 +153,26 @@ Run Anomaly Check
       Export PDF Report
     </button>
   </form>
+
+<!-- Export CSV -->
+<form method="POST" action="attendance_anomaly_report_csv.php" target="_blank">
+  <input type="hidden" name="employee_id" value="<?= $_GET['employee_id'] ?? '' ?>">
+  <input type="hidden" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>">
+  <input type="hidden" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>">
+  <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 text-sm">
+    Export CSV Report
+  </button>
+</form>
+
+<!-- Export Excel -->
+<form method="POST" action="attendance_anomaly_report_excel.php" target="_blank">
+  <input type="hidden" name="employee_id" value="<?= $_GET['employee_id'] ?? '' ?>">
+  <input type="hidden" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>">
+  <input type="hidden" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>">
+  <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm">
+    Export Excel Report
+  </button>
+</form>
 </div>
 
 
