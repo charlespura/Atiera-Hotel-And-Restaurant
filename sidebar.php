@@ -427,7 +427,7 @@ $currentPath = $_SERVER['REQUEST_URI']; // Full URI path
   </a>
 
   <!-- User Management (Admin/Manager only) -->
-  <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
+  <?php if (in_array($roles, ['Admin'])): ?>
     <a href="/public_html/user/userProfile.php"
        class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
        <?= isActive('/user/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">

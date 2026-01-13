@@ -11,7 +11,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
       
 
-      <a href="pdfReportPassword.php"
+      <a href="/public_html/user/pdfReportPassword.php"
            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
            <i data-lucide="calendar-range" class="w-4 h-4"></i>
            <span>PDF Password</span>
