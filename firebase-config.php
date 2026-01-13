@@ -1,5 +1,5 @@
 <?php
-// Load .env hihi
+// Load .env
 function loadEnv($path) {
     if (!file_exists($path)) return;
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
