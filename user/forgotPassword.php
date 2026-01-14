@@ -357,14 +357,14 @@ else {
   <?php endif; ?>
 
   <?php if ($showResetForm): ?>
-      <!-- Reset Form -->
- <form method="POST">
+<!-- Reset Form -->
+<form method="POST">
   <input type="hidden" name="oobCode" value="<?= htmlspecialchars($oobCode) ?>">
 
   <!-- Password Section -->
   <div class="mb-8">
     <div class="flex items-center justify-between mb-4">
-      <label class="block text-gray-700 font-semibold">
+      <label class="block text-gray-900 font-semibold">
         New Password <span class="text-red-500 ml-1">*</span>
       </label>
 
@@ -387,6 +387,7 @@ else {
         </div>
 
         <input type="password" id="password" name="new_password" required
+          value="3!GmRfDNl$HvPI"
           class="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
           placeholder="Enter secure password">
 
@@ -401,7 +402,7 @@ else {
 
       <!-- Strength Meter -->
       <div id="strengthWrapper" class="mt-4 space-y-2">
-        <div class="flex justify-between text-sm text-gray-600">
+        <div class="flex justify-between text-sm text-gray-800">
           <span>Password Strength</span>
           <span id="strengthText" class="font-medium">Very Weak</span>
         </div>
@@ -412,15 +413,17 @@ else {
     </div>
 
     <!-- Confirm Password -->
-    <label class="block text-gray-700 font-semibold mb-2">Confirm Password</label>
+    <label class="block text-gray-900 font-semibold mb-2">Confirm Password</label>
     <input type="password" id="confirm_password" name="confirm_password" required
-      class="w-full border p-3 rounded-xl mb-2 focus:ring-2 focus:ring-blue-500" placeholder="Re-enter password">
+      value="3!GmRfDNl$HvPI"
+      class="w-full border p-3 rounded-xl mb-2 focus:ring-2 focus:ring-blue-500"
+      placeholder="Re-enter password">
 
     <p id="matchText" class="text-sm font-medium"></p>
 
     <!-- Tips -->
     <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100 p-5 mt-4">
-      <p class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+      <p class="font-semibold text-black mb-3 flex items-center gap-2">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
           <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
         </svg>
@@ -428,16 +431,17 @@ else {
       </p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm">Uppercase & lowercase letters</span></div>
-        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm">At least one symbol (# $ ! % &)</span></div>
-        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm">No dictionary words</span></div>
-        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm">Minimum 12 characters</span></div>
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm text-black">Uppercase & lowercase letters</span></div>
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm text-black">At least one symbol (# $ ! % &)</span></div>
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm text-black">No dictionary words</span></div>
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm text-black">Minimum 12 characters</span></div>
       </div>
     </div>
   </div>
 
   <button type="submit" name="reset_password" class="w-full btn mt-4">Reset Password</button>
 </form>
+
 <script>
 const passwordInput = document.getElementById("password");
 const confirmInput = document.getElementById("confirm_password");
