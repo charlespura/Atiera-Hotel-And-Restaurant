@@ -1,12 +1,21 @@
 <?php
 // Load .env
+// Load .env variables
 function loadEnv($path) {
     if (!file_exists($path)) return;
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
-        if (strpos(trim($line), '#') === 0) continue;
-        list($name, $value) = explode("=", $line, 2);
-        putenv(trim($name) . "=" . trim($value));
+        $line = trim($line);
+        if (!$line || strpos($line, '#') === 0) continue;
+
+        if (strpos($line, '=') !== false) {
+            list($name, $value) = explode('=', $line, 2);
+            $value = trim($value);
+            // Remove surrounding quotes if present
+            $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
+            putenv(trim($name) . "=" . $value);
+            $_ENV[trim($name)] = $value; // Optional: for $_ENV access
+        }
     }
 }
 loadEnv(__DIR__ . '/../.env');
