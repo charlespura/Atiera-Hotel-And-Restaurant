@@ -388,7 +388,7 @@ else {
 
         <input type="password" id="password" name="new_password" required
           value="3!GmRfDNl$HvPI"
-          class="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+          class="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black placeholder:text-gray-500"
           placeholder="Enter secure password">
 
         <button type="button" id="togglePassword"
@@ -416,7 +416,7 @@ else {
     <label class="block text-gray-900 font-semibold mb-2">Confirm Password</label>
     <input type="password" id="confirm_password" name="confirm_password" required
       value="3!GmRfDNl$HvPI"
-      class="w-full border p-3 rounded-xl mb-2 focus:ring-2 focus:ring-blue-500"
+      class="w-full border p-3 rounded-xl mb-2 focus:ring-2 focus:ring-blue-500 text-black placeholder:text-gray-500"
       placeholder="Re-enter password">
 
     <p id="matchText" class="text-sm font-medium"></p>
@@ -431,16 +431,29 @@ else {
       </p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm text-black">Uppercase & lowercase letters</span></div>
-        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm text-black">At least one symbol (# $ ! % &)</span></div>
-        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm text-black">No dictionary words</span></div>
-        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm text-black">Minimum 12 characters</span></div>
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+          <span class="text-sm text-black">Uppercase & lowercase letters</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+          <span class="text-sm text-black">At least one symbol (# $ ! % &)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+          <span class="text-sm text-black">No dictionary words</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+          <span class="text-sm text-black">Minimum 12 characters</span>
+        </div>
       </div>
     </div>
   </div>
 
   <button type="submit" name="reset_password" class="w-full btn mt-4">Reset Password</button>
 </form>
+
 
 <script>
 const passwordInput = document.getElementById("password");
