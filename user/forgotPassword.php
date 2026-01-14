@@ -358,14 +358,159 @@ else {
 
   <?php if ($showResetForm): ?>
       <!-- Reset Form -->
-      <form method="POST">
-          <input type="hidden" name="oobCode" value="<?= htmlspecialchars($oobCode) ?>">
-          <label class="text-lg font-bold text-slate-600 mb-4">New Password:</label>
-          <input type="password" name="new_password" class="w-full border p-2 rounded mb-4" required>
-          <label class="text-lg font-bold text-slate-600 mb-4">Confirm Password:</label>
-          <input type="password" name="confirm_password" class="w-full border p-2 rounded mb-4" required>
-          <button type="submit" name="reset_password" class="w-full btn">Reset Password</button>
-      </form>
+ <form method="POST">
+  <input type="hidden" name="oobCode" value="<?= htmlspecialchars($oobCode) ?>">
+
+  <!-- Password Section -->
+  <div class="mb-8">
+    <div class="flex items-center justify-between mb-4">
+      <label class="block text-gray-700 font-semibold">
+        New Password <span class="text-red-500 ml-1">*</span>
+      </label>
+
+      <button type="button" id="generatePassword"
+        class="text-sm bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-4 py-2 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z" clip-rule="evenodd" />
+        </svg>
+        Generate Strong Password
+      </button>
+    </div>
+
+    <!-- New Password -->
+    <div class="relative mb-4">
+      <div class="relative">
+        <div class="absolute left-3 top-3 text-gray-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+          </svg>
+        </div>
+
+        <input type="password" id="password" name="new_password" required
+          class="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+          placeholder="Enter secure password">
+
+        <button type="button" id="togglePassword"
+          class="absolute right-3 top-3 text-gray-500 hover:text-blue-600 transition-colors duration-200">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+            <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Strength Meter -->
+      <div id="strengthWrapper" class="mt-4 space-y-2">
+        <div class="flex justify-between text-sm text-gray-600">
+          <span>Password Strength</span>
+          <span id="strengthText" class="font-medium">Very Weak</span>
+        </div>
+        <div class="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+          <div id="strengthBar" class="h-full rounded-full bg-red-500 transition-all duration-500 ease-out w-0"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Password -->
+    <label class="block text-gray-700 font-semibold mb-2">Confirm Password</label>
+    <input type="password" id="confirm_password" name="confirm_password" required
+      class="w-full border p-3 rounded-xl mb-2 focus:ring-2 focus:ring-blue-500" placeholder="Re-enter password">
+
+    <p id="matchText" class="text-sm font-medium"></p>
+
+    <!-- Tips -->
+    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100 p-5 mt-4">
+      <p class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+        </svg>
+        Tips for a secure password
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm">Uppercase & lowercase letters</span></div>
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm">At least one symbol (# $ ! % &)</span></div>
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm">No dictionary words</span></div>
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-500"></div><span class="text-sm">Minimum 12 characters</span></div>
+      </div>
+    </div>
+  </div>
+
+  <button type="submit" name="reset_password" class="w-full btn mt-4">Reset Password</button>
+</form>
+<script>
+const passwordInput = document.getElementById("password");
+const confirmInput = document.getElementById("confirm_password");
+const togglePasswordBtn = document.getElementById("togglePassword");
+const generatePasswordBtn = document.getElementById("generatePassword");
+
+const strengthBar = document.getElementById("strengthBar");
+const strengthText = document.getElementById("strengthText");
+const matchText = document.getElementById("matchText");
+
+// Toggle Show / Hide
+togglePasswordBtn.addEventListener("click", () => {
+  passwordInput.type = passwordInput.type === "password" ? "text" : "password";
+});
+
+// Generate Strong Password
+generatePasswordBtn.addEventListener("click", () => {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+";
+  let newPassword = "";
+  for (let i = 0; i < 14; i++) newPassword += chars.charAt(Math.floor(Math.random() * chars.length));
+
+  passwordInput.value = newPassword;
+  passwordInput.type = "text";
+  checkStrength(newPassword);
+  checkMatch();
+});
+
+// Strength Meter
+passwordInput.addEventListener("input", e => {
+  checkStrength(e.target.value);
+  checkMatch();
+});
+
+// Confirm Match
+confirmInput.addEventListener("input", checkMatch);
+
+function checkMatch() {
+  if (!confirmInput.value) return matchText.textContent = "";
+  if (passwordInput.value === confirmInput.value) {
+    matchText.textContent = "Passwords match ✓";
+    matchText.className = "text-green-600";
+  } else {
+    matchText.textContent = "Passwords do not match ✗";
+    matchText.className = "text-red-600";
+  }
+}
+
+function checkStrength(password) {
+  let strength = 0;
+
+  if (password.length >= 8) strength++;
+  if (password.length >= 12) strength++;
+  if (/[A-Z]/.test(password)) strength++;
+  if (/[a-z]/.test(password)) strength++;
+  if (/[0-9]/.test(password)) strength++;
+  if (/[^A-Za-z0-9]/.test(password)) strength++;
+
+  const percent = (strength / 6) * 100;
+  strengthBar.style.width = percent + "%";
+  strengthBar.className = "h-full rounded-full transition-all duration-500";
+
+  if (strength <= 2) {
+    strengthBar.classList.add("bg-red-500");
+    strengthText.textContent = "Weak";
+  } else if (strength <= 4) {
+    strengthBar.classList.add("bg-yellow-500");
+    strengthText.textContent = "Medium";
+  } else {
+    strengthBar.classList.add("bg-green-600");
+    strengthText.textContent = "Strong";
+  }
+}
+</script>
 
   <?php elseif ($showRequestForm): ?>
       <!-- Request Reset Link -->
