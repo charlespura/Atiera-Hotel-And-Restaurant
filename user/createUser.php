@@ -677,6 +677,7 @@ document.addEventListener("DOMContentLoaded", () => {
 <script>
   // Password input and buttons
   const passwordInput = document.getElementById("password");
+  const confirmInput = document.getElementById("confirm_password");
   const togglePasswordBtn = document.getElementById("togglePassword");
   const generatePasswordBtn = document.getElementById("generatePassword");
 
@@ -687,24 +688,43 @@ document.addEventListener("DOMContentLoaded", () => {
   togglePasswordBtn.addEventListener("click", () => {
     const isPassword = passwordInput.type === "password";
     passwordInput.type = isPassword ? "text" : "password";
-    // No need for eyeIcon if using inline SVG, you can swap the SVG path if desired
+    confirmInput.type = isPassword ? "text" : "password";
   });
 
-  // Generate strong password
+  // Generate strong password (always meets Firebase requirements)
   generatePasswordBtn.addEventListener("click", () => {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+";
+    const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const lower = "abcdefghijklmnopqrstuvwxyz";
+    const numbers = "0123456789";
+    const symbols = "!@#$%^&*()_+";
+    const all = upper + lower + numbers + symbols;
+
     let newPassword = "";
-    for (let i = 0; i < 14; i++) {
-      newPassword += chars.charAt(Math.floor(Math.random() * chars.length));
+    // Ensure at least one of each type
+    newPassword += upper.charAt(Math.floor(Math.random() * upper.length));
+    newPassword += lower.charAt(Math.floor(Math.random() * lower.length));
+    newPassword += numbers.charAt(Math.floor(Math.random() * numbers.length));
+    newPassword += symbols.charAt(Math.floor(Math.random() * symbols.length));
+
+    // Fill the rest of the password randomly
+    for (let i = 4; i < 14; i++) {
+      newPassword += all.charAt(Math.floor(Math.random() * all.length));
     }
+
+    // Shuffle password so first 4 chars aren't predictable
+    newPassword = newPassword.split('').sort(() => 0.5 - Math.random()).join('');
+
     passwordInput.value = newPassword;
+    confirmInput.value = newPassword; // auto fill confirm password
     passwordInput.type = "text"; // show generated password
+    confirmInput.type = "text";
     checkStrength(newPassword);
   });
 
   // Check password strength on input
   passwordInput.addEventListener("input", (e) => {
     checkStrength(e.target.value);
+    confirmInput.value = ""; // clear confirm field if typing manually
   });
 
   function checkStrength(password) {
@@ -720,7 +740,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const strengthPercent = (strength / 6) * 100;
     strengthBar.style.width = strengthPercent + "%";
 
-    // Reset classes before adding new ones
     strengthBar.className = "h-2 rounded-full transition-all duration-500 ease-out";
 
     if (strength <= 2) {
@@ -738,6 +757,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 </script>
+
 
 <script>
 document.getElementById('employee_id').addEventListener('change', function() {
