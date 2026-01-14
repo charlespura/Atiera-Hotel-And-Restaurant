@@ -360,9 +360,9 @@ else {
       <!-- Reset Form -->
       <form method="POST">
           <input type="hidden" name="oobCode" value="<?= htmlspecialchars($oobCode) ?>">
-          <label class="text-xl font-bold text-slate-300 mb-4">New Password:</label>
+          <label class="text-lg font-bold text-slate-600 mb-4">New Password:</label>
           <input type="password" name="new_password" class="w-full border p-2 rounded mb-4" required>
-          <label class="text-xl font-bold text-slate-300 mb-4">Confirm Password:</label>
+          <label class="text-lg font-bold text-slate-600 mb-4">Confirm Password:</label>
           <input type="password" name="confirm_password" class="w-full border p-2 rounded mb-4" required>
           <button type="submit" name="reset_password" class="w-full btn">Reset Password</button>
       </form>
