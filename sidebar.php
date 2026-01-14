@@ -7,8 +7,6 @@ ini_set('display_errors', 1);
 <?php
 include __DIR__ . '/userDelete.php';
 
-require_once __DIR__ . '/emailVerify.php';
-
 
 // Start session only if not already started
 if (session_status() === PHP_SESSION_NONE) {
