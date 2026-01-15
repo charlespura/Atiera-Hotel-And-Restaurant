@@ -556,116 +556,126 @@ $requests = $shiftConn->query("
     </div>
   </form>
 </div>
-
 <script>
   // Employees & leave types from PHP
-  const employees = <?php echo json_encode($employees); ?>; 
-  const leaveTypes = <?php echo json_encode($leaveTypes); ?>; 
+  const employeesData = <?php echo json_encode($employees); ?>; 
+  const leaveTypesData = <?php echo json_encode($leaveTypes); ?>; 
 
-  const input = document.getElementById('employeeInput');
-  const suggestions = document.getElementById('suggestions');
-  const empGenderEl = document.getElementById('employeeGender');
+  // Elements
+  const employeeInputEl = document.getElementById('employeeInput');
+  const suggestionsEl = document.getElementById('suggestions');
+  const employeeGenderEl = document.getElementById('employeeGender');
 
-  const leaveTypeSelect = document.getElementById('leaveTypeSelect');
-  const leaveDetails = document.getElementById('leaveDetails');
-  const leaveDescription = document.getElementById('leaveDescription');
-  const leaveMaxDays = document.getElementById('leaveMaxDays');
+  const leaveTypeSelectEl = document.getElementById('leaveTypeSelect');
+  const leaveDetailsContainerEl = document.getElementById('leaveDetails');
+  const leaveDescriptionEl = document.getElementById('leaveDescription');
+  const leaveMaxDaysEl = document.getElementById('leaveMaxDays');
 
-  // 🔥 Populate leave type dropdown based on gender
-  function populateLeaveTypes(empGender) {
-    const genderNorm = (empGender || "Both").toLowerCase().trim();
-    leaveTypeSelect.innerHTML = '<option value="">Select Type</option>'; // reset
+  // ------------------------------
+  // Populate leave type dropdown based on gender
+  function populateLeaveTypesByGender(empGender) {
+    const genderNormalized = (empGender || "Both").toLowerCase().trim();
 
-    let added = 0;
-    leaveTypes.forEach(lt => {
-      const ltGender = (lt.gender || "Both").toLowerCase().trim();
+    leaveTypeSelectEl.innerHTML = '<option value="">Select Type</option>'; // reset options
 
-      if (ltGender === "both" || ltGender === genderNorm) {
-        const option = document.createElement("option");
-        option.value = lt.leave_type_id;
-        option.textContent = lt.leave_name;
-        option.dataset.description = lt.description;
-        option.dataset.maxdays = lt.max_days_per_year;
-        leaveTypeSelect.appendChild(option);
-        added++;
+    let optionsAdded = 0;
+
+    leaveTypesData.forEach(leaveType => {
+      const leaveGender = (leaveType.gender || "Both").toLowerCase().trim();
+
+      if (leaveGender === "both" || leaveGender === genderNormalized) {
+        const optionEl = document.createElement('option');
+        optionEl.value = leaveType.leave_type_id;
+        optionEl.textContent = leaveType.leave_name;
+        optionEl.dataset.description = leaveType.description;
+        optionEl.dataset.maxdays = leaveType.max_days_per_year;
+        leaveTypeSelectEl.appendChild(optionEl);
+        optionsAdded++;
       }
     });
 
-    // reset leave details
-    leaveDetails.classList.add('hidden');
-    console.log("Leave options added:", added);
+    // Hide leave details initially
+    leaveDetailsContainerEl.classList.add('hidden');
+    console.log("Leave options added:", optionsAdded);
   }
 
-  // Employee search
-  input.addEventListener('input', () => {
-    const value = input.value.toLowerCase();
-    suggestions.innerHTML = '';
+  // ------------------------------
+  // Employee search suggestions
+  employeeInputEl.addEventListener('input', () => {
+    const query = employeeInputEl.value.toLowerCase();
+    suggestionsEl.innerHTML = '';
 
-    if (!value) {
-      suggestions.classList.add('hidden');
+    if (!query) {
+      suggestionsEl.classList.add('hidden');
       return;
     }
 
-    const matches = employees.filter(emp =>
-      (emp.first_name + ' ' + emp.last_name).toLowerCase().includes(value)
+    const matchedEmployees = employeesData.filter(emp =>
+      (emp.first_name + ' ' + emp.last_name).toLowerCase().includes(query)
     );
 
-    if (matches.length === 0) {
-      suggestions.classList.add('hidden');
+    if (matchedEmployees.length === 0) {
+      suggestionsEl.classList.add('hidden');
       return;
     }
 
-    matches.forEach(emp => {
-      const div = document.createElement('div');
-      div.classList.add('p-2', 'cursor-pointer', 'hover:bg-gray-200');
-      div.textContent = emp.first_name + ' ' + emp.last_name;
-      div.addEventListener('click', () => {
-        input.value = emp.first_name + ' ' + emp.last_name;
-        suggestions.classList.add('hidden');
+    matchedEmployees.forEach(emp => {
+      const suggestionItemEl = document.createElement('div');
+      suggestionItemEl.classList.add('p-2', 'cursor-pointer', 'hover:bg-gray-200');
+      suggestionItemEl.textContent = emp.first_name + ' ' + emp.last_name;
 
-        // Hidden employee_id
-        let hiddenInput = document.getElementById('employee_id');
-        if (!hiddenInput) {
-          hiddenInput = document.createElement('input');
-          hiddenInput.type = 'hidden';
-          hiddenInput.name = 'employee_id';
-          hiddenInput.id = 'employee_id';
-          input.parentNode.appendChild(hiddenInput);
+      suggestionItemEl.addEventListener('click', () => {
+        // Set input value
+        employeeInputEl.value = emp.first_name + ' ' + emp.last_name;
+        suggestionsEl.classList.add('hidden');
+
+        // Create or update hidden employee_id input
+        let hiddenEmployeeIdEl = document.getElementById('employee_id');
+        if (!hiddenEmployeeIdEl) {
+          hiddenEmployeeIdEl = document.createElement('input');
+          hiddenEmployeeIdEl.type = 'hidden';
+          hiddenEmployeeIdEl.name = 'employee_id';
+          hiddenEmployeeIdEl.id = 'employee_id';
+          employeeInputEl.parentNode.appendChild(hiddenEmployeeIdEl);
         }
-        hiddenInput.value = emp.employee_id;
+        hiddenEmployeeIdEl.value = emp.employee_id;
 
-        // 🔥 Show employee gender
-        empGenderEl.textContent = "Gender: " + (emp.gender || "Not specified");
-        empGenderEl.classList.remove('hidden');
+        // Show employee gender
+        employeeGenderEl.textContent = "Gender: " + (emp.gender || "Not specified");
+        employeeGenderEl.classList.remove('hidden');
 
-        // 🔥 Populate leave types by employee gender
-        populateLeaveTypes(emp.gender);
+        // Populate leave types based on gender
+        populateLeaveTypesByGender(emp.gender);
       });
-      suggestions.appendChild(div);
+
+      suggestionsEl.appendChild(suggestionItemEl);
     });
 
-    suggestions.classList.remove('hidden');
+    suggestionsEl.classList.remove('hidden');
   });
 
+  // ------------------------------
   // Hide suggestions when clicking outside
   document.addEventListener('click', (e) => {
-    if (!input.contains(e.target) && !suggestions.contains(e.target)) {
-      suggestions.classList.add('hidden');
+    if (!employeeInputEl.contains(e.target) && !suggestionsEl.contains(e.target)) {
+      suggestionsEl.classList.add('hidden');
     }
   });
 
-  // Show leave details on change
-  leaveTypeSelect.addEventListener('change', () => {
-    const selectedOption = leaveTypeSelect.selectedOptions[0];
+  // ------------------------------
+  // Show leave details on leave type selection
+  leaveTypeSelectEl.addEventListener('change', () => {
+    const selectedOption = leaveTypeSelectEl.selectedOptions[0];
     if (selectedOption && selectedOption.value) {
-      leaveDescription.textContent = selectedOption.dataset.description;
-      leaveMaxDays.textContent = selectedOption.dataset.maxdays;
-      leaveDetails.classList.remove('hidden');
+      leaveDescriptionEl.textContent = selectedOption.dataset.description;
+      leaveMaxDaysEl.textContent = selectedOption.dataset.maxdays;
+      leaveDetailsContainerEl.classList.remove('hidden');
     } else {
-      leaveDetails.classList.add('hidden');
+      leaveDetailsContainerEl.classList.add('hidden');
     }
   });
 </script>
+
 
 
 <script>
