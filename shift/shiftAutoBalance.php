@@ -224,15 +224,36 @@ $positions   = $empConn->query("SELECT * FROM positions")->fetch_all(MYSQLI_ASSO
                 <h2 class="text-2xl font-bold mb-6">Shift Auto Balance</h2>
 
                 <form method="POST" class="space-y-4">
-                    <div>
-                        <label class="block mb-2 font-semibold">Department</label>
-                        <select name="department_id" id="department" class="border p-2 w-full">
-                            <option value="">--Select Department--</option>
-                            <?php foreach($departments as $dept): ?>
-                                <option value="<?= $dept['department_id'] ?>"><?= $dept['name'] ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
+                <?php
+// User info from session
+$user_role = $_SESSION['roles'] ?? 'Employee';
+$user_department_id = $_SESSION['department_id'] ?? '';
+$user_department_name = $_SESSION['department_name'] ?? '';
+
+// Selected department (from form POST or default for Manager)
+$selected_department = $_POST['department_id'] ?? ($user_role == 'Manager' ? $user_department_id : '');
+?>
+
+<div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
+    <select name="department_id"
+            class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            <?= $user_role == 'Manager' ? 'disabled' : '' ?>
+            onchange="this.form.submit()">
+        <option value="">--Select Department--</option>
+        <?php foreach ($departments as $dept): 
+            $selected = ($dept['department_id'] == $selected_department);
+        ?>
+            <option value="<?= $dept['department_id'] ?>" <?= $selected ? 'selected' : '' ?>>
+                <?= htmlspecialchars($dept['name']) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+    <?php if ($user_role == 'Manager'): ?>
+        <input type="hidden" name="department_id" value="<?= $user_department_id ?>">
+    <?php endif; ?>
+</div>
+
 
                     <div>
                         <label class="block mb-2 font-semibold">Position</label>
