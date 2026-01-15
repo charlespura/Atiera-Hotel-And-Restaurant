@@ -188,7 +188,6 @@ $balances = $shiftConn->query(
     JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
     WHERE elb.employee_id = '" . $shiftConn->real_escape_string($employeeId) . "'"
 )->fetch_all(MYSQLI_ASSOC);
-
 ?>
 
 <!DOCTYPE html>
@@ -284,6 +283,24 @@ $balances = $shiftConn->query(
 <script>
     window.phpEmployees = <?= json_encode($employees) ?>;
 </script>
+<?php
+$allBalances = [];
+$result = $shiftConn->query("SELECT elb.employee_id, lt.leave_name
+    FROM employee_leave_balance elb
+    JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id");
+
+while ($row = $result->fetch_assoc()) {
+    $empId = $row['employee_id'];
+    if (!isset($allBalances[$empId])) {
+        $allBalances[$empId] = [];
+    }
+    $allBalances[$empId][] = $row['leave_name'];
+}
+?>
+<script>
+    window.allEmployeeLeaveBalances = <?= json_encode($allBalances) ?>;
+</script>
+
 <script>
     // leaveAssign.js
 
@@ -329,34 +346,40 @@ document.addEventListener("DOMContentLoaded", () => {
         suggestions.classList.remove("hidden");
     }
 
-    function selectEmployee(emp) {
-        // Set input values
-        employeeInput.value = `${emp.first_name} ${emp.last_name}`;
-        employeeIdInput.value = emp.employee_id; // hidden input for PHP
-        employeeGenderElem.textContent = `Gender: ${emp.gender || "Unspecified"}`;
-        employeeGenderElem.classList.remove("hidden");
-        suggestions.classList.add("hidden");
+ function selectEmployee(emp) {
+    // Set input values
+    employeeInput.value = `${emp.first_name} ${emp.last_name}`;
+    employeeIdInput.value = emp.employee_id;
+    employeeGenderElem.textContent = `Gender: ${emp.gender || "Unspecified"}`;
+    employeeGenderElem.classList.remove("hidden");
+    suggestions.classList.add("hidden");
 
-        // Show/hide leave types based on gender
-        const leaveDivs = leaveTypeContainer.querySelectorAll(".leave-type");
-        let anyVisible = false;
-        leaveDivs.forEach(div => {
-            const ltGender = div.dataset.gender;
-            if (ltGender === "Both" || ltGender.toLowerCase() === emp.gender?.toLowerCase()) {
-                div.style.display = "flex";
-                anyVisible = true;
-            } else {
-                div.style.display = "none";
-                div.querySelector("input").checked = false;
-            }
-        });
+    // Get existing leave balances for this selected employee
+    const existingLeaves = (window.allEmployeeLeaveBalances[emp.employee_id] || []).map(l => l.toLowerCase());
 
-        if (anyVisible) {
-            leaveTypeContainer.classList.remove("hidden");
+    // Show/hide leave types based on gender AND existing leave balance
+    const leaveDivs = leaveTypeContainer.querySelectorAll(".leave-type");
+    let anyVisible = false;
+    leaveDivs.forEach(div => {
+        const ltGender = div.dataset.gender;
+        const ltName = div.querySelector("label").textContent.trim();
+
+        if ((ltGender === "Both" || ltGender.toLowerCase() === emp.gender?.toLowerCase()) 
+            && !existingLeaves.includes(ltName.toLowerCase())) {
+            div.style.display = "flex";
+            anyVisible = true;
         } else {
-            leaveTypeContainer.classList.add("hidden");
+            div.style.display = "none";
+            div.querySelector("input").checked = false;
         }
+    });
+
+    if (anyVisible) {
+        leaveTypeContainer.classList.remove("hidden");
+    } else {
+        leaveTypeContainer.classList.add("hidden");
     }
+}
 
     employeeInput.addEventListener("input", () => {
         const query = employeeInput.value;
