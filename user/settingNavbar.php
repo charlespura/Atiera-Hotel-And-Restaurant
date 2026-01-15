@@ -16,11 +16,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
            <i data-lucide="calendar-range" class="w-4 h-4"></i>
            <span>PDF Password</span>
         </a>
-         <a href="/public_html/settings/system_health.php"
-           class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
-           <i data-lucide="calendar-range" class="w-4 h-4"></i>
-           <span>Monitoring & Maintenance </span>
-        </a>
+      
         
 
 
@@ -30,7 +26,11 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
 if (in_array($roles, ['Admin'])): 
 ?>
-
+   <a href="/public_html/settings/system_health.php"
+           class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+           <i data-lucide="calendar-range" class="w-4 h-4"></i>
+           <span>Monitoring & Maintenance </span>
+        </a>
     <!-- Dropdown wrapper -->
     <div class="relative inline-block text-left">
         <button id="configBtn" type="button"
