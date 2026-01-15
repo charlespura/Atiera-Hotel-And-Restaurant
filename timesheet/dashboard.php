@@ -244,7 +244,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
               group-hover:-translate-y-1 group-hover:scale-110"></i>
   </a>
 
-  <!-- Card: Pending Leave -->
+  <!-- Card: Pending Leave
   <a href="/public_html/leave/assignLeave.php"
      class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
             hover:bg-yellow-50 transition duration-200">
@@ -255,7 +255,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
     <i data-lucide="clock" 
        class="w-10 h-10 text-yellow-500 transform transition-transform duration-300 
               group-hover:-translate-y-1 group-hover:scale-110"></i>
-  </a>
+  </a> -->
 
   <!-- Card: Attendance Today -->
   <a href="/public_html/timeAndattendance/time.php"

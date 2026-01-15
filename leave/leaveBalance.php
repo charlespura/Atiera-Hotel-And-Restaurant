@@ -188,6 +188,7 @@ $balances = $shiftConn->query(
     JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
     WHERE elb.employee_id = '" . $shiftConn->real_escape_string($employeeId) . "'"
 )->fetch_all(MYSQLI_ASSOC);
+
 ?>
 
 <!DOCTYPE html>
