@@ -144,36 +144,54 @@ $balances = $shiftConn->query("
           <?php endif; ?>
         </tr>
       </thead>
+<tbody>
+<?php
+$prevEmployee = '';
+$rowCount = 0;
+foreach ($balances as $index => $b):
+    $currentEmployee = $b['first_name'].' '.$b['last_name'];
 
-      <tbody>
-        <?php foreach ($balances as $b): ?>
-        <tr class="hover:bg-gray-50">
-          <td class="border px-3 py-2"><?= htmlspecialchars($b['first_name'].' '.$b['last_name']) ?></td>
-          <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
-          <td class="border px-3 py-2">
-            <?php if (in_array($roles, ['Admin','Manager'])): ?>
-            <form method="POST" class="flex items-center gap-2">
-              <input type="number" name="total_days" value="<?= $b['total_days'] ?>" class="w-20 border p-1 rounded" required>
-              <input type="hidden" name="balance_id" value="<?= $b['balance_id'] ?>">
-              <button type="submit" name="update_balance" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded">Update</button>
-            </form>
-            <?php else: ?>
-              <?= $b['total_days'] ?>
-            <?php endif; ?>
-          </td>
-          <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
-          <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
-          <?php if (in_array($roles, ['Admin','Manager'])): ?>
-          <td class="border px-3 py-2">
-            <button onclick="openDeleteModal(<?= $b['balance_id'] ?>)" 
-                    class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">
-              Delete
-            </button>
-          </td>
-          <?php endif; ?>
-        </tr>
-        <?php endforeach; ?>
-      </tbody>
+    // Count how many leave types this employee has
+    $employeeLeaves = array_filter($balances, fn($bal) => $bal['first_name'].' '.$bal['last_name'] === $currentEmployee);
+    $rowspan = count($employeeLeaves);
+
+    if ($currentEmployee !== $prevEmployee):
+        $firstRow = true;
+    endif;
+?>
+<tr class="hover:bg-gray-50">
+    <?php if ($currentEmployee !== $prevEmployee): ?>
+        <td class="border px-3 py-2" rowspan="<?= $rowspan ?>"><?= htmlspecialchars($currentEmployee) ?></td>
+    <?php endif; ?>
+    <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
+    <td class="border px-3 py-2">
+        <?php if (in_array($roles, ['Admin','Manager'])): ?>
+        <form method="POST" class="flex items-center gap-2">
+            <input type="number" name="total_days" value="<?= $b['total_days'] ?>" class="w-20 border p-1 rounded" required>
+            <input type="hidden" name="balance_id" value="<?= $b['balance_id'] ?>">
+            <button type="submit" name="update_balance" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded">Update</button>
+        </form>
+        <?php else: ?>
+          <?= $b['total_days'] ?>
+        <?php endif; ?>
+    </td>
+    <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
+    <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
+    <?php if (in_array($roles, ['Admin','Manager'])): ?>
+    <td class="border px-3 py-2">
+        <button onclick="openDeleteModal(<?= $b['balance_id'] ?>)" 
+                class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">
+            Delete
+        </button>
+    </td>
+    <?php endif; ?>
+</tr>
+<?php
+$prevEmployee = $currentEmployee;
+endforeach;
+?>
+</tbody>
+
     </table>
   </div>
 </div>
