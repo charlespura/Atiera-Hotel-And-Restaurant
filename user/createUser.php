@@ -51,7 +51,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $faceError = null;
 
     // Default message
-    $message = "User account created successfully. Firebase Auth pending verification.";
+    $message = "User account created successfully. ";
+
+    //Firebase Auth pending verification.
     $messageType = 'success';
 
     // Handle image upload
