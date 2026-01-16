@@ -500,15 +500,37 @@ if (in_array($roles, ['Admin', 'Manager'])):
         </div>
 
         <!-- Submit Button -->
-        <div class="pt-6 border-t border-gray-100">
-          <button type="submit" 
-                  class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-gray-900 to-black hover:from-gray-800 hover:to-gray-900 text-white rounded-xl font-semibold transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 mx-auto">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-            </svg>
-            Create Employee Account
-          </button>
-        </div>
+   <!-- Submit Button -->
+<div class="pt-6 border-t border-gray-100">
+  <button type="submit" id="createButton"
+          class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-gray-900 to-black hover:from-gray-800 hover:to-gray-900 text-white rounded-xl font-semibold transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 mx-auto">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+    </svg>
+    Create Employee Account
+  </button>
+</div>
+
+<script>
+  const form = document.querySelector('form'); // assumes your form is the first <form> on page
+  const button = document.getElementById('createButton');
+
+  form.addEventListener('submit', function(e) {
+    // Check if form is valid
+    if (!form.checkValidity()) {
+      // Let browser show validation messages
+      return;
+    }
+
+    // Disable the button to prevent multiple clicks
+    button.disabled = true;
+    
+    // Optional: change button text to indicate submission
+    button.innerText = 'Creating...';
+  });
+</script>
+
+        
 <p class="text-sm text-gray-600 mb-4">
   All fields marked with <span class="text-red-500">*</span> are required.
 </p>

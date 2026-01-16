@@ -313,26 +313,39 @@ $deptRes = $mainConn->query("SELECT department_id, name FROM hr3_employeedbhr3.d
 $posRes = $mainConn->query("SELECT position_id, title FROM hr3_employeedbhr3.positions");
 // Function to generate PDF HTML
 function generateTimesheetHTML($res) {
-    $totalWorkedHours = 0; // Initialize cumulative total
+    $totalWorkedHours = 0;
+
     $html = '
     <div style="text-align:center; margin-bottom:20px;">
         <img src="../picture/logo2.png" style="width:100px; height:auto; margin-bottom:10px;">
         <div style="font-size:18px; font-weight:bold;">ATIÉRA Hotel and Restaurant</div>
     </div>
+
     <h2 style="text-align:center; margin-bottom:15px;">Timesheet Report</h2>
-    <table border="1" cellpadding="5" cellspacing="0" width="100%">
+
+    <table border="1" cellpadding="6" cellspacing="0" width="100%" style="border-collapse:collapse; font-size:11px;">
         <thead>
             <tr style="background-color:#f2f2f2;">
-                <th>Employee</th><th>Department</th><th>Position</th><th>Period</th>
-                <th>Total Hours</th><th>Overtime</th><th>Undertime</th><th>Break</th><th>Status</th>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Position</th>
+                <th>Period</th>
+                <th>Total Hours</th>
+                <th>Overtime</th>
+                <th>Undertime</th>
+                <th>Break</th>
+                <th>Status</th>
+                <th>Remarks</th>
             </tr>
         </thead>
         <tbody>';
 
-    if ($res && $res->num_rows > 0) {
-        while($row = $res->fetch_assoc()) {
+
+     if ($res && $res->num_rows > 0) {
+        while ($row = $res->fetch_assoc()) {
+
             $totalHours = floatval($row['total_hours']);
-            $totalWorkedHours += $totalHours; // accumulate total
+            $totalWorkedHours += $totalHours;
 
             $hours = floor($totalHours);
             $minutes = round(($totalHours - $hours) * 60);
@@ -343,15 +356,19 @@ function generateTimesheetHTML($res) {
                 <td>'.htmlspecialchars($row['position_title'] ?? 'N/A').'</td>
                 <td>'.htmlspecialchars($row['period_start']).' → '.htmlspecialchars($row['period_end']).'</td>
                 <td>'.$hours.' hrs '.$minutes.' mins</td>
-                <td>'.($row['overtime_hours'] ?? 0).' hrs</td>
-                <td>'.($row['undertime_hours'] ?? 0).' hrs</td>
-                <td>'.($row['break_hours'] ?? 0).' hrs</td>
+                <td>'.number_format($row['overtime_hours'], 2).' hrs</td>
+                <td>'.number_format($row['undertime_hours'], 2).' hrs</td>
+                <td>'.number_format($row['break_hours'], 2).' hrs</td>
                 <td>'.htmlspecialchars($row['status']).'</td>
+                <td>'.htmlspecialchars($row['remarks'] ?? '').'</td>
             </tr>';
         }
     } else {
-        $html .= '<tr><td colspan="9" style="text-align:center;">No records found</td></tr>';
+        $html .= '<tr>
+            <td colspan="10" style="text-align:center;">No records found</td>
+        </tr>';
     }
+
 
     $html .= '</tbody></table>';
 
@@ -591,6 +608,8 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
                 <button type="submit" class="bg-blue-500 text-white px-3 py-1 rounded">Apply</button>
             </div>
         <?php endif; ?>
+
+
 <!-- TIMESHEET TABLE -->
 <h2 class="text-2xl font-bold mb-4">All Timesheets</h2>
 
@@ -610,6 +629,8 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
             <th class="py-2 px-3 border text-left text-sm md:text-base">Undertime</th>
             <th class="py-2 px-3 border text-left text-sm md:text-base">Break</th>
             <th class="py-2 px-3 border text-left text-sm md:text-base">Status</th>
+            <th class="py-2 px-3 border text-left text-sm md:text-base">Remarks</th>
+
             <th class="py-2 px-3 border text-left text-sm md:text-base">Actions</th>
         </tr>
     </thead>
@@ -621,93 +642,129 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
                 $hours = floor($totalHours);
                 $minutes = round(($totalHours - $hours) * 60);
             ?>
-            <tr class="hover:bg-gray-50">
-                <?php if ($canEdit): ?>
-                    <td class="py-2 px-3 border text-sm md:text-base text-center">
-                        <input type="checkbox" name="timesheet_ids[]" value="<?= $row['timesheet_id'] ?>">
-                    </td>
-                <?php endif; ?>
+       <tr class="hover:bg-gray-50">
+    <?php if ($canEdit): ?>
+        <td class="py-2 px-3 border text-sm md:text-base text-center">
+            <input type="checkbox" name="timesheet_ids[]" value="<?= $row['timesheet_id'] ?>">
+        </td>
+    <?php endif; ?>
 
-                <td class="py-2 px-3 border text-sm md:text-base">
-                    <div class="text-gray-800 font-medium"><?= htmlspecialchars($row['employee_name']) ?></div>
-                    <div class="text-xs text-gray-500">
-                        <?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> • <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?>
-                    </div>
-                </td>
+    <!-- Employee -->
+    <td class="py-2 px-3 border text-sm md:text-base">
+        <div class="text-gray-800 font-medium"><?= htmlspecialchars($row['employee_name']) ?></div>
+        <div class="text-xs text-gray-500">
+            <?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> • <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?>
+        </div>
+    </td>
 
-                <td class="py-2 px-3 border text-sm md:text-base">
-                    <?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?>
-                </td>
+    <!-- Period -->
+    <td class="py-2 px-3 border text-sm md:text-base">
+        <?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?>
+    </td>
 
-                <td class="py-2 px-3 border text-sm md:text-base">
-                    <?= $hours ?> hrs <?= $minutes ?> mins
-                </td>
+    <!-- Total Hours -->
+    <td class="py-2 px-3 border text-sm md:text-base">
+        <?php
+            $totalHours = floatval($row['total_hours']);
+            $hours = floor($totalHours);
+            $minutes = round(($totalHours - $hours) * 60);
+        ?>
+        <?= $hours ?> hrs <?= $minutes ?> mins
+    </td>
 
-                <td class="py-2 px-3 border text-green-600 text-sm md:text-base">
-                    <?= $row['overtime_hours'] ?? 0 ?> hrs
-                </td>
+    <!-- Overtime -->
+    <td class="py-2 px-3 border text-green-600 text-sm md:text-base">
+        <?= $row['overtime_hours'] ?? 0 ?> hrs
+    </td>
 
-                <td class="py-2 px-3 border text-red-600 text-sm md:text-base">
-                    <?= $row['undertime_hours'] ?? 0 ?> hrs
-                </td>
+    <!-- Undertime -->
+    <td class="py-2 px-3 border text-red-600 text-sm md:text-base">
+        <?= $row['undertime_hours'] ?? 0 ?> hrs
+    </td>
 
-                <td class="py-2 px-3 border text-sm md:text-base">
-                    <?= $row['break_hours'] ?? 0 ?> hrs
-                </td>
+    <!-- Break -->
+    <td class="py-2 px-3 border text-sm md:text-base">
+        <?= $row['break_hours'] ?? 0 ?> hrs
+    </td>
 
-                <td class="py-2 px-3 border text-sm md:text-base">
-                    <span class="px-2 py-1 rounded-full text-xs font-medium 
-                        <?= $row['status']=='Approved' ? 'bg-green-100 text-green-700' : 
-                           ($row['status']=='Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') ?>">
-                        <?= htmlspecialchars($row['status']) ?>
-                    </span>
-                </td>
-
-                <td class="py-2 px-3 border text-sm md:text-base">
-                    <?php if ($canEdit): ?>
-                        <div class="flex items-center justify-center space-x-2">
-                            <!-- Approve / Reject buttons here -->
-<!-- Approve Button -->
-<button type="button" 
-        class="p-3 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center approve-btn"
-        data-id="<?= $row['timesheet_id'] ?>" 
-        data-action="Approved" 
-        title="Approve">
-    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-    </svg>
-</button>
-
-<!-- Reject Button -->
-<button type="button" 
-        class="p-3 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center reject-btn"
-        data-id="<?= $row['timesheet_id'] ?>" 
-        data-action="Rejected" 
-        title="Reject">
-    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-    </svg>
-</button>
+    <!-- Status -->
+ <td class="py-2 px-3 border text-sm md:text-base">
+    <span class="status-text px-2 py-1 rounded-full text-xs font-medium 
+        <?= $row['status']=='Approved' ? 'bg-green-100 text-green-700' : 
+           ($row['status']=='Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') ?>">
+        <?= htmlspecialchars($row['status']) ?>
+    </span>
+</td>
 
 
-                        </div>
-                    <?php else: ?>
-                        <span class="text-gray-400 text-xs">No Actions</span>
-                    <?php endif; ?>
-                </td>
-            </tr>
+    <!-- Remarks -->
+    <td class="py-2 px-3 border text-sm md:text-base">
+        <?= htmlspecialchars($row['remarks'] ?? '') ?>
+    </td>
+
+  <td class="py-2 px-3 border text-sm md:text-base">
+<?php
+    $isFinal = in_array($row['status'], ['Approved', 'Rejected']);
+?>
+<?php if ($canEdit): ?>
+<?php $isFinal = in_array($row['status'], ['Approved', 'Rejected']); ?>
+
+<div class="flex items-center justify-center space-x-2">
+
+    <!-- Approve Button -->
+    <button type="button"
+        class="approve-btn p-3 rounded flex items-center justify-center
+            <?= $isFinal ? 'bg-gray-300 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 text-white' ?>"
+        data-id="<?= $row['timesheet_id'] ?>"
+        data-action="Approved"
+        title="<?= $isFinal ? 'Already finalized' : 'Approve' ?>"
+        <?= $isFinal ? 'disabled' : '' ?>>
+
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6"
+             fill="none" viewBox="0 0 24 24"
+             stroke="<?= $isFinal ? '#9ca3af' : 'white' ?>" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+    </button>
+
+    <!-- Reject Button -->
+    <button type="button"
+        class="reject-btn p-3 rounded flex items-center justify-center
+            <?= $isFinal ? 'bg-gray-300 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600 text-white' ?>"
+        data-id="<?= $row['timesheet_id'] ?>"
+        data-action="Rejected"
+        title="<?= $isFinal ? 'Already finalized' : 'Reject' ?>"
+        <?= $isFinal ? 'disabled' : '' ?>>
+
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6"
+             fill="none" viewBox="0 0 24 24"
+             stroke="<?= $isFinal ? '#9ca3af' : 'white' ?>" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+    </button>
+
+</div>
+<?php else: ?>
+    <span class="text-gray-400 text-xs">No Actions</span>
+<?php endif; ?>
+
+</td>
+
+</tr>
+
         <?php endwhile; ?>
     <?php else: ?>
         <!-- Empty row matching column count -->
         <tr>
-            <?php 
-                $cols = $canEdit ? 9 : 8; 
-                for ($i = 0; $i < $cols; $i++): 
-            ?>
-                <td class="py-4 px-3 border text-center text-gray-500">
-                    <?php if ($i == 0): ?>No timesheet records found.<?php endif; ?>
-                </td>
-            <?php endfor; ?>
+          <?php 
+    $cols = $canEdit ? 10 : 9; 
+    for ($i = 0; $i < $cols; $i++): 
+?>
+    <td class="py-4 px-3 border text-center text-gray-500">
+        <?php if ($i == 0): ?>No timesheet records found.<?php endif; ?>
+    </td>
+<?php endfor; ?>
+
         </tr>
     <?php endif; ?>
 </tbody>
@@ -852,7 +909,7 @@ document.getElementById('confirmActionBtn').addEventListener('click', () => {
 // ✅ SINGLE APPROVE/REJECT AJAX
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.approve-btn, .reject-btn').forEach(button => {
-    button.addEventListener('click', function() {
+    button.addEventListener('click', function () {
       const timesheetId = this.dataset.id;
       const action = this.dataset.action;
       const row = this.closest('tr');
@@ -874,18 +931,39 @@ document.addEventListener('DOMContentLoaded', () => {
           const result = await response.json();
 
           if (result.status === 'success') {
-            const statusCell = row.querySelector('td:nth-last-child(2) span');
-            statusCell.textContent = result.new_status;
-            statusCell.className = `px-2 py-1 rounded-full text-xs font-medium ${
-              result.new_status === 'Approved'
-              ? 'bg-green-100 text-green-700'
-              : 'bg-red-100 text-red-700'
-            }`;
+            const statusCell = row.querySelector('.status-text');
+            if (!statusCell) return;
 
-            // Highlight row
+            const newStatus = result.new_status.trim();
+
+            // ✅ UPDATE TEXT
+            statusCell.textContent = newStatus;
+
+            // ✅ UPDATE COLOR
+            statusCell.className =
+              'status-text px-2 py-1 rounded-full text-xs font-medium ' +
+              (newStatus === 'Approved'
+                ? 'bg-green-100 text-green-700'
+                : newStatus === 'Rejected'
+                ? 'bg-red-100 text-red-700'
+                : 'bg-yellow-100 text-yellow-700');
+
+            // ✨ Highlight row
             row.style.transition = 'background 0.4s';
             row.style.backgroundColor = '#e6fffa';
-            setTimeout(() => row.style.backgroundColor = '', 600);
+            setTimeout(() => (row.style.backgroundColor = ''), 600);
+
+            // 🔒 Disable buttons after final action
+            row.querySelectorAll('.approve-btn, .reject-btn').forEach(btn => {
+              btn.disabled = true;
+              btn.classList.add('bg-gray-300', 'cursor-not-allowed');
+              btn.classList.remove(
+                'bg-green-600',
+                'bg-red-500',
+                'hover:bg-green-700',
+                'hover:bg-red-600'
+              );
+            });
           } else {
             alert('Error: ' + result.message);
           }
@@ -905,7 +983,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bulkForm = document.getElementById('bulkForm');
   if (!bulkForm) return;
 
-  bulkForm.addEventListener('submit', function(e) {
+  bulkForm.addEventListener('submit', function (e) {
     e.preventDefault();
 
     const action = this.querySelector('select[name="bulk_action"]').value;
@@ -925,25 +1003,39 @@ document.addEventListener('DOMContentLoaded', () => {
             'timesheet_ids[]': selectedIds
           })
         });
+
         const result = await response.json();
 
         if (result.status === 'success') {
           selectedIds.forEach(id => {
             const row = document.querySelector(`input[value="${id}"]`)?.closest('tr');
-            if (row) {
-              const statusCell = row.querySelector('td:nth-last-child(2) span');
-              statusCell.textContent = action;
-              statusCell.className = `px-2 py-1 rounded-full text-xs font-medium ${
-                action === 'Approved'
-                  ? 'bg-green-100 text-green-700'
-                  : 'bg-red-100 text-red-700'
-              }`;
+            if (!row) return;
 
-              row.style.transition = 'background 0.4s';
-              row.style.backgroundColor = '#e6fffa';
-              setTimeout(() => row.style.backgroundColor = '', 600);
-            }
+            const statusCell = row.querySelector('.status-text');
+            if (!statusCell) return;
+
+            // ✅ UPDATE TEXT
+            statusCell.textContent = action;
+
+            // ✅ UPDATE COLOR
+            statusCell.className =
+              'status-text px-2 py-1 rounded-full text-xs font-medium ' +
+              (action === 'Approved'
+                ? 'bg-green-100 text-green-700'
+                : 'bg-red-100 text-red-700');
+
+            // ✨ Highlight row
+            row.style.transition = 'background 0.4s';
+            row.style.backgroundColor = '#e6fffa';
+            setTimeout(() => (row.style.backgroundColor = ''), 600);
+
+            // 🔒 Disable buttons
+            row.querySelectorAll('.approve-btn, .reject-btn').forEach(btn => {
+              btn.disabled = true;
+              btn.classList.add('bg-gray-300', 'cursor-not-allowed');
+            });
           });
+
           alert(`✅ ${result.count} timesheet(s) ${action.toLowerCase()} successfully!`);
         } else {
           alert('Error: ' + result.message);
@@ -954,6 +1046,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { count: selectedIds.length });
   });
 });
+
 </script>
 
     </div>
