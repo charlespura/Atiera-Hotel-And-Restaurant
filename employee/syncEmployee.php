@@ -7,7 +7,7 @@ $apiUrl = "https://hr1.atierahotelandrestaurant.com/api/employees_departments_ap
 $dbHost = "localhost";
 $dbName = "hr3_employeedbhr3";
 $dbUser = "root";
-$dbPass = ""; // change if needed
+$dbPass = "REMOVED_DB_PASSWORD"; // change if needed
 
 // Connect to MySQL
 $conn = mysqli_connect($dbHost, $dbUser, $dbPass, $dbName);
