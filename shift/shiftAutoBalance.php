@@ -236,9 +236,10 @@ $selected_department = $_POST['department_id'] ?? ($user_role == 'Manager' ? $us
 
 <div>
     <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
-    <select name="department_id"
-            class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            <?= $user_role == 'Manager' ? 'disabled' : '' ?>
+ <select id="department" name="department_id"
+        class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+        <?= $user_role == 'Manager' ? 'disabled' : '' ?>>
+
             onchange="this.form.submit()">
         <option value="">--Select Department--</option>
         <?php foreach ($departments as $dept): 
@@ -292,33 +293,34 @@ $selected_department = $_POST['department_id'] ?? ($user_role == 'Manager' ? $us
 
 <script>
 document.addEventListener("DOMContentLoaded", function(){
-    const deptSelect = document.getElementById("department");
-    const posSelect = document.getElementById("position");
-    const empList = document.getElementById("employeeList");
+ const deptSelect = document.getElementById("department");
+const posSelect = document.getElementById("position");
+const empList = document.getElementById("employeeList");
 
-    function fetchEmployees(){
-        const dept = deptSelect.value;
-        const pos = posSelect.value;
-        if(dept && pos){
-            fetch(`getEmployees.php?department_id=${dept}&position_id=${pos}`)
-                .then(res => res.json())
-                .then(data => {
-                    empList.innerHTML = "";
-                    if(data.length === 0){
-                        empList.innerHTML = "<li>No employees found</li>";
-                    } else {
-                        data.forEach(emp => {
-                            empList.innerHTML += `<li>${emp.first_name} ${emp.last_name}</li>`;
-                        });
-                    }
-                });
-        } else {
-            empList.innerHTML = "";
-        }
+function fetchEmployees(){
+    const dept = deptSelect.value;
+    const pos = posSelect.value;
+    if(dept && pos){
+        fetch(`getEmployees.php?department_id=${dept}&position_id=${pos}`)
+            .then(res => res.json())
+            .then(data => {
+                empList.innerHTML = "";
+                if(data.length === 0){
+                    empList.innerHTML = "<li>No employees found</li>";
+                } else {
+                    data.forEach(emp => {
+                        empList.innerHTML += `<li>${emp.first_name} ${emp.last_name}</li>`;
+                    });
+                }
+            });
+    } else {
+        empList.innerHTML = "";
     }
+}
 
-    deptSelect.addEventListener("change", fetchEmployees);
-    posSelect.addEventListener("change", fetchEmployees);
+deptSelect.addEventListener("change", fetchEmployees);
+posSelect.addEventListener("change", fetchEmployees);
+
 });
 </script>
 
