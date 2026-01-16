@@ -147,6 +147,111 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['bulk_action'], $_POST
         $mainConn->query("UPDATE timesheet SET status='$bulk_action' WHERE timesheet_id IN ($ids_list)");
     }
 }
+// ==========================
+// APPLY APPROVED LEAVE TO TIMESHEET
+// ==========================
+$leaveSql = "
+SELECT 
+    lr.leave_request_id,
+    e.user_id,               -- ✅ CORRECT FOR TIMESHEET
+    lr.start_date,
+    lr.end_date,
+    lt.leave_name,
+    lt.is_paid
+FROM hr3_maindbhr3.leave_requests lr
+JOIN hr3_employeedbhr3.employees e 
+    ON lr.employee_id = e.employee_id
+JOIN hr3_maindbhr3.leave_types lt 
+    ON lr.leave_type_id = lt.leave_type_id
+WHERE lr.status = 'Approved'
+";
+
+$leaveRes = $mainConn->query($leaveSql);
+
+if ($leaveRes && $leaveRes->num_rows > 0) {
+
+    while ($leave = $leaveRes->fetch_assoc()) {
+
+        // ✅ USE user_id (NOT employee_id)
+        $userIdTS = $leave['user_id'];
+        if (empty($userIdTS)) continue; // safety check
+
+        $start = strtotime($leave['start_date']);
+        $end   = strtotime($leave['end_date']);
+        $leaveName = $leave['leave_name'];
+        $isPaid = (int)$leave['is_paid'];
+
+        // Company standard hours
+        $paidHours = $isPaid ? 8 : 0;
+
+        for ($date = $start; $date <= $end; $date = strtotime('+1 day', $date)) {
+
+            // OPTIONAL: Skip weekends
+            if (date('N', $date) >= 6) continue;
+
+            $workDate = date('Y-m-d', $date);
+            $remarks = $leaveName . ($isPaid ? ' (Paid)' : ' (Unpaid)');
+
+            // Check if timesheet already exists
+            $stmtCheck = $mainConn->prepare("
+                SELECT timesheet_id, remarks 
+                FROM timesheet
+                WHERE user_id = ?
+                  AND period_start = ?
+            ");
+            $stmtCheck->bind_param("ss", $userIdTS, $workDate);
+            $stmtCheck->execute();
+            $existing = $stmtCheck->get_result()->fetch_assoc();
+            $stmtCheck->close();
+
+            if ($existing) {
+                // Only override empty or existing leave records
+                if ($existing['remarks'] === null || str_contains($existing['remarks'], 'Leave')) {
+                    $stmtUpdate = $mainConn->prepare("
+                        UPDATE timesheet
+                        SET total_hours = ?,
+                            overtime_hours = 0,
+                            undertime_hours = 0,
+                            break_hours = 0,
+                            status = 'Approved',
+                            remarks = ?
+                        WHERE timesheet_id = ?
+                    ");
+                    $stmtUpdate->bind_param(
+                        "dss",
+                        $paidHours,
+                        $remarks,
+                        $existing['timesheet_id']
+                    );
+                    $stmtUpdate->execute();
+                    $stmtUpdate->close();
+                }
+            } else {
+                // Insert new leave timesheet
+                $stmtInsert = $mainConn->prepare("
+                    INSERT INTO timesheet
+                    (timesheet_id, user_id, schedule_id, period_start, period_end,
+                     total_hours, break_hours, overtime_hours, undertime_hours,
+                     late_minutes, break_violation, status, remarks, created_at)
+                    VALUES
+                    (UUID(), ?, NULL, ?, ?, ?, 0, 0, 0, 0, 0, 'Approved', ?, NOW())
+                ");
+
+                $stmtInsert->bind_param(
+                    "sssds",
+                    $userIdTS,
+                    $workDate,
+                    $workDate,
+                    $paidHours,
+                    $remarks
+                );
+
+                $stmtInsert->execute();
+                $stmtInsert->close();
+            }
+        }
+    }
+}
 
 // --- FILTERS ---
 $filters = [];

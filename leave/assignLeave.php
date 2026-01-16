@@ -438,6 +438,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
 }
 
 
+
 // ==========================
 // DELETE REQUEST
 // ==========================
@@ -699,6 +700,8 @@ $requests = $shiftConn->query("
 
 <!-- Include DataTables CSS -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+
+
 <!-- Leave Requests Table -->
 <div class="bg-white shadow rounded-2xl p-4 md:p-6">
   <h3 class="text-lg font-semibold mb-4">Leave Requests</h3>
