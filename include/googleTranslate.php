@@ -10,6 +10,9 @@
            transition-colors"
   >
     🌐 <span>Translate</span>
+    <svg id="translateArrow" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 ml-1 transition-transform duration-200 transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+    </svg>
   </div>
 
   <!-- Translate Popup -->
@@ -33,108 +36,18 @@
 <!-- Hidden Google Translate -->
 <div id="google_translate_element" style="display:none;"></div>
 
-<script>
-const languages = {
-  "en": { name: "English", flag: "🇺🇸" },
-  "tl": { name: "Filipino", flag: "🇵🇭" },
-  "es": { name: "Español", flag: "🇪🇸" },
-  "fr": { name: "Français", flag: "🇫🇷" },
-  "de": { name: "Deutsch", flag: "🇩🇪" },
-  "it": { name: "Italiano", flag: "🇮🇹" },
-  "zh-CN": { name: "中文", flag: "🇨🇳" },
-  "ja": { name: "日本語", flag: "🇯🇵" },
-  "ko": { name: "한국어", flag: "🇰🇷" },
-  "ar": { name: "العربية", flag: "🇸🇦" },
-  "ru": { name: "Русский", flag: "🇷🇺" }
-};
-
-// Google Translate Init
-function googleTranslateElementInit() {
-  new google.translate.TranslateElement(
-    { pageLanguage: 'en', autoDisplay: false },
-    'google_translate_element'
-  );
-
-  const savedLang = localStorage.getItem('selectedLanguage');
-  if (savedLang && savedLang !== 'en') setLanguage(savedLang);
-}
-
-// Build Language List
-const langList = document.getElementById('langList');
-function renderLangList(active = localStorage.getItem('selectedLanguage') || 'en') {
-  langList.innerHTML = '';
-  for (const code in languages) {
-    const lang = languages[code];
-    const div = document.createElement('div');
-    div.innerHTML = `${lang.flag} <span>${lang.name}</span>`;
-    div.dataset.lang = code;
-    div.className = `
-      cursor-pointer px-3 py-2 rounded-lg text-sm flex items-center gap-2
-      hover:bg-gray-200 dark:hover:bg-gray-700 transition
-      ${active === code ? 'bg-blue-500 text-white dark:bg-blue-600' : 'text-gray-800 dark:text-gray-200'}
-    `;
-    langList.appendChild(div);
-  }
-}
-renderLangList();
-
-// ------------------ Reusable Dropdown Function ------------------
-function setupDropdown(buttonId, menuId, arrowId = null) {
-  const btn = document.getElementById(buttonId);
-  const menu = document.getElementById(menuId);
-  const arrow = arrowId ? document.getElementById(arrowId) : null;
-
-  if (!btn || !menu) return;
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    menu.classList.toggle("hidden");
-    menu.classList.toggle("opacity-0");
-    menu.classList.toggle("translate-y-[-10px]");
-    menu.classList.toggle("pointer-events-none");
-
-    if (arrow) arrow.classList.toggle("rotate-180");
-  });
-
-  document.addEventListener("click", (e) => {
-    if (!btn.contains(e.target) && !menu.contains(e.target)) {
-      menu.classList.add("hidden", "opacity-0", "translate-y-[-10px]", "pointer-events-none");
-      if (arrow) arrow.classList.remove("rotate-180");
-    }
-  });
-}
-
-// Initialize translate dropdown
-setupDropdown("translateBtn", "translatePopup");
-
-// Click language
-langList.addEventListener('click', (e) => {
-  const lang = e.target.closest('[data-lang]')?.dataset.lang;
-  if (!lang) return;
-  setLanguage(lang);
-});
-
-// Change language without reload
-function setLanguage(langCode) {
-  const select = document.querySelector('.goog-te-combo');
-  if (!select) return;
-
-  select.value = langCode;
-  select.dispatchEvent(new Event('change'));
-  localStorage.setItem('selectedLanguage', langCode);
-
-  renderLangList(langCode); // Update active highlight
-  document.getElementById("translatePopup").classList.add("opacity-0", "translate-y-[-10px]", "pointer-events-none");
-}
-</script>
-
-<script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
-
 <style>
 /* Dropdown animation */
 .opacity-0 { opacity: 0; }
+.opacity-100 { opacity: 1; }
 .translate-y-[-10px] { transform: translateY(-10px); }
+.translate-y-0 { transform: translateY(0); }
 .pointer-events-none { pointer-events: none; }
+.pointer-events-auto { pointer-events: auto; }
+#translatePopup { transition: opacity 0.2s ease, transform 0.2s ease; }
+
+/* Arrow rotation */
+.rotate-180 { transform: rotate(180deg); }
 .notranslate, .notranslate * { translate: no !important; }
 
 /* Responsive */
@@ -142,3 +55,93 @@ function setLanguage(langCode) {
   #translatePopup { width: 95vw !important; right: 2.5vw; }
 }
 </style>
+
+<script>
+(function() { // IIFE to scope everything locally
+  const languages = {
+    "en": { name: "English", flag: "🇺🇸" },
+    "tl": { name: "Filipino", flag: "🇵🇭" },
+    "es": { name: "Español", flag: "🇪🇸" },
+    "fr": { name: "Français", flag: "🇫🇷" },
+    "de": { name: "Deutsch", flag: "🇩🇪" },
+    "it": { name: "Italiano", flag: "🇮🇹" },
+    "zh-CN": { name: "中文", flag: "🇨🇳" },
+    "ja": { name: "日本語", flag: "🇯🇵" },
+    "ko": { name: "한국어", flag: "🇰🇷" },
+    "ar": { name: "العربية", flag: "🇸🇦" },
+    "ru": { name: "Русский", flag: "🇷🇺" }
+  };
+
+  const langList = document.getElementById('langList');
+  const btn = document.getElementById('translateBtn');
+  const menu = document.getElementById('translatePopup');
+  const arrow = document.getElementById('translateArrow');
+
+  function renderLangList(active = localStorage.getItem('selectedLanguage') || 'en') {
+    langList.innerHTML = '';
+    for (const code in languages) {
+      const lang = languages[code];
+      const div = document.createElement('div');
+      div.innerHTML = `${lang.flag} <span>${lang.name}</span>`;
+      div.dataset.lang = code;
+      div.className = `
+        cursor-pointer px-3 py-2 rounded-lg text-sm flex items-center gap-2
+        hover:bg-gray-200 dark:hover:bg-gray-700 transition
+        ${active === code ? 'bg-blue-500 text-white dark:bg-blue-600' : 'text-gray-800 dark:text-gray-200'}
+      `;
+      langList.appendChild(div);
+    }
+  }
+  renderLangList();
+
+  // Dropdown toggle with arrow rotation
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = !menu.classList.contains('opacity-0');
+
+    if (isOpen) {
+      menu.classList.add('opacity-0', 'translate-y-[-10px]', 'pointer-events-none');
+      arrow.classList.remove('rotate-180');
+    } else {
+      menu.classList.remove('opacity-0', 'translate-y-[-10px]', 'pointer-events-none');
+      arrow.classList.add('rotate-180');
+    }
+  });
+
+  // Click outside closes dropdown
+  document.addEventListener('click', (e) => {
+    if (!btn.contains(e.target) && !menu.contains(e.target)) {
+      menu.classList.add('opacity-0', 'translate-y-[-10px]', 'pointer-events-none');
+      arrow.classList.remove('rotate-180');
+    }
+  });
+
+  // Click language
+  langList.addEventListener('click', (e) => {
+    const lang = e.target.closest('[data-lang]')?.dataset.lang;
+    if (!lang) return;
+    setLanguage(lang);
+  });
+
+  function setLanguage(langCode) {
+    const select = document.querySelector('.goog-te-combo');
+    if (!select) return;
+    select.value = langCode;
+    select.dispatchEvent(new Event('change'));
+    localStorage.setItem('selectedLanguage', langCode);
+    renderLangList(langCode);
+
+    menu.classList.add('opacity-0', 'translate-y-[-10px]', 'pointer-events-none');
+    arrow.classList.remove('rotate-180');
+  }
+
+  // Google Translate init
+  window.googleTranslateElementInit = function() {
+    new google.translate.TranslateElement({ pageLanguage: 'en', autoDisplay: false }, 'google_translate_element');
+    const savedLang = localStorage.getItem('selectedLanguage');
+    if (savedLang && savedLang !== 'en') setLanguage(savedLang);
+  }
+})();
+</script>
+
+<script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
