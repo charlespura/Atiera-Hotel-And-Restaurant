@@ -3,37 +3,6 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-// ini_set('display_errors', 1);
-// ini_set('display_startup_errors', 1);
-// error_reporting(E_ALL);
-
-// // 🔐 Get Authorization header (all cases)
-// $authHeader = '';
-
-// if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
-//     $authHeader = $_SERVER['HTTP_AUTHORIZATION'];
-// } elseif (function_exists('getallheaders')) {
-//     $headers = getallheaders();
-//     if (isset($headers['Authorization'])) {
-//         $authHeader = $headers['Authorization'];
-//     }
-// }
-
-// if (!$authHeader) {
-//     http_response_code(401);
-//     echo json_encode(["error" => "Authorization header missing"]);
-//     exit;
-// }
-
-// $secretKey = trim(str_replace('Bearer', '', $authHeader));
-
-// if ($secretKey !== '122313656056767') {
-//     http_response_code(401);
-//     echo json_encode(["error" => "Invalid secret key"]);
-//     exit;
-// }
-
-// header("Content-Type: application/json");
 
 header("Content-Type: application/json");
 
