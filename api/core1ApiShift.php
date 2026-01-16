@@ -28,7 +28,7 @@ if ($stmt = $empConn->prepare($deptQuery)) {
     respondError($empConn->error);
 }
 
-// Step 2: Get schedules with employee and shift info
+// Step 2: Get all schedules for Core1 employees including their position title
 $scheduleQuery = "
     SELECT es.schedule_id,
            es.employee_id,
@@ -42,7 +42,8 @@ $scheduleQuery = "
            es.status,
            es.notes,
            es.created_at,
-           es.updated_at
+           es.updated_at,
+           p.title AS position_title
     FROM hr3_maindbhr3.employee_schedules AS es
     LEFT JOIN hr3_employeedbhr3.employees AS e
         ON es.employee_id = e.employee_id
@@ -50,13 +51,13 @@ $scheduleQuery = "
         ON e.position_id = p.position_id
     LEFT JOIN hr3_maindbhr3.shifts AS s
         ON es.shift_id = s.shift_id
-    WHERE (e.department_id = ? OR p.department_id = ?)
-    ORDER BY es.work_date ASC
+    WHERE e.department_id = ?
+    ORDER BY es.work_date ASC, p.title ASC
 ";
 
-// Prepare and execute using shift connection
+// Execute using shift DB
 if ($stmt = $shiftConn->prepare($scheduleQuery)) {
-    $stmt->bind_param('ss', $core1DeptId, $core1DeptId); // Core1 ID for both employee and position
+    $stmt->bind_param('s', $core1DeptId);
     $stmt->execute();
     $result = $stmt->get_result();
     $schedules = $result->fetch_all(MYSQLI_ASSOC);
