@@ -1,19 +1,15 @@
 <?php
+
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+ 
 // syncEmployee.php using mysqli
 
 $apiUrl = "https://hr1.atierahotelandrestaurant.com/api/employees_departments_api.php";
 
-// Database credentials
-$dbHost = "localhost";
-$dbName = "hr3_employeedbhr3";
-$dbUser = "root";
-$dbPass = "REMOVED_DB_PASSWORD"; // change if needed
+include __DIR__ .'/../dbconnection/dbEmployee.php';
 
-// Connect to MySQL
-$conn = mysqli_connect($dbHost, $dbUser, $dbPass, $dbName);
-if (!$conn) {
-    die("Database connection failed: " . mysqli_connect_error());
-}
 
 // Fetch API data
 $employeesJson = file_get_contents($apiUrl);
