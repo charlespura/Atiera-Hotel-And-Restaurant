@@ -293,129 +293,130 @@ include '../user/settingNavbar.php'; ?>
         </div>
       </div>
 
-      <!-- Metrics Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-        <!-- Disk Usage Card -->
-        <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 shadow-sm border border-blue-200">
-          <div class="flex items-center justify-between mb-4">
-            <div class="p-3 bg-blue-500 rounded-lg">
-              <i data-lucide="hard-drive" class="w-6 h-6 text-white"></i>
-            </div>
-            <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo $diskPercent > 90 ? 'bg-red-100 text-red-800' : ($diskPercent > 70 ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'); ?>">
-              <?php echo $diskPercent > 90 ? 'Critical' : ($diskPercent > 70 ? 'Warning' : 'Normal'); ?>
-            </span>
-          </div>
-          <h3 class="text-lg font-semibold text-gray-700 mb-2">Disk Usage</h3>
-          <div class="mb-4">
-            <div class="flex justify-between text-sm text-gray-600 mb-1">
-              <span>Usage</span>
-              <span class="font-bold"><?php echo $diskPercent; ?>%</span>
-            </div>
-            <div class="w-full bg-gray-200 rounded-full h-2.5">
-              <div class="h-2.5 rounded-full <?php echo $diskPercent > 90 ? 'bg-red-500' : ($diskPercent > 70 ? 'bg-yellow-500' : 'bg-green-500'); ?>" 
-                   style="width: <?php echo $diskPercent; ?>%"></div>
-            </div>
-          </div>
-          <p class="text-xs text-gray-500">Total: <?php echo round(disk_total_space(__DIR__) / (1024*1024*1024), 2); ?> GB</p>
-        </div>
-
-        <!-- Memory Usage Card -->
-        <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 shadow-sm border border-purple-200">
-          <div class="flex items-center justify-between mb-4">
-            <div class="p-3 bg-purple-500 rounded-lg">
-              <i data-lucide="cpu" class="w-6 h-6 text-white"></i>
-            </div>
-            <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo $memPercent > 85 ? 'bg-red-100 text-red-800' : ($memPercent > 70 ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'); ?>">
-              <?php echo $memPercent > 85 ? 'Critical' : ($memPercent > 70 ? 'Warning' : 'Normal'); ?>
-            </span>
-          </div>
-          <h3 class="text-lg font-semibold text-gray-700 mb-2">PHP Memory</h3>
-          <div class="mb-4">
-            <div class="flex justify-between text-sm text-gray-600 mb-1">
-              <span>Usage</span>
-              <span class="font-bold"><?php echo $memPercent; ?>%</span>
-            </div>
-            <div class="w-full bg-gray-200 rounded-full h-2.5">
-              <div class="h-2.5 rounded-full <?php echo $memPercent > 85 ? 'bg-red-500' : ($memPercent > 70 ? 'bg-yellow-500' : 'bg-green-500'); ?>" 
-                   style="width: <?php echo $memPercent; ?>%"></div>
-            </div>
-          </div>
-          <p class="text-xs text-gray-500">Limit: <?php echo ini_get('memory_limit'); ?></p>
-        </div>
-
-      <!-- Main DB Status Card -->
-<div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 shadow-sm border border-green-200">
-  <div class="flex items-center justify-between mb-4">
-    <div class="p-3 <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-500' : 'bg-red-500'; ?> rounded-lg">
-      <i data-lucide="database" class="w-6 h-6 text-white"></i>
+  <!-- Metrics Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+  <!-- Disk Usage Card -->
+  <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-6 shadow-lg border border-blue-200 hover:shadow-xl transition-shadow duration-300">
+    <div class="flex items-center justify-between mb-5">
+      <div class="p-3.5 bg-blue-500 rounded-xl shadow-sm">
+        <i data-lucide="hard-drive" class="w-7 h-7 text-white"></i>
+      </div>
+      <span class="text-sm font-semibold px-3 py-1.5 rounded-full <?php echo $diskPercent > 90 ? 'bg-red-100 text-red-800 border border-red-200' : ($diskPercent > 70 ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' : 'bg-green-100 text-green-800 border border-green-200'); ?>">
+        <?php echo $diskPercent > 90 ? 'Critical' : ($diskPercent > 70 ? 'Warning' : 'Normal'); ?>
+      </span>
     </div>
-    <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
-      <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'Online' : 'Offline'; ?>
-    </span>
-  </div>
-  <h3 class="text-lg font-semibold text-gray-700 mb-2">Main Database</h3>
-  <p class="text-sm text-gray-600 mb-3 truncate">hr3_maindbhr3</p>
-  <div class="flex items-center text-sm <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'text-green-600' : 'text-red-600'; ?>">
-    <i data-lucide="<?php echo strpos($dbStatusMain, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
-       class="w-4 h-4 mr-2"></i>
-    <span class="truncate"><?php echo $dbStatusMain; ?></span>
+    <h3 class="text-lg font-semibold text-gray-800 mb-3">Disk Usage</h3>
+    <div class="mb-5">
+      <div class="flex justify-between items-center text-sm text-gray-700 mb-2">
+        <span class="font-medium">Usage</span>
+        <span class="font-bold text-lg"><?php echo $diskPercent; ?>%</span>
+      </div>
+      <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+        <div class="h-2.5 rounded-full <?php echo $diskPercent > 90 ? 'bg-gradient-to-r from-red-500 to-red-600' : ($diskPercent > 70 ? 'bg-gradient-to-r from-yellow-500 to-yellow-600' : 'bg-gradient-to-r from-green-500 to-green-600'); ?>" 
+             style="width: <?php echo $diskPercent; ?>%"></div>
+      </div>
+    </div>
+    <p class="text-sm text-gray-600 font-medium">Total: <?php echo round(disk_total_space(__DIR__) / (1024*1024*1024), 2); ?> GB</p>
   </div>
 
-  <!-- Backup Button -->
-  <form method="post" class="mt-4">
-    <button type="submit" name="backup_db" 
-      class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm font-medium">
-      Backup Database
-    </button>
-  </form>
+  <!-- Memory Usage Card -->
+  <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl p-6 shadow-lg border border-purple-200 hover:shadow-xl transition-shadow duration-300">
+    <div class="flex items-center justify-between mb-5">
+      <div class="p-3.5 bg-purple-500 rounded-xl shadow-sm">
+        <i data-lucide="cpu" class="w-7 h-7 text-white"></i>
+      </div>
+      <span class="text-sm font-semibold px-3 py-1.5 rounded-full <?php echo $memPercent > 85 ? 'bg-red-100 text-red-800 border border-red-200' : ($memPercent > 70 ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' : 'bg-green-100 text-green-800 border border-green-200'); ?>">
+        <?php echo $memPercent > 85 ? 'Critical' : ($memPercent > 70 ? 'Warning' : 'Normal'); ?>
+      </span>
+    </div>
+    <h3 class="text-lg font-semibold text-gray-800 mb-3">PHP Memory</h3>
+    <div class="mb-5">
+      <div class="flex justify-between items-center text-sm text-gray-700 mb-2">
+        <span class="font-medium">Usage</span>
+        <span class="font-bold text-lg"><?php echo $memPercent; ?>%</span>
+      </div>
+      <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+        <div class="h-2.5 rounded-full <?php echo $memPercent > 85 ? 'bg-gradient-to-r from-red-500 to-red-600' : ($memPercent > 70 ? 'bg-gradient-to-r from-yellow-500 to-yellow-600' : 'bg-gradient-to-r from-green-500 to-green-600'); ?>" 
+             style="width: <?php echo $memPercent; ?>%"></div>
+      </div>
+    </div>
+    <p class="text-sm text-gray-600 font-medium">Limit: <?php echo ini_get('memory_limit'); ?></p>
+  </div>
 
-  <?php
-    if(isset($_POST['backup_db'])){
+  <!-- Main DB Status Card -->
+  <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-6 shadow-lg border border-green-200 hover:shadow-xl transition-shadow duration-300">
+    <div class="flex items-center justify-between mb-5">
+      <div class="p-3.5 <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-500' : 'bg-red-500'; ?> rounded-xl shadow-sm">
+        <i data-lucide="database" class="w-7 h-7 text-white"></i>
+      </div>
+      <span class="text-sm font-semibold px-3 py-1.5 rounded-full <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-red-100 text-red-800 border border-red-200'; ?>">
+        <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'Online' : 'Offline'; ?>
+      </span>
+    </div>
+    <h3 class="text-lg font-semibold text-gray-800 mb-2">Main Database</h3>
+    <p class="text-sm text-gray-600 mb-4 font-medium truncate">hr3_maindbhr3</p>
+    <div class="flex items-center text-sm <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'text-green-600' : 'text-red-600'; ?> mb-6">
+      <i data-lucide="<?php echo strpos($dbStatusMain, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
+         class="w-5 h-5 mr-2"></i>
+      <span class="truncate font-medium"><?php echo $dbStatusMain; ?></span>
+    </div>
+
+    <!-- Backup Button -->
+    <form method="post" class="mt-4">
+      <button type="submit" name="backup_db" 
+        class="w-full px-5 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-300">
+        Backup Database
+      </button>
+    </form>
+
+    <?php
+      if(isset($_POST['backup_db'])){
         // Call backup function
         $backupResult = backupDatabase(); // define this function
-        echo '<p class="mt-2 text-sm '.(strpos($backupResult,"Success")!==false?'text-green-600':'text-red-600').'">'.htmlspecialchars($backupResult).'</p>';
-    }
-  ?>
-</div>
+        echo '<div class="mt-3 p-3 rounded-lg '.(strpos($backupResult,"Success")!==false?'bg-green-100 border border-green-300':'bg-red-100 border border-red-300').'">';
+        echo '<p class="text-sm '.(strpos($backupResult,"Success")!==false?'text-green-800':'text-red-800').' font-medium">';
+        echo htmlspecialchars($backupResult);
+        echo '</p></div>';
+      }
+    ?>
+  </div>
 
-
- <!-- Employee DB Status Card -->
-<div class="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-xl p-6 shadow-sm border border-indigo-200">
-    <div class="flex items-center justify-between mb-4">
-        <div class="p-3 <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-500' : 'bg-red-500'; ?> rounded-lg">
-            <i data-lucide="server" class="w-6 h-6 text-white"></i>
-        </div>
-        <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-800'; ?>">
-            <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'Online' : 'Offline'; ?>
-        </span>
+  <!-- Employee DB Status Card -->
+  <div class="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-2xl p-6 shadow-lg border border-indigo-200 hover:shadow-xl transition-shadow duration-300">
+    <div class="flex items-center justify-between mb-5">
+      <div class="p-3.5 <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-500' : 'bg-red-500'; ?> rounded-xl shadow-sm">
+        <i data-lucide="server" class="w-7 h-7 text-white"></i>
+      </div>
+      <span class="text-sm font-semibold px-3 py-1.5 rounded-full <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-100 text-indigo-800 border border-indigo-200' : 'bg-red-100 text-red-800 border border-red-200'; ?>">
+        <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'Online' : 'Offline'; ?>
+      </span>
     </div>
-
-    <h3 class="text-lg font-semibold text-gray-700 mb-2">Employee Database</h3>
-    <p class="text-sm text-gray-600 mb-3 truncate">hr3_employeedbhr3</p>
-
-    <div class="flex items-center text-sm <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'text-indigo-600' : 'text-red-600'; ?> mb-3">
-        <i data-lucide="<?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
-           class="w-4 h-4 mr-2"></i>
-        <span class="truncate"><?php echo $dbStatusEmp; ?></span>
+    <h3 class="text-lg font-semibold text-gray-800 mb-2">Employee Database</h3>
+    <p class="text-sm text-gray-600 mb-4 font-medium truncate">hr3_employeedbhr3</p>
+    <div class="flex items-center text-sm <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'text-indigo-600' : 'text-red-600'; ?> mb-6">
+      <i data-lucide="<?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
+         class="w-5 h-5 mr-2"></i>
+      <span class="truncate font-medium"><?php echo $dbStatusEmp; ?></span>
     </div>
 
     <!-- Backup Button -->
     <form method="post">
-        <button type="submit" name="backup_emp_db" class="px-4 py-2 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600">
-            Backup Database
-        </button>
+      <button type="submit" name="backup_emp_db" 
+        class="w-full px-5 py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-300">
+        Backup Database
+      </button>
     </form>
 
     <?php
-    if(isset($_POST['backup_emp_db'])){
-        echo '<p class="mt-2 text-sm text-gray-700">';
+      if(isset($_POST['backup_emp_db'])){
+        echo '<div class="mt-3 p-3 rounded-lg bg-indigo-50 border border-indigo-300">';
+        echo '<p class="text-sm text-indigo-800 font-medium">';
         echo backupEmployeeDatabase(); // Function for employee DB backup
-        echo '</p>';
-    }
+        echo '</p></div>';
+      }
     ?>
+  </div>
 </div>
-
-      </div>
 
   <!-- Bottom Section: Modules and Alerts -->
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
