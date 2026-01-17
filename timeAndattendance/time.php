@@ -303,8 +303,15 @@ endif;
 if (in_array($roles, ['Admin', 'Manager'])): 
 ?>
 <!-- Include jQuery and Select2 CSS/JS -->
+<!-- jQuery (single version) -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<!-- DataTables CSS & JS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<!-- Select2 CSS & JS -->
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <!-- Manual Clock In/Out Form -->
@@ -368,6 +375,8 @@ if (in_array($roles, ['Admin', 'Manager'])):
     </div>
   </form>
 </div>
+
+
 
 <script>
   $(document).ready(function() {
@@ -582,11 +591,6 @@ $(document).ready(function () {
 </div>
 
 </div>
-
-<!-- jQuery + DataTables -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
 
 
