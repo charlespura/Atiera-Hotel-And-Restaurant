@@ -3,27 +3,32 @@ header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
 
-// For preflight (CORS test)
+// Handle preflight CORS
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
 }
-// Enable error reporting for debugging
 
-
-
+// Enable error reporting
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 header("Content-Type: application/json");
 
-// --- DB Connections ---
+// --- Include heartbeat ---
+require_once __DIR__ . '/../config/heartbeatApi.php';
+
+// --- Update heartbeat ---
+updateApiHeartbeat('claimsApi.php');
+
+// --- Include DB connections ---
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
 
 include __DIR__ . '/../dbconnection/mainDb.php';
 $claimConn = $conn;
+
 
 // --- GET: Fetch all claims with attachments ---
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {

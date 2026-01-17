@@ -5,6 +5,12 @@ error_reporting(E_ALL);
 
 header("Content-Type: application/json");
 
+// --- Include heartbeat ---
+require_once __DIR__ . '/../config/heartbeatApi.php';
+
+// --- Update heartbeat ---
+updateApiHeartbeat('scheduleApi.php.php');
+
 // --- DB Connections ---
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;

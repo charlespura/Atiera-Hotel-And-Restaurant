@@ -82,6 +82,130 @@ function getModuleStatus() {
     return $statuses;
 }
 
+function getApiModuleStatus() {
+    $creds = getDBCredentials('main');
+    $conn = new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
+    $statuses = [];
+    if($conn->connect_error) return $statuses;
+
+    $res = $conn->query("SELECT api_name, last_called FROM api_heartbeat");
+    if(!$res) return $statuses;
+
+    $now = time();
+
+    while($row = $res->fetch_assoc()){
+        $last = strtotime($row['last_called']);
+
+        if($last && ($now - $last < 3600)) {
+            $statuses[] = [
+                "name" => $row['api_name'],
+                "status" => "OK",
+                "last_called" => $row['last_called']
+            ];
+        } else {
+            $statuses[] = [
+                "name" => $row['api_name'],
+                "status" => "Offline",
+                "last_called" => $row['last_called']
+            ];
+        }
+    }
+
+    $conn->close();
+    return $statuses;
+}
+
+
+// function backupDatabase() {
+//     $creds = getDBCredentials('main');
+//     $backupDir = __DIR__ . '/backups/';
+    
+//     // Make sure backups folder exists
+//     if(!is_dir($backupDir)){
+//         if(!mkdir($backupDir, 0755, true)){
+//             return "Backup Failed! Cannot create backups folder. Check permissions.";
+//         }
+//     }
+
+//     $backupFile = $backupDir . 'hr3_maindbhr3_' . date('Ymd_His') . '.sql';
+
+//     // Full path to mysqldump
+//     $mysqldump = '/Applications/XAMPP/xamppfiles/bin/mysqldump';
+
+//     // Build command
+//     $cmd = "{$mysqldump} -h {$creds['host']} -u {$creds['user']}";
+//     if($creds['pass'] !== '') $cmd .= " -p{$creds['pass']}";
+//     $cmd .= " {$creds['db']} > {$backupFile}";
+
+//     // Execute and capture output
+//     exec($cmd, $output, $returnVar);
+
+//     if($returnVar === 0){
+//         return "Backup Success: " . basename($backupFile);
+//     } else {
+//         return "Backup Failed! Check mysqldump path, credentials, or folder permissions.";
+//     }
+// }
+
+function backupDatabase() {
+    $creds = getDBCredentials('main');
+    $backupDir = __DIR__ . '/backups/'; // or move outside public_html for security
+    
+    // Make sure backups folder exists
+    if(!is_dir($backupDir)){
+        if(!mkdir($backupDir, 0755, true)){
+            return "Backup Failed! Cannot create backups folder. Check permissions.";
+        }
+    }
+
+    $backupFile = $backupDir . 'hr3_maindbhr3_' . date('Ymd_His') . '.sql';
+
+    // Full path to mysqldump on your server
+    $mysqldump = '/usr/bin/mysqldump';
+
+    // Build command
+    $cmd = "{$mysqldump} -h {$creds['host']} -u {$creds['user']}";
+    if($creds['pass'] !== '') $cmd .= " -p{$creds['pass']}";
+    $cmd .= " {$creds['db']} > {$backupFile}";
+
+    // Execute
+    exec($cmd, $output, $returnVar);
+
+    if($returnVar === 0){
+        return "Backup Success: " . basename($backupFile);
+    } else {
+        return "Backup Failed! Check mysqldump path, credentials, or folder permissions.";
+    }
+}
+
+function backupEmployeeDatabase() {
+    $creds = getDBCredentials('employee'); // Employee DB credentials
+    $backupDir = __DIR__ . '/backups/';
+
+    // Ensure folder exists
+    if(!is_dir($backupDir)){
+        if(!mkdir($backupDir, 0755, true)){
+            return "Backup Failed! Cannot create backups folder. Check permissions.";
+        }
+    }
+
+    $backupFile = $backupDir . 'hr3_employeedbhr3_' . date('Ymd_His') . '.sql';
+
+    // Full path to mysqldump (works for live server)
+    $mysqldump = '/usr/bin/mysqldump';
+
+    $cmd = "{$mysqldump} -h {$creds['host']} -u {$creds['user']}";
+    if($creds['pass'] !== '') $cmd .= " -p{$creds['pass']}";
+    $cmd .= " {$creds['db']} > {$backupFile}";
+
+    exec($cmd, $output, $returnVar);
+
+    if($returnVar === 0){
+        return "Backup Success: " . basename($backupFile);
+    } else {
+        return "Backup Failed! Check mysqldump path, credentials, or folder permissions.";
+    }
+}
 
 // Alerts based on thresholds
 function getAlerts($diskPercent,$memPercent){
@@ -98,6 +222,7 @@ $diskPercent = getDiskPercent();
 $memPercent  = getMemoryPercent();
 $dbStatusMain = checkDatabase('main');
 $dbStatusEmp  = checkDatabase('employee');
+$apiModules   = getApiModuleStatus(); // ✅ THIS WAS MISSING
 $modules     = getModuleStatus();
 $alerts      = getAlerts($diskPercent,$memPercent);
 ?>
@@ -218,43 +343,78 @@ include '../user/settingNavbar.php'; ?>
           <p class="text-xs text-gray-500">Limit: <?php echo ini_get('memory_limit'); ?></p>
         </div>
 
-        <!-- Main DB Status Card -->
-        <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 shadow-sm border border-green-200">
-          <div class="flex items-center justify-between mb-4">
-            <div class="p-3 <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-500' : 'bg-red-500'; ?> rounded-lg">
-              <i data-lucide="database" class="w-6 h-6 text-white"></i>
-            </div>
-            <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
-              <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'Online' : 'Offline'; ?>
-            </span>
-          </div>
-          <h3 class="text-lg font-semibold text-gray-700 mb-2">Main Database</h3>
-          <p class="text-sm text-gray-600 mb-3 truncate">hr3_maindbhr3</p>
-          <div class="flex items-center text-sm <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'text-green-600' : 'text-red-600'; ?>">
-            <i data-lucide="<?php echo strpos($dbStatusMain, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
-               class="w-4 h-4 mr-2"></i>
-            <span class="truncate"><?php echo $dbStatusMain; ?></span>
-          </div>
-        </div>
+      <!-- Main DB Status Card -->
+<div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 shadow-sm border border-green-200">
+  <div class="flex items-center justify-between mb-4">
+    <div class="p-3 <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-500' : 'bg-red-500'; ?> rounded-lg">
+      <i data-lucide="database" class="w-6 h-6 text-white"></i>
+    </div>
+    <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
+      <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'Online' : 'Offline'; ?>
+    </span>
+  </div>
+  <h3 class="text-lg font-semibold text-gray-700 mb-2">Main Database</h3>
+  <p class="text-sm text-gray-600 mb-3 truncate">hr3_maindbhr3</p>
+  <div class="flex items-center text-sm <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'text-green-600' : 'text-red-600'; ?>">
+    <i data-lucide="<?php echo strpos($dbStatusMain, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
+       class="w-4 h-4 mr-2"></i>
+    <span class="truncate"><?php echo $dbStatusMain; ?></span>
+  </div>
 
-        <!-- Employee DB Status Card -->
-        <div class="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-xl p-6 shadow-sm border border-indigo-200">
-          <div class="flex items-center justify-between mb-4">
-            <div class="p-3 <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-500' : 'bg-red-500'; ?> rounded-lg">
-              <i data-lucide="server" class="w-6 h-6 text-white"></i>
-            </div>
-            <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-800'; ?>">
-              <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'Online' : 'Offline'; ?>
-            </span>
-          </div>
-          <h3 class="text-lg font-semibold text-gray-700 mb-2">Employee Database</h3>
-          <p class="text-sm text-gray-600 mb-3 truncate">hr3_employeedbhr3</p>
-          <div class="flex items-center text-sm <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'text-indigo-600' : 'text-red-600'; ?>">
-            <i data-lucide="<?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
-               class="w-4 h-4 mr-2"></i>
-            <span class="truncate"><?php echo $dbStatusEmp; ?></span>
-          </div>
+  <!-- Backup Button -->
+  <form method="post" class="mt-4">
+    <button type="submit" name="backup_db" 
+      class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm font-medium">
+      Backup Database
+    </button>
+  </form>
+
+  <?php
+    if(isset($_POST['backup_db'])){
+        // Call backup function
+        $backupResult = backupDatabase(); // define this function
+        echo '<p class="mt-2 text-sm '.(strpos($backupResult,"Success")!==false?'text-green-600':'text-red-600').'">'.htmlspecialchars($backupResult).'</p>';
+    }
+  ?>
+</div>
+
+
+ <!-- Employee DB Status Card -->
+<div class="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-xl p-6 shadow-sm border border-indigo-200">
+    <div class="flex items-center justify-between mb-4">
+        <div class="p-3 <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-500' : 'bg-red-500'; ?> rounded-lg">
+            <i data-lucide="server" class="w-6 h-6 text-white"></i>
         </div>
+        <span class="text-sm font-medium px-3 py-1 rounded-full <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-800'; ?>">
+            <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'Online' : 'Offline'; ?>
+        </span>
+    </div>
+
+    <h3 class="text-lg font-semibold text-gray-700 mb-2">Employee Database</h3>
+    <p class="text-sm text-gray-600 mb-3 truncate">hr3_employeedbhr3</p>
+
+    <div class="flex items-center text-sm <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'text-indigo-600' : 'text-red-600'; ?> mb-3">
+        <i data-lucide="<?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
+           class="w-4 h-4 mr-2"></i>
+        <span class="truncate"><?php echo $dbStatusEmp; ?></span>
+    </div>
+
+    <!-- Backup Button -->
+    <form method="post">
+        <button type="submit" name="backup_emp_db" class="px-4 py-2 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600">
+            Backup Database
+        </button>
+    </form>
+
+    <?php
+    if(isset($_POST['backup_emp_db'])){
+        echo '<p class="mt-2 text-sm text-gray-700">';
+        echo backupEmployeeDatabase(); // Function for employee DB backup
+        echo '</p>';
+    }
+    ?>
+</div>
+
       </div>
 
   <!-- Bottom Section: Modules and Alerts -->
@@ -296,50 +456,103 @@ include '../user/settingNavbar.php'; ?>
       <?php endforeach; ?>
     </div>
   </div>
+<!-- Vertical Layout: API Status on top, Alerts below -->
+<div class="space-y-8">
 
+  <!-- API Status Panel -->
+  <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 shadow-sm border border-orange-200">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
+      <h2 class="text-xl font-bold text-gray-800 mb-2 sm:mb-0">API Status</h2>
+      <span class="text-sm text-gray-500">Last API Call</span>
+    </div>
 
-        <!-- Alerts Panel -->
-        <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 shadow-sm border border-orange-200">
-          <div class="flex items-center justify-between mb-6">
-            <h2 class="text-xl font-bold text-gray-800">System Alerts</h2>
-            <?php if(count($alerts) > 0): ?>
-              <span class="flex items-center px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm font-medium">
-                <i data-lucide="alert-triangle" class="w-4 h-4 mr-2"></i>
-                <?php echo count($alerts); ?> Alert<?php echo count($alerts) > 1 ? 's' : ''; ?>
-              </span>
-            <?php endif; ?>
-          </div>
-          <div id="alerts" class="space-y-4">
-            <?php if(count($alerts) > 0): ?>
-              <?php foreach($alerts as $alert): ?>
-                <div class="flex items-start p-4 bg-white rounded-lg border border-red-200">
-                  <div class="p-2 mr-4 rounded-lg bg-red-100">
-                    <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>
-                  </div>
-                  <div class="flex-1">
-                    <h3 class="font-medium text-gray-800 mb-1">Warning</h3>
-                    <p class="text-gray-600"><?php echo htmlspecialchars($alert); ?></p>
-                    <div class="mt-2">
-                      <span class="text-xs text-gray-500"><?php echo date('Y-m-d H:i:s'); ?></span>
-                    </div>
-                  </div>
-                  <button class="text-gray-400 hover:text-gray-600">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                  </button>
-                </div>
-              <?php endforeach; ?>
-            <?php else: ?>
-              <div class="text-center py-10">
-                <div class="p-4 mb-4 rounded-full bg-green-100 inline-flex">
-                  <i data-lucide="check-circle" class="w-12 h-12 text-green-600"></i>
-                </div>
-                <h3 class="text-lg font-medium text-gray-800 mb-2">All Systems Operational</h3>
-                <p class="text-gray-600">No alerts at this time. All systems are running normally.</p>
+    <div class="space-y-4">
+      <?php if(!empty($apiModules)): ?>
+        <?php foreach($apiModules as $api): ?>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-white rounded-lg border 
+            <?php echo $api['status']=="OK" ? 'border-green-200' : 'border-red-200'; ?>">
+            
+            <!-- Left -->
+            <div class="flex items-center mb-2 sm:mb-0">
+              <div class="p-2 mr-4 rounded-lg 
+                <?php echo $api['status']=="OK" ? 'bg-green-100' : 'bg-red-100'; ?>">
+                <i data-lucide="<?php echo $api['status']=="OK" ? 'check-circle' : 'alert-circle'; ?>"
+                   class="w-5 h-5 <?php echo $api['status']=="OK" ? 'text-green-600' : 'text-red-600'; ?>">
+                </i>
               </div>
-            <?php endif; ?>
+              <div class="overflow-hidden">
+                <h3 class="font-medium text-gray-800 truncate">
+                  <?php echo htmlspecialchars($api['name']); ?>
+                </h3>
+                <p class="text-sm text-gray-500">API Endpoint</p>
+              </div>
+            </div>
+
+            <!-- Right -->
+            <span class="px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap
+              <?php echo $api['status']=="OK" ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
+              <?php
+                echo $api['status'];
+                if($api['status'] === 'Offline') {
+                  echo ' (Last: '.date('Y-m-d H:i', strtotime($api['last_called'])).')';
+                }
+              ?>
+            </span>
+
           </div>
+        <?php endforeach; ?>
+      <?php else: ?>
+        <p class="text-sm text-gray-500 text-center py-4">
+          No API heartbeat data available
+        </p>
+      <?php endif; ?>
+    </div>
+  </div>
+
+  <!-- System Alerts Panel -->
+  <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 shadow-sm border border-orange-200">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold text-gray-800">System Alerts</h2>
+
+      <?php if (count($alerts) > 0): ?>
+        <span class="flex items-center px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm font-medium">
+          <i data-lucide="alert-triangle" class="w-4 h-4 mr-2"></i>
+          <?php echo count($alerts); ?> Alert<?php echo count($alerts) > 1 ? 's' : ''; ?>
+        </span>
+      <?php endif; ?>
+    </div>
+
+    <div class="space-y-3">
+      <?php if (count($alerts) > 0): ?>
+        <?php foreach ($alerts as $alert): ?>
+          <div class="flex items-start p-3 bg-white rounded-lg border border-red-200">
+            <div class="p-2 mr-3 rounded-lg bg-red-100">
+              <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>
+            </div>
+            <div class="flex-1">
+              <h3 class="font-medium text-gray-800 mb-1 truncate">Warning</h3>
+              <p class="text-gray-600 text-sm line-clamp-2"><?php echo htmlspecialchars($alert); ?></p>
+            </div>
+            <button class="ml-2 text-gray-400 hover:text-gray-600">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        <?php endforeach; ?>
+      <?php else: ?>
+        <div class="flex flex-col items-center justify-center text-center py-6">
+          <div class="p-4 mb-4 rounded-full bg-green-100 inline-flex">
+            <i data-lucide="check-circle" class="w-12 h-12 text-green-600"></i>
+          </div>
+          <h3 class="text-lg font-medium text-gray-800 mb-2">All Systems Operational</h3>
+          <p class="text-gray-600">No alerts at this time.</p>
         </div>
+      <?php endif; ?>
+    </div>
+  </div>
+
+</div>
       </div>
+
 
       <!-- Last Updated -->
       <div class="mt-8 pt-6 border-t border-gray-200 text-center">
