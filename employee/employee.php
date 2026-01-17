@@ -227,17 +227,7 @@ if ($base_url == '?') $base_url = ''; // avoid lone ?
     Employee List 
     <span id="recordCount" class="text-gray-600 font-normal ml-2"></span>
   </span>
-  <button id="deleteSelectedBtn" 
-          onclick="openDeleteModalSelected()" 
-          class="hidden flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white py-1 px-4 rounded">
-    <!-- Trash Icon -->
-    <svg xmlns="http://www.w3.org/2000/svg" 
-         class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-      <path stroke-linecap="round" stroke-linejoin="round" 
-            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-    </svg>
-    Delete Selected
-  </button>
+
 </h2>
 
 
@@ -316,28 +306,56 @@ if ($base_url == '?') $base_url = ''; // avoid lone ?
         </tbody>
     </table>
 </div>
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<!-- DataTables CSS & JS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    // Initialize DataTable on your table
+    const table = $('table').DataTable({
+        "paging": true,        // Enable pagination
+        "searching": true,     // Enable search
+        "ordering": true,      // Enable column sorting
+        "info": true,          // Show info text
+        "autoWidth": false,    // Disable automatic column width
+        "scrollX": true,       // Enable horizontal scroll if needed
+        "order": [[1, "asc"]], // Default sorting on the 2nd column (Code)
+        "columnDefs": [
+            { "orderable": false, "targets": [0, 5] } // Disable sorting on checkbox & action columns
+        ],
+        "initComplete": function() {
+            // Animate rows after DataTable is initialized
+            const rows = $('table tbody tr');
+            rows.css({
+                opacity: 0,
+                transform: 'translateY(20px)',
+                transition: 'opacity 0.5s ease, transform 0.5s ease'
+            });
+
+            rows.each(function(index) {
+                setTimeout(() => {
+                    $(this).css({
+                        opacity: 1,
+                        transform: 'translateY(0)'
+                    });
+                }, index * 100); // stagger each row by 100ms
+            });
+
+            // Add hover effect for all rows
+            rows.hover(
+                function() { $(this).css({ transform: 'scale(1.02)', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }); },
+                function() { $(this).css({ transform: 'scale(1)', boxShadow: 'none' }); }
+            );
+        }
+    });
+});
+</script>
 
     
-  <div class="mt-4 flex justify-center space-x-2">
-    <?php if ($page > 1): ?>
-        <a href="<?php echo $base_url . ($base_url ? '&' : '?'); ?>page=<?php echo $page - 1; ?>" 
-           class="px-3 py-1 border rounded bg-gray-200 hover:bg-gray-300">&lt;</a>
-    <?php endif; ?>
-
-    <?php for ($i = 1; $i <= $total_pages; $i++): ?>
-        <a href="<?php echo $base_url . ($base_url ? '&' : '?'); ?>page=<?php echo $i; ?>" 
-           class="px-3 py-1 border rounded 
-           <?php echo $i == $page ? 'bg-gray-800 text-white' : 'bg-gray-200 hover:bg-gray-300'; ?>">
-           <?php echo $i; ?>
-        </a>
-    <?php endfor; ?>
-
-    <?php if ($page < $total_pages): ?>
-        <a href="<?php echo $base_url . ($base_url ? '&' : '?'); ?>page=<?php echo $page + 1; ?>" 
-           class="px-3 py-1 border rounded bg-gray-200 hover:bg-gray-300">&gt;</a>
-    <?php endif; ?>
-</div>
-
 
 </div>
 
