@@ -47,8 +47,11 @@ include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn;
 
 // Helper: set flash message
-function set_flash_message(string $message) {
-    $_SESSION['flash_message'] = $message;
+function set_flash_message(string $type, string $message) {
+    $_SESSION['flash_message'] = [
+        'type' => $type, // success | error
+        'text' => $message
+    ];
 }
 
 // Get schedule
@@ -89,27 +92,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
     $remarks     = !empty($_POST['remarks']) ? $_POST['remarks'] : "Manual Entry";
 
     // Step 1: Find schedule
-    $sched = get_schedule($mainConn, $employee_id, $work_date);
-    if (!$sched) {
-        set_flash_message(" No schedule found for employee on {$work_date}");
-    } else {
-        $schedule_id = $sched['schedule_id'];
-
-       $empStmt = $empConn->prepare("SELECT user_id FROM employees WHERE employee_id = ? LIMIT 1");
-$empStmt->bind_param('s', $employee_id);
-$empStmt->execute();
-$empRes = $empStmt->get_result();
-
-if ($empRes->num_rows == 0) {
-    set_flash_message("❌ No employee record found for employee_id {$employee_id}");
+   // Step 1: Find schedule
+$sched = get_schedule($mainConn, $employee_id, $work_date);
+if (!$sched) {
+    set_flash_message('error', "No schedule found for employee on {$work_date}");
 } else {
-    $row = $empRes->fetch_assoc();
-    $user_id = $row['user_id'];
+    $schedule_id = $sched['schedule_id'];
 
-    if (empty($user_id)) {
-        set_flash_message("❌ This employee has no linked account (no user_id). Manual clock-in is not allowed.");
+    // Step 2: Find employee user_id
+    $empStmt = $empConn->prepare("SELECT user_id FROM employees WHERE employee_id = ? LIMIT 1");
+    $empStmt->bind_param('s', $employee_id);
+    $empStmt->execute();
+    $empRes = $empStmt->get_result();
+
+    if (!$empRes || $empRes->num_rows == 0) {
+        set_flash_message('error', "No employee record found for employee_id {$employee_id}");
     } else {
+        $row = $empRes->fetch_assoc();
+        $user_id = $row['user_id'];
 
+        if (empty($user_id)) {
+            set_flash_message('error', "This employee has no linked account (no user_id). Manual clock-in is not allowed.");
+        } else {
             // Step 3: Calculate worked hours
             $workedHours = null;
             $clockInDT = $clock_outDT = null;
@@ -129,16 +133,20 @@ if ($empRes->num_rows == 0) {
             $attendance = get_attendance($mainConn, $schedule_id, $user_id);
 
             if ($attendance === null) {
+                // INSERT
                 $ins = $mainConn->prepare("
                     INSERT INTO attendance (attendance_id, schedule_id, user_id, clock_in, clock_out, remarks, hours_worked)
                     VALUES (UUID(), ?, ?, ?, ?, ?, ?)
                 ");
                 $ins->bind_param('sssssd', $schedule_id, $user_id, $clockInDT, $clockOutDT, $remarks, $workedHours);
-                $message = $ins->execute()
-                    ? "Attendance added for {$work_date}"
-                    : " Insert Error: " . $ins->error;
-                set_flash_message($message);
+
+                if ($ins->execute()) {
+                    set_flash_message('success', "Attendance added for {$work_date}");
+                } else {
+                    set_flash_message('error', "Insert Error: " . $ins->error);
+                }
             } else {
+                // UPDATE
                 $upd = $mainConn->prepare("
                     UPDATE attendance
                        SET clock_in = ?, clock_out = ?, remarks = ?, hours_worked = ?
@@ -146,15 +154,18 @@ if ($empRes->num_rows == 0) {
                      LIMIT 1
                 ");
                 $upd->bind_param('sssds', $clockInDT, $clockOutDT, $remarks, $workedHours, $attendance['attendance_id']);
-                $message = $upd->execute()
-                    ? "Attendance updated for {$work_date}"
-                    : " Update Error: " . $upd->error;
-                set_flash_message($message);
+
+                if ($upd->execute()) {
+                    set_flash_message('success', "Attendance updated for {$work_date}");
+                } else {
+                    set_flash_message('error', "Update Error: " . $upd->error);
+                }
             }
         }
     }
 }
 }
+
 ?>
 
 
@@ -352,15 +363,17 @@ if (in_array($roles, ['Admin', 'Manager'])):
 <div class="bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-10">
   <h2 class="text-xl font-bold mb-4">Manual Clock In/Out</h2>
   
-  <?php if (!empty($_SESSION['flash_message'])): ?>
-  <div class="mb-4 p-3 rounded-lg 
-    <?php echo strpos($_SESSION['flash_message'], '✅') !== false ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
-    <?php 
-      echo $_SESSION['flash_message']; 
-      unset($_SESSION['flash_message']);
-    ?>
-  </div>
-  <?php endif; ?>
+<?php if (!empty($_SESSION['flash_message'])): ?>
+<?php $f = $_SESSION['flash_message']; ?>
+<div class="mb-4 p-3 rounded-lg
+    <?= $f['type'] === 'success'
+        ? 'bg-green-100 text-green-800'
+        : 'bg-red-100 text-red-800'; ?>">
+    <?= htmlspecialchars($f['text']) ?>
+</div>
+<?php unset($_SESSION['flash_message']); ?>
+<?php endif; ?>
+
 
   <form method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <!-- Select Employee -->
