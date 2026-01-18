@@ -11,11 +11,14 @@ require_once '../config/heartbeat.php';
 updateModuleHeartbeat('Shift and Schedule');
 
 ?>
-
 <?php
 // Handle AJAX request for dashboard stats
 if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     header('Content-Type: application/json');
+
+    if (session_status() === PHP_SESSION_NONE) session_start();
+    $roles = $_SESSION['roles'] ?? 'Employee';
+    $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
     include __DIR__ . '/../dbconnection/dbEmployee.php';
     $empConn = $conn;
@@ -24,12 +27,50 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 
     $today = date("Y-m-d");
 
+    // ==========================
+    // GET MANAGER DEPARTMENT
+    // ==========================
+    $userDeptId = null;
+    if ($roles === 'Manager' && !empty($loggedInUserId)) {
+        $stmt = $empConn->prepare("
+            SELECT department_id 
+            FROM employees 
+            WHERE employee_id = ? 
+            LIMIT 1
+        ");
+        $stmt->bind_param("s", $loggedInUserId);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        if ($row = $res->fetch_assoc()) {
+            $userDeptId = $row['department_id'];
+        }
+        $stmt->close();
+    }
+
+    // Department filter
+    $deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
+        ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
+        : "";
+
+    // ==========================
     // Total employees
-    $empCountRes = $empConn->query("SELECT COUNT(*) AS total FROM employees");
+    // ==========================
+    $empCountRes = $empConn->query("
+        SELECT COUNT(*) AS total 
+        FROM employees e
+        " . ($roles === 'Manager' && $userDeptId ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
+    );
     $empCount = $empCountRes->fetch_assoc()['total'] ?? 0;
 
+    // ==========================
     // Employees scheduled today
-    $schedRes = $shiftConn->prepare("SELECT COUNT(DISTINCT employee_id) AS total_sched FROM employee_schedules WHERE work_date = ?");
+    // ==========================
+    $schedRes = $shiftConn->prepare("
+        SELECT COUNT(DISTINCT es.employee_id) AS total_sched
+        FROM employee_schedules es
+        JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+        WHERE es.work_date = ? $deptFilter
+    ");
     $schedRes->bind_param("s", $today);
     $schedRes->execute();
     $schedData = $schedRes->get_result()->fetch_assoc();
@@ -38,7 +79,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     // Employees with no shift today
     $noShiftToday = max(0, $empCount - $totalSchedToday);
 
+    // ==========================
     // Weekly stats
+    // ==========================
     $withShiftThisWeek = 0;
     $noShiftThisWeek   = 0;
 
@@ -47,10 +90,12 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
         $dayEnd   = end($days);
 
         $weekRes = $shiftConn->query("
-            SELECT DISTINCT employee_id 
-            FROM employee_schedules 
-            WHERE work_date BETWEEN '$dayStart' AND '$dayEnd'
+            SELECT DISTINCT es.employee_id
+            FROM employee_schedules es
+            JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+            WHERE es.work_date BETWEEN '$dayStart' AND '$dayEnd' $deptFilter
         ");
+
         $scheduledEmployeesWeek = [];
         while ($row = $weekRes->fetch_assoc()) {
             $scheduledEmployeesWeek[] = $row['employee_id'];
@@ -60,6 +105,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
         $noShiftThisWeek   = max(0, $empCount - $withShiftThisWeek);
     }
 
+    // ==========================
+    // Return JSON
+    // ==========================
     echo json_encode([
         "empCount"         => $empCount,
         "totalSchedToday"  => $totalSchedToday,
@@ -70,6 +118,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     exit;
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>

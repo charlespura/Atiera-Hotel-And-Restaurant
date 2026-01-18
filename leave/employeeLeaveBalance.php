@@ -9,6 +9,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $roles = $_SESSION['roles'] ?? 'Employee'; // Role of logged-in user
+$userId = $_SESSION['user_id'] ?? null;    // Logged-in user ID
 
 $message = '';
 $messageType = '';
@@ -58,16 +59,41 @@ $employees = $empConn->query("SELECT employee_id, first_name, last_name FROM hr3
 $leaveTypes = $shiftConn->query("SELECT leave_type_id, leave_name FROM leave_types ORDER BY leave_name")->fetch_all(MYSQLI_ASSOC);
 
 // ==========================
-// Fetch All Leave Balances
+// Determine Manager Department
 // ==========================
-$balances = $shiftConn->query("
-    SELECT elb.id AS balance_id, e.first_name, e.last_name, lt.leave_name, elb.total_days, elb.used_days, (elb.total_days - elb.used_days) AS remaining_days
+$userDeptId = null;
+if ($roles === 'Manager') {
+    $stmtDept = $shiftConn->prepare("SELECT department_id FROM hr3_employeedbhr3.employees WHERE user_id=? LIMIT 1");
+    $stmtDept->bind_param("s", $userId);
+    $stmtDept->execute();
+    $resDept = $stmtDept->get_result();
+    if ($rowDept = $resDept->fetch_assoc()) {
+        $userDeptId = $rowDept['department_id'];
+    }
+    $stmtDept->close();
+}
+
+// ==========================
+// Fetch Leave Balances
+// ==========================
+$sql = "
+    SELECT elb.id AS balance_id, e.first_name, e.last_name, lt.leave_name, 
+           elb.total_days, elb.used_days, (elb.total_days - elb.used_days) AS remaining_days
     FROM employee_leave_balance elb
     JOIN hr3_employeedbhr3.employees e ON elb.employee_id = e.employee_id
     JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
-    ORDER BY e.first_name, lt.leave_name
-")->fetch_all(MYSQLI_ASSOC);
+";
+
+// Apply department filter if Manager
+if ($roles === 'Manager' && $userDeptId) {
+    $sql .= " WHERE e.department_id = " . intval($userDeptId);
+}
+
+$sql .= " ORDER BY e.first_name, lt.leave_name";
+
+$balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
 ?>
+
 
 <!DOCTYPE html>
 <html lang="en">
@@ -106,7 +132,15 @@ $balances = $shiftConn->query("
       <?php include 'leavenavbar.php'; ?>
 
     
+<style>
+  /* Hide repeated employee names */
+.employee-name {
+    font-weight: 500;
+}
 
+/* JS will hide duplicates after the first occurrence */
+
+</style>
 
 
 <h2 class="text-xl font-semibold mb-4 mt-4">Employee Leave Balances</h2>
@@ -130,70 +164,56 @@ $balances = $shiftConn->query("
     ← Swipe left / right to see full table →
   </div> -->
 
-  <div class="overflow-x-auto overflow-y-hidden">
+<div class="overflow-x-auto overflow-y-hidden">
     <table class="min-w-[800px] w-full border-collapse border text-sm whitespace-nowrap" id="balanceTable">
-      <thead class="bg-gray-200 text-sm">
-        <tr>
-          <th class="border px-3 py-2">Employee</th>
-          <th class="border px-3 py-2">Leave Type</th>
-          <th class="border px-3 py-2">Total Days</th>
-          <th class="border px-3 py-2 text-center">Used Days</th>
-          <th class="border px-3 py-2 text-center">Remaining</th>
-          <?php if (in_array($roles, ['Admin','Manager'])): ?>
-          <th class="border px-3 py-2">Actions</th>
-          <?php endif; ?>
+        <thead class="bg-gray-200 text-sm">
+            <tr>
+                <th class="border px-3 py-2">Employee</th>
+                <th class="border px-3 py-2">Leave Type</th>
+                <th class="border px-3 py-2">Total Days</th>
+                <th class="border px-3 py-2 text-center">Used Days</th>
+                <th class="border px-3 py-2 text-center">Remaining</th>
+                <th class="border px-3 py-2">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        <?php
+        $prevEmployee = '';
+        foreach ($balances as $b):
+            $currentEmployee = $b['first_name'].' '.$b['last_name'];
+        ?>
+        <tr class="hover:bg-gray-50">
+            <td class="border px-3 py-2 employee-name">
+                <?= htmlspecialchars($currentEmployee) ?>
+            </td>
+            <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
+            <td class="border px-3 py-2">
+                <?php if (in_array($roles, ['Admin','Manager'])): ?>
+                    <form method="POST" class="flex items-center gap-2">
+                        <input type="number" name="total_days" value="<?= $b['total_days'] ?>" class="w-20 border p-1 rounded" required>
+                        <input type="hidden" name="balance_id" value="<?= $b['balance_id'] ?>">
+                        <button type="submit" name="update_balance" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded">Update</button>
+                    </form>
+                <?php else: ?>
+                    <?= $b['total_days'] ?>
+                <?php endif; ?>
+            </td>
+            <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
+            <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
+            <td class="border px-3 py-2">
+                <?php if (in_array($roles, ['Admin','Manager'])): ?>
+                    <button onclick="openDeleteModal(<?= $b['balance_id'] ?>)" 
+                            class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">
+                        Delete
+                    </button>
+                <?php endif; ?>
+            </td>
         </tr>
-      </thead>
-<tbody>
-<?php
-$prevEmployee = '';
-$rowCount = 0;
-foreach ($balances as $index => $b):
-    $currentEmployee = $b['first_name'].' '.$b['last_name'];
-
-    // Count how many leave types this employee has
-    $employeeLeaves = array_filter($balances, fn($bal) => $bal['first_name'].' '.$bal['last_name'] === $currentEmployee);
-    $rowspan = count($employeeLeaves);
-
-    if ($currentEmployee !== $prevEmployee):
-        $firstRow = true;
-    endif;
-?>
-<tr class="hover:bg-gray-50">
-    <?php if ($currentEmployee !== $prevEmployee): ?>
-        <td class="border px-3 py-2" rowspan="<?= $rowspan ?>"><?= htmlspecialchars($currentEmployee) ?></td>
-    <?php endif; ?>
-    <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
-    <td class="border px-3 py-2">
-        <?php if (in_array($roles, ['Admin','Manager'])): ?>
-        <form method="POST" class="flex items-center gap-2">
-            <input type="number" name="total_days" value="<?= $b['total_days'] ?>" class="w-20 border p-1 rounded" required>
-            <input type="hidden" name="balance_id" value="<?= $b['balance_id'] ?>">
-            <button type="submit" name="update_balance" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded">Update</button>
-        </form>
-        <?php else: ?>
-          <?= $b['total_days'] ?>
-        <?php endif; ?>
-    </td>
-    <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
-    <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
-    <?php if (in_array($roles, ['Admin','Manager'])): ?>
-    <td class="border px-3 py-2">
-        <button onclick="openDeleteModal(<?= $b['balance_id'] ?>)" 
-                class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">
-            Delete
-        </button>
-    </td>
-    <?php endif; ?>
-</tr>
-<?php
-$prevEmployee = $currentEmployee;
-endforeach;
-?>
-</tbody>
-
+        <?php endforeach; ?>
+        </tbody>
     </table>
-  </div>
+</div>
+
 </div>
 
 <!-- jQuery + DataTables JS -->
@@ -201,27 +221,48 @@ endforeach;
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
 <script>
-  $(document).ready(function () {
-    $('#balanceTable').DataTable({
-      "pageLength": 10,
-      "lengthMenu": [5, 10, 25, 50, 100],
-      "ordering": true,
-      "searching": true,
-      "language": {
-        "search": "🔍 Search:",
-        "searchPlaceholder": "Search balances...",
-        "lengthMenu": "Show _MENU_ entries",
-        "info": "Showing _START_ to _END_ of _TOTAL_ balances",
-        "paginate": {
-          "first": "First",
-          "last": "Last",
-          "next": "Next",
-          "previous": "Prev"
-        }
-      }
+$(document).ready(function() {
+    var table = $('#balanceTable').DataTable({
+        pageLength: 10,
+        lengthMenu: [5, 10, 25, 50],
+        ordering: true,
+        order: [[0, 'asc']],
+        columnDefs: [
+            { orderable: false, targets: 5 } // Actions column
+        ],
+        language: {
+            search: "Filter records:",
+            lengthMenu: "Show _MENU_ entries",
+            info: "Showing _START_ to _END_ of _TOTAL_ records",
+            paginate: { previous: "Prev", next: "Next" }
+        },
+        responsive: true,
+        autoWidth: false
     });
-  });
+
+    function hideDuplicates(){
+        var prev = null;
+        $('#balanceTable tbody tr').each(function(){
+            var current = $(this).find('td.employee-name').text().trim();
+            if(current === prev){
+                $(this).find('td.employee-name').text(''); // hide duplicate
+            } else {
+                prev = current;
+            }
+        });
+    }
+
+    // Hide duplicates initially
+    hideDuplicates();
+
+    // Hide duplicates after every draw (pagination, search, sort)
+    table.on('draw', function(){
+        hideDuplicates();
+    });
+});
+
 </script>
+
 
 
 <!-- Delete Modal -->

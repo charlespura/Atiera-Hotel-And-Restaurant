@@ -19,6 +19,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Get session info
+
 $roles = $_SESSION['roles'] ?? 'Employee';
 $roleArray = explode(',', $roles);
 $role = trim($roleArray[0]);
@@ -26,6 +27,11 @@ $role = trim($roleArray[0]);
 $userName = $_SESSION['user_name'] ?? 'Guest';
 $userId = $_SESSION['user_id'] ?? null;
 $employeeId = $_SESSION['employee_id'] ?? null;
+$userDepartmentId = $_SESSION['department_id'] ?? null;
+
+// Can edit timesheets?
+$canEdit = in_array($role, ['Admin','Manager']);
+
 
 date_default_timezone_set('Asia/Manila');
 
@@ -255,42 +261,37 @@ if ($leaveRes && $leaveRes->num_rows > 0) {
 
 // --- FILTERS ---
 $filters = [];
-$where = "";
 
-// Employee filter
-$employeeSearch = $_GET['employee_name'] ?? '';
+// Employees: only their own
 if ($role === 'Employee') {
-    $filters[] = "t.user_id = '".$mainConn->real_escape_string($userId)."'";
-} elseif ($employeeSearch) {
-    $filters[] = "CONCAT(e.first_name,' ',e.last_name) LIKE '%".$mainConn->real_escape_string($employeeSearch)."%'";
+    $filters[] = "t.user_id = '" . $mainConn->real_escape_string($userId) . "'";
 }
 
-// Department filter
-$selectedDept = $_GET['department'] ?? '';
-if ($selectedDept) $filters[] = "e.department_id = '".$mainConn->real_escape_string($selectedDept)."'";
-
-// Position filter
-$selectedPos = $_GET['position'] ?? '';
-if ($selectedPos) $filters[] = "e.position_id = '".$mainConn->real_escape_string($selectedPos)."'";
-
-// Status filter
-$selectedStatus = $_GET['status'] ?? '';
-if ($selectedStatus) $filters[] = "t.status = '".$mainConn->real_escape_string($selectedStatus)."'";
-
-// Date range filter
-$startDate = $_GET['start_date'] ?? '';
-$endDate = $_GET['end_date'] ?? '';
-if ($startDate && $endDate) {
-    $filters[] = "t.period_start BETWEEN '".$mainConn->real_escape_string($startDate)."' AND '".$mainConn->real_escape_string($endDate)."'";
-} elseif ($startDate) {
-    $filters[] = "t.period_start >= '".$mainConn->real_escape_string($startDate)."'";
-} elseif ($endDate) {
-    $filters[] = "t.period_start <= '".$mainConn->real_escape_string($endDate)."'";
+// Managers: only employees in their department
+elseif ($role === 'Manager' && $userDepartmentId) {
+    $filters[] = "e.department_id = '" . $mainConn->real_escape_string($userDepartmentId) . "'";
 }
 
-if (!empty($filters)) {
-    $where = "WHERE " . implode(" AND ", $filters);
+// Admin: no restriction
+
+// Additional GET filters
+if (!empty($_GET['employee_name'])) {
+    $filters[] = "CONCAT(e.first_name,' ',e.last_name) LIKE '%".$mainConn->real_escape_string($_GET['employee_name'])."%'";
 }
+if (!empty($_GET['department'])) {
+    $filters[] = "e.department_id = '".$mainConn->real_escape_string($_GET['department'])."'";
+}
+if (!empty($_GET['position'])) {
+    $filters[] = "e.position_id = '".$mainConn->real_escape_string($_GET['position'])."'";
+}
+if (!empty($_GET['status'])) {
+    $filters[] = "t.status = '".$mainConn->real_escape_string($_GET['status'])."'";
+}
+if (!empty($_GET['start_date']) && !empty($_GET['end_date'])) {
+    $filters[] = "t.period_start BETWEEN '".$mainConn->real_escape_string($_GET['start_date'])."' AND '".$mainConn->real_escape_string($_GET['end_date'])."'";
+}
+
+$where = !empty($filters) ? "WHERE ".implode(" AND ", $filters) : "";
 
 // Fetch timesheets
 $sql = "
@@ -306,7 +307,9 @@ LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
 $where
 ORDER BY t.period_start DESC
 ";
+
 $res = $mainConn->query($sql);
+
 
 // Fetch all departments and positions
 $deptRes = $mainConn->query("SELECT department_id, name FROM hr3_employeedbhr3.departments");
@@ -468,6 +471,8 @@ if(isset($_GET['download_pdf'])){
     exit;
 }
 ?>
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -502,48 +507,99 @@ document.addEventListener("DOMContentLoaded", function () {
         </h1>
 
         <?php $canEdit = in_array($role, ['Manager', 'Admin']); ?>
+        
 <?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
+// Current role
+$roles = $_SESSION['roles'] ?? 'Employee';
+$roleArray = explode(',', $roles);
+$role = trim($roleArray[0]);
 
-if (in_array($roles, ['Admin', 'Manager'])): 
+// Manager's department
+$userDeptId = $_SESSION['department_id'] ?? '';
+
+// Filters from GET
+$employeeName   = $_GET['employee_name'] ?? '';
+$selectedDept   = $_GET['department'] ?? ($role=='Manager' ? $userDeptId : '');
+$selectedPos    = $_GET['position'] ?? '';
+$selectedStatus = $_GET['status'] ?? '';
+$startDate      = $_GET['start_date'] ?? '';
+$endDate        = $_GET['end_date'] ?? '';
 ?>
 
-      <!-- FILTER FORM -->
+<?php
+// For admin, fetch all positions
+if ($role === 'Admin') {
+    $posSql = "SELECT position_id, title FROM hr3_employeedbhr3.positions";
+} else {
+    // Manager: fetch only positions of employees in their department
+    $posSql = "
+        SELECT DISTINCT p.position_id, p.title
+        FROM hr3_employeedbhr3.positions p
+        JOIN hr3_employeedbhr3.employees e 
+          ON e.position_id = p.position_id
+        WHERE e.department_id = ?
+    ";
+}
+$posStmt = $empConn->prepare($posSql);
+if ($role !== 'Admin') {
+    $posStmt->bind_param("s", $userDeptId);
+}
+$posStmt->execute();
+$posRes = $posStmt->get_result();
+?>
+
+<?php if (in_array($role, ['Admin', 'Manager'])): ?>
 <form method="GET" class="mb-6 flex flex-wrap gap-2 items-end" id="filterForm">
+
+    <!-- Employee Name -->
     <div class="flex flex-col">
         <label class="text-sm">Employee</label>
-        <input 
-            type="text" 
-            name="employee_name" 
-            class="border rounded px-2 py-1 w-full md:w-48" 
-            placeholder="Type employee..." 
-            value="<?= htmlspecialchars($_GET['employee_name'] ?? '') ?>"
-            id="employeeInput"
-        >
+        <input type="text" 
+               name="employee_name" 
+               class="border rounded px-2 py-1 w-full md:w-48" 
+               placeholder="Type employee..." 
+               value="<?= htmlspecialchars($employeeName) ?>">
     </div>
+
+    <!-- Department -->
     <div class="flex flex-col">
         <label class="text-sm">Department</label>
-        <select name="department" class="border rounded px-2 py-1 w-full md:w-48" onchange="this.form.submit()">
+        <select name="department" class="border rounded px-2 py-1 w-full md:w-48" onchange="this.form.submit()" <?= $role=='Manager' ? 'disabled' : '' ?>>
             <option value="">All</option>
-            <?php $deptRes->data_seek(0); while($dept = $deptRes->fetch_assoc()): ?>
-                <option value="<?= $dept['department_id'] ?>" <?= $selectedDept==$dept['department_id']?'selected':'' ?>>
+            <?php 
+            if ($deptRes) {
+                $deptRes->data_seek(0);
+                while($dept = $deptRes->fetch_assoc()):
+                    // Managers only see their own department
+                    if ($role=='Manager' && $dept['department_id'] != $userDeptId) continue;
+                    $isSelected = $selectedDept==$dept['department_id'] ? 'selected' : '';
+            ?>
+                <option value="<?= $dept['department_id'] ?>" <?= $isSelected ?>>
                     <?= htmlspecialchars($dept['name']) ?>
                 </option>
-            <?php endwhile; ?>
+            <?php endwhile; } ?>
         </select>
+
+        <?php if ($role=='Manager'): ?>
+            <input type="hidden" name="department" value="<?= htmlspecialchars($userDeptId) ?>">
+        <?php endif; ?>
     </div>
+
+    <!-- Position -->
     <div class="flex flex-col">
         <label class="text-sm">Position</label>
-        <select name="position" class="border rounded px-2 py-1 w-full md:w-48" onchange="this.form.submit()">
-            <option value="">All</option>
-            <?php $posRes->data_seek(0); while($pos = $posRes->fetch_assoc()): ?>
-                <option value="<?= $pos['position_id'] ?>" <?= $selectedPos==$pos['position_id']?'selected':'' ?>>
-                    <?= htmlspecialchars($pos['title']) ?>
-                </option>
-            <?php endwhile; ?>
-        </select>
+       <select name="position" class="border rounded px-2 py-1 w-full md:w-48" onchange="this.form.submit()">
+    <option value="">All</option>
+    <?php while($pos = $posRes->fetch_assoc()): ?>
+        <option value="<?= $pos['position_id'] ?>" <?= $selectedPos == $pos['position_id'] ? 'selected' : '' ?>>
+            <?= htmlspecialchars($pos['title']) ?>
+        </option>
+    <?php endwhile; ?>
+</select>
+
     </div>
+
+    <!-- Status -->
     <div class="flex flex-col">
         <label class="text-sm">Status</label>
         <select name="status" class="border rounded px-2 py-1 w-full md:w-36" onchange="this.form.submit()">
@@ -553,37 +609,29 @@ if (in_array($roles, ['Admin', 'Manager'])):
             <option value="Rejected" <?= $selectedStatus=='Rejected'?'selected':'' ?>>Rejected</option>
         </select>
     </div>
+
+    <!-- Start Date -->
     <div class="flex flex-col">
         <label class="text-sm">Start Date</label>
-        <input type="date" name="start_date" class="border rounded px-2 py-1 w-full md:w-40" 
-               value="<?= htmlspecialchars($startDate) ?>" onchange="this.form.submit()">
+        <input type="date" name="start_date" class="border rounded px-2 py-1 w-full md:w-40" value="<?= htmlspecialchars($startDate) ?>" onchange="this.form.submit()">
     </div>
+
+    <!-- End Date -->
     <div class="flex flex-col">
         <label class="text-sm">End Date</label>
-        <input type="date" name="end_date" class="border rounded px-2 py-1 w-full md:w-40" 
-               value="<?= htmlspecialchars($endDate) ?>" onchange="this.form.submit()">
+        <input type="date" name="end_date" class="border rounded px-2 py-1 w-full md:w-40" value="<?= htmlspecialchars($endDate) ?>" onchange="this.form.submit()">
     </div>
 
-<div class="flex flex-col gap-1">
-    <button type="submit" name="view_pdf" value="1" 
-            class="bg-green-500 text-white px-3 py-1 rounded w-full md:w-auto"
-            onclick="this.form.target='_blank';">
-        View PDF
-    </button>
-
-    <a href="<?= strtok($_SERVER['REQUEST_URI'], '?') ?>" 
-       class="bg-gray-500 text-white px-3 py-1 rounded w-full md:w-auto text-center">
-       Clear Filters
-    </a>
-</div>
-
+    <!-- Buttons -->
+    <div class="flex flex-col gap-1">
+        <button type="submit" name="view_pdf" value="1" class="bg-green-500 text-white px-3 py-1 rounded w-full md:w-auto" onclick="this.form.target='_blank';">
+            View PDF
+        </button>
+        <a href="<?= strtok($_SERVER['REQUEST_URI'], '?') ?>" class="bg-gray-500 text-white px-3 py-1 rounded w-full md:w-auto text-center">Clear Filters</a>
+    </div>
 </form>
+<?php endif; ?>
 
-        <?php 
-else: 
-  
-endif; 
-?>
 <script>
 // Auto-submit employee text field after typing (debounce 500ms)
 let typingTimer;
@@ -701,54 +749,53 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
     <td class="py-2 px-3 border text-sm md:text-base">
         <?= htmlspecialchars($row['remarks'] ?? '') ?>
     </td>
+<td class="py-2 px-3 border text-sm md:text-base">
+    <?php 
+        // Determine if this timesheet is finalized
+        $isFinal = in_array($row['status'], ['Approved', 'Rejected']);
+    ?>
 
-  <td class="py-2 px-3 border text-sm md:text-base">
-<?php
-    $isFinal = in_array($row['status'], ['Approved', 'Rejected']);
-?>
-<?php if ($canEdit): ?>
-<?php $isFinal = in_array($row['status'], ['Approved', 'Rejected']); ?>
+    <?php if ($canEdit): ?>
+        <div class="flex items-center justify-center space-x-2">
 
-<div class="flex items-center justify-center space-x-2">
+            <!-- Approve Button -->
+            <button type="button"
+                class="approve-btn p-3 rounded flex items-center justify-center
+                    <?= $isFinal ? 'bg-gray-300 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 text-white' ?>"
+                data-id="<?= $row['timesheet_id'] ?>"
+                data-action="Approved"
+                title="<?= $isFinal ? 'Already finalized' : 'Approve' ?>"
+                <?= $isFinal ? 'disabled' : '' ?>>
 
-    <!-- Approve Button -->
-    <button type="button"
-        class="approve-btn p-3 rounded flex items-center justify-center
-            <?= $isFinal ? 'bg-gray-300 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 text-white' ?>"
-        data-id="<?= $row['timesheet_id'] ?>"
-        data-action="Approved"
-        title="<?= $isFinal ? 'Already finalized' : 'Approve' ?>"
-        <?= $isFinal ? 'disabled' : '' ?>>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6"
+                     fill="none" viewBox="0 0 24 24"
+                     stroke="<?= $isFinal ? '#9ca3af' : 'white' ?>" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+            </button>
 
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6"
-             fill="none" viewBox="0 0 24 24"
-             stroke="<?= $isFinal ? '#9ca3af' : 'white' ?>" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-    </button>
+            <!-- Reject Button -->
+            <button type="button"
+                class="reject-btn p-3 rounded flex items-center justify-center
+                    <?= $isFinal ? 'bg-gray-300 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600 text-white' ?>"
+                data-id="<?= $row['timesheet_id'] ?>"
+                data-action="Rejected"
+                title="<?= $isFinal ? 'Already finalized' : 'Reject' ?>"
+                <?= $isFinal ? 'disabled' : '' ?>>
 
-    <!-- Reject Button -->
-    <button type="button"
-        class="reject-btn p-3 rounded flex items-center justify-center
-            <?= $isFinal ? 'bg-gray-300 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600 text-white' ?>"
-        data-id="<?= $row['timesheet_id'] ?>"
-        data-action="Rejected"
-        title="<?= $isFinal ? 'Already finalized' : 'Reject' ?>"
-        <?= $isFinal ? 'disabled' : '' ?>>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6"
+                     fill="none" viewBox="0 0 24 24"
+                     stroke="<?= $isFinal ? '#9ca3af' : 'white' ?>" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
 
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6"
-             fill="none" viewBox="0 0 24 24"
-             stroke="<?= $isFinal ? '#9ca3af' : 'white' ?>" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-    </button>
-
-</div>
-<?php else: ?>
-    <span class="text-gray-400 text-xs">No Actions</span>
-<?php endif; ?>
-
+        </div>
+    <?php else: ?>
+        <span class="text-gray-400 text-xs">No Actions</span>
+    <?php endif; ?>
 </td>
+
 
 </tr>
 

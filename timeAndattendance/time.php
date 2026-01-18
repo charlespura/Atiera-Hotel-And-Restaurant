@@ -198,52 +198,86 @@ if (in_array($roles, ['Admin', 'Manager'])):
 ?>
 <!-- Dashboard Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
-  
   <?php
-  // --- DASHBOARD METRICS ---
+// --- DASHBOARD METRICS ---
 
-  // Total employees
-  $empCountRes = $empConn->query("SELECT COUNT(*) AS total FROM employees");
-  $empCount = $empCountRes->fetch_assoc()['total'] ?? 0;
+// SESSION DATA (make sure you have this from your session)
+$userId     = $_SESSION['user_id'] ?? null;
+$employeeId = $_SESSION['employee_id'] ?? null;
+$roles      = $_SESSION['roles'] ?? 'Employee';
 
-  // Today's date
-  $today = date("Y-m-d");
+// --- GET MANAGER DEPARTMENT ---
+$userDeptId = null;
+if ($roles === 'Manager' && !empty($employeeId)) {
+    $stmt = $empConn->prepare("
+        SELECT department_id 
+        FROM employees 
+        WHERE employee_id = ? 
+        LIMIT 1
+    ");
+    $stmt->bind_param("s", $employeeId);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    if ($row = $res->fetch_assoc()) {
+        $userDeptId = $row['department_id'];
+    }
+    $stmt->close();
+}
 
-  // Total scheduled today
-  $schedRes = $mainConn->prepare("
+// --- DEPARTMENT FILTER ---
+$deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
+    ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
+    : "";
+
+// --- Total employees ---
+$empCountRes = $empConn->query("
+    SELECT COUNT(*) AS total 
+    FROM employees e
+    " . ($roles === 'Manager' && !empty($userDeptId) ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
+);
+$empCount = $empCountRes->fetch_assoc()['total'] ?? 0;
+
+// --- Today's date ---
+$today = date("Y-m-d");
+
+// --- Total scheduled today ---
+$schedRes = $mainConn->prepare("
     SELECT COUNT(*) AS total_sched
-    FROM employee_schedules
-    WHERE work_date = ?
-  ");
-  $schedRes->bind_param("s", $today);
-  $schedRes->execute();
-  $schedData = $schedRes->get_result()->fetch_assoc();
-  $totalSched = $schedData['total_sched'] ?? 0;
+    FROM employee_schedules es
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+    WHERE es.work_date = ? $deptFilter
+");
+$schedRes->bind_param("s", $today);
+$schedRes->execute();
+$schedData = $schedRes->get_result()->fetch_assoc();
+$totalSched = $schedData['total_sched'] ?? 0;
 
-  // Attendance today
-  $attRes = $mainConn->prepare("
+// --- Attendance today ---
+$attRes = $mainConn->prepare("
     SELECT COUNT(*) AS total_att
     FROM attendance a
     JOIN employee_schedules es ON a.schedule_id = es.schedule_id
-    WHERE es.work_date = ?
-  ");
-  $attRes->bind_param("s", $today);
-  $attRes->execute();
-  $attData = $attRes->get_result()->fetch_assoc();
-  $totalAtt = $attData['total_att'] ?? 0;
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+    WHERE es.work_date = ? $deptFilter
+");
+$attRes->bind_param("s", $today);
+$attRes->execute();
+$attData = $attRes->get_result()->fetch_assoc();
+$totalAtt = $attData['total_att'] ?? 0;
 
-  // Hours worked today
-  $hoursRes = $mainConn->prepare("
-    SELECT SUM(hours_worked) AS total_hours
+// --- Hours worked today ---
+$hoursRes = $mainConn->prepare("
+    SELECT SUM(a.hours_worked) AS total_hours
     FROM attendance a
     JOIN employee_schedules es ON a.schedule_id = es.schedule_id
-    WHERE es.work_date = ?
-  ");
-  $hoursRes->bind_param("s", $today);
-  $hoursRes->execute();
-  $hoursData = $hoursRes->get_result()->fetch_assoc();
-  $totalHours = round($hoursData['total_hours'] ?? 0, 2);
-  ?>
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+    WHERE es.work_date = ? $deptFilter
+");
+$hoursRes->bind_param("s", $today);
+$hoursRes->execute();
+$hoursData = $hoursRes->get_result()->fetch_assoc();
+$totalHours = round($hoursData['total_hours'] ?? 0, 2);
+?>
 
   <!-- Card: Employees -->
   <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
@@ -330,18 +364,31 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
   <form method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <!-- Select Employee -->
-    <div>
-      <label class="block text-sm font-medium text-gray-700">Employee</label>
-      <select id="employee-select" name="employee_id" class="w-full border rounded-lg p-2" required>
-        <option value="">Select Employee</option>
-        <?php
-        $empRes = $empConn->query("SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM hr3_employeedbhr3.employees ORDER BY name");
-        while ($emp = $empRes->fetch_assoc()) {
-            echo "<option value='{$emp['employee_id']}'>" . htmlspecialchars($emp['name']) . "</option>";
-        }
-        ?>
-      </select>
-    </div>
+<div>
+  <label class="block text-sm font-medium text-gray-700">Employee</label>
+  <select id="employee-select" name="employee_id" class="w-full border rounded-lg p-2" required>
+    <option value="">Select Employee</option>
+    <?php
+    $user_role = $_SESSION['roles'] ?? 'Employee';
+    $user_department_id = $_SESSION['department_id'] ?? '';
+
+    $empSql = "SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM hr3_employeedbhr3.employees WHERE 1=1";
+
+    // Manager: filter by department
+    if ($user_role === 'Manager' && $user_department_id) {
+        $empSql .= " AND department_id = '" . $empConn->real_escape_string($user_department_id) . "'";
+    }
+
+    $empSql .= " ORDER BY name";
+
+    $empRes = $empConn->query($empSql);
+    while ($emp = $empRes->fetch_assoc()) {
+        echo "<option value='{$emp['employee_id']}'>" . htmlspecialchars($emp['name']) . "</option>";
+    }
+    ?>
+  </select>
+</div>
+
 
     <!-- Work Date -->
     <div>
@@ -391,12 +438,17 @@ if (in_array($roles, ['Admin', 'Manager'])):
 
 
 <?php
+
 // DB connections
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3
 $empConn = $conn;
 
 include __DIR__ . '/../dbconnection/mainDb.php'; // hr3_maindbhr3
 $mainConn = $conn;
+
+// Get role and department from session
+$user_role = $_SESSION['roles'] ?? 'Employee';
+$user_department_id = $_SESSION['department_id'] ?? '';
 
 // Helper function for hours worked
 function formatHoursWorked($decimalHours) {
@@ -411,7 +463,7 @@ function formatHoursWorked($decimalHours) {
     return $text;
 }
 
-// Optional: imageUrl function, avoid redeclaration
+// Optional: imageUrl function
 if (!function_exists('imageUrl')) {
     function imageUrl($filename) {
         if (!$filename) return '';
@@ -420,7 +472,13 @@ if (!function_exists('imageUrl')) {
     }
 }
 
-// Query attendance with break info and images
+// ------------------- ROLE-AWARE FILTER -------------------
+$departmentFilter = '';
+if ($user_role === 'Manager' && $user_department_id) {
+    $departmentFilter = "WHERE e.department_id = '" . $empConn->real_escape_string($user_department_id) . "'";
+}
+
+// ------------------- MAIN QUERY -------------------
 $sql = "
 SELECT 
     e.employee_id,
@@ -445,6 +503,7 @@ JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
 JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
 LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
 LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
+$departmentFilter
 ORDER BY e.employee_id ASC, s.work_date DESC
 ";
 

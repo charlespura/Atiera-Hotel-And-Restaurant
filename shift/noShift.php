@@ -53,6 +53,7 @@ include 'shiftnavbar.php';
 
 </main>
 
+
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -68,20 +69,33 @@ $start_date   = $_GET['start_date'] ?? '';
 $end_date     = $_GET['end_date'] ?? '';
 $employee_id  = $_GET['employee_id'] ?? '';
 
-// Fetch employees list for autocomplete
+// Get logged-in user's department (for Manager)
+$user_department_id = $_SESSION['department_id'] ?? '';
+$roles = $_SESSION['roles'] ?? 'Employee';
+
+// --- Fetch employees list for autocomplete ---
 $employees = [];
-$empResult = $empConn->query("SELECT employee_id, first_name, last_name FROM employees ORDER BY first_name, last_name");
+$empSql = "SELECT employee_id, first_name, last_name FROM employees WHERE 1=1";
+
+// Managers see only their department
+if ($roles === 'Manager' && $user_department_id) {
+    $empSql .= " AND department_id = '" . $empConn->real_escape_string($user_department_id) . "'";
+}
+
+// Admin sees all employees (no department filter)
+$empSql .= " ORDER BY first_name, last_name";
+
+$empResult = $empConn->query($empSql);
 if ($empResult && $empResult->num_rows > 0) {
     while ($row = $empResult->fetch_assoc()) {
         $employees[] = $row;
     }
 }
 
-// Default empty list
+// --- Employees without assigned shifts ---
 $noShiftEmployees = [];
 
 if ($start_date && $end_date) {
-    // Query employees without assigned shifts (only consider rows with a shift_id)
     $noShiftSql = "
         SELECT e.employee_id, e.first_name, e.last_name
         FROM hr3_employeedbhr3.employees e
@@ -93,6 +107,12 @@ if ($start_date && $end_date) {
         WHERE es.schedule_id IS NULL
     ";
 
+    // Managers only: filter by department
+    if ($roles === 'Manager' && $user_department_id) {
+        $noShiftSql .= " AND e.department_id = '" . $shiftConn->real_escape_string($user_department_id) . "'";
+    }
+
+    // Filter by specific employee if provided
     if ($employee_id) {
         $noShiftSql .= " AND e.employee_id = '" . $shiftConn->real_escape_string($employee_id) . "'";
     }
@@ -106,8 +126,8 @@ if ($start_date && $end_date) {
         }
     }
 }
-
 ?>
+
 
 <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
     <h2 class="text-2xl font-bold mb-6">🚫 Employees Without Shifts</h2>

@@ -483,23 +483,45 @@ if (in_array($roles, ['Admin', 'Manager'])):
     </div>
     <?php unset($_SESSION['flash_message']); ?>
 <?php endif; ?>
+<?php
+// Session info
+$user_role = $_SESSION['roles'] ?? 'Employee';
+$user_department_id = $_SESSION['department_id'] ?? '';
+
+// Build employees query
+$empSql = "SELECT employee_id, CONCAT(first_name, ' ', last_name) AS fullname FROM employees WHERE 1=1";
+
+// If Manager → filter by department
+if ($user_role === 'Manager' && $user_department_id) {
+    $empSql .= " AND department_id = '" . $empConn->real_escape_string($user_department_id) . "'";
+}
+
+// Optional: you could filter further by selected position if needed
+if (!empty($selected_position)) {
+    $empSql .= " AND position_id = '" . $empConn->real_escape_string($selected_position) . "'";
+}
+
+$empSql .= " ORDER BY first_name, last_name";
+$employees = $empConn->query($empSql);
+?>
 
 
 <!-- Request Form -->
 <form method="post" class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5">
+    
   <!-- Employee -->
 <div>
-
   <label class="block mb-1 font-medium">Employee</label>
   <select name="employee_id" required class="border rounded w-full p-2">
     <option value="">-- Select Employee --</option>
-    <?php foreach ($employees as $e): ?>
+    <?php while ($e = $employees->fetch_assoc()): ?>
       <option value="<?= $e['employee_id'] ?>">
-       <?= htmlspecialchars($e['fullname']) ?>
+        <?= htmlspecialchars($e['fullname']) ?>
       </option>
-    <?php endforeach; ?>
+    <?php endwhile; ?>
   </select>
 </div>
+
 
 
   <!-- Request Date -->
