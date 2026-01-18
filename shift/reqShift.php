@@ -12,6 +12,40 @@ $empConn = $conn; // Employee DB
 include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn; // Shift DB
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$roles       = $_SESSION['roles'] ?? 'Employee';
+$employeeId  = $_SESSION['employee_id'] ?? null;
+
+// Get manager department
+$userDeptId = null;
+if ($roles === 'Manager' && $employeeId) {
+    $stmt = $empConn->prepare("
+        SELECT department_id 
+        FROM employees 
+        WHERE employee_id = ?
+        LIMIT 1
+    ");
+    $stmt->bind_param("s", $employeeId);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    if ($row = $res->fetch_assoc()) {
+        $userDeptId = $row['department_id'];
+    }
+    $stmt->close();
+}
+$deptFilter = "";
+if ($roles === 'Manager' && $userDeptId) {
+    $deptFilter = " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' ";
+}
+
+$selfFilter = "";
+if ($roles === 'Employee' && $employeeId) {
+    $selfFilter = " AND r.employee_id = '".$shiftConn->real_escape_string($employeeId)."' ";
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['delete_request'])) {
         $ids = $_POST['request_id'] ?? [];
@@ -134,15 +168,30 @@ $shifts = $shiftConn->query("
 
 // Fetch existing requests for listing
 $requests = $shiftConn->query("
-    SELECT r.request_id, r.employee_id, r.shift_id, r.request_date, r.notes, r.created_at,
-           rt.type_name AS request_type, rs.status_name AS status,
-           s.shift_code, s.name AS shift_name, s.start_time, s.end_time
+    SELECT 
+        r.request_id,
+        r.employee_id,
+        r.shift_id,
+        r.request_date,
+        r.notes,
+        r.created_at,
+        rt.type_name AS request_type,
+        rs.status_name AS status,
+        s.shift_code,
+        s.name AS shift_name,
+        s.start_time,
+        s.end_time
     FROM employee_shift_requests r
     LEFT JOIN shifts s ON r.shift_id = s.shift_id
     LEFT JOIN request_types rt ON r.request_type_id = rt.type_id
     LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
+    LEFT JOIN hr3_employeedbhr3.employees e ON e.employee_id = r.employee_id
+    WHERE 1=1
+        $deptFilter
+        $selfFilter
     ORDER BY r.created_at DESC
 ");
+
 ?>
 
 <?php
@@ -180,25 +229,28 @@ $empResult = $empConn->query("SELECT employee_id, CONCAT(first_name, ' ', last_n
 while ($emp = $empResult->fetch_assoc()) {
     $employeeLookup[$emp['employee_id']] = $emp['fullname'];
 }
-
 $requests = $shiftConn->query("
     SELECT 
-        r.request_id, 
-        r.employee_id, 
-        r.shift_id, 
-        r.request_date, 
-        r.notes, 
+        r.request_id,
+        r.employee_id,
+        r.shift_id,
+        r.request_date,
+        r.notes,
         r.created_at,
         rt.type_name AS request_type,
         rs.status_name AS status,
-        s.shift_code, 
-        s.name AS shift_name, 
-        s.start_time, 
+        s.shift_code,
+        s.name AS shift_name,
+        s.start_time,
         s.end_time
     FROM employee_shift_requests r
     LEFT JOIN shifts s ON r.shift_id = s.shift_id
     LEFT JOIN request_types rt ON r.request_type_id = rt.type_id
     LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
+    LEFT JOIN hr3_employeedbhr3.employees e ON e.employee_id = r.employee_id
+    WHERE 1=1
+        $deptFilter
+        $selfFilter
     ORDER BY r.created_at DESC
 ");
 
@@ -414,11 +466,16 @@ $rejectedCount = $rejectedRes->fetch_assoc()['total'] ?? 0;
 
 // Pending
 $pendingRes = $shiftConn->query("
-    SELECT COUNT(*) AS total 
+    SELECT COUNT(*) AS total
     FROM employee_shift_requests r
-    LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
+    JOIN request_statuses rs ON r.status_id = rs.status_id
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = r.employee_id
     WHERE rs.status_name = 'pending'
+        $deptFilter
+        $selfFilter
 ");
+$pendingCount = $pendingRes->fetch_assoc()['total'] ?? 0;
+
 $pendingCount = $pendingRes->fetch_assoc()['total'] ?? 0;
 ?>
 
@@ -489,20 +546,24 @@ $user_role = $_SESSION['roles'] ?? 'Employee';
 $user_department_id = $_SESSION['department_id'] ?? '';
 
 // Build employees query
-$empSql = "SELECT employee_id, CONCAT(first_name, ' ', last_name) AS fullname FROM employees WHERE 1=1";
+$empSql = "
+    SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname
+    FROM employees
+    WHERE 1=1
+";
 
-// If Manager → filter by department
-if ($user_role === 'Manager' && $user_department_id) {
-    $empSql .= " AND department_id = '" . $empConn->real_escape_string($user_department_id) . "'";
+if ($roles === 'Manager' && $userDeptId) {
+    $empSql .= " AND department_id = '".$empConn->real_escape_string($userDeptId)."'";
 }
 
-// Optional: you could filter further by selected position if needed
-if (!empty($selected_position)) {
-    $empSql .= " AND position_id = '" . $empConn->real_escape_string($selected_position) . "'";
+if ($roles === 'Employee' && $employeeId) {
+    $empSql .= " AND employee_id = '".$empConn->real_escape_string($employeeId)."'";
 }
 
 $empSql .= " ORDER BY first_name, last_name";
+
 $employees = $empConn->query($empSql);
+
 ?>
 
 
