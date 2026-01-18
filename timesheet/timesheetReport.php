@@ -2,7 +2,9 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 session_start();
-
+// DB connections
+include __DIR__ . '/../dbconnection/mainDb.php';
+$mainConn = $conn;
 use Mpdf\Mpdf;
 require_once __DIR__ . '/../vendor/autoload.php';
 
@@ -12,21 +14,58 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-$userId = $_SESSION['user_id'] ?? null;
-$role = $_SESSION['roles'] ?? 'Employee';
-$roleArray = explode(',', $role);
-$role = trim($roleArray[0]);
+// Get user info and role
+$userId    = $_SESSION['user_id'] ?? null;
+$roles     = $_SESSION['roles'] ?? 'Employee';
+$roleArray = explode(',', $roles);
+$role      = trim($roleArray[0]);
+
+// For Manager, get department ID
+$userDeptId = null;
+if($role === 'Manager'){
+    $stmtDept = $mainConn->prepare("SELECT department_id FROM hr3_employeedbhr3.employees WHERE user_id=? LIMIT 1");
+    $stmtDept->bind_param("s", $userId);
+    $stmtDept->execute();
+    $resDept = $stmtDept->get_result();
+    if($rowDept = $resDept->fetch_assoc()){
+        $userDeptId = $rowDept['department_id'];
+    }
+    $stmtDept->close();
+}
+
+// Populate employee list based on role
+$employeeList = [];
+if($role === 'Admin'){
+    $empRes = $mainConn->query("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM hr3_employeedbhr3.employees ORDER BY first_name");
+} elseif($role === 'Manager' && $userDeptId){
+    $stmt = $mainConn->prepare("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM hr3_employeedbhr3.employees WHERE department_id=? ORDER BY first_name");
+    $stmt->bind_param("s", $userDeptId);
+    $stmt->execute();
+    $empRes = $stmt->get_result();
+}
+
+if(isset($empRes)){
+    while($emp = $empRes->fetch_assoc()){
+        $employeeList[] = $emp;
+    }
+}
 
 date_default_timezone_set('Asia/Manila');
 
-// DB connections
-include __DIR__ . '/../dbconnection/mainDb.php';
-$mainConn = $conn;
+
 
 // Fetch employees for autocomplete
 $employeeList = [];
-$empRes = $mainConn->query("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM hr3_employeedbhr3.employees ORDER BY first_name");
-while($emp = $empRes->fetch_assoc()) {
+if($role == 'Admin'){
+    $empRes = $mainConn->query("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM hr3_employeedbhr3.employees ORDER BY first_name");
+} elseif($role == 'Manager' && $userDeptId){
+    $stmt = $mainConn->prepare("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM hr3_employeedbhr3.employees WHERE department_id=? ORDER BY first_name");
+    $stmt->bind_param("s", $userDeptId);
+    $stmt->execute();
+    $empRes = $stmt->get_result();
+}
+
+while($emp = $empRes->fetch_assoc()){
     $employeeList[] = $emp;
 }
 
@@ -36,21 +75,31 @@ $startDate = $_GET['start_date'] ?? '';
 $endDate = $_GET['end_date'] ?? '';
 $where = [];
 
-if ($selectedUserId) {
+if($role == 'Manager' && $userDeptId){
+    $where[] = "e.department_id='".$mainConn->real_escape_string($userDeptId)."'";
+}
+
+// Optional: filter by selected employee
+$selectedUserId = $_GET['employee_id'] ?? '';
+if($selectedUserId){
     $where[] = "t.user_id='".$mainConn->real_escape_string($selectedUserId)."'";
 }
-if ($startDate && $endDate) {
+
+// Date range filter
+$startDate = $_GET['start_date'] ?? '';
+$endDate   = $_GET['end_date'] ?? '';
+if($startDate && $endDate){
     $where[] = "t.period_start BETWEEN '".$mainConn->real_escape_string($startDate)."' AND '".$mainConn->real_escape_string($endDate)."'";
-} elseif ($startDate) {
+} elseif($startDate){
     $where[] = "t.period_start >= '".$mainConn->real_escape_string($startDate)."'";
-} elseif ($endDate) {
+} elseif($endDate){
     $where[] = "t.period_start <= '".$mainConn->real_escape_string($endDate)."'";
 }
 
 $whereSQL = '';
-if (!empty($where)) $whereSQL = 'WHERE ' . implode(' AND ', $where);
+if(!empty($where)) $whereSQL = 'WHERE '.implode(' AND ', $where);
 
-// Fetch timesheet records
+// Fetch timesheet
 $sql = "
 SELECT t.*, CONCAT(e.first_name,' ',e.last_name) AS employee_name
 FROM hr3_maindbhr3.timesheet t
@@ -59,6 +108,7 @@ $whereSQL
 ORDER BY t.period_start DESC
 ";
 $res = $mainConn->query($sql);
+
 
 // Calculate total hours
 $totalHours = 0;
@@ -224,12 +274,15 @@ include 'timesheetnavbar.php'; ?>
     <form method="GET" class="mb-4 flex flex-wrap gap-2 sm:flex-nowrap">
         <div class="flex-1 min-w-[120px]">
             <label class="block text-sm mb-1">Employee:</label>
-            <input list="employees" name="employee_id" class="border px-2 py-1 rounded w-full" required>
-            <datalist id="employees">
-                <?php foreach($employeeList as $emp): ?>
-                    <option value="<?= $emp['user_id'] ?>"><?= htmlspecialchars($emp['full_name']) ?></option>
-                <?php endforeach; ?>
-            </datalist>
+           <!-- Employee Search -->
+<input list="employees" name="employee_id" class="border px-2 py-1 rounded w-full" required
+       value="<?= htmlspecialchars($selectedUserId ?? '') ?>">
+<datalist id="employees">
+    <?php foreach($employeeList as $emp): ?>
+        <option value="<?= $emp['user_id'] ?>"><?= htmlspecialchars($emp['full_name']) ?></option>
+    <?php endforeach; ?>
+</datalist>
+
         </div>
         <div class="flex-1 min-w-[120px]">
             <label class="block text-sm mb-1">Start Date:</label>

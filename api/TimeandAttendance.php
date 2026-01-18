@@ -4,6 +4,12 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 header("Content-Type: application/json");
+// --- Include heartbeat ---
+require_once __DIR__ . '/../config/heartbeatApi.php';
+
+// --- Update heartbeat ---
+updateApiHeartbeat('TimeandAttendance.php');
+
 
 // DB connections
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // hr3_employeedbhr3

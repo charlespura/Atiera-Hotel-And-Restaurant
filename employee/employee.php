@@ -81,46 +81,111 @@ include 'employeeNavbar.php'; ?>
   <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto ">
 
   
-<?php
-// Include the database connection file
-include __DIR__ .'/../dbconnection/dbEmployee.php';
 
-// Pagination setup
-$limit = 20; // number of employees per page
+<?php
+
+
+// ==========================
+// AUTH
+// ==========================
+if (!isset($_SESSION['user_id'])) {
+    exit;
+}
+
+$roles      = $_SESSION['roles'] ?? 'Employee';
+$employeeId = $_SESSION['employee_id'] ?? null;
+
+// ==========================
+// DB CONNECTION
+// ==========================
+include __DIR__ . '/../dbconnection/dbEmployee.php';
+
+// ==========================
+// PAGINATION
+// ==========================
+$limit = 20;
 $page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int) $_GET['page'] : 1;
 if ($page < 1) $page = 1;
 $offset = ($page - 1) * $limit;
 
-// Build search conditions
-$where = [];
-$params = [];
-$types  = '';
+// ==========================
+// GET MANAGER DEPARTMENT
+// ==========================
+$userDeptId = null;
 
+if ($roles === 'Manager' && !empty($employeeId)) {
+    $stmt = $conn->prepare(
+        "SELECT department_id 
+         FROM employees 
+         WHERE employee_id = ? 
+         LIMIT 1"
+    );
+    $stmt->bind_param("s", $employeeId);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    if ($row = $res->fetch_assoc()) {
+        $userDeptId = $row['department_id'];
+    }
+    $stmt->close();
+}
+
+// ==========================
+// BUILD CONDITIONS
+// ==========================
+$where  = [];
+$params = [];
+$types  = "";
+
+// ---- ROLE-BASED ACCESS ----
+if ($roles === 'Manager') {
+
+    if (empty($userDeptId)) {
+        // Manager without department sees NOTHING
+        $where[] = "1=0";
+    } else {
+        $where[] = "e.department_id = ?";
+        $params[] = $userDeptId;
+        $types .= "s";
+    }
+
+}
+// Admin → no restriction
+
+// ---- SEARCH FILTERS ----
 if (!empty($_GET['search_name'])) {
     $where[] = "(e.first_name LIKE ? OR e.last_name LIKE ? OR e.preferred_name LIKE ?)";
     $search = "%" . $_GET['search_name'] . "%";
     $params[] = $search;
     $params[] = $search;
     $params[] = $search;
-    $types .= 'sss';
+    $types .= "sss";
 }
 
-if (!empty($_GET['department_id'])) {
+// ---- DEPARTMENT FILTER (ADMIN ONLY) ----
+if ($roles === 'Admin' && !empty($_GET['department_id'])) {
     $where[] = "e.department_id = ?";
     $params[] = $_GET['department_id'];
-    $types .= 's';  // use 's' because department_id is char(36)
+    $types .= "s";
 }
 
+// ---- POSITION FILTER ----
 if (!empty($_GET['position_id'])) {
     $where[] = "e.position_id = ?";
     $params[] = $_GET['position_id'];
-    $types .= 's';  // use 's' because position_id is char(36)
+    $types .= "s";
 }
 
-// Main SQL query with LIMIT
+// ==========================
+// MAIN QUERY
+// ==========================
 $sql = "
-    SELECT e.employee_id, e.employee_code, e.first_name, e.last_name, 
-           d.name AS department, p.title AS position
+    SELECT 
+        e.employee_id,
+        e.employee_code,
+        e.first_name,
+        e.last_name,
+        d.name AS department,
+        p.title AS position
     FROM employees e
     LEFT JOIN departments d ON e.department_id = d.department_id
     LEFT JOIN positions p ON e.position_id = p.position_id
@@ -132,42 +197,51 @@ if ($where) {
 
 $sql .= " ORDER BY e.first_name, e.last_name LIMIT ? OFFSET ?";
 
-// Add LIMIT and OFFSET to params
+// LIMIT + OFFSET
 $params_with_limit = $params;
-$types_with_limit = $types . "ii"; // two integers
+$types_with_limit  = $types . "ii";
 $params_with_limit[] = $limit;
 $params_with_limit[] = $offset;
 
+// ==========================
+// EXECUTE MAIN QUERY
+// ==========================
 $stmt = $conn->prepare($sql);
 $stmt->bind_param($types_with_limit, ...$params_with_limit);
 $stmt->execute();
 $result = $stmt->get_result();
 
-// Count total rows for pagination
+// ==========================
+// COUNT QUERY
+// ==========================
 $count_sql = "
     SELECT COUNT(*) AS total
     FROM employees e
     LEFT JOIN departments d ON e.department_id = d.department_id
     LEFT JOIN positions p ON e.position_id = p.position_id
 ";
+
 if ($where) {
     $count_sql .= " WHERE " . implode(" AND ", $where);
 }
+
 $count_stmt = $conn->prepare($count_sql);
 if ($where) {
     $count_stmt->bind_param($types, ...$params);
 }
 $count_stmt->execute();
 $count_result = $count_stmt->get_result();
-$total_rows = $count_result->fetch_assoc()['total'];
+$total_rows  = $count_result->fetch_assoc()['total'];
 $total_pages = ceil($total_rows / $limit);
-?>
-<?php
-// Build query string for filters (except page)
+
+// ==========================
+// PAGINATION URL
+// ==========================
 $query_params = $_GET;
-unset($query_params['page']); 
+unset($query_params['page']);
 $base_url = '?' . http_build_query($query_params);
-if ($base_url == '?') $base_url = ''; // avoid lone ?
+if ($base_url === '?') $base_url = '';
+
 ?>
 
 
@@ -298,11 +372,8 @@ if ($base_url == '?') $base_url = ''; // avoid lone ?
 
                     </tr>
                 <?php endwhile; ?>
-            <?php else: ?>
-                <tr>
-                    <td colspan="6" class="border px-4 py-2 text-center">No employees found</td>
-                </tr>
-            <?php endif; ?>
+          <?php endif; ?>
+
         </tbody>
     </table>
 </div>
@@ -318,7 +389,7 @@ $(document).ready(function() {
     // Initialize DataTable on your table
     const table = $('table').DataTable({
         "paging": true,        // Enable pagination
-        "searching": true,     // Enable search
+        "searching": false,     // Enable search
         "ordering": true,      // Enable column sorting
         "info": true,          // Show info text
         "autoWidth": false,    // Disable automatic column width

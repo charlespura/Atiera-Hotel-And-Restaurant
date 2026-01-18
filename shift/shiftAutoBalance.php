@@ -25,8 +25,6 @@ function loadEnv($path) {
         }
     }
 }
-
-// Load .env and get Discord bot token
 loadEnv(__DIR__ . '/../../.env');
 $bot_token = getenv('DISCORD_BOT_TOKEN');
 if (!$bot_token) die("Discord bot token missing in .env");
@@ -66,7 +64,10 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
     }
 }
 
-// --- Initialize variables ---
+// --- Session info ---
+$roles = $_SESSION['roles'] ?? 'Employee';
+$user_department_id = $_SESSION['department_id'] ?? '';
+
 $message = '';
 $messageType = '';
 
@@ -77,6 +78,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $position_id   = $_POST['position_id'] ?? '';
     $start_date    = $_POST['start_date'] ?? '';
     $duration_days = intval($_POST['duration_days'] ?? 0);
+
+    // --- Enforce Manager role department restriction ---
+    if ($roles === 'Manager') {
+        $department_id = $user_department_id; // Managers can only assign in their own department
+    }
 
     if (!$department_id || !$position_id || !$start_date || !$duration_days) {
         $message = "Please fill in all required fields.";
@@ -179,9 +185,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // --- Fetch departments and positions ---
-$departments = $empConn->query("SELECT * FROM departments")->fetch_all(MYSQLI_ASSOC);
-$positions   = $empConn->query("SELECT * FROM positions")->fetch_all(MYSQLI_ASSOC);
+if ($roles === 'Manager') {
+    // Managers see only their department
+    $departments = $empConn->query("
+        SELECT * FROM departments WHERE department_id='" . $empConn->real_escape_string($user_department_id) . "'
+    ")->fetch_all(MYSQLI_ASSOC);
+} else {
+    // Admin sees all departments
+    $departments = $empConn->query("SELECT * FROM departments")->fetch_all(MYSQLI_ASSOC);
+}
+$positions = $empConn->query("SELECT * FROM positions")->fetch_all(MYSQLI_ASSOC);
 ?>
+
 
 
 <!DOCTYPE html>
@@ -233,6 +248,37 @@ $user_department_name = $_SESSION['department_name'] ?? '';
 // Selected department (from form POST or default for Manager)
 $selected_department = $_POST['department_id'] ?? ($user_role == 'Manager' ? $user_department_id : '');
 ?>
+<?php
+$selected_department = $_POST['department_id'] ?? ($_SESSION['department_id'] ?? '');
+$user_role = $_SESSION['roles'] ?? 'Employee';
+
+if ($user_role === 'Manager') {
+    // Managers can only see their own department
+    $selected_department = $_SESSION['department_id'];
+}
+
+// Fetch positions for the selected department only
+if ($selected_department) {
+    $stmt = $empConn->prepare("
+        SELECT DISTINCT p.position_id, p.title
+        FROM positions p
+        INNER JOIN employees e ON e.position_id = p.position_id
+        WHERE e.department_id = ?
+        ORDER BY p.title
+    ");
+    $stmt->bind_param("s", $selected_department);
+    $stmt->execute();
+    $positions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+} else {
+    // No department selected, show empty list or all positions if Admin
+    if ($user_role === 'Admin') {
+        $positions = $empConn->query("SELECT * FROM positions ORDER BY title")->fetch_all(MYSQLI_ASSOC);
+    } else {
+        $positions = [];
+    }
+}
+?>
 
 <div>
     <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
@@ -256,15 +302,18 @@ $selected_department = $_POST['department_id'] ?? ($user_role == 'Manager' ? $us
 </div>
 
 
-                    <div>
-                        <label class="block mb-2 font-semibold">Position</label>
-                        <select name="position_id" id="position" class="border p-2 w-full">
-                            <option value="">--Select Position--</option>
-                            <?php foreach($positions as $pos): ?>
-                                <option value="<?= $pos['position_id'] ?>"><?= $pos['title'] ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
+                  <div>
+    <label class="block mb-2 font-semibold">Position</label>
+    <select name="position_id" id="position" class="border p-2 w-full">
+        <option value="">--Select Position--</option>
+        <?php foreach($positions as $pos): ?>
+            <option value="<?= $pos['position_id'] ?>" <?= ($pos['position_id'] == ($selected_position ?? '')) ? 'selected' : '' ?>>
+                <?= htmlspecialchars($pos['title']) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+</div>
+
 
                     <div>
                         <label class="block mb-2 font-semibold">Employees in Selection</label>

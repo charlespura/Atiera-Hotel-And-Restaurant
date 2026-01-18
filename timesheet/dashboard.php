@@ -3,76 +3,197 @@ session_start();
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
+
 // Include heartbeat file
 require_once '../config/heartbeat.php';
-
-// Update heartbeat for Time & Attendance module
 updateModuleHeartbeat('HR3 Dashboard');
 
-// ✅ CONNECT TO BOTH DATABASES
+// ==========================
+// SESSION DATA
+// ==========================
+$userId     = $_SESSION['user_id'] ?? null;
+$employeeId = $_SESSION['employee_id'] ?? null;
+$roles      = $_SESSION['roles'] ?? 'Employee';
+
+// ==========================
+// CONNECT TO BOTH DATABASES
+// ==========================
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // employees DB
 $empConn = $conn;
 
 include __DIR__ . '/../dbconnection/mainDb.php';    // shifts/attendance DB
 $shiftConn = $conn;
 
-// ================== TOP SUMMARY QUERIES ================== //
-$totalEmployees  = $empConn->query("SELECT COUNT(*) AS c FROM employees")->fetch_assoc()['c'];
-$activeEmployees = $empConn->query("SELECT COUNT(*) AS c FROM employees WHERE status = 1")->fetch_assoc()['c'];
-$inactiveEmployees = $empConn->query("SELECT COUNT(*) AS c FROM employees WHERE status != 1")->fetch_assoc()['c'];
+// ==========================
+// GET MANAGER DEPARTMENT
+// ==========================
+$userDeptId = null;
+if ($roles === 'Manager' && !empty($employeeId)) {
+    $stmt = $empConn->prepare("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1");
+    $stmt->bind_param("s", $employeeId);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    if ($row = $res->fetch_assoc()) {
+        $userDeptId = $row['department_id'];
+    }
+    $stmt->close();
+}
 
+// ==========================
+// HELPER: DEPARTMENT FILTERS
+// ==========================
+$deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
+    ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
+    : "";
 
-// ================== CLAIMS SUMMARY ================== //
-$totalClaims        = $shiftConn->query("SELECT COUNT(*) AS c FROM claims")->fetch_assoc()['c'];
-$cancelledClaims    = $shiftConn->query("SELECT COUNT(*) AS c FROM claims WHERE status = 'Cancelled'")->fetch_assoc()['c'];
-$activeClaims       = $shiftConn->query("SELECT COUNT(*) AS c FROM claims WHERE status != 'Cancelled'")->fetch_assoc()['c'];
-$totalClaimsAmount  = $shiftConn->query("SELECT SUM(total_amount) AS total FROM claims")->fetch_assoc()['total'];
-$totalCancelledAmount = $shiftConn->query("SELECT SUM(total_amount) AS total FROM claims WHERE status = 'Cancelled'")->fetch_assoc()['total'];
+// ==========================
+// EMPLOYEES SUMMARY
+// ==========================
+$totalEmployees  = $empConn->query("SELECT COUNT(*) AS c FROM employees e WHERE 1=1" . ($roles === 'Manager' ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : ""))->fetch_assoc()['c'];
+$activeEmployees = $empConn->query("SELECT COUNT(*) AS c FROM employees e WHERE e.status = 1" . ($roles === 'Manager' ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : ""))->fetch_assoc()['c'];
+$inactiveEmployees = $empConn->query("SELECT COUNT(*) AS c FROM employees e WHERE e.status != 1" . ($roles === 'Manager' ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : ""))->fetch_assoc()['c'];
 
-// ================== LEAVE SUMMARY ================== //
-$totalLeave   = $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests")->fetch_assoc()['c'];
-$pendingLeave = $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'Pending'")->fetch_assoc()['c'];
-$approvedLeave= $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'Approved'")->fetch_assoc()['c'];
-$rejectedLeave= $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'Rejected'")->fetch_assoc()['c'];
-$cancelledLeave= $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'Cancelled'")->fetch_assoc()['c'];
+// ==========================
+// CLAIMS SUMMARY
+// ==========================
+$totalClaims = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE 1=1 $deptFilter
+")->fetch_assoc()['c'];
 
-// ================== ATTENDANCE SUMMARY ================== //
-$totalAnomalies = $shiftConn->query("SELECT COUNT(*) AS c FROM attendance_anomalies")->fetch_assoc()['c'];
-$totalAttendance = $shiftConn->query("SELECT COUNT(*) AS c FROM attendance")->fetch_assoc()['c'];
+$cancelledClaims = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status = 'Cancelled' $deptFilter
+")->fetch_assoc()['c'];
+
+$activeClaims = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status != 'Cancelled' $deptFilter
+")->fetch_assoc()['c'];
+
+$totalClaimsAmount = $shiftConn->query("
+    SELECT IFNULL(SUM(c.total_amount),0) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE 1=1 $deptFilter
+")->fetch_assoc()['total'];
+
+$totalCancelledAmount = $shiftConn->query("
+    SELECT IFNULL(SUM(c.total_amount),0) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status = 'Cancelled' $deptFilter
+")->fetch_assoc()['total'];
+
+// ==========================
+// LEAVE SUMMARY
+// ==========================
+$totalLeave = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM leave_requests lr
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    WHERE 1=1 $deptFilter
+")->fetch_assoc()['c'];
+
+$pendingLeave = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM leave_requests lr
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    WHERE lr.status = 'Pending' $deptFilter
+")->fetch_assoc()['c'];
+
+$approvedLeave = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM leave_requests lr
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    WHERE lr.status = 'Approved' $deptFilter
+")->fetch_assoc()['c'];
+
+$rejectedLeave = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM leave_requests lr
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    WHERE lr.status = 'Rejected' $deptFilter
+")->fetch_assoc()['c'];
+
+$cancelledLeave = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM leave_requests lr
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    WHERE lr.status = 'Cancelled' $deptFilter
+")->fetch_assoc()['c'];
+
+// ==========================
+// ATTENDANCE / ANOMALIES
+// ==========================
+$totalAnomalies = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM attendance_anomalies aa
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = aa.employee_id
+    WHERE 1=1 $deptFilter
+")->fetch_assoc()['c'];
+
+$totalAttendance = $shiftConn->query("
+    SELECT COUNT(*) AS c
+    FROM attendance a
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = a.user_id
+    WHERE 1=1 $deptFilter
+")->fetch_assoc()['c'];
 
 $attendanceToday = $shiftConn->query("
     SELECT COUNT(*) AS c
-    FROM attendance
-    WHERE DATE(clock_in) = CURDATE()
+    FROM attendance a
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = a.user_id
+    WHERE DATE(a.clock_in) = CURDATE() $deptFilter
 ")->fetch_assoc()['c'];
 
-$totalSalary = $empConn->query("SELECT IFNULL(SUM(salary_amount),0) AS s FROM employees")->fetch_assoc()['s'];
+// ==========================
+// SALARY SUMMARY
+// ==========================
+$totalSalary = $empConn->query("
+    SELECT IFNULL(SUM(salary_amount),0) AS s
+    FROM employees e
+    " . ($roles === 'Manager' && $userDeptId ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
+)->fetch_assoc()['s'];
 
-// ================== CHART DATA (attendance per day) ================== //
+// ==========================
+// CHART DATA (attendance per day)
+// ==========================
 $chartData = [];
 $res = $shiftConn->query("
-    SELECT DATE(clock_in) AS d, COUNT(*) AS c
-    FROM attendance
-    WHERE clock_in IS NOT NULL
-    GROUP BY DATE(clock_in)
+    SELECT DATE(a.clock_in) AS d, COUNT(*) AS c
+    FROM attendance a
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = a.user_id
+    WHERE a.clock_in IS NOT NULL $deptFilter
+    GROUP BY DATE(a.clock_in)
     ORDER BY d DESC
     LIMIT 7
 ");
 while ($row = $res->fetch_assoc()) {
     $chartData[] = $row;
 }
-$chartData    = array_reverse($chartData);
-$chartLabels  = array_column($chartData, 'd');
-$chartCounts  = array_column($chartData, 'c');
+$chartData   = array_reverse($chartData);
+$chartLabels = array_column($chartData, 'd');
+$chartCounts = array_column($chartData, 'c');
 
-// ================== EMPLOYEE TABLE (last 5 hires) ================== //
+// ==========================
+// RECENT EMPLOYEES (last 5 hires)
+// ==========================
 $recentEmployees = $empConn->query("
     SELECT employee_code, first_name, last_name, hire_date, salary_amount
-    FROM employees
+    FROM employees e
+    " . ($roles === 'Manager' && $userDeptId ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "") . "
     ORDER BY created_at DESC
     LIMIT 5
 ");
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>

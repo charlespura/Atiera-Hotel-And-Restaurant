@@ -174,7 +174,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && 
 // ==========================
 // Fetch Employees and Leave Types
 // ==========================
-$employees = $empConn->query("SELECT employee_id, first_name, last_name, gender FROM employees ORDER BY first_name")->fetch_all(MYSQLI_ASSOC);
+$userId = $_SESSION['user_id'] ?? null;
+
+// Determine manager department
+$userDeptId = null;
+if ($roles === 'Manager') {
+    $stmtDept = $empConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
+    $stmtDept->bind_param("s", $userId);
+    $stmtDept->execute();
+    $resDept = $stmtDept->get_result();
+    if ($rowDept = $resDept->fetch_assoc()) {
+        $userDeptId = $rowDept['department_id'];
+    }
+    $stmtDept->close();
+}
+
+// Fetch employees based on role
+if ($roles === 'Admin') {
+    $employees = $empConn->query("SELECT employee_id, first_name, last_name, gender FROM employees ORDER BY first_name")->fetch_all(MYSQLI_ASSOC);
+} elseif ($roles === 'Manager' && $userDeptId) {
+    $stmt = $empConn->prepare("SELECT employee_id, first_name, last_name, gender FROM employees WHERE department_id=? ORDER BY first_name");
+    $stmt->bind_param("i", $userDeptId);
+    $stmt->execute();
+    $employees = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+} else {
+    $employees = [];
+}
 
 $leaveTypes = $shiftConn->query("SELECT leave_type_id, leave_name, gender FROM leave_types ORDER BY leave_name")
     ->fetch_all(MYSQLI_ASSOC);
@@ -242,14 +268,60 @@ $balances = $shiftConn->query(
     <h3 class="text-lg font-semibold mb-4">Assign Leave Balance</h3>
     <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
-        <!-- Employee Input -->
-        <div>
-            <label class="block mb-1">Employee</label>
-            <input type="hidden" name="employee_id" id="employeeIdInput" required>
-            <input type="text" id="employeeInput" class="w-full border p-2 rounded" placeholder="Type employee name..." autocomplete="off" required>
-            <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
-            <p id="employeeGender" class="mt-2 text-sm text-gray-600 hidden"></p>
-        </div>
+  <!-- Employee Input -->
+<div>
+    <label class="block mb-1">Employee</label>
+    <input type="hidden" name="employee_id" id="employeeIdInput" required>
+    <input type="text" id="employeeInput" class="w-full border p-2 rounded" placeholder="Type employee name..." autocomplete="off" required>
+    <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
+    <p id="employeeGender" class="mt-2 text-sm text-gray-600 hidden"></p>
+</div>
+
+<script>
+const employeesData = <?php echo json_encode($employees); ?>;
+
+const employeeInputEl = document.getElementById('employeeInput');
+const employeeIdInputEl = document.getElementById('employeeIdInput');
+const suggestionsEl = document.getElementById('suggestions');
+const employeeGenderEl = document.getElementById('employeeGender');
+
+employeeInputEl.addEventListener('input', () => {
+    const query = employeeInputEl.value.toLowerCase();
+    suggestionsEl.innerHTML = '';
+
+    if (!query) {
+        suggestionsEl.classList.add('hidden');
+        return;
+    }
+
+    const matched = employeesData.filter(emp =>
+        (emp.first_name + ' ' + emp.last_name).toLowerCase().includes(query)
+    );
+
+    matched.forEach(emp => {
+        const div = document.createElement('div');
+        div.textContent = emp.first_name + ' ' + emp.last_name;
+        div.classList.add('p-2', 'cursor-pointer', 'hover:bg-gray-200');
+        div.addEventListener('click', () => {
+            employeeInputEl.value = emp.first_name + ' ' + emp.last_name;
+            employeeIdInputEl.value = emp.employee_id;
+            employeeGenderEl.textContent = "Gender: " + emp.gender;
+            employeeGenderEl.classList.remove('hidden');
+            suggestionsEl.classList.add('hidden');
+        });
+        suggestionsEl.appendChild(div);
+    });
+
+    suggestionsEl.classList.remove('hidden');
+});
+
+document.addEventListener('click', e => {
+    if (!employeeInputEl.contains(e.target) && !suggestionsEl.contains(e.target)) {
+        suggestionsEl.classList.add('hidden');
+    }
+});
+</script>
+
 
         <!-- Leave Types -->
         <div>

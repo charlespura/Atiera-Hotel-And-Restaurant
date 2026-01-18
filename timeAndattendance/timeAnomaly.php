@@ -5,6 +5,10 @@ ini_set('display_errors', 1);
 
 include __DIR__ . '/../dbconnection/mainDb.php';
 
+// Get user role and department from session
+$user_role = $_SESSION['roles'] ?? 'Employee';
+$user_department_id = $_SESSION['department_id'] ?? '';
+
 /* ---------------- FILTER LOGIC ---------------- */
 $where = [];
 $params = [];
@@ -12,8 +16,7 @@ $types = "";
 
 /* Employee filter (Name OR ID) */
 if (!empty($_GET['employee_id'])) {
-    $where[] = "(a.employee_id LIKE ? 
-              OR CONCAT(e.first_name, ' ', e.last_name) LIKE ?)";
+    $where[] = "(a.employee_id LIKE ? OR CONCAT(e.first_name, ' ', e.last_name) LIKE ?)";
     $params[] = "%".$_GET['employee_id']."%";
     $params[] = "%".$_GET['employee_id']."%";
     $types .= "ss";
@@ -32,6 +35,13 @@ if (!empty($_GET['date_to'])) {
     $types .= "s";
 }
 
+/* Role-based filter */
+if ($user_role === 'Manager' && $user_department_id) {
+    $where[] = "e.department_id = ?";
+    $params[] = $user_department_id;
+    $types .= "s";
+}
+
 /* ---------------- MAIN QUERY ---------------- */
 $sql = "
 SELECT 
@@ -41,21 +51,20 @@ SELECT
     p.title AS position_title
 FROM attendance_anomalies a
 LEFT JOIN hr3_employeedbhr3.employees e 
-    ON a.employee_id = e.employee_id
+    ON a.employee_id = e.user_id
 LEFT JOIN hr3_employeedbhr3.departments d 
     ON e.department_id = d.department_id
 LEFT JOIN hr3_employeedbhr3.positions p 
     ON e.position_id = p.position_id
 ";
 
-/* Apply filters */
 if ($where) {
     $sql .= " WHERE " . implode(" AND ", $where);
 }
 
 $sql .= " ORDER BY a.created_at DESC";
 
-/* Execute */
+/* Execute query */
 $stmt = $conn->prepare($sql);
 if ($params) {
     $stmt->bind_param($types, ...$params);
@@ -76,16 +85,13 @@ while ($row = $result->fetch_assoc()) {
 <head>
 <meta charset="UTF-8">
 <title>Time and Attendance | Anomalies</title>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<link rel="icon" type="image/png" href="../picture/logo2.png" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
-
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-
 </head>
-
 <body class="h-screen overflow-hidden">
 
 <div class="flex h-full">
@@ -99,7 +105,7 @@ while ($row = $result->fetch_assoc()) {
 
 <!-- Header -->
 <div class="flex items-center justify-between border-b">
-    <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Attendance Anomalies</h2>
+    <h2 class="text-xl font-semibold text-gray-800 mt-4">Attendance Anomalies</h2>
     <?php include '../profile.php'; ?>
 </div>
 
@@ -123,73 +129,13 @@ Run Anomaly Check
 </button>
 </form>
 
-<!-- Filter + Export Section -->
-<div class="flex flex-wrap items-center justify-between mb-6 space-y-2 bg-gray-50 p-4 rounded-lg">
-  <!-- Filters -->
-  <form id="filterForm" method="GET" class="flex flex-wrap items-center space-x-2 space-y-2 md:space-y-0">
-    <input type="text" name="employee_id" placeholder="Employee Name or ID"
-           value="<?= $_GET['employee_id'] ?? '' ?>"
-           class="border px-3 py-2 rounded text-sm">
-
-    <input type="date" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>"
-           class="border px-3 py-2 rounded text-sm">
-
-    <input type="date" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>"
-           class="border px-3 py-2 rounded text-sm">
-
-    <button type="submit"
-            class="bg-gray-800 text-white rounded px-4 py-2 hover:bg-gray-900 text-sm">
-      Apply Filter
-    </button>
-  </form>
-
-<!-- Export Report Dropdown -->
-<form id="exportReportForm" method="POST" target="_blank">
-  <input type="hidden" name="employee_id" value="<?= $_GET['employee_id'] ?? '' ?>">
-  <input type="hidden" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>">
-  <input type="hidden" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>">
-
-  <div class="flex items-center gap-2">
-    <select id="reportType" class="border rounded px-3 py-2 text-sm">
-      <option value="">Select Report Type</option>
-      <option value="pdf">PDF</option>
-      <option value="csv">CSV</option>
-      <option value="excel">Excel</option>
-    </select>
-    <button type="submit" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 text-sm">
-      Export
-    </button>
-  </div>
+<!-- Filter Section -->
+<form method="GET" class="flex flex-wrap items-center space-x-2 space-y-2 md:space-y-0 mb-6">
+<input type="text" name="employee_id" placeholder="Employee Name or ID" value="<?= $_GET['employee_id'] ?? '' ?>" class="border px-3 py-2 rounded text-sm">
+<input type="date" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>" class="border px-3 py-2 rounded text-sm">
+<input type="date" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>" class="border px-3 py-2 rounded text-sm">
+<button type="submit" class="bg-gray-800 text-white rounded px-4 py-2 hover:bg-gray-900 text-sm">Apply Filter</button>
 </form>
-
-<script>
-  const form = document.getElementById('exportReportForm');
-  const reportSelect = document.getElementById('reportType');
-
-  form.addEventListener('submit', function(e) {
-    e.preventDefault(); // prevent default submission
-
-    const type = reportSelect.value;
-    if (!type) {
-      alert('Please select a report type.');
-      return;
-    }
-
-    // Set form action based on selection
-    if (type === 'pdf') {
-      form.action = 'attendance_anomaly_report_pdf.php';
-    } else if (type === 'csv') {
-      form.action = 'attendance_anomaly_report_csv.php';
-    } else if (type === 'excel') {
-      form.action = 'attendance_anomaly_report_excel.php';
-    }
-
-    form.submit(); // submit the form
-  });
-</script>
-
-</div>
-
 
 <!-- TABLE -->
 <div class="overflow-x-auto">
@@ -197,8 +143,8 @@ Run Anomaly Check
 <thead class="bg-gray-100">
 <tr>
 <th class="px-4 py-2">Employee</th>
-
 <th class="px-4 py-2">Work Date</th>
+<th class="px-4 py-2">Anomaly Score</th>
 <th class="px-4 py-2">Anomalies</th>
 <th class="px-4 py-2">Explanation</th>
 </tr>
@@ -207,21 +153,12 @@ Run Anomaly Check
 <?php foreach ($anomalies as $row): ?>
 <tr class="border-t">
 <td class="px-4 py-2">
-    <div class="font-semibold text-gray-900">
-        <?= htmlspecialchars($row['employee_name'] ?? 'Unknown Employee') ?>
-    </div>
-
-    <div class="text-sm text-gray-600">
-        <?= htmlspecialchars($row['position_title'] ?? '—') ?>
-        • <?= htmlspecialchars($row['department_name'] ?? '—') ?>
-    </div>
-
-    <div class="text-xs text-gray-400">
-        ID: <?= htmlspecialchars($row['employee_id']) ?>
-    </div>
+    <div class="font-semibold text-gray-900"><?= htmlspecialchars($row['employee_name'] ?? 'Unknown Employee') ?></div>
+    <div class="text-sm text-gray-600"><?= htmlspecialchars($row['position_title'] ?? '—') ?> • <?= htmlspecialchars($row['department_name'] ?? '—') ?></div>
+    <div class="text-xs text-gray-400">ID: <?= htmlspecialchars($row['employee_id']) ?></div>
 </td>
-
 <td class="px-4 py-2"><?= htmlspecialchars($row['work_date']) ?></td>
+<td class="px-4 py-2 font-bold text-red-600"><?= htmlspecialchars($row['anomaly_score'] ?? 0) ?>%</td>
 <td class="px-4 py-2"><?= implode(", ", $row['anomalies']) ?></td>
 <td class="px-4 py-2"><?= htmlspecialchars($row['explanation']) ?></td>
 </tr>

@@ -1,18 +1,25 @@
-
-
 <?php
-include __DIR__ . '/dbconnection/mainDb.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-// Fetch user data for header (only if logged in)
+include __DIR__ . '/dbconnection/dbEmployee.php'; // Employee DB
+$empConn = $conn;
+
+include __DIR__ . '/dbconnection/mainDb.php'; // Main DB
+$mainConn = $conn;
+
 $fullName = "Guest";
 $roleName = "";
+$departmentName = "N/A";
 $profileImage = "/default-avatar.png"; // fallback
 
 if (!empty($_SESSION['user_id'])) {
     $userId = $_SESSION['user_id'];
+    $employeeId = $_SESSION['employee_id'] ?? null;
 
-    // Get profile
-    $stmt = $conn->prepare("
+    // --- Get user name and role from MAIN DB ---
+    $stmt = $mainConn->prepare("
         SELECT u.username, u.reference_image, r.name AS role_name, p.first_name, p.last_name
         FROM users u
         LEFT JOIN user_roles ur ON u.user_id = ur.user_id
@@ -24,23 +31,40 @@ if (!empty($_SESSION['user_id'])) {
     $stmt->bind_param("s", $userId);
     $stmt->execute();
     $result = $stmt->get_result();
-
     if ($result && $result->num_rows > 0) {
         $userRow = $result->fetch_assoc();
-
         $fullName = trim(($userRow['first_name'] ?? '') . ' ' . ($userRow['last_name'] ?? ''));
-        if ($fullName === "") {
-            $fullName = $userRow['username']; // fallback if no first/last name
-        }
-
+        if ($fullName === "") $fullName = $userRow['username'];
         $roleName = $userRow['role_name'] ?? 'Employee';
-
         if (!empty($userRow['reference_image'])) {
-            $profileImage = "/" . $userRow['reference_image']; // stored path
+            $profileImage = "/" . $userRow['reference_image'];
         }
+    }
+    $stmt->close();
+
+    // --- Get department from EMPLOYEE DB ---
+    if (!empty($employeeId)) {
+        $deptStmt = $empConn->prepare("
+            SELECT d.name AS department_name
+            FROM employees e
+            LEFT JOIN departments d ON e.department_id = d.department_id
+            WHERE e.employee_id = ?
+            LIMIT 1
+        ");
+        $deptStmt->bind_param("s", $employeeId);
+        $deptStmt->execute();
+        $deptResult = $deptStmt->get_result();
+        if ($deptRow = $deptResult->fetch_assoc()) {
+            $departmentName = $deptRow['department_name'] ?? "N/A";
+        }
+        $deptStmt->close();
     }
 }
 ?>
+
+
+
+
 <?php include '../loader.php'; ?>
 <!-- Right: User Info -->
 <div class="relative flex items-center gap-2 mt-4" id="headerContainer">
@@ -71,10 +95,11 @@ if (!empty($_SESSION['user_id'])) {
          class="w-8 h-8 rounded-full border object-cover" />
 
     <!-- Hide name/role on small screens -->
-    <div class="hidden sm:flex flex-col items-start">
-        <span class="text-sm text-gray-800 font-medium"><?php echo htmlspecialchars($fullName); ?></span>
-        <span class="text-xs text-gray-500"><?php echo htmlspecialchars($roleName); ?></span>
-    </div>
+ <div class="hidden sm:flex flex-col items-start">
+    <span class="text-sm text-gray-800 font-medium"><?php echo htmlspecialchars($fullName); ?></span>
+    <span class="text-xs text-gray-500"><?php echo htmlspecialchars($roleName); ?></span>
+    <span class="text-xs text-gray-500 font-semibold">Department: <?php echo htmlspecialchars($departmentName); ?></span>
+</div>
 
     <i data-lucide="chevron-down" class="w-4 h-4 text-gray-600 shrink-0"></i>
   </button>

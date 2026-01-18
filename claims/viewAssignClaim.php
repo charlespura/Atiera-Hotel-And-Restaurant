@@ -3,109 +3,198 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 require_once '../config/heartbeat.php';
 
-// Update heartbeat for Time & Attendance module
+// Update heartbeat
 updateModuleHeartbeat('Claims And Reimbursement');
 
 session_start();
+
+// ==========================
+// AUTH CHECK
+// ==========================
+if (!isset($_SESSION['user_id'])) {
+    header("Location: ../index.php");
+    exit;
+}
+
+// ==========================
+// SESSION DATA
+// ==========================
+$userId     = $_SESSION['user_id'];
+$employeeId = $_SESSION['employee_id'] ?? null;
+$roles      = $_SESSION['roles'] ?? 'Employee';
 
 // ==========================
 // DB Connections
 // ==========================
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
+
 include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
-// Default filters
+// ==========================
+// GET MANAGER DEPARTMENT
+// ==========================
+// ==========================
+// GET MANAGER DEPARTMENT (FIXED)
+// ==========================
+$userDeptId = null;
+
+if ($roles === 'Manager') {
+
+    if (empty($employeeId)) {
+        // Safety: Manager without employee record sees nothing
+        $userDeptId = null;
+    } else {
+        $stmt = $empConn->prepare(
+            "SELECT department_id 
+             FROM employees 
+             WHERE employee_id = ? 
+             LIMIT 1"
+        );
+        $stmt->bind_param("s", $employeeId);
+        $stmt->execute();
+        $res = $stmt->get_result();
+
+        if ($row = $res->fetch_assoc()) {
+            $userDeptId = $row['department_id'];
+        }
+
+        $stmt->close();
+    }
+}
+
+
+// ==========================
+// FILTERS
+// ==========================
 $filters = [
-  'employee_name' => $_GET['employee_name'] ?? '',
-  'reference_id' => $_GET['reference_id'] ?? '',
-  'event_type' => $_GET['event_type'] ?? '',
-  'status' => $_GET['status'] ?? '',
-  'from_date' => $_GET['from_date'] ?? '',
-  'to_date' => $_GET['to_date'] ?? '',
-  'current_only' => isset($_GET['current_only'])
+    'employee_name' => $_GET['employee_name'] ?? '',
+    'reference_id'  => $_GET['reference_id'] ?? '',
+    'event_type'    => $_GET['event_type'] ?? '',
+    'status'        => $_GET['status'] ?? '',
+    'from_date'     => $_GET['from_date'] ?? '',
+    'to_date'       => $_GET['to_date'] ?? '',
+    'current_only'  => isset($_GET['current_only'])
 ];
 
 // ==========================
-// Build SQL Query
+// BASE QUERY
 // ==========================
 $sql = "
-  SELECT 
-    c.claim_id,
-    c.reference_id,
-    CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
-    et.event_name,
-    c.currency_code,
-    c.status,
-    c.total_amount,
-    DATE(c.created_at) AS submitted_date
-  FROM hr3_maindbhr3.claims c
-  JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
-  LEFT JOIN hr3_maindbhr3.claim_event_types et ON et.event_type_id = c.event_type_id
-  WHERE 1=1
+    SELECT 
+        c.claim_id,
+        c.reference_id,
+        CONCAT(e.first_name,' ',e.last_name) AS employee_name,
+        et.event_name,
+        c.currency_code,
+        c.status,
+        c.total_amount,
+        DATE(c.created_at) AS submitted_date
+    FROM hr3_maindbhr3.claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    LEFT JOIN hr3_maindbhr3.claim_event_types et ON et.event_type_id = c.event_type_id
+    WHERE 1=1
 ";
 
 $params = [];
-$types = '';
+$types  = "";
 
-// Apply filters dynamically
+// ==========================
+// ROLE-BASED VISIBILITY
+// ==========================
+// ==========================
+// ROLE-BASED VISIBILITY (FIXED)
+// ==========================
+if ($roles === 'Manager') {
+
+    if (empty($userDeptId)) {
+        // Safety net: manager without department sees NOTHING
+        $sql .= " AND 1=0 ";
+    } else {
+        $sql .= " AND e.department_id = ?";
+        $params[] = $userDeptId;
+        $types .= "i";
+    }
+
+} elseif ($roles === 'Employee') {
+
+    $sql .= " AND c.employee_id = ?";
+    $params[] = $employeeId;
+    $types .= "s";
+
+}
+// Admin sees all
+
+// Admin sees all (no restriction)
+
+// ==========================
+// APPLY FILTERS
+// ==========================
 if ($filters['employee_name'] !== '') {
-  $sql .= " AND (e.first_name LIKE ? OR e.last_name LIKE ?)";
-  $params[] = '%' . $filters['employee_name'] . '%';
-  $params[] = '%' . $filters['employee_name'] . '%';
-  $types .= 'ss';
+    $sql .= " AND (e.first_name LIKE ? OR e.last_name LIKE ?)";
+    $params[] = '%' . $filters['employee_name'] . '%';
+    $params[] = '%' . $filters['employee_name'] . '%';
+    $types .= "ss";
 }
 
 if ($filters['reference_id'] !== '') {
-  $sql .= " AND c.reference_id LIKE ?";
-  $params[] = '%' . $filters['reference_id'] . '%';
-  $types .= 's';
+    $sql .= " AND c.reference_id LIKE ?";
+    $params[] = '%' . $filters['reference_id'] . '%';
+    $types .= "s";
 }
 
 if ($filters['event_type'] !== '') {
-  $sql .= " AND et.event_name = ?";
-  $params[] = $filters['event_type'];
-  $types .= 's';
+    $sql .= " AND et.event_name = ?";
+    $params[] = $filters['event_type'];
+    $types .= "s";
 }
 
 if ($filters['status'] !== '') {
-  $sql .= " AND c.status = ?";
-  $params[] = $filters['status'];
-  $types .= 's';
+    $sql .= " AND c.status = ?";
+    $params[] = $filters['status'];
+    $types .= "s";
 }
 
 if ($filters['from_date'] !== '') {
-  $sql .= " AND DATE(c.created_at) >= ?";
-  $params[] = $filters['from_date'];
-  $types .= 's';
+    $sql .= " AND DATE(c.created_at) >= ?";
+    $params[] = $filters['from_date'];
+    $types .= "s";
 }
 
 if ($filters['to_date'] !== '') {
-  $sql .= " AND DATE(c.created_at) <= ?";
-  $params[] = $filters['to_date'];
-  $types .= 's';
+    $sql .= " AND DATE(c.created_at) <= ?";
+    $params[] = $filters['to_date'];
+    $types .= "s";
 }
 
 if ($filters['current_only']) {
-  $sql .= " AND e.status = 'Active'";
+    $sql .= " AND e.status = 'Active'";
 }
 
+// ==========================
+// FINALIZE QUERY
+// ==========================
 $sql .= " ORDER BY c.created_at DESC";
 
 $stmt = $shiftConn->prepare($sql);
 if (!empty($params)) {
-  $stmt->bind_param($types, ...$params);
+    $stmt->bind_param($types, ...$params);
 }
 $stmt->execute();
 $result = $stmt->get_result();
 $claims = $result->fetch_all(MYSQLI_ASSOC);
 $stmt->close();
 
-// Fetch event types for dropdown
-$eventTypesRes = $shiftConn->query("SELECT event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name ASC");
+// ==========================
+// EVENT TYPES (FILTER DROPDOWN)
+// ==========================
+$eventTypesRes = $shiftConn->query(
+    "SELECT event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name ASC"
+);
 $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
 ?>
+
 
 <!DOCTYPE html>
 <html lang="en">
@@ -153,39 +242,95 @@ include __DIR__ . '/../dbconnection/mainDb.php';
 $claimConn = $conn;
 
 // ==========================
+// GET MANAGER DEPARTMENT
+// ==========================
+$userDeptId = null;
+if ($roles === 'Manager' && !empty($loggedInUserId)) {
+    $stmt = $empConn->prepare("
+        SELECT department_id 
+        FROM employees 
+        WHERE employee_id = ? 
+        LIMIT 1
+    ");
+    $stmt->bind_param("s", $loggedInUserId);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    if ($row = $res->fetch_assoc()) {
+        $userDeptId = $row['department_id'];
+    }
+    $stmt->close();
+}
+
+// Department filter for queries (safe even if not a manager)
+$deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
+    ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
+    : "";
+
+// ==========================
 // DASHBOARD METRICS
 // ==========================
 
 // Total Claims
-$totalClaimsRes = $claimConn->query("SELECT COUNT(*) AS total FROM claims");
+$totalClaimsRes = $claimConn->query("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE 1=1 $deptFilter
+");
 $totalClaims = $totalClaimsRes->fetch_assoc()['total'] ?? 0;
 
 // Pending Claims
-$pendingClaimsRes = $claimConn->query("SELECT COUNT(*) AS total FROM claims WHERE status='Submitted'");
+$pendingClaimsRes = $claimConn->query("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status='Submitted' $deptFilter
+");
 $pendingClaims = $pendingClaimsRes->fetch_assoc()['total'] ?? 0;
 
 // Approved Claims
-$approvedClaimsRes = $claimConn->query("SELECT COUNT(*) AS total FROM claims WHERE status='Approved'");
+$approvedClaimsRes = $claimConn->query("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status='Approved' $deptFilter
+");
 $approvedClaims = $approvedClaimsRes->fetch_assoc()['total'] ?? 0;
 
 // Paid Claims
-$paidClaimsRes = $claimConn->query("SELECT COUNT(*) AS total FROM claims WHERE status='Paid'");
+$paidClaimsRes = $claimConn->query("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status='Paid' $deptFilter
+");
 $paidClaims = $paidClaimsRes->fetch_assoc()['total'] ?? 0;
 
 // Cancelled Claims
-$cancelledClaimsRes = $claimConn->query("SELECT COUNT(*) AS total FROM claims WHERE status='Cancelled'");
+$cancelledClaimsRes = $claimConn->query("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status='Cancelled' $deptFilter
+");
 $cancelledClaims = $cancelledClaimsRes->fetch_assoc()['total'] ?? 0;
 
 // Total Amount Claimed
-$totalAmountRes = $claimConn->query("SELECT IFNULL(SUM(total_amount),0) AS total FROM claims");
+$totalAmountRes = $claimConn->query("
+    SELECT IFNULL(SUM(c.total_amount),0) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE 1=1 $deptFilter
+");
 $totalAmount = $totalAmountRes->fetch_assoc()['total'] ?? 0;
 
-// Upcoming Claims (Created this month)
+// Upcoming Claims (Created today)
 $today = date("Y-m-d");
 $upcomingClaimsRes = $claimConn->prepare("
     SELECT COUNT(*) AS total
-    FROM claims
-    WHERE created_at >= ? AND status IN ('Submitted','Approved')
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.created_at >= ? AND c.status IN ('Submitted','Approved') $deptFilter
 ");
 $upcomingClaimsRes->bind_param("s", $today);
 $upcomingClaimsRes->execute();
@@ -193,6 +338,7 @@ $upcomingClaimsData = $upcomingClaimsRes->get_result()->fetch_assoc();
 $upcomingClaims = $upcomingClaimsData['total'] ?? 0;
 $upcomingClaimsRes->close();
 ?>
+
 
 
 
@@ -434,37 +580,7 @@ if ($res) {
     $empUuid = $res['employee_id'];
 }
 
-// // --- ROLE-BASED CLAIM QUERY ---
 
-// // IMPORTANT: Admin/Manager already received filtered data earlier
-// if (!in_array($role, ['admin', 'manager'])) {
-
-//     // Employees should only see their own claims
-//     $query = "
-//         SELECT 
-//             c.claim_id,
-//             c.reference_id,
-//             c.employee_id,
-//             $eventSelect,
-//             c.currency_code,
-//             c.created_at AS submitted_date,
-//             c.status,
-//             c.total_amount,
-//             CONCAT(e.first_name, ' ', e.last_name) AS employee_name
-//         FROM {$claimsDB}.claims c
-//         JOIN {$employeeDB}.employees e 
-//             ON c.employee_id = e.employee_id
-//         $eventJoin
-//         WHERE c.employee_id = ?
-//         ORDER BY c.created_at DESC
-//     ";
-
-//     $stmt = $claimConn->prepare($query);
-//     $stmt->bind_param("s", $empUuid);
-//     $stmt->execute();
-//     $claims = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-//     $stmt->close();
-// }
 ?>
 
 <!-- ================== RESULTS ================== -->
@@ -524,11 +640,7 @@ if ($res) {
             </tr>
           <?php endforeach; ?>
         <?php else: ?>
-          <tr>
-            <td colspan="8" class="text-center text-gray-500 py-4">
-              No claims records found.
-            </td>
-          </tr>
+      
         <?php endif; ?>
       </tbody>
     </table>

@@ -18,10 +18,20 @@ $attendanceData = json_decode($attendanceJson, true) ?: [];
 // Process each attendance record
 // -----------------------------
 foreach ($attendanceData as $record) {
-    $employeeId = $record['employee_id'];
-    $workDate   = $record['work_date'];
+    $employeeId = $record['employee_id'] ?? '';
+    $workDateRaw = $record['work_date'] ?? '';
 
+    // -----------------------------
+    // Validate and format date
+    // -----------------------------
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $workDateRaw)) {
+        continue; // skip invalid or incomplete dates
+    }
+    $workDate = $workDateRaw;
+
+    // -----------------------------
     // Skip if already exists in attendance_anomalies
+    // -----------------------------
     $check = $conn->prepare("SELECT id FROM attendance_anomalies WHERE employee_id = ? AND work_date = ?");
     $check->bind_param("ss", $employeeId, $workDate);
     $check->execute();
@@ -36,24 +46,41 @@ foreach ($attendanceData as $record) {
     // Rule-based anomaly detection
     // -----------------------------
     $anomalies = [];
+    $rawScore = 0; // raw score before normalization
+
     if (!empty($record['clock_in']) && !empty($record['clock_out'])) {
         $shiftSeconds = strtotime($record['clock_out']) - strtotime($record['clock_in']);
         if ($shiftSeconds < 120) { 
             $anomalies[] = "Invalid Shift";
+            $rawScore += 50; 
         } elseif ($shiftSeconds < 4 * 3600) { 
             $anomalies[] = "Short Shift";
+            $rawScore += 20; 
         }
     }
+
     if (($record['break_in'] ?? '') === "Not Started" || ($record['break_out'] ?? '') === "Not Ended") {
         $anomalies[] = "Missing Break";
-    }
-    if (empty($record['clock_out'])) {
-        $anomalies[] = "Incomplete Shift";
+        $rawScore += 10;
     }
 
-    if (empty($anomalies)) {
-        continue; // No anomalies
+    if (empty($record['clock_out'])) {
+        $anomalies[] = "Incomplete Shift";
+        $rawScore += 20;
     }
+
+    // -----------------------------
+    // Skip if raw score is 0
+    // -----------------------------
+    if ($rawScore === 0 || empty($anomalies)) {
+        continue; 
+    }
+
+    // -----------------------------
+    // Normalize score to 0-100%
+    // -----------------------------
+    $maxScore = 100; // max possible score
+    $anomalyScore = round(($rawScore / $maxScore) * 100);
 
     // -----------------------------
     // Human-readable explanation
@@ -82,9 +109,12 @@ foreach ($attendanceData as $record) {
     // -----------------------------
     // Save anomaly in attendance_anomalies
     // -----------------------------
-    $stmt = $conn->prepare("INSERT INTO attendance_anomalies (employee_id, work_date, anomalies, explanation) VALUES (?, ?, ?, ?)");
+    $stmt = $conn->prepare("
+        INSERT INTO attendance_anomalies (employee_id, work_date, anomalies, explanation, anomaly_score) 
+        VALUES (?, ?, ?, ?, ?)
+    ");
     $jsonAnomalies = json_encode($anomalies);
-    $stmt->bind_param("ssss", $employeeId, $workDate, $jsonAnomalies, $explanationText);
+    $stmt->bind_param("ssssi", $employeeId, $workDate, $jsonAnomalies, $explanationText, $anomalyScore);
     $stmt->execute();
     $stmt->close();
 }
