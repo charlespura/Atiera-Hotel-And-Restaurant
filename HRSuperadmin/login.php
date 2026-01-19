@@ -1,0 +1,40 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+require "config.php";
+
+$error = "";
+if(isset($_POST['login'])){
+    $email = $_POST['email'];
+    $password = md5($_POST['password']);
+
+    $stmt = $conn->prepare("SELECT id FROM super_admins WHERE email=? AND password=?");
+    $stmt->bind_param("ss", $email,$password);
+    $stmt->execute();
+    $res = $stmt->get_result();
+
+    if($res->num_rows === 1){
+        $_SESSION['super_admin'] = $email;
+        header("Location: dashboard.php");
+        exit;
+    } else {
+        $error = "Invalid  password";
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Super Admin Login</title>
+</head>
+<body>
+<h2>Super Admin Login</h2>
+<form method="post">
+<input type="email" name="email" placeholder="Email" required>
+<input type="password" name="password" placeholder="Password" required>
+<button name="login">Login</button>
+</form>
+<?php if($error) echo "<p style='color:red'>$error</p>"; ?>
+</body>
+</html>
