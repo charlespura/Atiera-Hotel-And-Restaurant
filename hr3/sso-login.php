@@ -8,7 +8,7 @@ if (session_status() === PHP_SESSION_NONE) {
  * HR3 CONFIG DB (SSO SECRET ONLY)
  * =====================================================
  */
-require __DIR__ . '/config.php'; // ✅ FIXED PATH
+require "config.php";
 $hr3Conn = $conn;                // ✅ PRESERVE HR3 DB CONNECTION
 
 /**
@@ -16,7 +16,8 @@ $hr3Conn = $conn;                // ✅ PRESERVE HR3 DB CONNECTION
  * MAIN AUTH DB (users, roles, logins)
  * =====================================================
  */
-include __DIR__ . '/../dbconnection/mainDb.php';
+require "mainDb.php";
+
 $mainConn = $conn;
 
 /**
@@ -24,7 +25,7 @@ $mainConn = $conn;
  * EMPLOYEE DB
  * =====================================================
  */
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+require "condbEmployeefig.php";
 $empConn = $conn;
 
 /**
