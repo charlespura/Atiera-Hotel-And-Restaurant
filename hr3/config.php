@@ -6,7 +6,7 @@ $conn = new mysqli(
     "localhost",
     "hratier2",
     "REMOVED_DB_PASSWORD",
-    "hr3_db"
+    "hr3_superadmin"
 );
 
 if ($conn->connect_error) {
