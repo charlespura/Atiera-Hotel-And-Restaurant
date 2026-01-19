@@ -1,6 +1,6 @@
 <?php
 require "config.php";
-session_start();
+// session_start();
 
 if (!isset($_GET['token'])) die("Token missing");
 
@@ -37,7 +37,7 @@ if (!$payload) die("Invalid payload");
 $stmt = $conn->prepare("
     SELECT secret_key 
     FROM department_secrets 
-    WHERE department='HR1' AND is_active=1 
+    WHERE department='HR3' AND is_active=1 
     ORDER BY id DESC LIMIT 1
 ");
 $stmt->execute();
