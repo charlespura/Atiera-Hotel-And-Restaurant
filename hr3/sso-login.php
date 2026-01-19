@@ -1,19 +1,45 @@
 <?php
-require "config.php"; // hr3_db → department_secrets (session already started here)
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-// MAIN AUTH DB (users, roles, logins)
+/**
+ * =====================================================
+ * HR3 CONFIG DB (SSO SECRET ONLY)
+ * =====================================================
+ */
+require __DIR__ . 'config.php'; // ✅ FIXED PATH
+$hr3Conn = $conn;                // ✅ PRESERVE HR3 DB CONNECTION
+
+/**
+ * =====================================================
+ * MAIN AUTH DB (users, roles, logins)
+ * =====================================================
+ */
 include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn;
 
-// EMPLOYEE DB
+/**
+ * =====================================================
+ * EMPLOYEE DB
+ * =====================================================
+ */
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
 
-if (!isset($_GET['token'])) die("Token missing");
+/**
+ * =====================================================
+ * TOKEN VALIDATION
+ * =====================================================
+ */
+if (!isset($_GET['token'])) {
+    die("Token missing");
+}
 
-// decode token
-$decoded = base64_decode($_GET['token']);
-if (!$decoded) die("Invalid token");
+$decoded = base64_decode($_GET['token'], true);
+if (!$decoded) {
+    die("Invalid token");
+}
 
 $data = json_decode($decoded, true);
 if (!$data || !isset($data['payload'], $data['signature'])) {
@@ -22,7 +48,9 @@ if (!$data || !isset($data['payload'], $data['signature'])) {
 
 $signature = $data['signature'];
 
-// normalize payload
+/**
+ * Normalize payload
+ */
 if (is_array($data['payload'])) {
     $payload     = $data['payload'];
     $payloadJson = json_encode($payload, JSON_UNESCAPED_SLASHES);
@@ -33,46 +61,68 @@ if (is_array($data['payload'])) {
     die("Invalid payload format");
 }
 
-if (!$payload) die("Invalid payload");
+if (!$payload) {
+    die("Invalid payload");
+}
 
-// fetch HR3 secret (from hr3_db)
-$stmt = $conn->prepare("
-    SELECT secret_key 
-    FROM department_secrets 
-    WHERE department = 'HR3' AND is_active = 1
+/**
+ * =====================================================
+ * FETCH HR3 SECRET (CORRECT DB)
+ * =====================================================
+ */
+$sql = "
+    SELECT secret_key
+    FROM department_secrets
+    WHERE department = ?
+      AND is_active = 1
     ORDER BY id DESC
     LIMIT 1
-");
-$stmt->execute();
-$res = $stmt->get_result()->fetch_assoc();
+";
 
-if (!$res) die("Secret not found");
+$stmt = $hr3Conn->prepare($sql);
+if (!$stmt) {
+    die("HR3 prepare failed: " . $hr3Conn->error);
+}
+
+$dept = 'HR3';
+$stmt->bind_param("s", $dept);
+$stmt->execute();
+
+$res = $stmt->get_result()->fetch_assoc();
+if (!$res) {
+    die("Secret not found");
+}
 
 $secret = $res['secret_key'];
 
-// verify signature
+/**
+ * =====================================================
+ * VERIFY TOKEN
+ * =====================================================
+ */
 $check = hash_hmac("sha256", $payloadJson, $secret);
 if (!hash_equals($check, $signature)) {
     die("Invalid or tampered token");
 }
 
-// expiry check
 if ($payload['exp'] < time()) {
     die("Token expired");
 }
 
-// department validation
 if ($payload['dept'] !== 'HR3') {
     die("Invalid department access");
 }
 
-/* =========================================================
-   ✅ CREATE NORMAL HR3 SESSION (MATCH index.php)
-   ========================================================= */
-
+/**
+ * =====================================================
+ * CREATE NORMAL HR3 SESSION (MATCHES index.php)
+ * =====================================================
+ */
 session_regenerate_id(true);
 
-// fetch user from MAIN AUTH DB
+/**
+ * Fetch user from MAIN AUTH DB
+ */
 $stmt = $mainConn->prepare("
     SELECT u.user_id, u.username, r.name AS role_name,
            e.employee_id, e.first_name, e.last_name
@@ -83,6 +133,11 @@ $stmt = $mainConn->prepare("
     WHERE u.email = ?
     LIMIT 1
 ");
+
+if (!$stmt) {
+    die("User lookup prepare failed: " . $mainConn->error);
+}
+
 $stmt->bind_param("s", $payload['email']);
 $stmt->execute();
 $user = $stmt->get_result()->fetch_assoc();
@@ -91,13 +146,17 @@ if (!$user) {
     die("HR3 user not found");
 }
 
-// ✅ SAME SESSION VARIABLES AS NORMAL LOGIN
+/**
+ * SAME SESSION VARIABLES AS NORMAL LOGIN
+ */
 $_SESSION['user_id']     = $user['user_id'];
 $_SESSION['username']    = $user['username'];
 $_SESSION['roles']       = $user['role_name'] ?? 'Employee';
 $_SESSION['employee_id'] = $user['employee_id'];
-$_SESSION['user_name']   = $user['first_name'] . ' ' . $user['last_name'];
+$_SESSION['user_name']   = trim($user['first_name'] . ' ' . $user['last_name']);
 
-// redirect to HR3 dashboard
+/**
+ * REDIRECT
+ */
 header("Location: ../timesheet/dashboard.php");
 exit;
