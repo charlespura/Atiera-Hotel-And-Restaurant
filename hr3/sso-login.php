@@ -1,6 +1,6 @@
 <?php
 require "config.php";
-session_start();
+
 
 if (!isset($_GET['token'])) die("Token missing");
 
@@ -45,7 +45,7 @@ if ($payload['exp'] < time()) {
 }
 
 // optional department validation
-if ($payload['dept'] !== 'HR1') {
+if ($payload['dept'] !== 'HR3') {
     die("Invalid department access");
 }
 
