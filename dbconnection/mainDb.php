@@ -5,7 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 /**
  * =====================================================
- * HR3 CONFIG DB (SSO SECRET ONLY)
+ * HR3 CONFIG DB (SSO SECRET ONLY) 
  * =====================================================
  */
 require __DIR__ . '/config.php'; // ✅ FIXED PATH
