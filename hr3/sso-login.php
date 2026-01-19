@@ -115,6 +115,16 @@ if ($payload['dept'] !== 'HR3') {
 
 /**
  * =====================================================
+ * DEBUG: Check email in payload
+ * =====================================================
+ */
+if (empty($payload['email'])) {
+    die("Email missing in token payload");
+}
+echo "Looking for email: " . htmlspecialchars($payload['email']) . "<br>";
+
+/**
+ * =====================================================
  * CREATE NORMAL HR3 SESSION (MATCHES index.php)
  * =====================================================
  */
@@ -142,8 +152,15 @@ $stmt->bind_param("s", $payload['email']);
 $stmt->execute();
 $user = $stmt->get_result()->fetch_assoc();
 
+// Debug if user not found
 if (!$user) {
-    die("HR3 user not found");
+    echo "<pre>";
+    echo "HR3 user not found! Check the following:\n";
+    echo "- Is this email in hr3_maindb.users?\n";
+    echo "- Email in token: " . htmlspecialchars($payload['email']) . "\n";
+    echo "- Example query: SELECT * FROM users WHERE email = '" . htmlspecialchars($payload['email']) . "'\n";
+    echo "</pre>";
+    die();
 }
 
 /**
