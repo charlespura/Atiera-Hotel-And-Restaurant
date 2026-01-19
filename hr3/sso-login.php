@@ -8,7 +8,7 @@ if (session_status() === PHP_SESSION_NONE) {
  * HR3 CONFIG DB (SSO SECRET ONLY)
  * =====================================================
  */
-require __DIR__ . 'config.php'; // ✅ FIXED PATH
+require __DIR__ . '/config.php'; // ✅ FIXED PATH
 $hr3Conn = $conn;                // ✅ PRESERVE HR3 DB CONNECTION
 
 /**
