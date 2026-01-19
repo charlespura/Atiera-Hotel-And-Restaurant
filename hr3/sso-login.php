@@ -1,6 +1,13 @@
 <?php
-require "config.php";
-session_start();
+require "config.php"; // hr3_db → department_secrets (session already started here)
+
+// MAIN AUTH DB (users, roles, logins)
+include __DIR__ . '/../dbconnection/mainDb.php';
+$mainConn = $conn;
+
+// EMPLOYEE DB
+include __DIR__ . '/../dbconnection/dbEmployee.php';
+$empConn = $conn;
 
 if (!isset($_GET['token'])) die("Token missing");
 
@@ -15,16 +22,11 @@ if (!$data || !isset($data['payload'], $data['signature'])) {
 
 $signature = $data['signature'];
 
-/**
- * NORMALIZE PAYLOAD
- * Accept both array and JSON-string payloads
- */
+// normalize payload
 if (is_array($data['payload'])) {
-    // payload came as array (your current case)
     $payload     = $data['payload'];
     $payloadJson = json_encode($payload, JSON_UNESCAPED_SLASHES);
 } elseif (is_string($data['payload'])) {
-    // payload came as JSON string (future-safe)
     $payloadJson = $data['payload'];
     $payload     = json_decode($payloadJson, true);
 } else {
@@ -33,12 +35,13 @@ if (is_array($data['payload'])) {
 
 if (!$payload) die("Invalid payload");
 
-// fetch HR1 secret
+// fetch HR3 secret (from hr3_db)
 $stmt = $conn->prepare("
     SELECT secret_key 
     FROM department_secrets 
-    WHERE department='HR3' AND is_active=1 
-    ORDER BY id DESC LIMIT 1
+    WHERE department = 'HR3' AND is_active = 1
+    ORDER BY id DESC
+    LIMIT 1
 ");
 $stmt->execute();
 $res = $stmt->get_result()->fetch_assoc();
@@ -47,7 +50,7 @@ if (!$res) die("Secret not found");
 
 $secret = $res['secret_key'];
 
-// verify signature (CRITICAL)
+// verify signature
 $check = hash_hmac("sha256", $payloadJson, $secret);
 if (!hash_equals($check, $signature)) {
     die("Invalid or tampered token");
@@ -63,12 +66,38 @@ if ($payload['dept'] !== 'HR3') {
     die("Invalid department access");
 }
 
-// auto login
-$_SESSION['hr_user'] = [
-    "email" => $payload['email'],
-    "role"  => $payload['role']
-];
+/* =========================================================
+   ✅ CREATE NORMAL HR3 SESSION (MATCH index.php)
+   ========================================================= */
 
+session_regenerate_id(true);
 
+// fetch user from MAIN AUTH DB
+$stmt = $mainConn->prepare("
+    SELECT u.user_id, u.username, r.name AS role_name,
+           e.employee_id, e.first_name, e.last_name
+    FROM users u
+    LEFT JOIN user_roles ur ON u.user_id = ur.user_id
+    LEFT JOIN roles r ON ur.role_id = r.role_id
+    LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
+    WHERE u.email = ?
+    LIMIT 1
+");
+$stmt->bind_param("s", $payload['email']);
+$stmt->execute();
+$user = $stmt->get_result()->fetch_assoc();
+
+if (!$user) {
+    die("HR3 user not found");
+}
+
+// ✅ SAME SESSION VARIABLES AS NORMAL LOGIN
+$_SESSION['user_id']     = $user['user_id'];
+$_SESSION['username']    = $user['username'];
+$_SESSION['roles']       = $user['role_name'] ?? 'Employee';
+$_SESSION['employee_id'] = $user['employee_id'];
+$_SESSION['user_name']   = $user['first_name'] . ' ' . $user['last_name'];
+
+// redirect to HR3 dashboard
 header("Location: ../timesheet/dashboard.php");
 exit;
