@@ -176,5 +176,5 @@ $_SESSION['user_name']   = trim($user['first_name'] . ' ' . $user['last_name']);
 /**
  * REDIRECT
  */
-header("Location: ../timesheet/dashboard.php");
+header("Location: ../timesheet/ashboard.php");
 exit;
