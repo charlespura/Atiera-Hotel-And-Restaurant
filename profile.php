@@ -67,7 +67,255 @@ if (!empty($_SESSION['user_id'])) {
 
 <?php include '../loader.php'; ?>
 <!-- Right: User Info -->
+
+
 <div class="relative flex items-center gap-2 mt-4" id="headerContainer">
+<!-- Notification Bell -->
+
+<!-- Enhanced Notification Bell -->
+<div class="relative">
+  <button id="notifBell" class="relative p-2 focus:outline-none transition-all duration-200 hover:bg-gray-100 rounded-full group">
+    <div class="relative">
+      <!-- Bell Icon with subtle animation -->
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-gray-600 group-hover:text-gray-800 transition-all duration-300 group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+      </svg>
+      
+      <!-- Animated notification count -->
+      <span id="notifCount" class="absolute -top-1 -right-1 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold shadow-sm transform transition-all duration-300 scale-0 opacity-0 group-hover:scale-100 group-hover:opacity-100">0</span>
+      
+      <!-- Ping animation when there are notifications -->
+      <span id="notifPing" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-400 opacity-0">
+        <span class="absolute inset-0 rounded-full bg-red-400 animate-ping"></span>
+      </span>
+    </div>
+    
+    <!-- Tooltip -->
+    <div class="absolute -bottom-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-40">
+      Notifications
+      <div class="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-gray-800 rotate-45"></div>
+    </div>
+  </button>
+
+  <!-- Enhanced Dropdown -->
+  <div id="notifDropdown" class="absolute right-0 mt-2 w-96 bg-white shadow-xl rounded-lg border border-gray-200 hidden z-30 transform origin-top-right transition-all duration-200 scale-95 opacity-0">
+    <!-- Dropdown header -->
+    <div class="bg-gray-800 px-4 py-3 rounded-t-lg">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+          <h3 class="font-semibold text-white">Notifications</h3>
+        </div>
+        <span id="notifDropdownCount" class="bg-gray-700 text-white text-xs px-2 py-1 rounded-full font-medium">0</span>
+      </div>
+    </div>
+
+    <!-- Notification list -->
+    <div class="max-h-96 overflow-y-auto">
+      <div id="notifList" class="divide-y divide-gray-100">
+        <!-- Empty state -->
+        <div class="px-4 py-6 text-center" id="emptyState">
+          <div class="mx-auto w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+          </div>
+          <p class="text-gray-500 text-sm">No notifications yet</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dropdown footer -->
+    <div class="bg-gray-50 px-4 py-3 rounded-b-lg border-t border-gray-200">
+      <button onclick="markAllAsRead()" class="text-sm text-gray-600 hover:text-gray-800 transition-colors flex items-center space-x-1">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+        <span>Mark all as read</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const notifBell = document.getElementById('notifBell');
+const notifDropdown = document.getElementById('notifDropdown');
+const notifList = document.getElementById('notifList');
+const notifCount = document.getElementById('notifCount');
+const notifPing = document.getElementById('notifPing');
+const notifDropdownCount = document.getElementById('notifDropdownCount');
+const emptyState = document.getElementById('emptyState');
+
+// Toggle dropdown with animation
+notifBell.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const isHidden = notifDropdown.classList.contains('hidden');
+  
+  if (isHidden) {
+    notifDropdown.classList.remove('hidden');
+    setTimeout(() => {
+      notifDropdown.classList.remove('scale-95', 'opacity-0');
+      notifDropdown.classList.add('scale-100', 'opacity-100');
+    }, 10);
+  } else {
+    notifDropdown.classList.remove('scale-100', 'opacity-100');
+    notifDropdown.classList.add('scale-95', 'opacity-0');
+    setTimeout(() => {
+      notifDropdown.classList.add('hidden');
+    }, 200);
+  }
+});
+
+// Close dropdown when clicking outside
+document.addEventListener('click', (e) => {
+  if (!notifBell.contains(e.target) && !notifDropdown.contains(e.target)) {
+    notifDropdown.classList.remove('scale-100', 'opacity-100');
+    notifDropdown.classList.add('scale-95', 'opacity-0');
+    setTimeout(() => {
+      notifDropdown.classList.add('hidden');
+    }, 200);
+  }
+});
+
+// Load notifications
+async function loadNotifications() {
+  try {
+    const res = await fetch('/public_html/include/getNotifications.php');
+    const data = await res.json();
+
+    notifList.innerHTML = '';
+    let unreadCount = 0;
+
+    if (data.length === 0) {
+      emptyState.style.display = 'block';
+      notifDropdownCount.textContent = '0';
+    } else {
+      emptyState.style.display = 'none';
+      
+    data.forEach(notif => {
+    if (notif.is_read == 0) unreadCount++;
+
+    const notifItem = document.createElement('div');
+    notifItem.className = `px-4 py-3 hover:bg-gray-50 cursor-pointer transition-colors duration-150 ${notif.is_read == 0 ? 'bg-blue-50 border-l-4 border-blue-500' : 'border-l-4 border-transparent'}`;
+    
+    // Time format helper
+    const timeAgo = (dateString) => {
+      const date = new Date(dateString);
+      const now = new Date();
+      const diffMs = now - date;
+      const diffMins = Math.floor(diffMs / 60000);
+      const diffHours = Math.floor(diffMs / 3600000);
+      const diffDays = Math.floor(diffMs / 86400000);
+      
+      if (diffMins < 1) return 'Just now';
+      if (diffMins < 60) return `${diffMins}m ago`;
+      if (diffHours < 24) return `${diffHours}h ago`;
+      return `${diffDays}d ago`;
+    };
+
+    notifItem.innerHTML = `
+      <div class="flex items-start space-x-3">
+        <div class="flex-shrink-0">
+          <div class="w-8 h-8 rounded-full flex items-center justify-center ${notif.is_read == 0 ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'}">
+            ${notif.is_read == 0 ? 
+              '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' :
+              '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+            }
+          </div>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium ${notif.is_read == 0 ? 'text-gray-900' : 'text-gray-700'} truncate">${notif.title}</div>
+          <p class="text-xs text-gray-600 mt-1 line-clamp-2">${notif.message}</p>
+          <div class="flex items-center justify-between mt-2">
+            <span class="text-xs ${notif.is_read == 0 ? 'text-blue-600 font-medium' : 'text-gray-500'}">${timeAgo(notif.created_at)}</span>
+            ${notif.is_read == 0 ? 
+              '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">New</span>' : 
+              ''
+            }
+          </div>
+        </div>
+      </div>
+    `;
+
+    // ✅ Make the notification clickable and redirect
+    notifItem.onclick = () => {
+        markAsRead(notif.notification_id);
+
+        if (notif.source_table === 'leave_requests') {
+            window.location.href = '/public_html/leave/assignLeave.php';
+        } else if (notif.source_table === 'employee_shift_requests') {
+            window.location.href = '/public_html/shift/reqShift.php';
+        }
+    };
+
+    notifList.appendChild(notifItem);
+});
+
+
+      
+      notifDropdownCount.textContent = unreadCount;
+    }
+
+    // Update notification count
+    notifCount.textContent = unreadCount;
+    
+    if (unreadCount > 0) {
+      notifCount.classList.remove('scale-0', 'opacity-0');
+      notifCount.classList.add('scale-100', 'opacity-100');
+      notifPing.classList.remove('opacity-0');
+    } else {
+      notifCount.classList.add('scale-0', 'opacity-0');
+      notifPing.classList.add('opacity-0');
+    }
+    
+    notifCount.style.display = 'flex';
+
+  } catch (err) {
+    console.error('Error loading notifications:', err);
+  }
+}
+
+// Mark as read
+async function markAsRead(id) {
+  try {
+    const res = await fetch('/public_html/include/markAsRead.php', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: `id=${encodeURIComponent(id)}`
+    });
+    const data = await res.json();
+    if (data.status === 'success') {
+      loadNotifications();
+    }
+  } catch(err) {
+    console.error('Error marking as read:', err);
+  }
+}
+
+// Mark all as read
+async function markAllAsRead() {
+  try {
+    const res = await fetch('/public_html/include/markAllAsRead.php', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'}
+    });
+    const data = await res.json();
+    if (data.status === 'success') {
+      loadNotifications();
+    }
+  } catch(err) {
+    console.error('Error marking all as read:', err);
+  }
+}
+
+// Initial load
+loadNotifications();
+
+// Refresh every 30 seconds
+setInterval(loadNotifications, 30000);
+</script>
 
   <!-- Clock + SVG -->
   <div class="flex items-center gap-2">
