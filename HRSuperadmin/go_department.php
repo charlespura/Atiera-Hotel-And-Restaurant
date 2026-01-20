@@ -48,7 +48,7 @@ $urls = [
     "HR1" => "https://hr1.atierahotelandrestaurant.com/hr1/sso-login.php",
     "HR2" => "https://hr2.atierahotelandrestaurant.com/hr2/sso-login.php",
     "HR3" => "https://hr3.atierahotelandrestaurant.com/hr3/sso-login.phpp",
-    "HR4" => "https://hr4.atierahotelandrestaurant.com/index.php"
+    "HR4" => "https://hr4.atierahotelandrestaurant.com/hr4/sso-login.php"
 ];
 
 if (!isset($urls[$department])) die("Invalid department");
