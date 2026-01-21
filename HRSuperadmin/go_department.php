@@ -49,7 +49,7 @@ $urls = [
     "HR2" => "https://hr2.atierahotelandrestaurant.com/hr2_competency/sso-login.php",
     "HR3" => "https://hr3.atierahotelandrestaurant.com/hr3/sso-login.php",
     "HR4" => "https://hr4.atierahotelandrestaurant.com/hr4/sso-login.php",
-    "FIN1" => "https://financial.atierahotelandrestaurant.com/superadmin/sso-login.php"
+    "FIN1" => "https://financial.atierahotelandrestaurant.com/superadmin/sso-login.php?token=eyJwYXlsb2FkIjp7ImVtYWlsIjoiY2F0YWxhbi5qZXJlY2tvcGF1bEBnbWFpbC5jb20iLCJkZXB0IjoiRklOMSIsInJvbGUiOiJzdXBlcl9hZG1pbiIsImV4cCI6MTc2ODk5MjQwM30sInNpZ25hdHVyZSI6IjYxMzA0ZGJiZTM3YmU4ZGI0Zjg2ZWMwNWJjYjMwOTY3YzExMThhZTZkZDM5YjA3NWY0OGZiZGNmMzlhNDliMDMifQ"
 ];
 
 if (!isset($urls[$department])) die("Invalid department");
