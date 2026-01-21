@@ -10,7 +10,7 @@ session_start();
 /* -----------------------------
    AUTH CHECK (ADMIN ONLY)
 --------------------------------*/
-if (!isset($_SESSION['user_id']) || strtolower($_SESSION['role']) !== 'admin') {
+if (!isset($_SESSION['user_id']) || strtolower($_SESSION['roles']) !== 'admin') {
     die('Access denied');
 }
 
@@ -92,66 +92,103 @@ $notifications = $result->fetch_all(MYSQLI_ASSOC);
 
       <?php include '../user/settingNavbar.php'; ?>
 
-      <!-- Global Disable Buttons -->
-  <!-- Global Role Buttons -->
-<div class="flex gap-4 mb-6">
-    <?php foreach(['admin','manager','employee'] as $role): ?>
-      <!-- Disable All -->
-      <button onclick="openConfirmModal('role','<?= $role ?>','disable','Are you sure you want to disable all <?= ucfirst($role) ?> notifications?')"
-              class="px-4 py-2 bg-red-500 text-white rounded">
-        Disable All <?= ucfirst($role) ?> Notifications
-      </button>
+      <!-- Global Disable Buttons --><!-- Compact Role Controls -->
+<div class="mb-6">
+    <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">Bulk Actions by Role</h3>
+    
+    <div class="flex flex-wrap gap-3">
+        <?php foreach(['admin','manager','employee'] as $role): 
+            $roleName = ucfirst($role);
+        ?>
+        <div class="inline-flex rounded-lg border border-gray-200 divide-x divide-gray-200 overflow-hidden bg-white shadow-sm">
+            <span class="px-4 py-2 bg-gray-50 text-gray-700 text-sm font-medium">
+                <?= $roleName ?>
+            </span>
+            <button onclick="openConfirmModal('role','<?= $role ?>','enable','Are you sure you want to enable all <?= $roleName ?> notifications?')"
+                    class="px-3 py-2 text-sm text-green-600 hover:bg-green-50 hover:text-green-700 transition-colors">
+                Enable All
+            </button>
+            <button onclick="openConfirmModal('role','<?= $role ?>','disable','Are you sure you want to disable all <?= $roleName ?> notifications?')"
+                    class="px-3 py-2 text-sm text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors">
+                Disable All
+            </button>
+        </div>
+        <?php endforeach; ?>
+    </div>
+</div>
+   <!-- Include jQuery and DataTables (once) -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 
-      <!-- Enable All -->
-      <button onclick="openConfirmModal('role','<?= $role ?>','enable','Are you sure you want to enable all <?= ucfirst($role) ?> notifications?')"
-              class="px-4 py-2 bg-green-600 text-white rounded">
-        Enable All <?= ucfirst($role) ?> Notifications
-      </button>
-    <?php endforeach; ?>
+<!-- Notifications Table -->
+<div class="overflow-x-auto mt-6 p-0 sm:p-6 md:p-8 lg:p-10 ">
+  <table id="notificationsTable" class="min-w-90 border border-gray-300 rounded-lg text-sm">
+    <thead class="bg-gray-100 text-xs">
+      <tr>
+        <th class="px-2 py-1 border-b">ID</th>
+        <th class="px-2 py-1 border-b">Role</th>
+        <th class="px-2 py-1 border-b">Source Table</th>
+        <th class="px-2 py-1 border-b">Source ID</th>
+        <th class="px-2 py-1 border-b">Title</th>
+        <th class="px-2 py-1 border-b">Message</th>
+        <th class="px-2 py-1 border-b">Status</th>
+        <th class="px-2 py-1 border-b">Created At</th>
+        <th class="px-2 py-1 border-b">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php foreach ($notifications as $notif): ?>
+        <tr class="<?= !$notif['is_enabled'] ? 'bg-gray-200 opacity-70' : '' ?>">
+          <td class="px-2 py-1 border-b"><?= $notif['notification_id'] ?></td>
+          <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['recipient_role']) ?></td>
+          <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['source_table']) ?></td>
+          <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['source_id']) ?></td>
+          <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['title']) ?></td>
+          <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['message']) ?></td>
+          <td class="px-2 py-1 border-b">
+            <span class="<?= $notif['is_enabled'] ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold' ?>">
+              <?= $notif['is_enabled'] ? 'Enabled' : 'Disabled' ?>
+            </span>
+          </td>
+          <td class="px-2 py-1 border-b"><?= date('M d, Y h:i A', strtotime($notif['created_at'])) ?></td>
+          <td class="px-2 py-1 border-b">
+            <button onclick="openConfirmModal('notif','<?= $notif['source_table'] ?>|<?= $notif['source_id'] ?>','<?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?> this notification?')"
+                    class="px-1 py-0.5 text-[10px] rounded text-white <?= $notif['is_enabled'] ? 'bg-red-500' : 'bg-green-600' ?>">
+              <?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?>
+            </button>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+    </tbody>
+  </table>
 </div>
 
-      <!-- Notifications Table -->
-      <div class="overflow-x-auto">
-        <table class="min-w-full border border-gray-300 rounded-lg">
-          <thead class="bg-gray-100">
-            <tr>
-              <th class="px-4 py-2 border-b">ID</th>
-              <th class="px-4 py-2 border-b">Role</th>
-              <th class="px-4 py-2 border-b">Source Table</th>
-              <th class="px-4 py-2 border-b">Source ID</th>
-              <th class="px-4 py-2 border-b">Title</th>
-              <th class="px-4 py-2 border-b">Message</th>
-              <th class="px-4 py-2 border-b">Status</th>
-              <th class="px-4 py-2 border-b">Created At</th>
-              <th class="px-4 py-2 border-b">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php foreach ($notifications as $notif): ?>
-              <tr class="<?= !$notif['is_enabled'] ? 'bg-gray-200 opacity-70' : '' ?>">
-                <td class="px-4 py-2 border-b"><?= $notif['notification_id'] ?></td>
-                <td class="px-4 py-2 border-b"><?= htmlspecialchars($notif['recipient_role']) ?></td>
-                <td class="px-4 py-2 border-b"><?= htmlspecialchars($notif['source_table']) ?></td>
-                <td class="px-4 py-2 border-b"><?= htmlspecialchars($notif['source_id']) ?></td>
-                <td class="px-4 py-2 border-b"><?= htmlspecialchars($notif['title']) ?></td>
-                <td class="px-4 py-2 border-b"><?= htmlspecialchars($notif['message']) ?></td>
-                <td class="px-4 py-2 border-b">
-                  <span class="<?= $notif['is_enabled'] ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold' ?>">
-                    <?= $notif['is_enabled'] ? 'Enabled' : 'Disabled' ?>
-                  </span>
-                </td>
-                <td class="px-4 py-2 border-b"><?= date('M d, Y h:i A', strtotime($notif['created_at'])) ?></td>
-                <td class="px-4 py-2 border-b">
-                  <button onclick="openConfirmModal('notif','<?= $notif['source_table'] ?>|<?= $notif['source_id'] ?>','<?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?> this notification?')"
-                          class="px-2 py-1 text-xs rounded text-white <?= $notif['is_enabled'] ? 'bg-red-500' : 'bg-green-600' ?>">
-                    <?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?>
-                  </button>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
+<!-- Initialize DataTable -->
+<script>
+  $(document).ready(function () {
+    $('#notificationsTable').DataTable({
+      pageLength: 10,
+      lengthMenu: [5, 10, 25, 50],
+      order: [[7, 'desc']],       // Sort by Created At
+      columnDefs: [
+        { orderable: false, targets: 8 } // Disable sorting on Action column
+      ],
+      responsive: true
+    });
+  });
+</script>
+
+<!-- Compact Tailwind-friendly styling -->
+<style>
+  .dataTables_wrapper select,
+  .dataTables_wrapper input {
+    padding: 2px 6px;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+</style>
 
       
 
