@@ -8,6 +8,8 @@ if(!isset($_SESSION['super_admin'])) header("Location: login.php");
     <div onclick="go('HR2')">HR2</div>
     <div onclick="go('HR3')">HR3</div>
     <div onclick="go('HR4')">HR4</div>
+      <div onclick="go('FIN1')">FIN1</div>
+
 </div>
 <a href="logout.php">Logout</a>
 <script>
