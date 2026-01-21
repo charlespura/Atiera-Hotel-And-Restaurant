@@ -46,7 +46,7 @@ $token = base64_encode(json_encode([
 // redirect based on department
 $urls = [
     "HR1" => "https://hr1.atierahotelandrestaurant.com/hr1/sso-login.php",
-    "HR2" => "https://hr2.atierahotelandrestaurant.com/hr2/sso-login.php",
+    "HR2" => "https://hr2.atierahotelandrestaurant.com/hr2_competency/sso-login.php",
     "HR3" => "https://hr3.atierahotelandrestaurant.com/hr3/sso-login.php",
     "HR4" => "https://hr4.atierahotelandrestaurant.com/hr4/sso-login.php",
     "FIN1" => "https://financial.atierahotelandrestaurant.com/superadmin/sso-login.php"
