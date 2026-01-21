@@ -1,0 +1,238 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+include __DIR__ . '/../dbconnection/mainDb.php';
+$Main = $conn;
+
+session_start();
+
+/* -----------------------------
+   AUTH CHECK (ADMIN ONLY)
+--------------------------------*/
+if (!isset($_SESSION['user_id']) || strtolower($_SESSION['role']) !== 'admin') {
+    die('Access denied');
+}
+
+/* -----------------------------
+   HANDLE GLOBAL ENABLE / DISABLE PER NOTIFICATION
+--------------------------------*/
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['role_target'], $_POST['role_action'])) {
+    $role = $_POST['role_target'];
+    $action = $_POST['role_action'];
+    $new_status = $action === 'enable' ? 1 : 0;
+
+    // Update global role status table
+    $sql = "UPDATE notification_role_status SET is_enabled = ? WHERE recipient_role = ?";
+    $stmt = $Main->prepare($sql);
+    $stmt->bind_param("is", $new_status, $role);
+    $stmt->execute();
+
+    // Also update existing notifications for that role
+    $sql2 = "UPDATE notifications SET is_enabled = ? WHERE recipient_role = ?";
+    $stmt2 = $Main->prepare($sql2);
+    $stmt2->bind_param("is", $new_status, $role);
+    $stmt2->execute();
+
+    header("Location: notificationManagement.php");
+    exit;
+}
+
+
+/* -----------------------------
+   HANDLE GLOBAL ROLE DISABLE
+--------------------------------*/
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['disable_role'])) {
+    $role_to_disable = $_POST['disable_role'];
+
+    $sqlDisableRole = "UPDATE notifications SET is_enabled = 0 WHERE recipient_role = ?";
+    $stmtDisableRole = $Main->prepare($sqlDisableRole);
+    $stmtDisableRole->bind_param("s", $role_to_disable);
+    $stmtDisableRole->execute();
+
+    header("Location: notificationManagement.php");
+    exit;
+}
+
+/* -----------------------------
+   FETCH ALL NOTIFICATIONS
+--------------------------------*/
+$sql = "SELECT * FROM notifications ORDER BY created_at DESC";
+$stmt = $Main->prepare($sql);
+$stmt->execute();
+$result = $stmt->get_result();
+$notifications = $result->fetch_all(MYSQLI_ASSOC);
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Notification Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+</head>
+<body class="h-screen overflow-hidden bg-gray-50">
+
+<div class="flex h-full">
+
+  <!-- Sidebar -->
+  <?php include '../sidebar.php'; ?>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col overflow-y-auto">
+    <main class="p-6 space-y-6">
+
+      <!-- Header -->
+      <div class="flex items-center justify-between border-b pb-4">
+        <h2 class="text-xl font-semibold text-gray-800">
+          Notification Management
+        </h2>
+        <?php include '../profile.php'; ?>
+      </div>
+
+      <?php include '../user/settingNavbar.php'; ?>
+
+      <!-- Global Disable Buttons -->
+  <!-- Global Role Buttons -->
+<div class="flex gap-4 mb-6">
+    <?php foreach(['admin','manager','employee'] as $role): ?>
+      <!-- Disable All -->
+      <button onclick="openConfirmModal('role','<?= $role ?>','disable','Are you sure you want to disable all <?= ucfirst($role) ?> notifications?')"
+              class="px-4 py-2 bg-red-500 text-white rounded">
+        Disable All <?= ucfirst($role) ?> Notifications
+      </button>
+
+      <!-- Enable All -->
+      <button onclick="openConfirmModal('role','<?= $role ?>','enable','Are you sure you want to enable all <?= ucfirst($role) ?> notifications?')"
+              class="px-4 py-2 bg-green-600 text-white rounded">
+        Enable All <?= ucfirst($role) ?> Notifications
+      </button>
+    <?php endforeach; ?>
+</div>
+
+      <!-- Notifications Table -->
+      <div class="overflow-x-auto">
+        <table class="min-w-full border border-gray-300 rounded-lg">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="px-4 py-2 border-b">ID</th>
+              <th class="px-4 py-2 border-b">Role</th>
+              <th class="px-4 py-2 border-b">Source Table</th>
+              <th class="px-4 py-2 border-b">Source ID</th>
+              <th class="px-4 py-2 border-b">Title</th>
+              <th class="px-4 py-2 border-b">Message</th>
+              <th class="px-4 py-2 border-b">Status</th>
+              <th class="px-4 py-2 border-b">Created At</th>
+              <th class="px-4 py-2 border-b">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach ($notifications as $notif): ?>
+              <tr class="<?= !$notif['is_enabled'] ? 'bg-gray-200 opacity-70' : '' ?>">
+                <td class="px-4 py-2 border-b"><?= $notif['notification_id'] ?></td>
+                <td class="px-4 py-2 border-b"><?= htmlspecialchars($notif['recipient_role']) ?></td>
+                <td class="px-4 py-2 border-b"><?= htmlspecialchars($notif['source_table']) ?></td>
+                <td class="px-4 py-2 border-b"><?= htmlspecialchars($notif['source_id']) ?></td>
+                <td class="px-4 py-2 border-b"><?= htmlspecialchars($notif['title']) ?></td>
+                <td class="px-4 py-2 border-b"><?= htmlspecialchars($notif['message']) ?></td>
+                <td class="px-4 py-2 border-b">
+                  <span class="<?= $notif['is_enabled'] ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold' ?>">
+                    <?= $notif['is_enabled'] ? 'Enabled' : 'Disabled' ?>
+                  </span>
+                </td>
+                <td class="px-4 py-2 border-b"><?= date('M d, Y h:i A', strtotime($notif['created_at'])) ?></td>
+                <td class="px-4 py-2 border-b">
+                  <button onclick="openConfirmModal('notif','<?= $notif['source_table'] ?>|<?= $notif['source_id'] ?>','<?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?> this notification?')"
+                          class="px-2 py-1 text-xs rounded text-white <?= $notif['is_enabled'] ? 'bg-red-500' : 'bg-green-600' ?>">
+                    <?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?>
+                  </button>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+
+      
+
+    </main>
+  </div>
+</div>
+<!-- Confirm Modal -->
+      <div id="confirmModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
+        <div id="confirmModalContent" 
+             class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+          <h2 class="text-lg font-bold mb-4">Are you Sure?</h2>
+          <p class="mb-6 text-gray-600" id="confirmModalMessage"></p>
+          
+          <div class="flex justify-end space-x-3">
+            <button onclick="closeConfirmModal()" 
+                    class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
+              Cancel
+            </button>
+            <form id="confirmForm" method="POST">
+              <button type="submit"
+                      class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white"
+                      id="confirmBtn">
+                Yes, Proceed
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+<script>
+function openConfirmModal(type, id, action, message){
+    document.getElementById('confirmModal').classList.remove('hidden');
+    document.getElementById('confirmModalMessage').innerText = message;
+
+    const modalContent = document.getElementById('confirmModalContent');
+    setTimeout(() => {
+        modalContent.classList.remove('scale-95','opacity-0');
+        modalContent.classList.add('scale-100','opacity-100');
+    }, 10);
+
+    const form = document.getElementById('confirmForm');
+    form.innerHTML = '';
+
+    if(type === 'role'){
+        // For role-based Enable/Disable
+        const new_status = action === 'enable' ? 1 : 0;
+
+        form.innerHTML = `
+          <input type="hidden" name="role_action" value="${action}">
+          <input type="hidden" name="role_target" value="${id}">
+          <button type="submit" class="px-4 py-2 rounded ${action === 'enable' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'} text-white">
+            Yes, ${action === 'enable' ? 'Enable' : 'Disable'}
+          </button>
+        `;
+    } else if(type === 'notif'){
+        // Per-notification enable/disable
+        const parts = id.split('|');
+        const source_table = parts[0];
+        const source_id = parts[1];
+        const new_status = action === 'enable' ? 1 : 0;
+
+        form.innerHTML = `
+          <input type="hidden" name="source_table" value="${source_table}">
+          <input type="hidden" name="source_id" value="${source_id}">
+          <input type="hidden" name="new_status" value="${new_status}">
+          <button type="submit" class="px-4 py-2 rounded ${action === 'enable' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'} text-white">
+            Yes, Proceed
+          </button>
+        `;
+    }
+}
+
+function closeConfirmModal(){
+    const modalContent = document.getElementById('confirmModalContent');
+    modalContent.classList.add('scale-95','opacity-0');
+    modalContent.classList.remove('scale-100','opacity-100');
+    setTimeout(() => {
+        document.getElementById('confirmModal').classList.add('hidden');
+    }, 200);
+}
+
+</script>
+
+</body>
+</html>
