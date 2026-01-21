@@ -3,22 +3,30 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 require "config.php";
 
+
 $error = "";
+
 if(isset($_POST['login'])){
     $email = $_POST['email'];
     $password = md5($_POST['password']);
 
     $stmt = $conn->prepare("SELECT id FROM super_admins WHERE email=? AND password=?");
-    $stmt->bind_param("ss", $email,$password);
+    $stmt->bind_param("ss", $email, $password);
     $stmt->execute();
     $res = $stmt->get_result();
 
     if($res->num_rows === 1){
         $_SESSION['super_admin'] = $email;
+
+        // Update last_login now that login is successful
+        $stmt2 = $conn->prepare("UPDATE super_admins SET last_login = NOW() WHERE email=?");
+        $stmt2->bind_param("s", $email);
+        $stmt2->execute();
+
         header("Location: dashboard.php");
         exit;
     } else {
-        $error = "Invalid  password";
+        $error = "Invalid email or password";
     }
 }
 ?>
