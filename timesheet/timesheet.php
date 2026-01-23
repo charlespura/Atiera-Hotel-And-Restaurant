@@ -1,6 +1,9 @@
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
+ini_set('display_errors', 0); // hide warnings
+header('Content-Type: application/json');
+
 // Include heartbeat file
 require_once '../config/heartbeat.php';
 
@@ -868,6 +871,7 @@ $(document).ready(function () {
 document.getElementById('select_all')?.addEventListener('change', function(e){
     document.querySelectorAll('input[name="timesheet_ids[]"]').forEach(cb => cb.checked = e.target.checked);
 });
+
 </script>
 <!-- ✅ Approve/Reject Confirmation Modal -->
 <div id="actionModal"
@@ -891,6 +895,7 @@ document.getElementById('select_all')?.addEventListener('change', function(e){
     </div>
   </div>
 </div>
+
 <script>
 let pendingAction = null;
 let pendingData = {};
