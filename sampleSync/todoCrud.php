@@ -3,9 +3,10 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-include __DIR__ . '/../dbconnection/mainDb.php'; // your DB connection
+include __DIR__ . '/../dbconnection/mainDb.php'; // local DB connection
+$cloudApiUrl = "https://hr3.atierahotelandrestaurant.com/sampleSync/todos_sync_api.php";
 
-// Handle Add
+// -------------------- Handle Add --------------------
 if (isset($_POST['add'])) {
     $todo_code = mysqli_real_escape_string($conn, $_POST['todo_code']);
     $employee_id = mysqli_real_escape_string($conn, $_POST['employee_id']);
@@ -23,7 +24,7 @@ if (isset($_POST['add'])) {
     exit;
 }
 
-// Handle Update
+// -------------------- Handle Update --------------------
 if (isset($_POST['update'])) {
     $todo_id = mysqli_real_escape_string($conn, $_POST['todo_id']);
     $todo_code = mysqli_real_escape_string($conn, $_POST['todo_code']);
@@ -49,7 +50,7 @@ if (isset($_POST['update'])) {
     exit;
 }
 
-// Handle Delete
+// -------------------- Handle Delete --------------------
 if (isset($_GET['delete'])) {
     $todo_id = mysqli_real_escape_string($conn, $_GET['delete']);
     mysqli_query($conn, "DELETE FROM todos WHERE todo_id='$todo_id'");
@@ -57,7 +58,7 @@ if (isset($_GET['delete'])) {
     exit;
 }
 
-// Fetch single todo for editing
+// -------------------- Fetch single todo for editing --------------------
 $edit = null;
 if (isset($_GET['edit'])) {
     $todo_id = mysqli_real_escape_string($conn, $_GET['edit']);
@@ -65,52 +66,41 @@ if (isset($_GET['edit'])) {
     $edit = mysqli_fetch_assoc($res);
 }
 
-// Fetch all todos
-$todos = mysqli_query($conn, "SELECT * FROM todos ORDER BY created_at DESC");
-?>
+// -------------------- Manual Sync Online --------------------
+if (isset($_POST['sync_online'])) {
+    $result = mysqli_query($conn, "SELECT * FROM todos WHERE sync_status='0'");
+    while ($todo = mysqli_fetch_assoc($result)) {
+        $data = [
+            'todo_id' => $todo['todo_code'],
+            'employee_id' => $todo['employee_id'],
+            'title' => $todo['title'],
+            'description' => $todo['description'],
+            'status' => $todo['status'],
+            'priority' => $todo['priority'],
+            'due_date' => $todo['due_date'] ?? null
+        ];
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Todo CRUD</title>
-    <style>
-        table { border-collapse: collapse; width: 100%; margin-top: 20px;}
-        table, th, td { border: 1px solid #ccc; padding: 8px; text-align: left;}
-        form { margin-top: 20px; }
-        input, select { padding: 5px; margin: 5px;}
-    </style>
-</head>
-<body>
-    <h2>Todo CRUD</h2>
+        $ch = curl_init($cloudApiUrl);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+        $response = curl_exec($ch);
+        curl_close($ch);
 
-    <form method="post">
-        <input type="hidden" name="todo_id" value="<?= $edit['todo_id'] ?? '' ?>">
-        <label>Todo Code: <input type="text" name="todo_code" value="<?= $edit['todo_code'] ?? '' ?>" required></label>
-        <label>Employee ID: <input type="text" name="employee_id" value="<?= $edit['employee_id'] ?? '' ?>" required></label>
-        <label>Title: <input type="text" name="title" value="<?= $edit['title'] ?? '' ?>" required></label>
-        <label>Description: <input type="text" name="description" value="<?= $edit['description'] ?? '' ?>"></label>
-        <label>Status:
-            <select name="status">
-                <option value="pending" <?= ($edit['status'] ?? '')=='pending' ? 'selected' : '' ?>>Pending</option>
-                <option value="completed" <?= ($edit['status'] ?? '')=='completed' ? 'selected' : '' ?>>Completed</option>
-            </select>
-        </label>
-        <label>Priority:
-            <select name="priority">
-                <option value="low" <?= ($edit['priority'] ?? '')=='low' ? 'selected' : '' ?>>Low</option>
-                <option value="medium" <?= ($edit['priority'] ?? '')=='medium' ? 'selected' : '' ?>>Medium</option>
-                <option value="high" <?= ($edit['priority'] ?? '')=='high' ? 'selected' : '' ?>>High</option>
-            </select>
-        </label>
-        <label>Due Date: <input type="date" name="due_date" value="<?= $edit['due_date'] ?? '' ?>"></label>
-        <button type="submit" name="<?= $edit ? 'update' : 'add' ?>"><?= $edit ? 'Update' : 'Add' ?></button>
-        <?php if($edit): ?>
-            <a href="todocrud.php">Cancel</a>
-        <?php endif; ?>
-    </form>
+        $resp = json_decode($response, true);
+        if (isset($resp['success']) && $resp['success']==1) {
+            mysqli_query($conn, "UPDATE todos SET sync_status='1' WHERE todo_id='".$todo['todo_id']."'");
+        }
+    }
+    header("Location: todocrud.php");
+    exit;
+}
 
-    <table>
+// -------------------- AJAX Handlers --------------------
+if (isset($_GET['fetch_table'])) {
+    $todos = mysqli_query($conn, "SELECT * FROM todos ORDER BY created_at DESC");
+    echo "<table>
         <tr>
             <th>Todo Code</th>
             <th>Employee ID</th>
@@ -121,24 +111,126 @@ $todos = mysqli_query($conn, "SELECT * FROM todos ORDER BY created_at DESC");
             <th>Due Date</th>
             <th>Sync Status</th>
             <th>Actions</th>
-        </tr>
-        <?php while($row = mysqli_fetch_assoc($todos)): ?>
-            <tr>
-             <td><?= htmlspecialchars($row['todo_code'] ?? '') ?></td>
-<td><?= htmlspecialchars($row['employee_id'] ?? '') ?></td>
-<td><?= htmlspecialchars($row['title'] ?? '') ?></td>
-<td><?= htmlspecialchars($row['description'] ?? '') ?></td>
-<td><?= htmlspecialchars($row['status'] ?? '') ?></td>
-<td><?= htmlspecialchars($row['priority'] ?? '') ?></td>
-<td><?= htmlspecialchars($row['due_date'] ?? '') ?></td>
+        </tr>";
+    while($row = mysqli_fetch_assoc($todos)){
+        echo "<tr>
+            <td>".htmlspecialchars($row['todo_code'] ?? '')."</td>
+            <td>".htmlspecialchars($row['employee_id'] ?? '')."</td>
+            <td>".htmlspecialchars($row['title'] ?? '')."</td>
+            <td>".htmlspecialchars($row['description'] ?? '')."</td>
+            <td>".htmlspecialchars($row['status'] ?? '')."</td>
+            <td>".htmlspecialchars($row['priority'] ?? '')."</td>
+            <td>".htmlspecialchars($row['due_date'] ?? '')."</td>
+            <td>".($row['sync_status']=='1'?'Synced':'Not Synced')."</td>
+            <td>
+                <a href='?edit=".$row['todo_id']."'>Edit</a> | 
+                <a href='?delete=".$row['todo_id']."' onclick=\"return confirm('Delete this todo?')\">Delete</a>
+            </td>
+        </tr>";
+    }
+    echo "</table>";
+    exit;
+}
 
-                <td><?= $row['sync_status'] == '1' ? 'Synced' : 'Not Synced' ?></td>
-                <td>
-                    <a href="?edit=<?= $row['todo_id'] ?>">Edit</a> | 
-                    <a href="?delete=<?= $row['todo_id'] ?>" onclick="return confirm('Delete this todo?')">Delete</a>
-                </td>
-            </tr>
-        <?php endwhile; ?>
-    </table>
+if (isset($_GET['auto_sync'])) {
+    $result = mysqli_query($conn, "SELECT * FROM todos WHERE sync_status='0'");
+    while ($todo = mysqli_fetch_assoc($result)) {
+        $data = [
+            'todo_id' => $todo['todo_code'],
+            'employee_id' => $todo['employee_id'],
+            'title' => $todo['title'],
+            'description' => $todo['description'],
+            'status' => $todo['status'],
+            'priority' => $todo['priority'],
+            'due_date' => $todo['due_date'] ?? null
+        ];
+
+        $ch = curl_init($cloudApiUrl);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+        $response = curl_exec($ch);
+        curl_close($ch);
+
+        $resp = json_decode($response, true);
+        if (isset($resp['success']) && $resp['success']==1) {
+            mysqli_query($conn, "UPDATE todos SET sync_status='1' WHERE todo_id='".$todo['todo_id']."'");
+        }
+    }
+    echo "Auto-sync done";
+    exit;
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Todo CRUD</title>
+<style>
+table { border-collapse: collapse; width: 100%; margin-top: 20px;}
+table, th, td { border: 1px solid #ccc; padding: 8px; text-align: left;}
+form { margin-top: 20px; }
+input, select, button { padding: 5px; margin: 5px;}
+</style>
+</head>
+<body>
+<h2>Todo CRUD</h2>
+
+<!-- Add / Update Form -->
+<form method="post">
+    <input type="hidden" name="todo_id" value="<?= $edit['todo_id'] ?? '' ?>">
+    <label>Todo Code: <input type="text" name="todo_code" value="<?= htmlspecialchars($edit['todo_code'] ?? '') ?>" required></label>
+    <label>Employee ID: <input type="text" name="employee_id" value="<?= htmlspecialchars($edit['employee_id'] ?? '') ?>" required></label>
+    <label>Title: <input type="text" name="title" value="<?= htmlspecialchars($edit['title'] ?? '') ?>" required></label>
+    <label>Description: <input type="text" name="description" value="<?= htmlspecialchars($edit['description'] ?? '') ?>"></label>
+    <label>Status:
+        <select name="status">
+            <option value="pending" <?= ($edit['status'] ?? '')=='pending' ? 'selected' : '' ?>>Pending</option>
+            <option value="completed" <?= ($edit['status'] ?? '')=='completed' ? 'selected' : '' ?>>Completed</option>
+        </select>
+    </label>
+    <label>Priority:
+        <select name="priority">
+            <option value="low" <?= ($edit['priority'] ?? '')=='low' ? 'selected' : '' ?>>Low</option>
+            <option value="medium" <?= ($edit['priority'] ?? '')=='medium' ? 'selected' : '' ?>>Medium</option>
+            <option value="high" <?= ($edit['priority'] ?? '')=='high' ? 'selected' : '' ?>>High</option>
+        </select>
+    </label>
+    <label>Due Date: <input type="date" name="due_date" value="<?= htmlspecialchars($edit['due_date'] ?? '') ?>"></label>
+    <button type="submit" name="<?= $edit ? 'update' : 'add' ?>"><?= $edit ? 'Update' : 'Add' ?></button>
+    <?php if($edit): ?><a href="todocrud.php">Cancel</a><?php endif; ?>
+</form>
+
+<!-- Manual Sync Button -->
+<form method="post">
+    <button type="submit" name="sync_online">Sync Online</button>
+</form>
+
+<!-- Todos Table (loaded via AJAX) -->
+<div id="todo-table"></div>
+
+<script>
+// Auto-refresh table every 3 seconds
+function refreshTable() {
+    fetch('todocrud.php?fetch_table=1')
+    .then(res => res.text())
+    .then(html => document.getElementById('todo-table').innerHTML = html);
+}
+
+// Auto-sync online every 5 seconds if online
+function autoSync() {
+    if (navigator.onLine) {
+        fetch('todocrud.php?auto_sync=1')
+        .then(res => res.text())
+        .then(data => console.log('Auto-sync done'));
+    }
+}
+
+refreshTable();
+setInterval(refreshTable, 3000);
+setInterval(autoSync, 5000);
+</script>
 </body>
 </html>
