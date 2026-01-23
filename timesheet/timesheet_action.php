@@ -6,6 +6,7 @@ ini_set('display_errors', 1);
 
 include __DIR__ . '/../dbconnection/mainDb.php';
 
+// ✅ Check user session
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
     exit;
@@ -24,14 +25,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (is_array($ids) && count($ids) > 0) {
+            // Create placeholders for prepared statement
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = $conn->prepare(
+                "UPDATE timesheet SET status = ?, sync_status = '0' WHERE timesheet_id IN ($placeholders)"
+            );
+
+            if ($stmt === false) {
+                echo json_encode(['status' => 'error', 'message' => 'Prepare failed: ' . $conn->error]);
+                exit;
+            }
+
+            // Bind parameters: one for status + one for each ID
             $types = str_repeat('s', count($ids) + 1);
-            $stmt = $conn->prepare("UPDATE timesheet SET status = ? WHERE timesheet_id IN ($placeholders)");
             $params = array_merge([$action], $ids);
             $stmt->bind_param($types, ...$params);
-            $stmt->execute();
 
-            echo json_encode(['status' => 'success', 'count' => count($ids), 'new_status' => $action]);
+            if ($stmt->execute()) {
+                echo json_encode(['status' => 'success', 'count' => count($ids), 'new_status' => $action]);
+            } else {
+                echo json_encode(['status' => 'error', 'message' => 'Execution failed: ' . $stmt->error]);
+            }
+            exit;
+        } else {
+            echo json_encode(['status' => 'error', 'message' => 'No timesheet IDs provided']);
             exit;
         }
     }
@@ -46,13 +63,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        $stmt = $conn->prepare("UPDATE timesheet SET status = ? WHERE timesheet_id = ?");
-        $stmt->bind_param("ss", $action, $timesheet_id);
-        $stmt->execute();
+        $stmt = $conn->prepare("UPDATE timesheet SET status = ?, sync_status = '0' WHERE timesheet_id = ?");
+        if ($stmt === false) {
+            echo json_encode(['status' => 'error', 'message' => 'Prepare failed: ' . $conn->error]);
+            exit;
+        }
 
-        echo json_encode(['status' => 'success', 'new_status' => $action]);
+        $stmt->bind_param("ss", $action, $timesheet_id);
+
+        if ($stmt->execute()) {
+            echo json_encode(['status' => 'success', 'new_status' => $action]);
+        } else {
+            echo json_encode(['status' => 'error', 'message' => 'Execution failed: ' . $stmt->error]);
+        }
         exit;
     }
 }
 
+// ❌ If request doesn't match bulk or single update
 echo json_encode(['status' => 'error', 'message' => 'Invalid request']);
+exit;
+?>
