@@ -13,7 +13,12 @@
        <span> Add Employee</span>
     </a>
 
- 
+
+<button id="syncEmployeeBtn"
+    class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+    <span>Sync Employees</span>
+</button>
 
     <div class="relative inline-block text-left">
         <button id="configBtn" type="button"
@@ -94,4 +99,72 @@ if (typeof lucide !== "undefined" && lucide.createIcons) {
     lucide.createIcons();
 }
 </script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+<script>
+const syncBtn = document.getElementById("syncEmployeeBtn");
+
+// Function to handle employee sync
+async function syncEmployees() {
+    // Disable button
+    syncBtn.disabled = true;
+    syncBtn.innerHTML = "⏳ Syncing...";
+
+    try {
+        const response = await fetch("/public_html/employee/syncEmployee.php");
+
+        if (!response.ok) {
+            throw new Error("Network response was not ok");
+        }
+
+        const resultText = await response.text();
+
+        // ✅ SweetAlert success
+        Swal.fire({
+            icon: 'success',
+            title: 'Sync Completed!',
+            html: `<pre style="text-align:left">${resultText}</pre>`,
+            timer: 5000,
+            timerProgressBar: true
+        });
+
+    } catch (error) {
+        console.error("Employee sync failed:", error);
+
+        Swal.fire({
+            icon: 'error',
+            title: 'Sync Failed',
+            text: 'Please check the console for details.'
+        });
+    } finally {
+        // Re-enable button
+        syncBtn.disabled = false;
+        syncBtn.innerHTML = `
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Sync Employees</span>
+        `;
+        if (window.lucide) lucide.createIcons();
+    }
+}
+
+// Manual click triggers sync with confirmation
+if (syncBtn) {
+    syncBtn.addEventListener("click", () => {
+        Swal.fire({
+            title: 'Sync employees from API now?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, sync now',
+            cancelButtonText: 'Cancel'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                syncEmployees();
+            }
+        });
+    });
+}
+
+// Auto sync every 1 minute (without confirmation, no alert)
+setInterval(syncEmployees, 60000);
+
+</script>
