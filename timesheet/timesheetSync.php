@@ -6,7 +6,7 @@ error_reporting(E_ALL);
 include __DIR__ . '/../dbconnection/mainDb.php'; // Local DB connection
 
 // Cloud API URL
-$cloudApiUrl = "https://hr3.atierahotelandrestaurant.com/sampleSync/timesheet_sync_api.php";
+$cloudApiUrl = "https://hr3.atierahotelandrestaurant.com/timesheet/timesheet_sync_api.php";
 
 // -------------------- Fetch all unsynced timesheets --------------------
 $sql = "SELECT * FROM timesheet WHERE sync_status IS NULL OR sync_status = 0";
