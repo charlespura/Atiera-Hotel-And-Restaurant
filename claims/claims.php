@@ -373,6 +373,7 @@ if (!empty($displayEmployeeId)) {
   <meta charset="UTF-8">
   <title>Claims | Create Claim</title>
   <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
     <!-- jQuery + Select2 -->
         <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>

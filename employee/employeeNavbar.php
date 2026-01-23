@@ -14,11 +14,17 @@
     </a>
 
 
-<button id="syncEmployeeBtn"
-    class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
-    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-    <span>Sync Employees</span>
-</button>
+<!-- Button with progress bar wrapper -->
+<div class="relative inline-block w-60">
+    <button id="syncEmployeeBtn"
+        class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white w-full relative overflow-hidden">
+        <i data-lucide="refresh-cw" class="w-4 h-4 z-10 relative"></i>
+        <span id="syncBtnText" class="z-10 relative">Sync Employees in 60s</span>
+        <!-- Progress bar -->
+        <div id="syncProgress" class="absolute left-0 top-0 h-full bg-green-500 opacity-30 w-0 transition-all"></div>
+    </button>
+</div>
+
 
     <div class="relative inline-block text-left">
         <button id="configBtn" type="button"
@@ -103,68 +109,108 @@ if (typeof lucide !== "undefined" && lucide.createIcons) {
 
 <script>
 const syncBtn = document.getElementById("syncEmployeeBtn");
+const syncText = document.getElementById("syncBtnText");
+const syncProgress = document.getElementById("syncProgress");
+let countdown = 60; // seconds
+let intervalId;
+
+// Use localStorage key
+const LS_KEY = "nextEmployeeSync";
+
+// Function to get remaining seconds
+function getRemainingSeconds() {
+    const nextSync = localStorage.getItem(LS_KEY);
+    if (nextSync) {
+        const diff = Math.floor((new Date(nextSync) - new Date()) / 1000);
+        return diff > 0 ? diff : 0;
+    }
+    return 60;
+}
+
+// Set the next auto-sync timestamp
+function setNextSync(seconds = 60) {
+    const next = new Date(new Date().getTime() + seconds * 1000);
+    localStorage.setItem(LS_KEY, next);
+}
 
 // Function to handle employee sync
-async function syncEmployees() {
-    // Disable button
+async function syncEmployees(auto = false) {
     syncBtn.disabled = true;
-    syncBtn.innerHTML = "⏳ Syncing...";
+    syncText.textContent = "⏳ Syncing...";
+    syncProgress.style.width = '100%';
+    if (window.lucide) lucide.createIcons();
 
     try {
         const response = await fetch("/public_html/employee/syncEmployee.php");
-
-        if (!response.ok) {
-            throw new Error("Network response was not ok");
-        }
-
+        if (!response.ok) throw new Error("Network response was not ok");
         const resultText = await response.text();
 
-        // ✅ SweetAlert success
-        Swal.fire({
-            icon: 'success',
-            title: 'Sync Completed!',
-            html: `<pre style="text-align:left">${resultText}</pre>`,
-            timer: 5000,
-            timerProgressBar: true
-        });
-
+        if (!auto) {
+            Swal.fire({
+                icon: 'success',
+                title: 'Sync Completed!',
+                html: `<pre style="text-align:left">${resultText}</pre>`,
+                timer: 5000,
+                timerProgressBar: true
+            });
+        } else {
+            console.log("Auto-sync completed:", resultText);
+        }
     } catch (error) {
         console.error("Employee sync failed:", error);
-
-        Swal.fire({
-            icon: 'error',
-            title: 'Sync Failed',
-            text: 'Please check the console for details.'
-        });
+        if (!auto) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Sync Failed',
+                text: 'Please check the console for details.'
+            });
+        }
     } finally {
-        // Re-enable button
+        countdown = 60;
+        setNextSync(60); // reset timestamp
         syncBtn.disabled = false;
-        syncBtn.innerHTML = `
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            <span>Sync Employees</span>
-        `;
-        if (window.lucide) lucide.createIcons();
+        syncProgress.style.width = '0%';
     }
 }
 
-// Manual click triggers sync with confirmation
-if (syncBtn) {
-    syncBtn.addEventListener("click", () => {
-        Swal.fire({
-            title: 'Sync employees from API now?',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonText: 'Yes, sync now',
-            cancelButtonText: 'Cancel'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                syncEmployees();
-            }
-        });
+// Manual sync
+syncBtn.addEventListener("click", () => {
+    Swal.fire({
+        title: 'Sync employees from API now?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, sync now',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            syncEmployees(false);
+        }
     });
+});
+
+// Countdown and progress bar
+function startCountdown() {
+    // initialize countdown based on localStorage
+    countdown = getRemainingSeconds();
+
+    intervalId = setInterval(() => {
+        countdown--;
+        if (countdown <= 0) {
+            countdown = 60;
+            syncEmployees(true); // auto-sync
+        }
+
+        // Update button text and progress
+        syncText.textContent = `Sync Employees in ${countdown}s`;
+        syncProgress.style.width = `${((60 - countdown) / 60) * 100}%`;
+
+        if (window.lucide) lucide.createIcons();
+
+        // update localStorage every second
+        setNextSync(countdown);
+    }, 1000);
 }
 
-// Auto sync every 1 minute (without confirmation, no alert)
-setInterval(syncEmployees, 60000);
-
+// Start countdown on page load
+startCountdown();
 </script>

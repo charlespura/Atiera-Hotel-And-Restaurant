@@ -47,6 +47,7 @@ $todayAttendance = $result['total'] ?? 0;
   <meta charset="UTF-8">
   <title>Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="/public_html/picture/logo2.png" />
 

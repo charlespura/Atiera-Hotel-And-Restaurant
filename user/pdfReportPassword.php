@@ -71,6 +71,7 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
 <meta charset="UTF-8">
 <title>Settings | PDF Report Passwords</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
 </head>
 <body class="h-screen overflow-hidden">

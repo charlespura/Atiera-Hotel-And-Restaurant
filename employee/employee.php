@@ -32,6 +32,7 @@ updateModuleHeartbeat('Employee Management');
   <meta charset="UTF-8">
   <title>Employee | View Employees</title>
   <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 

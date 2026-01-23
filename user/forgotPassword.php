@@ -208,6 +208,7 @@ else {
 <title>ATIERA — Secure Login</title>
 <link rel="icon" href="/public_html/picture/logo2.png">
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
 
 <style>
   :root{

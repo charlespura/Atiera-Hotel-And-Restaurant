@@ -94,6 +94,7 @@ if (!$loggedInUserId) {
   
   <!-- Tailwind CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 
