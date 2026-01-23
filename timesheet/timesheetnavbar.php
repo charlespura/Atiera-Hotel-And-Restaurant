@@ -17,12 +17,7 @@
            <i data-lucide="calendar-range" class="w-4 h-4"></i>
            <span>Timesheet 15 days</span>
         </a>
-             <a href="timesheetSyncOnline.php"
-           class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
-           <i data-lucide="calendar-range" class="w-4 h-4"></i>
-           <span>Sync From Online</span>
-        </a>
-        every 1 min 
+        
    
 </div>
 <script>
