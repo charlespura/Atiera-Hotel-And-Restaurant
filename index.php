@@ -224,6 +224,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
     }
 
     // check recaptcha
+   // check recaptcha only if not localhost/offline
+$host = $_SERVER['HTTP_HOST'] ?? '';
+$isLocal = in_array($host, ['localhost', '127.0.0.1']);
+
+if (!$isLocal) {
     if (!isset($_POST['g-recaptcha-response']) || empty($_POST['g-recaptcha-response'])) {
         $errors[] = "Please complete the reCAPTCHA before logging in.";
     } else {
@@ -251,7 +256,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
 
         if (empty($recaptcha_result['success'])) {
             $errors[] = "reCAPTCHA verification failed. Please try again.";
-        } else {
+        }
+    }
+} else {
+    // Development mode: bypass reCAPTCHA
+    error_log("reCAPTCHA skipped because running on localhost");
+}
             $password = $_POST['password'] ?? '';
             if ($username && $password && empty($errors)) {
                 $stmt = $mainConn->prepare("
@@ -405,8 +415,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
                 $errors[] = "Email and password are required.";
             }
         }
-    }
-}
+    
+
 
 // ALTER TABLE users
 // ADD COLUMN failed_login_attempts INT NOT NULL DEFAULT 0 COMMENT 'Number of consecutive failed login attempts',

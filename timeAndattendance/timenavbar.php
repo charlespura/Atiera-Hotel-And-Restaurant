@@ -17,30 +17,18 @@
            <span>Attendance Anomaly</span>
         </a>
 
-<?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
-
-if (in_array($roles, ['Admin'])): 
-?>
+        <?php
+        if (in_array($roles, ['Admin'])): 
+        ?>
         <?php 
-else: 
-  
-endif; 
-?>
-    </div>
-
-    <!-- Skeleton Loader (hidden by default) -->
-    <div id="navbar-skeleton" class="hidden flex flex-wrap md:flex-nowrap gap-2 w-full md:w-auto">
-        <div class="h-8 w-32 bg-gray-600 rounded animate-pulse"></div>
-        <div class="h-8 w-40 bg-gray-600 rounded animate-pulse"></div>
-        <div class="h-8 w-24 bg-gray-600 rounded animate-pulse"></div>
+        else: 
+        endif; 
+        ?>
     </div>
 
 </div>
 
 <script>
-
 const btn = document.getElementById("configBtn");
 const menu = document.getElementById("configMenu");
 const arrow = document.getElementById("configArrow");
@@ -61,28 +49,6 @@ if(btn && menu && arrow) {
     });
 }
 
-// --- Skeleton Toggle for Offline Mode ---
-function toggleNavbarSkeleton(showSkeleton) {
-    const navbar = document.getElementById("navbar-container");
-    const skeleton = document.getElementById("navbar-skeleton");
-
-    if (showSkeleton) {
-        navbar.classList.add("hidden");
-        skeleton.classList.remove("hidden");
-    } else {
-        navbar.classList.remove("hidden");
-        skeleton.classList.add("hidden");
-    }
-}
-
-// Initial state
-toggleNavbarSkeleton(!navigator.onLine);
-
-// Listen for online/offline changes
-window.addEventListener("offline", () => toggleNavbarSkeleton(true));
-window.addEventListener("online", () => toggleNavbarSkeleton(false));
-</script>
-<script>
 // --- Highlight active link ---
 const currentPath = window.location.pathname.split("/").pop(); // get the current filename
 
@@ -96,16 +62,11 @@ document.querySelectorAll("#navbar-container > a").forEach(link => {
 // Highlight dropdown links and parent button
 document.querySelectorAll("#configMenu a").forEach(link => {
     if(link.getAttribute("href") === currentPath) {
-        // Highlight the link
         link.classList.add("bg-gray-700", "font-semibold");
-        
-        // Open the parent dropdown
         if(menu) {
             menu.classList.remove("hidden");
             if(arrow) arrow.classList.add("rotate-180");
         }
-
-        // Highlight the parent button
         if(btn) {
             btn.classList.add("bg-gray-700", "font-semibold");
         }
