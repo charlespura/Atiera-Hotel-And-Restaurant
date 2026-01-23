@@ -8,6 +8,7 @@
 <title>Shift Report</title>
 <!-- Tailwind CSS CDN -->
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
 </head>
 <body class="bg-gray-100">
 <style>

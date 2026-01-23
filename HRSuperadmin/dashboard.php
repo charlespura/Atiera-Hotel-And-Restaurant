@@ -192,6 +192,7 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
     <title>Super Admin Panel | Department Management</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
     <style>
         :root {
             --primary: #3b82f6;

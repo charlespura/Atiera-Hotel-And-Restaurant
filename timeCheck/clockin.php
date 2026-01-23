@@ -40,6 +40,7 @@ session_start();
     <title>Clock In / Clock Out</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.3.2/dist/tailwind.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
     
     <script src="https://cdn.jsdelivr.net/npm/face-api.js"></script>
     <link rel="icon" type="image/png" href="../picture/logo2.png" />

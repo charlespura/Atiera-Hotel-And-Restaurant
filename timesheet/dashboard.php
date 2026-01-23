@@ -200,6 +200,7 @@ $recentEmployees = $empConn->query("
 <meta charset="UTF-8">
 <title>HR3 Dashboard</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="/public_html/picture/logo2.png" />
