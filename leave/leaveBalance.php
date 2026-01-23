@@ -191,13 +191,40 @@ if ($roles === 'Manager') {
 
 // Fetch employees based on role
 if ($roles === 'Admin') {
-    $employees = $empConn->query("SELECT employee_id, first_name, last_name, gender FROM employees ORDER BY first_name")->fetch_all(MYSQLI_ASSOC);
+ $employees = $empConn->query("
+    SELECT 
+        e.employee_id,
+        e.first_name,
+        e.last_name,
+        e.gender
+    FROM employees e
+    JOIN contract_types ct 
+        ON ct.contract_type_id = e.contract_type_id
+    WHERE ct.name = 'Regular'
+      AND e.status = 1
+    ORDER BY e.first_name
+")->fetch_all(MYSQLI_ASSOC);
+
 } elseif ($roles === 'Manager' && $userDeptId) {
-    $stmt = $empConn->prepare("SELECT employee_id, first_name, last_name, gender FROM employees WHERE department_id=? ORDER BY first_name");
-    $stmt->bind_param("i", $userDeptId);
-    $stmt->execute();
-    $employees = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
+  $stmt = $empConn->prepare("
+    SELECT 
+        e.employee_id,
+        e.first_name,
+        e.last_name,
+        e.gender
+    FROM employees e
+    JOIN contract_types ct 
+        ON ct.contract_type_id = e.contract_type_id
+    WHERE e.department_id = ?
+      AND ct.name = 'Regular'
+      AND e.status = 1
+    ORDER BY e.first_name
+");
+$stmt->bind_param("s", $userDeptId); // ✅ string, not int
+$stmt->execute();
+$employees = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$stmt->close();
+
 } else {
     $employees = [];
 }

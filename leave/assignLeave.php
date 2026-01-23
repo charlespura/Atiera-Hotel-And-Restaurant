@@ -621,12 +621,37 @@ if($role === 'Manager'){
 
 // Fetch employees per role
 if($role === 'Admin'){
-    $empRes = $mainConn->query("SELECT employee_id, first_name, last_name, gender FROM hr3_employeedbhr3.employees ORDER BY first_name");
+   $empRes = $mainConn->query("
+    SELECT 
+        e.employee_id,
+        e.first_name,
+        e.last_name,
+        e.gender
+    FROM hr3_employeedbhr3.employees e
+    JOIN hr3_employeedbhr3.contract_types ct
+        ON ct.contract_type_id = e.contract_type_id
+    WHERE ct.name = 'Regular'
+    ORDER BY e.first_name
+");
+
 } elseif($role === 'Manager' && $userDeptId){
-    $stmt = $mainConn->prepare("SELECT employee_id, first_name, last_name, gender FROM hr3_employeedbhr3.employees WHERE department_id=? ORDER BY first_name");
-    $stmt->bind_param("s", $userDeptId);
-    $stmt->execute();
-    $empRes = $stmt->get_result();
+   $stmt = $mainConn->prepare("
+    SELECT 
+        e.employee_id,
+        e.first_name,
+        e.last_name,
+        e.gender
+    FROM hr3_employeedbhr3.employees e
+    JOIN hr3_employeedbhr3.contract_types ct
+        ON ct.contract_type_id = e.contract_type_id
+    WHERE e.department_id = ?
+      AND ct.name = 'Regular'
+    ORDER BY e.first_name
+");
+$stmt->bind_param("s", $userDeptId);
+$stmt->execute();
+$empRes = $stmt->get_result();
+
 }
 
 if(isset($empRes)){
@@ -642,6 +667,9 @@ if(isset($empRes)){
           <?= htmlspecialchars($message) ?>
         </div>
         <?php endif; ?>
+
+
+
         <!-- Leave Assign -->
 <div class="bg-white shadow rounded-2xl p-6">
   <h3 class="text-lg font-semibold mb-4">Assign Leave</h3>
@@ -702,6 +730,7 @@ if(isset($empRes)){
     </div>
   </form>
 </div>
+
 <script>
   // Employees & leave types from PHP
   const employeesData = <?php echo json_encode($employees); ?>; 
