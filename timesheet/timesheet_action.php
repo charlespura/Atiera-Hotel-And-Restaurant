@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Create placeholders for prepared statement
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
             $stmt = $conn->prepare(
-                "UPDATE timesheet SET status = ?, sync_status = '0' WHERE timesheet_id IN ($placeholders)"
+                "UPDATE `timesheet` SET `status` = ?, `sync_status` = '0' WHERE `timesheet_id` IN ($placeholders)"
             );
 
             if ($stmt === false) {
@@ -63,7 +63,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        $stmt = $conn->prepare("UPDATE timesheet SET status = ?, sync_status = '0' WHERE timesheet_id = ?");
+        $stmt = $conn->prepare(
+            "UPDATE `timesheet` SET `status` = ?, `sync_status` = '0' WHERE `timesheet_id` = ?"
+        );
         if ($stmt === false) {
             echo json_encode(['status' => 'error', 'message' => 'Prepare failed: ' . $conn->error]);
             exit;
