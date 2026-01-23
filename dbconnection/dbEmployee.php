@@ -2,18 +2,20 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-// Detect environment
-if (strpos($_SERVER['SERVER_NAME'], 'localhost') !== false) {
-    // Localhost settings
+// Detect environment (localhost + LAN IP)
+$localHosts = ['localhost', '127.0.0.1', '192.168.100.3'];
+
+if (in_array($_SERVER['HTTP_HOST'], $localHosts)) {
+    // Local / XAMPP / LAN settings
     $host = "localhost";
     $user = "root";
     $pass = "";
     $db   = "hr3_employeedbhr3";
 } else {
     // Live server settings
-    $host = "localhost"; // Usually still 'localhost' on most web hosts
+    $host = "localhost"; // usually still localhost on hosting
     $user = "hratier2";
-    $pass = "REMOVED_DB_PASSWORD"; // REMOVED_DB_PASSWORD
+    $pass = "REMOVED_DB_PASSWORD";
     $db   = "hr3_employeedbhr3";
 }
 
@@ -25,6 +27,6 @@ if ($conn->connect_error) {
     die("Database connection failed: " . $conn->connect_error);
 }
 
-// Optional: set charset to avoid encoding issues
+// Charset
 $conn->set_charset("utf8mb4");
 ?>
