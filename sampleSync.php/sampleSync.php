@@ -3,7 +3,7 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-$apiUrl = "https://hr1.atierahotelandrestaurant.com/sampleSync/todos_api.php";
+$apiUrl = "https://hr3.atierahotelandrestaurant.com/sampleSync/todos_api.php";
 include __DIR__ .'/../dbconnection/dbEmployee.php';
 
 // Fetch API data
