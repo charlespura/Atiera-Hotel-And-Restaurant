@@ -1,8 +1,6 @@
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-ini_set('display_errors', 0); // hide warnings
-header('Content-Type: application/json');
 
 // Include heartbeat file
 require_once '../config/heartbeat.php';
