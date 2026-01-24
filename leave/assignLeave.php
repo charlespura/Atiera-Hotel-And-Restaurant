@@ -696,7 +696,7 @@ if(isset($empRes)){
     <div class="col-span-2 mt-2">
       <div id="leaveDetails" class="p-3 border rounded bg-gray-50 hidden">
         <p><strong>Description:</strong> <span id="leaveDescription"></span></p>
-        <p><strong>Max Days per Year:</strong> <span id="leaveMaxDays"></span></p>
+        <p><strong>Days per Year:</strong> <span id="leaveMaxDays"></span></p>
       </div>
     </div>
 

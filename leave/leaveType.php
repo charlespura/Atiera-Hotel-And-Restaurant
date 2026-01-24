@@ -143,7 +143,7 @@ if ($result && $result->num_rows > 0) {
     <textarea name="description" class="w-full border p-2 rounded"></textarea>
   </div>
   <div>
-    <label class="block">Max Days Per Year</label>
+    <label class="block">Days Per Year</label>
     <input type="number" name="max_days_per_year" class="w-full border p-2 rounded" min="0">
   </div>
   <div>
@@ -184,7 +184,7 @@ if ($result && $result->num_rows > 0) {
       <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">ID</th>
       <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Leave Name</th>
       <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Description</th>
-      <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Max Days</th>
+      <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Days</th>
       <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Gender</th>
       <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Paid?</th>
       <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Actions</th>
@@ -370,7 +370,7 @@ if ($result && $result->num_rows > 0) {
         <textarea name="description" id="edit_description" class="w-full border p-2 rounded"></textarea>
       </div>
       <div>
-        <label class="block">Max Days Per Year</label>
+        <label class="block">Days Per Year</label>
         <input type="number" name="max_days_per_year" id="edit_max_days" class="w-full border p-2 rounded" min="0">
       </div>
       <div>
