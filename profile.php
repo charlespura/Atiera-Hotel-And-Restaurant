@@ -70,8 +70,26 @@ if (!empty($_SESSION['user_id'])) {
 
 
 <div class="relative flex items-center gap-2 mt-4" id="headerContainer">
-<!-- Notification Bell -->
 
+  <!-- Clock + SVG -->
+  <div class="flex items-center gap-2">
+    <span id="clock" class="text-sm text-gray-600 font-mono"></span>
+
+    <!-- Zoomable SVG with tooltip (hover only on SVG) -->
+    <div class="relative group">
+      <svg id="clockIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" 
+           class="w-6 h-6 text-gray-600 cursor-pointer transition-transform duration-200 hover:scale-110">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+              d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+      </svg>
+
+      <!-- Tooltip only shows when hovering the SVG -->
+      <span class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+        Toggle Fullscreen
+      </span>
+    </div>
+  </div>
+<?php include __DIR__ . '/include/searchGlobal.php'; ?>
 <!-- Enhanced Notification Bell -->
 <div class="relative">
   <button id="notifBell" class="relative p-2 focus:outline-none transition-all duration-200 hover:bg-gray-100 rounded-full group">
@@ -316,27 +334,6 @@ loadNotifications();
 // Refresh every 30 seconds
 setInterval(loadNotifications, 30000);
 </script>
-
-  <!-- Clock + SVG -->
-  <div class="flex items-center gap-2">
-    <span id="clock" class="text-sm text-gray-600 font-mono"></span>
-
-    <!-- Zoomable SVG with tooltip (hover only on SVG) -->
-    <div class="relative group">
-      <svg id="clockIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" 
-           class="w-6 h-6 text-gray-600 cursor-pointer transition-transform duration-200 hover:scale-110">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-              d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
-      </svg>
-
-      <!-- Tooltip only shows when hovering the SVG -->
-      <span class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-        Toggle Fullscreen
-      </span>
-    </div>
-  </div>
-<?php include __DIR__ . '/include/searchGlobal.php'; ?>
-
   <!-- User Dropdown Toggle -->
   <button id="userDropdownToggle" class="flex items-center gap-2 md:gap-3 focus:outline-none">
     <img src="/public_html/<?php echo htmlspecialchars($profileImage); ?>" 

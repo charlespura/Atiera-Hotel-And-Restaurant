@@ -162,7 +162,7 @@ $SEARCH_PAGES = [
         "title" => "Request Leave",
         "keywords" => ["request leave"],
         "url" => "/public_html/leave/assignLeave.php",
-        "roles" => ["Employee"]
+          "roles" => ["Admin", "Manager", "Employee"]
     ],
     [
         "title" => "Leave Balance",
@@ -194,7 +194,7 @@ $SEARCH_PAGES = [
         "title" => "My Claims",
         "keywords" => ["my claims"],
         "url" => "/public_html/claims/viewAssignClaim.php",
-        "roles" => ["Employee"]
+          "roles" => ["Admin", "Manager", "Employee"]
     ],
     [
         "title" => "Assign Claims",
@@ -206,7 +206,7 @@ $SEARCH_PAGES = [
         "title" => "Submit Claims",
         "keywords" => ["submit claims"],
         "url" => "/public_html/claims/claims.php",
-        "roles" => ["Employee"]
+         "roles" => ["Admin", "Manager", "Employee"]
     ],
     [
         "title" => "Event Type",
@@ -251,5 +251,11 @@ $SEARCH_PAGES = [
         "keywords" => ["module", "status"],
         "url" => "/public_html/settings/module_name.php",
         "roles" => ["Admin"]
+    ],
+        [
+        "title" => " Quick Sign In ",
+        "keywords" => ["Quick ", "Approve"],
+        "url" => "/public_html/user/quick_signin.php",
+           "roles" => ["Admin", "Manager", "Employee"]
     ],
 ];
