@@ -335,6 +335,7 @@ setInterval(loadNotifications, 30000);
       </span>
     </div>
   </div>
+<?php include __DIR__ . '/include/searchGlobal.php'; ?>
 
   <!-- User Dropdown Toggle -->
   <button id="userDropdownToggle" class="flex items-center gap-2 md:gap-3 focus:outline-none">
@@ -379,6 +380,7 @@ setInterval(loadNotifications, 30000);
     </svg>
   </div>
 </div>
+
 
 <script>function updateClock() {
   const now = new Date();
