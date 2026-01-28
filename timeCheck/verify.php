@@ -2,7 +2,10 @@
 session_start();
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-
+if (!isset($_SESSION['geo_allowed'])) {
+    header("HTTP/1.1 403 Forbidden");
+    exit("Location verification required.");
+}
 /**
  * verify.php
  *

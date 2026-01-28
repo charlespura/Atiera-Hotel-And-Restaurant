@@ -1,12 +1,13 @@
 <div class="bg-gray-800 px-4 py-3 flex flex-wrap md:flex-nowrap gap-2 text-sm font-medium text-white rounded-b-md relative">
-    <?php if ($roles !== 'Employee'): ?>
-      
-    <?php endif; ?>
+
       <a href="timesheet.php"
            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
            <i data-lucide="calendar-range" class="w-4 h-4"></i>
            <span>Timesheet</span>
         </a>
+            <?php if ($roles !== 'Employee'): ?>
+      
+   
               <a href="timesheetReport.php"
            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
            <i data-lucide="calendar-range" class="w-4 h-4"></i>
@@ -18,7 +19,7 @@
            <span>Timesheet 15 days</span>
         </a>
         
-   
+    <?php endif; ?>
 </div>
 <script>
 // Highlight active link based on current page

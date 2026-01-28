@@ -1,6 +1,9 @@
 <?php
 session_start();
 
+
+
+
 /*
 |--------------------------------------------------------------------------
 | IP Restriction: Only allow IPs starting with 175.176
@@ -30,6 +33,8 @@ session_start();
 
 // ✅ Allowed: continue normal page logic
 // echo "Welcome! Your IP is allowed.";
+
+
 ?>
 
 
@@ -311,6 +316,46 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => { flash.remove(); }, 6000);
     }
 });
+</script>
+
+<script>
+function requestLocation() {
+    if (!navigator.geolocation) {
+        alert("Geolocation not supported");
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        position => {
+            const formData = new FormData();
+            formData.append('lat', position.coords.latitude);
+            formData.append('lng', position.coords.longitude);
+
+            fetch('geoLocation.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => {
+                if (!res.ok) {
+                    document.body.innerHTML = `
+                        <div style="display:flex;align-items:center;justify-content:center;height:100vh;">
+                            <h2>❌ Access denied. You are not in the office.</h2>
+                        </div>`;
+                }
+            });
+        },
+        error => {
+            alert("Location permission required to clock in.");
+            location.reload();
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 10000
+        }
+    );
+}
+
+requestLocation();
 </script>
 
 </body>
