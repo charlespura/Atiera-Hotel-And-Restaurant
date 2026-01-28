@@ -554,11 +554,13 @@ $posRes = $posStmt->get_result();
     <!-- Employee Name -->
     <div class="flex flex-col">
         <label class="text-sm">Employee</label>
-        <input type="text" 
-               name="employee_name" 
-               class="border rounded px-2 py-1 w-full md:w-48" 
-               placeholder="Type employee..." 
-               value="<?= htmlspecialchars($employeeName) ?>">
+      <input type="text" 
+       id="employeeInput"
+       name="employee_name" 
+       class="border rounded px-2 py-1 w-full md:w-48" 
+       placeholder="Type employee..." 
+       value="<?= htmlspecialchars($employeeName) ?>">
+
     </div>
 
     <!-- Department -->
@@ -850,6 +852,7 @@ $(document).ready(function () {
 
     <?php if ($role === 'Employee'): ?>
         <?php
+         $totalWorkedHours = 0;
             $totalHrs = floor($totalWorkedHours);
             $totalMins = round(($totalWorkedHours - $totalHrs) * 60);
         ?>

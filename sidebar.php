@@ -271,7 +271,9 @@ $currentPath = $_SERVER['REQUEST_URI']; // Full URI path
   <!-- Time and Attendance -->
   <a href="/public_html/timeAndattendance/time.php"
      class="flex items-center gap-3 px-3 py-2 rounded sidebar-link 
-     <?= isActive('/timeAndattendance/') ? 'bg-gray-700 text-white font-semibold' : 'hover:bg-gray-700' ?>">
+   <?= (isActive('/timeAndattendance/') || isActive('/timeCheck/')) 
+      ? 'bg-gray-700 text-white font-semibold' 
+      : 'hover:bg-gray-700' ?>">
     <i data-lucide="clock" class="w-5 h-5"></i>
     <span class="sidebar-text">Time and Attendance</span>
   </a>
