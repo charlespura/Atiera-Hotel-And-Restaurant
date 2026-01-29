@@ -89,7 +89,7 @@ if (!empty($_SESSION['user_id'])) {
       </span>
     </div>
   </div>
-<?php include __DIR__ . '/include/searchGlobal.php'; ?>
+
 <!-- Enhanced Notification Bell -->
 <div class="relative">
   <button id="notifBell" class="relative p-2 focus:outline-none transition-all duration-200 hover:bg-gray-100 rounded-full group">
