@@ -3,7 +3,7 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-$apiUrl = "https://hr1.atierahotelandrestaurant.com/api/employees_departments_api.php";
+$apiUrl = "https://hr1.atierahotelandrestaurant.com/api/hr4_api.php";
 include __DIR__ .'/../dbconnection/dbEmployee.php';
 
 // Fetch API data
@@ -29,29 +29,41 @@ foreach ($employees as $emp) {
         continue;
     }
 
-    // Department
+    // ------------------ Department ------------------
     $departmentName = mysqli_real_escape_string($conn, $emp['department_name']);
-    $result = mysqli_query($conn, "SELECT department_id FROM departments WHERE name = '$departmentName'");
-    if ($row = mysqli_fetch_assoc($result)) {
-        $departmentId = $row['department_id'];
-    } else {
-        $departmentId = uniqid();
+    $departmentId = $emp['department_id'];
+
+    $result = mysqli_query($conn, "SELECT department_id FROM departments WHERE department_id = '$departmentId'");
+    if (!mysqli_fetch_assoc($result)) {
+        // Generate unique department code
         $code = strtoupper(substr($departmentName, 0, 4));
+        $originalCode = $code;
+        $counter = 1;
+        while (mysqli_num_rows(mysqli_query($conn, "SELECT department_id FROM departments WHERE code='$code'")) > 0) {
+            $code = $originalCode . $counter;
+            $counter++;
+        }
         mysqli_query($conn, "INSERT INTO departments (department_id, code, name) VALUES ('$departmentId', '$code', '$departmentName')");
     }
 
-    // Position
+    // ------------------ Position ------------------
     $positionTitle = mysqli_real_escape_string($conn, $emp['employment_details']['job_title']);
-    $result = mysqli_query($conn, "SELECT position_id FROM positions WHERE title = '$positionTitle'");
+    $result = mysqli_query($conn, "SELECT position_id FROM positions WHERE title = '$positionTitle' AND department_id = '$departmentId'");
     if ($row = mysqli_fetch_assoc($result)) {
         $positionId = $row['position_id'];
     } else {
         $positionId = uniqid();
         $code = strtoupper(substr($positionTitle, 0, 4));
+        $originalCode = $code;
+        $counter = 1;
+        while (mysqli_num_rows(mysqli_query($conn, "SELECT position_id FROM positions WHERE code='$code'")) > 0) {
+            $code = $originalCode . $counter;
+            $counter++;
+        }
         mysqli_query($conn, "INSERT INTO positions (position_id, code, title, department_id) VALUES ('$positionId', '$code', '$positionTitle', '$departmentId')");
     }
 
-    // Contract Type
+    // ------------------ Contract Type ------------------
     $contractTypeName = mysqli_real_escape_string($conn, $emp['employment_details']['employment_type']);
     $result = mysqli_query($conn, "SELECT contract_type_id FROM contract_types WHERE name = '$contractTypeName'");
     if ($row = mysqli_fetch_assoc($result)) {
@@ -61,11 +73,19 @@ foreach ($employees as $emp) {
         mysqli_query($conn, "INSERT INTO contract_types (contract_type_id, name) VALUES ('$contractTypeId', '$contractTypeName')");
     }
 
-    // Insert employee
+    // ------------------ Employee Status ------------------
+    $statusName = mysqli_real_escape_string($conn, $emp['status'] ?? 'Active');
+    $result = mysqli_query($conn, "SELECT status_id FROM employee_statuses WHERE name = '$statusName'");
+    if ($row = mysqli_fetch_assoc($result)) {
+        $status = $row['status_id'];
+    } else {
+        $status = 1; // default to Active
+    }
+
+    // ------------------ Employee ------------------
     $employeeId = uniqid();
     $dob = $emp['date_of_birth'] ?? null;
     $hireDate = $emp['hire_date'] ?? null;
-    $status = ($emp['status'] ?? '') === 'Active' ? 1 : 0;
     $salaryAmount = $emp['employment_details']['basic_salary'] ?? 0.00;
 
     $firstName = mysqli_real_escape_string($conn, $emp['first_name']);
