@@ -1446,6 +1446,19 @@ if (localStorage.getItem('darkMode') === 'true') {
 // Clear previous chat history on new login
 localStorage.removeItem('chatHistory');
 </script>
+<script>
+  console.clear();
+  console.log(
+    "%cSTOP!",
+    "color: red; font-size: 40px; font-weight: bold;"
+  );
+  console.log(
+    "%cThis console is intended for developers.\n" +
+    "Do not paste or run code here unless you fully understand what it does.\n" +
+    "Running unknown code may compromise your system or account.",
+    "font-size: 16px; color: black;"
+  );
+</script>
 
 
 
