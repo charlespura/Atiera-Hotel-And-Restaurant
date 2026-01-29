@@ -1,47 +1,69 @@
 <?php
 // This file only renders UI + JS
 // search logic handled by search.php
-?>
+?><!-- GLOBAL SEARCH -->
+<div class="relative w-full px-2 mb-4 sidebar-search">
+    <div class="relative flex items-center">
 
-<!-- GLOBAL SEARCH -->
-<div class="relative w-72 sm:w-80 md:w-96">
-    <div class="relative">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        <!-- SEARCH ICON BUTTON (collapsed view) -->
+        <button
+            class="search-icon hidden w-10 h-10 rounded-lg
+                   bg-gray-700 hover:bg-gray-600
+                   flex items-center justify-center transition"
+            aria-label="Open search"
+        >
+            <svg class="h-5 w-5 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-        </div>
-        
-<input
-    type="text"
-    id="inputSearch"
-    placeholder="Search pages, articles, documentation..."
-    autocomplete="off"
-    aria-label="Search"
-    class="w-full pl-10 pr-4 py-3 rounded-lg
-           bg-white text-gray-900 placeholder-gray-400
-           border border-gray-300
-           focus:border-blue-500 focus:ring-3 focus:ring-blue-500/30
-           focus:outline-none transition-all duration-200
-           shadow-sm hover:border-gray-400"
->
+        </button>
 
-        
-        <div id="searchLoading" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center">
+        <!-- FULL SEARCH (expanded view) -->
+        <div class="search-input relative w-full">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+
+            <input
+                type="text"
+                id="inputSearch"
+                placeholder=" Global Search..."
+                autocomplete="off"
+                class="w-full pl-7 pr-4 py-2 rounded-lg
+                       bg-white text-gray-900 placeholder-gray-400
+                       border border-gray-300
+                       focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30
+                       focus:outline-none transition-all duration-200"
+            >
+        </div>
+
+
+
+
+        <!-- LOADING -->
+        <div id="searchLoading"
+             class="hidden absolute inset-y-0 right-0 pr-3 flex items-center">
             <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-500"></div>
         </div>
-        
+
         <!-- CLEAR BUTTON -->
-        <button 
+        <button
             id="clearSearch"
-            class="hidden absolute inset-y-0 right-0 pr-10 flex items-center text-gray-400 hover:text-white transition-colors"
+            class="hidden absolute inset-y-0 right-0 pr-3 flex items-center
+                   text-gray-400 hover:text-gray-600 transition-colors"
             aria-label="Clear search"
         >
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M6 18L18 6M6 6l12 12" />
             </svg>
         </button>
     </div>
+
+
 
     <!-- RESULTS DROPDOWN -->
     <div
@@ -56,24 +78,32 @@
             <!-- Results will be injected here -->
         </div>
         
-        <!-- SEARCH FOOTER -->
-        <div class="border-t border-gray-800 bg-gray-900/80 px-4 py-2 flex justify-between items-center text-xs text-gray-400">
-            <div class="flex items-center space-x-2">
-                <kbd class="px-1.5 py-0.5 bg-gray-800 rounded text-xs">↑↓</kbd>
-                <span>Navigate</span>
-            </div>
-            <div class="flex items-center space-x-2">
-                <kbd class="px-1.5 py-0.5 bg-gray-800 rounded text-xs">Enter</kbd>
-                <span>Select</span>
-            </div>
-            <div class="flex items-center space-x-2">
-                <kbd class="px-1.5 py-0.5 bg-gray-800 rounded text-xs">Esc</kbd>
-                <span>Close</span>
-            </div>
-        </div>
+<!-- SEARCH FOOTER -->
+<div class="border-t border-gray-800 bg-gray-900/80 px-3 py-2 text-xs text-gray-400">
+  <div class="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center">
+
+    <div class="flex items-center justify-between sm:space-x-3 sm:justify-start">
+      <div class="flex items-center space-x-2">
+        <kbd class="px-1.5 py-0.5 bg-gray-800 rounded">↑↓</kbd>
+        <span class="hidden xs:inline">Navigate</span>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <kbd class="px-1.5 py-0.5 bg-gray-800 rounded">Enter</kbd>
+        <span class="hidden xs:inline">Select</span>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <kbd class="px-1.5 py-0.5 bg-gray-800 rounded">Esc</kbd>
+        <span class="hidden xs:inline">Close</span>
+      </div>
     </div>
+
+  </div>
+</div>
 </div>
 
+</div>
 <style>
 /* Custom scrollbar for search results */
 .custom-scrollbar::-webkit-scrollbar {

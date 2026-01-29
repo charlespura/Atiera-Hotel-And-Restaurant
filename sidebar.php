@@ -233,15 +233,7 @@ $currentPath = $_SERVER['REQUEST_URI']; // Full URI path
 <nav class="flex-1 px-2 py-4 space-y-2">
   <!-- Search input -->
 
-  <div class=" py-2 relative">
-    <i data-lucide="search" class="pr-2 absolute left-6 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
-    <input 
-      type="text" 
-      id="sidebarSearch" 
-      placeholder="Search..." 
-      class="w-full pl-10 pr-3 py-2 rounded bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-    >
-  </div>
+ <?php include __DIR__ . '/include/searchGlobal.php'; ?>
   <?php
   // Helper function to check if the current path is inside a folder
   function isActive($folderOrPage) {
