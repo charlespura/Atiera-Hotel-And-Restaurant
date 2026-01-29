@@ -18,15 +18,20 @@ function respondError($message) {
     exit;
 }
 
-// Step 1: Get Core2 department_id
-$deptName = 'Core2';
-$deptQuery = "SELECT department_id FROM hr3_employeedbhr3.departments WHERE name = ?";
+// Step 1: Get Core2 department_id (any variant)
+$deptName = 'Core2'; // user input can be "Core2", "Core 2", "CORE2", etc.
+$deptQuery = "
+    SELECT department_id, name 
+    FROM hr3_employeedbhr3.departments 
+    WHERE REPLACE(LOWER(name), ' ', '') = REPLACE(LOWER(?), ' ', '')
+";
+
 if ($stmt = $empConn->prepare($deptQuery)) {
     $stmt->bind_param('s', $deptName);
     $stmt->execute();
-    $stmt->bind_result($Core2DeptId);
+    $stmt->bind_result($Core2DeptId, $deptRealName);
     if (!$stmt->fetch()) {
-        respondError('Core2 department not found');
+        respondError('Department not found');
     }
     $stmt->close();
 } else {
@@ -74,7 +79,7 @@ if ($stmt = $shiftConn->prepare($scheduleQuery)) {
 // Step 3: Output JSON
 echo json_encode([
     'status' => 'success',
-    'department' => 'Core2',
+    'department' => $deptRealName,  // dynamically show actual DB department name
     'count' => count($schedules),
     'data' => $schedules
 ]);
