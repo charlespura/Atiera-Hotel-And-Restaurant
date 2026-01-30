@@ -592,62 +592,62 @@ if ($res) {
   </div>
 
 
-            <!-- Responsive Table Wrapper -->
-        <div class="overflow-x-auto">
-
-    <table id="claimsTable" class="min-w-full border border-gray-300 rounded-lg overflow-hidden min-w-max md:min-w-full inline-block align-middle">
-      <thead class="bg-gray-100 text-gray-700">
+<!-- Responsive Table Wrapper -->
+<div class="overflow-x-auto w-full">
+  <table id="claimsTable" class="min-w-full border border-gray-300 rounded-lg overflow-hidden text-sm md:text-base">
+    <thead class="bg-gray-100 text-gray-700 uppercase text-xs md:text-sm">
+      <tr>
+        <th class="px-3 py-2 text-left">Reference ID</th>
+        <th class="px-3 py-2 text-left">Employee Name</th>
+        <th class="px-3 py-2 text-left">Event</th>
+        <th class="px-3 py-2 text-left">Currency</th>
+        <th class="px-3 py-2 text-left">Submitted Date</th>
+        <th class="px-3 py-2 text-left">Status</th>
+        <th class="px-3 py-2 text-right">Amount</th>
+        <th class="px-3 py-2 text-center">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="bg-white divide-y divide-gray-200">
+      <?php if (!empty($claims)): ?>
+        <?php foreach ($claims as $row): ?>
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['reference_id'] ?? '-') ?></td>
+            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['employee_name'] ?? '-') ?></td>
+            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['event_name'] ?? '-') ?></td>
+            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['currency_code'] ?? '-') ?></td>
+            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['submitted_date'] ?? '-') ?></td>
+            <td class="px-3 py-2 whitespace-nowrap">
+              <?php 
+                $status = htmlspecialchars($row['status'] ?? '');
+                $statusColor = match(strtolower($status)) {
+                  'approved'  => 'bg-green-100 text-green-700',
+                  'submitted' => 'bg-blue-100 text-blue-700',
+                  'pending'   => 'bg-yellow-100 text-yellow-700',
+                  'rejected'  => 'bg-red-100 text-red-700',
+                  'cancelled' => 'bg-purple-100 text-purple-700',
+                  default     => 'bg-gray-100 text-gray-700'
+                };
+              ?>
+              <span class="px-2 py-1 rounded-full text-xs font-medium <?= $statusColor ?>">
+                <?= $status ?: '-' ?>
+              </span>
+            </td>
+            <td class="px-3 py-2 text-right whitespace-nowrap"><?= number_format($row['total_amount'] ?? 0, 2) ?></td>
+            <td class="px-3 py-2 text-center whitespace-nowrap">
+              <a href="claims.php?claim_id=<?= $row['claim_id'] ?? 0 ?>" 
+                 class="text-blue-600 hover:underline font-medium">View</a>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      <?php else: ?>
         <tr>
-          <th class="px-3 py-2 text-left">Reference ID</th>
-          <th class="px-3 py-2 text-left">Employee Name</th>
-          <th class="px-3 py-2 text-left">Event</th>
-          <th class="px-3 py-2 text-left">Currency</th>
-          <th class="px-3 py-2 text-left">Submitted Date</th>
-          <th class="px-3 py-2 text-left">Status</th>
-          <th class="px-3 py-2 text-left">Amount</th>
-          <th class="px-3 py-2 text-center">Actions</th>
+          <td colspan="8" class="px-3 py-4 text-center text-gray-500">No claims found.</td>
         </tr>
-      </thead>
-      <tbody>
-        <?php if (!empty($claims)): ?>
-          <?php foreach ($claims as $row): ?>
-            <tr class="border-t hover:bg-gray-50 transition-colors">
-              <td><?= htmlspecialchars($row['reference_id'] ?? '-') ?></td>
-              <td><?= htmlspecialchars($row['employee_name'] ?? '-') ?></td>
-              <td><?= htmlspecialchars($row['event_name'] ?? '-') ?></td>
-              <td><?= htmlspecialchars($row['currency_code'] ?? '-') ?></td>
-              <td><?= htmlspecialchars($row['submitted_date'] ?? '-') ?></td>
-              <td>
-                <?php 
-                  $status = htmlspecialchars($row['status'] ?? '');
-                  $statusColor = match(strtolower($status)) {
-                    'approved'  => 'bg-green-100 text-green-700',
-                    'submitted' => 'bg-blue-100 text-blue-700',
-                    'pending'   => 'bg-yellow-100 text-yellow-700',
-                    'rejected'  => 'bg-red-100 text-red-700',
-                    'cancelled' => 'bg-purple-100 text-purple-700',
-                    default     => 'bg-gray-100 text-gray-700'
-                  };
-                ?>
-                <span class="px-2 py-1 rounded-full text-xs font-medium <?= $statusColor ?>">
-                  <?= $status ?: '-' ?>
-                </span>
-              </td>
-              <td><?= number_format($row['total_amount'] ?? 0, 2) ?></td>
-              <td class="text-center">
-                <a href="claims.php?claim_id=<?= $row['claim_id'] ?? 0 ?>" 
-                   class="text-blue-600 hover:underline font-medium">View Details</a>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-        <?php else: ?>
-      
-        <?php endif; ?>
-      </tbody>
-    </table>
-  </div>
+      <?php endif; ?>
+    </tbody>
+  </table>
 </div>
-        </div>
+
 <!-- jQuery + DataTables -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -655,31 +655,32 @@ if ($res) {
 
 <script>
 $(document).ready(function () {
-    var table = $('#claimsTable').DataTable({
-        "pageLength": 10,
-        "lengthMenu": [5, 10, 25, 50, 100],
-        "ordering": true,
-        "searching": false,
-        "scrollX": true, // Enable horizontal scrolling
-        "language": {
-            "search": "🔍 Search:",
-            "lengthMenu": "Show _MENU_ entries",
-            "info": "Showing _START_ to _END_ of _TOTAL_ claims",
-            "infoEmpty": "No records found.",
-            "emptyTable": "No claims records found.",
-            "paginate": {
-                "first": "First",
-                "last": "Last",
-                "next": "Next",
-                "previous": "Prev"
+    $('#claimsTable').DataTable({
+        pageLength: 10,
+        lengthMenu: [5, 10, 25, 50, 100],
+        ordering: true,
+        searching: false,
+        scrollX: true, // horizontal scrolling for mobile
+        autoWidth: false, // prevent auto column width issues
+        language: {
+            search: "🔍 Search:",
+            lengthMenu: "Show _MENU_ entries",
+            info: "Showing _START_ to _END_ of _TOTAL_ claims",
+            infoEmpty: "No records found.",
+            emptyTable: "No claims records found.",
+            paginate: {
+                first: "First",
+                last: "Last",
+                next: "Next",
+                previous: "Prev"
             }
         },
-        "columnDefs": [
-            { "orderable": false, "targets": -1 } // Last column = Actions
+        columnDefs: [
+            { orderable: false, targets: -1 } // Actions column not sortable
         ],
-        "drawCallback": function(settings) {
+        drawCallback: function(settings) {
             if (!settings.aoData.length) {
-                var colspan = settings.aoColumns.length;
+                const colspan = settings.aoColumns.length;
                 $(settings.nTBody).html(
                     '<tr><td colspan="' + colspan + '" class="text-center text-gray-500 py-4">No claims records found.</td></tr>'
                 );
@@ -687,8 +688,8 @@ $(document).ready(function () {
         }
     });
 });
-
 </script>
+
 
 
 

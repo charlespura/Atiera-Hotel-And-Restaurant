@@ -220,6 +220,13 @@ $SEARCH_PAGES = [
         "url" => "/public_html/claims/expensesType.php",
         "roles" => ["Admin", "Manager"]
     ],
+     [
+        "title" => " Claims Budget Summary",
+        "keywords" => ["expenses type"],
+        "url" => "/public_html/claims/claimsView.php",
+        "roles" => ["Admin"]
+    ],
+
 
     /* ================= SETTINGS ================= */
     [

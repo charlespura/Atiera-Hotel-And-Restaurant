@@ -1,177 +1,136 @@
-<?php
-$departmentCode = $_GET['department_code'] ?? 'hr3_budget';
-$apiUrl = "https://hr3.atierahotelandrestaurant.com/claims/claimsSummary.php?department_code=" . urlencode($departmentCode);
-
-$response = file_get_contents($apiUrl);
-$data = json_decode($response, true);
-$periods = $data['periods'] ?? [];
-?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Claims Summary</title>
-<script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8">
+  <title>Claims | View Claims</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="src/output.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+  <script>document.addEventListener("DOMContentLoaded", () => lucide.createIcons());</script>
 </head>
+<body class="h-screen overflow-hidden bg-gray-50">
+  <div class="flex h-full">
 
-<body class="bg-gray-100 p-6">
+    <?php include '../sidebar.php'; ?>
 
-<div class="max-w-5xl mx-auto bg-white rounded shadow p-6">
-  <h1 class="text-xl font-bold mb-4">
-    Claims Summary – <?= htmlspecialchars($departmentCode) ?>
-  </h1>
+    <div class="flex-1 flex flex-col overflow-y-auto">
+      <main class="p-6 space-y-4">
+        <div class="flex items-center justify-between border-b">
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Employee Claims</h2>
+          <?php include '../profile.php'; ?>
+        </div>
 
-  <table class="w-full border-collapse">
-    <thead>
-      <tr class="bg-gray-200 text-left">
-        <th class="p-3">Period</th>
-        <th class="p-3">Total</th>
-        <th class="p-3">Allocated</th>
-        <th class="p-3">Spent</th>
-        <th class="p-3">Remaining</th>
-        <th class="p-3 text-center">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-    <?php foreach ($periods as $r): ?>
-      <tr class="border-b hover:bg-gray-50">
-        <td class="p-3 capitalize"><?= $r['period'] ?></td>
-        <td class="p-3"><?= number_format($r['total_budget'], 2) ?></td>
-        <td class="p-3"><?= number_format($r['allocated'], 2) ?></td>
-        <td class="p-3"><?= number_format($r['spent'], 2) ?></td>
-        <td class="p-3"><?= number_format($r['remaining'], 2) ?></td>
-        <td class="p-3 flex gap-2 justify-center">
+        <?php include 'claimsnavbar.php'; ?>
 
-          <!-- Edit Button -->
-          <button
-            class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded"
-            onclick="openEditModal(
-              '<?= $departmentCode ?>',
-              '<?= $r['period'] ?>',
-              <?= $r['total_budget'] ?>,
-              <?= $r['allocated'] ?>,
-              <?= $r['spent'] ?>
-            )">
-            ✏️
-          </button>
 
-          <!-- Delete Button -->
-          <button
-            onclick="openDeleteModal(
-              '<?= $departmentCode ?>',
-              '<?= $r['period'] ?>'
-            )"
-            class="p-2 bg-red-500 hover:bg-red-600 text-white rounded">
-            🗑️
-          </button>
+<?php
+// claimsViewSummary.php
 
-        </td>
-      </tr>
-    <?php endforeach; ?>
-    </tbody>
-  </table>
-</div>
+// Include database connection
+include __DIR__ . '/../dbconnection/mainDb.php';
 
-<!-- ================= DELETE MODAL (YOUR VERSION) ================= -->
-<div id="deleteModal"
-     class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
-  <div id="deleteModalContent"
-       class="bg-white rounded-lg shadow-lg w-96 p-6">
-    <h2 class="text-lg font-bold mb-4">Are you sure?</h2>
-    <p id="deleteMessage" class="mb-6 text-gray-600"></p>
+// Check connection
+if (!$conn) {
+    die("Connection failed: " . mysqli_connect_error());
+}
 
-    <div class="flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()"
-        class="px-4 py-2 bg-gray-300 rounded">
-        Cancel
-      </button>
-      <button onclick="confirmDelete()"
-        class="px-4 py-2 bg-red-600 text-white rounded">
-        Delete
-      </button>
+// Fetch all rows from department_budget_summary
+$sql = "SELECT id, department_code, period, currency, total_budget, allocated, spent, updated_at FROM department_budget_summary";
+$result = mysqli_query($conn, $sql);
+
+?>
+
+   <!-- Page Body -->
+        <p class="text-gray-600"></p>
+      </main>
+
+<div class="bg-white shadow-lg rounded-xl p-6 w-full mx-auto border border-gray-100">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6 pb-3 border-b border-gray-200">Department Budget Summary</h1>
+
+    <div class="overflow-x-auto rounded-lg border border-gray-200">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">ID</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Dept Code</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Period</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Currency</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Total Budget</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Allocated</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Spent</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Last Updated</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-100">
+                <?php
+                if ($result && mysqli_num_rows($result) > 0) {
+                    while ($row = mysqli_fetch_assoc($result)) {
+                        // Calculate percentage for visual indicators
+                        $allocatedPercent = ($row['total_budget'] > 0) ? ($row['allocated'] / $row['total_budget']) * 100 : 0;
+                        $spentPercent = ($row['total_budget'] > 0) ? ($row['spent'] / $row['total_budget']) * 100 : 0;
+                        
+                        echo "<tr class='hover:bg-gray-50 transition-colors duration-150'>";
+                        echo "<td class='px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900'>" . htmlspecialchars($row['id']) . "</td>";
+                        echo "<td class='px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600'>" . htmlspecialchars($row['department_code']) . "</td>";
+                        echo "<td class='px-6 py-4 whitespace-nowrap text-sm text-gray-700'>" . htmlspecialchars($row['period']) . "</td>";
+                        echo "<td class='px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900'>" . htmlspecialchars($row['currency']) . "</td>";
+                        
+                        // Total Budget with emphasized styling
+                        echo "<td class='px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900'>" 
+                             . htmlspecialchars($row['currency']) . " " 
+                             . number_format(htmlspecialchars($row['total_budget']), 2) . "</td>";
+                        
+                        // Allocated with visual indicator
+                        echo "<td class='px-6 py-4 whitespace-nowrap'>";
+                        echo "<div class='flex items-center'>";
+                        echo "<span class='text-sm font-semibold " . ($allocatedPercent > 90 ? 'text-red-600' : 'text-green-600') . "'>" 
+                             . htmlspecialchars($row['currency']) . " " 
+                             . number_format(htmlspecialchars($row['allocated']), 2) . "</span>";
+                        echo "<div class='ml-2 w-16 bg-gray-200 rounded-full h-1.5'>";
+                        echo "<div class='bg-blue-500 h-1.5 rounded-full' style='width: " . min($allocatedPercent, 100) . "%'></div>";
+                        echo "</div>";
+                        echo "</div>";
+                        echo "</td>";
+                        
+                        // Spent with visual indicator
+                        echo "<td class='px-6 py-4 whitespace-nowrap'>";
+                        echo "<div class='flex items-center'>";
+                        echo "<span class='text-sm font-semibold " . ($spentPercent > 90 ? 'text-red-600' : ($spentPercent > 70 ? 'text-yellow-600' : 'text-green-600')) . "'>" 
+                             . htmlspecialchars($row['currency']) . " " 
+                             . number_format(htmlspecialchars($row['spent']), 2) . "</span>";
+                        echo "<div class='ml-2 w-16 bg-gray-200 rounded-full h-1.5'>";
+                        echo "<div class='" . ($spentPercent > 90 ? 'bg-red-500' : ($spentPercent > 70 ? 'bg-yellow-500' : 'bg-green-500')) . " h-1.5 rounded-full' style='width: " . min($spentPercent, 100) . "%'></div>";
+                        echo "</div>";
+                        echo "</div>";
+                        echo "</td>";
+                        
+                        // Last Updated
+                        echo "<td class='px-6 py-4 whitespace-nowrap text-sm text-gray-500'>" . htmlspecialchars($row['updated_at']) . "</td>";
+                        echo "</tr>";
+                    }
+                } else {
+                    echo "<tr><td colspan='8' class='px-6 py-8 text-center text-gray-500'>";
+                    echo "<div class='flex flex-col items-center justify-center'>";
+                    echo "<svg class='w-12 h-12 text-gray-300 mb-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>";
+                    echo "<path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'></path>";
+                    echo "</svg>";
+                    echo "<p class='text-lg font-medium text-gray-400'>No records found</p>";
+                    echo "</div>";
+                    echo "</td></tr>";
+                }
+
+                // Free result set
+                mysqli_free_result($result);
+
+                // Close connection
+                mysqli_close($conn);
+                ?>
+            </tbody>
+        </table>
     </div>
-  </div>
 </div>
-
-<!-- ================= EDIT MODAL ================= -->
-<div id="editModal"
-     class="fixed inset-0 hidden bg-black bg-opacity-50 flex items-center justify-center z-50">
-  <div class="bg-white rounded-lg p-6 w-96">
-    <h2 class="text-lg font-bold mb-4">Edit Budget</h2>
-
-    <input type="hidden" id="editDept">
-    <input type="hidden" id="editPeriod">
-
-    <label class="block mb-2">Total</label>
-    <input id="editTotal" class="w-full border p-2 mb-3">
-
-    <label class="block mb-2">Allocated</label>
-    <input id="editAllocated" class="w-full border p-2 mb-3">
-
-    <label class="block mb-2">Spent</label>
-    <input id="editSpent" class="w-full border p-2 mb-4">
-
-    <div class="flex justify-end gap-2">
-      <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-300 rounded">
-        Cancel
-      </button>
-      <button onclick="saveEdit()" class="px-4 py-2 bg-blue-600 text-white rounded">
-        Save
-      </button>
-    </div>
-  </div>
-</div>
-
-<script>
-let deleteDept = '';
-let deletePeriod = '';
-
-function openDeleteModal(dept, period) {
-  deleteDept = dept;
-  deletePeriod = period;
-  document.getElementById('deleteMessage').textContent =
-    `Delete ${period} record? This cannot be undone.`;
-  document.getElementById('deleteModal').classList.remove('hidden');
-}
-
-function closeDeleteModal() {
-  document.getElementById('deleteModal').classList.add('hidden');
-}
-
-function confirmDelete() {
-  fetch(`https://hr3.atierahotelandrestaurant.com/claims/claimsSummary.php?department_code=${deleteDept}&period=${deletePeriod}`, {
-    method: 'DELETE'
-  }).then(() => location.reload());
-}
-
-// ---------- EDIT ----------
-function openEditModal(dept, period, total, allocated, spent) {
-  document.getElementById('editDept').value = dept;
-  document.getElementById('editPeriod').value = period;
-  document.getElementById('editTotal').value = total;
-  document.getElementById('editAllocated').value = allocated;
-  document.getElementById('editSpent').value = spent;
-  document.getElementById('editModal').classList.remove('hidden');
-}
-
-function closeEditModal() {
-  document.getElementById('editModal').classList.add('hidden');
-}
-
-function saveEdit() {
-  fetch('https://hr3.atierahotelandrestaurant.com/claims/claimsSummary.php', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      department_code: document.getElementById('editDept').value,
-      period: document.getElementById('editPeriod').value,
-      total_budget: document.getElementById('editTotal').value,
-      allocated: document.getElementById('editAllocated').value,
-      spent: document.getElementById('editSpent').value
-    })
-  }).then(() => location.reload());
-}
-</script>
 
 </body>
 </html>
