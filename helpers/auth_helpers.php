@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
+require_once __DIR__ . '/public_html/config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
 global $ga;
 $ga = new PHPGangsta_GoogleAuthenticator();
 
