@@ -37,6 +37,7 @@
         <div id="configMenu" class="hidden absolute bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2 space-y-2 w-48 z-50">
             <a href="eventType.php" class="block px-3 py-2 rounded hover:bg-gray-700 text-white">Event Type</a>
             <a href="expensesType.php" class="block px-3 py-2 rounded hover:bg-gray-700 text-white">Expenses Type</a>
+             <a href="claimsView.php" class="block px-3 py-2 rounded hover:bg-gray-700 text-white">Claims Budget Summary</a>
         </div>
     </div>
 <?php endif; ?>
