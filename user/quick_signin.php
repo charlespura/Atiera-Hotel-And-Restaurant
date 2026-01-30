@@ -132,21 +132,21 @@ if (isset($_POST['approve_code'])) {
         <form method="POST" class="space-y-4 sm:space-y-5">
 
             <!-- Code Input -->
-            <input
-                type="text"
-                name="code"
-                maxlength="6"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                class="border rounded-lg w-full 
-                       px-3 py-3 sm:py-2.5
-                       text-center font-mono 
-                       text-xl sm:text-lg md:text-xl 
-                       tracking-[0.4em]
-                       focus:ring-2 focus:ring-green-500 focus:outline-none"
-                placeholder="123456"
-                required
-            >
+ <input
+    type="text"
+    name="code"
+    maxlength="6"
+    class="border rounded-lg w-full 
+           px-3 py-3 sm:py-2.5
+           text-center font-mono 
+           text-xl sm:text-lg md:text-xl 
+           tracking-[0.4em]
+           focus:ring-2 focus:ring-green-500 focus:outline-none"
+    placeholder="123456"
+    required
+    oninput="this.value = this.value.toUpperCase().slice(0,6);"
+/>
+
 
             <!-- Button -->
             <button
