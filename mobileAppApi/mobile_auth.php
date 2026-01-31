@@ -1,0 +1,187 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+header("Content-Type: application/json");
+
+session_start();
+
+require __DIR__ . '/config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
+include __DIR__ . '/dbconnection/mainDb.php';
+$mainConn = $conn;
+
+include __DIR__ . '/dbconnection/dbEmployee.php';
+$empConn = $conn;
+
+function loadEnv($path) {
+    if (!file_exists($path)) return;
+    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if (!$line || strpos($line, '#') === 0) continue;
+        if (strpos($line, '=') !== false) {
+            list($name, $value) = explode('=', $line, 2);
+            $value = preg_replace('/^["\'](.*)["\']$/', '$1', trim($value));
+            putenv(trim($name) . "=" . $value);
+        }
+    }
+}
+loadEnv(__DIR__ . '/../.env');
+
+$ga = new PHPGangsta_GoogleAuthenticator();
+$apiKey = getenv('FIREBASE_API_KEY');
+
+function jsonResponse($status, $message, $data = []) {
+    echo json_encode([
+        "status" => $status,
+        "message" => $message,
+        "data" => $data
+    ]);
+    exit;
+}
+
+$input = json_decode(file_get_contents("php://input"), true);
+
+$action   = $input['action'] ?? 'login';
+$username = trim($input['username'] ?? '');
+$password = $input['password'] ?? '';
+$code2fa  = trim($input['code_2fa'] ?? '');
+$userId   = $input['user_id'] ?? null;
+
+/**
+ * ======================
+ * STEP 2: VERIFY 2FA
+ * ======================
+ */
+if ($action === "verify_2fa") {
+
+    if (!$userId || !$code2fa) {
+        jsonResponse("error", "Missing 2FA code or user ID");
+    }
+
+    $stmt = $mainConn->prepare("SELECT two_factor_secret FROM users WHERE user_id = ?");
+    $stmt->bind_param("s", $userId);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+
+    if (!$row) {
+        jsonResponse("error", "User not found");
+    }
+
+    if ($ga->verifyCode($row['two_factor_secret'], $code2fa, 2)) {
+
+        $stmt = $mainConn->prepare("
+            SELECT u.user_id, u.username, r.name AS role_name,
+                   e.employee_id, e.first_name, e.last_name
+            FROM users u
+            LEFT JOIN user_roles ur ON u.user_id = ur.user_id
+            LEFT JOIN roles r ON ur.role_id = r.role_id
+            LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
+            WHERE u.user_id = ? LIMIT 1
+        ");
+        $stmt->bind_param("s", $userId);
+        $stmt->execute();
+        $user = $stmt->get_result()->fetch_assoc();
+
+        jsonResponse("success", "Login successful", [
+            "user_id" => $user['user_id'],
+            "name" => $user['first_name'] . ' ' . $user['last_name'],
+            "role" => $user['role_name']
+        ]);
+    }
+
+    jsonResponse("error", "Invalid 2FA code");
+}
+
+/**
+ * ======================
+ * STEP 1: LOGIN
+ * ======================
+ */
+if (!$username || !$password) {
+    jsonResponse("error", "Username and password required");
+}
+
+$stmt = $mainConn->prepare("
+    SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active,
+           u.failed_login_attempts, u.is_verified,
+           r.name AS role_name,
+           e.employee_id, e.first_name, e.last_name
+    FROM users u
+    LEFT JOIN user_roles ur ON u.user_id = ur.user_id
+    LEFT JOIN roles r ON ur.role_id = r.role_id
+    LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
+    WHERE (u.username = ? OR u.email = ?) AND r.name IS NOT NULL
+    LIMIT 1
+");
+$stmt->bind_param("ss", $username, $username);
+$stmt->execute();
+$user = $stmt->get_result()->fetch_assoc();
+
+if (!$user) {
+    jsonResponse("error", "Invalid credentials");
+}
+
+if ($user['failed_login_attempts'] >= 5) {
+    jsonResponse("locked", "Account locked. Try again later.");
+}
+
+if (!$user['is_active']) {
+    jsonResponse("error", "Account inactive");
+}
+
+$passwordVerified = password_verify($password, $user['password_hash']);
+
+if (!$passwordVerified && $apiKey) {
+
+    $payload = json_encode([
+        "email" => $user['email'],
+        "password" => $password,
+        "returnSecureToken" => true
+    ]);
+
+    $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$apiKey");
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
+        CURLOPT_POSTFIELDS => $payload
+    ]);
+    $firebaseLogin = json_decode(curl_exec($ch), true);
+    curl_close($ch);
+
+    if (isset($firebaseLogin['idToken'])) {
+        $newHash = password_hash($password, PASSWORD_BCRYPT);
+        $upd = $mainConn->prepare("UPDATE users SET password_hash=? WHERE email=?");
+        $upd->bind_param("ss", $newHash, $user['email']);
+        $upd->execute();
+        $passwordVerified = true;
+    }
+}
+
+if (!$passwordVerified) {
+    $stmtInc = $mainConn->prepare("UPDATE users SET failed_login_attempts = failed_login_attempts + 1 WHERE user_id=?");
+    $stmtInc->bind_param("s", $user['user_id']);
+    $stmtInc->execute();
+
+    jsonResponse("error", "Invalid credentials");
+}
+
+/**
+ * 🔐 2FA CHECK
+ */
+$stmt2FA = $mainConn->prepare("SELECT two_factor_enabled FROM users WHERE user_id=?");
+$stmt2FA->bind_param("s", $user['user_id']);
+$stmt2FA->execute();
+$twoFA = $stmt2FA->get_result()->fetch_assoc();
+
+if ($twoFA['two_factor_enabled']) {
+    jsonResponse("2fa_required", "Enter 2FA code", [
+        "user_id" => $user['user_id']
+    ]);
+}
+
+jsonResponse("success", "Login successful", [
+    "user_id" => $user['user_id'],
+    "name" => $user['first_name'] . ' ' . $user['last_name'],
+    "role" => $user['role_name']
+]);
