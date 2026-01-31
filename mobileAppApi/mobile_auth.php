@@ -5,8 +5,8 @@ header("Content-Type: application/json");
 
 session_start();
 
-require __DIR__ . '/config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
-include __DIR__ . '/dbconnection/mainDb.php';
+require __DIR__ . '/../config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
+include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn;
 
 include __DIR__ . '/dbconnection/dbEmployee.php';
