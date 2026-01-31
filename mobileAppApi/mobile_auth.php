@@ -39,8 +39,21 @@ function jsonResponse($status, $message, $data = []) {
     exit;
 }
 
-$input = json_decode(file_get_contents("php://input"), true);
+/**
+ * 🔹 Log user login attempts
+ */
+function logUserLogin($mainConn, $user_id, $login_status) {
+    $ip_address = $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
+    $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
+    $stmt = $mainConn->prepare("
+        INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status)
+        VALUES (?, NOW(), ?, ?, ?)
+    ");
+    $stmt->bind_param("ssss", $user_id, $ip_address, $user_agent, $login_status);
+    $stmt->execute();
+}
 
+$input = json_decode(file_get_contents("php://input"), true);
 $action   = $input['action'] ?? 'login';
 $username = trim($input['username'] ?? '');
 $password = $input['password'] ?? '';
@@ -53,7 +66,6 @@ $userId   = $input['user_id'] ?? null;
  * ======================
  */
 if ($action === "verify_2fa") {
-
     if (!$userId || !$code2fa) {
         jsonResponse("error", "Missing 2FA code or user ID");
     }
@@ -64,6 +76,7 @@ if ($action === "verify_2fa") {
     $row = $stmt->get_result()->fetch_assoc();
 
     if (!$row) {
+        logUserLogin($mainConn, $userId, 'FAILED');
         jsonResponse("error", "User not found");
     }
 
@@ -82,6 +95,14 @@ if ($action === "verify_2fa") {
         $stmt->execute();
         $user = $stmt->get_result()->fetch_assoc();
 
+        // ✅ Log success
+        logUserLogin($mainConn, $user['user_id'], 'SUCCESS');
+
+        // ✅ Reset failed attempts
+        $stmtReset = $mainConn->prepare("UPDATE users SET failed_login_attempts = 0 WHERE user_id=?");
+        $stmtReset->bind_param("s", $user['user_id']);
+        $stmtReset->execute();
+
         jsonResponse("success", "Login successful", [
             "user_id" => $user['user_id'],
             "name" => $user['first_name'] . ' ' . $user['last_name'],
@@ -89,6 +110,7 @@ if ($action === "verify_2fa") {
         ]);
     }
 
+    logUserLogin($mainConn, $userId, 'FAILED');
     jsonResponse("error", "Invalid 2FA code");
 }
 
@@ -118,21 +140,23 @@ $stmt->execute();
 $user = $stmt->get_result()->fetch_assoc();
 
 if (!$user) {
+    logUserLogin($mainConn, null, 'FAILED');
     jsonResponse("error", "Invalid credentials");
 }
 
 if ($user['failed_login_attempts'] >= 5) {
+    logUserLogin($mainConn, $user['user_id'], 'LOCKED');
     jsonResponse("locked", "Account locked. Try again later.");
 }
 
 if (!$user['is_active']) {
+    logUserLogin($mainConn, $user['user_id'], 'FAILED');
     jsonResponse("error", "Account inactive");
 }
 
 $passwordVerified = password_verify($password, $user['password_hash']);
 
 if (!$passwordVerified && $apiKey) {
-
     $payload = json_encode([
         "email" => $user['email'],
         "password" => $password,
@@ -163,6 +187,7 @@ if (!$passwordVerified) {
     $stmtInc->bind_param("s", $user['user_id']);
     $stmtInc->execute();
 
+    logUserLogin($mainConn, $user['user_id'], 'FAILED');
     jsonResponse("error", "Invalid credentials");
 }
 
@@ -175,13 +200,24 @@ $stmt2FA->execute();
 $twoFA = $stmt2FA->get_result()->fetch_assoc();
 
 if ($twoFA['two_factor_enabled']) {
+    // Temporarily log 2FA required as pending
+    logUserLogin($mainConn, $user['user_id'], '2FA_REQUIRED');
     jsonResponse("2fa_required", "Enter 2FA code", [
         "user_id" => $user['user_id']
     ]);
 }
+
+// ✅ Successful login
+logUserLogin($mainConn, $user['user_id'], 'SUCCESS');
+
+// ✅ Reset failed attempts
+$stmtReset = $mainConn->prepare("UPDATE users SET failed_login_attempts = 0 WHERE user_id=?");
+$stmtReset->bind_param("s", $user['user_id']);
+$stmtReset->execute();
 
 jsonResponse("success", "Login successful", [
     "user_id" => $user['user_id'],
     "name" => $user['first_name'] . ' ' . $user['last_name'],
     "role" => $user['role_name']
 ]);
+?>
