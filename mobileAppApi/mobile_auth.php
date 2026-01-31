@@ -9,7 +9,7 @@ require __DIR__ . '/../config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthen
 include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn;
 
-include __DIR__ . '/dbconnection/dbEmployee.php';
+include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
 
 function loadEnv($path) {
