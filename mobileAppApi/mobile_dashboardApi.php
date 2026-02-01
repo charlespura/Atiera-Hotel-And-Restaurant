@@ -1,20 +1,21 @@
 <?php
 header('Content-Type: application/json');
-session_start();
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
-if (!isset($_SESSION['employee_id'])) {
-    echo json_encode(['error' => 'Not logged in']);
-    exit();
-}
-
-$employeeId = $_SESSION['employee_id'];
-
-// Connect to DB
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
 
 include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
+
+// Accept user_id as GET parameter
+$employeeId = $_GET['user_id'] ?? null;
+
+if (!$employeeId) {
+    echo json_encode(['error' => 'Not logged in']);
+    exit();
+}
 
 // Fetch employee info
 $empQuery = $empConn->query("
@@ -27,6 +28,10 @@ $empQuery = $empConn->query("
 ");
 
 $employee = $empQuery->fetch_assoc();
+if (!$employee) {
+    echo json_encode(['error' => 'Employee not found']);
+    exit();
+}
 
 // Attendance
 $totalAttendance = (int)$shiftConn->query("
@@ -43,10 +48,21 @@ $totalLeave = (int)$shiftConn->query("
     SELECT COUNT(*) AS c FROM leave_requests WHERE employee_id = '$employeeId'
 ")->fetch_assoc()['c'];
 
+// Optional: This month present
+$presentThisMonth = (int)$shiftConn->query("
+    SELECT COUNT(*) AS c 
+    FROM attendance 
+    WHERE user_id = '{$employee['user_id']}' 
+    AND MONTH(clock_in) = MONTH(CURDATE()) 
+    AND YEAR(clock_in) = YEAR(CURDATE())
+")->fetch_assoc()['c'];
+
 // Return JSON
 echo json_encode([
     'employee' => $employee,
     'totalAttendance' => $totalAttendance,
+    'presentThisMonth' => $presentThisMonth,
     'totalClaims' => $totalClaims,
     'totalLeave' => $totalLeave
 ]);
+?>
