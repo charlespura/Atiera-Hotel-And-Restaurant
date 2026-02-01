@@ -13,11 +13,9 @@ include __DIR__ . '/../dbconnection/mainDb.php';     // Shifts DB
 $shiftConn = $conn;
 
 // --------------------
-// Get user_id and optional month/year from request
+// Get user_id from request
 // --------------------
 $userId = $_GET['user_id'] ?? $_POST['user_id'] ?? null;
-$year   = $_GET['year'] ?? date('Y');
-$month  = $_GET['month'] ?? date('m');
 
 if (!$userId) {
     echo json_encode(['error' => 'User ID is required']);
@@ -43,13 +41,20 @@ if (!$employee) {
 $employeeId = $employee['employee_id'];
 
 // --------------------
-// Define month range
+// Optional: get month/year from request
 // --------------------
-$monthStart = date('Y-m-01', strtotime("$year-$month-01"));
-$monthEnd   = date('Y-m-t', strtotime($monthStart));
+$year  = $_GET['year']  ?? null;
+$month = $_GET['month'] ?? null;
+
+$monthFilter = '';
+if ($year && $month) {
+    $monthStart = date('Y-m-01', strtotime("$year-$month-01"));
+    $monthEnd   = date('Y-m-t', strtotime($monthStart));
+    $monthFilter = " AND work_date BETWEEN '$monthStart' AND '$monthEnd'";
+}
 
 // --------------------
-// Fetch shifts
+// Fetch shifts master list
 // --------------------
 $shiftsArray = [];
 $shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_time FROM shifts");
@@ -64,20 +69,33 @@ $schedules = [];
 $res = $shiftConn->query("
     SELECT employee_id, shift_id, work_date, notes 
     FROM employee_schedules 
-    WHERE employee_id = '$employeeId'
-      AND work_date BETWEEN '$monthStart' AND '$monthEnd'
+    WHERE employee_id = '$employeeId' $monthFilter
+    ORDER BY work_date ASC
 ");
 
 while ($row = $res->fetch_assoc()) {
     $shiftId = $row['shift_id'];
-    $shiftCode = $shiftId && isset($shiftsArray[$shiftId]) ? strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
-    $shiftTime = $shiftId && isset($shiftsArray[$shiftId]) ? $shiftsArray[$shiftId]['start_time'].' - '.$shiftsArray[$shiftId]['end_time'] : '';
+    $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
+    $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? $shiftsArray[$shiftId]['start_time'].' - '.$shiftsArray[$shiftId]['end_time'] : '';
     
     $schedules[] = [
         'work_date'  => $row['work_date'],
         'shift_code' => $shiftCode,
         'shift_time' => $shiftTime,
         'note'       => $row['notes'] ?? ''
+    ];
+}
+
+// --------------------
+// If no schedules, return a default "Off" schedule for today
+// --------------------
+if (empty($schedules)) {
+    $today = date('Y-m-d');
+    $schedules[] = [
+        'work_date'  => $today,
+        'shift_code' => 'Off',
+        'shift_time' => '',
+        'note'       => 'No schedule assigned'
     ];
 }
 
