@@ -64,37 +64,64 @@ ORDER BY t.period_start ASC
 
 $result = $mainConn->query($sql);
 
+// Check if query was successful
+if (!$result) {
+    // Query failed - return error
+    echo json_encode([
+        'status' => 'error',
+        'message' => 'Database query failed: ' . $mainConn->error
+    ]);
+    exit();
+}
+
 $timesheets = [];
 
-while ($row = $result->fetch_assoc()) {
-
+// Check if there are any rows
+if ($result->num_rows > 0) {
     // Function to convert decimal hours to "H hrs M mins"
     function formatHours($decimalHours) {
+        if ($decimalHours == 0 || $decimalHours == null) {
+            return "0";
+        }
         $hours = floor($decimalHours);
         $minutes = round(($decimalHours - $hours) * 60);
         return ($hours > 0 ? $hours . ' hr' . ($hours > 1 ? 's ' : ' ') : '') . 
                ($minutes > 0 ? $minutes . ' min' : '');
     }
 
-    $timesheets[] = [
-        'period_start'    => $row['period_start'],
-        'period_end'      => $row['period_end'],
-        'total_hours'     => formatHours(floatval($row['total_hours'])),
-        'overtime_hours'  => formatHours(floatval($row['overtime_hours'])),
-        'undertime_hours' => formatHours(floatval($row['undertime_hours'])),
-        'break_hours'     => formatHours(floatval($row['break_hours'])),
-        'status'          => $row['status'],
-        'remarks'         => $row['remarks'],
-        'shift_code'      => $row['shift_code'] ?? 'Off',
-        'shift_time'      => ($row['shift_start'] && $row['shift_end']) ? $row['shift_start'].'-'.$row['shift_end'] : ''
-    ];
+    while ($row = $result->fetch_assoc()) {
+        $timesheets[] = [
+            'period_start'    => $row['period_start'],
+            'period_end'      => $row['period_end'],
+            'total_hours'     => formatHours(floatval($row['total_hours'])),
+            'overtime_hours'  => formatHours(floatval($row['overtime_hours'])),
+            'undertime_hours' => formatHours(floatval($row['undertime_hours'])),
+            'break_hours'     => formatHours(floatval($row['break_hours'])),
+            'status'          => $row['status'],
+            'remarks'         => $row['remarks'],
+            'shift_code'      => $row['shift_code'] ?? 'Off',
+            'shift_time'      => ($row['shift_start'] && $row['shift_end']) ? $row['shift_start'].'-'.$row['shift_end'] : ''
+        ];
+    }
+    
+    // Return success with timesheets
+    echo json_encode([
+        'status'     => 'success',
+        'employee'   => $employee,
+        'timesheets' => $timesheets,
+        'message'    => 'Timesheet data retrieved successfully'
+    ]);
+} else {
+    // No timesheet records found - return empty array but still success
+    echo json_encode([
+        'status'     => 'success',
+        'employee'   => $employee,
+        'timesheets' => [], // Empty array
+        'message'    => 'No timesheet records found for this user'
+    ]);
 }
 
-// --------------------
-// Return JSON
-// --------------------
-echo json_encode([
-    'status'     => 'success',
-    'employee'   => $employee,
-    'timesheets' => $timesheets
-]);
+// Close connections (optional)
+$mainConn->close();
+$empConn->close();
+?>
