@@ -1,0 +1,90 @@
+<?php
+header('Content-Type: application/json');
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+include __DIR__ . '/../dbconnection/dbEmployee.php'; // Employee DB
+$empConn = $conn;
+
+include __DIR__ . '/../dbconnection/mainDb.php'; // Timesheet DB
+$mainConn = $conn;
+
+// --------------------
+// Get user_id from GET or POST
+// --------------------
+$userId = $_GET['user_id'] ?? $_POST['user_id'] ?? null;
+$year   = $_GET['year'] ?? $_POST['year'] ?? null;
+$month  = $_GET['month'] ?? $_POST['month'] ?? null;
+
+if (!$userId) {
+    echo json_encode(['status'=>'error', 'message'=>'User ID required']);
+    exit();
+}
+
+// --------------------
+// Fetch employee info
+// --------------------
+$empQuery = $empConn->query("
+    SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname
+    FROM employees
+    WHERE user_id = '$userId'
+");
+$employee = $empQuery->fetch_assoc();
+
+if (!$employee) {
+    echo json_encode(['status'=>'error', 'message'=>'Employee not found']);
+    exit();
+}
+
+$employeeId = $employee['employee_id'];
+
+// --------------------
+// Optional: filter by month/year
+// --------------------
+$dateFilter = '';
+if ($year && $month) {
+    $monthStart = date('Y-m-01', strtotime("$year-$month-01"));
+    $monthEnd   = date('Y-m-t', strtotime($monthStart));
+    $dateFilter = " AND t.period_start BETWEEN '$monthStart' AND '$monthEnd'";
+}
+
+// --------------------
+// Fetch timesheets
+// --------------------
+$sql = "
+SELECT t.period_start, t.period_end, t.total_hours, t.overtime_hours,
+       t.undertime_hours, t.break_hours, t.status, t.remarks,
+       s.shift_code, s.start_time AS shift_start, s.end_time AS shift_end
+FROM timesheet t
+LEFT JOIN employee_schedules es ON t.schedule_id = es.schedule_id
+LEFT JOIN shifts s ON es.shift_id = s.shift_id
+WHERE t.user_id = '$userId' $dateFilter
+ORDER BY t.period_start ASC
+";
+
+$result = $mainConn->query($sql);
+
+$timesheets = [];
+while ($row = $result->fetch_assoc()) {
+    $timesheets[] = [
+        'period_start'    => $row['period_start'],
+        'period_end'      => $row['period_end'],
+        'total_hours'     => floatval($row['total_hours']),
+        'overtime_hours'  => floatval($row['overtime_hours']),
+        'undertime_hours' => floatval($row['undertime_hours']),
+        'break_hours'     => floatval($row['break_hours']),
+        'status'          => $row['status'],
+        'remarks'         => $row['remarks'],
+        'shift_code'      => $row['shift_code'] ?? 'Off',
+        'shift_time'      => ($row['shift_start'] && $row['shift_end']) ? $row['shift_start'].'-'.$row['shift_end'] : ''
+    ];
+}
+
+// --------------------
+// Return JSON
+// --------------------
+echo json_encode([
+    'status'     => 'success',
+    'employee'   => $employee,
+    'timesheets' => $timesheets
+]);
