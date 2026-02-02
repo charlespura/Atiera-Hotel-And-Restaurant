@@ -65,14 +65,24 @@ ORDER BY t.period_start ASC
 $result = $mainConn->query($sql);
 
 $timesheets = [];
+
 while ($row = $result->fetch_assoc()) {
+
+    // Function to convert decimal hours to "H hrs M mins"
+    function formatHours($decimalHours) {
+        $hours = floor($decimalHours);
+        $minutes = round(($decimalHours - $hours) * 60);
+        return ($hours > 0 ? $hours . ' hr' . ($hours > 1 ? 's ' : ' ') : '') . 
+               ($minutes > 0 ? $minutes . ' min' : '');
+    }
+
     $timesheets[] = [
         'period_start'    => $row['period_start'],
         'period_end'      => $row['period_end'],
-        'total_hours'     => floatval($row['total_hours']),
-        'overtime_hours'  => floatval($row['overtime_hours']),
-        'undertime_hours' => floatval($row['undertime_hours']),
-        'break_hours'     => floatval($row['break_hours']),
+        'total_hours'     => formatHours(floatval($row['total_hours'])),
+        'overtime_hours'  => formatHours(floatval($row['overtime_hours'])),
+        'undertime_hours' => formatHours(floatval($row['undertime_hours'])),
+        'break_hours'     => formatHours(floatval($row['break_hours'])),
         'status'          => $row['status'],
         'remarks'         => $row['remarks'],
         'shift_code'      => $row['shift_code'] ?? 'Off',
