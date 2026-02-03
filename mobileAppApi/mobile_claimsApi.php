@@ -9,7 +9,7 @@ ini_set('display_errors', 1);
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // Employee DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/claimsDb.php';   // Claims DB
+include __DIR__ . '/../dbconnection/mainDb.php';   // Claims DB
 $claimsConn = $conn;
 
 // --------------------
