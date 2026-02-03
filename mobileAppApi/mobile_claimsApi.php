@@ -13,16 +13,38 @@ include __DIR__ . '/../dbconnection/mainDb.php';   // Claims DB
 $claimsConn = $conn;
 
 // --------------------
-// Get user_id from request
+// Get parameters from both GET and JSON POST
 // --------------------
-$userId = $_GET['user_id'] ?? $_POST['user_id'] ?? null;
+$userId = $_GET['user_id'] ?? null;
 $action = $_GET['action'] ?? $_POST['action'] ?? 'view_claims'; // Default action
+
+// If no user_id in GET, check POST data
+if (!$userId) {
+    // Try to get from POST
+    $userId = $_POST['user_id'] ?? null;
+}
+
+// If still no user_id, check JSON input
+if (!$userId) {
+    // Read JSON input
+    $jsonInput = file_get_contents('php://input');
+    if (!empty($jsonInput)) {
+        $data = json_decode($jsonInput, true);
+        if ($data && isset($data['user_id'])) {
+            $userId = $data['user_id'];
+            // Also get action from JSON if not already set
+            if (!isset($_GET['action']) && isset($data['action'])) {
+                $action = $data['action'];
+            }
+        }
+    }
+}
 
 if (!$userId) {
     echo json_encode(['success' => false, 'error' => 'User ID is required']);
     exit();
 }
-//
+
 // --------------------
 // Fetch employee info
 // --------------------
@@ -43,6 +65,20 @@ if (!$employee) {
 }
 
 $employeeId = $employee['employee_id'];
+
+// --------------------
+// Get data from JSON or POST for POST actions
+// --------------------
+function getRequestData() {
+    $jsonInput = file_get_contents('php://input');
+    if (!empty($jsonInput)) {
+        $data = json_decode($jsonInput, true);
+        if ($data) {
+            return $data;
+        }
+    }
+    return $_POST;
+}
 
 // --------------------
 // API Action Router
@@ -375,21 +411,24 @@ function viewSingleClaim($conn, $claimId) {
 }
 
 // --------------------
-// Function: Create Claim
+// Function: Create Claim (Updated to read JSON)
 // --------------------
 function createClaim($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        echo json_encode(['success' => false, 'error' => 'Invalid request method']);
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
     }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
     
     // Generate reference ID (YYYYMMDDHHMMSS)
     $referenceId = date('YmdHis');
     
-    // Get POST data
-    $eventTypeId = $_POST['event_type_id'] ?? null;
-    $currencyCode = $_POST['currency_code'] ?? 'PHP';
-    $remarks = trim($_POST['remarks'] ?? '');
+    // Get data
+    $eventTypeId = $data['event_type_id'] ?? null;
+    $currencyCode = $data['currency_code'] ?? 'PHP';
+    $remarks = trim($data['remarks'] ?? '');
     
     // Validate required fields
     if (!$eventTypeId) {
@@ -432,18 +471,21 @@ function createClaim($conn, $employeeId) {
 }
 
 // --------------------
-// Function: Update Claim
+// Function: Update Claim (Updated to read JSON)
 // --------------------
 function updateClaim($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        echo json_encode(['success' => false, 'error' => 'Invalid request method']);
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
     }
     
-    $claimId = $_POST['claim_id'] ?? null;
-    $eventTypeId = $_POST['event_type_id'] ?? null;
-    $currencyCode = $_POST['currency_code'] ?? null;
-    $remarks = trim($_POST['remarks'] ?? '');
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $eventTypeId = $data['event_type_id'] ?? null;
+    $currencyCode = $data['currency_code'] ?? null;
+    $remarks = trim($data['remarks'] ?? '');
     
     if (!$claimId) {
         echo json_encode(['success' => false, 'error' => 'Claim ID is required']);
@@ -521,15 +563,18 @@ function updateClaim($conn, $employeeId) {
 }
 
 // --------------------
-// Function: Submit Claim
+// Function: Submit Claim (Updated to read JSON)
 // --------------------
 function submitClaim($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        echo json_encode(['success' => false, 'error' => 'Invalid request method']);
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
     }
     
-    $claimId = $_POST['claim_id'] ?? null;
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
     
     if (!$claimId) {
         echo json_encode(['success' => false, 'error' => 'Claim ID is required']);
@@ -573,16 +618,19 @@ function submitClaim($conn, $employeeId) {
 }
 
 // --------------------
-// Function: Cancel Claim
+// Function: Cancel Claim (Updated to read JSON)
 // --------------------
 function cancelClaim($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        echo json_encode(['success' => false, 'error' => 'Invalid request method']);
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
     }
     
-    $claimId = $_POST['claim_id'] ?? null;
-    $reason = trim($_POST['reason'] ?? '');
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $reason = trim($data['reason'] ?? '');
     
     if (!$claimId) {
         echo json_encode(['success' => false, 'error' => 'Claim ID is required']);
@@ -714,19 +762,22 @@ function getExpenseTypes($conn) {
 }
 
 // --------------------
-// Function: Add Expense
+// Function: Add Expense (Updated to read JSON)
 // --------------------
 function addExpense($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        echo json_encode(['success' => false, 'error' => 'Invalid request method']);
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
     }
     
-    $claimId = $_POST['claim_id'] ?? null;
-    $expenseTypeId = $_POST['expense_type_id'] ?? null;
-    $expenseDate = $_POST['expense_date'] ?? null;
-    $note = trim($_POST['note'] ?? '');
-    $amount = floatval($_POST['amount'] ?? 0);
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $expenseTypeId = $data['expense_type_id'] ?? null;
+    $expenseDate = $data['expense_date'] ?? null;
+    $note = trim($data['note'] ?? '');
+    $amount = floatval($data['amount'] ?? 0);
     
     // Validate required fields
     if (!$claimId || !$expenseTypeId || !$expenseDate || $amount <= 0) {
@@ -800,16 +851,19 @@ function addExpense($conn, $employeeId) {
 }
 
 // --------------------
-// Function: Remove Expense
+// Function: Remove Expense (Updated to read JSON)
 // --------------------
 function removeExpense($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        echo json_encode(['success' => false, 'error' => 'Invalid request method']);
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
     }
     
-    $claimId = $_POST['claim_id'] ?? null;
-    $expenseId = $_POST['expense_id'] ?? null;
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $expenseId = $data['expense_id'] ?? null;
     
     if (!$claimId || !$expenseId) {
         echo json_encode(['success' => false, 'error' => 'Claim ID and Expense ID are required']);
@@ -871,16 +925,19 @@ function removeExpense($conn, $employeeId) {
 }
 
 // --------------------
-// Function: Add Attachment
+// Function: Add Attachment (Updated to read JSON)
 // --------------------
 function addAttachment($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        echo json_encode(['success' => false, 'error' => 'Invalid request method']);
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
     }
     
-    $claimId = $_POST['claim_id'] ?? null;
-    $description = trim($_POST['description'] ?? '');
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $description = trim($data['description'] ?? '');
     
     if (!$claimId) {
         echo json_encode(['success' => false, 'error' => 'Claim ID is required']);
@@ -1000,16 +1057,19 @@ function addAttachment($conn, $employeeId) {
 }
 
 // --------------------
-// Function: Remove Attachment
+// Function: Remove Attachment (Updated to read JSON)
 // --------------------
 function removeAttachment($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        echo json_encode(['success' => false, 'error' => 'Invalid request method']);
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
     }
     
-    $claimId = $_POST['claim_id'] ?? null;
-    $attachmentId = $_POST['attachment_id'] ?? null;
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $attachmentId = $data['attachment_id'] ?? null;
     
     if (!$claimId || !$attachmentId) {
         echo json_encode(['success' => false, 'error' => 'Claim ID and Attachment ID are required']);
@@ -1065,16 +1125,19 @@ function removeAttachment($conn, $employeeId) {
 }
 
 // --------------------
-// Function: Add Comment
+// Function: Add Comment (Updated to read JSON)
 // --------------------
 function addComment($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        echo json_encode(['success' => false, 'error' => 'Invalid request method']);
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
     }
     
-    $claimId = $_POST['claim_id'] ?? null;
-    $commentText = trim($_POST['comment_text'] ?? '');
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $commentText = trim($data['comment_text'] ?? '');
     
     if (!$claimId || empty($commentText)) {
         echo json_encode(['success' => false, 'error' => 'Claim ID and comment text are required']);
