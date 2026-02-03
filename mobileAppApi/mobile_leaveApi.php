@@ -196,21 +196,158 @@ function submitLeaveRequest($conn, $employeeId) {
         return;
     }
     
-    // Handle file attachment (if provided)
+    // ==========================
+    // IMPROVED FILE ATTACHMENT HANDLING
+    // ==========================
     $attachmentPath = null;
     if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
         $uploadDir = __DIR__ . '/../uploads/leave_attachments/';
+        
+        // Create directory if it doesn't exist
         if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0777, true);
+            if (!mkdir($uploadDir, 0777, true)) {
+                error_log("Failed to create directory: $uploadDir");
+                echo json_encode([
+                    'success' => false, 
+                    'error' => 'Failed to create upload directory.'
+                ]);
+                return;
+            }
+        }
+        
+        // Check directory permissions
+        if (!is_writable($uploadDir)) {
+            error_log("Directory not writable: $uploadDir");
+            echo json_encode([
+                'success' => false, 
+                'error' => 'Upload directory is not writable.'
+            ]);
+            return;
         }
         
         $filename = basename($_FILES['attachment']['name']);
-        $ext = pathinfo($filename, PATHINFO_EXTENSION);
-        $newFileName = uniqid() . '.' . $ext;
+        $fileSize = $_FILES['attachment']['size'];
+        $fileType = $_FILES['attachment']['type'];
+        $fileTmpName = $_FILES['attachment']['tmp_name'];
+        $fileError = $_FILES['attachment']['error'];
+        
+        // Log file info for debugging
+        error_log("File upload attempt: $filename, Size: $fileSize, Type: $fileType, Tmp: $fileTmpName, Error: $fileError");
+        
+        // Validate file size (max 10MB)
+        $maxFileSize = 10 * 1024 * 1024; // 10MB
+        if ($fileSize > $maxFileSize) {
+            echo json_encode([
+                'success' => false, 
+                'error' => 'File is too large. Maximum size is 10MB.'
+            ]);
+            return;
+        }
+        
+        // Validate file type
+        $allowedTypes = [
+            'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 
+            'application/pdf', 'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        ];
+        $allowedExt = ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'doc', 'docx'];
+        
+        // Get file extension
+        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        
+        // Check if file type is allowed
+        if (!in_array($fileType, $allowedTypes) || !in_array($ext, $allowedExt)) {
+            echo json_encode([
+                'success' => false, 
+                'error' => 'Invalid file type. Only images (JPG, PNG, GIF), PDF, and DOC files are allowed.'
+            ]);
+            return;
+        }
+        
+        // Additional validation for images
+        if (strpos($fileType, 'image/') === 0) {
+            $imageInfo = @getimagesize($fileTmpName);
+            if ($imageInfo === false) {
+                echo json_encode([
+                    'success' => false, 
+                    'error' => 'File is not a valid image.'
+                ]);
+                return;
+            }
+            
+            // Check image dimensions (optional)
+            $maxWidth = 5000;
+            $maxHeight = 5000;
+            if ($imageInfo[0] > $maxWidth || $imageInfo[1] > $maxHeight) {
+                echo json_encode([
+                    'success' => false, 
+                    'error' => 'Image dimensions are too large. Maximum is 5000x5000 pixels.'
+                ]);
+                return;
+            }
+        }
+        
+        // Generate unique filename with original extension
+        $newFileName = uniqid('leave_', true) . '_' . time() . '.' . $ext;
         $targetFile = $uploadDir . $newFileName;
         
-        if (move_uploaded_file($_FILES['attachment']['tmp_name'], $targetFile)) {
-            $attachmentPath = 'uploads/leave_attachments/' . $newFileName;
+        // Sanitize filename
+        $newFileName = preg_replace("/[^a-zA-Z0-9._-]/", "", $newFileName);
+        
+        // Move uploaded file
+        if (move_uploaded_file($fileTmpName, $targetFile)) {
+            // Verify file was saved
+            if (file_exists($targetFile) && filesize($targetFile) > 0) {
+                $attachmentPath = 'uploads/leave_attachments/' . $newFileName;
+                error_log("File saved successfully: $attachmentPath, Size: " . filesize($targetFile));
+            } else {
+                error_log("File save verification failed: $targetFile");
+                echo json_encode([
+                    'success' => false, 
+                    'error' => 'Failed to save file on server.'
+                ]);
+                return;
+            }
+        } else {
+            // Get PHP upload error message
+            $uploadErrors = [
+                UPLOAD_ERR_INI_SIZE => 'File exceeds upload_max_filesize directive in php.ini',
+                UPLOAD_ERR_FORM_SIZE => 'File exceeds MAX_FILE_SIZE directive in HTML form',
+                UPLOAD_ERR_PARTIAL => 'File was only partially uploaded',
+                UPLOAD_ERR_NO_FILE => 'No file was uploaded',
+                UPLOAD_ERR_NO_TMP_DIR => 'Missing temporary folder',
+                UPLOAD_ERR_CANT_WRITE => 'Failed to write file to disk',
+                UPLOAD_ERR_EXTENSION => 'PHP extension stopped the file upload'
+            ];
+            
+            $errorMsg = $uploadErrors[$fileError] ?? "Unknown upload error (Code: $fileError)";
+            error_log("File move failed: $errorMsg, Tmp: $fileTmpName, Target: $targetFile");
+            
+            echo json_encode([
+                'success' => false, 
+                'error' => "Failed to upload file: $errorMsg"
+            ]);
+            return;
+        }
+    } elseif (isset($_FILES['attachment'])) {
+        // File upload error
+        $fileError = $_FILES['attachment']['error'];
+        if ($fileError !== UPLOAD_ERR_OK && $fileError !== UPLOAD_ERR_NO_FILE) {
+            $uploadErrors = [
+                UPLOAD_ERR_INI_SIZE => 'File exceeds upload_max_filesize directive in php.ini',
+                UPLOAD_ERR_FORM_SIZE => 'File exceeds MAX_FILE_SIZE directive in HTML form',
+                UPLOAD_ERR_PARTIAL => 'File was only partially uploaded',
+                UPLOAD_ERR_NO_TMP_DIR => 'Missing temporary folder',
+                UPLOAD_ERR_CANT_WRITE => 'Failed to write file to disk',
+                UPLOAD_ERR_EXTENSION => 'PHP extension stopped the file upload'
+            ];
+            
+            $errorMsg = $uploadErrors[$fileError] ?? "Unknown upload error (Code: $fileError)";
+            echo json_encode([
+                'success' => false, 
+                'error' => "File upload error: $errorMsg"
+            ]);
+            return;
         }
     }
     
@@ -235,7 +372,8 @@ function submitLeaveRequest($conn, $employeeId) {
                 'start_date' => $start_date,
                 'end_date' => $end_date,
                 'total_days' => $days,
-                'status' => 'Pending'
+                'status' => 'Pending',
+                'attachment' => $attachmentPath
             ]
         ]);
     } else {
@@ -283,6 +421,21 @@ function viewLeaveRequests($conn, $employeeId) {
     $result = $query->get_result();
     
     while ($row = $result->fetch_assoc()) {
+        // Build full URL for attachment if it exists
+        $attachmentUrl = null;
+        if (!empty($row['attachment'])) {
+            // Check if it's already a full URL
+            if (filter_var($row['attachment'], FILTER_VALIDATE_URL)) {
+                $attachmentUrl = $row['attachment'];
+            } else {
+                // Build full URL
+                $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https://' : 'http://';
+                $host = $_SERVER['HTTP_HOST'];
+                $baseUrl = $protocol . $host . dirname($_SERVER['PHP_SELF']);
+                $attachmentUrl = rtrim($baseUrl, '/') . '/' . ltrim($row['attachment'], '/');
+            }
+        }
+        
         $response['requests'][] = [
             'leave_request_id' => $row['leave_request_id'],
             'leave_type_id' => $row['leave_type_id'],
@@ -293,6 +446,7 @@ function viewLeaveRequests($conn, $employeeId) {
             'status' => $row['status'],
             'reason' => $row['reason'],
             'attachment' => $row['attachment'],
+            'attachment_url' => $attachmentUrl,
             'approved_by' => $row['approved_by'],
             'approver_name' => $row['approver_name'],
             'approved_date' => $row['approved_date'],
@@ -341,5 +495,50 @@ function getLeaveTypes($conn, $employeeGender) {
     }
     
     echo json_encode($response);
+}
+
+// --------------------
+// Function: Download Attachment (New)
+// --------------------
+function downloadAttachment($conn, $requestId, $employeeId) {
+    // Verify the request belongs to the employee
+    $stmt = $conn->prepare("
+        SELECT attachment 
+        FROM leave_requests 
+        WHERE leave_request_id = ? AND employee_id = ?
+    ");
+    $stmt->bind_param("is", $requestId, $employeeId);
+    $stmt->execute();
+    $result = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    
+    if (!$result || empty($result['attachment'])) {
+        echo json_encode(['success' => false, 'error' => 'Attachment not found']);
+        return;
+    }
+    
+    $attachmentPath = __DIR__ . '/../' . $result['attachment'];
+    
+    if (!file_exists($attachmentPath)) {
+        echo json_encode(['success' => false, 'error' => 'File not found on server']);
+        return;
+    }
+    
+    // Get file info
+    $fileName = basename($attachmentPath);
+    $fileSize = filesize($attachmentPath);
+    $fileType = mime_content_type($attachmentPath);
+    
+    // Send file
+    header('Content-Description: File Transfer');
+    header('Content-Type: ' . $fileType);
+    header('Content-Disposition: attachment; filename="' . $fileName . '"');
+    header('Expires: 0');
+    header('Cache-Control: must-revalidate');
+    header('Pragma: public');
+    header('Content-Length: ' . $fileSize);
+    
+    readfile($attachmentPath);
+    exit;
 }
 ?>
