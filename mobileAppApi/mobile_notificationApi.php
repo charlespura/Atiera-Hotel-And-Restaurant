@@ -144,52 +144,53 @@ try {
     // Role-based conditions
     if ($userRole === 'admin') {
         // Admins see all notifications for admin role
-        $conditions[] = "recipient_role = 'admin'";
+        $conditions[] = "n.recipient_role = 'admin'";
     } elseif ($userRole === 'manager') {
         // Managers see manager notifications for their department
         if ($departmentId) {
             $safeDeptId = $mainConn->real_escape_string($departmentId);
-            $conditions[] = "(recipient_role = 'manager' AND department_id = '$safeDeptId')";
+            $conditions[] = "(n.recipient_role = 'manager' AND n.department_id = '$safeDeptId')";
         } else {
-            $conditions[] = "recipient_role = 'manager'";
+            $conditions[] = "n.recipient_role = 'manager'";
         }
     } else {
         // Employees see their personal notifications
-        $conditions[] = "(recipient_role = 'employee' AND recipient_id = '$safeUserIdMain')";
+        $conditions[] = "(n.recipient_role = 'employee' AND n.recipient_id = '$safeUserIdMain')";
     }
 
     // Add unread filter if requested
     if ($unreadOnly) {
-        $conditions[] = "is_read = 0";
+        $conditions[] = "n.is_read = 0";
     }
 
-    // Only fetch enabled notifications
-    $conditions[] = "is_enabled = 1";
+    // Only fetch notifications where the role is enabled in notification_role_status
+    $conditions[] = "nrs.is_enabled = 1";
 
     // Combine conditions
     $whereClause = !empty($conditions) ? "WHERE " . implode(" AND ", $conditions) : "";
 
     // --------------------
-    // Fetch notifications from MAIN DB
+    // Fetch notifications from MAIN DB with JOIN to notification_role_status
     // --------------------
     $notifications = [];
 
     $query = "
         SELECT 
-            notification_id,
-            recipient_role,
-            recipient_id,
-            department_id,
-            source_table,
-            source_id,
-            title,
-            message,
-            is_read,
-            is_enabled,
-            created_at
-        FROM notifications
+            n.notification_id,
+            n.recipient_role,
+            n.recipient_id,
+            n.department_id,
+            n.source_table,
+            n.source_id,
+            n.title,
+            n.message,
+            n.is_read,
+            n.created_at,
+            nrs.is_enabled
+        FROM notifications n
+        LEFT JOIN notification_role_status nrs ON n.recipient_role = nrs.recipient_role
         $whereClause
-        ORDER BY created_at DESC
+        ORDER BY n.created_at DESC
         LIMIT $limit OFFSET $offset
     ";
 
@@ -243,23 +244,29 @@ try {
 
     // Use the same role-based conditions for counting
     if ($userRole === 'admin') {
-        $countConditions[] = "recipient_role = 'admin'";
+        $countConditions[] = "n.recipient_role = 'admin'";
     } elseif ($userRole === 'manager') {
         if ($departmentId) {
             $safeDeptId = $mainConn->real_escape_string($departmentId);
-            $countConditions[] = "(recipient_role = 'manager' AND department_id = '$safeDeptId')";
+            $countConditions[] = "(n.recipient_role = 'manager' AND n.department_id = '$safeDeptId')";
         } else {
-            $countConditions[] = "recipient_role = 'manager'";
+            $countConditions[] = "n.recipient_role = 'manager'";
         }
     } else {
-        $countConditions[] = "(recipient_role = 'employee' AND recipient_id = '$safeUserIdMain')";
+        $countConditions[] = "(n.recipient_role = 'employee' AND n.recipient_id = '$safeUserIdMain')";
     }
 
-    $countConditions[] = "is_read = 0";
-    $countConditions[] = "is_enabled = 1";
+    $countConditions[] = "n.is_read = 0";
+    $countConditions[] = "nrs.is_enabled = 1";
 
     $countWhere = "WHERE " . implode(" AND ", $countConditions);
-    $countQuery = "SELECT COUNT(*) as unread_count FROM notifications $countWhere";
+    $countQuery = "
+        SELECT COUNT(*) as unread_count 
+        FROM notifications n
+        LEFT JOIN notification_role_status nrs ON n.recipient_role = nrs.recipient_role
+        $countWhere
+    ";
+    
     $countResult = $mainConn->query($countQuery);
 
     if ($countResult) {
