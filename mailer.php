@@ -1,13 +1,32 @@
 <?php
 
-
 require __DIR__ . '/vendor/autoload.php';
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 use Dotenv\Dotenv;
 
-$dotenv = Dotenv::createImmutable(dirname(__DIR__));
+// Possible locations for .env (local + shared hosting)
+$possiblePaths = [
+    __DIR__,                    // same folder as mailer.php (localhost usually)
+    dirname(__DIR__),           // one level up (your domain case)
+    dirname(dirname(__DIR__)),  // two levels up (just in case)
+];
+
+$envPath = null;
+
+foreach ($possiblePaths as $path) {
+    if (file_exists($path . '/.env')) {
+        $envPath = $path;
+        break;
+    }
+}
+
+if (!$envPath) {
+    die('❌ .env file not found. Please place it in project root or public_html.');
+}
+
+$dotenv = Dotenv::createImmutable($envPath);
 $dotenv->load();
 
 $mail = new PHPMailer(true);
@@ -25,7 +44,7 @@ try {
     $mail->addAddress('user5@demo.atiera.test');
 
     $mail->Subject = 'Test Email';
-    $mail->Body    = 'PHPMailer is working with .env with domain test 🎉';
+    $mail->Body    = 'PHPMailer is working with .env on localhost & domain 🎉';
 
     $mail->send();
     echo '✅ Email sent successfully!';
