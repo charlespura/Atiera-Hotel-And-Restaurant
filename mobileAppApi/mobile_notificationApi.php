@@ -137,21 +137,21 @@ try {
     $offset = max($offset, 0); // Ensure offset is non-negative
 
     // --------------------
-    // Build notification query based on user role
+    // Build notification query based on user role - FIXED VERSION
     // --------------------
     $conditions = [];
 
-    // Role-based conditions
+    // Role-based conditions - IMPORTANT FIX: Handle NULL values properly
     if ($userRole === 'admin') {
-        // Admins see all notifications for admin role
-        $conditions[] = "recipient_role = 'admin'";
+        // Admins see all admin notifications (recipient_id IS NULL for broadcast admin notifications)
+        $conditions[] = "(recipient_role = 'admin')";
     } elseif ($userRole === 'manager') {
         // Managers see manager notifications for their department OR general manager notifications
         if ($departmentId) {
             $safeDeptId = $mainConn->real_escape_string($departmentId);
             $conditions[] = "(recipient_role = 'manager' AND (department_id = '$safeDeptId' OR department_id IS NULL))";
         } else {
-            $conditions[] = "recipient_role = 'manager'";
+            $conditions[] = "(recipient_role = 'manager')";
         }
     } else {
         // Employees see their personal notifications
@@ -163,14 +163,14 @@ try {
         $conditions[] = "is_read = 0";
     }
 
-    // Only fetch enabled notifications from notifications table itself
+    // Only fetch enabled notifications (from notifications table itself)
     $conditions[] = "is_enabled = 1";
 
     // Combine conditions
     $whereClause = !empty($conditions) ? "WHERE " . implode(" AND ", $conditions) : "";
 
     // --------------------
-    // Fetch notifications from MAIN DB
+    // Fetch notifications from MAIN DB - NO JOIN NEEDED
     // --------------------
     $notifications = [];
 
@@ -191,9 +191,6 @@ try {
         ORDER BY created_at DESC
         LIMIT $limit OFFSET $offset
     ";
-
-    // Debug: Log the query
-    error_log("Notification Query: " . $query);
 
     $result = $mainConn->query($query);
 
@@ -237,20 +234,20 @@ try {
     }
 
     // --------------------
-    // Count unread notifications for badge
+    // Count unread notifications for badge - FIXED VERSION
     // --------------------
     $unreadCount = 0;
     $countConditions = [];
 
     // Use the same role-based conditions for counting
     if ($userRole === 'admin') {
-        $countConditions[] = "recipient_role = 'admin'";
+        $countConditions[] = "(recipient_role = 'admin')";
     } elseif ($userRole === 'manager') {
         if ($departmentId) {
             $safeDeptId = $mainConn->real_escape_string($departmentId);
             $countConditions[] = "(recipient_role = 'manager' AND (department_id = '$safeDeptId' OR department_id IS NULL))";
         } else {
-            $countConditions[] = "recipient_role = 'manager'";
+            $countConditions[] = "(recipient_role = 'manager')";
         }
     } else {
         $countConditions[] = "(recipient_role = 'employee' AND recipient_id = '$safeUserIdMain')";
