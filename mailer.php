@@ -25,7 +25,7 @@ try {
     $mail->addAddress('user5@demo.atiera.test');
 
     $mail->Subject = 'Test Email';
-    $mail->Body    = 'PHPMailer is working with .env with localhost 🎉';
+    $mail->Body    = 'PHPMailer is working with .env with domain test 🎉';
 
     $mail->send();
     echo '✅ Email sent successfully!';
