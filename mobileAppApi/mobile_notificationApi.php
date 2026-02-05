@@ -121,7 +121,80 @@ try {
     }
 
     // --------------------
-    // Optional: get filters from request
+    // Check if marking a SPECIFIC notification as read
+    // --------------------
+    $specificNotificationId = isset($_GET['notification_id']) ? intval($_GET['notification_id']) : 
+                             (isset($_POST['notification_id']) ? intval($_POST['notification_id']) : 0);
+    $markAsRead = isset($_GET['mark_as_read']) ? filter_var($_GET['mark_as_read'], FILTER_VALIDATE_BOOLEAN) : 
+                  (isset($_POST['mark_as_read']) ? filter_var($_POST['mark_as_read'], FILTER_VALIDATE_BOOLEAN) : false);
+
+    // If marking a specific notification as read
+    if ($markAsRead && $specificNotificationId > 0) {
+        $safeNotificationId = $mainConn->real_escape_string($specificNotificationId);
+        
+        // Build verification conditions to ensure user owns this notification
+        $verifyConditions = [];
+        
+        if ($userRole === 'admin') {
+            $verifyConditions[] = "(recipient_role = 'admin')";
+        } elseif ($userRole === 'manager') {
+            if ($departmentId) {
+                $safeDeptId = $mainConn->real_escape_string($departmentId);
+                $verifyConditions[] = "(recipient_role = 'manager' AND (department_id = '$safeDeptId' OR department_id IS NULL))";
+            } else {
+                $verifyConditions[] = "(recipient_role = 'manager')";
+            }
+        } else {
+            $verifyConditions[] = "(recipient_role = 'employee' AND recipient_id = '$safeUserIdMain')";
+        }
+        
+        $verifyConditions[] = "notification_id = '$safeNotificationId'";
+        $verifyConditions[] = "is_enabled = 1";
+        $verifyWhere = "WHERE " . implode(" AND ", $verifyConditions);
+        
+        // Mark the specific notification as read
+        $updateQuery = "
+            UPDATE notifications 
+            SET is_read = 1 
+            $verifyWhere
+            AND is_read = 0
+            LIMIT 1
+        ";
+        
+        $updateResult = $mainConn->query($updateQuery);
+        
+        if ($updateResult) {
+            $rowsAffected = $mainConn->affected_rows;
+            if ($rowsAffected > 0) {
+                error_log("Successfully marked notification $specificNotificationId as read for user $userId");
+                
+                // Return success response
+                ob_end_clean();
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Notification marked as read',
+                    'notification_id' => $specificNotificationId,
+                    'marked_as_read' => true
+                ]);
+                exit();
+            } else {
+                // Notification already read or not found
+                ob_end_clean();
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Notification already read or not found',
+                    'notification_id' => $specificNotificationId,
+                    'marked_as_read' => false
+                ]);
+                exit();
+            }
+        } else {
+            throw new Exception('Failed to mark notification as read: ' . $mainConn->error);
+        }
+    }
+
+    // --------------------
+    // Optional: get other filters from request (for fetching notifications list)
     // --------------------
     $limit = isset($_GET['limit']) ? intval($_GET['limit']) : 
              (isset($_POST['limit']) ? intval($_POST['limit']) : 50);
@@ -129,21 +202,19 @@ try {
               (isset($_POST['offset']) ? intval($_POST['offset']) : 0);
     $unreadOnly = isset($_GET['unread_only']) ? filter_var($_GET['unread_only'], FILTER_VALIDATE_BOOLEAN) : 
                   (isset($_POST['unread_only']) ? filter_var($_POST['unread_only'], FILTER_VALIDATE_BOOLEAN) : false);
-    $markAsRead = isset($_GET['mark_as_read']) ? filter_var($_GET['mark_as_read'], FILTER_VALIDATE_BOOLEAN) : 
-                  (isset($_POST['mark_as_read']) ? filter_var($_POST['mark_as_read'], FILTER_VALIDATE_BOOLEAN) : false);
 
     // Validate and sanitize limit
     $limit = min(max($limit, 1), 100); // Limit between 1 and 100
     $offset = max($offset, 0); // Ensure offset is non-negative
 
     // --------------------
-    // Build notification query based on user role - FIXED VERSION
+    // Build notification query based on user role
     // --------------------
     $conditions = [];
 
-    // Role-based conditions - IMPORTANT FIX: Handle NULL values properly
+    // Role-based conditions
     if ($userRole === 'admin') {
-        // Admins see all admin notifications (recipient_id IS NULL for broadcast admin notifications)
+        // Admins see all admin notifications
         $conditions[] = "(recipient_role = 'admin')";
     } elseif ($userRole === 'manager') {
         // Managers see manager notifications for their department OR general manager notifications
@@ -163,14 +234,14 @@ try {
         $conditions[] = "is_read = 0";
     }
 
-    // Only fetch enabled notifications (from notifications table itself)
+    // Only fetch enabled notifications
     $conditions[] = "is_enabled = 1";
 
     // Combine conditions
     $whereClause = !empty($conditions) ? "WHERE " . implode(" AND ", $conditions) : "";
 
     // --------------------
-    // Fetch notifications from MAIN DB - NO JOIN NEEDED
+    // Fetch notifications from MAIN DB
     // --------------------
     $notifications = [];
 
@@ -214,27 +285,7 @@ try {
     }
 
     // --------------------
-    // Mark notifications as read if requested
-    // --------------------
-    if ($markAsRead && !empty($notifications)) {
-        $notificationIds = array_column($notifications, 'notification_id');
-        $idsList = implode(',', array_map('intval', $notificationIds));
-        
-        $updateQuery = "
-            UPDATE notifications 
-            SET is_read = 1 
-            WHERE notification_id IN ($idsList) 
-            AND is_read = 0
-        ";
-        
-        if (!$mainConn->query($updateQuery)) {
-            // Don't throw error, just log it
-            error_log("Failed to mark notifications as read: " . $mainConn->error);
-        }
-    }
-
-    // --------------------
-    // Count unread notifications for badge - FIXED VERSION
+    // Count unread notifications for badge
     // --------------------
     $unreadCount = 0;
     $countConditions = [];
