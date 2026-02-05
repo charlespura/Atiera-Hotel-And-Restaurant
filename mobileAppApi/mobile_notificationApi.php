@@ -13,19 +13,30 @@ ob_start();
 
 try {
     // --------------------
-    // Include database connection
+    // Include BOTH database connections
     // --------------------
-    $dbPath = __DIR__ . '/../dbconnection/mainDb.php';
     
-    if (!file_exists($dbPath)) {
-        throw new Exception('Database connection file not found');
+    // 1. Main DB connection for notifications table
+    $mainDbPath = __DIR__ . '/../dbconnection/mainDb.php';
+    if (!file_exists($mainDbPath)) {
+        throw new Exception('Main database connection file not found');
     }
-    
-    include $dbPath;
-    
+    include $mainDbPath;
     if (!isset($conn) || !$conn) {
-        throw new Exception('Database connection failed');
+        throw new Exception('Main database connection failed');
     }
+    $mainConn = $conn; // Main DB connection
+    
+    // 2. Employee DB connection for employees table
+    $empDbPath = __DIR__ . '/../dbconnection/dbEmployee.php';
+    if (!file_exists($empDbPath)) {
+        throw new Exception('Employee database connection file not found');
+    }
+    include $empDbPath;
+    if (!isset($conn) || !$conn) {
+        throw new Exception('Employee database connection failed');
+    }
+    $empConn = $conn; // Employee DB connection
 
     // --------------------
     // Get user_id from request
@@ -38,12 +49,12 @@ try {
     }
 
     // Sanitize user input to prevent SQL injection
-    $userId = $conn->real_escape_string($userId);
+    $userId = $empConn->real_escape_string($userId);
 
     // --------------------
-    // Fetch employee info to get role and department
+    // Fetch employee info from EMPLOYEE DB to get role and department
     // --------------------
-    $employeeQuery = $conn->query("
+    $employeeQuery = $empConn->query("
         SELECT 
             e.employee_id,
             CONCAT(e.first_name,' ',e.last_name) AS fullname,
@@ -55,7 +66,7 @@ try {
     ");
 
     if (!$employeeQuery) {
-        throw new Exception('Database query error: ' . $conn->error);
+        throw new Exception('Employee database query error: ' . $empConn->error);
     }
 
     $employee = $employeeQuery->fetch_assoc();
@@ -96,7 +107,7 @@ try {
     } elseif ($userRole === 'manager') {
         // Managers see manager notifications for their department
         if ($departmentId) {
-            $departmentId = $conn->real_escape_string($departmentId);
+            $departmentId = $mainConn->real_escape_string($departmentId);
             $conditions[] = "(recipient_role = 'manager' AND department_id = '$departmentId')";
         } else {
             $conditions[] = "recipient_role = 'manager'";
@@ -118,7 +129,7 @@ try {
     $whereClause = !empty($conditions) ? "WHERE " . implode(" AND ", $conditions) : "";
 
     // --------------------
-    // Fetch notifications
+    // Fetch notifications from MAIN DB
     // --------------------
     $notifications = [];
 
@@ -141,10 +152,10 @@ try {
         LIMIT $limit OFFSET $offset
     ";
 
-    $result = $conn->query($query);
+    $result = $mainConn->query($query);
 
     if (!$result) {
-        throw new Exception('Query failed: ' . $conn->error);
+        throw new Exception('Main database query failed: ' . $mainConn->error);
     }
 
     while ($row = $result->fetch_assoc()) {
@@ -177,9 +188,9 @@ try {
             AND is_read = 0
         ";
         
-        if (!$conn->query($updateQuery)) {
+        if (!$mainConn->query($updateQuery)) {
             // Don't throw error, just log it
-            error_log("Failed to mark notifications as read: " . $conn->error);
+            error_log("Failed to mark notifications as read: " . $mainConn->error);
         }
     }
 
@@ -194,6 +205,7 @@ try {
         $countConditions[] = "recipient_role = 'admin'";
     } elseif ($userRole === 'manager') {
         if ($departmentId) {
+            $departmentId = $mainConn->real_escape_string($departmentId);
             $countConditions[] = "(recipient_role = 'manager' AND department_id = '$departmentId')";
         } else {
             $countConditions[] = "recipient_role = 'manager'";
@@ -207,7 +219,7 @@ try {
 
     $countWhere = "WHERE " . implode(" AND ", $countConditions);
     $countQuery = "SELECT COUNT(*) as unread_count FROM notifications $countWhere";
-    $countResult = $conn->query($countQuery);
+    $countResult = $mainConn->query($countQuery);
 
     if ($countResult) {
         $countRow = $countResult->fetch_assoc();
@@ -223,10 +235,10 @@ try {
     echo json_encode([
         'success' => true,
         'employee' => [
-            'employee_id' => (int)$employee['employee_id'],
+            'employee_id' => $employeeId,
             'fullname' => $employee['fullname'],
             'role' => $userRole,
-            'department_id' => $departmentId ? (int)$departmentId : null
+            'department_id' => $departmentId
         ],
         'notifications' => $notifications,
         'unread_count' => $unreadCount,
@@ -250,10 +262,13 @@ try {
 }
 
 // --------------------
-// Close database connection
+// Close database connections
 // --------------------
-if (isset($conn) && $conn) {
-    $conn->close();
+if (isset($mainConn) && $mainConn) {
+    $mainConn->close();
+}
+if (isset($empConn) && $empConn) {
+    $empConn->close();
 }
 exit();
 ?>
