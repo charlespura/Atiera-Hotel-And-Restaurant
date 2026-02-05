@@ -49,19 +49,18 @@ try {
     }
 
     // Sanitize user input to prevent SQL injection
-    $userId = $empConn->real_escape_string($userId);
+    $safeUserId = $empConn->real_escape_string($userId);
 
     // --------------------
-    // Fetch employee info from EMPLOYEE DB to get role and department
+    // Fetch employee info from EMPLOYEE DB
     // --------------------
     $employeeQuery = $empConn->query("
         SELECT 
             e.employee_id,
             CONCAT(e.first_name,' ',e.last_name) AS fullname,
-            e.role,
             e.department_id
         FROM employees e
-        WHERE e.user_id = '$userId'
+        WHERE e.user_id = '$safeUserId'
         LIMIT 1
     ");
 
@@ -76,8 +75,50 @@ try {
     }
 
     $employeeId = $employee['employee_id'];
-    $userRole = isset($employee['role']) ? $employee['role'] : 'employee';
+    $fullname = $employee['fullname'];
     $departmentId = isset($employee['department_id']) ? $employee['department_id'] : null;
+
+    // --------------------
+    // Fetch user role from MAIN DB (user_roles table)
+    // --------------------
+    $safeUserIdMain = $mainConn->real_escape_string($userId);
+    $roleQuery = $mainConn->query("
+        SELECT 
+            ur.role_id,
+            r.name as role_name
+        FROM user_roles ur
+        JOIN roles r ON ur.role_id = r.role_id
+        WHERE ur.user_id = '$safeUserIdMain'
+        LIMIT 1
+    ");
+
+    if (!$roleQuery) {
+        throw new Exception('Role query error: ' . $mainConn->error);
+    }
+
+    $roleData = $roleQuery->fetch_assoc();
+    
+    if (!$roleData) {
+        // Default to 'employee' if no role found
+        $userRole = 'employee';
+        $roleName = 'Employee';
+    } else {
+        $roleId = $roleData['role_id'];
+        $roleName = $roleData['role_name'];
+        
+        // Map role name to simple role for notification filtering
+        switch (strtolower($roleName)) {
+            case 'admin':
+                $userRole = 'admin';
+                break;
+            case 'manager':
+                $userRole = 'manager';
+                break;
+            default:
+                $userRole = 'employee';
+                break;
+        }
+    }
 
     // --------------------
     // Optional: get filters from request
@@ -107,14 +148,14 @@ try {
     } elseif ($userRole === 'manager') {
         // Managers see manager notifications for their department
         if ($departmentId) {
-            $departmentId = $mainConn->real_escape_string($departmentId);
-            $conditions[] = "(recipient_role = 'manager' AND department_id = '$departmentId')";
+            $safeDeptId = $mainConn->real_escape_string($departmentId);
+            $conditions[] = "(recipient_role = 'manager' AND department_id = '$safeDeptId')";
         } else {
             $conditions[] = "recipient_role = 'manager'";
         }
     } else {
         // Employees see their personal notifications
-        $conditions[] = "(recipient_role = 'employee' AND recipient_id = '$userId')";
+        $conditions[] = "(recipient_role = 'employee' AND recipient_id = '$safeUserIdMain')";
     }
 
     // Add unread filter if requested
@@ -205,13 +246,13 @@ try {
         $countConditions[] = "recipient_role = 'admin'";
     } elseif ($userRole === 'manager') {
         if ($departmentId) {
-            $departmentId = $mainConn->real_escape_string($departmentId);
-            $countConditions[] = "(recipient_role = 'manager' AND department_id = '$departmentId')";
+            $safeDeptId = $mainConn->real_escape_string($departmentId);
+            $countConditions[] = "(recipient_role = 'manager' AND department_id = '$safeDeptId')";
         } else {
             $countConditions[] = "recipient_role = 'manager'";
         }
     } else {
-        $countConditions[] = "(recipient_role = 'employee' AND recipient_id = '$userId')";
+        $countConditions[] = "(recipient_role = 'employee' AND recipient_id = '$safeUserIdMain')";
     }
 
     $countConditions[] = "is_read = 0";
@@ -236,8 +277,9 @@ try {
         'success' => true,
         'employee' => [
             'employee_id' => $employeeId,
-            'fullname' => $employee['fullname'],
+            'fullname' => $fullname,
             'role' => $userRole,
+            'role_name' => $roleName,
             'department_id' => $departmentId
         ],
         'notifications' => $notifications,
