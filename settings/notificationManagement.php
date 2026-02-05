@@ -5,6 +5,9 @@ ini_set('display_errors', 1);
 include __DIR__ . '/../dbconnection/mainDb.php';
 $Main = $conn;
 
+include __DIR__ . '/../dbconnection/dbEmployee.php';
+$empConn = $conn;
+
 session_start();
 
 /* -----------------------------
@@ -38,17 +41,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['role_target'], $_POST
     exit;
 }
 
-
 /* -----------------------------
-   HANDLE GLOBAL ROLE DISABLE
+   HANDLE SINGLE NOTIFICATION ENABLE/DISABLE
 --------------------------------*/
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['disable_role'])) {
-    $role_to_disable = $_POST['disable_role'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['source_table'], $_POST['source_id'], $_POST['new_status'])) {
+    $source_table = $_POST['source_table'];
+    $source_id = $_POST['source_id'];
+    $new_status = $_POST['new_status'];
 
-    $sqlDisableRole = "UPDATE notifications SET is_enabled = 0 WHERE recipient_role = ?";
-    $stmtDisableRole = $Main->prepare($sqlDisableRole);
-    $stmtDisableRole->bind_param("s", $role_to_disable);
-    $stmtDisableRole->execute();
+    // Update single notification status
+    $sql = "UPDATE notifications SET is_enabled = ? WHERE source_table = ? AND source_id = ?";
+    $stmt = $Main->prepare($sql);
+    $stmt->bind_param("iss", $new_status, $source_table, $source_id);
+    $stmt->execute();
 
     header("Location: notificationManagement.php");
     exit;
@@ -62,6 +67,86 @@ $stmt = $Main->prepare($sql);
 $stmt->execute();
 $result = $stmt->get_result();
 $notifications = $result->fetch_all(MYSQLI_ASSOC);
+
+// Fetch employee and department info for each notification
+foreach ($notifications as &$notif) {
+    $employeeName = null;
+    $departmentName = null;
+    
+    // Only process if source_table is one that has employee data
+    if (in_array($notif['source_table'], ['employees', 'leave_requests', 'employee_shift_requests'])) {
+        $query = '';
+        $params = [];
+        $types = '';
+        
+        switch ($notif['source_table']) {
+            case 'employees':
+                // For employee records directly
+                $query = "SELECT CONCAT(first_name, ' ', COALESCE(middle_name, ''), ' ', last_name) as full_name, 
+                                 d.name as department_name 
+                          FROM employees e 
+                          LEFT JOIN departments d ON e.department_id = d.department_id 
+                          WHERE e.employee_id = ?";
+                $params = [$notif['source_id']];
+                $types = 's';
+                break;
+                
+            case 'leave_requests':
+                // For leave requests - try to get employee from leave_requests table
+                try {
+                    $query = "SELECT CONCAT(e.first_name, ' ', COALESCE(e.middle_name, ''), ' ', e.last_name) as full_name, 
+                                     d.name as department_name 
+                              FROM employees e 
+                              LEFT JOIN departments d ON e.department_id = d.department_id 
+                              WHERE e.employee_id = (SELECT employee_id FROM leave_requests WHERE leave_request_id = ? LIMIT 1)";
+                    $params = [$notif['source_id']];
+                    $types = 's';
+                } catch (Exception $e) {
+                    // If leave_requests doesn't exist in employee DB, skip
+                    continue;
+                }
+                break;
+                
+            case 'employee_shift_requests':
+                // For shift requests
+                try {
+                    $query = "SELECT CONCAT(e.first_name, ' ', COALESCE(e.middle_name, ''), ' ', e.last_name) as full_name, 
+                                     d.name as department_name 
+                              FROM employees e 
+                              LEFT JOIN departments d ON e.department_id = d.department_id 
+                              WHERE e.employee_id = (SELECT employee_id FROM employee_shift_requests WHERE shift_request_id = ? LIMIT 1)";
+                    $params = [$notif['source_id']];
+                    $types = 's';
+                } catch (Exception $e) {
+                    // If employee_shift_requests doesn't exist, skip
+                    continue;
+                }
+                break;
+        }
+        
+        if (!empty($query)) {
+            try {
+                $stmtEmp = $empConn->prepare($query);
+                if ($stmtEmp) {
+                    $stmtEmp->bind_param($types, ...$params);
+                    $stmtEmp->execute();
+                    $resultEmp = $stmtEmp->get_result();
+                    if ($empData = $resultEmp->fetch_assoc()) {
+                        $employeeName = trim($empData['full_name']);
+                        $departmentName = $empData['department_name'];
+                    }
+                }
+            } catch (Exception $e) {
+                // Silently fail - employee data just won't be displayed
+                error_log("Error fetching employee data: " . $e->getMessage());
+            }
+        }
+    }
+    
+    $notif['employee_name'] = $employeeName;
+    $notif['department_name'] = $departmentName;
+}
+unset($notif); // Break reference
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -129,11 +214,14 @@ $notifications = $result->fetch_all(MYSQLI_ASSOC);
       <tr>
         <th class="px-2 py-1 border-b">ID</th>
         <th class="px-2 py-1 border-b">Role</th>
+        <th class="px-2 py-1 border-b">Employee</th>
+        <th class="px-2 py-1 border-b">Department</th>
         <th class="px-2 py-1 border-b">Source Table</th>
         <th class="px-2 py-1 border-b">Source ID</th>
         <th class="px-2 py-1 border-b">Title</th>
         <th class="px-2 py-1 border-b">Message</th>
-        <th class="px-2 py-1 border-b">Status</th>
+        <th class="px-2 py-1 border-b">Read Status</th>
+        <th class="px-2 py-1 border-b">Enabled</th>
         <th class="px-2 py-1 border-b">Created At</th>
         <th class="px-2 py-1 border-b">Action</th>
       </tr>
@@ -143,10 +231,33 @@ $notifications = $result->fetch_all(MYSQLI_ASSOC);
         <tr class="<?= !$notif['is_enabled'] ? 'bg-gray-200 opacity-70' : '' ?>">
           <td class="px-2 py-1 border-b"><?= $notif['notification_id'] ?></td>
           <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['recipient_role']) ?></td>
+          <td class="px-2 py-1 border-b">
+            <?php if (!empty($notif['employee_name'])): ?>
+              <?= htmlspecialchars($notif['employee_name']) ?>
+            <?php else: ?>
+              <span class="text-gray-400">-</span>
+            <?php endif; ?>
+          </td>
+          <td class="px-2 py-1 border-b">
+            <?php if (!empty($notif['department_name'])): ?>
+              <?= htmlspecialchars($notif['department_name']) ?>
+            <?php else: ?>
+              <span class="text-gray-400">-</span>
+            <?php endif; ?>
+          </td>
           <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['source_table']) ?></td>
-          <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['source_id']) ?></td>
+          <td class="px-2 py-1 border-b">
+            <span class="font-mono text-xs"><?= htmlspecialchars($notif['source_id']) ?></span>
+          </td>
           <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['title']) ?></td>
-          <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['message']) ?></td>
+          <td class="px-2 py-1 border-b">
+            <div class="max-w-xs truncate"><?= htmlspecialchars($notif['message']) ?></div>
+          </td>
+          <td class="px-2 py-1 border-b">
+            <span class="<?= $notif['is_read'] ? 'text-blue-600 font-semibold' : 'text-yellow-600 font-semibold' ?>">
+              <?= $notif['is_read'] ? 'Read' : 'Unread' ?>
+            </span>
+          </td>
           <td class="px-2 py-1 border-b">
             <span class="<?= $notif['is_enabled'] ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold' ?>">
               <?= $notif['is_enabled'] ? 'Enabled' : 'Disabled' ?>
@@ -154,7 +265,7 @@ $notifications = $result->fetch_all(MYSQLI_ASSOC);
           </td>
           <td class="px-2 py-1 border-b"><?= date('M d, Y h:i A', strtotime($notif['created_at'])) ?></td>
           <td class="px-2 py-1 border-b">
-            <button onclick="openConfirmModal('notif','<?= $notif['source_table'] ?>|<?= $notif['source_id'] ?>','<?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?> this notification?')"
+            <button onclick="openConfirmModal('notif','<?= $notif['source_table'] ?>|<?= $notif['source_id'] ?>','<?= $notif['is_enabled'] ? 'disable' : 'enable' ?>','<?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?> this notification?')"
                     class="px-1 py-0.5 text-[10px] rounded text-white <?= $notif['is_enabled'] ? 'bg-red-500' : 'bg-green-600' ?>">
               <?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?>
             </button>
@@ -171,9 +282,9 @@ $notifications = $result->fetch_all(MYSQLI_ASSOC);
     $('#notificationsTable').DataTable({
       pageLength: 10,
       lengthMenu: [5, 10, 25, 50],
-      order: [[7, 'desc']],       // Sort by Created At
+      order: [[10, 'desc']],       // Sort by Created At (column 10)
       columnDefs: [
-        { orderable: false, targets: 8 } // Disable sorting on Action column
+        { orderable: false, targets: [2, 3, 5, 8, 11] } // Disable sorting on Employee, Department, Source ID, Read Status, and Action columns
       ],
       responsive: true
     });
@@ -255,7 +366,7 @@ function openConfirmModal(type, id, action, message){
           <input type="hidden" name="source_id" value="${source_id}">
           <input type="hidden" name="new_status" value="${new_status}">
           <button type="submit" class="px-4 py-2 rounded ${action === 'enable' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'} text-white">
-            Yes, Proceed
+            Yes, ${action === 'enable' ? 'Enable' : 'Disable'}
           </button>
         `;
     }
