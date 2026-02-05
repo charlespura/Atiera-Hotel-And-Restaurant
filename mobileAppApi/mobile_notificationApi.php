@@ -3,15 +3,14 @@ header('Content-Type: application/json');
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-include __DIR__ . '/../dbconnection/mainDb.php';
-
-if (!$conn) {
-    echo json_encode(['error' => 'Database connection failed']);
-    exit();
-}
+// --------------------
+// Include database connection
+// --------------------
+include __DIR__ . '/../dbconnection/mainDb.php'; // Use main DB for notifications
+$conn = $conn;
 
 // --------------------
-// Get user_id
+// Get user_id from request
 // --------------------
 $userId = $_GET['user_id'] ?? $_POST['user_id'] ?? null;
 
@@ -21,74 +20,80 @@ if (!$userId) {
 }
 
 // --------------------
-// Fetch employee info securely
+// Fetch employee info to get role and department
 // --------------------
-$stmt = $conn->prepare("
+$employeeQuery = $conn->query("
     SELECT 
-        employee_id,
-        CONCAT(first_name,' ',last_name) AS fullname,
-        role,
-        department_id
-    FROM employees
-    WHERE user_id = ?
+        e.employee_id,
+        CONCAT(e.first_name,' ',e.last_name) AS fullname,
+        e.role,
+        e.department_id
+    FROM employees e
+    WHERE e.user_id = '$userId'
 ");
-$stmt->bind_param("s", $userId);
-$stmt->execute();
-$result = $stmt->get_result();
-$employee = $result->fetch_assoc();
+
+$employee = $employeeQuery->fetch_assoc();
 
 if (!$employee) {
     echo json_encode(['error' => 'Employee not found']);
     exit();
 }
 
-$employeeId  = $employee['employee_id'];
-$userRole    = $employee['role'] ?? 'employee';
+$employeeId = $employee['employee_id'];
+$userRole = $employee['role'] ?? 'employee';
 $departmentId = $employee['department_id'] ?? null;
 
 // --------------------
-// Filters
+// Optional: get filters from request
 // --------------------
-$limit = min(max((int)($_GET['limit'] ?? $_POST['limit'] ?? 50), 1), 100);
-$offset = max((int)($_GET['offset'] ?? $_POST['offset'] ?? 0), 0);
-$unreadOnly = filter_var($_GET['unread_only'] ?? $_POST['unread_only'] ?? false, FILTER_VALIDATE_BOOLEAN);
-$markAsRead = filter_var($_GET['mark_as_read'] ?? $_POST['mark_as_read'] ?? false, FILTER_VALIDATE_BOOLEAN);
+$limit = $_GET['limit'] ?? $_POST['limit'] ?? 50; // Default to 50 notifications
+$offset = $_GET['offset'] ?? $_POST['offset'] ?? 0;
+$unreadOnly = $_GET['unread_only'] ?? $_POST['unread_only'] ?? false;
+$markAsRead = $_GET['mark_as_read'] ?? $_POST['mark_as_read'] ?? false;
+
+// Validate and sanitize limit
+$limit = min(max(intval($limit), 1), 100); // Limit between 1 and 100
+$offset = max(intval($offset), 0); // Ensure offset is non-negative
 
 // --------------------
-// Build WHERE clause securely
+// Build notification query based on user role
 // --------------------
-$where = [];
-$params = [];
-$types = "";
+$conditions = [];
 
+// Role-based conditions
 if ($userRole === 'admin') {
-    $where[] = "(recipient_role = 'admin' AND recipient_id IS NULL)";
+    // Admins see all notifications for admin role
+    $conditions[] = "recipient_role = 'admin'";
+    $conditions[] = "recipient_id IS NULL";
 } elseif ($userRole === 'manager') {
+    // Managers see manager notifications for their department
     if ($departmentId) {
-        $where[] = "(recipient_role = 'manager' AND department_id = ?)";
-        $params[] = $departmentId;
-        $types .= "i";
+        $conditions[] = "(recipient_role = 'manager' AND department_id = '$departmentId')";
     } else {
-        $where[] = "(recipient_role = 'manager')";
+        $conditions[] = "recipient_role = 'manager'";
     }
 } else {
-    $where[] = "(recipient_role = 'employee' AND recipient_id = ?)";
-    $params[] = $userId;
-    $types .= "s";
+    // Employees see their personal notifications
+    $conditions[] = "(recipient_role = 'employee' AND recipient_id = '$userId')";
 }
 
-$where[] = "is_enabled = 1";
-
+// Add unread filter if requested
 if ($unreadOnly) {
-    $where[] = "is_read = 0";
+    $conditions[] = "is_read = 0";
 }
 
-$whereSql = "WHERE " . implode(" AND ", $where);
+// Only fetch enabled notifications
+$conditions[] = "is_enabled = 1";
+
+// Combine conditions
+$whereClause = !empty($conditions) ? "WHERE " . implode(" OR ", $conditions) : "";
 
 // --------------------
 // Fetch notifications
 // --------------------
-$sql = "
+$notifications = [];
+
+$query = "
     SELECT 
         notification_id,
         recipient_role,
@@ -102,83 +107,96 @@ $sql = "
         is_enabled,
         created_at
     FROM notifications
-    $whereSql
+    $whereClause
     ORDER BY created_at DESC
-    LIMIT ? OFFSET ?
+    LIMIT $limit OFFSET $offset
 ";
 
-$params[] = $limit;
-$params[] = $offset;
-$types .= "ii";
+$result = $conn->query($query);
 
-$stmt = $conn->prepare($sql);
-$stmt->bind_param($types, ...$params);
-$stmt->execute();
-$result = $stmt->get_result();
-
-$notifications = [];
-while ($row = $result->fetch_assoc()) {
-    $notifications[] = [
-        'notification_id' => (int)$row['notification_id'],
-        'recipient_role' => $row['recipient_role'],
-        'recipient_id' => $row['recipient_id'],
-        'department_id' => $row['department_id'],
-        'source_table' => $row['source_table'],
-        'source_id' => $row['source_id'],
-        'title' => $row['title'],
-        'message' => $row['message'],
-        'is_read' => (bool)$row['is_read'],
-        'is_enabled' => (bool)$row['is_enabled'],
-        'created_at' => $row['created_at']
-    ];
-}
-
-// --------------------
-// Mark as read
-// --------------------
-if ($markAsRead && count($notifications) > 0) {
-    $ids = array_column($notifications, 'notification_id');
-    $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $types = str_repeat('i', count($ids));
-
-    $stmt = $conn->prepare("
-        UPDATE notifications 
-        SET is_read = 1 
-        WHERE notification_id IN ($placeholders)
-    ");
-    $stmt->bind_param($types, ...$ids);
-    $stmt->execute();
-
-    foreach ($notifications as &$n) {
-        $n['is_read'] = true;
+if ($result) {
+    while ($row = $result->fetch_assoc()) {
+        $notifications[] = [
+            'notification_id' => $row['notification_id'],
+            'recipient_role' => $row['recipient_role'],
+            'recipient_id' => $row['recipient_id'],
+            'department_id' => $row['department_id'],
+            'source_table' => $row['source_table'],
+            'source_id' => $row['source_id'],
+            'title' => $row['title'],
+            'message' => $row['message'],
+            'is_read' => (bool)$row['is_read'],
+            'is_enabled' => (bool)$row['is_enabled'],
+            'created_at' => $row['created_at']
+        ];
     }
 }
 
 // --------------------
-// Count unread
+// Mark notifications as read if requested
 // --------------------
-$countWhere = $where;
-$countWhere[] = "is_read = 0";
-$countSql = "SELECT COUNT(*) AS unread_count FROM notifications WHERE " . implode(" AND ", $countWhere);
-
-$stmt = $conn->prepare($countSql);
-
-if ($userRole === 'manager' && $departmentId) {
-    $stmt->bind_param("i", $departmentId);
-} elseif ($userRole === 'employee') {
-    $stmt->bind_param("s", $userId);
+if ($markAsRead && !empty($notifications)) {
+    $notificationIds = array_column($notifications, 'notification_id');
+    $idsList = implode(',', array_map('intval', $notificationIds));
+    
+    $updateQuery = "
+        UPDATE notifications 
+        SET is_read = 1 
+        WHERE notification_id IN ($idsList) 
+        AND is_read = 0
+    ";
+    
+    $conn->query($updateQuery);
+    
+    // Update the response to reflect read status
+    foreach ($notifications as &$notification) {
+        $notification['is_read'] = true;
+    }
 }
 
-$stmt->execute();
-$countResult = $stmt->get_result();
-$unreadCount = (int)$countResult->fetch_assoc()['unread_count'];
+// --------------------
+// Count unread notifications for badge
+// --------------------
+$unreadCount = 0;
+$countConditions = [];
+
+// Use the same role-based conditions for counting
+if ($userRole === 'admin') {
+    $countConditions[] = "recipient_role = 'admin'";
+    $countConditions[] = "recipient_id IS NULL";
+} elseif ($userRole === 'manager') {
+    if ($departmentId) {
+        $countConditions[] = "(recipient_role = 'manager' AND department_id = '$departmentId')";
+    } else {
+        $countConditions[] = "recipient_role = 'manager'";
+    }
+} else {
+    $countConditions[] = "(recipient_role = 'employee' AND recipient_id = '$userId')";
+}
+
+$countConditions[] = "is_read = 0";
+$countConditions[] = "is_enabled = 1";
+
+$countWhere = "WHERE " . implode(" OR ", $countConditions);
+$countQuery = "SELECT COUNT(*) as unread_count FROM notifications $countWhere";
+$countResult = $conn->query($countQuery);
+
+if ($countResult) {
+    $countRow = $countResult->fetch_assoc();
+    $unreadCount = (int)$countRow['unread_count'];
+}
 
 // --------------------
-// Response
+// Return JSON response
 // --------------------
 echo json_encode([
     'success' => true,
-    'employee' => $employee,
+    'employee' => [
+        'employee_id' => $employee['employee_id'],
+        'fullname' => $employee['fullname'],
+        'role' => $userRole,
+        'department_id' => $departmentId
+    ],
     'notifications' => $notifications,
     'unread_count' => $unreadCount,
     'pagination' => [
@@ -188,4 +206,8 @@ echo json_encode([
     ]
 ]);
 
+// --------------------
+// Close database connection
+// --------------------
 $conn->close();
+?>
