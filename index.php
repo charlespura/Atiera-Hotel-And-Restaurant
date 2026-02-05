@@ -1,46 +1,278 @@
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-?>
-
-
-<?php
 session_start();
+date_default_timezone_set('Asia/Manila'); // Or your timezone
+// Clear verification session if user is accessing the page directly (not from login)
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && empty($_POST)) {
+    // Only clear if we're not resending a code
+    if (!isset($_GET['resend'])) {
+        unset(
+            $_SESSION['verification_user_id'],
+            $_SESSION['verification_device_name'],
+            $_SESSION['verification_email'],
+            $_SESSION['temp_user_login']
+        );
+    }
+}
+
 require __DIR__ . '/config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
 include __DIR__ . '/dbconnection/mainDb.php';
 $mainConn = $conn;
 
-
 // Include employee DB connection
 include __DIR__ . '/dbconnection/dbEmployee.php';
 $empConn = $conn;
-// Load .env variables
-function loadEnv($path) {
-    if (!file_exists($path)) return;
-    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
-        $line = trim($line);
-        if (!$line || strpos($line, '#') === 0) continue;
 
-        if (strpos($line, '=') !== false) {
-            list($name, $value) = explode('=', $line, 2);
-            $value = trim($value);
-            // Remove surrounding quotes if present
-            $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
-            putenv(trim($name) . "=" . $value);
-            $_ENV[trim($name)] = $value; // Optional: for $_ENV access
-        }
-    }
-}
-loadEnv(__DIR__ . '/../.env');
-
-  $apiKey = getenv('FIREBASE_API_KEY');
+// Include mailer functions
+require_once __DIR__ . '/Mailer/mailer_emailVerification.php';
 
 $ga = new PHPGangsta_GoogleAuthenticator();
 $errors = [];
+$success_msg = '';
 $recaptcha_secret = '6LcWessrAAAAAEldogR_ObH_We1gKnL3YHrnSG60';
 
+/**
+ * 🔹 Get device information
+ */
+function getDeviceInfo() {
+    $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown Device';
+    
+    // Detect browser
+    if (strpos($userAgent, 'Firefox') !== false) $browser = 'Firefox';
+    elseif (strpos($userAgent, 'Chrome') !== false) $browser = 'Chrome';
+    elseif (strpos($userAgent, 'Safari') !== false) $browser = 'Safari';
+    elseif (strpos($userAgent, 'Edge') !== false) $browser = 'Edge';
+    else $browser = 'Browser';
+    
+    // Detect OS
+    if (strpos($userAgent, 'Windows') !== false) $os = 'Windows';
+    elseif (strpos($userAgent, 'Mac') !== false) $os = 'Mac';
+    elseif (strpos($userAgent, 'Linux') !== false) $os = 'Linux';
+    elseif (strpos($userAgent, 'Android') !== false) $os = 'Android';
+    elseif (strpos($userAgent, 'iPhone') !== false || strpos($userAgent, 'iPad') !== false) $os = 'iOS';
+    else $os = 'Unknown OS';
+    
+    // Detect device type
+    if (strpos($userAgent, 'Mobile') !== false) {
+        $device = 'Mobile';
+    } elseif (strpos($userAgent, 'Tablet') !== false) {
+        $device = 'Tablet';
+    } else {
+        $device = 'Desktop';
+    }
+    
+    return "$device ($os) - $browser";
+}
 
+/**
+ * 🔹 Check if device is already trusted
+ */
+function isDeviceTrusted($mainConn, $userId, $deviceToken = null) {
+    if (!$deviceToken && isset($_SESSION['device_token'])) {
+        $deviceToken = $_SESSION['device_token'];
+    }
+    
+    if (!$deviceToken) return false;
+    
+    $stmt = $mainConn->prepare("
+        SELECT device_token, device_expires_at 
+        FROM users 
+        WHERE user_id = ? AND device_token = ? AND device_expires_at > NOW()
+    ");
+    $stmt->bind_param("ss", $userId, $deviceToken);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    
+    return $result->num_rows > 0;
+}
+
+/**
+ * 🔹 Generate and send verification code
+ */
+/**
+ * 🔹 Generate and send verification code
+ */
+/**
+ * 🔹 Generate and send verification code
+ *//**
+ * 🔹 Generate and send verification code - HASHED VERSION
+ */
+function sendDeviceVerification($mainConn, $userId, $email) {
+    // Generate 6-digit code
+    $verificationCode = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    
+    // Hash the verification code before storing it
+    $hashedCode = password_hash($verificationCode, PASSWORD_DEFAULT);
+    
+    // Set expiry to 10 minutes from now using PHP's time
+    $expiryTime = date('Y-m-d H:i:s', time() + (10 * 60)); // 10 minutes in seconds
+    
+    error_log("DEBUG: Setting expiry time to: $expiryTime");
+    error_log("DEBUG: Generated code: $verificationCode");
+    error_log("DEBUG: Hashed code stored: $hashedCode");
+    
+    // Store HASHED code (not plain text)
+    $stmt = $mainConn->prepare("
+        UPDATE users 
+        SET login_verification_code = ?, login_verification_expires_at = ?
+        WHERE user_id = ?
+    ");
+    // Store HASHED code
+    $stmt->bind_param("sss", $hashedCode, $expiryTime, $userId);
+    $stmt->execute();
+    
+    // Get device info
+    $deviceName = getDeviceInfo();
+    
+    // Send email with PLAIN TEXT code
+    $sent = sendDeviceVerificationCode($email, $verificationCode, $deviceName, 10);
+    
+    if ($sent) {
+        $_SESSION['verification_user_id'] = $userId;
+        $_SESSION['verification_device_name'] = $deviceName;
+        $_SESSION['verification_session_time'] = time();
+        
+        // Also store in session for debugging
+        $_SESSION['debug_verification_code'] = $verificationCode;
+        $_SESSION['debug_expiry_time'] = $expiryTime;
+        error_log("DEBUG: Generated code: $verificationCode for user: $userId");
+        error_log("DEBUG: Expiry time stored: $expiryTime");
+        
+        return true;
+    }
+    
+    return false;
+}
+/**
+ * 🔹 Verify device code - HASHED VERSION
+ */
+function verifyDeviceCode($mainConn, $userId, $code) {
+    error_log("DEBUG: Verifying code for user $userId");
+    error_log("DEBUG: Code entered: $code");
+    
+    // Clean the input code
+    $enteredCode = preg_replace('/[^0-9]/', '', $code);
+    $enteredCode = str_pad($enteredCode, 6, '0', STR_PAD_LEFT);
+    
+    error_log("DEBUG: Cleaned entered code: $enteredCode");
+    
+    // Get current time in PHP
+    $currentTime = date('Y-m-d H:i:s');
+    error_log("DEBUG: Current PHP time: $currentTime");
+    
+    // Get the hashed code and expiry time
+    $stmt = $mainConn->prepare("
+        SELECT login_verification_code, login_verification_expires_at 
+        FROM users 
+        WHERE user_id = ?
+    ");
+    $stmt->bind_param("s", $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $user = $result->fetch_assoc();
+    
+    if (!$user) {
+        error_log("DEBUG: User not found");
+        return ['success' => false, 'message' => 'User not found'];
+    }
+    
+    // Debug the expiration time
+    error_log("DEBUG: Stored expiration time: " . ($user['login_verification_expires_at'] ?? 'NULL'));
+    
+    if (empty($user['login_verification_expires_at'])) {
+        error_log("DEBUG: No expiration time found");
+        return ['success' => false, 'message' => 'Verification code expired or not found'];
+    }
+    
+    // Check if code is expired
+    $expiryTime = strtotime($user['login_verification_expires_at']);
+    $currentTimestamp = time();
+    
+    error_log("DEBUG: Expiry timestamp: $expiryTime");
+    error_log("DEBUG: Current timestamp: $currentTimestamp");
+    error_log("DEBUG: Time difference: " . ($expiryTime - $currentTimestamp) . " seconds");
+    
+    if ($expiryTime < $currentTimestamp) {
+        error_log("DEBUG: Code expired - expired at: " . date('Y-m-d H:i:s', $expiryTime) . ", current: " . date('Y-m-d H:i:s', $currentTimestamp));
+        
+        // Clear the expired code
+        $stmtClear = $mainConn->prepare("
+            UPDATE users 
+            SET login_verification_code = NULL, login_verification_expires_at = NULL
+            WHERE user_id = ?
+        ");
+        $stmtClear->bind_param("s", $userId);
+        $stmtClear->execute();
+        
+        return ['success' => false, 'message' => 'Verification code has expired. Please request a new code.'];
+    }
+    
+    // Check if hashed code exists
+    if (empty($user['login_verification_code'])) {
+        error_log("DEBUG: No verification code found in database");
+        return ['success' => false, 'message' => 'No verification code found. Please request a new code.'];
+    }
+    
+    // Verify the entered code against the hashed code
+    error_log("DEBUG: Verifying entered code against hashed code");
+    error_log("DEBUG: Entered code to verify: '$enteredCode'");
+    error_log("DEBUG: Hashed code in DB: " . substr($user['login_verification_code'], 0, 20) . "...");
+    
+    // Use password_verify() to check the code
+    if (password_verify($enteredCode, $user['login_verification_code'])) {
+        error_log("DEBUG: Code verified successfully!");
+        
+        // Generate device token (trust for 10 days)
+        $deviceToken = bin2hex(random_bytes(32));
+        $expiresAt = date('Y-m-d H:i:s', strtotime('+10 days'));
+        
+        // Store device token and clear verification code
+        $stmt = $mainConn->prepare("
+            UPDATE users 
+            SET device_token = ?, device_expires_at = ?,
+                login_verification_code = NULL, login_verification_expires_at = NULL,
+                failed_login_attempts = 0, last_failed_login = NULL
+            WHERE user_id = ?
+        ");
+        $stmt->bind_param("sss", $deviceToken, $expiresAt, $userId);
+        
+        if ($stmt->execute()) {
+            // Store device token in session
+            $_SESSION['device_token'] = $deviceToken;
+            
+            // Get user email for notification
+            $stmtEmail = $mainConn->prepare("SELECT email FROM users WHERE user_id = ?");
+            $stmtEmail->bind_param("s", $userId);
+            $stmtEmail->execute();
+            $emailResult = $stmtEmail->get_result()->fetch_assoc();
+            
+            // Send success notification
+            if ($emailResult) {
+                $deviceName = $_SESSION['verification_device_name'] ?? getDeviceInfo();
+                $ipAddress = $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
+                sendLoginSuccessNotification($emailResult['email'], $deviceName, $ipAddress);
+            }
+            
+            // Clear verification session
+            unset(
+                $_SESSION['verification_user_id'],
+                $_SESSION['verification_device_name'],
+                $_SESSION['verification_session_time'],
+                $_SESSION['debug_verification_code'],
+                $_SESSION['temp_user_login']
+            );
+            
+            return ['success' => true, 'device_token' => $deviceToken, 'expires_at' => $expiresAt];
+        }
+        
+        return ['success' => false, 'message' => 'Database error'];
+    } else {
+        error_log("DEBUG: Code verification failed");
+        error_log("DEBUG: Password verify returned false");
+        return ['success' => false, 'message' => 'Invalid verification code'];
+    }
+}
 /**
  * 🔹 Log user login attempts
  */
@@ -54,25 +286,73 @@ function logUserLogin($mainConn, $user_id, $login_status) {
     $stmt->bind_param("ssss", $user_id, $ip_address, $user_agent, $login_status);
     $stmt->execute();
 }
+/**
+ * 🔹 Check if a string looks like a hashed password
+ */
+function isHashed($string) {
+    // Password hash pattern: starts with $2y$, $2a$, etc.
+    if (strlen($string) >= 60 && 
+        (substr($string, 0, 4) === '$2y$' || 
+         substr($string, 0, 4) === '$2a$' ||
+         substr($string, 0, 4) === '$2b$' ||
+         substr($string, 0, 3) === '$2$' ||
+         substr($string, 0, 7) === '$argon2')) {
+        return true;
+    }
+    return false;
+}
 
 /**
- * 🔹 Helper: finalize login
+ * 🔹 Migration function to hash existing plain text codes (run once)
  */
-
-function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false) {
-    // 🔹 Log successful login
+function migrateVerificationCodesToHashed($mainConn) {
+    // Get all users with non-null verification codes
+    $result = $mainConn->query("
+        SELECT user_id, login_verification_code 
+        FROM users 
+        WHERE login_verification_code IS NOT NULL
+    ");
+    
+    $updated = 0;
+    while ($row = $result->fetch_assoc()) {
+        $code = $row['login_verification_code'];
+        
+        // If it's not already hashed, hash it
+        if (!isHashed($code) && is_numeric($code) && strlen($code) == 6) {
+            $hashedCode = password_hash($code, PASSWORD_DEFAULT);
+            
+            $stmt = $mainConn->prepare("
+                UPDATE users 
+                SET login_verification_code = ?
+                WHERE user_id = ?
+            ");
+            $stmt->bind_param("ss", $hashedCode, $row['user_id']);
+            $stmt->execute();
+            $updated++;
+            
+            error_log("DEBUG: Migrated code for user {$row['user_id']}");
+        }
+    }
+    
+    return $updated;
+}
+/**
+ * 🔹 Finalize login after all verifications
+ */
+function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false, $trustDevice = false) {
+    // Log successful login
     logUserLogin($mainConn, $user['user_id'], 'SUCCESS');
-
-    // 🔹 Start session variables
+    
+    // Start session variables
     $_SESSION['user_id']      = $user['user_id'];
     $_SESSION['username']     = $user['username'];
     $_SESSION['roles']        = $user['role_name'] ?? 'Employee';
     $_SESSION['employee_id']  = $user['employee_id'];
     $_SESSION['user_name']    = $user['first_name'] . ' ' . $user['last_name'];
-
+    
     global $empConn;
-
-    // 🔹 Fetch department info
+    
+    // Fetch department info
     $stmtDept = $empConn->prepare("
         SELECT d.department_id, d.name 
         FROM employees e
@@ -83,11 +363,11 @@ function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false
     $stmtDept->bind_param("s", $user['employee_id']);
     $stmtDept->execute();
     $deptResult = $stmtDept->get_result()->fetch_assoc();
-
+    
     $_SESSION['department_id']   = $deptResult['department_id'] ?? '';
     $_SESSION['department_name'] = $deptResult['name'] ?? '';
-
-    // 🔹 Update last login & consent
+    
+    // Update last login & consent
     if ($acceptTerms) {
         $stmt = $mainConn->prepare("UPDATE users SET last_login = NOW(), consent_accepted_at = NOW() WHERE user_id = ?");
     } else {
@@ -95,8 +375,8 @@ function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false
     }
     $stmt->bind_param("s", $user['user_id']);
     $stmt->execute();
-
-    // 🔹 Handle "Remember Me" cookie
+    
+    // Handle "Remember Me" cookie
     if ($remember) {
         $token = bin2hex(random_bytes(32));
         setcookie('remember_me', $token, time() + (30*24*60*60), "/", "", true, true);
@@ -104,37 +384,79 @@ function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false
         $stmt->bind_param("ss", $token, $user['user_id']);
         $stmt->execute();
     }
-
-    // 🔹 Redirect to dashboard
+    
+    // Redirect to dashboard
     header("Location: timesheet/dashboard.php");
     exit;
 }
 
 /**
- * 🔹 Handle 2FA Verification (TOTP or Recovery Code)
+ * 🔹 Handle device verification submission
+ */
+if (isset($_POST['action']) && $_POST['action'] === 'verify_device') {
+    $code = trim($_POST['verification_code'] ?? '');
+    $userId = $_SESSION['verification_user_id'] ?? null;
+    
+    if (!$userId || !$code) {
+        $errors[] = "Invalid verification request";
+    } else {
+        $result = verifyDeviceCode($mainConn, $userId, $code);
+        
+        if ($result['success']) {
+            // Get user data
+            $stmt = $mainConn->prepare("
+                SELECT u.user_id, u.username, r.name AS role_name,
+                       e.employee_id, e.first_name, e.last_name
+                FROM users u
+                LEFT JOIN user_roles ur ON u.user_id = ur.user_id
+                LEFT JOIN roles r ON ur.role_id = r.role_id
+                LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
+                WHERE u.user_id = ?
+                LIMIT 1
+            ");
+            $stmt->bind_param("s", $userId);
+            $stmt->execute();
+            $user = $stmt->get_result()->fetch_assoc();
+            
+            if ($user) {
+                $acceptTerms = $_SESSION['accept_terms'] ?? false;
+                $remember    = $_SESSION['remember_me'] ?? false;
+                
+                unset($_SESSION['accept_terms'], $_SESSION['remember_me']);
+                finalizeLogin($user, $mainConn, $acceptTerms, $remember, true);
+            } else {
+                $errors[] = "User not found. Please login again.";
+            }
+        } else {
+            $errors[] = $result['message'];
+        }
+    }
+}
+
+/**
+ * 🔹 Handle 2FA Verification
  */
 if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
     $code         = trim($_POST['2fa_code'] ?? '');
     $recoveryCode = trim($_POST['recovery_code'] ?? '');
     $secret       = $_SESSION['2fa_secret'] ?? null;
     $userId       = $_SESSION['temp_user_id'] ?? null;
-
+    
     $isValid = false;
-
-    // ✅ Check Google Authenticator TOTP
+    
+    // Check Google Authenticator TOTP
     if ($secret && $userId && !empty($code) && $ga->verifyCode($secret, $code, 2)) {
         $isValid = true;
     }
-    // ✅ Check Recovery Code
+    // Check Recovery Code
     elseif ($userId && !empty($recoveryCode)) {
         $stmt = $mainConn->prepare("SELECT id, code_hash FROM user_recovery_codes WHERE user_id = ? AND used = 0");
         $stmt->bind_param("s", $userId);
         $stmt->execute();
         $result = $stmt->get_result();
-
+        
         while ($row = $result->fetch_assoc()) {
             if (password_verify($recoveryCode, $row['code_hash'])) {
-                // mark this recovery code as used
                 $upd = $mainConn->prepare("UPDATE user_recovery_codes SET used = 1 WHERE id = ?");
                 $upd->bind_param("s", $row['id']);
                 $upd->execute();
@@ -143,9 +465,8 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
             }
         }
     }
-
+    
     if ($isValid) {
-        // Same finalizeLogin as before
         $stmt = $mainConn->prepare("
             SELECT u.user_id, u.username, r.name AS role_name,
                    e.employee_id, e.first_name, e.last_name
@@ -159,14 +480,30 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
         $stmt->bind_param("s", $userId);
         $stmt->execute();
         $user = $stmt->get_result()->fetch_assoc();
-
+        
         if ($user) {
-            unset($_SESSION['temp_user_id'], $_SESSION['2fa_secret']);
             $acceptTerms = $_SESSION['accept_terms'] ?? false;
             $remember    = $_SESSION['remember_me'] ?? false;
-
-            unset($_SESSION['accept_terms'], $_SESSION['remember_me']);
-            finalizeLogin($user, $mainConn, $acceptTerms, $remember);
+            
+            unset($_SESSION['temp_user_id'], $_SESSION['2fa_secret'], $_SESSION['accept_terms'], $_SESSION['remember_me']);
+            
+            // Check if device needs verification
+            if (isDeviceTrusted($mainConn, $user['user_id'])) {
+                finalizeLogin($user, $mainConn, $acceptTerms, $remember);
+            } else {
+                // Send device verification code
+                $stmtEmail = $mainConn->prepare("SELECT email FROM users WHERE user_id = ?");
+                $stmtEmail->bind_param("s", $userId);
+                $stmtEmail->execute();
+                $emailResult = $stmtEmail->get_result()->fetch_assoc();
+                
+                if ($emailResult && sendDeviceVerification($mainConn, $userId, $emailResult['email'])) {
+                    $success_msg = "Verification code sent to your email. Please check your inbox.";
+                    echo "<script>console.log('Device verification needed, showing modal');</script>";
+                } else {
+                    $errors[] = "Failed to send verification code. Please try again.";
+                }
+            }
         } else {
             $errors[] = "User not found. Please login again.";
         }
@@ -175,16 +512,14 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
     }
 }
 
-
 /**
  * 🔹 Auto-login via Remember Me cookie
  */
-
 if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
     $token = $_COOKIE['remember_me'];
     $stmt = $mainConn->prepare("
         SELECT u.user_id, u.username, u.email, r.name AS role_name,
-               e.employee_id, e.first_name, e.last_name
+               e.employee_id, e.first_name, e.last_name, u.device_token
         FROM users u
         LEFT JOIN user_roles ur ON u.user_id = ur.user_id
         LEFT JOIN roles r ON ur.role_id = r.role_id
@@ -194,22 +529,34 @@ if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
     $stmt->bind_param("s", $token);
     $stmt->execute();
     $user = $stmt->get_result()->fetch_assoc();
-
+    
     if ($user) {
-        finalizeLogin($user, $mainConn, false, false);
+        // Check if device is trusted
+        if (isDeviceTrusted($mainConn, $user['user_id'], $user['device_token'])) {
+            finalizeLogin($user, $mainConn, false, false);
+        } else {
+            // Device not trusted, send verification code
+            if (sendDeviceVerification($mainConn, $user['user_id'], $user['email'])) {
+                $_SESSION['verification_user_id'] = $user['user_id'];
+                $success_msg = "Device verification required. Code sent to your email.";
+                echo "<script>console.log('Remember me requires device verification');</script>";
+            }
+        }
     } else {
         setcookie('remember_me', '', time() - 3600, "/", "", true, true);
     }
 }
 
 /**
- * 🔹 Handle Login Submission (Step 1)
+ * 🔹 Handle Login Submission
  */
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST['action'] !== 'verify_2fa')) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && 
+    (!isset($_POST['action']) || ($_POST['action'] !== 'verify_2fa' && $_POST['action'] !== 'verify_device'))) {
+    
     $username = trim($_POST['username'] ?? '');
     $consentRequired = true;
-
-    // check consent requirement
+    
+    // Check consent requirement
     if (!empty($username)) {
         $stmt = $mainConn->prepare("SELECT consent_accepted_at FROM users WHERE username = ? OR email = ? LIMIT 1");
         $stmt->bind_param("ss", $username, $username);
@@ -219,222 +566,177 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
             $consentRequired = false;
         }
     }
+    
     if ($consentRequired && !isset($_POST['terms'])) {
         $errors[] = "You must agree to the Privacy Policy and Terms & Conditions before continuing.";
     }
-
-    // check recaptcha
-   // check recaptcha only if not localhost/offline
-$host = $_SERVER['HTTP_HOST'] ?? '';
-$isLocal = in_array($host, ['localhost', '127.0.0.1']);
-
-if (!$isLocal) {
-    if (!isset($_POST['g-recaptcha-response']) || empty($_POST['g-recaptcha-response'])) {
-        $errors[] = "Please complete the reCAPTCHA before logging in.";
+    
+    // Check recaptcha only if not localhost
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    $isLocal = in_array($host, ['localhost', '127.0.0.1']);
+    
+    if (!$isLocal) {
+        if (!isset($_POST['g-recaptcha-response']) || empty($_POST['g-recaptcha-response'])) {
+            $errors[] = "Please complete the reCAPTCHA before logging in.";
+        } else {
+            $recaptcha_response = $_POST['g-recaptcha-response'];
+            $verify_url = "https://www.google.com/recaptcha/api/siteverify";
+            $data = [
+                'secret'   => $recaptcha_secret,
+                'response' => $recaptcha_response,
+                'remoteip' => $_SERVER['REMOTE_ADDR'] ?? ''
+            ];
+            
+            $ch = curl_init($verify_url);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+            
+            $recaptcha_verify = curl_exec($ch);
+            if ($recaptcha_verify === false) {
+                error_log("reCAPTCHA cURL error: " . curl_error($ch));
+            }
+            curl_close($ch);
+            
+            $recaptcha_result = json_decode($recaptcha_verify, true);
+            
+            if (empty($recaptcha_result['success'])) {
+                $errors[] = "reCAPTCHA verification failed. Please try again.";
+            }
+        }
     } else {
-        $recaptcha_response = $_POST['g-recaptcha-response'];
-        $verify_url = "https://www.google.com/recaptcha/api/siteverify";
-        $data = [
-            'secret'   => $recaptcha_secret,
-            'response' => $recaptcha_response,
-            'remoteip' => $_SERVER['REMOTE_ADDR'] ?? ''
-        ];
-
-        $ch = curl_init($verify_url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-
-        $recaptcha_verify = curl_exec($ch);
-        if ($recaptcha_verify === false) {
-            error_log("reCAPTCHA cURL error: " . curl_error($ch));
-        }
-        curl_close($ch);
-
-        $recaptcha_result = json_decode($recaptcha_verify, true);
-
-        if (empty($recaptcha_result['success'])) {
-            $errors[] = "reCAPTCHA verification failed. Please try again.";
-        }
+        error_log("reCAPTCHA skipped because running on localhost");
     }
-} else {
-    // Development mode: bypass reCAPTCHA
-    error_log("reCAPTCHA skipped because running on localhost");
-}
-            $password = $_POST['password'] ?? '';
-            if ($username && $password && empty($errors)) {
-                $stmt = $mainConn->prepare("
-                    SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active, u.is_verified,
-                           u.failed_login_attempts,
-                           r.name AS role_name,
-                           e.employee_id, e.first_name, e.last_name
-                    FROM users u
-                    LEFT JOIN user_roles ur ON u.user_id = ur.user_id
-                    LEFT JOIN roles r ON ur.role_id = r.role_id
-                    LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
-                    WHERE (u.username = ? OR u.email = ?) AND r.name IS NOT NULL
-                    LIMIT 1
-                ");
-                $stmt->bind_param("ss", $username, $username);
-                $stmt->execute();
-                $user = $stmt->get_result()->fetch_assoc();
-
-                if (!$user) {
-                    $errors[] = "User not found.";
-                    logUserLogin($mainConn, null, 'FAILED');
+    
+    $password = $_POST['password'] ?? '';
+    
+    if ($username && $password && empty($errors)) {
+        $stmt = $mainConn->prepare("
+            SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active, u.is_verified,
+                   u.failed_login_attempts,
+                   r.name AS role_name,
+                   e.employee_id, e.first_name, e.last_name
+            FROM users u
+            LEFT JOIN user_roles ur ON u.user_id = ur.user_id
+            LEFT JOIN roles r ON ur.role_id = r.role_id
+            LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
+            WHERE (u.username = ? OR u.email = ?) AND r.name IS NOT NULL
+            LIMIT 1
+        ");
+        $stmt->bind_param("ss", $username, $username);
+        $stmt->execute();
+        $user = $stmt->get_result()->fetch_assoc();
+        
+        if (!$user) {
+            $errors[] = "Invalid username or password.";
+            logUserLogin($mainConn, null, 'FAILED');
+        } else {
+            // Account lock check
+            if ($user['failed_login_attempts'] >= 5) {
+                $errors[] = "Your account is temporarily locked due to multiple failed login attempts.";
+                logUserLogin($mainConn, $user['user_id'], 'LOCKED');
+            }
+            elseif (!$user['is_active']) {
+                $errors[] = "Account is inactive.";
+                logUserLogin($mainConn, $user['user_id'], 'FAILED');
+            }
+            elseif (!$user['is_verified']) {
+                $errors[] = "Please verify your email address before logging in.";
+                logUserLogin($mainConn, $user['user_id'], 'FAILED');
+            }
+            else {
+                // Verify password
+                $passwordVerified = password_verify($password, $user['password_hash']);
+                
+                if (!$passwordVerified) {
+                    $errors[] = "Invalid username or password.";
+                    logUserLogin($mainConn, $user['user_id'], 'FAILED');
+                    
+                    // Increment failed login attempts
+                    $stmtInc = $mainConn->prepare("
+                        UPDATE users 
+                        SET failed_login_attempts = failed_login_attempts + 1, last_failed_login = NOW()
+                        WHERE user_id = ?
+                    ");
+                    $stmtInc->bind_param("s", $user['user_id']);
+                    $stmtInc->execute();
                 } else {
-                    // 🔹 Account lock check
-                    if ($user['failed_login_attempts'] >= 5) {
-                        $errors[] = "Your account is temporarily locked due to multiple failed login attempts.";
-                        logUserLogin($mainConn, $user['user_id'], 'LOCKED');
-                    }
-                    elseif (!$user['is_active']) {
-                        $errors[] = "Account is inactive.";
-                        logUserLogin($mainConn, $user['user_id'], 'FAILED');
+                    // Reset failed login attempts
+                    $stmtReset = $mainConn->prepare("
+                        UPDATE users 
+                        SET failed_login_attempts = 0, last_failed_login = NULL
+                        WHERE user_id = ?
+                    ");
+                    $stmtReset->bind_param("s", $user['user_id']);
+                    $stmtReset->execute();
+                    
+                    logUserLogin($mainConn, $user['user_id'], 'SUCCESS');
+                    
+                    $acceptTerms = isset($_POST['terms']);
+                    $remember    = isset($_POST['remember']);
+                    
+                    // Check if device is already trusted
+                    if (isDeviceTrusted($mainConn, $user['user_id'])) {
+                        // Skip device verification
+                        // Check 2FA
+                        $stmt2FA = $mainConn->prepare("SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?");
+                        $stmt2FA->bind_param("s", $user['user_id']);
+                        $stmt2FA->execute();
+                        $twoFA = $stmt2FA->get_result()->fetch_assoc();
+                        
+                        if ($twoFA['two_factor_enabled']) {
+                            $_SESSION['temp_user_id'] = $user['user_id'];
+                            $_SESSION['2fa_secret']   = $twoFA['two_factor_secret'];
+                            $_SESSION['accept_terms'] = $acceptTerms;
+                            $_SESSION['remember_me']  = $remember;
+                            
+                            echo "<script>console.log('2FA required, showing 2FA modal'); document.getElementById('twoFAModal').classList.remove('hidden');</script>";
+                        } else {
+                            finalizeLogin($user, $mainConn, $acceptTerms, $remember);
+                        }
                     } else {
-                        // Verify password
-                        $passwordVerified = password_verify($password, $user['password_hash']);
-                        $firebaseLogin = null;
-
-                        // 🔹 Firebase fallback
-                        if (!$passwordVerified) {
-                            $apiKey = getenv('FIREBASE_API_KEY');
-                            if ($apiKey) {
-                                $payload = json_encode([
-                                    "email" => $user['email'],
-                                    "password" => $password,
-                                    "returnSecureToken" => true
-                                ]);
-                                $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$apiKey");
-                                curl_setopt_array($ch, [
-                                    CURLOPT_RETURNTRANSFER => true,
-                                    CURLOPT_POST => true,
-                                    CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
-                                    CURLOPT_POSTFIELDS => $payload
-                                ]);
-                                $firebaseLogin = json_decode(curl_exec($ch), true);
-                                curl_close($ch);
-
-                                if (isset($firebaseLogin['idToken'])) {
-                                    $newHash = password_hash($password, PASSWORD_BCRYPT);
-                                    $stmtUpdate = $mainConn->prepare("UPDATE users SET password_hash=? WHERE email=?");
-                                    $stmtUpdate->bind_param("ss", $newHash, $user['email']);
-                                    $stmtUpdate->execute();
-                                    $passwordVerified = true;
-                                } elseif (isset($firebaseLogin['error'])) {
-                                    $errors[] = "Firebase login failed: " . $firebaseLogin['error']['message'];
-                                }
-                            }
-                        }
-
-                        // 🔹 Email verification check
-                        $idToken = $firebaseLogin['idToken'] ?? null;
-                        $emailVerified = true;
-                        if ($idToken) {
-                            $apiKey = getenv('FIREBASE_API_KEY');
-                            $payload = json_encode(["idToken" => $idToken]);
-                            $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=$apiKey");
-                            curl_setopt_array($ch, [
-                                CURLOPT_RETURNTRANSFER => true,
-                                CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
-                                CURLOPT_POSTFIELDS => $payload
-                            ]);
-                            $response = json_decode(curl_exec($ch), true);
-                            curl_close($ch);
-
-                            $emailVerified = $response['users'][0]['emailVerified'] ?? false;
-                            if (!$emailVerified) {
-                                $payload = json_encode([
-                                    "requestType" => "VERIFY_EMAIL",
-                                    "idToken" => $idToken
-                                ]);
-                                $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=$apiKey");
-                                curl_setopt_array($ch, [
-                                    CURLOPT_RETURNTRANSFER => true,
-                                    CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
-                                    CURLOPT_POSTFIELDS => $payload
-                                ]);
-                                curl_exec($ch);
-                                curl_close($ch);
-
-                                $errors[] = "Please verify your email before logging in. A verification link has been sent.";
-                            }
-                        }
-
-                        // 🔹 Handle failed password
-                        if (!$passwordVerified) {
-                            $errors[] = "Email or Password Incorrect.";
-                            logUserLogin($mainConn, $user['user_id'], 'FAILED');
-
-                            // Increment failed login attempts
-                            $stmtInc = $mainConn->prepare("
-                                UPDATE users 
-                                SET failed_login_attempts = failed_login_attempts + 1, last_failed_login = NOW()
-                                WHERE user_id = ?
-                            ");
-                            $stmtInc->bind_param("s", $user['user_id']);
-                            $stmtInc->execute();
-                        }
-                        // 🔹 Successful login
-                        elseif ($passwordVerified && $emailVerified && empty($errors)) {
-                            // Reset failed login attempts
-                            $stmtReset = $mainConn->prepare("
-                                UPDATE users 
-                                SET failed_login_attempts = 0, last_failed_login = NULL
-                                WHERE user_id = ?
-                            ");
-                            $stmtReset->bind_param("s", $user['user_id']);
-                            $stmtReset->execute();
-
-                            logUserLogin($mainConn, $user['user_id'], 'SUCCESS');
-
-                            // 🔹 Check 2FA
-                            $stmt2FA = $mainConn->prepare("SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?");
-                            $stmt2FA->bind_param("s", $user['user_id']);
-                            $stmt2FA->execute();
-                            $twoFA = $stmt2FA->get_result()->fetch_assoc();
-
-                            $acceptTerms = isset($_POST['terms']);
-                            $remember    = isset($_POST['remember']);
-
-                            if ($twoFA['two_factor_enabled']) {
-                                $_SESSION['temp_user_id'] = $user['user_id'];
-                                $_SESSION['2fa_secret']   = $twoFA['two_factor_secret'];
-                                $_SESSION['accept_terms'] = $acceptTerms;
-                                $_SESSION['remember_me']  = $remember;
-
-                                echo "<script>window.onload=function(){document.getElementById('twoFAModal').classList.remove('hidden');};</script>";
-                            } else {
-                                finalizeLogin($user, $mainConn, $acceptTerms, $remember);
-                            }
+                        // Device not trusted - send verification code
+                        $_SESSION['temp_user_login'] = [
+                            'user_id' => $user['user_id'],
+                            'accept_terms' => $acceptTerms,
+                            'remember' => $remember
+                        ];
+                        
+                        if (sendDeviceVerification($mainConn, $user['user_id'], $user['email'])) {
+                            $success_msg = "Verification code sent to your email. Please check your inbox.";
+                            echo "<script>console.log('Device verification required, showing modal');</script>";
+                        } else {
+                            $errors[] = "Failed to send verification code. Please try again.";
                         }
                     }
                 }
-            } else {
-                $errors[] = "Email and password are required.";
             }
         }
+    } else {
+        if (empty($errors) && (empty($username) || empty($password))) {
+            $errors[] = "Email and password are required.";
+        }
+    }
+}
+
+// Handle resend verification code
+if (isset($_GET['resend']) && $_GET['resend'] === '1' && isset($_SESSION['verification_user_id'])) {
+    $userId = $_SESSION['verification_user_id'];
+    $stmt = $mainConn->prepare("SELECT email FROM users WHERE user_id = ?");
+    $stmt->bind_param("s", $userId);
+    $stmt->execute();
+    $emailResult = $stmt->get_result()->fetch_assoc();
     
-
-
-// ALTER TABLE users
-// ADD COLUMN failed_login_attempts INT NOT NULL DEFAULT 0 COMMENT 'Number of consecutive failed login attempts',
-// ADD COLUMN last_failed_login DATETIME DEFAULT NULL COMMENT 'Timestamp of last failed login';
-
-// CREATE TABLE user_logins (
-//     log_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-//     user_id CHAR(36) NOT NULL,
-//     login_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-//     logout_time DATETIME NULL,
-//     ip_address VARCHAR(45) NULL,
-//     user_agent VARCHAR(255) NULL,
-//     login_status ENUM('SUCCESS','FAILED') NOT NULL DEFAULT 'SUCCESS',
-//     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-// );
-// ALTER TABLE user_logins MODIFY user_id CHAR(36) NULL;
-
+    if ($emailResult && sendDeviceVerification($mainConn, $userId, $emailResult['email'])) {
+        $success_msg = "New verification code sent to your email.";
+    } else {
+        $errors[] = "Failed to resend verification code.";
+    }
+}
 ?>
+
+
 <!-- 
 
 *** © 2025 ATIERA BSIT 4101 CLUSTER 1  ***
@@ -581,6 +883,54 @@ html.dark input:-webkit-autofill:active {
   caret-color: #e5e7eb;
   transition: background-color 9999s ease-in-out 0s;
 }
+
+        /* Add styles for modals */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal.hidden {
+            display: none !important;
+        }
+        .modal.active {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 400px;
+            width: 90%;
+        }
+        .code-inputs {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+        .code-input {
+            width: 40px;
+            height: 50px;
+            text-align: center;
+            font-size: 24px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+        }
+        .code-input:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+        .error { color: red; margin: 10px 0; }
+        .success { color: green; margin: 10px 0; }
+
 
   /* ===== Inputs ===== */
   .field{ position:relative; }
@@ -869,6 +1219,511 @@ document.querySelector("form").addEventListener("submit", function () {
 
     </div>
   </main>
+  <!-- Device Verification Modal -->
+<div id="deviceVerificationModal" class="modal hidden">
+    <div class="modal-content">
+        <h2 style="margin-bottom: 15px; color: #333; font-size: 24px; font-weight: bold;">Device Verification</h2>
+        <p style="margin-bottom: 10px; color: #555; font-size: 14px;">A verification code has been sent to your email address.</p>
+        <p style="margin-bottom: 20px; color: #666; font-size: 14px;">Enter the 6-digit code below to authorize this device for <strong style="color: #007bff;">10 days</strong>.</p>
+        
+        <?php if ($success_msg): ?>
+            <div class="success" style="background: #d4edda; color: #155724; padding: 12px; border-radius: 6px; margin: 15px 0; border: 1px solid #c3e6cb;">
+                <?php echo htmlspecialchars($success_msg); ?>
+            </div>
+        <?php endif; ?>
+        
+        <?php if (!empty($errors)): ?>
+            <div class="error" style="background: #f8d7da; color: #721c24; padding: 12px; border-radius: 6px; margin: 15px 0; border: 1px solid #f5c6cb;">
+                <?php foreach ($errors as $error): ?>
+                    <?php echo htmlspecialchars($error); ?><br>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+        
+        <form method="POST" id="deviceVerificationForm">
+            <input type="hidden" name="action" value="verify_device">
+            
+            <div class="code-inputs" style="display: flex; gap: 10px; margin: 25px 0; justify-content: center;">
+                <?php for($i = 1; $i <= 6; $i++): ?>
+                    <input type="text" 
+                           class="code-input" 
+                           maxlength="1" 
+                           data-index="<?php echo $i; ?>" 
+                           oninput="moveToNext(this, <?php echo $i; ?>)" 
+                           onkeydown="handleBackspace(this, <?php echo $i; ?>);"
+                           onpaste="handlePaste(event)"
+                           autocomplete="off"
+                           inputmode="numeric"
+                           pattern="[0-9]*"
+                           style="width: 45px; height: 55px; text-align: center; font-size: 24px; 
+                                  border: 2px solid #ddd; border-radius: 8px; 
+                                  font-weight: bold; color: #333;"
+                           aria-label="Digit <?php echo $i; ?> of verification code">
+                <?php endfor; ?>
+            </div>
+            <input type="hidden" name="verification_code" id="fullCode">
+            
+            <button type="submit" 
+                    id="verifyBtn"
+                    style="width: 100%; padding: 14px; background: #007bff; color: white; 
+                           border: none; border-radius: 8px; cursor: pointer; font-size: 16px; 
+                           font-weight: 600; margin-top: 10px; transition: background 0.3s;">
+                Verify Device
+            </button>
+            
+            <div id="verificationStatus" style="margin-top: 10px; text-align: center;"></div>
+        </form>
+        
+        <p style="margin-top: 20px; text-align: center; color: #666; font-size: 14px;">
+            Didn't receive the code? 
+            <a href="?resend=1" id="resendLink" style="color: #007bff; text-decoration: none; font-weight: 500;">
+                Resend Code
+            </a>
+            <span id="resendTimer" style="display: none; margin-left: 5px; color: #999;">
+                (Wait <span id="waitTime">60</span>s)
+            </span>
+        </p>
+        
+        <div id="countdown" style="text-align: center; margin-top: 15px; padding: 8px; 
+                                   background: #f8f9fa; border-radius: 6px; color: #666;">
+            <span style="font-size: 13px;">Code expires in:</span>
+            <span id="timer" style="font-weight: bold; color: #007bff; margin-left: 5px; font-size: 16px;">10:00</span>
+        </div>
+    </div>
+</div>
+
+<style>
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 10000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.7);
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.modal.active {
+    display: flex !important;
+}
+
+.modal-content {
+    background: white;
+    padding: 35px;
+    border-radius: 12px;
+    max-width: 450px;
+    width: 90%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.code-input:focus {
+    border-color: #007bff !important;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0,123,255,0.25);
+    transform: scale(1.05);
+    transition: all 0.2s;
+}
+
+.code-input.filled {
+    border-color: #28a745;
+    background-color: #f8fff9;
+}
+
+.code-input.error {
+    border-color: #dc3545;
+    background-color: #fff5f5;
+    animation: shake 0.5s;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-3px); }
+    20%, 40%, 60%, 80% { transform: translateX(3px); }
+}
+
+#verifyBtn:hover {
+    background: #0056b3 !important;
+}
+
+#verifyBtn:active {
+    transform: scale(0.98);
+}
+
+#verifyBtn.loading {
+    background: #6c757d !important;
+    cursor: not-allowed;
+}
+
+#verifyBtn.loading::after {
+    content: '';
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-left: 10px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.success {
+    background: #d4edda !important;
+    color: #155724 !important;
+    padding: 12px !important;
+    border-radius: 6px !important;
+    margin: 15px 0 !important;
+    border: 1px solid #c3e6cb !important;
+    animation: fadeIn 0.5s;
+}
+
+.error {
+    background: #f8d7da !important;
+    color: #721c24 !important;
+    padding: 12px !important;
+    border-radius: 6px !important;
+    margin: 15px 0 !important;
+    border: 1px solid #f5c6cb !important;
+    animation: fadeIn 0.5s;
+}
+
+#resendLink.disabled {
+    color: #999 !important;
+    cursor: not-allowed;
+    text-decoration: none;
+    pointer-events: none;
+}
+</style>
+
+<script>
+// Control modal visibility with JavaScript
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('deviceVerificationModal');
+    const form = document.getElementById('deviceVerificationForm');
+    const verifyBtn = document.getElementById('verifyBtn');
+    const resendLink = document.getElementById('resendLink');
+    const resendTimer = document.getElementById('resendTimer');
+    const waitTime = document.getElementById('waitTime');
+    const codeInputs = document.querySelectorAll('.code-input');
+    
+    // Show modal only if we have a verification session AND we're not coming from a form submission
+    const shouldShowModal = <?php 
+        echo (isset($_SESSION['verification_user_id']) && 
+              (!isset($_POST['action']) || $_POST['action'] !== 'verify_device')) ? 'true' : 'false';
+    ?>;
+    
+    if (shouldShowModal) {
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden'; // Prevent scrolling behind modal
+        
+        // Start expiration timer
+        let timeLeft = 600; // 10 minutes in seconds
+        let timerInterval;
+        
+        function updateTimer() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const timerElement = document.getElementById('timer');
+            if (timerElement) {
+                timerElement.textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                // Change color based on time remaining
+                if (timeLeft <= 60) {
+                    timerElement.style.color = '#dc3545'; // Red for last minute
+                } else if (timeLeft <= 180) {
+                    timerElement.style.color = '#ffc107'; // Yellow for last 3 minutes
+                }
+            }
+            
+            if (timeLeft > 0) {
+                timeLeft--;
+            } else {
+                clearInterval(timerInterval);
+                const countdownElement = document.getElementById('countdown');
+                if (countdownElement) {
+                    countdownElement.innerHTML = 
+                        '<span style="color: #dc3545; font-weight: bold;">Code expired. Please request a new one.</span>';
+                }
+                // Disable form
+                codeInputs.forEach(input => input.disabled = true);
+                verifyBtn.disabled = true;
+                verifyBtn.style.background = '#6c757d';
+                verifyBtn.textContent = 'Code Expired';
+            }
+        }
+        
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+        
+        // Auto-focus first input
+        const firstInput = document.querySelector('.code-input[data-index="1"]');
+        if (firstInput) {
+            setTimeout(() => {
+                firstInput.focus();
+                firstInput.select();
+            }, 300);
+        }
+        
+        // Handle resend cooldown
+        let canResend = true;
+        let resendCooldown = 60; // 60 seconds cooldown
+        
+        resendLink.addEventListener('click', function(e) {
+            if (!canResend) {
+                e.preventDefault();
+                return;
+            }
+            
+            // Start cooldown
+            canResend = false;
+            resendLink.classList.add('disabled');
+            resendTimer.style.display = 'inline';
+            
+            let cooldownInterval = setInterval(() => {
+                resendCooldown--;
+                waitTime.textContent = resendCooldown;
+                
+                if (resendCooldown <= 0) {
+                    clearInterval(cooldownInterval);
+                    canResend = true;
+                    resendLink.classList.remove('disabled');
+                    resendTimer.style.display = 'none';
+                    resendCooldown = 60;
+                    waitTime.textContent = '60';
+                }
+            }, 1000);
+            
+            // Show loading state
+            const originalText = resendLink.textContent;
+            resendLink.innerHTML = '<span style="color: #999;">Sending...</span>';
+            
+            // Simulate API call
+            setTimeout(() => {
+                resendLink.innerHTML = originalText;
+                showMessage('New code sent! Please check your email.', 'success');
+            }, 1500);
+        });
+        
+        // Form submission
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const fullCode = document.getElementById('fullCode').value;
+            
+            // Validate code
+            if (fullCode.length !== 6 || !/^\d{6}$/.test(fullCode)) {
+                showMessage('Please enter a valid 6-digit code', 'error');
+                shakeInputs();
+                return;
+            }
+            
+            // Show loading state
+            verifyBtn.classList.add('loading');
+            verifyBtn.disabled = true;
+            verifyBtn.innerHTML = 'Verifying...';
+            
+            // Submit form
+            setTimeout(() => {
+                form.submit();
+            }, 500);
+        });
+    }
+    
+    // Close modal when clicking outside
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal) {
+            closeModal();
+        }
+    });
+    
+    // Close modal with Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+            closeModal();
+        }
+    });
+});
+
+// Global functions for code input handling
+function moveToNext(input, index) {
+    // Only allow numbers
+    input.value = input.value.replace(/[^0-9]/g, '');
+    
+    // Remove error class if present
+    input.classList.remove('error');
+    
+    // Add filled class if value exists
+    if (input.value) {
+        input.classList.add('filled');
+    } else {
+        input.classList.remove('filled');
+    }
+    
+    // Auto-focus next input if value entered
+    if (input.value.length === 1 && index < 6) {
+        const nextInput = document.querySelector(`.code-input[data-index="${index + 1}"]`);
+        if (nextInput) {
+            nextInput.focus();
+            nextInput.select();
+        }
+    }
+    
+    // Update hidden input
+    updateFullCode();
+}
+
+function handleBackspace(input, index) {
+    if (event.key === 'Backspace' && !input.value && index > 1) {
+        event.preventDefault();
+        const prevInput = document.querySelector(`.code-input[data-index="${index - 1}"]`);
+        if (prevInput) {
+            prevInput.focus();
+            prevInput.value = '';
+            prevInput.select();
+            updateFullCode();
+        }
+    }
+}
+
+function handlePaste(event) {
+    event.preventDefault();
+    const pasteData = event.clipboardData.getData('text').replace(/[^0-9]/g, '');
+    
+    if (pasteData.length >= 6) {
+        const inputs = document.querySelectorAll('.code-input');
+        const code = pasteData.substring(0, 6);
+        
+        code.split('').forEach((digit, index) => {
+            if (inputs[index]) {
+                inputs[index].value = digit;
+                inputs[index].classList.add('filled');
+                inputs[index].classList.remove('error');
+            }
+        });
+        
+        // Focus last input
+        if (inputs[5]) {
+            inputs[5].focus();
+            inputs[5].select();
+        }
+        
+        updateFullCode();
+    }
+}
+
+function updateFullCode() {
+    let fullCode = '';
+    const inputs = document.querySelectorAll('.code-input');
+    
+    inputs.forEach(input => {
+        fullCode += input.value || '';
+    });
+    
+    document.getElementById('fullCode').value = fullCode;
+    
+    // Enable/disable verify button based on code completion
+    const verifyBtn = document.getElementById('verifyBtn');
+    if (fullCode.length === 6) {
+        verifyBtn.disabled = false;
+        verifyBtn.style.background = '#007bff';
+    } else {
+        verifyBtn.disabled = true;
+        verifyBtn.style.background = '#6c757d';
+    }
+}
+
+function shakeInputs() {
+    const inputs = document.querySelectorAll('.code-input');
+    inputs.forEach(input => {
+        input.classList.add('error');
+        input.classList.remove('filled');
+    });
+    
+    // Remove error class after animation
+    setTimeout(() => {
+        inputs.forEach(input => {
+            input.classList.remove('error');
+        });
+    }, 500);
+}
+
+function showMessage(message, type) {
+    const statusDiv = document.getElementById('verificationStatus');
+    statusDiv.textContent = message;
+    statusDiv.className = '';
+    statusDiv.classList.add(type);
+    statusDiv.style.display = 'block';
+    
+    // Auto-hide after 5 seconds
+    setTimeout(() => {
+        statusDiv.style.display = 'none';
+    }, 5000);
+}
+
+function closeModal() {
+    const modal = document.getElementById('deviceVerificationModal');
+    modal.classList.remove('active');
+    document.body.style.overflow = 'auto';
+    
+    // Clear all inputs
+    const inputs = document.querySelectorAll('.code-input');
+    inputs.forEach(input => {
+        input.value = '';
+        input.classList.remove('filled', 'error');
+    });
+    document.getElementById('fullCode').value = '';
+}
+
+// Initialize inputs on page load
+window.addEventListener('load', function() {
+    const inputs = document.querySelectorAll('.code-input');
+    inputs.forEach(input => {
+        input.addEventListener('focus', function() {
+            this.select();
+        });
+        
+        input.addEventListener('keypress', function(e) {
+            // Only allow numbers
+            if (!/[0-9]/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+    });
+    
+    // Auto-update full code on any input change
+    document.addEventListener('input', function(e) {
+        if (e.target.classList.contains('code-input')) {
+            updateFullCode();
+        }
+    });
+});
+</script>
+
 <!-- Quick Sign-In Modal -->
 <div id="quickSignModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
   <!-- Animated white box -->
