@@ -13,6 +13,9 @@ $empConn = $conn;
 include __DIR__ . '/../dbconnection/mainDb.php';
 $mainConn = $conn;
 
+// Include the email verification function
+require_once __DIR__ . '/../Mailer/mailer_emailCreateVerify.php';
+
 // Face++ credentials
 $apiKey = "mK15o6e5bp8DgIJOdTKHDOfq9pP4a8C1";
 $apiSecret = "EuNwJz7niOZTLTZ-eA1FuSFIm7Q1NZ8q";
@@ -52,8 +55,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Default message
     $message = "User account created successfully. ";
-
-    //Firebase Auth pending verification.
     $messageType = 'success';
 
     // Handle image upload
@@ -113,15 +114,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // Generate email verification token
+    $verification_token = bin2hex(random_bytes(32)); // 64-character token
+    $verification_expires = date('Y-m-d H:i:s', strtotime('+24 hours')); // Token expires in 24 hours
+
     // Insert into DB
     try {
-        $firebase_uid = $_POST['firebase_uid'] ?? null;
-
         $stmt = $mainConn->prepare("
-            INSERT INTO users (user_id, username, email, password_hash, reference_image, face_token, firebase_uid, is_active, is_verified)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0)
+            INSERT INTO users (user_id, username, email, password_hash, reference_image, face_token, is_active, is_verified, verification_token, verification_expires)
+            VALUES (?, ?, ?, ?, ?, ?, 1, 0, ?, ?)
         ");
-        $stmt->bind_param("sssssss", $user_id, $username, $email, $password_hash, $reference_image, $faceToken, $firebase_uid);
+        $stmt->bind_param("ssssssss", $user_id, $username, $email, $password_hash, $reference_image, $faceToken, $verification_token, $verification_expires);
         $stmt->execute();
 
         $stmt = $mainConn->prepare("
@@ -144,6 +147,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ");
         $stmt->bind_param("ss", $user_id, $employee_id);
         $stmt->execute();
+
+     // Send email verification
+if ($email) {
+    // Generate dynamic verification link based on environment
+    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https://" : "http://";
+    $host = $_SERVER['HTTP_HOST'];
+    
+    // Check if we're in production or localhost
+    if (strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false) {
+        // Local development - adjust path as needed
+        $verification_link = $protocol . $host . "/public_html/user/verify-email.php?token=" . $verification_token;
+    } else {
+        // Production domain
+        $verification_link = "https://hr3.atierahotelandrestaurant.com/user/verify-email.php?token=" . $verification_token;
+    }
+    
+    // Send verification email
+    $emailSent = sendVerificationEmail($email, $username, $verification_link);
+    
+    if ($emailSent) {
+        $message .= " A verification email has been sent to " . htmlspecialchars($email) . ".";
+    } else {
+        $message .= " Warning: Could not send verification email. The user will need to request a new verification email.";
+        $messageType = 'warning';
+    }
+}
 
     } catch (mysqli_sql_exception $e) {
         $message = "Error: " . $e->getMessage();
