@@ -562,11 +562,6 @@ else {
                   : 'bg-red-100 text-red-700 border border-red-300' ?> p-3 rounded mb-4">
       <?= $message ?>
     </div>
-        <div class="mt-6 pt-6 border-t border-gray-200">
-      <a href="/public_html/index.php" class="block w-full text-center py-3 text-blue-600 hover:text-blue-800 font-medium">
-        ← Back to Login
-      </a>
-    </div>
   <?php endif; ?>
 
   <?php if ($showResetForm): ?>
