@@ -116,6 +116,43 @@ function getApiModuleStatus() {
 }
 
 
+function getMobileApiStatus() {
+    $creds = getDBCredentials('main');
+    $conn = new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
+    $statuses = [];
+    if($conn->connect_error) return $statuses;
+
+    // Updated query to include php_file column
+    $res = $conn->query("SELECT api_name, last_called, status, php_file FROM mobile_api_heartbeat");
+    if(!$res) return $statuses;
+
+    $now = time();
+
+    while($row = $res->fetch_assoc()){
+        $last = strtotime($row['last_called']);
+        
+        // Use the status from database if available, otherwise check timing
+        if($row['status'] && $row['status'] === 'success') {
+            $status = "OK";
+        } else {
+            $status = ($last && ($now - $last < 3600)) ? "OK" : "Offline";
+        }
+        
+        // Use php_file if available for main display, keep original_name for subtitle
+        $displayName = !empty($row['php_file']) ? $row['php_file'] : $row['api_name'];
+        
+        $statuses[] = [
+            "name" => $displayName, // This will show the PHP filename
+            "friendly_name" => $row['api_name'], // Keep friendly name for subtitle
+            "status" => $status,
+            "last_called" => $row['last_called']
+        ];
+    }
+
+    $conn->close();
+    return $statuses;
+}
+
 // function backupDatabase() {
 //     $creds = getDBCredentials('main');
 //     $backupDir = __DIR__ . '/backups/';
@@ -223,6 +260,7 @@ $memPercent  = getMemoryPercent();
 $dbStatusMain = checkDatabase('main');
 $dbStatusEmp  = checkDatabase('employee');
 $apiModules   = getApiModuleStatus(); // ✅ THIS WAS MISSING
+$mobileApiModules = getMobileApiStatus(); // NEW LINE - Add this
 $modules     = getModuleStatus();
 $alerts      = getAlerts($diskPercent,$memPercent);
 ?>
@@ -509,7 +547,71 @@ include '../user/settingNavbar.php'; ?>
         </p>
       <?php endif; ?>
     </div>
+    
   </div>
+<!-- Mobile API Status Panel -->
+<div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 shadow-sm border border-blue-200">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
+    <h2 class="text-xl font-bold text-gray-800 mb-2 sm:mb-0">Mobile API Status</h2>
+    <span class="text-sm text-gray-500">Last API Call</span>
+  </div>
+
+  <div class="space-y-4">
+    <?php if(!empty($mobileApiModules)): ?>
+      <?php foreach($mobileApiModules as $mobileApi): ?>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-white rounded-lg border 
+          <?php echo $mobileApi['status']=="OK" ? 'border-green-200' : 'border-red-200'; ?>">
+          
+          <!-- Left -->
+          <div class="flex items-center mb-2 sm:mb-0">
+            <div class="p-2 mr-4 rounded-lg 
+              <?php echo $mobileApi['status']=="OK" ? 'bg-green-100' : 'bg-red-100'; ?>">
+              <i data-lucide="<?php echo $mobileApi['status']=="OK" ? 'smartphone' : 'alert-circle'; ?>"
+                 class="w-5 h-5 <?php echo $mobileApi['status']=="OK" ? 'text-green-600' : 'text-red-600'; ?>">
+              </i>
+            </div>
+            <div class="overflow-hidden">
+              <!-- Show PHP filename as main title -->
+              <h3 class="font-medium text-gray-800 truncate">
+                <?php echo htmlspecialchars($mobileApi['name']); ?>
+              </h3>
+              <!-- Show friendly name as subtitle -->
+              <p class="text-sm text-gray-500">
+                <?php 
+                  if(isset($mobileApi['friendly_name']) && $mobileApi['friendly_name'] != $mobileApi['name']) {
+                      echo htmlspecialchars($mobileApi['friendly_name']);
+                  } else {
+                      echo 'Mobile API';
+                  }
+                ?>
+              </p>
+            </div>
+          </div>
+
+          <!-- Right -->
+          <div class="flex flex-col items-end">
+            <span class="px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap mb-1
+              <?php echo $mobileApi['status']=="OK" ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
+              <?php echo $mobileApi['status']; ?>
+            </span>
+            <?php if(!empty($mobileApi['last_called'])): ?>
+              <span class="text-xs text-gray-500">
+                Last: <?php echo date('Y-m-d H:i', strtotime($mobileApi['last_called'])); ?>
+              </span>
+            <?php endif; ?>
+          </div>
+
+        </div>
+      <?php endforeach; ?>
+    <?php else: ?>
+      <p class="text-sm text-gray-500 text-center py-4">
+        No Mobile API heartbeat data available
+      </p>
+    <?php endif; ?>
+  </div>
+</div>
+
+
 
   <!-- System Alerts Panel -->
   <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 shadow-sm border border-orange-200">

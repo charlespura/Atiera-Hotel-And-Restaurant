@@ -2,6 +2,11 @@
 header('Content-Type: application/json');
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
+// Include mobile heartbeat file
+require_once '../config/mobile_heartbeat.php';
+
+// Update heartbeat for this mobile API endpoint with PHP filename
+updateMobileApiHeartbeat('Mobile Profile API', 'success', null, 'mobile_profileApi.php');
 
 // Enable CORS for mobile app access
 header("Access-Control-Allow-Origin: *");
