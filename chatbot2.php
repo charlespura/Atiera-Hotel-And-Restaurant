@@ -197,7 +197,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["message"])) {
 <meta charset="UTF-8">
 <title>Chatbot</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="src/output.css">
+<link rel="stylesheet" href="/public_html/src/output.css">
 <style>
 .chat-bubble{max-width:75%;padding:8px 12px;border-radius:12px;font-size:14px;line-height:1.4;word-break:break-word;}
 .chat-bot{background:#374151;align-self:flex-start;border-bottom-left-radius:.4rem;}

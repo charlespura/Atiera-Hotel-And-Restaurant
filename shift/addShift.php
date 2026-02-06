@@ -11,7 +11,7 @@ ini_set('display_errors', 1);
   <meta charset="UTF-8">
   <title>Shift and Schedule | Add Shift</title>
   <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="src/output.css">
+<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 

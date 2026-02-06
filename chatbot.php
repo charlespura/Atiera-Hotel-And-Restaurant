@@ -52,7 +52,7 @@ const loggedInUserGender = "<?php echo $employeeGender; ?>";
 <meta charset="UTF-8">
 <title>Chatbot</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="src/output.css">
+<link rel="stylesheet" href="/public_html/src/output.css">
 <style>
   .chat-bubble {
     max-width: 75%;

@@ -210,7 +210,7 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
 <meta charset="UTF-8">
 <title>Settings | 2FA</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="src/output.css">
+<link rel="stylesheet" href="/public_html/src/output.css">
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
 </head>
 <body class="h-screen overflow-hidden">
