@@ -57,7 +57,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
   <meta charset="UTF-8">
   <title> Time and Attendance | Set Office Location</title>
   <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="src/output.css">
+<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Leaflet CSS -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />

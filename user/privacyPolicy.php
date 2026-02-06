@@ -17,7 +17,7 @@ ini_set('display_errors', 1);
   <title>ATIERA — Privacy Policy</title>
 <link rel="icon" href="/public_html/picture/logo2.png">
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="src/output.css">
+<link rel="stylesheet" href="/public_html/src/output.css">
 
 <style>
   :root{

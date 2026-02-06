@@ -1275,80 +1275,89 @@ document.querySelector("form").addEventListener("submit", function () {
 
     </div>
   </main>
+
   <!-- Device Verification Modal -->
 <div id="deviceVerificationModal" class="modal hidden">
     <div class="modal-content">
-        <h2 style="margin-bottom: 15px; color: #333; font-size: 24px; font-weight: bold;">Device Verification</h2>
-        <p style="margin-bottom: 10px; color: #555; font-size: 14px;">A verification code has been sent to your email address.</p>
-        <p style="margin-bottom: 20px; color: #666; font-size: 14px;">Enter the 6-digit code below to authorize this device for <strong style="color: #007bff;">10 days</strong>.</p>
-        
-        <?php if ($success_msg): ?>
-            <div class="success" style="background: #d4edda; color: #155724; padding: 12px; border-radius: 6px; margin: 15px 0; border: 1px solid #c3e6cb;">
-                <?php echo htmlspecialchars($success_msg); ?>
-            </div>
-        <?php endif; ?>
-        
-        <?php if (!empty($errors)): ?>
-            <div class="error" style="background: #f8d7da; color: #721c24; padding: 12px; border-radius: 6px; margin: 15px 0; border: 1px solid #f5c6cb;">
-                <?php foreach ($errors as $error): ?>
-                    <?php echo htmlspecialchars($error); ?><br>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
-        
-        <form method="POST" id="deviceVerificationForm">
-            <input type="hidden" name="action" value="verify_device">
-            
-            <div class="code-inputs" style="display: flex; gap: 10px; margin: 25px 0; justify-content: center;">
-                <?php for($i = 1; $i <= 6; $i++): ?>
-                    <input type="text" 
-                           class="code-input" 
-                           maxlength="1" 
-                           data-index="<?php echo $i; ?>" 
-                           oninput="moveToNext(this, <?php echo $i; ?>)" 
-                           onkeydown="handleBackspace(this, <?php echo $i; ?>);"
-                           onpaste="handlePaste(event)"
-                           autocomplete="off"
-                           inputmode="numeric"
-                           pattern="[0-9]*"
-                           style="width: 45px; height: 55px; text-align: center; font-size: 24px; 
-                                  border: 2px solid #ddd; border-radius: 8px; 
-                                  font-weight: bold; color: #333;"
-                           aria-label="Digit <?php echo $i; ?> of verification code">
-                <?php endfor; ?>
-            </div>
-            <input type="hidden" name="verification_code" id="fullCode">
-            
-            <button type="submit" 
-                    id="verifyBtn"
-                    style="width: 100%; padding: 14px; background: #007bff; color: white; 
-                           border: none; border-radius: 8px; cursor: pointer; font-size: 16px; 
-                           font-weight: 600; margin-top: 10px; transition: background 0.3s;">
-                Verify Device
+        <div class="modal-header">
+            <h2 class="modal-title">Device Verification</h2>
+            <button type="button" class="modal-close" onclick="closeDeviceModal()" aria-label="Close modal">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
             </button>
+        </div>
+
+        <div class="modal-body">
+            <?php if ($success_msg): ?>
+                <div class="alert alert-success">
+                    <?php echo htmlspecialchars($success_msg); ?>
+                </div>
+            <?php endif; ?>
             
-            <div id="verificationStatus" style="margin-top: 10px; text-align: center;"></div>
-        </form>
-        
-        <p style="margin-top: 20px; text-align: center; color: #666; font-size: 14px;">
-            Didn't receive the code? 
-            <a href="?resend=1" id="resendLink" style="color: #007bff; text-decoration: none; font-weight: 500;">
-                Resend Code
-            </a>
-            <span id="resendTimer" style="display: none; margin-left: 5px; color: #999;">
-                (Wait <span id="waitTime">60</span>s)
-            </span>
-        </p>
-        
-        <div id="countdown" style="text-align: center; margin-top: 15px; padding: 8px; 
-                                   background: #f8f9fa; border-radius: 6px; color: #666;">
-            <span style="font-size: 13px;">Code expires in:</span>
-            <span id="timer" style="font-weight: bold; color: #007bff; margin-left: 5px; font-size: 16px;">10:00</span>
+            <?php if (!empty($errors)): ?>
+                <div class="alert alert-error">
+                    <?php foreach ($errors as $error): ?>
+                        <?php echo htmlspecialchars($error); ?><br>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            
+            <p class="modal-description">
+                A verification code has been sent to your email address.
+                Enter the 6-digit code below to authorize this device for 
+                <strong class="highlight">10 days</strong>.
+            </p>
+            
+            <form method="POST" id="deviceVerificationForm">
+                <input type="hidden" name="action" value="verify_device">
+                
+                <div class="code-inputs">
+                    <?php for($i = 1; $i <= 6; $i++): ?>
+                        <input type="text" 
+                               class="code-input" 
+                               maxlength="1" 
+                               data-index="<?php echo $i; ?>" 
+                               oninput="moveToNext(this, <?php echo $i; ?>)" 
+                               onkeydown="handleBackspace(this, <?php echo $i; ?>);"
+                               onpaste="handlePaste(event)"
+                               autocomplete="off"
+                               inputmode="numeric"
+                               pattern="[0-9]*"
+                               aria-label="Digit <?php echo $i; ?> of verification code">
+                    <?php endfor; ?>
+                </div>
+                <input type="hidden" name="verification_code" id="fullCode">
+                
+                <button type="submit" id="verifyBtn" class="btn btn-primary btn-full">
+                    <span id="btnVerifyText">Verify Device</span>
+                </button>
+                
+                <div id="verificationStatus" class="status-message"></div>
+            </form>
+            
+            <div class="modal-footer">
+                <p class="resend-text">
+                    Didn't receive the code? 
+                    <a href="?resend=1" id="resendLink" class="resend-link">
+                        Resend Code
+                    </a>
+                    <span id="resendTimer" class="resend-timer hidden">
+                        (Wait <span id="waitTime">60</span>s)
+                    </span>
+                </p>
+                
+                <div id="countdown" class="countdown-timer">
+                    <span class="countdown-label">Code expires in:</span>
+                    <span id="timer" class="countdown-time">10:00</span>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 <style>
+/* Modal Styles */
 .modal {
     display: none;
     position: fixed;
@@ -1357,15 +1366,13 @@ document.querySelector("form").addEventListener("submit", function () {
     top: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0,0,0,0.7);
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
     align-items: center;
     justify-content: center;
     animation: fadeIn 0.3s ease-out;
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    padding: 16px;
+    box-sizing: border-box;
 }
 
 .modal.active {
@@ -1373,13 +1380,226 @@ document.querySelector("form").addEventListener("submit", function () {
 }
 
 .modal-content {
-    background: white;
-    padding: 35px;
-    border-radius: 12px;
-    max-width: 450px;
-    width: 90%;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    background: var(--card-bg, white);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--card-border, #e5e7eb);
     animation: slideUp 0.3s ease-out;
+}
+
+/* Dark mode support */
+html.dark .modal-content {
+    background: rgba(17, 24, 39, 0.95);
+    border-color: rgba(71, 85, 105, 0.5);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 24px 0;
+}
+
+.modal-title {
+    margin: 0;
+    color: var(--ink, #333);
+    font-size: 24px;
+    font-weight: 700;
+}
+
+html.dark .modal-title {
+    color: #f3f4f6;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #6b7280;
+    padding: 8px;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+}
+
+.modal-close:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+html.dark .modal-close:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.modal-body {
+    padding: 24px;
+}
+
+.modal-description {
+    color: var(--muted, #6b7280);
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 16px 0 24px;
+}
+
+.highlight {
+    color: var(--blue-a, #007bff);
+}
+
+.code-inputs {
+    display: flex;
+    gap: 12px;
+    margin: 24px 0;
+    justify-content: center;
+}
+
+.code-input {
+    width: 52px;
+    height: 64px;
+    text-align: center;
+    font-size: 28px;
+    font-weight: 600;
+    border: 2px solid var(--border-color, #d1d5db);
+    border-radius: 12px;
+    background: var(--input-bg, white);
+    color: var(--ink, #111827);
+    transition: all 0.2s ease;
+    outline: none;
+}
+
+html.dark .code-input {
+    background: rgba(11, 18, 32, 0.8);
+    border-color: #374151;
+    color: #f3f4f6;
+}
+
+.code-input:focus {
+    border-color: var(--blue-a, #007bff);
+    box-shadow: 0 0 0 3px rgba(35, 66, 166, 0.15);
+    transform: translateY(-2px);
+}
+
+.code-input.filled {
+    border-color: var(--success-color, #10b981);
+    background-color: rgba(16, 185, 129, 0.05);
+}
+
+.code-input.error {
+    border-color: var(--error-color, #ef4444);
+    background-color: rgba(239, 68, 68, 0.05);
+    animation: shake 0.5s;
+}
+
+.btn-full {
+    width: 100%;
+    padding: 16px;
+    margin-top: 8px;
+}
+
+.status-message {
+    margin-top: 12px;
+    text-align: center;
+    min-height: 20px;
+    font-size: 14px;
+}
+
+.modal-footer {
+    margin-top: 32px;
+    text-align: center;
+}
+
+.resend-text {
+    color: var(--muted, #6b7280);
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+.resend-link {
+    color: var(--blue-a, #007bff);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+
+.resend-link:hover:not(.disabled) {
+    color: var(--blue-700, #0056b3);
+    text-decoration: underline;
+}
+
+.resend-link.disabled {
+    color: var(--muted, #9ca3af);
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.resend-timer {
+    color: var(--muted, #9ca3af);
+    font-size: 13px;
+    margin-left: 4px;
+}
+
+.countdown-timer {
+    padding: 12px;
+    background: var(--bg-secondary, #f9fafb);
+    border-radius: 12px;
+    color: var(--muted, #6b7280);
+}
+
+html.dark .countdown-timer {
+    background: rgba(31, 41, 55, 0.5);
+}
+
+.countdown-label {
+    font-size: 14px;
+}
+
+.countdown-time {
+    font-weight: 700;
+    color: var(--blue-a, #007bff);
+    font-size: 16px;
+    margin-left: 6px;
+}
+
+/* Alert styles */
+.alert {
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 0 0 20px;
+    font-size: 14px;
+    line-height: 1.5;
+    animation: fadeIn 0.5s;
+}
+
+.alert-success {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #065f46;
+}
+
+html.dark .alert-success {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #a7f3d0;
+}
+
+.alert-error {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #7f1d1d;
+}
+
+html.dark .alert-error {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
 @keyframes slideUp {
@@ -1393,239 +1613,61 @@ document.querySelector("form").addEventListener("submit", function () {
     }
 }
 
-.code-input:focus {
-    border-color: #007bff !important;
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(0,123,255,0.25);
-    transform: scale(1.05);
-    transition: all 0.2s;
-}
-
-.code-input.filled {
-    border-color: #28a745;
-    background-color: #f8fff9;
-}
-
-.code-input.error {
-    border-color: #dc3545;
-    background-color: #fff5f5;
-    animation: shake 0.5s;
-}
-
 @keyframes shake {
     0%, 100% { transform: translateX(0); }
-    10%, 30%, 50%, 70%, 90% { transform: translateX(-3px); }
-    20%, 40%, 60%, 80% { transform: translateX(3px); }
-}
-
-#verifyBtn:hover {
-    background: #0056b3 !important;
-}
-
-#verifyBtn:active {
-    transform: scale(0.98);
-}
-
-#verifyBtn.loading {
-    background: #6c757d !important;
-    cursor: not-allowed;
-}
-
-#verifyBtn.loading::after {
-    content: '';
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    margin-left: 10px;
-    border: 2px solid rgba(255,255,255,0.3);
-    border-radius: 50%;
-    border-top-color: white;
-    animation: spin 1s linear infinite;
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+    20%, 40%, 60%, 80% { transform: translateX(4px); }
 }
 
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
 
-.success {
-    background: #d4edda !important;
-    color: #155724 !important;
-    padding: 12px !important;
-    border-radius: 6px !important;
-    margin: 15px 0 !important;
-    border: 1px solid #c3e6cb !important;
-    animation: fadeIn 0.5s;
+/* Responsive */
+@media (max-width: 480px) {
+    .modal-content {
+        border-radius: 12px;
+        max-height: 95vh;
+    }
+    
+    .modal-header {
+        padding: 20px 20px 0;
+    }
+    
+    .modal-body {
+        padding: 20px;
+    }
+    
+    .code-input {
+        width: 44px;
+        height: 56px;
+        font-size: 24px;
+    }
+    
+    .code-inputs {
+        gap: 8px;
+    }
+    
+    .modal-title {
+        font-size: 20px;
+    }
 }
 
-.error {
-    background: #f8d7da !important;
-    color: #721c24 !important;
-    padding: 12px !important;
-    border-radius: 6px !important;
-    margin: 15px 0 !important;
-    border: 1px solid #f5c6cb !important;
-    animation: fadeIn 0.5s;
-}
-
-#resendLink.disabled {
-    color: #999 !important;
-    cursor: not-allowed;
-    text-decoration: none;
-    pointer-events: none;
+@media (max-width: 360px) {
+    .code-input {
+        width: 40px;
+        height: 52px;
+        font-size: 22px;
+    }
+    
+    .code-inputs {
+        gap: 6px;
+    }
 }
 </style>
 
 <script>
-// Control modal visibility with JavaScript
-document.addEventListener('DOMContentLoaded', function() {
-    const modal = document.getElementById('deviceVerificationModal');
-    const form = document.getElementById('deviceVerificationForm');
-    const verifyBtn = document.getElementById('verifyBtn');
-    const resendLink = document.getElementById('resendLink');
-    const resendTimer = document.getElementById('resendTimer');
-    const waitTime = document.getElementById('waitTime');
-    const codeInputs = document.querySelectorAll('.code-input');
-    
-    // Show modal only if we have a verification session AND we're not coming from a form submission
-    const shouldShowModal = <?php 
-        echo (isset($_SESSION['verification_user_id']) && 
-              (!isset($_POST['action']) || $_POST['action'] !== 'verify_device')) ? 'true' : 'false';
-    ?>;
-    
-    if (shouldShowModal) {
-        modal.classList.add('active');
-        document.body.style.overflow = 'hidden'; // Prevent scrolling behind modal
-        
-        // Start expiration timer
-        let timeLeft = 600; // 10 minutes in seconds
-        let timerInterval;
-        
-        function updateTimer() {
-            const minutes = Math.floor(timeLeft / 60);
-            const seconds = timeLeft % 60;
-            const timerElement = document.getElementById('timer');
-            if (timerElement) {
-                timerElement.textContent = 
-                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-                
-                // Change color based on time remaining
-                if (timeLeft <= 60) {
-                    timerElement.style.color = '#dc3545'; // Red for last minute
-                } else if (timeLeft <= 180) {
-                    timerElement.style.color = '#ffc107'; // Yellow for last 3 minutes
-                }
-            }
-            
-            if (timeLeft > 0) {
-                timeLeft--;
-            } else {
-                clearInterval(timerInterval);
-                const countdownElement = document.getElementById('countdown');
-                if (countdownElement) {
-                    countdownElement.innerHTML = 
-                        '<span style="color: #dc3545; font-weight: bold;">Code expired. Please request a new one.</span>';
-                }
-                // Disable form
-                codeInputs.forEach(input => input.disabled = true);
-                verifyBtn.disabled = true;
-                verifyBtn.style.background = '#6c757d';
-                verifyBtn.textContent = 'Code Expired';
-            }
-        }
-        
-        updateTimer();
-        timerInterval = setInterval(updateTimer, 1000);
-        
-        // Auto-focus first input
-        const firstInput = document.querySelector('.code-input[data-index="1"]');
-        if (firstInput) {
-            setTimeout(() => {
-                firstInput.focus();
-                firstInput.select();
-            }, 300);
-        }
-        
-        // Handle resend cooldown
-        let canResend = true;
-        let resendCooldown = 60; // 60 seconds cooldown
-        
-        resendLink.addEventListener('click', function(e) {
-            if (!canResend) {
-                e.preventDefault();
-                return;
-            }
-            
-            // Start cooldown
-            canResend = false;
-            resendLink.classList.add('disabled');
-            resendTimer.style.display = 'inline';
-            
-            let cooldownInterval = setInterval(() => {
-                resendCooldown--;
-                waitTime.textContent = resendCooldown;
-                
-                if (resendCooldown <= 0) {
-                    clearInterval(cooldownInterval);
-                    canResend = true;
-                    resendLink.classList.remove('disabled');
-                    resendTimer.style.display = 'none';
-                    resendCooldown = 60;
-                    waitTime.textContent = '60';
-                }
-            }, 1000);
-            
-            // Show loading state
-            const originalText = resendLink.textContent;
-            resendLink.innerHTML = '<span style="color: #999;">Sending...</span>';
-            
-            // Simulate API call
-            setTimeout(() => {
-                resendLink.innerHTML = originalText;
-                showMessage('New code sent! Please check your email.', 'success');
-            }, 1500);
-        });
-        
-        // Form submission
-        form.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const fullCode = document.getElementById('fullCode').value;
-            
-            // Validate code
-            if (fullCode.length !== 6 || !/^\d{6}$/.test(fullCode)) {
-                showMessage('Please enter a valid 6-digit code', 'error');
-                shakeInputs();
-                return;
-            }
-            
-            // Show loading state
-            verifyBtn.classList.add('loading');
-            verifyBtn.disabled = true;
-            verifyBtn.innerHTML = 'Verifying...';
-            
-            // Submit form
-            setTimeout(() => {
-                form.submit();
-            }, 500);
-        });
-    }
-    
-    // Close modal when clicking outside
-    modal.addEventListener('click', function(e) {
-        if (e.target === modal) {
-            closeModal();
-        }
-    });
-    
-    // Close modal with Escape key
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && modal.classList.contains('active')) {
-            closeModal();
-        }
-    });
-});
-
-// Global functions for code input handling
+// Global functions for device verification modal
 function moveToNext(input, index) {
     // Only allow numbers
     input.value = input.value.replace(/[^0-9]/g, '');
@@ -1706,42 +1748,14 @@ function updateFullCode() {
     const verifyBtn = document.getElementById('verifyBtn');
     if (fullCode.length === 6) {
         verifyBtn.disabled = false;
-        verifyBtn.style.background = '#007bff';
+        verifyBtn.classList.remove('disabled');
     } else {
         verifyBtn.disabled = true;
-        verifyBtn.style.background = '#6c757d';
+        verifyBtn.classList.add('disabled');
     }
 }
 
-function shakeInputs() {
-    const inputs = document.querySelectorAll('.code-input');
-    inputs.forEach(input => {
-        input.classList.add('error');
-        input.classList.remove('filled');
-    });
-    
-    // Remove error class after animation
-    setTimeout(() => {
-        inputs.forEach(input => {
-            input.classList.remove('error');
-        });
-    }, 500);
-}
-
-function showMessage(message, type) {
-    const statusDiv = document.getElementById('verificationStatus');
-    statusDiv.textContent = message;
-    statusDiv.className = '';
-    statusDiv.classList.add(type);
-    statusDiv.style.display = 'block';
-    
-    // Auto-hide after 5 seconds
-    setTimeout(() => {
-        statusDiv.style.display = 'none';
-    }, 5000);
-}
-
-function closeModal() {
+function closeDeviceModal() {
     const modal = document.getElementById('deviceVerificationModal');
     modal.classList.remove('active');
     document.body.style.overflow = 'auto';
@@ -1755,29 +1769,74 @@ function closeModal() {
     document.getElementById('fullCode').value = '';
 }
 
-// Initialize inputs on page load
-window.addEventListener('load', function() {
-    const inputs = document.querySelectorAll('.code-input');
-    inputs.forEach(input => {
-        input.addEventListener('focus', function() {
-            this.select();
-        });
-        
-        input.addEventListener('keypress', function(e) {
-            // Only allow numbers
-            if (!/[0-9]/.test(e.key)) {
-                e.preventDefault();
-            }
-        });
-    });
+// Initialize modal on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('deviceVerificationModal');
     
-    // Auto-update full code on any input change
-    document.addEventListener('input', function(e) {
-        if (e.target.classList.contains('code-input')) {
-            updateFullCode();
-        }
-    });
+    // Show modal if needed
+    <?php if (isset($_SESSION['verification_user_id'])): ?>
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        // Start timer
+        startCountdown();
+        
+        // Focus first input
+        setTimeout(() => {
+            const firstInput = document.querySelector('.code-input[data-index="1"]');
+            if (firstInput) {
+                firstInput.focus();
+            }
+        }, 300);
+    <?php endif; ?>
 });
+
+function startCountdown() {
+    let timeLeft = 600; // 10 minutes in seconds
+    const timerElement = document.getElementById('timer');
+    const countdownElement = document.getElementById('countdown');
+    
+    function updateTimer() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        
+        if (timerElement) {
+            timerElement.textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Update colors based on time
+            if (timeLeft <= 60) {
+                timerElement.style.color = '#ef4444'; // Red
+            } else if (timeLeft <= 180) {
+                timerElement.style.color = '#f59e0b'; // Yellow
+            } else {
+                timerElement.style.color = ''; // Reset to default
+            }
+        }
+        
+        if (timeLeft > 0) {
+            timeLeft--;
+            setTimeout(updateTimer, 1000);
+        } else {
+            // Code expired
+            if (countdownElement) {
+                countdownElement.innerHTML = 
+                    '<span class="text-red-600 font-semibold">Code expired. Please request a new one.</span>';
+            }
+            
+            // Disable form
+            const inputs = document.querySelectorAll('.code-input');
+            const verifyBtn = document.getElementById('verifyBtn');
+            
+            inputs.forEach(input => input.disabled = true);
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = 'Code Expired';
+            verifyBtn.classList.add('disabled');
+        }
+    }
+    
+    updateTimer();
+}
 </script>
 
 <!-- Quick Sign-In Modal -->
