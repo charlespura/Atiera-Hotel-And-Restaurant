@@ -638,17 +638,17 @@ else {
       <button type="submit" name="send_reset" class="w-full btn">Send Reset Link</button>
     </form>
     
-    <div class="mt-6 pt-6 border-t border-gray-200">
-      <a href="/public_html/index.php" class="block w-full text-center py-3 text-blue-600 hover:text-blue-800 font-medium">
-        ← Back to Login
-      </a>
-    </div>
+
   <?php endif; ?>
 
   <p class="text-xs text-center text-slate-500 mt-8">
     © <?= date('Y') ?> ATIERA BSIT 4101 CLUSTER 1
   </p>
-
+    <div class="mt-6 pt-6 border-t border-gray-200">
+      <a href="/public_html/index.php" class="block w-full text-center py-3 text-blue-600 hover:text-blue-800 font-medium">
+        ← Back to Login
+      </a>
+    </div>
 </div>
 </main>
 
@@ -673,13 +673,5 @@ if (passwordInput && confirmInput) {
 </script>
 
 
-<!-- Debug Info (temporarily add this) -->
-<div class="fixed bottom-4 right-4 bg-black text-white p-4 rounded-lg text-xs">
-    <strong>Debug Info:</strong><br>
-    Token: <?= isset($_SESSION['reset_token']) ? 'SET' : 'NOT SET' ?><br>
-    Show Reset Form: <?= $showResetForm ? 'YES' : 'NO' ?><br>
-    Message: <?= htmlspecialchars($message) ?><br>
-    Time: <?= date('Y-m-d H:i:s') ?>
-</div>
 </body>
 </html>
