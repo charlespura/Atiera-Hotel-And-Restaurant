@@ -1,101 +1,278 @@
-
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-?>
 
-<?php
+// Set timezone FIRST
+date_default_timezone_set('Asia/Manila');
+
 session_start();
 include __DIR__ . '/../dbconnection/mainDb.php';
 
+// Load PHPMailer
+require __DIR__ . '/../vendor/autoload.php';
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
+
+// Load environment variables
 function loadEnv($path) {
-    if (!file_exists($path)) return;
+    if (!file_exists($path)) return false;
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
         $line = trim($line);
         if (!$line || strpos($line, '#') === 0) continue;
-
+        
         if (strpos($line, '=') !== false) {
             list($name, $value) = explode('=', $line, 2);
+            $name = trim($name);
             $value = trim($value);
             $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
-            putenv(trim($name) . "=" . $value);
-            $_ENV[trim($name)] = $value;
+            putenv($name . "=" . $value);
+            $_ENV[$name] = $value;
+        }
+    }
+    return true;
+}
+
+// Try multiple paths for .env
+$envPaths = [
+    __DIR__ . '/../.env',
+    __DIR__ . '/../../.env',
+    __DIR__ . '/../../../.env',
+    dirname(__DIR__, 3) . '/.env',
+];
+
+$envLoaded = false;
+foreach ($envPaths as $path) {
+    if (file_exists($path)) {
+        $envLoaded = loadEnv($path);
+        break;
+    }
+}
+
+// Get email configuration
+$mailHost = $_ENV['MAIL_HOST'] ?? getenv('MAIL_HOST');
+$mailUsername = $_ENV['MAIL_USERNAME'] ?? getenv('MAIL_USERNAME');
+$mailPassword = $_ENV['MAIL_PASSWORD'] ?? getenv('MAIL_PASSWORD');
+$mailPort = $_ENV['MAIL_PORT'] ?? getenv('MAIL_PORT') ?: 587;
+$mailFromName = $_ENV['MAIL_FROM_NAME'] ?? getenv('MAIL_FROM_NAME') ?: 'ATIERA System';
+
+// ---- Initial state ----
+$message = '';
+$messageType = '';
+$showResetForm = false;
+$showRequestForm = true;
+
+// ---- Token validation functions ----
+function generateToken($length = 32) {
+    return bin2hex(random_bytes($length));
+}
+
+function savePasswordResetToken($conn, $email, $token) {
+    $expires = date('Y-m-d H:i:s', time() + 3600);
+    
+    // Clear any old tokens first
+    $stmt = $conn->prepare("UPDATE users SET verification_token = NULL, verification_expires = NULL WHERE email = ?");
+    $stmt->bind_param("s", $email);
+    $stmt->execute();
+    $stmt->close();
+    
+    // Save new token
+    $stmt = $conn->prepare("UPDATE users SET verification_token = ?, verification_expires = ? WHERE email = ?");
+    $stmt->bind_param("sss", $token, $expires, $email);
+    
+    if ($stmt->execute()) {
+        $stmt->close();
+        return $token;
+    }
+    
+    $stmt->close();
+    return false;
+}
+
+function validateResetToken($conn, $token) {
+    // Validate token and check expiration
+    $stmt = $conn->prepare("SELECT email, verification_expires FROM users WHERE verification_token = ?");
+    $stmt->bind_param("s", $token);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    
+    if ($result->num_rows === 1) {
+        $user = $result->fetch_assoc();
+        $expires = strtotime($user['verification_expires']);
+        $now = time();
+        
+        if ($expires > $now) {
+            $stmt->close();
+            return $user['email'];
+        } else {
+            // Token expired, clean it up
+            $cleanupStmt = $conn->prepare("UPDATE users SET verification_token = NULL, verification_expires = NULL WHERE verification_token = ?");
+            $cleanupStmt->bind_param("s", $token);
+            $cleanupStmt->execute();
+            $cleanupStmt->close();
+        }
+    }
+    
+    $stmt->close();
+    return false;
+}
+
+// ---- Send reset email function ----
+function sendResetEmail($email, $token) {
+    global $mailHost, $mailUsername, $mailPassword, $mailPort, $mailFromName, $conn;
+    
+    if (empty($mailHost) || empty($mailUsername) || empty($mailPassword)) {
+        return ['success' => false, 'error' => 'Email configuration is incomplete'];
+    }
+    
+    // Get base URL
+    $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http";
+    $host = $_SERVER['HTTP_HOST'];
+    $scriptPath = dirname($_SERVER['SCRIPT_NAME']);
+    $baseUrl = $protocol . "://" . $host . rtrim($scriptPath, '/');
+    
+    $resetLink = $baseUrl . "/forgotPassword.php?token=" . urlencode($token);
+    
+    try {
+        // Get user info
+        $stmt = $conn->prepare("SELECT username FROM users WHERE email = ?");
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $user = $result->fetch_assoc();
+        $username = $user['username'] ?? 'User';
+        $stmt->close();
+        
+        // Create PHPMailer instance
+        $mail = new PHPMailer(true);
+        
+        // SMTP configuration
+        $mail->isSMTP();
+        $mail->Host       = $mailHost;
+        $mail->SMTPAuth   = true;
+        $mail->Username   = $mailUsername;
+        $mail->Password   = $mailPassword;
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port       = (int)$mailPort;
+        $mail->Timeout    = 30;
+        
+        // Sender and recipient
+        $mail->setFrom($mailUsername, $mailFromName);
+        $mail->addAddress($email);
+        
+        // Content
+        $mail->isHTML(true);
+        $mail->Subject = 'Password Reset Request - ATIERA';
+        
+        $htmlBody = "
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background: linear-gradient(135deg, #1b2f73 0%, #0f1c49 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+                .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+                .button { display: inline-block; background: linear-gradient(135deg, #1b2f73 0%, #0f1c49 100%); color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 20px 0; }
+                .code { font-size: 16px; background: #f1f1f1; padding: 15px; border-radius: 5px; word-break: break-all; margin: 20px 0; font-family: monospace; }
+                .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; color: #777; font-size: 12px; text-align: center; }
+                .warning { color: #ff9800; font-weight: bold; }
+                .info { background: #e8f4fd; border-left: 4px solid #2196F3; padding: 15px; margin: 20px 0; }
+            </style>
+        </head>
+        <body>
+            <div class='container'>
+                <div class='header'>
+                    <h1>🔐 Password Reset Request</h1>
+                </div>
+                <div class='content'>
+                    <p>Hello <strong>" . htmlspecialchars($username) . "</strong>,</p>
+                    
+                    <p>We received a request to reset your password for your ATIERA account. If you didn't make this request, you can safely ignore this email.</p>
+                    
+                    <div class='info'>
+                        <strong>Click the button below to reset your password:</strong>
+                    </div>
+                    
+                    <div style='text-align: center; margin: 30px 0;'>
+                        <a href='$resetLink' class='button'>Reset Your Password</a>
+                    </div>
+                    
+                    <p>Or copy and paste this link into your browser:</p>
+                    <div class='code'>$resetLink</div>
+                    
+                    <p class='warning'>⚠️ This reset link will expire in 1 hour for security reasons.</p>
+                    
+                    <div class='info'>
+                        <strong>Security Tips:</strong>
+                        <ul>
+                            <li>Never share your password with anyone</li>
+                            <li>Use a strong, unique password</li>
+                            <li>Enable two-factor authentication if available</li>
+                        </ul>
+                    </div>
+                    
+                    <div class='footer'>
+                        <p>This is an automated message from ATIERA Hotel & Restaurant System.</p>
+                        <p>© " . date('Y') . " ATIERA BSIT 4101 CLUSTER 1. All rights reserved.</p>
+                    </div>
+                </div>
+            </div>
+        </body>
+        </html>
+        ";
+        
+        $mail->Body = $htmlBody;
+        
+        $plainBody = "Password Reset Request\n\n";
+        $plainBody .= "Hello $username,\n\n";
+        $plainBody .= "Click this link to reset your password:\n";
+        $plainBody .= "$resetLink\n\n";
+        $plainBody .= "This link expires in 1 hour.\n\n";
+        $plainBody .= "If you didn't request this, please ignore this email.\n";
+        
+        $mail->AltBody = $plainBody;
+        
+        // Send email
+        $mail->send();
+        return ['success' => true];
+        
+    } catch (Exception $e) {
+        error_log("Email error: " . $e->getMessage());
+        return ['success' => false, 'error' => 'Mailer Error: ' . $e->getMessage()];
+    }
+}
+
+// ---- Process requests ----
+
+// 1. Handle password reset token from email link
+if (isset($_GET['token'])) {
+    $token = trim($_GET['token']);
+    
+    if (!empty($token)) {
+        $email = validateResetToken($conn, $token);
+        
+        if ($email) {
+            $showResetForm = true;
+            $showRequestForm = false;
+            $_SESSION['reset_token'] = $token;
+            $_SESSION['reset_email'] = $email;
+            
+            $message = "✅ Valid reset link. Please enter your new password.";
+            $messageType = "success";
+        } else {
+            $message = "❌ Invalid or expired password reset link. Please request a new one.";
+            $messageType = "error";
+            $showRequestForm = true;
+            $showResetForm = false;
         }
     }
 }
-loadEnv(__DIR__ . '/../../.env');
-// loadEnv(__DIR__ . '/../.env');
 
-
-
-$FIREBASE_API_KEY = getenv('FIREBASE_API_KEY');
-if (!$FIREBASE_API_KEY) {
-    die("Firebase API key is not set. Please check your environment configuration.");
-}
-
-// ---- Initial state ----
-$message        = '';
-$messageType    = '';
-$showResetForm  = false;
-$showRequestForm = false;
-
-// ---- Detect Firebase Action ----
-$mode    = $_GET['mode']    ?? null;
-$oobCode = $_GET['oobCode'] ?? null;
-
-
-// ✅ 1. Handle Email Verification
-if ($mode === 'verifyEmail' && $oobCode) {
-    $payload = json_encode(["oobCode" => $oobCode]);
-
-    $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:update?key=$FIREBASE_API_KEY");
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-Type: application/json"]);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
-    $response = json_decode(curl_exec($ch), true);
-    curl_close($ch);
-
-    if (isset($response['email'])) {
-        $email = $response['email'];
-        $stmt = $conn->prepare("UPDATE users SET is_verified=1 WHERE email=?");
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
-        $stmt->close();
-
-        $message = "✅ Your email ($email) has been verified! You can now log in.";
-        $messageType = "success";
-    } else {
-        $message = "❌ Email verification failed. Please try again.";
-        $messageType = "error";
-    }
-}
-// ✅ 2. Show reset form if link clicked
-elseif ($mode === 'resetPassword' && $oobCode && !isset($_POST['reset_password'])) {
-    $payload = json_encode(["oobCode" => $oobCode]);
-
-    $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=$FIREBASE_API_KEY");
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-Type: application/json"]);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
-    $response = json_decode(curl_exec($ch), true);
-    curl_close($ch);
-
-    if (isset($response['email'])) {
-        $showResetForm = true;
-    } else {
-        $message = "❌ Invalid or expired password reset link.";
-        $messageType = "error";
-        $showRequestForm = true;
-    }
-}
-
-// ✅ 3. Send reset email
+// 2. Send reset email
 elseif (isset($_POST['send_reset'])) {
     $email = trim($_POST['email'] ?? '');
-
+    
     if (!$email) {
         $message = "Please enter your email.";
         $messageType = "error";
@@ -104,108 +281,200 @@ elseif (isset($_POST['send_reset'])) {
         $stmt = $conn->prepare("SELECT user_id FROM users WHERE email=? AND is_active=1");
         $stmt->bind_param("s", $email);
         $stmt->execute();
-        $user = $stmt->get_result()->fetch_assoc();
+        $result = $stmt->get_result();
+        $user = $result->fetch_assoc();
         $stmt->close();
-
+        
         if (!$user) {
             $message = "No active user found with that email.";
             $messageType = "error";
             $showRequestForm = true;
         } else {
-            $payload = json_encode([
-                "requestType" => "PASSWORD_RESET",
-                "email"       => $email
-            ]);
-
-            $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=$FIREBASE_API_KEY");
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-Type: application/json"]);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
-            $response = json_decode(curl_exec($ch), true);
-            curl_close($ch);
-
-            if (isset($response['error'])) {
-                $message = "Firebase error: " . $response['error']['message'];
+            if (empty($mailHost) || empty($mailUsername) || empty($mailPassword)) {
+                $message = "❌ Email service is temporarily unavailable. Please contact administrator.";
                 $messageType = "error";
                 $showRequestForm = true;
             } else {
-                $message = "✅ Reset link sent! Check your email.";
-                $messageType = "success";
-                $showRequestForm = false; // 👈 hide form after success
+                $token = generateToken();
+                $saved = savePasswordResetToken($conn, $email, $token);
+                
+                if ($saved) {
+                    $result = sendResetEmail($email, $token);
+                    
+                    if ($result['success']) {
+                        $message = "✅ Reset link sent! Check your email (including spam folder).";
+                        $messageType = "success";
+                        $showRequestForm = false;
+                    } else {
+                        $message = "❌ Failed to send reset email: " . ($result['error'] ?? 'Unknown error');
+                        $messageType = "error";
+                        $showRequestForm = true;
+                    }
+                } else {
+                    $message = "❌ Failed to process reset request.";
+                    $messageType = "error";
+                    $showRequestForm = true;
+                }
             }
         }
     }
 }
+// ---- Process requests (ORDER IS IMPORTANT) ----
 
-// ✅ 4. Process reset form
-elseif (isset($_POST['reset_password'])) {
-    $oobCode         = $_POST['oobCode'] ?? '';
-    $newPassword     = $_POST['new_password'] ?? '';
-    $confirmPassword = $_POST['confirm_password'] ?? '';
+// 1. PROCESS RESET FORM (POST)
+if (isset($_POST['reset_password'])) {
 
-    if (!$oobCode || !$newPassword || !$confirmPassword) {
-        $message = "All fields are required.";
+    $token = $_POST['oobCode'] ?? ($_SESSION['reset_token'] ?? '');
+    $newPassword = trim($_POST['new_password'] ?? '');
+    $confirmPassword = trim($_POST['confirm_password'] ?? '');
+
+    if (empty($token)) {
+        $message = "❌ Reset token missing. Please request a new reset link.";
+        $messageType = "error";
+        $showRequestForm = true;
+        $showResetForm = false;
+    }
+    elseif (empty($newPassword) || empty($confirmPassword)) {
+        $message = "❌ Please fill in all fields.";
         $messageType = "error";
         $showResetForm = true;
-    } elseif ($newPassword !== $confirmPassword) {
-        $message = "Passwords do not match.";
+        $showRequestForm = false;
+    }
+    elseif ($newPassword !== $confirmPassword) {
+        $message = "❌ Passwords do not match.";
         $messageType = "error";
         $showResetForm = true;
-    } elseif (strlen($newPassword) < 8) {
-        $message = "Password must be at least 8 characters.";
+        $showRequestForm = false;
+    }
+    elseif (strlen($newPassword) < 8) {
+        $message = "❌ Password must be at least 8 characters.";
         $messageType = "error";
         $showResetForm = true;
-    } else {
-        $payload = json_encode([
-            "oobCode"     => $oobCode,
-            "newPassword" => $newPassword
-        ]);
+        $showRequestForm = false;
+    }
+    else {
+        $email = validateResetToken($conn, $token);
 
-        $ch = curl_init("https://identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=$FIREBASE_API_KEY");
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-Type: application/json"]);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
-        $response = json_decode(curl_exec($ch), true);
-        curl_close($ch);
+        if ($email) {
+            $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
 
-        if (isset($response['error'])) {
-            $message = "Firebase error: " . $response['error']['message'];
-            $messageType = "error";
-            $showResetForm = true;
-        } else {
-            $email = $response['email'] ?? null;
-            if ($email) {
-                $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
-                $stmt = $conn->prepare("UPDATE users SET password_hash=? WHERE email=?");
-                $stmt->bind_param("ss", $newHash, $email);
-                $stmt->execute();
+            $stmt = $conn->prepare("
+                UPDATE users 
+                SET password_hash = ?, verification_token = NULL, verification_expires = NULL 
+                WHERE email = ?
+            ");
+            $stmt->bind_param("ss", $newHash, $email);
+
+            if ($stmt->execute()) {
                 $stmt->close();
 
-                $message = "✅ Password updated successfully! You can now login.";
+                unset($_SESSION['reset_token']);
+                unset($_SESSION['reset_email']);
+
+                $message = "✅ Password updated successfully! You can now log in.";
                 $messageType = "success";
+                $showResetForm = false;
+                $showRequestForm = false;
             } else {
-                $message = "❌ Password reset failed. Please request a new reset link.";
+                $message = "❌ Database error while updating password.";
+                $messageType = "error";
+                $showResetForm = true;
+                $showRequestForm = false;
+            }
+        } else {
+            $message = "❌ Reset token expired or invalid.";
+            $messageType = "error";
+            $showRequestForm = true;
+            $showResetForm = false;
+        }
+    }
+}
+
+
+// 2. TOKEN FROM EMAIL LINK (GET)
+elseif (isset($_GET['token'])) {
+
+    $token = trim($_GET['token']);
+    $email = validateResetToken($conn, $token);
+
+    if ($email) {
+        $_SESSION['reset_token'] = $token;
+        $_SESSION['reset_email'] = $email;
+
+        $showResetForm = true;
+        $showRequestForm = false;
+        $message = "✅ Valid reset link. Please enter your new password.";
+        $messageType = "success";
+    } else {
+        $message = "❌ Invalid or expired reset link.";
+        $messageType = "error";
+        $showRequestForm = true;
+        $showResetForm = false;
+    }
+}
+
+
+// 3. SEND RESET LINK
+elseif (isset($_POST['send_reset'])) {
+
+    $email = trim($_POST['email'] ?? '');
+
+    if (!$email) {
+        $message = "❌ Please enter your email.";
+        $messageType = "error";
+        $showRequestForm = true;
+    } else {
+
+        $stmt = $conn->prepare("SELECT user_id FROM users WHERE email=? AND is_active=1");
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $user = $result->fetch_assoc();
+        $stmt->close();
+
+        if (!$user) {
+            $message = "❌ No active user found with that email.";
+            $messageType = "error";
+            $showRequestForm = true;
+        } else {
+            $token = generateToken();
+            $saved = savePasswordResetToken($conn, $email, $token);
+
+            if ($saved) {
+                $send = sendResetEmail($email, $token);
+
+                if ($send['success']) {
+                    $message = "✅ Reset link sent! Check your email.";
+                    $messageType = "success";
+                    $showRequestForm = false;
+                } else {
+                    $message = "❌ Failed to send email.";
+                    $messageType = "error";
+                    $showRequestForm = true;
+                }
+            } else {
+                $message = "❌ Failed to save reset token.";
                 $messageType = "error";
                 $showRequestForm = true;
             }
         }
     }
 }
-// ✅ 5. Default view
+
+// 4. DEFAULT
 else {
     $showRequestForm = true;
+    $showResetForm = false;
 }
+
+
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>ATIERA — Secure Login</title>
+<title>ATIERA — Password Recovery</title>
 <link rel="icon" href="/public_html/picture/logo2.png">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="src/output.css">
@@ -220,7 +489,6 @@ else {
   }
   @media (prefers-color-scheme: dark){ :root{ --ink:#e5e7eb; --muted:#9ca3af; } }
 
-  /* ===== Background ===== */
   body{
     min-height:100svh; margin:0; color:var(--ink);
     background:
@@ -236,7 +504,6 @@ else {
     color:#e5e7eb;
   }
 
-  /* ===== Watermark ===== */
   .bg-watermark{ position:fixed; inset:0; z-index:-1; display:grid; place-items:center; pointer-events:none; }
   .bg-watermark img{
     width:min(820px,70vw); max-height:68vh; object-fit:contain; opacity:var(--wm-opa-light);
@@ -248,40 +515,12 @@ else {
     filter: drop-shadow(0 0 34px rgba(255,255,255,.55)) drop-shadow(0 16px 40px rgba(0,0,0,.30));
   }
 
-  .reveal { opacity:0; transform:translateY(8px); animation:reveal .45s .05s both; }
-  @keyframes reveal { to { opacity:1; transform:none; } }
-
-  /* ===== Card ===== */
   .card{
     background:var(--card-bg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     border:1px solid var(--card-border); border-radius:18px; box-shadow:0 16px 48px rgba(2,6,23,.18);
   }
   html.dark .card{ background:rgba(17,24,39,.92); border-color:rgba(71,85,105,.55); box-shadow:0 16px 48px rgba(0,0,0,.5); }
 
-  /* ===== Inputs ===== */
-  .field{ position:relative; }
-  .input{
-    width:100%; border:1px solid #e5e7eb; border-radius:12px; background:#fff;
-    padding:1rem 2.6rem 1rem .95rem; outline:none; color:#0f172a; transition:border-color .15s, box-shadow .15s, background .15s;
-  }
-  .input:focus{ border-color:var(--blue-a); box-shadow:var(--ring) }
-  html.dark .input{ background:#0b1220; border-color:#243041; color:#e5e7eb; }
-
-  
-  .float-label{
-    position:absolute; left:.9rem; top:50%; transform:translateY(-50%); padding:0 .25rem; color:#94a3b8;
-    pointer-events:none; background:transparent; transition:all .15s ease;
-  }
-  .input:focus + .float-label,
-  .input:not(:placeholder-shown) + .float-label{
-    top:0; transform:translateY(-50%) scale(.92); color:var(--blue-a); background:#fff;
-  }
-  html.dark .input:focus + .float-label,
-  html.dark .input:not(:placeholder-shown) + .float-label{ background:#0b1220; }
-  .icon-right{ position:absolute; right:.6rem; top:50%; transform:translateY(-50%); color:#64748b; }
-  html.dark .icon-right{ color:#94a3b8; }
-
-  /* ===== Buttons ===== */
   .btn{
     width:100%; display:inline-flex; align-items:center; justify-content:center; gap:.6rem;
     background:linear-gradient(180deg, var(--blue-600), var(--blue-800));
@@ -290,34 +529,8 @@ else {
   }
   .btn:hover{ filter:saturate(1.08); box-shadow:0 12px 26px rgba(2,6,23,.26); }
   .btn:active{ transform:translateY(1px) scale(.99); }
-  .btn[disabled]{ opacity:.85; cursor:not-allowed; }
-
-  /* ===== Alerts (inline attempts/info) ===== */
-  .alert{ border-radius:12px; padding:.65rem .8rem; font-size:.9rem }
-  .alert-error{ border:1px solid #fecaca; background:#fef2f2; color:#b91c1c }
-  .alert-info{ border:1px solid #c7d2fe; background:#eef2ff; color:#3730a3 }
-  html.dark .alert-error{ background:#3f1b1b; border-color:#7f1d1d; color:#fecaca }
-  html.dark .alert-info{ background:#1e1b4b; border-color:#3730a3; color:#c7d2fe }
-
-  /* ===== Popup animations (slow) ===== */
-  @keyframes popSpring { 0%{transform:scale(.92);opacity:0} 60%{transform:scale(1.04);opacity:1} 85%{transform:scale(.98)} 100%{transform:scale(1)} }
-  @keyframes fadeBackdrop { from{opacity:0} to{opacity:1} }
-  @keyframes ripple { 0%{transform:scale(.6);opacity:.35} 70%{transform:scale(1.4);opacity:.18} 100%{transform:scale(1.8);opacity:0} }
-  @keyframes slideUp { from { transform: translateY(6px) } to { transform: translateY(0) } }
-  @keyframes shakeX { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(2px)} }
-  @media (prefers-reduced-motion: reduce){
-    #popupCard, #popupBackdrop, #popupTitle, #popupMsg { animation: none !important }
-  }
-  .popup-success #popupIconWrap{ background:linear-gradient(180deg,#16a34a,#15803d) }
-  .popup-info    #popupIconWrap{ background:linear-gradient(180deg,#2563eb,#1d4ed8) }
-  .popup-error   #popupIconWrap{ background:linear-gradient(180deg,#ef4444,#b91c1c) }
-  .popup-goodbye #popupIconWrap{ background:linear-gradient(180deg,var(--blue-600),var(--blue-800)) }
-
-  .typing::after{ content:'|'; margin-left:2px; opacity:.6; animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50%{opacity:0} }
 </style>
 </head>
-
 
 <body class="grid md:grid-cols-2 gap-0 place-items-center p-6 md:p-10">
 
@@ -328,247 +541,147 @@ else {
 
 <!-- Left panel -->
 <section class="hidden md:flex w-full h-full items-center justify-center">
-    <div class="max-w-lg text-white px-6 reveal">
+    <div class="max-w-lg text-white px-6">
       <img src="/public_html/picture/logo.png" alt="ATIERA" class="w-56 mb-6 drop-shadow-xl select-none" draggable="false">
       <h1 class="text-4xl font-extrabold leading-tight tracking-tight">
         ATIERA <span style="color:var(--gold)">HOTEL & RESTAURANT</span> HR3 <br>
       </h1>
       <p class="mt-4 text-white/90 text-lg">Secure • Fast • Intuitive</p>
     </div>
-
-    
 </section>
 
-
-<!-- UI -->
+<!-- Right panel - Main UI -->
 <main class="w-full max-w-md mx-auto">
 <div class="card p-6 sm:p-8">
 
-  <h3 class="text-xl font-bold text-slate-600 mb-4">Account Recovery</h3>
+  <h3 class="text-xl font-bold text-slate-600 mb-4">Password Recovery</h3>
 
   <?php if ($message): ?>
     <div class="<?= $messageType === 'success'
-                  ? 'bg-green-100 text-green-700'
-                  : 'bg-red-100 text-red-700' ?> p-3 rounded mb-4 text-center">
-      <?= htmlspecialchars($message) ?>
-      <?php if ($messageType === 'success'): ?>
-        <a href="/public_html/index.php" class="btn block text-center mt-5">Login</a>
-      <?php endif; ?>
+                  ? 'bg-green-100 text-green-700 border border-green-300'
+                  : 'bg-red-100 text-red-700 border border-red-300' ?> p-3 rounded mb-4">
+      <?= $message ?>
+    </div>
+        <div class="mt-6 pt-6 border-t border-gray-200">
+      <a href="/public_html/index.php" class="block w-full text-center py-3 text-blue-600 hover:text-blue-800 font-medium">
+        ← Back to Login
+      </a>
     </div>
   <?php endif; ?>
 
   <?php if ($showResetForm): ?>
-<!-- Reset Form -->
-<form method="POST">
-  <input type="hidden" name="oobCode" value="<?= htmlspecialchars($oobCode) ?>">
+    <!-- SIMPLIFIED Reset Form - NO JAVASCRIPT VALIDATION -->
+    <form method="POST" id="resetForm">
+      <input type="hidden" name="oobCode" value="<?= isset($_SESSION['reset_token']) ? htmlspecialchars($_SESSION['reset_token']) : '' ?>">
 
-  <!-- Password Section -->
-  <div class="mb-8">
-    <div class="flex items-center justify-between mb-4">
-      <label class="block text-gray-900 font-semibold">
-        New Password <span class="text-red-500 ml-1">*</span>
-      </label>
-
-      <button type="button" id="generatePassword"
-        class="text-sm bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-4 py-2 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md flex items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z" clip-rule="evenodd" />
-        </svg>
-        Generate Strong Password
-      </button>
-    </div>
-
-    <!-- New Password -->
-    <div class="relative mb-4">
-      <div class="relative">
-        <div class="absolute left-3 top-3 text-gray-400">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
-          </svg>
+      <div class="mb-8">
+        <div class="flex items-center justify-between mb-4">
+          <label class="block text-gray-900 font-semibold">
+            New Password <span class="text-red-500 ml-1">*</span>
+          </label>
         </div>
 
-        <input type="password" id="password" name="new_password" required
-          value="3!GmRfDNl$HvPI"
-          class="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black placeholder:text-gray-500"
-          placeholder="Enter secure password">
-
-        <button type="button" id="togglePassword"
-          class="absolute right-3 top-3 text-gray-500 hover:text-blue-600 transition-colors duration-200">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
-            <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Strength Meter -->
-      <div id="strengthWrapper" class="mt-4 space-y-2">
-        <div class="flex justify-between text-sm text-gray-800">
-          <span>Password Strength</span>
-          <span id="strengthText" class="font-medium">Very Weak</span>
+        <!-- New Password -->
+        <div class="relative mb-4">
+          <div class="relative">
+            <input type="password" id="password" name="new_password" required
+              class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black placeholder:text-gray-500"
+              placeholder="Enter new password (min 8 characters)">
+          </div>
         </div>
-        <div class="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
-          <div id="strengthBar" class="h-full rounded-full bg-red-500 transition-all duration-500 ease-out w-0"></div>
+
+        <!-- Confirm Password -->
+        <label class="block text-gray-900 font-semibold mb-2">Confirm Password <span class="text-red-500 ml-1">*</span></label>
+        <input type="password" id="confirm_password" name="confirm_password" required
+          class="w-full border p-3 rounded-xl mb-4 focus:ring-2 focus:ring-blue-500 text-black placeholder:text-gray-500"
+          placeholder="Re-enter password">
+
+        <div class="bg-blue-50 rounded-xl border border-blue-100 p-4 mt-4">
+          <p class="font-semibold text-black mb-2 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+            </svg>
+            Password Requirements
+          </p>
+          <ul class="text-sm text-black list-disc pl-5">
+            <li>Minimum 8 characters</li>
+            <li>Include uppercase and lowercase letters</li>
+            <li>Include at least one number</li>
+          </ul>
         </div>
       </div>
+
+      <button type="submit" name="reset_password" class="w-full btn mt-4">Reset Password</button>
+    </form>
+    
+    <a href="/public_html/user/forgotPassword.php" class="btn block text-center mt-4 bg-gray-600 hover:bg-gray-700">Request New Link</a>
+    <div class="mt-6 pt-6 border-t border-gray-200">
+      <a href="/public_html/index.php" class="block w-full text-center py-3 text-blue-600 hover:text-blue-800 font-medium">
+        ← Back to Login
+      </a>
     </div>
-
-    <!-- Confirm Password -->
-    <label class="block text-gray-900 font-semibold mb-2">Confirm Password</label>
-    <input type="password" id="confirm_password" name="confirm_password" required
-      value="3!GmRfDNl$HvPI"
-      class="w-full border p-3 rounded-xl mb-2 focus:ring-2 focus:ring-blue-500 text-black placeholder:text-gray-500"
-      placeholder="Re-enter password">
-
-    <p id="matchText" class="text-sm font-medium"></p>
-
-    <!-- Tips -->
-    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100 p-5 mt-4">
-      <p class="font-semibold text-black mb-3 flex items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
-        </svg>
-        Tips for a secure password
-      </p>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div class="flex items-center gap-2">
-          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
-          <span class="text-sm text-black">Uppercase & lowercase letters</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
-          <span class="text-sm text-black">At least one symbol (# $ ! % &)</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
-          <span class="text-sm text-black">No dictionary words</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
-          <span class="text-sm text-black">Minimum 12 characters</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <button type="submit" name="reset_password" class="w-full btn mt-4">Reset Password</button>
-</form>
-
-
-<script>
-const passwordInput = document.getElementById("password");
-const confirmInput = document.getElementById("confirm_password");
-const togglePasswordBtn = document.getElementById("togglePassword");
-const generatePasswordBtn = document.getElementById("generatePassword");
-
-const strengthBar = document.getElementById("strengthBar");
-const strengthText = document.getElementById("strengthText");
-const matchText = document.getElementById("matchText");
-
-// Toggle Show / Hide
-togglePasswordBtn.addEventListener("click", () => {
-  passwordInput.type = passwordInput.type === "password" ? "text" : "password";
-});
-
-// Generate Strong Password
-generatePasswordBtn.addEventListener("click", () => {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+";
-  let newPassword = "";
-  for (let i = 0; i < 14; i++) newPassword += chars.charAt(Math.floor(Math.random() * chars.length));
-
-  passwordInput.value = newPassword;
-  passwordInput.type = "text";
-  checkStrength(newPassword);
-  checkMatch();
-});
-
-// Strength Meter
-passwordInput.addEventListener("input", e => {
-  checkStrength(e.target.value);
-  checkMatch();
-});
-
-// Confirm Match
-confirmInput.addEventListener("input", checkMatch);
-
-function checkMatch() {
-  if (!confirmInput.value) return matchText.textContent = "";
-  if (passwordInput.value === confirmInput.value) {
-    matchText.textContent = "Passwords match ✓";
-    matchText.className = "text-green-600";
-  } else {
-    matchText.textContent = "Passwords do not match ✗";
-    matchText.className = "text-red-600";
-  }
-}
-
-function checkStrength(password) {
-  let strength = 0;
-
-  if (password.length >= 8) strength++;
-  if (password.length >= 12) strength++;
-  if (/[A-Z]/.test(password)) strength++;
-  if (/[a-z]/.test(password)) strength++;
-  if (/[0-9]/.test(password)) strength++;
-  if (/[^A-Za-z0-9]/.test(password)) strength++;
-
-  const percent = (strength / 6) * 100;
-  strengthBar.style.width = percent + "%";
-  strengthBar.className = "h-full rounded-full transition-all duration-500";
-
-  if (strength <= 2) {
-    strengthBar.classList.add("bg-red-500");
-    strengthText.textContent = "Weak";
-  } else if (strength <= 4) {
-    strengthBar.classList.add("bg-yellow-500");
-    strengthText.textContent = "Medium";
-  } else {
-    strengthBar.classList.add("bg-green-600");
-    strengthText.textContent = "Strong";
-  }
-}
-</script>
-
   <?php elseif ($showRequestForm): ?>
-      <!-- Request Reset Link -->
-      <form method="POST" class="space-y-4">
-          <input id="email" name="email" type="email" class="w-full border p-2 rounded" placeholder="Enter your email" required>
-          <button type="submit" name="send_reset" class="btn w-full">Send Reset Link</button>
-      </form>
-      <a href="/public_html/index.php" class="btn block text-center mt-5">Login</a>
+    <!-- Request Reset Link Form -->
+    <form method="POST" class="space-y-6">
+      <div class="mb-4">
+        <p class="text-gray-600 mb-4">Enter your email address and we'll send you a password reset link.</p>
+        
+        <div class="relative">
+          <div class="absolute left-3 top-3 text-gray-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+              <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+            </svg>
+          </div>
+          <input id="email" name="email" type="email" 
+                 class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black"
+                 placeholder="Enter your registered email" 
+                 required>
+        </div>
+        
+        <p class="text-xs text-gray-500 mt-2">
+          Check your spam folder if you don't see the email
+        </p>
+      </div>
+      
+      <button type="submit" name="send_reset" class="w-full btn">Send Reset Link</button>
+    </form>
+    
+    <div class="mt-6 pt-6 border-t border-gray-200">
+      <a href="/public_html/index.php" class="block w-full text-center py-3 text-blue-600 hover:text-blue-800 font-medium">
+        ← Back to Login
+      </a>
+    </div>
   <?php endif; ?>
 
-  <p class="text-xs text-center text-slate-500 mt-4">
-    © 2025 ATIERA BSIT 4101 CLUSTER 1
+  <p class="text-xs text-center text-slate-500 mt-8">
+    © <?= date('Y') ?> ATIERA BSIT 4101 CLUSTER 1
   </p>
 
 </div>
 </main>
 
-
-<script src="https://unpkg.com/lucide@latest/dist/lucide.min.js"></script>
+<!-- SIMPLE JavaScript for password match only -->
 <script>
-  // Dark mode toggle
-  const modeBtn = document.getElementById('modeBtn');
-  modeBtn.addEventListener('click', () => {
-    document.documentElement.classList.toggle('dark');
-    const isDark = document.documentElement.classList.contains('dark');
-    modeBtn.setAttribute('aria-pressed', isDark);
-    localStorage.setItem('theme', isDark ? 'dark' : 'light');
-  });
+const passwordInput = document.getElementById("password");
+const confirmInput = document.getElementById("confirm_password");
 
-  // Load saved theme preference
-  const savedTheme = localStorage.getItem('theme');
-  if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-    document.documentElement.classList.add('dark');
-    modeBtn.setAttribute('aria-pressed', 'true');
-  }
+if (passwordInput && confirmInput) {
+    confirmInput.addEventListener("input", function() {
+        if (passwordInput.value !== confirmInput.value) {
+            confirmInput.setCustomValidity("Passwords do not match");
+        } else {
+            confirmInput.setCustomValidity("");
+        }
+    });
+    
+    passwordInput.addEventListener("input", function() {
+        confirmInput.setCustomValidity("");
+    });
+}
+</script>
 
-  // Initialize lucide icons
-  document.addEventListener("DOMContentLoaded", function () {
-    lucide.createIcons();
-  });
+
 
 </body>
 </html>
