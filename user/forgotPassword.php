@@ -470,7 +470,10 @@ else {
 
 ?>
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="scroll-smooth <?php 
+    // Check if dark mode was saved in index.php
+    echo isset($_COOKIE['darkMode']) && $_COOKIE['darkMode'] === 'true' ? 'dark' : '';
+?>">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -520,6 +523,17 @@ else {
     border:1px solid var(--card-border); border-radius:18px; box-shadow:0 16px 48px rgba(2,6,23,.18);
   }
   html.dark .card{ background:rgba(17,24,39,.92); border-color:rgba(71,85,105,.55); box-shadow:0 16px 48px rgba(0,0,0,.5); }
+  
+  /* Fix autofill colors in dark mode */
+  html.dark input:-webkit-autofill,
+  html.dark input:-webkit-autofill:hover,
+  html.dark input:-webkit-autofill:focus,
+  html.dark input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #0b1220 inset !important;
+    -webkit-text-fill-color: #e5e7eb !important;
+    caret-color: #e5e7eb;
+    transition: background-color 9999s ease-in-out 0s;
+  }
 
   .btn{
     width:100%; display:inline-flex; align-items:center; justify-content:center; gap:.6rem;
@@ -529,6 +543,27 @@ else {
   }
   .btn:hover{ filter:saturate(1.08); box-shadow:0 12px 26px rgba(2,6,23,.26); }
   .btn:active{ transform:translateY(1px) scale(.99); }
+  
+  /* Input styling for dark mode */
+  html.dark input[type="text"],
+  html.dark input[type="email"],
+  html.dark input[type="password"] {
+    background: #0b1220;
+    border-color: #243041;
+    color: #e5e7eb;
+  }
+  
+  html.dark input[type="text"]:focus,
+  html.dark input[type="email"]:focus,
+  html.dark input[type="password"]:focus {
+    border-color: var(--blue-a);
+    box-shadow: var(--ring);
+    background: #0b1220;
+  }
+  
+  html.dark input::placeholder {
+    color: #94a3b8;
+  }
 </style>
 </head>
 
@@ -554,24 +589,29 @@ else {
 <main class="w-full max-w-md mx-auto">
 <div class="card p-6 sm:p-8">
 
-  <h3 class="text-xl font-bold text-slate-600 mb-4">Password Recovery</h3>
+  <!-- Add Dark Mode Toggle Button -->
+  <div class="flex items-center justify-between mb-4">
+    <h3 class="text-xl font-bold text-slate-600 dark:text-slate-400 mb-0">Password Recovery</h3>
+    <button id="modeBtn" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-sm hover:bg-white/60 dark:hover:bg-slate-800" aria-pressed="false" title="Toggle dark mode">🌓</button>
+  </div>
 
   <?php if ($message): ?>
     <div class="<?= $messageType === 'success'
-                  ? 'bg-green-100 text-green-700 border border-green-300'
-                  : 'bg-red-100 text-red-700 border border-red-300' ?> p-3 rounded mb-4">
+                  ? 'bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-700 text-green-700 dark:text-green-300'
+                  : 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300' ?> 
+                p-3 rounded mb-4 border">
       <?= $message ?>
     </div>
   <?php endif; ?>
 
   <?php if ($showResetForm): ?>
-    <!-- SIMPLIFIED Reset Form - NO JAVASCRIPT VALIDATION -->
+    <!-- SIMPLIFIED Reset Form -->
     <form method="POST" id="resetForm">
       <input type="hidden" name="oobCode" value="<?= isset($_SESSION['reset_token']) ? htmlspecialchars($_SESSION['reset_token']) : '' ?>">
 
       <div class="mb-8">
         <div class="flex items-center justify-between mb-4">
-          <label class="block text-gray-900 font-semibold">
+          <label class="block text-gray-900 dark:text-gray-300 font-semibold">
             New Password <span class="text-red-500 ml-1">*</span>
           </label>
         </div>
@@ -580,25 +620,25 @@ else {
         <div class="relative mb-4">
           <div class="relative">
             <input type="password" id="password" name="new_password" required
-              class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black placeholder:text-gray-500"
+              class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black dark:text-white dark:bg-gray-900 placeholder:text-gray-500 dark:placeholder:text-gray-400"
               placeholder="Enter new password (min 8 characters)">
           </div>
         </div>
 
         <!-- Confirm Password -->
-        <label class="block text-gray-900 font-semibold mb-2">Confirm Password <span class="text-red-500 ml-1">*</span></label>
+        <label class="block text-gray-900 dark:text-gray-300 font-semibold mb-2">Confirm Password <span class="text-red-500 ml-1">*</span></label>
         <input type="password" id="confirm_password" name="confirm_password" required
-          class="w-full border p-3 rounded-xl mb-4 focus:ring-2 focus:ring-blue-500 text-black placeholder:text-gray-500"
+          class="w-full border border-gray-300 dark:border-gray-600 p-3 rounded-xl mb-4 focus:ring-2 focus:ring-blue-500 text-black dark:text-white dark:bg-gray-900 placeholder:text-gray-500 dark:placeholder:text-gray-400"
           placeholder="Re-enter password">
 
-        <div class="bg-blue-50 rounded-xl border border-blue-100 p-4 mt-4">
-          <p class="font-semibold text-black mb-2 flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
+        <div class="bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800 p-4 mt-4">
+          <p class="font-semibold text-black dark:text-white mb-2 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600 dark:text-blue-400" viewBox="0 0 20 20" fill="currentColor">
               <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
             </svg>
             Password Requirements
           </p>
-          <ul class="text-sm text-black list-disc pl-5">
+          <ul class="text-sm text-black dark:text-gray-300 list-disc pl-5">
             <li>Minimum 8 characters</li>
             <li>Include uppercase and lowercase letters</li>
             <li>Include at least one number</li>
@@ -609,46 +649,47 @@ else {
       <button type="submit" name="reset_password" class="w-full btn mt-4">Reset Password</button>
     </form>
     
-    <a href="/public_html/user/forgotPassword.php" class="btn block text-center mt-4 bg-gray-600 hover:bg-gray-700">Request New Link</a>
+    <a href="/public_html/user/forgotPassword.php" class="block text-center mt-4 py-3 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium">
+      Request New Link
+    </a>
 
   <?php elseif ($showRequestForm): ?>
     <!-- Request Reset Link Form -->
     <form method="POST" class="space-y-6">
       <div class="mb-4">
-        <p class="text-gray-600 mb-4">Enter your email address and we'll send you a password reset link.</p>
+        <p class="text-gray-600 dark:text-gray-400 mb-4">Enter your email address and we'll send you a password reset link.</p>
         
         <div class="relative">
-          <div class="absolute left-3 top-3 text-gray-400">
+          <div class="absolute left-3 top-3 text-gray-400 dark:text-gray-500">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
               <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
               <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
             </svg>
           </div>
           <input id="email" name="email" type="email" 
-                 class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black"
+                 class="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black dark:text-white dark:bg-gray-900"
                  placeholder="Enter your registered email" 
                  required>
         </div>
         
-        <p class="text-xs text-gray-500 mt-2">
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
           Check your spam folder if you don't see the email
         </p>
       </div>
       
       <button type="submit" name="send_reset" class="w-full btn">Send Reset Link</button>
     </form>
-    
-
   <?php endif; ?>
 
-  <p class="text-xs text-center text-slate-500 mt-8">
+  <p class="text-xs text-center text-slate-500 dark:text-slate-400 mt-8">
     © <?= date('Y') ?> ATIERA BSIT 4101 CLUSTER 1
   </p>
-    <div class="mt-6 pt-6 border-t border-gray-200">
-      <a href="/public_html/index.php" class="block w-full text-center py-3 text-blue-600 hover:text-blue-800 font-medium">
-        ← Back to Login
-      </a>
-    </div>
+  
+  <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+    <a href="/public_html/index.php" class="block w-full text-center py-3 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium">
+      ← Back to Login
+    </a>
+  </div>
 </div>
 </main>
 
@@ -670,8 +711,45 @@ if (passwordInput && confirmInput) {
         confirmInput.setCustomValidity("");
     });
 }
-</script>
 
+// Dark Mode Toggle (same as index.php)
+const modeBtn = document.getElementById('modeBtn');
+const wmImg = document.getElementById('wm');
+
+modeBtn.addEventListener('click', () => {
+  const root = document.documentElement;
+  const dark = root.classList.toggle('dark');
+  
+  // Save preference to localStorage (same as index.php)
+  localStorage.setItem('darkMode', dark);
+  
+  // Also set a cookie for PHP to read
+  document.cookie = `darkMode=${dark}; path=/; max-age=31536000`;
+  
+  modeBtn.setAttribute('aria-pressed', String(dark));
+  wmImg.style.transform = 'scale(1.01)';
+  setTimeout(() => wmImg.style.transform = '', 220);
+});
+
+// Apply dark mode on page load based on saved preference
+document.addEventListener('DOMContentLoaded', () => {
+  // Check localStorage first (from index.php)
+  if (localStorage.getItem('darkMode') === 'true') {
+    document.documentElement.classList.add('dark');
+    modeBtn.setAttribute('aria-pressed', 'true');
+  }
+  
+  // Fallback: check cookie
+  else {
+    const cookies = document.cookie.split(';').map(c => c.trim());
+    const darkCookie = cookies.find(c => c.startsWith('darkMode='));
+    if (darkCookie && darkCookie.split('=')[1] === 'true') {
+      document.documentElement.classList.add('dark');
+      modeBtn.setAttribute('aria-pressed', 'true');
+    }
+  }
+});
+</script>
 
 </body>
 </html>
