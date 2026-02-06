@@ -550,6 +550,9 @@ if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
 /**
  * 🔹 Handle Login Submission
  */
+/**
+ * 🔹 Handle Login Submission
+ */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && 
     (!isset($_POST['action']) || ($_POST['action'] !== 'verify_2fa' && $_POST['action'] !== 'verify_device'))) {
     
@@ -558,7 +561,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
     
     // Check consent requirement
     if (!empty($username)) {
-        $stmt = $mainConn->prepare("SELECT consent_accepted_at FROM users WHERE username = ? OR email = ? LIMIT 1");
+        $stmt = $mainConn->prepare("SELECT consent_accepted_at, is_verified FROM users WHERE username = ? OR email = ? LIMIT 1");
         $stmt->bind_param("ss", $username, $username);
         $stmt->execute();
         $userConsent = $stmt->get_result()->fetch_assoc();
@@ -614,7 +617,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
     if ($username && $password && empty($errors)) {
         $stmt = $mainConn->prepare("
             SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active, u.is_verified,
-                   u.failed_login_attempts,
+                   u.failed_login_attempts, u.verification_token,
                    r.name AS role_name,
                    e.employee_id, e.first_name, e.last_name
             FROM users u
@@ -642,8 +645,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
                 logUserLogin($mainConn, $user['user_id'], 'FAILED');
             }
             elseif (!$user['is_verified']) {
-                $errors[] = "Please verify your email address before logging in.";
-                logUserLogin($mainConn, $user['user_id'], 'FAILED');
+                // Email not verified - send verification email
+                $errors[] = "Your email is not verified. A new verification link has been sent to your email.";
+                logUserLogin($mainConn, $user['user_id'], 'NOT_VERIFIED');
+                
+                // Send verification email
+                sendVerificationReminder($mainConn, $user['user_id'], $user['email'], $user['username']);
             }
             else {
                 // Verify password
@@ -719,7 +726,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
         }
     }
 }
-
+/**
+ * 🔹 Send email verification reminder
+ */
+function sendVerificationReminder($mainConn, $userId, $email, $username) {
+    // Check if user already has a valid token
+    $stmt = $mainConn->prepare("
+        SELECT verification_token, verification_expires 
+        FROM users 
+        WHERE user_id = ? AND verification_expires > NOW()
+    ");
+    $stmt->bind_param("s", $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $user = $result->fetch_assoc();
+    
+    $token = '';
+    
+    if ($user && !empty($user['verification_token'])) {
+        // Use existing valid token
+        $token = $user['verification_token'];
+    } else {
+        // Generate new verification token
+        $token = bin2hex(random_bytes(32));
+        $expires = date('Y-m-d H:i:s', strtotime('+24 hours'));
+        
+        // Update user record
+        $stmt = $mainConn->prepare("
+            UPDATE users 
+            SET verification_token = ?, verification_expires = ?
+            WHERE user_id = ?
+        ");
+        $stmt->bind_param("sss", $token, $expires, $userId);
+        $stmt->execute();
+    }
+    
+    // Generate verification link
+    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https://" : "http://";
+    $host = $_SERVER['HTTP_HOST'];
+    
+    // Check if we're in production or localhost
+    if (strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false) {
+        $verification_link = $protocol . $host . "/user/verify-email.php?token=" . $token;
+    } else {
+        $verification_link = "https://hr3.atierahotelandrestaurant.com/user/verify-email.php?token=" . $token;
+    }
+    
+    // Send verification email using your existing mailer
+    require_once __DIR__ . '/Mailer/mailer_emailCreateVerify.php';
+    return sendVerificationEmail($email, $username, $verification_link);
+}
 // Handle resend verification code
 if (isset($_GET['resend']) && $_GET['resend'] === '1' && isset($_SESSION['verification_user_id'])) {
     $userId = $_SESSION['verification_user_id'];
