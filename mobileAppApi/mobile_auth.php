@@ -1,9 +1,16 @@
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-header("Content-Type: application/json");
+
 
 session_start();
+header("Content-Type: application/json");
+// Include mobile heartbeat file
+require_once '../config/mobile_heartbeat.php';
+
+// Update heartbeat for this mobile API endpoint with PHP filename
+updateMobileApiHeartbeat('Mobile Login API', 'success', null, 'mobile_loginApi.php');
+
 
 require __DIR__ . '/../config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
 include __DIR__ . '/../dbconnection/mainDb.php';
