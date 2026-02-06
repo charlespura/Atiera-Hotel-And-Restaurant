@@ -1,9 +1,14 @@
+
 <?php
 header('Content-Type: application/json');
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 // Include mobile heartbeat file
+// Include mobile heartbeat file
+require_once '../config/mobile_heartbeat.php';
 
+// Update heartbeat for this mobile API endpoint with PHP filename
+updateMobileApiHeartbeat('Mobile Profile API', 'success', null, 'mobile_profileApi.php');
 // Enable CORS for mobile app access
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST");
@@ -125,7 +130,6 @@ $userQuery = $userConn->prepare("
         email,
         reference_image,
         face_token,
-        firebase_uid,
         is_active,
         is_system,
         last_login,
@@ -210,7 +214,6 @@ $response = [
             'exists' => file_exists($uploadBasePath . ($userData['reference_image'] ?: ''))
         ],
         'face_token' => $userData['face_token'],
-        'firebase_uid' => $userData['firebase_uid'],
         'is_active' => (bool)$userData['is_active'],
         'is_system_user' => (bool)$userData['is_system'],
         'last_login' => $userData['last_login'],
