@@ -2,6 +2,11 @@
 // Turn off all error reporting temporarily to prevent HTML output
 error_reporting(0);
 ini_set('display_errors', 0);
+// Include mobile heartbeat file
+require_once '../config/mobile_heartbeat.php';
+
+// Update heartbeat for this mobile API endpoint with PHP filename
+updateMobileApiHeartbeat('Mobile Notification API', 'success', null, 'mobile_notificationApi.php');
 
 // Set headers FIRST to ensure no output before them
 header('Content-Type: application/json; charset=utf-8');
