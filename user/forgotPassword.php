@@ -610,11 +610,7 @@ else {
     </form>
     
     <a href="/public_html/user/forgotPassword.php" class="btn block text-center mt-4 bg-gray-600 hover:bg-gray-700">Request New Link</a>
-    <div class="mt-6 pt-6 border-t border-gray-200">
-      <a href="/public_html/index.php" class="block w-full text-center py-3 text-blue-600 hover:text-blue-800 font-medium">
-        ← Back to Login
-      </a>
-    </div>
+
   <?php elseif ($showRequestForm): ?>
     <!-- Request Reset Link Form -->
     <form method="POST" class="space-y-6">
@@ -677,6 +673,13 @@ if (passwordInput && confirmInput) {
 </script>
 
 
-
+<!-- Debug Info (temporarily add this) -->
+<div class="fixed bottom-4 right-4 bg-black text-white p-4 rounded-lg text-xs">
+    <strong>Debug Info:</strong><br>
+    Token: <?= isset($_SESSION['reset_token']) ? 'SET' : 'NOT SET' ?><br>
+    Show Reset Form: <?= $showResetForm ? 'YES' : 'NO' ?><br>
+    Message: <?= htmlspecialchars($message) ?><br>
+    Time: <?= date('Y-m-d H:i:s') ?>
+</div>
 </body>
 </html>
