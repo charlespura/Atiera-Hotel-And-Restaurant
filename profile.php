@@ -258,19 +258,49 @@ async function loadNotifications() {
     `;
 
     // ✅ Make the notification clickable and redirect
-    notifItem.onclick = () => {
-        markAsRead(notif.notification_id);
 
-        if (notif.source_table === 'leave_requests') {
-            window.location.href = '/public_html/leave/assignLeave.php';
-        } else if (notif.source_table === 'employee_shift_requests') {
-            window.location.href = '/public_html/shift/reqShift.php';
-        }
-    };
+// ✅ Make the notification clickable and redirect with ID parameter
+notifItem.onclick = () => {
+    markAsRead(notif.notification_id);
 
-    notifList.appendChild(notifItem);
+    // Redirect based on source table with ID parameter
+    let redirectUrl = '';
+    
+    switch(notif.source_table) {
+        case 'leave_requests':
+            redirectUrl = `/public_html/leave/assignLeave.php?id=${notif.source_id}`;
+            break;
+        case 'employee_shift_requests':
+            redirectUrl = `/public_html/shift/reqShift.php?id=${notif.source_id}`;
+            break;
+        case 'claims':
+            redirectUrl = `/public_html/claims/viewAssignClaim.php?id=${notif.source_id}`;
+            break;
+        case 'timesheet':
+            redirectUrl = `/public_html/timesheet/timesheet.php?id=${notif.source_id}`;
+            break;
+            case 'employee_schedules':
+    redirectUrl = `/public_html/shift/assignShift.php?id=${notif.source_id}`;
+    break;
+    case 'attendance_anomalies':
+    redirectUrl = `/public_html/timeAndattendance/timeAnomaly.php?id=${notif.source_id}`;
+    break;
+// Add this case to your switch statement:
+case 'employee_leave_balance':
+    redirectUrl = `/public_html/leave/leaveBalance.php`;
+    // OR if you have a specific page for leave balances:
+    // redirectUrl = `/public_html/leave/leaveBalance.php?employee_id=${notif.employee_id}`;
+    break;
+        default:
+            console.warn('No redirect defined for source_table:', notif.source_table);
+            return; // Don't redirect if no match
+    }
+    
+    window.location.href = redirectUrl;
+};
+
+notifList.appendChild(notifItem);
 });
-
 
       
       notifDropdownCount.textContent = unreadCount;
