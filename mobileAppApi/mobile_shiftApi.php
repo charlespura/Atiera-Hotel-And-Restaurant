@@ -529,40 +529,25 @@ function getShiftRequests() {
         'total' => count($requests)
     ]);
 }
+
 // --------------------
-// FUNCTION: Handle Approve Request - UPDATED
+// FUNCTION: Handle Approve Request
 // --------------------
 function handleApproveRequest() {
     global $shiftConn, $employeeId, $role;
     
-    // Accept both GET and POST parameters
-    $request_id = $_POST['request_id'] ?? $_GET['request_id'] ?? null;
+    $request_id = $_POST['request_id'] ?? null;
     
     if (!$request_id) {
         echo json_encode(['success' => false, 'error' => 'Request ID required']);
         exit();
     }
     
-    // Debug logging
-    error_log("=== APPROVE REQUEST DEBUG ===");
-    error_log("Request ID: " . $request_id);
-    error_log("Employee ID: " . $employeeId);
-    error_log("Role: " . $role);
-    
     // Check if user has permission to approve
     if (!in_array($role, ['Admin', 'Manager'])) {
         echo json_encode(['success' => false, 'error' => 'Permission denied']);
         exit();
     }
-    
-    // Get approved status ID
-    $approvedStatusQuery = $shiftConn->query("SELECT status_id FROM request_statuses WHERE status_name = 'approved'");
-    if (!$approvedStatusQuery || $approvedStatusQuery->num_rows === 0) {
-        echo json_encode(['success' => false, 'error' => 'Approved status not found in database']);
-        exit();
-    }
-    $approvedStatusRow = $approvedStatusQuery->fetch_assoc();
-    $approved_status_id = $approvedStatusRow['status_id'];
     
     // Get request details
     $stmt = $shiftConn->prepare("
@@ -572,17 +557,8 @@ function handleApproveRequest() {
         WHERE r.request_id = ?
         LIMIT 1
     ");
-    if (!$stmt) {
-        echo json_encode(['success' => false, 'error' => 'Prepare failed: ' . $shiftConn->error]);
-        exit();
-    }
-    
     $stmt->bind_param("s", $request_id);
-    if (!$stmt->execute()) {
-        echo json_encode(['success' => false, 'error' => 'Execute failed: ' . $stmt->error]);
-        exit();
-    }
-    
+    $stmt->execute();
     $result = $stmt->get_result();
     $requestDetails = $result->fetch_assoc();
     $stmt->close();
@@ -592,57 +568,40 @@ function handleApproveRequest() {
         exit();
     }
     
-    // Log details
-    error_log("Request details: " . print_r($requestDetails, true));
-    
     // Update request status
     $updateStmt = $shiftConn->prepare("
         UPDATE employee_shift_requests
-        SET status_id = ?,
+        SET status_id = (SELECT status_id FROM request_statuses WHERE status_name = 'approved'),
             approver_id = ?, 
-            approved_at = NOW(),
-            updated_at = NOW()
+            approved_at = NOW()
         WHERE request_id = ?
     ");
-    
-    if (!$updateStmt) {
-        echo json_encode(['success' => false, 'error' => 'Update prepare failed: ' . $shiftConn->error]);
-        exit();
-    }
-    
-    $updateStmt->bind_param("sss", $approved_status_id, $employeeId, $request_id);
-    
-    if ($updateStmt->execute()) {
-        // Apply to schedule
-        applyRequestToSchedule(
-            $request_id,
-            $requestDetails['employee_id'],
-            $requestDetails['request_date'],
-            $requestDetails['request_type'],
-            $requestDetails['shift_id']
-        );
-        
-        echo json_encode([
-            'success' => true,
-            'message' => 'Request approved and applied to schedule'
-        ]);
-    } else {
-        echo json_encode([
-            'success' => false,
-            'error' => 'Database update error: ' . $updateStmt->error
-        ]);
-    }
+    $updateStmt->bind_param("ss", $employeeId, $request_id);
+    $updateStmt->execute();
     $updateStmt->close();
+    
+    // Apply to schedule
+    applyRequestToSchedule(
+        $request_id,
+        $requestDetails['employee_id'],
+        $requestDetails['request_date'],
+        $requestDetails['request_type'],
+        $requestDetails['shift_id']
+    );
+    
+    echo json_encode([
+        'success' => true,
+        'message' => 'Request approved and applied to schedule'
+    ]);
 }
 
 // --------------------
-// FUNCTION: Handle Reject Request - UPDATED
+// FUNCTION: Handle Reject Request
 // --------------------
 function handleRejectRequest() {
     global $shiftConn, $employeeId, $role;
     
-    // Accept both GET and POST parameters
-    $request_id = $_POST['request_id'] ?? $_GET['request_id'] ?? null;
+    $request_id = $_POST['request_id'] ?? null;
     
     if (!$request_id) {
         echo json_encode(['success' => false, 'error' => 'Request ID required']);
@@ -655,30 +614,14 @@ function handleRejectRequest() {
         exit();
     }
     
-    // Get rejected status ID
-    $rejectedStatusQuery = $shiftConn->query("SELECT status_id FROM request_statuses WHERE status_name = 'rejected'");
-    if (!$rejectedStatusQuery || $rejectedStatusQuery->num_rows === 0) {
-        echo json_encode(['success' => false, 'error' => 'Rejected status not found in database']);
-        exit();
-    }
-    $rejectedStatusRow = $rejectedStatusQuery->fetch_assoc();
-    $rejected_status_id = $rejectedStatusRow['status_id'];
-    
     $stmt = $shiftConn->prepare("
         UPDATE employee_shift_requests
-        SET status_id = ?,
+        SET status_id = (SELECT status_id FROM request_statuses WHERE status_name = 'rejected'),
             approver_id = ?,
-            approved_at = NOW(),
-            updated_at = NOW()
+            approved_at = NOW()
         WHERE request_id = ?
     ");
-    
-    if (!$stmt) {
-        echo json_encode(['success' => false, 'error' => 'Prepare failed: ' . $shiftConn->error]);
-        exit();
-    }
-    
-    $stmt->bind_param("sss", $rejected_status_id, $employeeId, $request_id);
+    $stmt->bind_param("ss", $employeeId, $request_id);
     
     if ($stmt->execute()) {
         echo json_encode([
@@ -695,29 +638,21 @@ function handleRejectRequest() {
 }
 
 // --------------------
-// FUNCTION: Handle Delete Request - UPDATED
+// FUNCTION: Handle Delete Request
 // --------------------
 function handleDeleteRequest() {
     global $shiftConn, $employeeId, $role;
     
-    // Accept both GET and POST parameters
-    $request_ids = $_POST['request_id'] ?? $_GET['request_id'] ?? [];
+    $request_ids = $_POST['request_id'] ?? [];
     
     if (empty($request_ids)) {
         echo json_encode(['success' => false, 'error' => 'No requests selected']);
         exit();
     }
     
-    // Convert to array if it's a single ID
     if (!is_array($request_ids)) {
         $request_ids = [$request_ids];
     }
-    
-    // Debug logging
-    error_log("=== DELETE REQUEST DEBUG ===");
-    error_log("Request IDs: " . print_r($request_ids, true));
-    error_log("Employee ID: " . $employeeId);
-    error_log("Role: " . $role);
     
     // Check permissions
     $placeholders = implode(',', array_fill(0, count($request_ids), '?'));
@@ -725,50 +660,27 @@ function handleDeleteRequest() {
     
     // For employees, they can only delete their own pending requests
     if ($role === 'Employee') {
-        // Get pending status ID
-        $pendingStatusQuery = $shiftConn->query("SELECT status_id FROM request_statuses WHERE status_name = 'pending'");
-        if (!$pendingStatusQuery || $pendingStatusQuery->num_rows === 0) {
-            echo json_encode(['success' => false, 'error' => 'Pending status not found in database']);
-            exit();
-        }
-        $pendingStatusRow = $pendingStatusQuery->fetch_assoc();
-        $pending_status_id = $pendingStatusRow['status_id'];
-        
         $stmt = $shiftConn->prepare("
             DELETE FROM employee_shift_requests 
             WHERE request_id IN ($placeholders) 
             AND employee_id = ?
-            AND status_id = ?
+            AND status_id = (SELECT status_id FROM request_statuses WHERE status_name = 'pending')
         ");
-        
-        if (!$stmt) {
-            echo json_encode(['success' => false, 'error' => 'Prepare failed: ' . $shiftConn->error]);
-            exit();
-        }
-        
-        $params = array_merge($request_ids, [$employeeId, $pending_status_id]);
-        $stmt->bind_param($types . 'ss', ...$params);
+        $params = array_merge($request_ids, [$employeeId]);
+        $stmt->bind_param($types . 's', ...$params);
     } else {
         // Admin/Manager can delete any request
         $stmt = $shiftConn->prepare("
             DELETE FROM employee_shift_requests 
             WHERE request_id IN ($placeholders)
         ");
-        
-        if (!$stmt) {
-            echo json_encode(['success' => false, 'error' => 'Prepare failed: ' . $shiftConn->error]);
-            exit();
-        }
-        
         $stmt->bind_param($types, ...$request_ids);
     }
     
     if ($stmt->execute()) {
-        $affected_rows = $stmt->affected_rows;
         echo json_encode([
             'success' => true,
-            'message' => $affected_rows . ' request(s) deleted',
-            'deleted_count' => $affected_rows
+            'message' => count($request_ids) . ' request(s) deleted'
         ]);
     } else {
         echo json_encode([
