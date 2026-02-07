@@ -115,13 +115,79 @@ switch ($action) {
     case 'get_dropdowns':
         getDropdownsForMobile();
         break;
-        
+        // Add this case to the existing switch statement
+case 'get_stats':
+    getStatisticsData();
+    break;
     case 'view':
     default:
         getShiftData();
         break;
 }
-
+// --------------------
+// FUNCTION: Get Statistics Data
+// --------------------
+function getStatisticsData() {
+    global $shiftConn, $empConn, $employeeId, $role, $departmentId;
+    
+    $today = date('Y-m-d');
+    
+    // Build department filter for managers
+    $deptFilter = '';
+    if ($role === 'Manager' && $departmentId) {
+        $deptFilter = " AND e.department_id = '" . $empConn->real_escape_string($departmentId) . "'";
+    }
+    
+    // 1. Total employees
+    $empCountQuery = "SELECT COUNT(*) AS total FROM employees e";
+    if ($role === 'Manager' && $departmentId) {
+        $empCountQuery .= " WHERE e.department_id = '" . $empConn->real_escape_string($departmentId) . "'";
+    }
+    $empCountResult = $empConn->query($empCountQuery);
+    $empCount = $empCountResult->fetch_assoc()['total'] ?? 0;
+    
+    // 2. Employees scheduled today
+    $schedTodayQuery = "
+        SELECT COUNT(DISTINCT es.employee_id) AS total_sched
+        FROM employee_schedules es
+        JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+        WHERE es.work_date = '$today' $deptFilter
+    ";
+    $schedTodayResult = $shiftConn->query($schedTodayQuery);
+    $totalSchedToday = $schedTodayResult->fetch_assoc()['total_sched'] ?? 0;
+    
+    // 3. Employees with no shift today
+    $noShiftToday = max(0, $empCount - $totalSchedToday);
+    
+    // 4. Weekly stats (optional)
+    $weekStart = date('Y-m-d', strtotime('monday this week'));
+    $weekEnd = date('Y-m-d', strtotime('sunday this week'));
+    
+    $weekQuery = "
+        SELECT COUNT(DISTINCT es.employee_id) AS total_sched_week
+        FROM employee_schedules es
+        JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+        WHERE es.work_date BETWEEN '$weekStart' AND '$weekEnd' $deptFilter
+    ";
+    $weekResult = $shiftConn->query($weekQuery);
+    $totalSchedWeek = $weekResult->fetch_assoc()['total_sched_week'] ?? 0;
+    
+    $withShiftThisWeek = $totalSchedWeek;
+    $noShiftThisWeek = max(0, $empCount - $withShiftThisWeek);
+    
+    echo json_encode([
+        'success' => true,
+        'role' => $role,
+        'empCount' => (int)$empCount,
+        'totalSchedToday' => (int)$totalSchedToday,
+        'noShiftToday' => (int)$noShiftToday,
+        'withShiftThisWeek' => (int)$withShiftThisWeek,
+        'noShiftThisWeek' => (int)$noShiftThisWeek,
+        'today' => $today,
+        'week_start' => $weekStart,
+        'week_end' => $weekEnd
+    ]);
+}
 // --------------------
 // FUNCTION: Get Dropdowns for Mobile
 // --------------------
