@@ -20,6 +20,7 @@ $shiftConn = $conn;
 // Get user_id from request
 // --------------------
 $userId = $_GET['user_id'] ?? $_POST['user_id'] ?? null;
+$action = $_GET['action'] ?? $_POST['action'] ?? 'view';
 
 if (!$userId) {
     echo json_encode(['error' => 'User ID is required']);
@@ -84,93 +85,693 @@ function safeQuery($conn, $sql) {
 }
 
 // --------------------
-// Get date range parameters
+// ROUTE BASED ON ACTION
 // --------------------
-$year  = $_GET['year']  ?? date('Y');
-$month = $_GET['month'] ?? date('m');
-$week_start = $_GET['week_start'] ?? null;
-
-// If week_start provided, calculate week range
-if ($week_start) {
-    $week_start = date('Y-m-d', strtotime($week_start));
-    $week_end = date('Y-m-d', strtotime("$week_start +6 days"));
-    $dateFilter = "AND work_date BETWEEN '$week_start' AND '$week_end'";
-    $dateType = 'week';
-} else {
-    // Default to current month
-    $month_start = date('Y-m-01', strtotime("$year-$month-01"));
-    $month_end   = date('Y-m-t', strtotime($month_start));
-    $dateFilter = "AND work_date BETWEEN '$month_start' AND '$month_end'";
-    $dateType = 'month';
+switch ($action) {
+    case 'submit_request':
+        handleShiftRequest();
+        break;
+        
+    case 'get_requests':
+        getShiftRequests();
+        break;
+        
+    case 'approve_request':
+        handleApproveRequest();
+        break;
+        
+    case 'reject_request':
+        handleRejectRequest();
+        break;
+        
+    case 'delete_request':
+        handleDeleteRequest();
+        break;
+        
+    case 'view':
+    default:
+        getShiftData();
+        break;
 }
 
 // --------------------
-// Fetch shifts master list
+// FUNCTION: Handle Shift Request Submission
 // --------------------
-$shiftsArray = [];
-$shiftsResult = safeQuery($shiftConn, "SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time");
-if ($shiftsResult) {
-    while ($row = $shiftsResult->fetch_assoc()) {
-        $shiftsArray[$row['shift_id']] = $row;
-    }
-}
-
-// Initialize response array
-$response = [
-    'employee' => $employee,
-    'role' => $role,
-    'date_range' => [
-        'type' => $dateType,
-        'start' => $week_start ?? $month_start ?? null,
-        'end' => $week_end ?? $month_end ?? null
-    ]
-];
-
-// --------------------
-// ROLE-BASED SHIFT DATA
-// --------------------
-if ($role === 'Admin') {
-    // ADMIN - View all schedules across the organization
+function handleShiftRequest() {
+    global $shiftConn, $empConn, $employeeId, $role, $userId;
     
-    // Get filter parameters for admin
-    $filter_dept = $_GET['department'] ?? null;
-    $filter_position = $_GET['position'] ?? null;
+    $request_date = $_POST['request_date'] ?? '';
+    $request_type = $_POST['request_type'] ?? '';
+    $shift_id = $_POST['shift_id'] ?? null;
+    $notes = trim($_POST['notes'] ?? '');
     
-    // Build employee filter
-    $empFilter = '';
-    $empJoin = '';
+    // For Admin/Manager: they can request for other employees
+    $target_employee_id = $_POST['employee_id'] ?? $employeeId;
     
-    if ($filter_dept) {
-        $empFilter .= " AND e.department_id = '" . $empConn->real_escape_string($filter_dept) . "'";
-        $empJoin = "JOIN hr3_employeedbhr3.employees e ON es.employee_id = e.employee_id";
+    if (empty($request_date) || empty($request_type)) {
+        echo json_encode(['success' => false, 'error' => 'Required fields missing']);
+        exit();
     }
     
-    if ($filter_position) {
-        $empFilter .= " AND e.position_id = '" . $empConn->real_escape_string($filter_position) . "'";
-        $empJoin = $empJoin ?: "JOIN hr3_employeedbhr3.employees e ON es.employee_id = e.employee_id";
+    // Generate unique request ID
+    $request_id = bin2hex(random_bytes(16));
+    
+    // Get request_type_id
+    $typeQuery = $shiftConn->prepare("SELECT type_id FROM request_types WHERE type_name = ?");
+    $typeQuery->bind_param("s", $request_type);
+    $typeQuery->execute();
+    $typeResult = $typeQuery->get_result();
+    $typeRow = $typeResult->fetch_assoc();
+    $request_type_id = $typeRow['type_id'] ?? null;
+    $typeQuery->close();
+    
+    if (!$request_type_id) {
+        echo json_encode(['success' => false, 'error' => 'Invalid request type']);
+        exit();
     }
     
-    // Get all scheduled employees for the date range
-    $scheduledEmployees = [];
-    $schedulesQuery = safeQuery($shiftConn, "
-        SELECT DISTINCT es.employee_id
-        FROM employee_schedules es
-        $empJoin
-        WHERE 1=1 $dateFilter $empFilter
-        ORDER BY es.work_date
+    // Determine status based on role
+    if (in_array($role, ['Admin', 'Manager'])) {
+        // Auto-approved for Admins/Managers
+        $statusQuery = $shiftConn->query("SELECT status_id FROM request_statuses WHERE status_name = 'approved'");
+        $statusRow = $statusQuery->fetch_assoc();
+        $status_id = $statusRow['status_id'];
+        $approved_by = $employeeId;
+        $approved_at = date('Y-m-d H:i:s');
+    } else {
+        // Pending for regular employees
+        $statusQuery = $shiftConn->query("SELECT status_id FROM request_statuses WHERE status_name = 'pending'");
+        $statusRow = $statusQuery->fetch_assoc();
+        $status_id = $statusRow['status_id'];
+        $approved_by = null;
+        $approved_at = null;
+    }
+    
+    // Set shift_id to null for day_off requests
+    if ($request_type === 'day_off' || empty($shift_id)) {
+        $shift_id = null;
+    }
+    
+    // Insert the request
+    $stmt = $shiftConn->prepare("
+        INSERT INTO employee_shift_requests 
+        (request_id, employee_id, shift_id, request_date, request_type_id, status_id, 
+         approver_id, approved_at, notes, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
     ");
     
-    if ($schedulesQuery) {
-        while ($row = $schedulesQuery->fetch_assoc()) {
-            $scheduledEmployees[] = $row['employee_id'];
+    $stmt->bind_param(
+        "sssssssss",
+        $request_id,
+        $target_employee_id,
+        $shift_id,
+        $request_date,
+        $request_type_id,
+        $status_id,
+        $approved_by,
+        $approved_at,
+        $notes
+    );
+    
+    if ($stmt->execute()) {
+        // Auto-apply to schedule if approved
+        if ($status_id == $statusRow['status_id']) {
+            applyRequestToSchedule($request_id, $target_employee_id, $request_date, $request_type, $shift_id);
+        }
+        
+        echo json_encode([
+            'success' => true,
+            'message' => in_array($role, ['Admin', 'Manager']) 
+                ? 'Shift request submitted and auto-approved!' 
+                : 'Shift request submitted successfully!',
+            'request_id' => $request_id
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Database error: ' . $stmt->error
+        ]);
+    }
+    $stmt->close();
+}
+
+// --------------------
+// FUNCTION: Apply approved request to schedule
+// --------------------
+function applyRequestToSchedule($request_id, $employee_id, $request_date, $request_type, $shift_id) {
+    global $shiftConn;
+    
+    switch ($request_type) {
+        case 'extra_shift':
+            $status = 'scheduled';
+            $sql = "
+                INSERT INTO employee_schedules
+                    (employee_id, work_date, shift_id, status, created_at, updated_at)
+                VALUES (?, ?, ?, ?, NOW(), NOW())
+                ON DUPLICATE KEY UPDATE
+                    shift_id   = VALUES(shift_id),
+                    status     = VALUES(status),
+                    updated_at = NOW()
+            ";
+            $stmt = $shiftConn->prepare($sql);
+            $stmt->bind_param("ssss", $employee_id, $request_date, $shift_id, $status);
+            $stmt->execute();
+            $stmt->close();
+            break;
+            
+        case 'day_off':
+            $stmt = $shiftConn->prepare("
+                DELETE FROM employee_schedules 
+                WHERE employee_id = ? AND work_date = ?
+            ");
+            $stmt->bind_param("ss", $employee_id, $request_date);
+            $stmt->execute();
+            $stmt->close();
+            break;
+            
+        case 'half_day':
+            $status = 'half_day';
+            $sql = "
+                INSERT INTO employee_schedules
+                    (employee_id, work_date, shift_id, status, created_at, updated_at)
+                VALUES (?, ?, ?, ?, NOW(), NOW())
+                ON DUPLICATE KEY UPDATE
+                    shift_id   = VALUES(shift_id),
+                    status     = VALUES(status),
+                    updated_at = NOW()
+            ";
+            $stmt = $shiftConn->prepare($sql);
+            $stmt->bind_param("ssss", $employee_id, $request_date, $shift_id, $status);
+            $stmt->execute();
+            $stmt->close();
+            break;
+    }
+}
+
+// --------------------
+// FUNCTION: Get Shift Requests
+// --------------------
+function getShiftRequests() {
+    global $shiftConn, $empConn, $employeeId, $role, $departmentId;
+    
+    $filter_status = $_GET['status'] ?? null;
+    $filter_employee = $_GET['employee_id'] ?? null;
+    
+    // Build WHERE clause based on role
+    $whereClause = "WHERE 1=1";
+    
+    if ($role === 'Manager' && $departmentId) {
+        $whereClause .= " AND e.department_id = '" . $empConn->real_escape_string($departmentId) . "'";
+    } elseif ($role === 'Employee') {
+        $whereClause .= " AND r.employee_id = '" . $shiftConn->real_escape_string($employeeId) . "'";
+    }
+    
+    if ($filter_status) {
+        $whereClause .= " AND rs.status_name = '" . $shiftConn->real_escape_string($filter_status) . "'";
+    }
+    
+    if ($filter_employee) {
+        $whereClause .= " AND r.employee_id = '" . $shiftConn->real_escape_string($filter_employee) . "'";
+    }
+    
+    // Get employee lookup for names
+    $employeeLookup = [];
+    $empResult = $empConn->query("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS fullname FROM employees");
+    while ($emp = $empResult->fetch_assoc()) {
+        $employeeLookup[$emp['employee_id']] = $emp['fullname'];
+    }
+    
+    // Fetch requests
+    $query = "
+        SELECT 
+            r.request_id,
+            r.employee_id,
+            r.shift_id,
+            r.request_date,
+            r.notes,
+            r.created_at,
+            r.approved_at,
+            rt.type_name AS request_type,
+            rs.status_name AS status,
+            s.shift_code,
+            s.name AS shift_name,
+            s.start_time,
+            s.end_time
+        FROM employee_shift_requests r
+        LEFT JOIN shifts s ON r.shift_id = s.shift_id
+        LEFT JOIN request_types rt ON r.request_type_id = rt.type_id
+        LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
+        LEFT JOIN hr3_employeedbhr3.employees e ON e.employee_id = r.employee_id
+        $whereClause
+        ORDER BY r.created_at DESC
+    ";
+    
+    $result = safeQuery($shiftConn, $query);
+    $requests = [];
+    
+    if ($result) {
+        while ($row = $result->fetch_assoc()) {
+            $requests[] = [
+                'request_id' => $row['request_id'],
+                'employee_id' => $row['employee_id'],
+                'employee_name' => $employeeLookup[$row['employee_id']] ?? 'Unknown',
+                'request_date' => $row['request_date'],
+                'request_type' => $row['request_type'],
+                'status' => $row['status'],
+                'shift_code' => $row['shift_code'] ?? null,
+                'shift_name' => $row['shift_name'] ?? null,
+                'start_time' => $row['start_time'] ?? null,
+                'end_time' => $row['end_time'] ?? null,
+                'notes' => $row['notes'],
+                'created_at' => $row['created_at'],
+                'approved_at' => $row['approved_at']
+            ];
         }
     }
     
-    // Get employee details for scheduled employees
-    $employeeDetails = [];
-    if (!empty($scheduledEmployees)) {
-        $empIds = "'" . implode("','", array_map([$empConn, 'real_escape_string'], $scheduledEmployees)) . "'";
-        $empDetailsQuery = safeQuery($empConn, "
+    // Get counts for dashboard
+    $counts = [
+        'pending' => 0,
+        'approved' => 0,
+        'rejected' => 0
+    ];
+    
+    if ($role === 'Admin' || $role === 'Manager') {
+        // Count all requests for admin/manager view
+        $countQuery = "SELECT rs.status_name, COUNT(*) as count 
+                       FROM employee_shift_requests r
+                       LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
+                       LEFT JOIN hr3_employeedbhr3.employees e ON e.employee_id = r.employee_id";
+        
+        if ($role === 'Manager' && $departmentId) {
+            $countQuery .= " WHERE e.department_id = '" . $empConn->real_escape_string($departmentId) . "'";
+        }
+        
+        $countQuery .= " GROUP BY rs.status_name";
+        
+        $countResult = safeQuery($shiftConn, $countQuery);
+        if ($countResult) {
+            while ($row = $countResult->fetch_assoc()) {
+                $counts[$row['status_name']] = $row['count'];
+            }
+        }
+    } else {
+        // For employees, only count their own requests
+        $countResult = safeQuery($shiftConn, "
+            SELECT rs.status_name, COUNT(*) as count 
+            FROM employee_shift_requests r
+            LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
+            WHERE r.employee_id = '$employeeId'
+            GROUP BY rs.status_name
+        ");
+        
+        if ($countResult) {
+            while ($row = $countResult->fetch_assoc()) {
+                $counts[$row['status_name']] = $row['count'];
+            }
+        }
+    }
+    
+    echo json_encode([
+        'success' => true,
+        'requests' => $requests,
+        'counts' => $counts,
+        'total' => count($requests)
+    ]);
+}
+
+// --------------------
+// FUNCTION: Handle Approve Request
+// --------------------
+function handleApproveRequest() {
+    global $shiftConn, $employeeId, $role;
+    
+    $request_id = $_POST['request_id'] ?? null;
+    
+    if (!$request_id) {
+        echo json_encode(['success' => false, 'error' => 'Request ID required']);
+        exit();
+    }
+    
+    // Check if user has permission to approve
+    if (!in_array($role, ['Admin', 'Manager'])) {
+        echo json_encode(['success' => false, 'error' => 'Permission denied']);
+        exit();
+    }
+    
+    // Get request details
+    $stmt = $shiftConn->prepare("
+        SELECT r.employee_id, r.shift_id, r.request_date, rt.type_name AS request_type
+        FROM employee_shift_requests r
+        LEFT JOIN request_types rt ON r.request_type_id = rt.type_id
+        WHERE r.request_id = ?
+        LIMIT 1
+    ");
+    $stmt->bind_param("s", $request_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $requestDetails = $result->fetch_assoc();
+    $stmt->close();
+    
+    if (!$requestDetails) {
+        echo json_encode(['success' => false, 'error' => 'Request not found']);
+        exit();
+    }
+    
+    // Update request status
+    $updateStmt = $shiftConn->prepare("
+        UPDATE employee_shift_requests
+        SET status_id = (SELECT status_id FROM request_statuses WHERE status_name = 'approved'),
+            approver_id = ?, 
+            approved_at = NOW()
+        WHERE request_id = ?
+    ");
+    $updateStmt->bind_param("ss", $employeeId, $request_id);
+    $updateStmt->execute();
+    $updateStmt->close();
+    
+    // Apply to schedule
+    applyRequestToSchedule(
+        $request_id,
+        $requestDetails['employee_id'],
+        $requestDetails['request_date'],
+        $requestDetails['request_type'],
+        $requestDetails['shift_id']
+    );
+    
+    echo json_encode([
+        'success' => true,
+        'message' => 'Request approved and applied to schedule'
+    ]);
+}
+
+// --------------------
+// FUNCTION: Handle Reject Request
+// --------------------
+function handleRejectRequest() {
+    global $shiftConn, $employeeId, $role;
+    
+    $request_id = $_POST['request_id'] ?? null;
+    
+    if (!$request_id) {
+        echo json_encode(['success' => false, 'error' => 'Request ID required']);
+        exit();
+    }
+    
+    // Check if user has permission to reject
+    if (!in_array($role, ['Admin', 'Manager'])) {
+        echo json_encode(['success' => false, 'error' => 'Permission denied']);
+        exit();
+    }
+    
+    $stmt = $shiftConn->prepare("
+        UPDATE employee_shift_requests
+        SET status_id = (SELECT status_id FROM request_statuses WHERE status_name = 'rejected'),
+            approver_id = ?,
+            approved_at = NOW()
+        WHERE request_id = ?
+    ");
+    $stmt->bind_param("ss", $employeeId, $request_id);
+    
+    if ($stmt->execute()) {
+        echo json_encode([
+            'success' => true,
+            'message' => 'Request rejected'
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Database error: ' . $stmt->error
+        ]);
+    }
+    $stmt->close();
+}
+
+// --------------------
+// FUNCTION: Handle Delete Request
+// --------------------
+function handleDeleteRequest() {
+    global $shiftConn, $employeeId, $role;
+    
+    $request_ids = $_POST['request_id'] ?? [];
+    
+    if (empty($request_ids)) {
+        echo json_encode(['success' => false, 'error' => 'No requests selected']);
+        exit();
+    }
+    
+    if (!is_array($request_ids)) {
+        $request_ids = [$request_ids];
+    }
+    
+    // Check permissions
+    $placeholders = implode(',', array_fill(0, count($request_ids), '?'));
+    $types = str_repeat('s', count($request_ids));
+    
+    // For employees, they can only delete their own pending requests
+    if ($role === 'Employee') {
+        $stmt = $shiftConn->prepare("
+            DELETE FROM employee_shift_requests 
+            WHERE request_id IN ($placeholders) 
+            AND employee_id = ?
+            AND status_id = (SELECT status_id FROM request_statuses WHERE status_name = 'pending')
+        ");
+        $params = array_merge($request_ids, [$employeeId]);
+        $stmt->bind_param($types . 's', ...$params);
+    } else {
+        // Admin/Manager can delete any request
+        $stmt = $shiftConn->prepare("
+            DELETE FROM employee_shift_requests 
+            WHERE request_id IN ($placeholders)
+        ");
+        $stmt->bind_param($types, ...$request_ids);
+    }
+    
+    if ($stmt->execute()) {
+        echo json_encode([
+            'success' => true,
+            'message' => count($request_ids) . ' request(s) deleted'
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Database error: ' . $stmt->error
+        ]);
+    }
+    $stmt->close();
+}
+
+// --------------------
+// FUNCTION: Get Shift Data (original functionality)
+// --------------------
+function getShiftData() {
+    global $shiftConn, $empConn, $employee, $role, $departmentId, $employeeId;
+    
+    $year  = $_GET['year']  ?? date('Y');
+    $month = $_GET['month'] ?? date('m');
+    $week_start = $_GET['week_start'] ?? null;
+
+    // If week_start provided, calculate week range
+    if ($week_start) {
+        $week_start = date('Y-m-d', strtotime($week_start));
+        $week_end = date('Y-m-d', strtotime("$week_start +6 days"));
+        $dateFilter = "AND work_date BETWEEN '$week_start' AND '$week_end'";
+        $dateType = 'week';
+    } else {
+        // Default to current month
+        $month_start = date('Y-m-01', strtotime("$year-$month-01"));
+        $month_end   = date('Y-m-t', strtotime($month_start));
+        $dateFilter = "AND work_date BETWEEN '$month_start' AND '$month_end'";
+        $dateType = 'month';
+    }
+
+    // Fetch shifts master list
+    $shiftsArray = [];
+    $shiftsResult = safeQuery($shiftConn, "SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time");
+    if ($shiftsResult) {
+        while ($row = $shiftsResult->fetch_assoc()) {
+            $shiftsArray[$row['shift_id']] = $row;
+        }
+    }
+
+    // Initialize response array
+    $response = [
+        'employee' => $employee,
+        'role' => $role,
+        'date_range' => [
+            'type' => $dateType,
+            'start' => $week_start ?? $month_start ?? null,
+            'end' => $week_end ?? $month_end ?? null
+        ]
+    ];
+
+    // Fetch dropdown data for forms
+    $response['dropdowns'] = getDropdownData();
+
+    // ROLE-BASED SHIFT DATA
+    if ($role === 'Admin') {
+        // ADMIN - View all schedules across the organization
+        
+        // Get filter parameters for admin
+        $filter_dept = $_GET['department'] ?? null;
+        $filter_position = $_GET['position'] ?? null;
+        
+        // Build employee filter
+        $empFilter = '';
+        $empJoin = '';
+        
+        if ($filter_dept) {
+            $empFilter .= " AND e.department_id = '" . $empConn->real_escape_string($filter_dept) . "'";
+            $empJoin = "JOIN hr3_employeedbhr3.employees e ON es.employee_id = e.employee_id";
+        }
+        
+        if ($filter_position) {
+            $empFilter .= " AND e.position_id = '" . $empConn->real_escape_string($filter_position) . "'";
+            $empJoin = $empJoin ?: "JOIN hr3_employeedbhr3.employees e ON es.employee_id = e.employee_id";
+        }
+        
+        // Get all scheduled employees for the date range
+        $scheduledEmployees = [];
+        $schedulesQuery = safeQuery($shiftConn, "
+            SELECT DISTINCT es.employee_id
+            FROM employee_schedules es
+            $empJoin
+            WHERE 1=1 $dateFilter $empFilter
+            ORDER BY es.work_date
+        ");
+        
+        if ($schedulesQuery) {
+            while ($row = $schedulesQuery->fetch_assoc()) {
+                $scheduledEmployees[] = $row['employee_id'];
+            }
+        }
+        
+        // Get employee details for scheduled employees
+        $employeeDetails = [];
+        if (!empty($scheduledEmployees)) {
+            $empIds = "'" . implode("','", array_map([$empConn, 'real_escape_string'], $scheduledEmployees)) . "'";
+            $empDetailsQuery = safeQuery($empConn, "
+                SELECT 
+                    e.employee_id,
+                    e.employee_code,
+                    CONCAT(e.first_name, ' ', e.last_name) AS fullname,
+                    d.name AS department_name,
+                    p.title AS position_name
+                FROM employees e
+                LEFT JOIN departments d ON e.department_id = d.department_id
+                LEFT JOIN positions p ON e.position_id = p.position_id
+                WHERE e.employee_id IN ($empIds)
+                ORDER BY e.first_name, e.last_name
+            ");
+            
+            if ($empDetailsQuery) {
+                while ($row = $empDetailsQuery->fetch_assoc()) {
+                    $employeeDetails[$row['employee_id']] = $row;
+                }
+            }
+        }
+        
+        // Get all schedules for the filtered employees
+        $allSchedules = [];
+        if (!empty($scheduledEmployees)) {
+            $empIdsString = "'" . implode("','", array_map([$shiftConn, 'real_escape_string'], $scheduledEmployees)) . "'";
+            $schedulesResult = safeQuery($shiftConn, "
+                SELECT es.employee_id, es.work_date, es.shift_id, es.notes
+                FROM employee_schedules es
+                WHERE es.employee_id IN ($empIdsString) $dateFilter
+                ORDER BY es.employee_id, es.work_date
+            ");
+            
+            if ($schedulesResult) {
+                while ($row = $schedulesResult->fetch_assoc()) {
+                    $allSchedules[$row['employee_id']][$row['work_date']] = [
+                        'shift_id' => $row['shift_id'],
+                        'notes' => $row['notes'] ?? ''
+                    ];
+                }
+            }
+        }
+        
+        // Format the response
+        $schedules = [];
+        foreach ($employeeDetails as $empId => $empInfo) {
+            $employeeSchedules = [];
+            
+            // Generate dates for the range
+            if ($dateType === 'week') {
+                $current = strtotime($week_start);
+                $end = strtotime($week_end);
+                while ($current <= $end) {
+                    $date = date('Y-m-d', $current);
+                    $schedule = $allSchedules[$empId][$date] ?? null;
+                    
+                    if ($schedule) {
+                        $shiftId = $schedule['shift_id'];
+                        $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? 
+                            strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
+                        $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? 
+                            $shiftsArray[$shiftId]['start_time'] . ' - ' . $shiftsArray[$shiftId]['end_time'] : '';
+                    } else {
+                        $shiftCode = 'Off';
+                        $shiftTime = '';
+                    }
+                    
+                    $employeeSchedules[] = [
+                        'work_date' => $date,
+                        'shift_code' => $shiftCode,
+                        'shift_time' => $shiftTime,
+                        'note' => $schedule['notes'] ?? ''
+                    ];
+                    
+                    $current = strtotime('+1 day', $current);
+                }
+            } else {
+                // For month view, return all schedules
+                if (isset($allSchedules[$empId])) {
+                    foreach ($allSchedules[$empId] as $date => $schedule) {
+                        $shiftId = $schedule['shift_id'];
+                        $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? 
+                            strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
+                        $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? 
+                            $shiftsArray[$shiftId]['start_time'] . ' - ' . $shiftsArray[$shiftId]['end_time'] : '';
+                        
+                        $employeeSchedules[] = [
+                            'work_date' => $date,
+                            'shift_code' => $shiftCode,
+                            'shift_time' => $shiftTime,
+                            'note' => $schedule['notes'] ?? ''
+                        ];
+                    }
+                }
+            }
+            
+            $schedules[] = [
+                'employee' => $empInfo,
+                'schedules' => $employeeSchedules
+            ];
+        }
+        
+        $response['schedules'] = $schedules;
+        $response['filter'] = [
+            'department' => $filter_dept,
+            'position' => $filter_position
+        ];
+        
+    } elseif ($role === 'Manager') {
+        // MANAGER - View schedules for their department only
+        
+        if (!$departmentId) {
+            $response['error'] = 'Manager is not assigned to a department';
+            echo json_encode($response);
+            exit();
+        }
+        
+        // Get filter parameters for manager
+        $filter_position = $_GET['position'] ?? null;
+        
+        // Get employees in manager's department
+        $departmentEmployees = [];
+        $empQueryStr = "
             SELECT 
                 e.employee_id,
                 e.employee_code,
@@ -180,80 +781,68 @@ if ($role === 'Admin') {
             FROM employees e
             LEFT JOIN departments d ON e.department_id = d.department_id
             LEFT JOIN positions p ON e.position_id = p.position_id
-            WHERE e.employee_id IN ($empIds)
-            ORDER BY e.first_name, e.last_name
-        ");
+            WHERE e.department_id = '" . $empConn->real_escape_string($departmentId) . "'
+        ";
         
+        if ($filter_position) {
+            $empQueryStr .= " AND e.position_id = '" . $empConn->real_escape_string($filter_position) . "'";
+        }
+        
+        $empQueryStr .= " ORDER BY e.first_name, e.last_name";
+        
+        $empDetailsQuery = safeQuery($empConn, $empQueryStr);
         if ($empDetailsQuery) {
             while ($row = $empDetailsQuery->fetch_assoc()) {
-                $employeeDetails[$row['employee_id']] = $row;
+                $departmentEmployees[$row['employee_id']] = $row;
             }
         }
-    }
-    
-    // Get all schedules for the filtered employees
-    $allSchedules = [];
-    if (!empty($scheduledEmployees)) {
-        $empIdsString = "'" . implode("','", array_map([$shiftConn, 'real_escape_string'], $scheduledEmployees)) . "'";
-        $schedulesResult = safeQuery($shiftConn, "
-            SELECT es.employee_id, es.work_date, es.shift_id, es.notes
-            FROM employee_schedules es
-            WHERE es.employee_id IN ($empIdsString) $dateFilter
-            ORDER BY es.employee_id, es.work_date
-        ");
         
-        if ($schedulesResult) {
-            while ($row = $schedulesResult->fetch_assoc()) {
-                $allSchedules[$row['employee_id']][$row['work_date']] = [
-                    'shift_id' => $row['shift_id'],
-                    'notes' => $row['notes'] ?? ''
-                ];
-            }
-        }
-    }
-    
-    // Format the response
-    $schedules = [];
-    foreach ($employeeDetails as $empId => $empInfo) {
-        $employeeSchedules = [];
-        
-        // Generate dates for the range
-        if ($dateType === 'week') {
-            $current = strtotime($week_start);
-            $end = strtotime($week_end);
-            while ($current <= $end) {
-                $date = date('Y-m-d', $current);
-                $schedule = $allSchedules[$empId][$date] ?? null;
-                
-                if ($schedule) {
-                    $shiftId = $schedule['shift_id'];
-                    $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? 
-                        strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
-                    $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? 
-                        $shiftsArray[$shiftId]['start_time'] . ' - ' . $shiftsArray[$shiftId]['end_time'] : '';
-                } else {
-                    $shiftCode = 'Off';
-                    $shiftTime = '';
+        // Get all schedules for department employees
+        $departmentSchedules = [];
+        if (!empty($departmentEmployees)) {
+            $empIds = array_keys($departmentEmployees);
+            $empIdsString = "'" . implode("','", array_map([$shiftConn, 'real_escape_string'], $empIds)) . "'";
+            
+            $schedulesResult = safeQuery($shiftConn, "
+                SELECT es.employee_id, es.work_date, es.shift_id, es.notes
+                FROM employee_schedules es
+                WHERE es.employee_id IN ($empIdsString) $dateFilter
+                ORDER BY es.employee_id, es.work_date
+            ");
+            
+            if ($schedulesResult) {
+                while ($row = $schedulesResult->fetch_assoc()) {
+                    $departmentSchedules[$row['employee_id']][$row['work_date']] = [
+                        'shift_id' => $row['shift_id'],
+                        'notes' => $row['notes'] ?? ''
+                    ];
                 }
-                
-                $employeeSchedules[] = [
-                    'work_date' => $date,
-                    'shift_code' => $shiftCode,
-                    'shift_time' => $shiftTime,
-                    'note' => $schedule['notes'] ?? ''
-                ];
-                
-                $current = strtotime('+1 day', $current);
             }
-        } else {
-            // For month view, return all schedules
-            if (isset($allSchedules[$empId])) {
-                foreach ($allSchedules[$empId] as $date => $schedule) {
-                    $shiftId = $schedule['shift_id'];
-                    $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? 
-                        strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
-                    $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? 
-                        $shiftsArray[$shiftId]['start_time'] . ' - ' . $shiftsArray[$shiftId]['end_time'] : '';
+        }
+        
+        // Format the response
+        $schedules = [];
+        foreach ($departmentEmployees as $empId => $empInfo) {
+            $employeeSchedules = [];
+            
+            // Generate dates for the range
+            if ($dateType === 'week') {
+                $current = strtotime($week_start);
+                $end = strtotime($week_end);
+                while ($current <= $end) {
+                    $date = date('Y-m-d', $current);
+                    $schedule = $departmentSchedules[$empId][$date] ?? null;
+                    
+                    if ($schedule) {
+                        $shiftId = $schedule['shift_id'];
+                        $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? 
+                            strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
+                        $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? 
+                            $shiftsArray[$shiftId]['start_time'] . ' - ' . $shiftsArray[$shiftId]['end_time'] : '';
+                    } else {
+                        $shiftCode = 'Off';
+                        $shiftTime = '';
+                    }
                     
                     $employeeSchedules[] = [
                         'work_date' => $date,
@@ -261,248 +850,179 @@ if ($role === 'Admin') {
                         'shift_time' => $shiftTime,
                         'note' => $schedule['notes'] ?? ''
                     ];
-                }
-            }
-        }
-        
-        $schedules[] = [
-            'employee' => $empInfo,
-            'schedules' => $employeeSchedules
-        ];
-    }
-    
-    $response['schedules'] = $schedules;
-    $response['filter'] = [
-        'department' => $filter_dept,
-        'position' => $filter_position
-    ];
-    
-} elseif ($role === 'Manager') {
-    // MANAGER - View schedules for their department only
-    
-    if (!$departmentId) {
-        $response['error'] = 'Manager is not assigned to a department';
-        echo json_encode($response);
-        exit();
-    }
-    
-    // Get filter parameters for manager
-    $filter_position = $_GET['position'] ?? null;
-    
-    // Get employees in manager's department
-    $departmentEmployees = [];
-    $empQueryStr = "
-        SELECT 
-            e.employee_id,
-            e.employee_code,
-            CONCAT(e.first_name, ' ', e.last_name) AS fullname,
-            d.name AS department_name,
-            p.title AS position_name
-        FROM employees e
-        LEFT JOIN departments d ON e.department_id = d.department_id
-        LEFT JOIN positions p ON e.position_id = p.position_id
-        WHERE e.department_id = '" . $empConn->real_escape_string($departmentId) . "'
-    ";
-    
-    if ($filter_position) {
-        $empQueryStr .= " AND e.position_id = '" . $empConn->real_escape_string($filter_position) . "'";
-    }
-    
-    $empQueryStr .= " ORDER BY e.first_name, e.last_name";
-    
-    $empDetailsQuery = safeQuery($empConn, $empQueryStr);
-    if ($empDetailsQuery) {
-        while ($row = $empDetailsQuery->fetch_assoc()) {
-            $departmentEmployees[$row['employee_id']] = $row;
-        }
-    }
-    
-    // Get all schedules for department employees
-    $departmentSchedules = [];
-    if (!empty($departmentEmployees)) {
-        $empIds = array_keys($departmentEmployees);
-        $empIdsString = "'" . implode("','", array_map([$shiftConn, 'real_escape_string'], $empIds)) . "'";
-        
-        $schedulesResult = safeQuery($shiftConn, "
-            SELECT es.employee_id, es.work_date, es.shift_id, es.notes
-            FROM employee_schedules es
-            WHERE es.employee_id IN ($empIdsString) $dateFilter
-            ORDER BY es.employee_id, es.work_date
-        ");
-        
-        if ($schedulesResult) {
-            while ($row = $schedulesResult->fetch_assoc()) {
-                $departmentSchedules[$row['employee_id']][$row['work_date']] = [
-                    'shift_id' => $row['shift_id'],
-                    'notes' => $row['notes'] ?? ''
-                ];
-            }
-        }
-    }
-    
-    // Format the response
-    $schedules = [];
-    foreach ($departmentEmployees as $empId => $empInfo) {
-        $employeeSchedules = [];
-        
-        // Generate dates for the range
-        if ($dateType === 'week') {
-            $current = strtotime($week_start);
-            $end = strtotime($week_end);
-            while ($current <= $end) {
-                $date = date('Y-m-d', $current);
-                $schedule = $departmentSchedules[$empId][$date] ?? null;
-                
-                if ($schedule) {
-                    $shiftId = $schedule['shift_id'];
-                    $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? 
-                        strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
-                    $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? 
-                        $shiftsArray[$shiftId]['start_time'] . ' - ' . $shiftsArray[$shiftId]['end_time'] : '';
-                } else {
-                    $shiftCode = 'Off';
-                    $shiftTime = '';
-                }
-                
-                $employeeSchedules[] = [
-                    'work_date' => $date,
-                    'shift_code' => $shiftCode,
-                    'shift_time' => $shiftTime,
-                    'note' => $schedule['notes'] ?? ''
-                ];
-                
-                $current = strtotime('+1 day', $current);
-            }
-        } else {
-            // For month view, return all schedules
-            if (isset($departmentSchedules[$empId])) {
-                foreach ($departmentSchedules[$empId] as $date => $schedule) {
-                    $shiftId = $schedule['shift_id'];
-                    $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? 
-                        strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
-                    $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? 
-                        $shiftsArray[$shiftId]['start_time'] . ' - ' . $shiftsArray[$shiftId]['end_time'] : '';
                     
-                    $employeeSchedules[] = [
-                        'work_date' => $date,
-                        'shift_code' => $shiftCode,
-                        'shift_time' => $shiftTime,
-                        'note' => $schedule['notes'] ?? ''
-                    ];
+                    $current = strtotime('+1 day', $current);
+                }
+            } else {
+                // For month view, return all schedules
+                if (isset($departmentSchedules[$empId])) {
+                    foreach ($departmentSchedules[$empId] as $date => $schedule) {
+                        $shiftId = $schedule['shift_id'];
+                        $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? 
+                            strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
+                        $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? 
+                            $shiftsArray[$shiftId]['start_time'] . ' - ' . $shiftsArray[$shiftId]['end_time'] : '';
+                        
+                        $employeeSchedules[] = [
+                            'work_date' => $date,
+                            'shift_code' => $shiftCode,
+                            'shift_time' => $shiftTime,
+                            'note' => $schedule['notes'] ?? ''
+                        ];
+                    }
                 }
             }
-        }
-        
-        $schedules[] = [
-            'employee' => $empInfo,
-            'schedules' => $employeeSchedules
-        ];
-    }
-    
-    $response['schedules'] = $schedules;
-    $response['department'] = [
-        'id' => $departmentId,
-        'name' => $employee['department_name']
-    ];
-    $response['filter'] = [
-        'position' => $filter_position
-    ];
-    
-} else {
-    // EMPLOYEE - View only their own schedule
-    
-    $schedules = [];
-    
-    // Get employee's schedules
-    $res = safeQuery($shiftConn, "
-        SELECT employee_id, shift_id, work_date, notes 
-        FROM employee_schedules 
-        WHERE employee_id = '$employeeId' $dateFilter
-        ORDER BY work_date ASC
-    ");
-    
-    if ($res) {
-        while ($row = $res->fetch_assoc()) {
-            $shiftId = $row['shift_id'];
-            $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? 
-                strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
-            $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? 
-                $shiftsArray[$shiftId]['start_time'] . ' - ' . $shiftsArray[$shiftId]['end_time'] : '';
             
             $schedules[] = [
-                'work_date'  => $row['work_date'],
-                'shift_code' => $shiftCode,
-                'shift_time' => $shiftTime,
-                'note'       => $row['notes'] ?? ''
+                'employee' => $empInfo,
+                'schedules' => $employeeSchedules
             ];
         }
-    }
-    
-    // If no schedules, return a default "Off" schedule for today
-    if (empty($schedules) && $dateType === 'month') {
-        $today = date('Y-m-d');
-        if (strtotime($today) >= strtotime($month_start) && strtotime($today) <= strtotime($month_end)) {
-            $schedules[] = [
-                'work_date'  => $today,
-                'shift_code' => 'Off',
-                'shift_time' => '',
-                'note'       => 'No schedule assigned'
-            ];
-        }
-    }
-    
-    $response['schedules'] = $schedules;
-}
-
-// --------------------
-// Add shift master data for reference
-// --------------------
-$response['shift_master'] = [];
-foreach ($shiftsArray as $shiftId => $shift) {
-    $response['shift_master'][] = [
-        'shift_id' => $shiftId,
-        'shift_code' => strtoupper($shift['shift_code']),
-        'start_time' => $shift['start_time'],
-        'end_time' => $shift['end_time']
-    ];
-}
-
-// --------------------
-// Add summary stats for Admin/Manager
-// --------------------
-if ($role === 'Admin' || $role === 'Manager') {
-    $totalEmployees = count($schedules ?? []);
-    $totalScheduled = 0;
-    $scheduledToday = 0;
-    
-    $today = date('Y-m-d');
-    
-    // Count scheduled employees
-    if (isset($response['schedules'])) {
-        foreach ($response['schedules'] as $employeeSchedule) {
-            if (!empty($employeeSchedule['schedules'])) {
-                $totalScheduled++;
+        
+        $response['schedules'] = $schedules;
+        $response['department'] = [
+            'id' => $departmentId,
+            'name' => $employee['department_name']
+        ];
+        $response['filter'] = [
+            'position' => $filter_position
+        ];
+        
+    } else {
+        // EMPLOYEE - View only their own schedule
+        
+        $schedules = [];
+        
+        // Get employee's schedules
+        $res = safeQuery($shiftConn, "
+            SELECT employee_id, shift_id, work_date, notes 
+            FROM employee_schedules 
+            WHERE employee_id = '$employeeId' $dateFilter
+            ORDER BY work_date ASC
+        ");
+        
+        if ($res) {
+            while ($row = $res->fetch_assoc()) {
+                $shiftId = $row['shift_id'];
+                $shiftCode = ($shiftId && isset($shiftsArray[$shiftId])) ? 
+                    strtoupper($shiftsArray[$shiftId]['shift_code']) : 'Off';
+                $shiftTime = ($shiftId && isset($shiftsArray[$shiftId])) ? 
+                    $shiftsArray[$shiftId]['start_time'] . ' - ' . $shiftsArray[$shiftId]['end_time'] : '';
                 
-                // Check if scheduled today
-                foreach ($employeeSchedule['schedules'] as $schedule) {
-                    if ($schedule['work_date'] === $today && $schedule['shift_code'] !== 'Off') {
-                        $scheduledToday++;
-                        break;
+                $schedules[] = [
+                    'work_date'  => $row['work_date'],
+                    'shift_code' => $shiftCode,
+                    'shift_time' => $shiftTime,
+                    'note'       => $row['notes'] ?? ''
+                ];
+            }
+        }
+        
+        // If no schedules, return a default "Off" schedule for today
+        if (empty($schedules) && $dateType === 'month') {
+            $today = date('Y-m-d');
+            if (strtotime($today) >= strtotime($month_start) && strtotime($today) <= strtotime($month_end)) {
+                $schedules[] = [
+                    'work_date'  => $today,
+                    'shift_code' => 'Off',
+                    'shift_time' => '',
+                    'note'       => 'No schedule assigned'
+                ];
+            }
+        }
+        
+        $response['schedules'] = $schedules;
+    }
+
+    // Add shift master data for reference
+    $response['shift_master'] = [];
+    foreach ($shiftsArray as $shiftId => $shift) {
+        $response['shift_master'][] = [
+            'shift_id' => $shiftId,
+            'shift_code' => strtoupper($shift['shift_code']),
+            'start_time' => $shift['start_time'],
+            'end_time' => $shift['end_time']
+        ];
+    }
+
+    // Add summary stats for Admin/Manager
+    if ($role === 'Admin' || $role === 'Manager') {
+        $totalEmployees = count($schedules ?? []);
+        $totalScheduled = 0;
+        $scheduledToday = 0;
+        
+        $today = date('Y-m-d');
+        
+        // Count scheduled employees
+        if (isset($response['schedules'])) {
+            foreach ($response['schedules'] as $employeeSchedule) {
+                if (!empty($employeeSchedule['schedules'])) {
+                    $totalScheduled++;
+                    
+                    // Check if scheduled today
+                    foreach ($employeeSchedule['schedules'] as $schedule) {
+                        if ($schedule['work_date'] === $today && $schedule['shift_code'] !== 'Off') {
+                            $scheduledToday++;
+                            break;
+                        }
                     }
                 }
             }
         }
+        
+        $response['summary'] = [
+            'total_employees' => $totalEmployees,
+            'scheduled_employees' => $totalScheduled,
+            'scheduled_today' => $scheduledToday,
+            'unscheduled_today' => max(0, $totalEmployees - $scheduledToday)
+        ];
     }
-    
-    $response['summary'] = [
-        'total_employees' => $totalEmployees,
-        'scheduled_employees' => $totalScheduled,
-        'scheduled_today' => $scheduledToday,
-        'unscheduled_today' => max(0, $totalEmployees - $scheduledToday)
-    ];
+
+    echo json_encode($response);
 }
 
 // --------------------
-// Return JSON
+// FUNCTION: Get Dropdown Data
 // --------------------
-echo json_encode($response);
+function getDropdownData() {
+    global $shiftConn, $empConn, $employeeId, $role, $departmentId;
+    
+    $data = [];
+    
+    // Get employees for dropdown (Admin sees all, Manager sees department, Employee sees only self)
+    if (in_array($role, ['Admin', 'Manager'])) {
+        $empQuery = "SELECT employee_id, CONCAT(first_name, ' ', last_name) AS fullname FROM employees";
+        
+        if ($role === 'Manager' && $departmentId) {
+            $empQuery .= " WHERE department_id = '" . $empConn->real_escape_string($departmentId) . "'";
+        }
+        
+        $empQuery .= " ORDER BY first_name, last_name";
+        $empResult = $empConn->query($empQuery);
+        
+        $employees = [];
+        while ($row = $empResult->fetch_assoc()) {
+            $employees[] = $row;
+        }
+        $data['employees'] = $employees;
+    }
+    
+    // Get shifts
+    $shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, name, start_time, end_time FROM shifts ORDER BY start_time");
+    $shifts = [];
+    while ($row = $shiftsResult->fetch_assoc()) {
+        $shifts[] = $row;
+    }
+    $data['shifts'] = $shifts;
+    
+    // Get request types
+    $typesResult = $shiftConn->query("SELECT type_id, type_name FROM request_types WHERE is_active = 1 ORDER BY type_name");
+    $request_types = [];
+    while ($row = $typesResult->fetch_assoc()) {
+        $request_types[] = $row;
+    }
+    $data['request_types'] = $request_types;
+    
+    return $data;
+}
+?>
