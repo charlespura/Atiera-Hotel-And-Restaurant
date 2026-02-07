@@ -308,7 +308,7 @@ if ($role === 'Admin') {
     // Recent activities (last 5 records)
     $recentClaims = [];
     $res = $shiftConn->query("
-        SELECT claim_id, claim_type, status, total_amount, DATE(created_at) as date
+        SELECT claim_id, event_type_id, status, total_amount, DATE(created_at) as date
         FROM claims 
         WHERE employee_id = '$employeeId' 
         ORDER BY created_at DESC 
@@ -323,7 +323,7 @@ if ($role === 'Admin') {
     
     $recentLeave = [];
     $res = $shiftConn->query("
-        SELECT leave_id, leave_type, status, start_date, end_date
+        SELECT leave_request_id, leave_type_id, status, start_date, end_date
         FROM leave_requests 
         WHERE employee_id = '$employeeId' 
         ORDER BY created_at DESC 
