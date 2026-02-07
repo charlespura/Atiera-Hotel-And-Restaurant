@@ -692,7 +692,7 @@ function handleDeleteRequest() {
 }
 
 // --------------------
-// FUNCTION: Get Shift Data (original functionality)
+// FUNCTION: Get Shift Data (UPDATED FOR BETTER ROLE HANDLING)
 // --------------------
 function getShiftData() {
     global $shiftConn, $empConn, $employee, $role, $departmentId, $employeeId;
@@ -822,7 +822,7 @@ function getShiftData() {
             }
         }
         
-        // Format the response
+        // Format the response for Admin - ALL schedules in one array
         $schedules = [];
         foreach ($employeeDetails as $empId => $empInfo) {
             $employeeSchedules = [];
@@ -850,7 +850,10 @@ function getShiftData() {
                         'work_date' => $date,
                         'shift_code' => $shiftCode,
                         'shift_time' => $shiftTime,
-                        'note' => $schedule['notes'] ?? ''
+                        'note' => $schedule['notes'] ?? '',
+                        'employee_name' => $empInfo['fullname'],
+                        'employee_code' => $empInfo['employee_code'],
+                        'department_name' => $empInfo['department_name']
                     ];
                     
                     $current = strtotime('+1 day', $current);
@@ -869,16 +872,19 @@ function getShiftData() {
                             'work_date' => $date,
                             'shift_code' => $shiftCode,
                             'shift_time' => $shiftTime,
-                            'note' => $schedule['notes'] ?? ''
+                            'note' => $schedule['notes'] ?? '',
+                            'employee_name' => $empInfo['fullname'],
+                            'employee_code' => $empInfo['employee_code'],
+                            'department_name' => $empInfo['department_name']
                         ];
                     }
                 }
             }
             
-            $schedules[] = [
-                'employee' => $empInfo,
-                'schedules' => $employeeSchedules
-            ];
+            // Add all schedules to main array
+            foreach ($employeeSchedules as $schedule) {
+                $schedules[] = $schedule;
+            }
         }
         
         $response['schedules'] = $schedules;
@@ -950,7 +956,7 @@ function getShiftData() {
             }
         }
         
-        // Format the response
+        // Format the response for Manager - ALL schedules in one array
         $schedules = [];
         foreach ($departmentEmployees as $empId => $empInfo) {
             $employeeSchedules = [];
@@ -978,7 +984,10 @@ function getShiftData() {
                         'work_date' => $date,
                         'shift_code' => $shiftCode,
                         'shift_time' => $shiftTime,
-                        'note' => $schedule['notes'] ?? ''
+                        'note' => $schedule['notes'] ?? '',
+                        'employee_name' => $empInfo['fullname'],
+                        'employee_code' => $empInfo['employee_code'],
+                        'department_name' => $empInfo['department_name']
                     ];
                     
                     $current = strtotime('+1 day', $current);
@@ -997,16 +1006,19 @@ function getShiftData() {
                             'work_date' => $date,
                             'shift_code' => $shiftCode,
                             'shift_time' => $shiftTime,
-                            'note' => $schedule['notes'] ?? ''
+                            'note' => $schedule['notes'] ?? '',
+                            'employee_name' => $empInfo['fullname'],
+                            'employee_code' => $empInfo['employee_code'],
+                            'department_name' => $empInfo['department_name']
                         ];
                     }
                 }
             }
             
-            $schedules[] = [
-                'employee' => $empInfo,
-                'schedules' => $employeeSchedules
-            ];
+            // Add all schedules to main array
+            foreach ($employeeSchedules as $schedule) {
+                $schedules[] = $schedule;
+            }
         }
         
         $response['schedules'] = $schedules;
@@ -1077,34 +1089,20 @@ function getShiftData() {
 
     // Add summary stats for Admin/Manager
     if ($role === 'Admin' || $role === 'Manager') {
-        $totalEmployees = count($schedules ?? []);
-        $totalScheduled = 0;
+        $today = date('Y-m-d');
+        $totalSchedules = count($schedules);
         $scheduledToday = 0;
         
-        $today = date('Y-m-d');
-        
-        // Count scheduled employees
-        if (isset($response['schedules'])) {
-            foreach ($response['schedules'] as $employeeSchedule) {
-                if (!empty($employeeSchedule['schedules'])) {
-                    $totalScheduled++;
-                    
-                    // Check if scheduled today
-                    foreach ($employeeSchedule['schedules'] as $schedule) {
-                        if ($schedule['work_date'] === $today && $schedule['shift_code'] !== 'Off') {
-                            $scheduledToday++;
-                            break;
-                        }
-                    }
-                }
+        // Count scheduled today
+        foreach ($schedules as $schedule) {
+            if ($schedule['work_date'] === $today && $schedule['shift_code'] !== 'Off') {
+                $scheduledToday++;
             }
         }
         
         $response['summary'] = [
-            'total_employees' => $totalEmployees,
-            'scheduled_employees' => $totalScheduled,
-            'scheduled_today' => $scheduledToday,
-            'unscheduled_today' => max(0, $totalEmployees - $scheduledToday)
+            'total_schedules' => $totalSchedules,
+            'scheduled_today' => $scheduledToday
         ];
     }
 
