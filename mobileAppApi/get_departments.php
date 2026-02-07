@@ -39,6 +39,11 @@ $empQuery = $empConn->query("
     WHERE e.user_id = '$userId'
 ");
 
+if (!$empQuery) {
+    echo json_encode(['error' => 'Employee query failed: ' . $empConn->error]);
+    exit();
+}
+
 $employee = $empQuery->fetch_assoc();
 
 if (!$employee) {
@@ -76,7 +81,7 @@ if ($role === 'Admin') {
     $deptQuery = $empConn->query("
         SELECT department_id, name 
         FROM departments 
-        WHERE is_active = 1 
+        WHERE is_active = 1 OR is_active IS NULL
         ORDER BY name
     ");
 } elseif ($role === 'Manager' && $departmentId) {
@@ -84,17 +89,22 @@ if ($role === 'Admin') {
     $deptQuery = $empConn->query("
         SELECT department_id, name 
         FROM departments 
-        WHERE department_id = '$departmentId' 
-        AND is_active = 1
+        WHERE department_id = '" . $empConn->real_escape_string($departmentId) . "'
+        AND (is_active = 1 OR is_active IS NULL)
     ");
 } else {
     // Employee or no role - show empty or their department only
     $deptQuery = $empConn->query("
         SELECT department_id, name 
         FROM departments 
-        WHERE department_id = '$departmentId' 
-        AND is_active = 1
+        WHERE department_id = '" . $empConn->real_escape_string($departmentId) . "'
+        AND (is_active = 1 OR is_active IS NULL)
     ");
+}
+
+if (!$deptQuery) {
+    echo json_encode(['error' => 'Department query failed: ' . $empConn->error]);
+    exit();
 }
 
 $departments = [];
