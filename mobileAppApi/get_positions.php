@@ -104,7 +104,6 @@ $positionsQuery = $empConn->query("
     FROM positions p
     INNER JOIN employees e ON e.position_id = p.position_id
     WHERE e.department_id = '" . $empConn->real_escape_string($departmentId) . "'
-    AND (p.is_active = 1 OR p.is_active IS NULL)
     ORDER BY p.title
 ");
 
@@ -113,7 +112,6 @@ if (!$positionsQuery) {
     $positionsQuery = $empConn->query("
         SELECT position_id, title
         FROM positions 
-        WHERE (is_active = 1 OR is_active IS NULL)
         ORDER BY title
     ");
 }
