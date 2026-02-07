@@ -216,40 +216,31 @@ function getShiftsData() {
         'total' => count($shifts)
     ]);
 }
-
-// --------------------
-// FUNCTION: Handle Shift Request Submission
-// --------------------
 function handleShiftRequest() {
     global $shiftConn, $empConn, $employeeId, $role, $userId;
     
-    $request_date = $_POST['request_date'] ?? '';
-    $request_type = $_POST['request_type'] ?? '';
-    $shift_id = $_POST['shift_id'] ?? null;
-    $notes = trim($_POST['notes'] ?? '');
+    // Log all incoming parameters for debugging
+    error_log("=== SHIFT REQUEST DEBUG ===");
+    error_log("POST data: " . print_r($_POST, true));
+    error_log("GET data: " . print_r($_GET, true));
+    error_log("user_id: " . ($_POST['user_id'] ?? $_GET['user_id'] ?? 'NOT SET'));
+    error_log("employee_id: " . ($_POST['employee_id'] ?? $_GET['employee_id'] ?? 'NOT SET'));
+    error_log("request_date: " . ($_POST['request_date'] ?? $_GET['request_date'] ?? 'NOT SET'));
+    error_log("request_type: " . ($_POST['request_type'] ?? $_GET['request_type'] ?? 'NOT SET'));
+    error_log("shift_id: " . ($_POST['shift_id'] ?? $_GET['shift_id'] ?? 'NOT SET'));
+    error_log("notes: " . ($_POST['notes'] ?? $_GET['notes'] ?? 'NOT SET'));
+    
+    $request_date = $_POST['request_date'] ?? $_GET['request_date'] ?? '';
+    $request_type = $_POST['request_type'] ?? $_GET['request_type'] ?? '';
+    $shift_id = $_POST['shift_id'] ?? $_GET['shift_id'] ?? null;
+    $notes = trim($_POST['notes'] ?? $_GET['notes'] ?? '');
     
     // For Admin/Manager: they can request for other employees
-    $target_employee_id = $_POST['employee_id'] ?? $employeeId;
+    $target_employee_id = $_POST['employee_id'] ?? $_GET['employee_id'] ?? $employeeId;
     
     if (empty($request_date) || empty($request_type)) {
-        echo json_encode(['success' => false, 'error' => 'Required fields missing']);
-        exit();
-    }
-    
-    // Generate unique request ID
-    $request_id = bin2hex(random_bytes(16));
-    
-    // Get request_type_id
-    $typeQuery = $shiftConn->prepare("SELECT type_id FROM request_types WHERE type_name = ?");
-    $typeQuery->bind_param("s", $request_type);
-    $typeQuery->execute();
-    $typeResult = $typeQuery->get_result();
-    $typeRow = $typeResult->fetch_assoc();
-    $request_type_id = $typeRow['type_id'] ?? null;
-    $typeQuery->close();
-    
-    if (!$request_type_id) {
-        echo json_encode(['success' => false, 'error' => 'Invalid request type']);
+        error_log("ERROR: Required fields missing - request_date: '$request_date', request_type: '$request_type'");
+        echo json_encode(['success' => false, 'error' => 'Required fields missing: request_date and request_type']);
         exit();
     }
     
