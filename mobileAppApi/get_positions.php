@@ -45,6 +45,11 @@ $empQuery = $empConn->query("
     WHERE e.user_id = '$userId'
 ");
 
+if (!$empQuery) {
+    echo json_encode(['error' => 'Employee query failed: ' . $empConn->error]);
+    exit();
+}
+
 $employee = $empQuery->fetch_assoc();
 
 if (!$employee) {
@@ -76,14 +81,47 @@ $role = $roleData['role_name'] ?? 'Employee';
 // --------------------
 // Fetch positions for the department
 // --------------------
+// First, check if department exists
+$deptCheckQuery = $empConn->query("
+    SELECT department_id, name 
+    FROM departments 
+    WHERE department_id = '" . $empConn->real_escape_string($departmentId) . "'
+");
+
+if (!$deptCheckQuery) {
+    echo json_encode(['error' => 'Department check failed: ' . $empConn->error]);
+    exit();
+}
+
+if ($deptCheckQuery->num_rows === 0) {
+    echo json_encode(['error' => 'Department not found']);
+    exit();
+}
+
+// Get positions - modified query based on your database structure
 $positionsQuery = $empConn->query("
     SELECT DISTINCT p.position_id, p.title
     FROM positions p
     INNER JOIN employees e ON e.position_id = p.position_id
     WHERE e.department_id = '" . $empConn->real_escape_string($departmentId) . "'
-    AND p.is_active = 1
+    AND (p.is_active = 1 OR p.is_active IS NULL)
     ORDER BY p.title
 ");
+
+if (!$positionsQuery) {
+    // If the above query fails, try a simpler approach
+    $positionsQuery = $empConn->query("
+        SELECT position_id, title
+        FROM positions 
+        WHERE (is_active = 1 OR is_active IS NULL)
+        ORDER BY title
+    ");
+}
+
+if (!$positionsQuery) {
+    echo json_encode(['error' => 'Positions query failed: ' . $empConn->error]);
+    exit();
+}
 
 $positions = [];
 while ($row = $positionsQuery->fetch_assoc()) {
@@ -91,23 +129,6 @@ while ($row = $positionsQuery->fetch_assoc()) {
         'position_id' => $row['position_id'],
         'title' => $row['title']
     ];
-}
-
-// If no positions found, try to get all active positions as fallback
-if (empty($positions)) {
-    $positionsQuery = $empConn->query("
-        SELECT position_id, title
-        FROM positions 
-        WHERE is_active = 1
-        ORDER BY title
-    ");
-    
-    while ($row = $positionsQuery->fetch_assoc()) {
-        $positions[] = [
-            'position_id' => $row['position_id'],
-            'title' => $row['title']
-        ];
-    }
 }
 
 echo json_encode([
