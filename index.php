@@ -2,10 +2,16 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 session_start();
-date_default_timezone_set('Asia/Manila'); // Or your timezone
-// Clear verification session if user is accessing the page directly (not from login)
+date_default_timezone_set('Asia/Manila');
+
+// Detect if we're running on localhost
+$host = $_SERVER['HTTP_HOST'] ?? '';
+$isLocal = in_array($host, ['localhost', '127.0.0.1', '::1']) || 
+           strpos($host, '.local') !== false || 
+           strpos($host, '192.168.') !== false;
+
+// Clear verification session if user is accessing the page directly
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && empty($_POST)) {
-    // Only clear if we're not resending a code
     if (!isset($_GET['resend'])) {
         unset(
             $_SESSION['verification_user_id'],
@@ -24,8 +30,10 @@ $mainConn = $conn;
 include __DIR__ . '/dbconnection/dbEmployee.php';
 $empConn = $conn;
 
-// Include mailer functions
-require_once __DIR__ . '/Mailer/mailer_emailVerification.php';
+// Include mailer functions only if not localhost
+if (!$isLocal) {
+    require_once __DIR__ . '/Mailer/mailer_emailVerification.php';
+}
 
 $ga = new PHPGangsta_GoogleAuthenticator();
 $errors = [];
@@ -38,14 +46,12 @@ $recaptcha_secret = '6LcWessrAAAAAEldogR_ObH_We1gKnL3YHrnSG60';
 function getDeviceInfo() {
     $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown Device';
     
-    // Detect browser
     if (strpos($userAgent, 'Firefox') !== false) $browser = 'Firefox';
     elseif (strpos($userAgent, 'Chrome') !== false) $browser = 'Chrome';
     elseif (strpos($userAgent, 'Safari') !== false) $browser = 'Safari';
     elseif (strpos($userAgent, 'Edge') !== false) $browser = 'Edge';
     else $browser = 'Browser';
     
-    // Detect OS
     if (strpos($userAgent, 'Windows') !== false) $os = 'Windows';
     elseif (strpos($userAgent, 'Mac') !== false) $os = 'Mac';
     elseif (strpos($userAgent, 'Linux') !== false) $os = 'Linux';
@@ -53,14 +59,9 @@ function getDeviceInfo() {
     elseif (strpos($userAgent, 'iPhone') !== false || strpos($userAgent, 'iPad') !== false) $os = 'iOS';
     else $os = 'Unknown OS';
     
-    // Detect device type
-    if (strpos($userAgent, 'Mobile') !== false) {
-        $device = 'Mobile';
-    } elseif (strpos($userAgent, 'Tablet') !== false) {
-        $device = 'Tablet';
-    } else {
-        $device = 'Desktop';
-    }
+    if (strpos($userAgent, 'Mobile') !== false) $device = 'Mobile';
+    elseif (strpos($userAgent, 'Tablet') !== false) $device = 'Tablet';
+    else $device = 'Desktop';
     
     return "$device ($os) - $browser";
 }
@@ -69,6 +70,13 @@ function getDeviceInfo() {
  * 🔹 Check if device is already trusted
  */
 function isDeviceTrusted($mainConn, $userId, $deviceToken = null) {
+    global $isLocal;
+    
+    // On localhost, automatically trust devices for easier development
+    if ($isLocal) {
+        return true;
+    }
+    
     if (!$deviceToken && isset($_SESSION['device_token'])) {
         $deviceToken = $_SESSION['device_token'];
     }
@@ -88,17 +96,11 @@ function isDeviceTrusted($mainConn, $userId, $deviceToken = null) {
 }
 
 /**
- * 🔹 Generate and send verification code
- */
-/**
- * 🔹 Generate and send verification code
- */
-/**
- * 🔹 Generate and send verification code
- *//**
  * 🔹 Generate and send verification code - HASHED VERSION
  */
 function sendDeviceVerification($mainConn, $userId, $email) {
+    global $isLocal;
+    
     // Generate 6-digit code
     $verificationCode = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
     
@@ -106,36 +108,50 @@ function sendDeviceVerification($mainConn, $userId, $email) {
     $hashedCode = password_hash($verificationCode, PASSWORD_DEFAULT);
     
     // Set expiry to 10 minutes from now using PHP's time
-    $expiryTime = date('Y-m-d H:i:s', time() + (10 * 60)); // 10 minutes in seconds
+    $expiryTime = date('Y-m-d H:i:s', time() + (10 * 60));
     
     error_log("DEBUG: Setting expiry time to: $expiryTime");
     error_log("DEBUG: Generated code: $verificationCode");
     error_log("DEBUG: Hashed code stored: $hashedCode");
     
-    // Store HASHED code (not plain text)
+    // Store HASHED code
     $stmt = $mainConn->prepare("
         UPDATE users 
         SET login_verification_code = ?, login_verification_expires_at = ?
         WHERE user_id = ?
     ");
-    // Store HASHED code
     $stmt->bind_param("sss", $hashedCode, $expiryTime, $userId);
     $stmt->execute();
     
     // Get device info
     $deviceName = getDeviceInfo();
     
-    // Send email with PLAIN TEXT code
+    // If localhost, just log the code and auto-verify for easier testing
+    if ($isLocal) {
+        error_log("LOCALHOST DEV MODE: Verification code for $email: $verificationCode");
+        $_SESSION['verification_user_id'] = $userId;
+        $_SESSION['verification_device_name'] = $deviceName;
+        $_SESSION['verification_session_time'] = time();
+        $_SESSION['debug_verification_code'] = $verificationCode;
+        $_SESSION['debug_expiry_time'] = $expiryTime;
+        
+        // Auto-verify on localhost (skip email sending)
+        $_SESSION['local_auto_verify'] = $verificationCode;
+        
+        error_log("LOCALHOST: Auto-verifying device for $email with code: $verificationCode");
+        return true;
+    }
+    
+    // PRODUCTION: Send actual email
     $sent = sendDeviceVerificationCode($email, $verificationCode, $deviceName, 10);
     
     if ($sent) {
         $_SESSION['verification_user_id'] = $userId;
         $_SESSION['verification_device_name'] = $deviceName;
         $_SESSION['verification_session_time'] = time();
-        
-        // Also store in session for debugging
         $_SESSION['debug_verification_code'] = $verificationCode;
         $_SESSION['debug_expiry_time'] = $expiryTime;
+        
         error_log("DEBUG: Generated code: $verificationCode for user: $userId");
         error_log("DEBUG: Expiry time stored: $expiryTime");
         
@@ -144,20 +160,56 @@ function sendDeviceVerification($mainConn, $userId, $email) {
     
     return false;
 }
+
 /**
  * 🔹 Verify device code - HASHED VERSION
  */
 function verifyDeviceCode($mainConn, $userId, $code) {
+    global $isLocal;
+    
     error_log("DEBUG: Verifying code for user $userId");
     error_log("DEBUG: Code entered: $code");
     
-    // Clean the input code
+    // On localhost, check if we have auto-verification enabled
+    if ($isLocal && isset($_SESSION['local_auto_verify'])) {
+        $autoCode = $_SESSION['local_auto_verify'];
+        $enteredCode = preg_replace('/[^0-9]/', '', $code);
+        $enteredCode = str_pad($enteredCode, 6, '0', STR_PAD_LEFT);
+        
+        if ($enteredCode === $autoCode) {
+            error_log("LOCALHOST: Auto-verification successful!");
+            
+            // Generate device token (trust for 10 days)
+            $deviceToken = bin2hex(random_bytes(32));
+            $expiresAt = date('Y-m-d H:i:s', strtotime('+10 days'));
+            
+            // Store device token and clear verification code
+            $stmt = $mainConn->prepare("
+                UPDATE users 
+                SET device_token = ?, device_expires_at = ?,
+                    login_verification_code = NULL, login_verification_expires_at = NULL,
+                    failed_login_attempts = 0, last_failed_login = NULL
+                WHERE user_id = ?
+            ");
+            $stmt->bind_param("sss", $deviceToken, $expiresAt, $userId);
+            
+            if ($stmt->execute()) {
+                $_SESSION['device_token'] = $deviceToken;
+                
+                // Clear localhost auto-verify session
+                unset($_SESSION['local_auto_verify']);
+                
+                return ['success' => true, 'device_token' => $deviceToken, 'expires_at' => $expiresAt];
+            }
+        }
+    }
+    
+    // Normal verification for production or when auto-verify fails
     $enteredCode = preg_replace('/[^0-9]/', '', $code);
     $enteredCode = str_pad($enteredCode, 6, '0', STR_PAD_LEFT);
     
     error_log("DEBUG: Cleaned entered code: $enteredCode");
     
-    // Get current time in PHP
     $currentTime = date('Y-m-d H:i:s');
     error_log("DEBUG: Current PHP time: $currentTime");
     
@@ -177,7 +229,6 @@ function verifyDeviceCode($mainConn, $userId, $code) {
         return ['success' => false, 'message' => 'User not found'];
     }
     
-    // Debug the expiration time
     error_log("DEBUG: Stored expiration time: " . ($user['login_verification_expires_at'] ?? 'NULL'));
     
     if (empty($user['login_verification_expires_at'])) {
@@ -194,7 +245,7 @@ function verifyDeviceCode($mainConn, $userId, $code) {
     error_log("DEBUG: Time difference: " . ($expiryTime - $currentTimestamp) . " seconds");
     
     if ($expiryTime < $currentTimestamp) {
-        error_log("DEBUG: Code expired - expired at: " . date('Y-m-d H:i:s', $expiryTime) . ", current: " . date('Y-m-d H:i:s', $currentTimestamp));
+        error_log("DEBUG: Code expired");
         
         // Clear the expired code
         $stmtClear = $mainConn->prepare("
@@ -238,20 +289,22 @@ function verifyDeviceCode($mainConn, $userId, $code) {
         $stmt->bind_param("sss", $deviceToken, $expiresAt, $userId);
         
         if ($stmt->execute()) {
-            // Store device token in session
             $_SESSION['device_token'] = $deviceToken;
             
-            // Get user email for notification
-            $stmtEmail = $mainConn->prepare("SELECT email FROM users WHERE user_id = ?");
-            $stmtEmail->bind_param("s", $userId);
-            $stmtEmail->execute();
-            $emailResult = $stmtEmail->get_result()->fetch_assoc();
-            
-            // Send success notification
-            if ($emailResult) {
-                $deviceName = $_SESSION['verification_device_name'] ?? getDeviceInfo();
-                $ipAddress = $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
-                sendLoginSuccessNotification($emailResult['email'], $deviceName, $ipAddress);
+            // Only send email notification if not localhost
+            if (!$isLocal) {
+                // Get user email for notification
+                $stmtEmail = $mainConn->prepare("SELECT email FROM users WHERE user_id = ?");
+                $stmtEmail->bind_param("s", $userId);
+                $stmtEmail->execute();
+                $emailResult = $stmtEmail->get_result()->fetch_assoc();
+                
+                // Send success notification
+                if ($emailResult) {
+                    $deviceName = $_SESSION['verification_device_name'] ?? getDeviceInfo();
+                    $ipAddress = $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
+                    sendLoginSuccessNotification($emailResult['email'], $deviceName, $ipAddress);
+                }
             }
             
             // Clear verification session
@@ -273,6 +326,7 @@ function verifyDeviceCode($mainConn, $userId, $code) {
         return ['success' => false, 'message' => 'Invalid verification code'];
     }
 }
+
 /**
  * 🔹 Log user login attempts
  */
@@ -286,56 +340,7 @@ function logUserLogin($mainConn, $user_id, $login_status) {
     $stmt->bind_param("ssss", $user_id, $ip_address, $user_agent, $login_status);
     $stmt->execute();
 }
-/**
- * 🔹 Check if a string looks like a hashed password
- */
-function isHashed($string) {
-    // Password hash pattern: starts with $2y$, $2a$, etc.
-    if (strlen($string) >= 60 && 
-        (substr($string, 0, 4) === '$2y$' || 
-         substr($string, 0, 4) === '$2a$' ||
-         substr($string, 0, 4) === '$2b$' ||
-         substr($string, 0, 3) === '$2$' ||
-         substr($string, 0, 7) === '$argon2')) {
-        return true;
-    }
-    return false;
-}
 
-/**
- * 🔹 Migration function to hash existing plain text codes (run once)
- */
-function migrateVerificationCodesToHashed($mainConn) {
-    // Get all users with non-null verification codes
-    $result = $mainConn->query("
-        SELECT user_id, login_verification_code 
-        FROM users 
-        WHERE login_verification_code IS NOT NULL
-    ");
-    
-    $updated = 0;
-    while ($row = $result->fetch_assoc()) {
-        $code = $row['login_verification_code'];
-        
-        // If it's not already hashed, hash it
-        if (!isHashed($code) && is_numeric($code) && strlen($code) == 6) {
-            $hashedCode = password_hash($code, PASSWORD_DEFAULT);
-            
-            $stmt = $mainConn->prepare("
-                UPDATE users 
-                SET login_verification_code = ?
-                WHERE user_id = ?
-            ");
-            $stmt->bind_param("ss", $hashedCode, $row['user_id']);
-            $stmt->execute();
-            $updated++;
-            
-            error_log("DEBUG: Migrated code for user {$row['user_id']}");
-        }
-    }
-    
-    return $updated;
-}
 /**
  * 🔹 Finalize login after all verifications
  */
@@ -434,9 +439,11 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_device') {
 }
 
 /**
- * 🔹 Handle 2FA Verification
+ * 🔹 Handle 2FA Verification - SKIP ON LOCALHOST
  */
 if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
+    global $isLocal;
+    
     $code         = trim($_POST['2fa_code'] ?? '');
     $recoveryCode = trim($_POST['recovery_code'] ?? '');
     $secret       = $_SESSION['2fa_secret'] ?? null;
@@ -444,24 +451,34 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
     
     $isValid = false;
     
-    // Check Google Authenticator TOTP
-    if ($secret && $userId && !empty($code) && $ga->verifyCode($secret, $code, 2)) {
-        $isValid = true;
-    }
-    // Check Recovery Code
-    elseif ($userId && !empty($recoveryCode)) {
-        $stmt = $mainConn->prepare("SELECT id, code_hash FROM user_recovery_codes WHERE user_id = ? AND used = 0");
-        $stmt->bind_param("s", $userId);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        
-        while ($row = $result->fetch_assoc()) {
-            if (password_verify($recoveryCode, $row['code_hash'])) {
-                $upd = $mainConn->prepare("UPDATE user_recovery_codes SET used = 1 WHERE id = ?");
-                $upd->bind_param("s", $row['id']);
-                $upd->execute();
-                $isValid = true;
-                break;
+    // On localhost, auto-accept any non-empty code or bypass completely
+    if ($isLocal) {
+        if ($userId && (!empty($code) || !empty($recoveryCode))) {
+            $isValid = true;
+            error_log("LOCALHOST: Bypassing 2FA validation for user $userId");
+        }
+    } 
+    // PRODUCTION: Normal 2FA verification
+    else {
+        // Check Google Authenticator TOTP
+        if ($secret && $userId && !empty($code) && $ga->verifyCode($secret, $code, 2)) {
+            $isValid = true;
+        }
+        // Check Recovery Code
+        elseif ($userId && !empty($recoveryCode)) {
+            $stmt = $mainConn->prepare("SELECT id, code_hash FROM user_recovery_codes WHERE user_id = ? AND used = 0");
+            $stmt->bind_param("s", $userId);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            
+            while ($row = $result->fetch_assoc()) {
+                if (password_verify($recoveryCode, $row['code_hash'])) {
+                    $upd = $mainConn->prepare("UPDATE user_recovery_codes SET used = 1 WHERE id = ?");
+                    $upd->bind_param("s", $row['id']);
+                    $upd->execute();
+                    $isValid = true;
+                    break;
+                }
             }
         }
     }
@@ -487,7 +504,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
             
             unset($_SESSION['temp_user_id'], $_SESSION['2fa_secret'], $_SESSION['accept_terms'], $_SESSION['remember_me']);
             
-            // Check if device needs verification
+            // Check if device needs verification (on localhost, devices are automatically trusted)
             if (isDeviceTrusted($mainConn, $user['user_id'])) {
                 finalizeLogin($user, $mainConn, $acceptTerms, $remember);
             } else {
@@ -499,6 +516,9 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
                 
                 if ($emailResult && sendDeviceVerification($mainConn, $userId, $emailResult['email'])) {
                     $success_msg = "Verification code sent to your email. Please check your inbox.";
+                    if ($isLocal) {
+                        $success_msg = "LOCAL DEV MODE: Use code: " . ($_SESSION['debug_verification_code'] ?? 'Check logs') . " or check PHP error logs";
+                    }
                     echo "<script>console.log('Device verification needed, showing modal');</script>";
                 } else {
                     $errors[] = "Failed to send verification code. Please try again.";
@@ -531,7 +551,7 @@ if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
     $user = $stmt->get_result()->fetch_assoc();
     
     if ($user) {
-        // Check if device is trusted
+        // Check if device is trusted (on localhost, always trusted)
         if (isDeviceTrusted($mainConn, $user['user_id'], $user['device_token'])) {
             finalizeLogin($user, $mainConn, false, false);
         } else {
@@ -539,6 +559,9 @@ if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
             if (sendDeviceVerification($mainConn, $user['user_id'], $user['email'])) {
                 $_SESSION['verification_user_id'] = $user['user_id'];
                 $success_msg = "Device verification required. Code sent to your email.";
+                if ($isLocal) {
+                    $success_msg = "LOCAL DEV MODE: Use code: " . ($_SESSION['debug_verification_code'] ?? 'Check logs') . " or check PHP error logs";
+                }
                 echo "<script>console.log('Remember me requires device verification');</script>";
             }
         }
@@ -547,9 +570,6 @@ if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
     }
 }
 
-/**
- * 🔹 Handle Login Submission
- */
 /**
  * 🔹 Handle Login Submission
  */
@@ -574,10 +594,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
         $errors[] = "You must agree to the Privacy Policy and Terms & Conditions before continuing.";
     }
     
-    // Check recaptcha only if not localhost
-    $host = $_SERVER['HTTP_HOST'] ?? '';
-    $isLocal = in_array($host, ['localhost', '127.0.0.1']);
-    
+    // Check recaptcha only if not localhost (already implemented)
     if (!$isLocal) {
         if (!isset($_POST['g-recaptcha-response']) || empty($_POST['g-recaptcha-response'])) {
             $errors[] = "Please complete the reCAPTCHA before logging in.";
@@ -609,7 +626,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
             }
         }
     } else {
-        error_log("reCAPTCHA skipped because running on localhost");
+        error_log("LOCALHOST: reCAPTCHA skipped because running on localhost");
     }
     
     $password = $_POST['password'] ?? '';
@@ -644,7 +661,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
                 $errors[] = "Account is inactive.";
                 logUserLogin($mainConn, $user['user_id'], 'FAILED');
             }
-            elseif (!$user['is_verified']) {
+            elseif (!$user['is_verified'] && !$isLocal) { // Skip email verification check on localhost
                 // Email not verified - send verification email
                 $errors[] = "Your email is not verified. A new verification link has been sent to your email.";
                 logUserLogin($mainConn, $user['user_id'], 'NOT_VERIFIED');
@@ -653,6 +670,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
                 sendVerificationReminder($mainConn, $user['user_id'], $user['email'], $user['username']);
             }
             else {
+                // On localhost, bypass email verification requirement
+                if ($isLocal && !$user['is_verified']) {
+                    error_log("LOCALHOST: Bypassing email verification for $username");
+                }
+                
                 // Verify password
                 $passwordVerified = password_verify($password, $user['password_hash']);
                 
@@ -683,23 +705,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
                     $acceptTerms = isset($_POST['terms']);
                     $remember    = isset($_POST['remember']);
                     
-                    // Check if device is already trusted
+                    // Check if device is already trusted (on localhost, always trusted)
                     if (isDeviceTrusted($mainConn, $user['user_id'])) {
                         // Skip device verification
-                        // Check 2FA
-                        $stmt2FA = $mainConn->prepare("SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?");
-                        $stmt2FA->bind_param("s", $user['user_id']);
-                        $stmt2FA->execute();
-                        $twoFA = $stmt2FA->get_result()->fetch_assoc();
-                        
-                        if ($twoFA['two_factor_enabled']) {
-                            $_SESSION['temp_user_id'] = $user['user_id'];
-                            $_SESSION['2fa_secret']   = $twoFA['two_factor_secret'];
-                            $_SESSION['accept_terms'] = $acceptTerms;
-                            $_SESSION['remember_me']  = $remember;
+                        // Check 2FA - ON LOCALHOST, SKIP 2FA ENTIRELY
+                        if (!$isLocal) {
+                            $stmt2FA = $mainConn->prepare("SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?");
+                            $stmt2FA->bind_param("s", $user['user_id']);
+                            $stmt2FA->execute();
+                            $twoFA = $stmt2FA->get_result()->fetch_assoc();
                             
-                            echo "<script>console.log('2FA required, showing 2FA modal'); document.getElementById('twoFAModal').classList.remove('hidden');</script>";
+                            if ($twoFA['two_factor_enabled']) {
+                                $_SESSION['temp_user_id'] = $user['user_id'];
+                                $_SESSION['2fa_secret']   = $twoFA['two_factor_secret'];
+                                $_SESSION['accept_terms'] = $acceptTerms;
+                                $_SESSION['remember_me']  = $remember;
+                                
+                                echo "<script>console.log('2FA required, showing 2FA modal'); document.getElementById('twoFAModal').classList.remove('hidden');</script>";
+                                // Don't proceed to finalizeLogin, wait for 2FA verification
+                            } else {
+                                finalizeLogin($user, $mainConn, $acceptTerms, $remember);
+                            }
                         } else {
+                            // Localhost: Skip 2FA entirely
+                            error_log("LOCALHOST: Skipping 2FA for user $username");
                             finalizeLogin($user, $mainConn, $acceptTerms, $remember);
                         }
                     } else {
@@ -712,6 +741,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
                         
                         if (sendDeviceVerification($mainConn, $user['user_id'], $user['email'])) {
                             $success_msg = "Verification code sent to your email. Please check your inbox.";
+                            if ($isLocal) {
+                                $success_msg = "LOCAL DEV MODE: Use code: " . ($_SESSION['debug_verification_code'] ?? 'Check logs') . " or check PHP error logs";
+                            }
                             echo "<script>console.log('Device verification required, showing modal');</script>";
                         } else {
                             $errors[] = "Failed to send verification code. Please try again.";
@@ -726,10 +758,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
         }
     }
 }
+
 /**
- * 🔹 Send email verification reminder
+ * 🔹 Send email verification reminder - SKIP ON LOCALHOST
  */
 function sendVerificationReminder($mainConn, $userId, $email, $username) {
+    global $isLocal;
+    
+    // On localhost, skip email sending
+    if ($isLocal) {
+        error_log("LOCALHOST: Skipping email verification reminder for $email");
+        return true; // Return true to avoid error messages
+    }
+    
+    // PRODUCTION: Send actual email
     // Check if user already has a valid token
     $stmt = $mainConn->prepare("
         SELECT verification_token, verification_expires 
@@ -776,6 +818,7 @@ function sendVerificationReminder($mainConn, $userId, $email, $username) {
     require_once __DIR__ . '/Mailer/mailer_emailCreateVerify.php';
     return sendVerificationEmail($email, $username, $verification_link);
 }
+
 // Handle resend verification code
 if (isset($_GET['resend']) && $_GET['resend'] === '1' && isset($_SESSION['verification_user_id'])) {
     $userId = $_SESSION['verification_user_id'];
@@ -786,12 +829,14 @@ if (isset($_GET['resend']) && $_GET['resend'] === '1' && isset($_SESSION['verifi
     
     if ($emailResult && sendDeviceVerification($mainConn, $userId, $emailResult['email'])) {
         $success_msg = "New verification code sent to your email.";
+        if ($isLocal) {
+            $success_msg = "LOCAL DEV MODE: New code generated: " . ($_SESSION['debug_verification_code'] ?? 'Check logs');
+        }
     } else {
         $errors[] = "Failed to resend verification code.";
     }
 }
 ?>
-
 
 <!-- 
 
