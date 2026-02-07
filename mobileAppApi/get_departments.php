@@ -81,7 +81,6 @@ if ($role === 'Admin') {
     $deptQuery = $empConn->query("
         SELECT department_id, name 
         FROM departments 
-        WHERE is_active = 1 OR is_active IS NULL
         ORDER BY name
     ");
 } elseif ($role === 'Manager' && $departmentId) {
@@ -90,7 +89,6 @@ if ($role === 'Admin') {
         SELECT department_id, name 
         FROM departments 
         WHERE department_id = '" . $empConn->real_escape_string($departmentId) . "'
-        AND (is_active = 1 OR is_active IS NULL)
     ");
 } else {
     // Employee or no role - show empty or their department only
@@ -98,7 +96,6 @@ if ($role === 'Admin') {
         SELECT department_id, name 
         FROM departments 
         WHERE department_id = '" . $empConn->real_escape_string($departmentId) . "'
-        AND (is_active = 1 OR is_active IS NULL)
     ");
 }
 
