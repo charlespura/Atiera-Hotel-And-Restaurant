@@ -107,13 +107,51 @@ switch ($action) {
     case 'delete_request':
         handleDeleteRequest();
         break;
+
+        // Add this case to your existing switch statement
+case 'get_shifts':
+    getShiftsData();
+    break;
         
     case 'view':
     default:
         getShiftData();
         break;
 }
-
+// --------------------
+// FUNCTION: Get Shifts Data
+// --------------------
+function getShiftsData() {
+    global $shiftConn;
+    
+    $result = safeQuery($shiftConn, "SELECT * FROM shifts ORDER BY start_time");
+    
+    if (!$result) {
+        echo json_encode(['success' => false, 'error' => 'Failed to fetch shifts']);
+        exit();
+    }
+    
+    $shifts = [];
+    while ($row = $result->fetch_assoc()) {
+        $shifts[] = [
+            'shift_id' => $row['shift_id'],
+            'shift_code' => $row['shift_code'],
+            'name' => $row['name'],
+            'start_time' => $row['start_time'],
+            'end_time' => $row['end_time'],
+            'break_minutes' => $row['break_minutes'],
+            'is_overnight' => $row['is_overnight'],
+            'created_at' => $row['created_at'],
+            'updated_at' => $row['updated_at']
+        ];
+    }
+    
+    echo json_encode([
+        'success' => true,
+        'shifts' => $shifts,
+        'total' => count($shifts)
+    ]);
+}
 // --------------------
 // FUNCTION: Handle Shift Request Submission
 // --------------------
