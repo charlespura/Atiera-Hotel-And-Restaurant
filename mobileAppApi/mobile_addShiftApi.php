@@ -22,6 +22,10 @@ $shiftConn = $conn;
 $userId = $_GET['user_id'] ?? $_POST['user_id'] ?? null;
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
+if (!$userId) {
+    echo json_encode(['success' => false, 'error' => 'User ID is required']);
+    exit();
+}
 
 // --------------------
 // Fetch employee info with role
