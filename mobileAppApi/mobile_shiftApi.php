@@ -108,16 +108,80 @@ switch ($action) {
         handleDeleteRequest();
         break;
 
-        // Add this case to your existing switch statement
-case 'get_shifts':
-    getShiftsData();
-    break;
+    case 'get_shifts':
+        getShiftsData();
+        break;
+        
+    case 'get_dropdowns':
+        getDropdownsForMobile();
+        break;
         
     case 'view':
     default:
         getShiftData();
         break;
 }
+
+// --------------------
+// FUNCTION: Get Dropdowns for Mobile
+// --------------------
+function getDropdownsForMobile() {
+    global $shiftConn, $empConn, $employeeId, $role, $departmentId;
+    
+    $data = [];
+    
+    // Get shifts
+    $shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, name, start_time, end_time FROM shifts ORDER BY start_time");
+    $shifts = [];
+    while ($row = $shiftsResult->fetch_assoc()) {
+        $shifts[] = [
+            'shift_id' => $row['shift_id'],
+            'shift_code' => $row['shift_code'],
+            'name' => $row['name'],
+            'start_time' => $row['start_time'],
+            'end_time' => $row['end_time']
+        ];
+    }
+    $data['shifts'] = $shifts;
+    
+    // Get employees if admin/manager
+    if (in_array($role, ['Admin', 'Manager'])) {
+        $empQuery = "SELECT employee_id, CONCAT(first_name, ' ', last_name) AS fullname FROM employees";
+        
+        if ($role === 'Manager' && $departmentId) {
+            $empQuery .= " WHERE department_id = '" . $empConn->real_escape_string($departmentId) . "'";
+        }
+        
+        $empQuery .= " ORDER BY first_name, last_name";
+        $empResult = $empConn->query($empQuery);
+        
+        $employees = [];
+        while ($row = $empResult->fetch_assoc()) {
+            $employees[] = [
+                'employee_id' => $row['employee_id'],
+                'fullname' => $row['fullname']
+            ];
+        }
+        $data['employees'] = $employees;
+    }
+    
+    // Get request types
+    $typesResult = $shiftConn->query("SELECT type_id, type_name FROM request_types WHERE is_active = 1 ORDER BY type_name");
+    $request_types = [];
+    while ($row = $typesResult->fetch_assoc()) {
+        $request_types[] = [
+            'type_id' => $row['type_id'],
+            'type_name' => $row['type_name']
+        ];
+    }
+    $data['request_types'] = $request_types;
+    
+    echo json_encode([
+        'success' => true,
+        'dropdowns' => $data
+    ]);
+}
+
 // --------------------
 // FUNCTION: Get Shifts Data
 // --------------------
@@ -152,6 +216,7 @@ function getShiftsData() {
         'total' => count($shifts)
     ]);
 }
+
 // --------------------
 // FUNCTION: Handle Shift Request Submission
 // --------------------
