@@ -531,44 +531,45 @@ function saveShiftAssignment() {
     // Save or update schedule
     if ($shiftId === null) {
         // Remove shift (set to Off)
-        $stmt = $shiftConn->prepare("
-            DELETE FROM employee_schedules 
-            WHERE employee_id = ? AND work_date = ?
-        ");
-        
-        if (!$stmt) {
-            echo json_encode(['success' => false, 'error' => 'Database prepare error: ' . $shiftConn->error]);
-            exit();
-        }
-        
-        $stmt->bind_param("ss", $targetEmployeeId, $workDate);
-        
-        if ($stmt->execute()) {
-            $affectedRows = $stmt->affected_rows;
-            $message = $affectedRows > 0 ? 'Shift removed successfully' : 'No shift was assigned';
-            
-            // Log the action
-            logShiftAction($targetEmployeeId, $workDate, null, $employeeId, 'removed');
-            
-            echo json_encode([
-                'success' => true,
-                'message' => $message,
-                'action' => 'removed'
-            ]);
-        } else {
-            echo json_encode(['success' => false, 'error' => 'Database error: ' . $stmt->error]);
-        }
-        
-        $stmt->close();
+// Insert or update shift
+$stmt = $shiftConn->prepare("
+    INSERT INTO employee_schedules (employee_id, work_date, shift_id, created_at, updated_at)
+    VALUES (?, ?, ?, NOW(), NOW())
+    ON DUPLICATE KEY UPDATE 
+        shift_id = VALUES(shift_id),
+        updated_at = NOW()
+");
+
+if (!$stmt) {
+    echo json_encode(['success' => false, 'error' => 'Database prepare error: ' . $shiftConn->error]);
+    exit();
+}
+
+$stmt->bind_param("sss", $targetEmployeeId, $workDate, $shiftId);
+
+if ($stmt->execute()) {
+    // Log the action - this goes to a separate audit table
+    logShiftAction($targetEmployeeId, $workDate, $shiftId, $employeeId, 'assigned');
+    
+    echo json_encode([
+        'success' => true,
+        'message' => 'Shift assigned successfully',
+        'action' => 'assigned'
+    ]);
+} else {
+    echo json_encode(['success' => false, 'error' => 'Database error: ' . $stmt->error]);
+}
+
+$stmt->close();
     } else {
         // Insert or update shift
         $stmt = $shiftConn->prepare("
-            INSERT INTO employee_schedules (employee_id, work_date, shift_id, created_by, created_at, updated_at)
+            INSERT INTO employee_schedules (employee_id, work_date, shift_id, created_at, updated_at)
             VALUES (?, ?, ?, ?, NOW(), NOW())
             ON DUPLICATE KEY UPDATE 
                 shift_id = VALUES(shift_id),
-                updated_at = VALUES(updated_at),
-                created_by = VALUES(created_by)
+                updated_at = VALUES(updated_at)
+                
         ");
         
         if (!$stmt) {
