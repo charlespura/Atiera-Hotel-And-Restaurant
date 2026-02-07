@@ -216,6 +216,7 @@ function getShiftsData() {
         'total' => count($shifts)
     ]);
 }
+
 function handleShiftRequest() {
     global $shiftConn, $empConn, $employeeId, $role, $userId;
     
@@ -236,12 +237,34 @@ function handleShiftRequest() {
     $notes = trim($_POST['notes'] ?? $_GET['notes'] ?? '');
     
     // For Admin/Manager: they can request for other employees
-    $target_employee_id = $_POST['employee_id'] ?? $_GET['employee_id'] ?? $employeeId;
+    $target_employee_id = $_POST['employee_id'] ?? $_GET['employee_id'] ?? null;
     
     if (empty($request_date) || empty($request_type)) {
         error_log("ERROR: Required fields missing - request_date: '$request_date', request_type: '$request_type'");
         echo json_encode(['success' => false, 'error' => 'Required fields missing: request_date and request_type']);
         exit();
+    }
+    
+    // Convert request_type name to type_id
+    $typeQuery = $shiftConn->query("SELECT type_id FROM request_types WHERE type_name = '" . $shiftConn->real_escape_string($request_type) . "' LIMIT 1");
+    if (!$typeQuery || $typeQuery->num_rows === 0) {
+        echo json_encode(['success' => false, 'error' => 'Invalid request type']);
+        exit();
+    }
+    $typeRow = $typeQuery->fetch_assoc();
+    $request_type_id = $typeRow['type_id'];
+    
+    // If employee_id not provided (for regular employees), get it from user_id
+    if (empty($target_employee_id)) {
+        // For regular employees, we need to get employee_id from user_id
+        $empQuery = $empConn->query("SELECT employee_id FROM employees WHERE user_id = '$userId' LIMIT 1");
+        if ($empQuery && $empQuery->num_rows > 0) {
+            $empRow = $empQuery->fetch_assoc();
+            $target_employee_id = $empRow['employee_id'];
+        } else {
+            echo json_encode(['success' => false, 'error' => 'Employee not found for this user']);
+            exit();
+        }
     }
     
     // Determine status based on role
@@ -266,6 +289,9 @@ function handleShiftRequest() {
         $shift_id = null;
     }
     
+    // Generate a unique request_id
+    $request_id = generateUniqueId();
+    
     // Insert the request
     $stmt = $shiftConn->prepare("
         INSERT INTO employee_shift_requests 
@@ -273,6 +299,11 @@ function handleShiftRequest() {
          approver_id, approved_at, notes, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
     ");
+    
+    if (!$stmt) {
+        echo json_encode(['success' => false, 'error' => 'Prepare failed: ' . $shiftConn->error]);
+        exit();
+    }
     
     $stmt->bind_param(
         "sssssssss",
@@ -307,6 +338,11 @@ function handleShiftRequest() {
         ]);
     }
     $stmt->close();
+}
+
+// Helper function to generate unique ID
+function generateUniqueId() {
+    return bin2hex(random_bytes(16));
 }
 
 // --------------------
