@@ -239,6 +239,8 @@ function getDepartments() {
         'departments' => $departments
     ]);
 }
+
+
 // --------------------
 // FUNCTION: Get Positions by Department - CORRECTED to match web version
 // --------------------
