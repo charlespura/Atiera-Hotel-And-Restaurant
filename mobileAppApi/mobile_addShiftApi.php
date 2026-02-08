@@ -239,9 +239,8 @@ function getDepartments() {
         'departments' => $departments
     ]);
 }
-
 // --------------------
-// FUNCTION: Get Positions by Department - CORRECTED VERSION
+// FUNCTION: Get Positions by Department - CORRECTED to match web version
 // --------------------
 function getPositionsByDepartment() {
     global $empConn, $shiftConn, $role, $userId, $departmentId;
@@ -267,30 +266,13 @@ function getPositionsByDepartment() {
         exit();
     }
     
-    // Get all positions for the specified department
-    // First, check if department exists
-    $deptCheck = $empConn->query("
-        SELECT department_id, name 
-        FROM departments 
-        WHERE department_id = '" . $empConn->real_escape_string($deptId) . "'
-    ");
-    
-    if (!$deptCheck || $deptCheck->num_rows === 0) {
-        echo json_encode([
-            'success' => false, 
-            'error' => 'Department not found',
-            'debug' => 'Department ID: ' . $deptId
-        ]);
-        exit();
-    }
-    
-    $deptData = $deptCheck->fetch_assoc();
-    
-    // Get positions for this department
+    // IMPORTANT CHANGE: Match web version logic
+    // Get DISTINCT positions based on employees who have those positions in the department
     $posQuery = $empConn->query("
         SELECT DISTINCT p.position_id, p.title
         FROM positions p
-        WHERE p.department_id = '" . $empConn->real_escape_string($deptId) . "'
+        INNER JOIN employees e ON e.position_id = p.position_id
+        WHERE e.department_id = '" . $empConn->real_escape_string($deptId) . "'
         ORDER BY p.title
     ");
     
@@ -313,18 +295,30 @@ function getPositionsByDepartment() {
         }
     }
     
+    // Also check the department exists
+    $deptCheck = $empConn->query("
+        SELECT department_id, name 
+        FROM departments 
+        WHERE department_id = '" . $empConn->real_escape_string($deptId) . "'
+    ");
+    
+    $deptData = $deptCheck && $deptCheck->num_rows > 0 ? $deptCheck->fetch_assoc() : null;
+    
     echo json_encode([
         'success' => true,
         'positions' => $positions,
         'count' => count($positions),
-        'department' => [
+        'department' => $deptData ? [
             'id' => $deptData['department_id'],
             'name' => $deptData['name']
-        ],
-        'role' => $role
+        ] : null,
+        'role' => $role,
+        'debug' => [
+            'query_type' => 'filtered_by_employees',
+            'department_id' => $deptId
+        ]
     ]);
 }
-
 // --------------------
 // FUNCTION: Get Employees by Filter
 // --------------------
