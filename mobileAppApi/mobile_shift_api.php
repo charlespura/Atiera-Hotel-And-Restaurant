@@ -282,7 +282,7 @@ function getScheduleData($userId, $empConn, $shiftConn) {
     if ($viewType === 'daily') {
         $scheduleRes = $shiftConn->prepare("
             SELECT es.*, s.shift_code, s.name as shift_name, 
-                   s.start_time, s.end_time, s.color,
+                   s.start_time, s.end_time,
                    es.notes
             FROM employee_schedules es
             LEFT JOIN shifts s ON es.shift_id = s.shift_id
@@ -301,7 +301,7 @@ function getScheduleData($userId, $empConn, $shiftConn) {
         
         $scheduleRes = $shiftConn->prepare("
             SELECT es.*, s.shift_code, s.name as shift_name, 
-                   s.start_time, s.end_time, s.color,
+                   s.start_time, s.end_time,
                    es.notes
             FROM employee_schedules es
             LEFT JOIN shifts s ON es.shift_id = s.shift_id
@@ -333,7 +333,7 @@ function getScheduleData($userId, $empConn, $shiftConn) {
         
         $scheduleRes = $shiftConn->prepare("
             SELECT es.*, s.shift_code, s.name as shift_name, 
-                   s.start_time, s.end_time, s.color,
+                   s.start_time, s.end_time,
                    es.notes
             FROM employee_schedules es
             LEFT JOIN shifts s ON es.shift_id = s.shift_id
@@ -389,8 +389,8 @@ function getFilterData($empConn, $shiftConn) {
         }
     }
     
-    // Get shifts
-    $shiftsRes = $shiftConn->query("SELECT shift_id, shift_code, name, start_time, end_time, color FROM shifts ORDER BY start_time");
+    // Get shifts - REMOVED 'color' column
+    $shiftsRes = $shiftConn->query("SELECT shift_id, shift_code, name, start_time, end_time FROM shifts ORDER BY start_time");
     while ($row = $shiftsRes->fetch_assoc()) {
         $response['shifts'][] = $row;
     }
@@ -536,7 +536,7 @@ function getScheduleList($userId, $shiftConn) {
         // Get employee schedule for the week
         $scheduleRes = $shiftConn->prepare("
             SELECT es.*, s.shift_code, s.name as shift_name, 
-                   s.start_time, s.end_time, s.color
+                   s.start_time, s.end_time
             FROM employee_schedules es
             LEFT JOIN shifts s ON es.shift_id = s.shift_id
             WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ?
@@ -574,10 +574,10 @@ function getScheduleList($userId, $shiftConn) {
         if (!empty($employeeIds)) {
             $employeeIdsStr = "'" . implode("','", array_map([$shiftConn, 'real_escape_string'], $employeeIds)) . "'";
             
-            // Get schedules
+            // Get schedules - REMOVED 'color' column
             $scheduleRes = $shiftConn->query("
                 SELECT es.*, s.shift_code, s.name as shift_name, 
-                       s.start_time, s.end_time, s.color
+                       s.start_time, s.end_time
                 FROM employee_schedules es
                 LEFT JOIN shifts s ON es.shift_id = s.shift_id
                 WHERE es.employee_id IN ($employeeIdsStr) 
@@ -641,9 +641,9 @@ function getShiftDetails($shiftConn) {
     $shiftId = $_GET['shift_id'] ?? '';
     
     if (!$shiftId) {
-        // Get all shifts
+        // Get all shifts - REMOVED 'color' column
         $shiftsRes = $shiftConn->query("
-            SELECT shift_id, shift_code, name, start_time, end_time, color, 
+            SELECT shift_id, shift_code, name, start_time, end_time, 
                    description, break_duration, is_active
             FROM shifts 
             ORDER BY start_time
@@ -658,9 +658,9 @@ function getShiftDetails($shiftConn) {
         return;
     }
     
-    // Get specific shift
+    // Get specific shift - REMOVED 'color' column
     $shiftRes = $shiftConn->prepare("
-        SELECT shift_id, shift_code, name, start_time, end_time, color, 
+        SELECT shift_id, shift_code, name, start_time, end_time, 
                description, break_duration, is_active
         FROM shifts 
         WHERE shift_id = ?
