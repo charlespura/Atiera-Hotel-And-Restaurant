@@ -162,8 +162,10 @@ function getFilterData() {
     $deptResult = $empConn->query($deptQuery);
     
     $departments = [];
-    while ($row = $deptResult->fetch_assoc()) {
-        $departments[] = $row;
+    if ($deptResult) {
+        while ($row = $deptResult->fetch_assoc()) {
+            $departments[] = $row;
+        }
     }
     $response['filters']['departments'] = $departments;
     
@@ -175,31 +177,34 @@ function getFilterData() {
     ");
     
     $shifts = [];
-    while ($row = $shiftsResult->fetch_assoc()) {
-        $shifts[] = [
-            'shift_id' => $row['shift_id'],
-            'shift_code' => $row['shift_code'],
-            'name' => $row['name'],
-            'start_time' => substr($row['start_time'], 0, 5),
-            'end_time' => substr($row['end_time'], 0, 5),
-            'is_overnight' => $row['is_overnight']
-        ];
+    if ($shiftsResult) {
+        while ($row = $shiftsResult->fetch_assoc()) {
+            $shifts[] = [
+                'shift_id' => $row['shift_id'],
+                'shift_code' => $row['shift_code'],
+                'name' => $row['name'],
+                'start_time' => substr($row['start_time'], 0, 5),
+                'end_time' => substr($row['end_time'], 0, 5),
+                'is_overnight' => $row['is_overnight']
+            ];
+        }
     }
     $response['filters']['shifts'] = $shifts;
     
     // If manager, get their department's positions
     if ($role == 'Manager' && $departmentId) {
         $posQuery = $empConn->query("
-            SELECT DISTINCT p.position_id, p.title
-            FROM positions p
-            INNER JOIN employees e ON e.position_id = p.position_id
-            WHERE e.department_id = '" . $empConn->real_escape_string($departmentId) . "'
-            ORDER BY p.title
+            SELECT position_id, title
+            FROM positions
+            WHERE department_id = '" . $empConn->real_escape_string($departmentId) . "'
+            ORDER BY title
         ");
         
         $positions = [];
-        while ($row = $posQuery->fetch_assoc()) {
-            $positions[] = $row;
+        if ($posQuery) {
+            while ($row = $posQuery->fetch_assoc()) {
+                $positions[] = $row;
+            }
         }
         $response['filters']['positions'] = $positions;
     }
@@ -223,8 +228,10 @@ function getDepartments() {
     $deptResult = $empConn->query($deptQuery);
     
     $departments = [];
-    while ($row = $deptResult->fetch_assoc()) {
-        $departments[] = $row;
+    if ($deptResult) {
+        while ($row = $deptResult->fetch_assoc()) {
+            $departments[] = $row;
+        }
     }
     
     echo json_encode([
@@ -247,16 +254,17 @@ function getPositionsByDepartment() {
     }
     
     $posQuery = $empConn->query("
-        SELECT DISTINCT p.position_id, p.title
-        FROM positions p
-        INNER JOIN employees e ON e.position_id = p.position_id
-        WHERE e.department_id = '" . $empConn->real_escape_string($deptId) . "'
-        ORDER BY p.title
+        SELECT position_id, title
+        FROM positions
+        WHERE department_id = '" . $empConn->real_escape_string($deptId) . "'
+        ORDER BY title
     ");
     
     $positions = [];
-    while ($row = $posQuery->fetch_assoc()) {
-        $positions[] = $row;
+    if ($posQuery) {
+        while ($row = $posQuery->fetch_assoc()) {
+            $positions[] = $row;
+        }
     }
     
     echo json_encode([
@@ -299,8 +307,10 @@ function getEmployeesByFilter() {
     ");
     
     $employees = [];
-    while ($row = $empQuery->fetch_assoc()) {
-        $employees[] = $row;
+    if ($empQuery) {
+        while ($row = $empQuery->fetch_assoc()) {
+            $employees[] = $row;
+        }
     }
     
     echo json_encode([
@@ -358,14 +368,16 @@ function getSchedulesByWeek() {
     ");
     
     $shifts = [];
-    while ($row = $shiftsResult->fetch_assoc()) {
-        $shifts[$row['shift_id']] = [
-            'shift_id' => $row['shift_id'],
-            'shift_code' => $row['shift_code'],
-            'name' => $row['name'],
-            'start_time' => substr($row['start_time'], 0, 5),
-            'end_time' => substr($row['end_time'], 0, 5)
-        ];
+    if ($shiftsResult) {
+        while ($row = $shiftsResult->fetch_assoc()) {
+            $shifts[$row['shift_id']] = [
+                'shift_id' => $row['shift_id'],
+                'shift_code' => $row['shift_code'],
+                'name' => $row['name'],
+                'start_time' => substr($row['start_time'], 0, 5),
+                'end_time' => substr($row['end_time'], 0, 5)
+            ];
+        }
     }
     $response['shifts'] = $shifts;
     
@@ -385,9 +397,11 @@ function getSchedulesByWeek() {
     
     $employeeIds = [];
     $employees = [];
-    while ($row = $empQuery->fetch_assoc()) {
-        $employees[] = $row;
-        $employeeIds[] = $row['employee_id'];
+    if ($empQuery) {
+        while ($row = $empQuery->fetch_assoc()) {
+            $employees[] = $row;
+            $employeeIds[] = $row['employee_id'];
+        }
     }
     $response['employees'] = $employees;
     
@@ -409,10 +423,12 @@ function getSchedulesByWeek() {
     
     $schedules = [];
     $notes = [];
-    while ($row = $schedQuery->fetch_assoc()) {
-        $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
-        if ($row['notes']) {
-            $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
+    if ($schedQuery) {
+        while ($row = $schedQuery->fetch_assoc()) {
+            $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
+            if ($row['notes']) {
+                $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
+            }
         }
     }
     $response['schedules'] = $schedules;
@@ -432,22 +448,28 @@ function getSchedulesByWeek() {
     ");
     
     $leaves = [];
-    while ($row = $leavesQuery->fetch_assoc()) {
-        $empId = $row['employee_id'];
-        $start = strtotime($row['start_date']);
-        $end = strtotime($row['end_date']);
-        while ($start <= $end) {
-            $date = date('Y-m-d', $start);
-            if (strtotime($date) >= strtotime($weekStart) && strtotime($date) <= strtotime($weekEnd)) {
-                $leaves[$empId][$date] = true;
+    if ($leavesQuery) {
+        while ($row = $leavesQuery->fetch_assoc()) {
+            $empId = $row['employee_id'];
+            $start = strtotime($row['start_date']);
+            $end = strtotime($row['end_date']);
+            while ($start <= $end) {
+                $date = date('Y-m-d', $start);
+                if (strtotime($date) >= strtotime($weekStart) && strtotime($date) <= strtotime($weekEnd)) {
+                    $leaves[$empId][$date] = true;
+                }
+                $start = strtotime('+1 day', $start);
             }
-            $start = strtotime('+1 day', $start);
         }
     }
     $response['leaves'] = $leaves;
     
     echo json_encode($response);
 }
+
+// --------------------
+// FUNCTION: Save Shift Assignment
+// --------------------
 function saveShiftAssignment() {
     global $shiftConn, $empConn, $role, $employeeId;
     
@@ -701,7 +723,7 @@ function getDashboardStats() {
         $empCountQuery .= " WHERE e.department_id = '" . $empConn->real_escape_string($departmentId) . "'";
     }
     $empCountResult = $empConn->query($empCountQuery);
-    $empCount = $empCountResult->fetch_assoc()['total'] ?? 0;
+    $empCount = $empCountResult ? $empCountResult->fetch_assoc()['total'] ?? 0 : 0;
     
     // Employees scheduled today
     $schedTodayQuery = "
@@ -711,7 +733,7 @@ function getDashboardStats() {
         WHERE es.work_date = '$today' $deptFilter
     ";
     $schedTodayResult = $shiftConn->query($schedTodayQuery);
-    $totalSchedToday = $schedTodayResult->fetch_assoc()['total_sched'] ?? 0;
+    $totalSchedToday = $schedTodayResult ? $schedTodayResult->fetch_assoc()['total_sched'] ?? 0 : 0;
     
     // Employees with no shift today
     $noShiftToday = max(0, $empCount - $totalSchedToday);
@@ -724,7 +746,7 @@ function getDashboardStats() {
         WHERE es.work_date BETWEEN '$weekStart' AND '$weekEnd' $deptFilter
     ";
     $weekResult = $shiftConn->query($weekQuery);
-    $totalSchedWeek = $weekResult->fetch_assoc()['total_sched_week'] ?? 0;
+    $totalSchedWeek = $weekResult ? $weekResult->fetch_assoc()['total_sched_week'] ?? 0 : 0;
     
     $withShiftThisWeek = $totalSchedWeek;
     $noShiftThisWeek = max(0, $empCount - $withShiftThisWeek);
@@ -741,7 +763,7 @@ function getDashboardStats() {
             AND es.shift_id IS NOT NULL
         ";
         $totalShiftsResult = $shiftConn->query($totalShiftsQuery);
-        $additionalStats['total_shifts_week'] = $totalShiftsResult->fetch_assoc()['total_shifts'] ?? 0;
+        $additionalStats['total_shifts_week'] = $totalShiftsResult ? $totalShiftsResult->fetch_assoc()['total_shifts'] ?? 0 : 0;
         
         // Employees with complete week schedule (all 7 days)
         $completeWeekQuery = "
@@ -754,7 +776,7 @@ function getDashboardStats() {
             HAVING days_scheduled = 7
         ";
         $completeWeekResult = $shiftConn->query($completeWeekQuery);
-        $additionalStats['complete_week_schedule'] = $completeWeekResult->num_rows ?? 0;
+        $additionalStats['complete_week_schedule'] = $completeWeekResult ? $completeWeekResult->num_rows : 0;
     }
     
     echo json_encode([
