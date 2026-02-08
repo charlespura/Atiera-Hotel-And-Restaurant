@@ -243,8 +243,12 @@ function getDepartments() {
 // --------------------
 // FUNCTION: Get Positions by Department
 // --------------------
+
+// --------------------
+// FUNCTION: Get Positions by Department - CORRECTED VERSION
+// --------------------
 function getPositionsByDepartment() {
-    global $empConn;
+    global $empConn, $shiftConn, $role, $userId;
     
     $deptId = $_GET['department_id'] ?? $_POST['department_id'] ?? '';
     
@@ -253,6 +257,25 @@ function getPositionsByDepartment() {
         exit();
     }
     
+    // Debug: Log the department ID being searched
+    error_log("DEBUG: Fetching positions for department ID: $deptId");
+    
+    // Get department name for debugging
+    $deptQuery = $empConn->query("
+        SELECT name 
+        FROM departments 
+        WHERE department_id = '" . $empConn->real_escape_string($deptId) . "'
+    ");
+    
+    $deptName = 'Unknown';
+    if ($deptQuery && $deptQuery->num_rows > 0) {
+        $deptRow = $deptQuery->fetch_assoc();
+        $deptName = $deptRow['name'];
+    }
+    
+    error_log("DEBUG: Department name: $deptName");
+    
+    // Get positions ONLY from the specified department
     $posQuery = $empConn->query("
         SELECT position_id, title
         FROM positions
@@ -260,19 +283,41 @@ function getPositionsByDepartment() {
         ORDER BY title
     ");
     
+    if (!$posQuery) {
+        error_log("ERROR: Position query failed: " . $empConn->error);
+        echo json_encode([
+            'success' => false, 
+            'error' => 'Database query failed', 
+            'debug' => $empConn->error
+        ]);
+        exit();
+    }
+    
     $positions = [];
-    if ($posQuery) {
+    if ($posQuery->num_rows > 0) {
+        error_log("DEBUG: Found " . $posQuery->num_rows . " positions");
         while ($row = $posQuery->fetch_assoc()) {
-            $positions[] = $row;
+            error_log("DEBUG: Position - ID: " . $row['position_id'] . ", Title: " . $row['title']);
+            $positions[] = [
+                'position_id' => $row['position_id'],
+                'title' => $row['title']
+            ];
         }
+    } else {
+        error_log("DEBUG: No positions found for department: $deptId ($deptName)");
     }
     
     echo json_encode([
         'success' => true,
-        'positions' => $positions
+        'positions' => $positions,
+        'count' => count($positions),
+        'debug_info' => [
+            'department_id' => $deptId,
+            'department_name' => $deptName,
+            'positions_found' => count($positions)
+        ]
     ]);
 }
-
 // --------------------
 // FUNCTION: Get Employees by Filter
 // --------------------
