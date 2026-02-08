@@ -191,23 +191,24 @@ function getFilterData() {
     }
     $response['filters']['shifts'] = $shifts;
     
-    // If manager, get their department's positions
-    if ($role == 'Manager' && $departmentId) {
-        $posQuery = $empConn->query("
-            SELECT position_id, title
-            FROM positions
-            WHERE department_id = '" . $empConn->real_escape_string($departmentId) . "'
-            ORDER BY title
-        ");
-        
-        $positions = [];
-        if ($posQuery) {
-            while ($row = $posQuery->fetch_assoc()) {
-                $positions[] = $row;
-            }
-        }
-        $response['filters']['positions'] = $positions;
-    }
+// Remove this section from getFilterData():
+// If manager, get their department's positions
+// if ($role == 'Manager' && $departmentId) {
+//     $posQuery = $empConn->query("
+//         SELECT position_id, title
+//         FROM positions
+//         WHERE department_id = '" . $empConn->real_escape_string($departmentId) . "'
+//         ORDER BY title
+//     ");
+//     
+//     $positions = [];
+//     if ($posQuery) {
+//         while ($row = $posQuery->fetch_assoc()) {
+//             $positions[] = $row;
+//         }
+//     }
+//     $response['filters']['positions'] = $positions;
+// }
     
     echo json_encode($response);
 }
