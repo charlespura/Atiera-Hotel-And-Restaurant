@@ -241,50 +241,60 @@ function getDepartments() {
 }
 
 // --------------------
-// FUNCTION: Get Positions by Department
-// --------------------
-
-// --------------------
 // FUNCTION: Get Positions by Department - CORRECTED VERSION
 // --------------------
 function getPositionsByDepartment() {
-    global $empConn, $shiftConn, $role, $userId;
+    global $empConn, $shiftConn, $role, $userId, $departmentId;
     
+    // Get department ID from request
     $deptId = $_GET['department_id'] ?? $_POST['department_id'] ?? '';
     
+    // For Managers, they can only see positions from their own department
+    if ($role == 'Manager' && $departmentId) {
+        $deptId = $departmentId;
+    }
+    
     if (!$deptId) {
-        echo json_encode(['success' => false, 'error' => 'Department ID is required']);
+        echo json_encode([
+            'success' => false, 
+            'error' => 'Department ID is required',
+            'debug' => [
+                'role' => $role,
+                'requested_dept' => $_GET['department_id'] ?? 'none',
+                'manager_dept' => $departmentId ?? 'none'
+            ]
+        ]);
         exit();
     }
     
-    // Debug: Log the department ID being searched
-    error_log("DEBUG: Fetching positions for department ID: $deptId");
-    
-    // Get department name for debugging
-    $deptQuery = $empConn->query("
-        SELECT name 
+    // Get all positions for the specified department
+    // First, check if department exists
+    $deptCheck = $empConn->query("
+        SELECT department_id, name 
         FROM departments 
         WHERE department_id = '" . $empConn->real_escape_string($deptId) . "'
     ");
     
-    $deptName = 'Unknown';
-    if ($deptQuery && $deptQuery->num_rows > 0) {
-        $deptRow = $deptQuery->fetch_assoc();
-        $deptName = $deptRow['name'];
+    if (!$deptCheck || $deptCheck->num_rows === 0) {
+        echo json_encode([
+            'success' => false, 
+            'error' => 'Department not found',
+            'debug' => 'Department ID: ' . $deptId
+        ]);
+        exit();
     }
     
-    error_log("DEBUG: Department name: $deptName");
+    $deptData = $deptCheck->fetch_assoc();
     
-    // Get positions ONLY from the specified department
+    // Get positions for this department
     $posQuery = $empConn->query("
-        SELECT position_id, title
-        FROM positions
-        WHERE department_id = '" . $empConn->real_escape_string($deptId) . "'
-        ORDER BY title
+        SELECT DISTINCT p.position_id, p.title
+        FROM positions p
+        WHERE p.department_id = '" . $empConn->real_escape_string($deptId) . "'
+        ORDER BY p.title
     ");
     
     if (!$posQuery) {
-        error_log("ERROR: Position query failed: " . $empConn->error);
         echo json_encode([
             'success' => false, 
             'error' => 'Database query failed', 
@@ -295,29 +305,26 @@ function getPositionsByDepartment() {
     
     $positions = [];
     if ($posQuery->num_rows > 0) {
-        error_log("DEBUG: Found " . $posQuery->num_rows . " positions");
         while ($row = $posQuery->fetch_assoc()) {
-            error_log("DEBUG: Position - ID: " . $row['position_id'] . ", Title: " . $row['title']);
             $positions[] = [
                 'position_id' => $row['position_id'],
                 'title' => $row['title']
             ];
         }
-    } else {
-        error_log("DEBUG: No positions found for department: $deptId ($deptName)");
     }
     
     echo json_encode([
         'success' => true,
         'positions' => $positions,
         'count' => count($positions),
-        'debug_info' => [
-            'department_id' => $deptId,
-            'department_name' => $deptName,
-            'positions_found' => count($positions)
-        ]
+        'department' => [
+            'id' => $deptData['department_id'],
+            'name' => $deptData['name']
+        ],
+        'role' => $role
     ]);
 }
+
 // --------------------
 // FUNCTION: Get Employees by Filter
 // --------------------
