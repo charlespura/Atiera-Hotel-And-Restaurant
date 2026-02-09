@@ -2,29 +2,7 @@
 header('Content-Type: application/json');
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-// --------------------
-// Helper Functions
-// --------------------
 
-// Load environment variables function
-function loadEnv($path) {
-    if (!file_exists($path)) return;
-    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
-        $line = trim($line);
-        if (!$line || strpos($line, '#') === 0) continue;
-
-        if (strpos($line, '=') !== false) {
-            list($name, $value) = explode('=', $line, 2);
-            $value = trim($value);
-            $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
-            putenv(trim($name) . "=" . $value);
-            $_ENV[trim($name)] = $value;
-        }
-    }
-}
-
-// Rest of your helper functions...
 // Include mobile heartbeat file
 require_once '../config/mobile_heartbeat.php';
 updateMobileApiHeartbeat('Mobile Shift & Schedule API', 'success', null, 'mobile_shift_api.php');
@@ -441,76 +419,7 @@ function saveSchedule($shiftConn) {
         return;
     }
     
-    // Load environment variables
-    loadEnv(__DIR__ . '/../../.env');
-    $bot_token = getenv('DISCORD_BOT_TOKEN');
-    
-    // Function to send Discord DM
-    function sendDiscordDM($bot_token, $discord_id, $message) {
-        if (!$bot_token || !$discord_id) return false;
-        
-        // Create DM channel
-        $url = "https://discord.com/api/v10/users/@me/channels";
-        $data = ['recipient_id' => $discord_id];
-        $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            "Authorization: Bot $bot_token",
-            "Content-Type: application/json"
-        ]);
-        curl_setopt($ch, CURLOPT_POST, 1);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-        $res = curl_exec($ch);
-        curl_close($ch);
-
-        $res_data = json_decode($res, true);
-        $channel_id = $res_data['id'] ?? null;
-
-        if ($channel_id) {
-            // Send message
-            $url = "https://discord.com/api/v10/channels/$channel_id/messages";
-            $data = ['content' => $message];
-            $ch = curl_init($url);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                "Authorization: Bot $bot_token",
-                "Content-Type: application/json"
-            ]);
-            curl_setopt($ch, CURLOPT_POST, 1);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-            curl_exec($ch);
-            curl_close($ch);
-            return true;
-        }
-        return false;
-    }
-
-    // Function to load environment variables
-    function loadEnv($path) {
-        if (!file_exists($path)) return;
-        $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        foreach ($lines as $line) {
-            $line = trim($line);
-            if (!$line || strpos($line, '#') === 0) continue;
-
-            if (strpos($line, '=') !== false) {
-                list($name, $value) = explode('=', $line, 2);
-                $value = trim($value);
-                $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
-                putenv(trim($name) . "=" . $value);
-                $_ENV[trim($name)] = $value;
-            }
-        }
-    }
-
-    // Normalize shift_id
-    if ($shiftId === "" || strtolower((string)$shiftId) === "null") {
-        $shiftId = null;
-    }
-    
-    // Check if shift exists (only if shiftId is not null)
+    // Check if shift exists
     if ($shiftId) {
         $checkShift = $shiftConn->prepare("SELECT shift_id FROM shifts WHERE shift_id = ?");
         $checkShift->bind_param("s", $shiftId);
@@ -524,33 +433,11 @@ function saveSchedule($shiftConn) {
     }
     
     // Insert or update schedule
-    if ($shiftId === null) {
+    if ($shiftId === null || $shiftId === '') {
         // Delete schedule
         $stmt = $shiftConn->prepare("DELETE FROM employee_schedules WHERE employee_id = ? AND work_date = ?");
         $stmt->bind_param("ss", $employeeId, $workDate);
         $message = "Schedule removed";
-        
-        if ($stmt->execute()) {
-            // Send Discord notification for removed shift
-            if ($bot_token) {
-                $discord_stmt = $shiftConn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id = ?");
-                $discord_stmt->bind_param("s", $employeeId);
-                $discord_stmt->execute();
-                $discord_data = $discord_stmt->get_result()->fetch_assoc();
-                $discord_stmt->close();
-
-                $discord_id = $discord_data['discord_id'] ?? null;
-                if ($discord_id) {
-                    $discordMessage = "⚠️ Your shift on $workDate has been **removed**.";
-                    sendDiscordDM($bot_token, $discord_id, $discordMessage);
-                }
-            }
-            
-            echo json_encode(['status' => 'success', 'message' => $message]);
-        } else {
-            echo json_encode(['status' => 'error', 'message' => $stmt->error]);
-        }
-        
     } else {
         // Upsert schedule
         $status = 'scheduled';
@@ -564,52 +451,13 @@ function saveSchedule($shiftConn) {
                 updated_at = NOW()
         ");
         $stmt->bind_param("ssss", $employeeId, $workDate, $shiftId, $status);
-        
-        if ($stmt->execute()) {
-            // Send Discord notification for added/updated shift
-            if ($bot_token) {
-                // Fetch shift details
-                $shift_stmt = $shiftConn->prepare("
-                    SELECT shift_code, name AS shift_name, start_time, end_time
-                    FROM shifts
-                    WHERE shift_id = ?
-                ");
-                $shift_stmt->bind_param("s", $shiftId);
-                $shift_stmt->execute();
-                $shift_data = $shift_stmt->get_result()->fetch_assoc();
-                $shift_stmt->close();
-
-                // Get employee Discord ID
-                $discord_stmt = $shiftConn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id = ?");
-                $discord_stmt->bind_param("s", $employeeId);
-                $discord_stmt->execute();
-                $discord_data = $discord_stmt->get_result()->fetch_assoc();
-                $discord_stmt->close();
-
-                $discord_id = $discord_data['discord_id'] ?? null;
-                
-                if ($discord_id) {
-                    // Build message
-                    if ($shift_data) {
-                        $discordMessage = "✅ Your shift for $workDate has been **updated**:\n";
-                        $discordMessage .= "⏰ Shift: {$shift_data['shift_code']} - {$shift_data['shift_name']}\n";
-                        $discordMessage .= "🕒 Time: {$shift_data['start_time']} - {$shift_data['end_time']}";
-                    } else {
-                        $discordMessage = "⚠️ Your shift on $workDate has been updated, but shift details are unavailable.";
-                    }
-                    
-                    sendDiscordDM($bot_token, $discord_id, $discordMessage);
-                }
-            }
-            
-            echo json_encode(['status' => 'success', 'message' => 'Schedule saved']);
-        } else {
-            echo json_encode(['status' => 'error', 'message' => $stmt->error]);
-        }
+        $message = "Schedule saved";
     }
     
-    if (isset($stmt)) {
-        $stmt->close();
+    if ($stmt->execute()) {
+        echo json_encode(['status' => 'success', 'message' => $message]);
+    } else {
+        echo json_encode(['status' => 'error', 'message' => $stmt->error]);
     }
 }
 
