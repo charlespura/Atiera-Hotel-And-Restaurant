@@ -15,7 +15,51 @@ $empConn = $conn; // hr3_employeedbhr3
 
 include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn; // hr3_maindbhr3
+// --------------------
+// Helper Functions
+// --------------------
 
+// Load environment variables function
+function loadEnv($path) {
+    if (!file_exists($path)) {
+        // Try alternative paths
+        $alternativePaths = [
+            __DIR__ . '/../.env',
+            __DIR__ . '/../../.env',
+            __DIR__ . '/../../../.env',
+            dirname(__DIR__, 3) . '/.env'
+        ];
+        
+        foreach ($alternativePaths as $altPath) {
+            if (file_exists($altPath)) {
+                $path = $altPath;
+                break;
+            }
+        }
+        
+        if (!file_exists($path)) {
+            return;
+        }
+    }
+    
+    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if (!$line || strpos($line, '#') === 0) continue;
+
+        if (strpos($line, '=') !== false) {
+            list($name, $value) = explode('=', $line, 2);
+            $name = trim($name);
+            $value = trim($value);
+            // Remove surrounding quotes if present
+            $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
+            putenv($name . "=" . $value);
+            $_ENV[$name] = $value;
+        }
+    }
+}
+
+// Rest of your helper functions...
 // --------------------
 // Get user_id from request
 // --------------------
@@ -408,7 +452,6 @@ function getFilterData($empConn, $shiftConn) {
     
     echo json_encode(['status' => 'success', 'data' => $response]);
 }
-
 function saveSchedule($shiftConn) {
     $employeeId = $_POST['employee_id'] ?? '';
     $workDate = $_POST['work_date'] ?? '';
@@ -419,7 +462,58 @@ function saveSchedule($shiftConn) {
         return;
     }
     
-    // Check if shift exists
+    // Load environment variables
+    loadEnv(__DIR__ . '/../../.env');
+    $bot_token = getenv('DISCORD_BOT_TOKEN');
+    
+    // Function to send Discord DM
+    function sendDiscordDM($bot_token, $discord_id, $message) {
+        if (!$bot_token || !$discord_id) return false;
+        
+        // Create DM channel
+        $url = "https://discord.com/api/v10/users/@me/channels";
+        $data = ['recipient_id' => $discord_id];
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            "Authorization: Bot $bot_token",
+            "Content-Type: application/json"
+        ]);
+        curl_setopt($ch, CURLOPT_POST, 1);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+        $res = curl_exec($ch);
+        curl_close($ch);
+
+        $res_data = json_decode($res, true);
+        $channel_id = $res_data['id'] ?? null;
+
+        if ($channel_id) {
+            // Send message
+            $url = "https://discord.com/api/v10/channels/$channel_id/messages";
+            $data = ['content' => $message];
+            $ch = curl_init($url);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                "Authorization: Bot $bot_token",
+                "Content-Type: application/json"
+            ]);
+            curl_setopt($ch, CURLOPT_POST, 1);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+            curl_exec($ch);
+            curl_close($ch);
+            return true;
+        }
+        return false;
+    }
+
+    // Normalize shift_id
+    if ($shiftId === "" || strtolower((string)$shiftId) === "null") {
+        $shiftId = null;
+    }
+    
+    // Check if shift exists (only if shiftId is not null)
     if ($shiftId) {
         $checkShift = $shiftConn->prepare("SELECT shift_id FROM shifts WHERE shift_id = ?");
         $checkShift->bind_param("s", $shiftId);
@@ -433,11 +527,33 @@ function saveSchedule($shiftConn) {
     }
     
     // Insert or update schedule
-    if ($shiftId === null || $shiftId === '') {
+    if ($shiftId === null) {
         // Delete schedule
         $stmt = $shiftConn->prepare("DELETE FROM employee_schedules WHERE employee_id = ? AND work_date = ?");
         $stmt->bind_param("ss", $employeeId, $workDate);
         $message = "Schedule removed";
+        
+        if ($stmt->execute()) {
+            // Send Discord notification for removed shift
+            if ($bot_token) {
+                $discord_stmt = $shiftConn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id = ?");
+                $discord_stmt->bind_param("s", $employeeId);
+                $discord_stmt->execute();
+                $discord_data = $discord_stmt->get_result()->fetch_assoc();
+                $discord_stmt->close();
+
+                $discord_id = $discord_data['discord_id'] ?? null;
+                if ($discord_id) {
+                    $discordMessage = "⚠️ Your shift on $workDate has been **removed**.";
+                    sendDiscordDM($bot_token, $discord_id, $discordMessage);
+                }
+            }
+            
+            echo json_encode(['status' => 'success', 'message' => $message]);
+        } else {
+            echo json_encode(['status' => 'error', 'message' => $stmt->error]);
+        }
+        
     } else {
         // Upsert schedule
         $status = 'scheduled';
@@ -451,55 +567,63 @@ function saveSchedule($shiftConn) {
                 updated_at = NOW()
         ");
         $stmt->bind_param("ssss", $employeeId, $workDate, $shiftId, $status);
-        $message = "Schedule saved";
-    }
-    
-    if ($stmt->execute()) {
-        echo json_encode(['status' => 'success', 'message' => $message]);
-    } else {
-        echo json_encode(['status' => 'error', 'message' => $stmt->error]);
-    }
-}
+        
+        if ($stmt->execute()) {
+            // Check if this is an update or new insert
+            $affectedRows = $shiftConn->affected_rows;
+            $isUpdate = ($affectedRows === 2); // 2 means UPDATE, 1 means INSERT
+            
+            // Send Discord notification for added/updated shift
+            if ($bot_token) {
+                // Fetch shift details
+                $shift_stmt = $shiftConn->prepare("
+                    SELECT shift_code, name AS shift_name, start_time, end_time
+                    FROM shifts
+                    WHERE shift_id = ?
+                ");
+                $shift_stmt->bind_param("s", $shiftId);
+                $shift_stmt->execute();
+                $shift_data = $shift_stmt->get_result()->fetch_assoc();
+                $shift_stmt->close();
 
-function saveNote($shiftConn) {
-    $employeeId = $_POST['employee_id'] ?? '';
-    $workDate = $_POST['work_date'] ?? '';
-    $notes = $_POST['notes'] ?? '';
-    
-    if (!$employeeId || !$workDate) {
-        echo json_encode(['status' => 'error', 'message' => 'Missing required data']);
-        return;
+                // Get employee Discord ID (using your actual table structure)
+                $discord_stmt = $shiftConn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id = ?");
+                $discord_stmt->bind_param("s", $employeeId);
+                $discord_stmt->execute();
+                $discord_data = $discord_stmt->get_result()->fetch_assoc();
+                $discord_stmt->close();
+
+                $discord_id = $discord_data['discord_id'] ?? null;
+                
+                if ($discord_id) {
+                    // Build message
+                    if ($shift_data) {
+                        $actionType = $isUpdate ? "updated" : "added";
+                        $discordMessage = "✅ Your shift for $workDate has been **$actionType**:\n";
+                        $discordMessage .= "⏰ Shift: {$shift_data['shift_code']} - {$shift_data['shift_name']}\n";
+                        $discordMessage .= "🕒 Time: {$shift_data['start_time']} - {$shift_data['end_time']}";
+                    } else {
+                        $discordMessage = "⚠️ Your shift on $workDate has been updated, but shift details are unavailable.";
+                    }
+                    
+                    // Try to send Discord message (don't break if it fails)
+                    try {
+                        sendDiscordDM($bot_token, $discord_id, $discordMessage);
+                    } catch (Exception $e) {
+                        // Log Discord error but don't fail the schedule save
+                        error_log("Discord notification failed: " . $e->getMessage());
+                    }
+                }
+            }
+            
+            echo json_encode(['status' => 'success', 'message' => 'Schedule saved']);
+        } else {
+            echo json_encode(['status' => 'error', 'message' => $stmt->error]);
+        }
     }
     
-    // Check if schedule exists
-    $checkStmt = $shiftConn->prepare("SELECT * FROM employee_schedules WHERE employee_id = ? AND work_date = ?");
-    $checkStmt->bind_param("ss", $employeeId, $workDate);
-    $checkStmt->execute();
-    $checkResult = $checkStmt->get_result();
-    
-    if ($checkResult->num_rows === 0) {
-        // Create new schedule with note only
-        $status = 'scheduled';
-        $stmt = $shiftConn->prepare("
-            INSERT INTO employee_schedules 
-                (employee_id, work_date, notes, status, created_at, updated_at)
-            VALUES (?, ?, ?, ?, NOW(), NOW())
-        ");
-        $stmt->bind_param("ssss", $employeeId, $workDate, $notes, $status);
-    } else {
-        // Update existing schedule
-        $stmt = $shiftConn->prepare("
-            UPDATE employee_schedules 
-            SET notes = ?, updated_at = NOW()
-            WHERE employee_id = ? AND work_date = ?
-        ");
-        $stmt->bind_param("sss", $notes, $employeeId, $workDate);
-    }
-    
-    if ($stmt->execute()) {
-        echo json_encode(['status' => 'success', 'message' => 'Note saved']);
-    } else {
-        echo json_encode(['status' => 'error', 'message' => $stmt->error]);
+    if (isset($stmt)) {
+        $stmt->close();
     }
 }
 
