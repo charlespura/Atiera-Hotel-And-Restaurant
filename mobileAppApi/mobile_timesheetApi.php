@@ -286,6 +286,7 @@ function getTimesheets($employee) {
         ]
     ]);
 }
+
 function approveTimesheet() {
     global $mainConn, $empConn, $userId;
     global $role, $employeeId, $userDepartmentId, $canEdit;
@@ -296,6 +297,7 @@ function approveTimesheet() {
     }
     
     $timesheetId = $_POST['timesheet_id'] ?? $_GET['timesheet_id'] ?? null;
+    $remarks = $_POST['remarks'] ?? $_GET['remarks'] ?? 'Approved by ' . $role . ' on ' . date('Y-m-d H:i:s');
     
     if (!$timesheetId) {
         echo json_encode(['status' => 'error', 'message' => 'Timesheet ID required']);
@@ -332,8 +334,8 @@ function approveTimesheet() {
         }
     }
     
-    // Update timesheet - FIXED: Use prepared statement with bound parameters
-    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, updated_at = NOW() WHERE timesheet_id = ?");
+    // CORRECT: Update status and remarks columns (not message!)
+    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, remarks = ?, updated_at = NOW() WHERE timesheet_id = ?");
     
     if (!$stmt) {
         echo json_encode(['status' => 'error', 'message' => 'Database prepare error: ' . $mainConn->error]);
@@ -341,7 +343,7 @@ function approveTimesheet() {
     }
     
     $newStatus = 'Approved';
-    $stmt->bind_param('ss', $newStatus, $timesheetId);
+    $stmt->bind_param('sss', $newStatus, $remarks, $timesheetId);
     
     if ($stmt->execute()) {
         echo json_encode([
@@ -356,6 +358,7 @@ function approveTimesheet() {
     
     $stmt->close();
 }
+
 function rejectTimesheet() {
     global $mainConn, $empConn, $userId;
     global $role, $employeeId, $userDepartmentId, $canEdit;
@@ -366,6 +369,7 @@ function rejectTimesheet() {
     }
     
     $timesheetId = $_POST['timesheet_id'] ?? $_GET['timesheet_id'] ?? null;
+    $remarks = $_POST['remarks'] ?? $_GET['remarks'] ?? 'Rejected by ' . $role . ' on ' . date('Y-m-d H:i:s');
     
     if (!$timesheetId) {
         echo json_encode(['status' => 'error', 'message' => 'Timesheet ID required']);
@@ -402,8 +406,8 @@ function rejectTimesheet() {
         }
     }
     
-    // Update timesheet - FIXED: Use prepared statement with bound parameters
-    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, updated_at = NOW() WHERE timesheet_id = ?");
+    // CORRECT: Update status and remarks columns (not message!)
+    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, remarks = ?, updated_at = NOW() WHERE timesheet_id = ?");
     
     if (!$stmt) {
         echo json_encode(['status' => 'error', 'message' => 'Database prepare error: ' . $mainConn->error]);
@@ -411,7 +415,7 @@ function rejectTimesheet() {
     }
     
     $newStatus = 'Rejected';
-    $stmt->bind_param('ss', $newStatus, $timesheetId);
+    $stmt->bind_param('sss', $newStatus, $remarks, $timesheetId);
     
     if ($stmt->execute()) {
         echo json_encode([
