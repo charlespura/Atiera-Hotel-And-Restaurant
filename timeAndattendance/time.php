@@ -547,59 +547,18 @@ if (!$result) die("Query failed: " . $mainConn->error);
     <button id="exportPDF" class="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 text-sm">Export PDF</button>
   </div>
 </div>
-
 <script>
-$(document).ready(function () {
-    // Initialize DataTable only once
-    var table = $('#attendanceTable').DataTable({
+
+    // Initialize DataTable
+    const table = $('#attendanceTable').DataTable({
+        "order": [[0, "asc"], [5, "desc"]], // Default sorting
         "pageLength": 10,
-        "lengthMenu": [5, 10, 25, 50, 100],
-        "ordering": true,
-        "columnDefs": [{ "orderable": false, "targets": [9, 10] }], // update if photos removed
-        "language": {
-            "search": "🔍 Search:",
-            "lengthMenu": "Show _MENU_ entries",
-            "info": "Showing _START_ to _END_ of _TOTAL_ records",
-            "paginate": { "first": "First", "last": "Last", "next": "Next", "previous": "Prev" }
-        }
+        "lengthMenu": [10, 25, 50, 100],
+        "columnDefs": [
+            { "orderable": false, "targets": [10, 11] } // Disable sorting on image columns
+        ]
     });
-
-    // Custom Filter
-    $('#applyFilter').click(function() {
-        var employeeName = $('#employeeFilter').val().toLowerCase();
-        var startDate = $('#startDate').val();
-        var endDate = $('#endDate').val();
-
-        $.fn.dataTable.ext.search = []; // clear previous filters
-        $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
-            var name = data[0].toLowerCase(); // Employee column
-            var date = data[2]; // Work Date column
-
-            if (employeeName && name.indexOf(employeeName) === -1) return false;
-            if (startDate && date < startDate) return false;
-            if (endDate && date > endDate) return false;
-
-            return true;
-        });
-        table.draw();
-    });
-
-    // Export PDF Button
-    $('#exportPDF').click(function() {
-        var employeeName = $('#employeeFilter').val();
-        var startDate = $('#startDate').val();
-        var endDate = $('#endDate').val();
-
-        // Redirect to PDF script with GET parameters
-        var url = '/public_html/timeAndattendance/employeeAttendanceReport.php?employee=' 
-                  + encodeURIComponent(employeeName)
-                  + '&start=' + encodeURIComponent(startDate)
-                  + '&end=' + encodeURIComponent(endDate);
-
-        window.open(url, '_blank');
-    });
-});
-</script>
+    </script>
 
 <div class="overflow-x-auto">
   <table id="attendanceTable" class="min-w-full divide-y divide-gray-300 table-auto text-xs md:text-sm">
