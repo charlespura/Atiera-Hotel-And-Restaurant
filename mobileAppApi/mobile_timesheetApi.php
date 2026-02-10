@@ -286,10 +286,6 @@ function getTimesheets($employee) {
         ]
     ]);
 }
-
-// --------------------
-// FUNCTION: Approve Timesheet
-// --------------------
 function approveTimesheet() {
     global $mainConn, $empConn, $userId;
     global $role, $employeeId, $userDepartmentId, $canEdit;
@@ -336,15 +332,16 @@ function approveTimesheet() {
         }
     }
     
-    // Update timesheet
-    $stmt = $mainConn->prepare("UPDATE timesheet SET status = 'Approved' WHERE timesheet_id = ?");
+    // Update timesheet - FIXED: Use prepared statement with bound parameters
+    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, updated_at = NOW() WHERE timesheet_id = ?");
     
     if (!$stmt) {
-        echo json_encode(['status' => 'error', 'message' => 'Database prepare error']);
+        echo json_encode(['status' => 'error', 'message' => 'Database prepare error: ' . $mainConn->error]);
         exit();
     }
     
-    $stmt->bind_param('s', $timesheetId);
+    $newStatus = 'Approved';
+    $stmt->bind_param('ss', $newStatus, $timesheetId);
     
     if ($stmt->execute()) {
         echo json_encode([
@@ -353,17 +350,12 @@ function approveTimesheet() {
             'new_status' => 'Approved'
         ]);
     } else {
-        // FIX: Check if $stmt->error is not null before using it
         $errorMsg = $stmt->error ? $stmt->error : 'Unknown database error';
         echo json_encode(['status' => 'error', 'message' => 'Database error: ' . $errorMsg]);
     }
     
     $stmt->close();
 }
-
-// --------------------
-// FUNCTION: Reject Timesheet
-// --------------------
 function rejectTimesheet() {
     global $mainConn, $empConn, $userId;
     global $role, $employeeId, $userDepartmentId, $canEdit;
@@ -410,15 +402,16 @@ function rejectTimesheet() {
         }
     }
     
-    // Update timesheet
-    $stmt = $mainConn->prepare("UPDATE timesheet SET status = 'Rejected' WHERE timesheet_id = ?");
+    // Update timesheet - FIXED: Use prepared statement with bound parameters
+    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, updated_at = NOW() WHERE timesheet_id = ?");
     
     if (!$stmt) {
-        echo json_encode(['status' => 'error', 'message' => 'Database prepare error']);
+        echo json_encode(['status' => 'error', 'message' => 'Database prepare error: ' . $mainConn->error]);
         exit();
     }
     
-    $stmt->bind_param('s', $timesheetId);
+    $newStatus = 'Rejected';
+    $stmt->bind_param('ss', $newStatus, $timesheetId);
     
     if ($stmt->execute()) {
         echo json_encode([
@@ -427,7 +420,6 @@ function rejectTimesheet() {
             'new_status' => 'Rejected'
         ]);
     } else {
-        // FIX: Check if $stmt->error is not null before using it
         $errorMsg = $stmt->error ? $stmt->error : 'Unknown database error';
         echo json_encode(['status' => 'error', 'message' => 'Database error: ' . $errorMsg]);
     }
