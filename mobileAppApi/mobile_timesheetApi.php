@@ -46,7 +46,7 @@ if (!$employee) {
 $employeeId = $employee['employee_id'];
 $userDepartmentId = $employee['department_id'];
 
-// Get user role (simplified - you might need to adjust based on your role system)
+// Get user role
 $roleQuery = $mainConn->query("
     SELECT r.name AS role_name
     FROM user_roles ur
@@ -58,10 +58,10 @@ $roleQuery = $mainConn->query("
 $roleData = $roleQuery->fetch_assoc();
 $role = $roleData['role_name'] ?? 'Employee';
 
-// Check if user has multiple roles (like in your web code)
+// Check if user has multiple roles
 if (strpos($role, ',') !== false) {
     $roleArray = explode(',', $role);
-    $role = trim($roleArray[0]); // Take the first role
+    $role = trim($roleArray[0]);
 }
 
 $canEdit = in_array($role, ['Admin','Manager']);
@@ -98,6 +98,14 @@ switch ($action) {
         getPositions();
         break;
         
+    case 'get_employees':
+        getEmployees();
+        break;
+        
+    case 'get_stats':
+        getStats();
+        break;
+        
     default:
         getTimesheets($employee);
         break;
@@ -110,7 +118,16 @@ function getTimesheets($employee) {
     global $mainConn, $empConn, $userId, $year, $month;
     global $role, $employeeId, $userDepartmentId, $canEdit;
     
-    // Build filters based on role (mirroring your web code)
+    // Get filter parameters
+    $filterStatus = $_GET['status'] ?? '';
+    $filterDept = $_GET['department'] ?? '';
+    $filterPos = $_GET['position'] ?? '';
+    $filterEmployee = $_GET['employee'] ?? '';
+    $filterStartDate = $_GET['start_date'] ?? '';
+    $filterEndDate = $_GET['end_date'] ?? '';
+    $filterEmployeeName = $_GET['employee_name'] ?? '';
+    
+    // Build filters based on role
     $filters = [];
     
     // Employees: only their own
@@ -123,21 +140,29 @@ function getTimesheets($employee) {
     }
     // Admin: no restriction
     
-    // Additional filters from GET/POST
-    if (!empty($_GET['employee_name'])) {
-        $filters[] = "CONCAT(e.first_name,' ',e.last_name) LIKE '%".$mainConn->real_escape_string($_GET['employee_name'])."%'";
+    // Apply filters
+    if (!empty($filterStatus)) {
+        $filters[] = "t.status = '" . $mainConn->real_escape_string($filterStatus) . "'";
     }
-    if (!empty($_GET['department'])) {
-        $filters[] = "e.department_id = '".$mainConn->real_escape_string($_GET['department'])."'";
+    
+    if (!empty($filterDept)) {
+        $filters[] = "e.department_id = '" . $mainConn->real_escape_string($filterDept) . "'";
     }
-    if (!empty($_GET['position'])) {
-        $filters[] = "e.position_id = '".$mainConn->real_escape_string($_GET['position'])."'";
+    
+    if (!empty($filterPos)) {
+        $filters[] = "e.position_id = '" . $mainConn->real_escape_string($filterPos) . "'";
     }
-    if (!empty($_GET['status'])) {
-        $filters[] = "t.status = '".$mainConn->real_escape_string($_GET['status'])."'";
+    
+    if (!empty($filterEmployee)) {
+        $filters[] = "e.employee_id = '" . $mainConn->real_escape_string($filterEmployee) . "'";
     }
-    if (!empty($_GET['start_date']) && !empty($_GET['end_date'])) {
-        $filters[] = "t.period_start BETWEEN '".$mainConn->real_escape_string($_GET['start_date'])."' AND '".$mainConn->real_escape_string($_GET['end_date'])."'";
+    
+    if (!empty($filterEmployeeName)) {
+        $filters[] = "CONCAT(e.first_name,' ',e.last_name) LIKE '%" . $mainConn->real_escape_string($filterEmployeeName) . "%'";
+    }
+    
+    if (!empty($filterStartDate) && !empty($filterEndDate)) {
+        $filters[] = "t.period_start BETWEEN '" . $mainConn->real_escape_string($filterStartDate) . "' AND '" . $mainConn->real_escape_string($filterEndDate) . "'";
     }
     
     // Date filter for month/year
@@ -154,8 +179,11 @@ function getTimesheets($employee) {
     SELECT 
         t.*, 
         CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+        e.employee_id,
         d.name AS department_name,
+        e.department_id,
         p.title AS position_title,
+        e.position_id,
         s.shift_code,
         s.start_time AS shift_start,
         s.end_time AS shift_end
@@ -181,6 +209,9 @@ function getTimesheets($employee) {
     
     $timesheets = [];
     $totalWorkedHours = 0;
+    $pendingCount = 0;
+    $approvedCount = 0;
+    $rejectedCount = 0;
     
     if ($result->num_rows > 0) {
         function formatHours($decimalHours) {
@@ -197,6 +228,15 @@ function getTimesheets($employee) {
             $totalHours = floatval($row['total_hours']);
             $totalWorkedHours += $totalHours;
             
+            // Count by status
+            if ($row['status'] === 'Pending') {
+                $pendingCount++;
+            } elseif ($row['status'] === 'Approved') {
+                $approvedCount++;
+            } elseif ($row['status'] === 'Rejected') {
+                $rejectedCount++;
+            }
+            
             $timesheets[] = [
                 'timesheet_id'    => $row['timesheet_id'],
                 'period_start'    => $row['period_start'],
@@ -209,8 +249,11 @@ function getTimesheets($employee) {
                 'status'          => $row['status'],
                 'remarks'         => $row['remarks'],
                 'employee_name'   => $row['employee_name'],
+                'employee_id'     => $row['employee_id'],
                 'department_name' => $row['department_name'] ?? 'N/A',
+                'department_id'   => $row['department_id'] ?? '',
                 'position_title'  => $row['position_title'] ?? 'N/A',
+                'position_id'     => $row['position_id'] ?? '',
                 'shift_code'      => $row['shift_code'] ?? 'Off',
                 'shift_time'      => ($row['shift_start'] && $row['shift_end']) ? 
                                      substr($row['shift_start'], 0, 5).'-'.substr($row['shift_end'], 0, 5) : '',
@@ -228,8 +271,14 @@ function getTimesheets($employee) {
         'role'             => $role,
         'can_edit'         => $canEdit,
         'timesheets'       => $timesheets,
-        'total_hours'      => $totalHrs . ' hrs ' . $totalMins . ' mins',
-        'total_count'      => count($timesheets),
+        'stats'            => [
+            'total_hours'  => $totalHrs . ' hrs ' . $totalMins . ' mins',
+            'total_minutes'=> $totalWorkedHours * 60,
+            'total_count'  => count($timesheets),
+            'pending_count'=> $pendingCount,
+            'approved_count'=> $approvedCount,
+            'rejected_count'=> $rejectedCount
+        ],
         'employee'         => [
             'employee_id'  => $employeeId,
             'fullname'     => $employee['fullname'],
@@ -536,8 +585,19 @@ function getDepartments() {
 function getPositions() {
     global $empConn, $role, $userDepartmentId;
     
+    $deptId = $_GET['department_id'] ?? $_POST['department_id'] ?? '';
+    
     if ($role === 'Admin') {
-        $posSql = "SELECT position_id, title FROM hr3_employeedbhr3.positions";
+        if (!empty($deptId)) {
+            $posSql = "
+                SELECT DISTINCT p.position_id, p.title
+                FROM hr3_employeedbhr3.positions p
+                JOIN hr3_employeedbhr3.employees e ON e.position_id = p.position_id
+                WHERE e.department_id = '" . $empConn->real_escape_string($deptId) . "'
+            ";
+        } else {
+            $posSql = "SELECT position_id, title FROM hr3_employeedbhr3.positions";
+        }
     } else if ($role === 'Manager' && $userDepartmentId) {
         $posSql = "
             SELECT DISTINCT p.position_id, p.title
@@ -558,6 +618,108 @@ function getPositions() {
     echo json_encode([
         'status' => 'success',
         'positions' => $positions
+    ]);
+}
+
+// --------------------
+// FUNCTION: Get Employees
+// --------------------
+function getEmployees() {
+    global $empConn, $role, $userDepartmentId;
+    
+    $deptId = $_GET['department_id'] ?? $_POST['department_id'] ?? '';
+    $positionId = $_GET['position_id'] ?? $_POST['position_id'] ?? '';
+    
+    // Build query
+    $empQuery = "
+        SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name
+        FROM employees
+        WHERE 1=1
+    ";
+    
+    // Add department filter
+    if (!empty($deptId)) {
+        $empQuery .= " AND department_id = '" . $empConn->real_escape_string($deptId) . "'";
+    } else if ($role === 'Manager' && $userDepartmentId) {
+        $empQuery .= " AND department_id = '" . $empConn->real_escape_string($userDepartmentId) . "'";
+    }
+    
+    // Add position filter
+    if (!empty($positionId)) {
+        $empQuery .= " AND position_id = '" . $empConn->real_escape_string($positionId) . "'";
+    }
+    
+    $empQuery .= " ORDER BY first_name, last_name";
+    
+    $empResult = $empConn->query($empQuery);
+    $employees = [];
+    while ($row = $empResult->fetch_assoc()) {
+        $employees[] = $row;
+    }
+    
+    echo json_encode([
+        'status' => 'success',
+        'employees' => $employees
+    ]);
+}
+
+// --------------------
+// FUNCTION: Get Stats
+// --------------------
+function getStats() {
+    global $mainConn, $empConn, $userId;
+    global $role, $userDepartmentId;
+    
+    // Get filter parameters
+    $filterDept = $_GET['department'] ?? '';
+    $filterPos = $_GET['position'] ?? '';
+    $filterStartDate = $_GET['start_date'] ?? '';
+    $filterEndDate = $_GET['end_date'] ?? '';
+    
+    // Build filters
+    $filters = [];
+    
+    if ($role === 'Employee') {
+        $filters[] = "t.user_id = '" . $mainConn->real_escape_string($userId) . "'";
+    } elseif ($role === 'Manager' && $userDepartmentId) {
+        $filters[] = "e.department_id = '" . $mainConn->real_escape_string($userDepartmentId) . "'";
+    }
+    
+    if (!empty($filterDept)) {
+        $filters[] = "e.department_id = '" . $mainConn->real_escape_string($filterDept) . "'";
+    }
+    
+    if (!empty($filterPos)) {
+        $filters[] = "e.position_id = '" . $mainConn->real_escape_string($filterPos) . "'";
+    }
+    
+    if (!empty($filterStartDate) && !empty($filterEndDate)) {
+        $filters[] = "t.period_start BETWEEN '" . $mainConn->real_escape_string($filterStartDate) . "' AND '" . $mainConn->real_escape_string($filterEndDate) . "'";
+    }
+    
+    $where = !empty($filters) ? "WHERE " . implode(" AND ", $filters) : "";
+    
+    // Get stats
+    $sql = "
+    SELECT 
+        COUNT(*) as total_count,
+        COUNT(CASE WHEN t.status = 'Pending' THEN 1 END) as pending_count,
+        COUNT(CASE WHEN t.status = 'Approved' THEN 1 END) as approved_count,
+        COUNT(CASE WHEN t.status = 'Rejected' THEN 1 END) as rejected_count,
+        SUM(t.total_hours) as total_hours_sum,
+        SUM(t.overtime_hours) as overtime_sum,
+        COUNT(DISTINCT e.employee_id) as unique_employees
+    FROM timesheet t
+    INNER JOIN hr3_employeedbhr3.employees e ON t.user_id = e.user_id
+    $where
+    ";
+    
+    $result = $mainConn->query($sql);
+    $stats = $result->fetch_assoc();
+    
+    echo json_encode([
+        'status' => 'success',
+        'stats' => $stats
     ]);
 }
 
