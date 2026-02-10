@@ -286,6 +286,10 @@ function getTimesheets($employee) {
         ]
     ]);
 }
+
+// --------------------
+// FUNCTION: Approve Timesheet
+// --------------------
 function approveTimesheet() {
     global $mainConn, $empConn, $userId;
     global $role, $employeeId, $userDepartmentId, $canEdit;
@@ -332,7 +336,7 @@ function approveTimesheet() {
         }
     }
     
-    // SIMPLIFIED: Only update status and updated_at, NOT remarks
+    // Update only status and updated_at (NOT remarks/message column)
     $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, updated_at = NOW() WHERE timesheet_id = ?");
     
     if (!$stmt) {
@@ -357,6 +361,9 @@ function approveTimesheet() {
     $stmt->close();
 }
 
+// --------------------
+// FUNCTION: Reject Timesheet
+// --------------------
 function rejectTimesheet() {
     global $mainConn, $empConn, $userId;
     global $role, $employeeId, $userDepartmentId, $canEdit;
@@ -403,7 +410,7 @@ function rejectTimesheet() {
         }
     }
     
-    // SIMPLIFIED: Only update status and updated_at, NOT remarks
+    // Update only status and updated_at (NOT remarks/message column)
     $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, updated_at = NOW() WHERE timesheet_id = ?");
     
     if (!$stmt) {
@@ -427,6 +434,7 @@ function rejectTimesheet() {
     
     $stmt->close();
 }
+
 // --------------------
 // FUNCTION: Bulk Timesheet Action
 // --------------------
