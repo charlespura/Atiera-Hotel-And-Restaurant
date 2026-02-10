@@ -71,7 +71,7 @@ $canEdit = in_array($role, ['Admin','Manager']);
 // --------------------
 switch ($action) {
     case 'get_timesheets':
-        getTimesheets();
+        getTimesheets($employee);
         break;
         
     case 'approve_timesheet':
@@ -99,14 +99,14 @@ switch ($action) {
         break;
         
     default:
-        getTimesheets();
+        getTimesheets($employee);
         break;
 }
 
 // --------------------
 // FUNCTION: Get Timesheets with RBAC
 // --------------------
-function getTimesheets() {
+function getTimesheets($employee) {
     global $mainConn, $empConn, $userId, $year, $month;
     global $role, $employeeId, $userDepartmentId, $canEdit;
     
