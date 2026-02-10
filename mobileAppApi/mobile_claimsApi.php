@@ -13,7 +13,7 @@ updateMobileApiHeartbeat('Mobile Claims API', 'success', null, 'mobile_claimsApi
 include __DIR__ . '/../dbconnection/dbEmployee.php'; // Employee DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';   // Claims DB
+include __DIR__ . '/../dbconnection/mainDb.php';   // Claims DB (also has user roles)
 $claimsConn = $conn;
 
 // --------------------
@@ -42,16 +42,13 @@ if (!$userId) {
 }
 
 // --------------------
-// Fetch employee info and role
+// Fetch employee info from employee DB
 // --------------------
 $empQuery = $empConn->prepare("
-    SELECT e.employee_id, CONCAT(e.first_name,' ',e.last_name) AS fullname, 
-           e.department_id, e.position_id,
-           r.name AS role_name
-    FROM employees e
-    LEFT JOIN user_roles ur ON e.user_id = ur.user_id
-    LEFT JOIN roles r ON ur.role_id = r.role_id
-    WHERE e.user_id = ?
+    SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname, 
+           department_id, position_id
+    FROM employees
+    WHERE user_id = ?
 ");
 $empQuery->bind_param("s", $userId);
 $empQuery->execute();
@@ -65,9 +62,25 @@ if (!$employee) {
 
 $employeeId = $employee['employee_id'];
 $userDepartmentId = $employee['department_id'];
-$role = $employee['role_name'] ?? 'Employee';
 
-// If user has multiple roles, take the first one
+// --------------------
+// Get user role from main DB (where user_roles table exists)
+// --------------------
+$roleQuery = $claimsConn->prepare("
+    SELECT r.name AS role_name
+    FROM user_roles ur
+    LEFT JOIN roles r ON ur.role_id = r.role_id
+    WHERE ur.user_id = ?
+    LIMIT 1
+");
+$roleQuery->bind_param("s", $userId);
+$roleQuery->execute();
+$roleResult = $roleQuery->get_result();
+$roleData = $roleResult->fetch_assoc();
+
+$role = $roleData['role_name'] ?? 'Employee';
+
+// Check if user has multiple roles
 if (strpos($role, ',') !== false) {
     $roleArray = explode(',', $role);
     $role = trim($roleArray[0]);
@@ -78,6 +91,20 @@ $canApproveReject = in_array($role, ['Admin', 'Manager', 'Finance']);
 $canPay = in_array($role, ['Admin', 'Finance']);
 $canViewAll = in_array($role, ['Admin', 'Manager', 'Finance']);
 $canCancelAll = in_array($role, ['Admin', 'Manager']);
+
+// Debug info (you can remove this in production)
+$debugInfo = [
+    'user_id' => $userId,
+    'employee_id' => $employeeId,
+    'department_id' => $userDepartmentId,
+    'role' => $role,
+    'permissions' => [
+        'can_approve_reject' => $canApproveReject,
+        'can_pay' => $canPay,
+        'can_view_all' => $canViewAll,
+        'can_cancel_all' => $canCancelAll
+    ]
+];
 
 // --------------------
 // Get data from JSON or POST
@@ -118,7 +145,7 @@ switch ($action) {
         break;
     
     case 'cancel':
-        cancelClaim($claimsConn, $employeeId, $role, $userDepartmentId, $canCancelAll);
+        cancelClaim($claimsConn, $empConn, $employeeId, $role, $userDepartmentId, $canCancelAll);
         break;
     
     case 'approve_claim':
@@ -175,6 +202,14 @@ switch ($action) {
     
     case 'get_stats':
         getClaimStats($claimsConn, $empConn, $employeeId, $role, $userDepartmentId);
+        break;
+    
+    case 'debug_info':
+        // Debug endpoint to check user info
+        echo json_encode([
+            'success' => true,
+            'debug_info' => $debugInfo
+        ]);
         break;
     
     default:
@@ -299,14 +334,23 @@ function viewClaims($conn, $empConn, $employeeId, $role, $userDepartmentId, $can
     $result = $query->get_result();
     
     while ($row = $result->fetch_assoc()) {
-        // Check if current user can perform actions on this claim
+        // Determine permissions for this specific claim
         $canEdit = ($row['employee_id'] === $employeeId && $row['status'] === 'Initiated');
-        $canCancel = ($row['employee_id'] === $employeeId || $canCancelAll) && 
-                     in_array($row['status'], ['Initiated', 'Submitted']);
+        $canCancel = ($row['employee_id'] === $employeeId || 
+                     (in_array($role, ['Admin', 'Manager']) && 
+                      in_array($row['status'], ['Initiated', 'Submitted'])));
         $canApproveReject = in_array($role, ['Admin', 'Manager', 'Finance']) && 
                            $row['status'] === 'Submitted';
         $canPay = in_array($role, ['Admin', 'Finance']) && 
                   $row['status'] === 'Approved';
+        
+        // Additional check for managers - only their department
+        if ($role === 'Manager') {
+            if ($row['department_id'] !== $userDepartmentId) {
+                $canCancel = false;
+                $canApproveReject = false;
+            }
+        }
         
         $response['claims'][] = [
             'claim_id' => $row['claim_id'],
@@ -424,7 +468,8 @@ function viewSingleClaim($conn, $empConn, $employeeId, $role, $userDepartmentId,
         'role' => $role,
         'permissions' => [
             'can_edit' => ($permissionResult['employee_id'] === $employeeId && $permissionResult['status'] === 'Initiated'),
-            'can_cancel' => ($permissionResult['employee_id'] === $employeeId || $canCancelAll) && 
+            'can_cancel' => ($permissionResult['employee_id'] === $employeeId || 
+                            in_array($role, ['Admin', 'Manager'])) && 
                            in_array($permissionResult['status'], ['Initiated', 'Submitted']),
             'can_approve' => in_array($role, ['Admin', 'Manager', 'Finance']) && 
                             $permissionResult['status'] === 'Submitted',
@@ -438,6 +483,15 @@ function viewSingleClaim($conn, $empConn, $employeeId, $role, $userDepartmentId,
         'attachments' => [],
         'comments' => []
     ];
+    
+    // Additional manager department check
+    if ($role === 'Manager') {
+        if ($permissionResult['department_id'] !== $userDepartmentId) {
+            $response['permissions']['can_cancel'] = false;
+            $response['permissions']['can_approve'] = false;
+            $response['permissions']['can_reject'] = false;
+        }
+    }
     
     // Get claim details
     $query = $conn->prepare("
@@ -485,7 +539,7 @@ function viewSingleClaim($conn, $empConn, $employeeId, $role, $userDepartmentId,
         'updated_at' => $claim['updated_at']
     ];
     
-    // Get expenses (same as before)
+    // Get expenses
     $expQuery = $conn->prepare("
         SELECT 
             ce.*,
@@ -511,7 +565,7 @@ function viewSingleClaim($conn, $empConn, $employeeId, $role, $userDepartmentId,
         ];
     }
     
-    // Get attachments (same as before)
+    // Get attachments
     $attQuery = $conn->prepare("
         SELECT 
             ca.*,
@@ -548,7 +602,7 @@ function viewSingleClaim($conn, $empConn, $employeeId, $role, $userDepartmentId,
         ];
     }
     
-    // Get comments (same as before)
+    // Get comments
     $comQuery = $conn->prepare("
         SELECT 
             cc.*,
@@ -859,7 +913,7 @@ function payClaim($conn, $empConn, $employeeId, $role, $canPay) {
 // --------------------
 // Function: Cancel Claim with RBAC
 // --------------------
-function cancelClaim($conn, $employeeId, $role, $userDepartmentId, $canCancelAll) {
+function cancelClaim($conn, $empConn, $employeeId, $role, $userDepartmentId, $canCancelAll) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
