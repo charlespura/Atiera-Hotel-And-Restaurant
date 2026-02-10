@@ -247,7 +247,7 @@ function getTimesheets($employee) {
                 'undertime_hours' => formatHours(floatval($row['undertime_hours'])),
                 'break_hours'     => formatHours(floatval($row['break_hours'])),
                 'status'          => $row['status'],
-                'remarks'         => $row['remarks']?? 'No Remaarks',
+                'remarks'         => $row['remarks']?? 'No Remarks',
                 'employee_name'   => $row['employee_name'],
                 'employee_id'     => $row['employee_id'],
                 'department_name' => $row['department_name'] ?? 'N/A',
@@ -300,6 +300,7 @@ function approveTimesheet() {
     }
     
     $timesheetId = $_POST['timesheet_id'] ?? $_GET['timesheet_id'] ?? null;
+    $remarks = $_POST['remarks'] ?? $_GET['remarks'] ?? ''; // Get remarks if provided
     
     if (!$timesheetId) {
         echo json_encode(['status' => 'error', 'message' => 'Timesheet ID required']);
@@ -336,8 +337,30 @@ function approveTimesheet() {
         }
     }
     
-    // Update only status and updated_at (NOT remarks/message column)
-    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, updated_at = NOW() WHERE timesheet_id = ?");
+    // Get approver's name
+    $approverQuery = $empConn->query("
+        SELECT CONCAT(first_name, ' ', last_name) AS fullname
+        FROM employees
+        WHERE user_id = '$userId'
+        LIMIT 1
+    ");
+    $approver = $approverQuery->fetch_assoc();
+    $approverName = $approver['fullname'] ?? 'Unknown User';
+    
+    // Prepare remarks: Combine existing remarks with approver info
+    $currentRemarks = $timesheet['remarks'] ?? '';
+    $approvalNote = "Approved by $approverName on " . date('Y-m-d H:i:s');
+    
+    if (!empty($remarks)) {
+        $newRemarks = $remarks . " | " . $approvalNote;
+    } else if (!empty($currentRemarks)) {
+        $newRemarks = $currentRemarks . " | " . $approvalNote;
+    } else {
+        $newRemarks = $approvalNote;
+    }
+    
+    // Update status, remarks and updated_at
+    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, remarks = ?, updated_at = NOW() WHERE timesheet_id = ?");
     
     if (!$stmt) {
         echo json_encode(['status' => 'error', 'message' => 'Database prepare error: ' . $mainConn->error]);
@@ -345,13 +368,14 @@ function approveTimesheet() {
     }
     
     $newStatus = 'Approved';
-    $stmt->bind_param('ss', $newStatus, $timesheetId);
+    $stmt->bind_param('sss', $newStatus, $newRemarks, $timesheetId);
     
     if ($stmt->execute()) {
         echo json_encode([
             'status' => 'success',
             'message' => 'Timesheet approved successfully',
-            'new_status' => 'Approved'
+            'new_status' => 'Approved',
+            'remarks' => $newRemarks
         ]);
     } else {
         $errorMsg = $stmt->error ? $stmt->error : 'Unknown database error';
@@ -374,6 +398,7 @@ function rejectTimesheet() {
     }
     
     $timesheetId = $_POST['timesheet_id'] ?? $_GET['timesheet_id'] ?? null;
+    $remarks = $_POST['remarks'] ?? $_GET['remarks'] ?? ''; // Get rejection reason if provided
     
     if (!$timesheetId) {
         echo json_encode(['status' => 'error', 'message' => 'Timesheet ID required']);
@@ -410,8 +435,30 @@ function rejectTimesheet() {
         }
     }
     
-    // Update only status and updated_at (NOT remarks/message column)
-    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, updated_at = NOW() WHERE timesheet_id = ?");
+    // Get rejecter's name
+    $rejecterQuery = $empConn->query("
+        SELECT CONCAT(first_name, ' ', last_name) AS fullname
+        FROM employees
+        WHERE user_id = '$userId'
+        LIMIT 1
+    ");
+    $rejecter = $rejecterQuery->fetch_assoc();
+    $rejecterName = $rejecter['fullname'] ?? 'Unknown User';
+    
+    // Prepare remarks: Combine existing remarks with rejecter info
+    $currentRemarks = $timesheet['remarks'] ?? '';
+    $rejectionNote = "Rejected by $rejecterName on " . date('Y-m-d H:i:s');
+    
+    if (!empty($remarks)) {
+        $newRemarks = $remarks . " | " . $rejectionNote;
+    } else if (!empty($currentRemarks)) {
+        $newRemarks = $currentRemarks . " | " . $rejectionNote;
+    } else {
+        $newRemarks = $rejectionNote;
+    }
+    
+    // Update status, remarks and updated_at
+    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, remarks = ?, updated_at = NOW() WHERE timesheet_id = ?");
     
     if (!$stmt) {
         echo json_encode(['status' => 'error', 'message' => 'Database prepare error: ' . $mainConn->error]);
@@ -419,13 +466,14 @@ function rejectTimesheet() {
     }
     
     $newStatus = 'Rejected';
-    $stmt->bind_param('ss', $newStatus, $timesheetId);
+    $stmt->bind_param('sss', $newStatus, $newRemarks, $timesheetId);
     
     if ($stmt->execute()) {
         echo json_encode([
             'status' => 'success',
             'message' => 'Timesheet rejected successfully',
-            'new_status' => 'Rejected'
+            'new_status' => 'Rejected',
+            'remarks' => $newRemarks
         ]);
     } else {
         $errorMsg = $stmt->error ? $stmt->error : 'Unknown database error';
@@ -434,7 +482,6 @@ function rejectTimesheet() {
     
     $stmt->close();
 }
-
 // --------------------
 // FUNCTION: Bulk Timesheet Action
 // --------------------
@@ -449,6 +496,7 @@ function bulkTimesheetAction() {
     
     $bulkAction = $_POST['bulk_action'] ?? $_GET['bulk_action'] ?? '';
     $timesheetIds = $_POST['timesheet_ids'] ?? $_GET['timesheet_ids'] ?? [];
+    $remarks = $_POST['remarks'] ?? $_GET['remarks'] ?? '';
     
     if (!in_array($bulkAction, ['Approved', 'Rejected'])) {
         echo json_encode(['status' => 'error', 'message' => 'Invalid action']);
@@ -459,6 +507,17 @@ function bulkTimesheetAction() {
         echo json_encode(['status' => 'error', 'message' => 'No timesheets selected']);
         exit();
     }
+    
+    // Get user who is performing the action
+    $userQuery = $empConn->query("
+        SELECT CONCAT(first_name, ' ', last_name) AS fullname
+        FROM employees
+        WHERE user_id = '$userId'
+        LIMIT 1
+    ");
+    $user = $userQuery->fetch_assoc();
+    $userName = $user['fullname'] ?? 'Unknown User';
+    $actionNote = $bulkAction . " by $userName on " . date('Y-m-d H:i:s');
     
     // Convert to array if it's a comma-separated string
     if (is_string($timesheetIds)) {
@@ -487,13 +546,20 @@ function bulkTimesheetAction() {
         }
     }
     
-    // Update all timesheets
+    // Update all timesheets with the user who performed the action
     $escapedIds = array_map(function($id) use ($mainConn) {
         return "'" . $mainConn->real_escape_string($id) . "'";
     }, $timesheetIds);
     $idsList = implode(',', $escapedIds);
     
-    $updateSql = "UPDATE timesheet SET status = '$bulkAction' WHERE timesheet_id IN ($idsList) AND status NOT IN ('Approved', 'Rejected')";
+    // If remarks provided, include them
+    if (!empty($remarks)) {
+        $newRemarks = "CONCAT(COALESCE(remarks, ''), ' | ', '" . $mainConn->real_escape_string($remarks . " | " . $actionNote) . "')";
+    } else {
+        $newRemarks = "CONCAT(COALESCE(remarks, ''), ' | ', '" . $mainConn->real_escape_string($actionNote) . "')";
+    }
+    
+    $updateSql = "UPDATE timesheet SET status = '$bulkAction', remarks = $newRemarks, updated_at = NOW() WHERE timesheet_id IN ($idsList) AND status NOT IN ('Approved', 'Rejected')";
     
     if ($mainConn->query($updateSql)) {
         $affectedRows = $mainConn->affected_rows;
@@ -501,13 +567,13 @@ function bulkTimesheetAction() {
         echo json_encode([
             'status' => 'success',
             'message' => "$affectedRows timesheet(s) $bulkAction successfully",
-            'count' => $affectedRows
+            'count' => $affectedRows,
+            'action_by' => $userName
         ]);
     } else {
         echo json_encode(['status' => 'error', 'message' => 'Database error: ' . $mainConn->error]);
     }
 }
-
 // --------------------
 // FUNCTION: Get Filter Data
 // --------------------
