@@ -338,6 +338,12 @@ function approveTimesheet() {
     
     // Update timesheet
     $stmt = $mainConn->prepare("UPDATE timesheet SET status = 'Approved' WHERE timesheet_id = ?");
+    
+    if (!$stmt) {
+        echo json_encode(['status' => 'error', 'message' => 'Database prepare error']);
+        exit();
+    }
+    
     $stmt->bind_param('s', $timesheetId);
     
     if ($stmt->execute()) {
@@ -347,11 +353,14 @@ function approveTimesheet() {
             'new_status' => 'Approved'
         ]);
     } else {
-        echo json_encode(['status' => 'error', 'message' => 'Database error: ' . $stmt->error]);
+        // FIX: Check if $stmt->error is not null before using it
+        $errorMsg = $stmt->error ? $stmt->error : 'Unknown database error';
+        echo json_encode(['status' => 'error', 'message' => 'Database error: ' . $errorMsg]);
     }
     
     $stmt->close();
 }
+
 // --------------------
 // FUNCTION: Reject Timesheet
 // --------------------
@@ -425,7 +434,6 @@ function rejectTimesheet() {
     
     $stmt->close();
 }
-
 // --------------------
 // FUNCTION: Bulk Timesheet Action
 // --------------------
