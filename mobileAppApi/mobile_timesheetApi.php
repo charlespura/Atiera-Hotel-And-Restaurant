@@ -21,6 +21,7 @@ $year   = $_GET['year'] ?? $_POST['year'] ?? null;
 $month  = $_GET['month'] ?? $_POST['month'] ?? null;
 $action = $_GET['action'] ?? $_POST['action'] ?? 'get_timesheets';
 
+date_default_timezone_set('Asia/Manila'); // Change to your timezone
 if (!$userId) {
     echo json_encode(['status'=>'error', 'message'=>'User ID required']);
     exit();
