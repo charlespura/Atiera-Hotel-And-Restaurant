@@ -247,7 +247,7 @@ function getTimesheets($employee) {
                 'undertime_hours' => formatHours(floatval($row['undertime_hours'])),
                 'break_hours'     => formatHours(floatval($row['break_hours'])),
                 'status'          => $row['status'],
-                'remarks'         => $row['remarks'],
+                'remarks'         => $row['remarks']?? 'N/A',
                 'employee_name'   => $row['employee_name'],
                 'employee_id'     => $row['employee_id'],
                 'department_name' => $row['department_name'] ?? 'N/A',
