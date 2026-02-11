@@ -1685,9 +1685,8 @@ function removeExpense($conn, $employeeId) {
         ]);
     }
 }
-
 // --------------------
-// Function: Add Attachment (Updated to read JSON)
+// Function: Add Attachment (Updated to handle multipart/form-data)
 // --------------------
 function addAttachment($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -1695,14 +1694,23 @@ function addAttachment($conn, $employeeId) {
         return;
     }
     
-    // Get data from JSON or POST
-    $data = getRequestData();
+    // For file uploads, get data from $_POST instead of getRequestData()
+    $claimId = $_POST['claim_id'] ?? null;
+    $description = trim($_POST['description'] ?? '');
+    $userId = $_POST['user_id'] ?? null; // Get user_id from POST
     
-    $claimId = $data['claim_id'] ?? null;
-    $description = trim($data['description'] ?? '');
+    // Debug logging
+    error_log("addAttachment - User ID from POST: " . $userId);
+    error_log("addAttachment - Employee ID: " . $employeeId);
+    error_log("addAttachment - Claim ID: " . $claimId);
     
     if (!$claimId) {
         echo json_encode(['success' => false, 'error' => 'Claim ID is required']);
+        return;
+    }
+    
+    if (!$userId) {
+        echo json_encode(['success' => false, 'error' => 'User ID is required']);
         return;
     }
     
@@ -1728,7 +1736,7 @@ function addAttachment($conn, $employeeId) {
     
     // File upload handling
     if (!isset($_FILES['attachment']) || $_FILES['attachment']['error'] !== UPLOAD_ERR_OK) {
-        echo json_encode(['success' => false, 'error' => 'File upload failed']);
+        echo json_encode(['success' => false, 'error' => 'File upload failed. Error code: ' . ($_FILES['attachment']['error'] ?? 'no file')]);
         return;
     }
     
