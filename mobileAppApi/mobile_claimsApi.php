@@ -1688,13 +1688,17 @@ function removeExpense($conn, $employeeId) {
 // --------------------
 // Function: Add Attachment (Updated to handle multipart/form-data)
 // --------------------
+
+// --------------------
+// Function: Add Attachment (Fixed to handle multipart/form-data correctly)
+// --------------------
 function addAttachment($conn, $employeeId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
         return;
     }
     
-    // For file uploads, get data from $_POST instead of getRequestData()
+    // For file uploads, use $_POST to get parameters (not getRequestData())
     $claimId = $_POST['claim_id'] ?? null;
     $description = trim($_POST['description'] ?? '');
     $userId = $_POST['user_id'] ?? null; // Get user_id from POST
@@ -1709,28 +1713,30 @@ function addAttachment($conn, $employeeId) {
         return;
     }
     
-    // Get the employeeId from the userId if not already available
-    if ($userId) {
-        // Get employee info from employee DB
-        $empQuery = $conn->prepare("
-            SELECT employee_id
-            FROM hr3_employeedbhr3.employees
-            WHERE user_id = ?
-        ");
-        $empQuery->bind_param("s", $userId);
-        $empQuery->execute();
-        $result = $empQuery->get_result();
-        $employee = $result->fetch_assoc();
-        
-        if ($employee) {
-            $employeeId = $employee['employee_id'];
-        }
-    }
-    
-    if (!$employeeId) {
-        echo json_encode(['success' => false, 'error' => 'Employee not found']);
+    if (!$userId) {
+        echo json_encode(['success' => false, 'error' => 'User ID is required']);
         return;
     }
+    
+    // Get the employeeId from the userId
+    // This query needs to work correctly - make sure your database connection is correct
+    $empQuery = $conn->prepare("
+        SELECT employee_id
+        FROM hr3_employeedbhr3.employees
+        WHERE user_id = ?
+    ");
+    $empQuery->bind_param("s", $userId);
+    $empQuery->execute();
+    $result = $empQuery->get_result();
+    $employee = $result->fetch_assoc();
+    
+    if (!$employee) {
+        echo json_encode(['success' => false, 'error' => 'Employee not found for user_id: ' . $userId]);
+        return;
+    }
+    
+    $employeeId = $employee['employee_id'];
+    error_log("addAttachment - Found employee_id: " . $employeeId);
     
     // Check if claim belongs to employee
     $checkQuery = $conn->prepare("
@@ -1754,7 +1760,8 @@ function addAttachment($conn, $employeeId) {
     
     // File upload handling
     if (!isset($_FILES['attachment']) || $_FILES['attachment']['error'] !== UPLOAD_ERR_OK) {
-        echo json_encode(['success' => false, 'error' => 'File upload failed. Error code: ' . ($_FILES['attachment']['error'] ?? 'no file')]);
+        $errorCode = $_FILES['attachment']['error'] ?? 'UPLOAD_ERR_NO_FILE';
+        echo json_encode(['success' => false, 'error' => 'File upload failed. Error code: ' . $errorCode]);
         return;
     }
     
@@ -1843,7 +1850,6 @@ function addAttachment($conn, $employeeId) {
         echo json_encode(['success' => false, 'error' => 'Failed to save file']);
     }
 }
-
 // --------------------
 // Function: Remove Attachment (Updated to read JSON)
 // --------------------
