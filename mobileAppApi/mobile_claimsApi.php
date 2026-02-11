@@ -1223,6 +1223,780 @@ function getClaimStats($conn, $empConn, $employeeId, $role, $userDepartmentId) {
 }
 
 // --------------------
+// Function: Create Claim (Updated to read JSON)
+// --------------------
+function createClaim($conn, $employeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    // Generate reference ID (YYYYMMDDHHMMSS)
+    $referenceId = date('YmdHis');
+    
+    // Get data
+    $eventTypeId = $data['event_type_id'] ?? null;
+    $currencyCode = $data['currency_code'] ?? 'PHP';
+    $remarks = trim($data['remarks'] ?? '');
+    
+    // Validate required fields
+    if (!$eventTypeId) {
+        echo json_encode(['success' => false, 'error' => 'Event type is required']);
+        return;
+    }
+    
+    // Generate claim ID
+    $claimId = 'claim_' . uniqid();
+    
+    // Insert claim
+    $stmt = $conn->prepare("
+        INSERT INTO claims 
+        (claim_id, employee_id, reference_id, event_type_id, status, currency_code, remarks) 
+        VALUES (?, ?, ?, ?, 'Initiated', ?, ?)
+    ");
+    $stmt->bind_param("ssssss", $claimId, $employeeId, $referenceId, $eventTypeId, $currencyCode, $remarks);
+    
+    if ($stmt->execute()) {
+        $stmt->close();
+        
+        echo json_encode([
+            'success' => true,
+            'message' => 'Claim created successfully',
+            'claim_id' => $claimId,
+            'reference_id' => $referenceId,
+            'details' => [
+                'event_type_id' => $eventTypeId,
+                'currency_code' => $currencyCode,
+                'status' => 'Initiated',
+                'remarks' => $remarks
+            ]
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Database error: ' . $conn->error
+        ]);
+    }
+}
+
+// --------------------
+// Function: Update Claim (Updated to read JSON)
+// --------------------
+function updateClaim($conn, $employeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $eventTypeId = $data['event_type_id'] ?? null;
+    $currencyCode = $data['currency_code'] ?? null;
+    $remarks = trim($data['remarks'] ?? '');
+    
+    if (!$claimId) {
+        echo json_encode(['success' => false, 'error' => 'Claim ID is required']);
+        return;
+    }
+    
+    // Check if claim belongs to employee and is in editable state
+    $checkQuery = $conn->prepare("
+        SELECT status FROM claims 
+        WHERE claim_id = ? AND employee_id = ?
+    ");
+    $checkQuery->bind_param("ss", $claimId, $employeeId);
+    $checkQuery->execute();
+    $checkResult = $checkQuery->get_result()->fetch_assoc();
+    
+    if (!$checkResult) {
+        echo json_encode(['success' => false, 'error' => 'Claim not found or access denied']);
+        return;
+    }
+    
+    if ($checkResult['status'] !== 'Initiated') {
+        echo json_encode(['success' => false, 'error' => 'Only Initiated claims can be modified']);
+        return;
+    }
+    
+    // Build update query dynamically
+    $updates = [];
+    $params = [];
+    $paramTypes = "";
+    
+    if ($eventTypeId) {
+        $updates[] = "event_type_id = ?";
+        $params[] = $eventTypeId;
+        $paramTypes .= "s";
+    }
+    
+    if ($currencyCode) {
+        $updates[] = "currency_code = ?";
+        $params[] = $currencyCode;
+        $paramTypes .= "s";
+    }
+    
+    if ($remarks !== '') {
+        $updates[] = "remarks = ?";
+        $params[] = $remarks;
+        $paramTypes .= "s";
+    }
+    
+    if (empty($updates)) {
+        echo json_encode(['success' => false, 'error' => 'No fields to update']);
+        return;
+    }
+    
+    $params[] = $claimId;
+    $params[] = $employeeId;
+    $paramTypes .= "ss";
+    
+    $query = "UPDATE claims SET " . implode(', ', $updates) . " 
+              WHERE claim_id = ? AND employee_id = ?";
+    
+    $stmt = $conn->prepare($query);
+    $stmt->bind_param($paramTypes, ...$params);
+    
+    if ($stmt->execute()) {
+        echo json_encode([
+            'success' => true,
+            'message' => 'Claim updated successfully'
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Database error: ' . $conn->error
+        ]);
+    }
+}
+
+// --------------------
+// Function: Submit Claim (Updated to read JSON)
+// --------------------
+function submitClaim($conn, $employeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    
+    if (!$claimId) {
+        echo json_encode(['success' => false, 'error' => 'Claim ID is required']);
+        return;
+    }
+    
+    // Check if claim has at least one expense
+    $expenseCheck = $conn->prepare("
+        SELECT COUNT(*) as expense_count 
+        FROM claim_expenses 
+        WHERE claim_id = ?
+    ");
+    $expenseCheck->bind_param("s", $claimId);
+    $expenseCheck->execute();
+    $expenseResult = $expenseCheck->get_result()->fetch_assoc();
+    
+    if ($expenseResult['expense_count'] == 0) {
+        echo json_encode(['success' => false, 'error' => 'Cannot submit claim without expenses']);
+        return;
+    }
+    
+    // Update claim status
+    $stmt = $conn->prepare("
+        UPDATE claims 
+        SET status = 'Submitted', updated_at = NOW() 
+        WHERE claim_id = ? AND employee_id = ? AND status = 'Initiated'
+    ");
+    $stmt->bind_param("ss", $claimId, $employeeId);
+    
+    if ($stmt->execute() && $stmt->affected_rows > 0) {
+        echo json_encode([
+            'success' => true,
+            'message' => 'Claim submitted successfully'
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Failed to submit claim. Make sure it exists and is in Initiated status.'
+        ]);
+    }
+}
+
+// --------------------
+// Function: Get Event Types
+// --------------------
+function getEventTypes($conn) {
+    $response = [
+        'success' => true,
+        'event_types' => []
+    ];
+    
+    $query = $conn->prepare("
+        SELECT 
+            event_type_id,
+            event_name,
+            description
+        FROM claim_event_types
+        WHERE is_active = 1
+        ORDER BY event_name
+    ");
+    $query->execute();
+    $result = $query->get_result();
+    
+    while ($row = $result->fetch_assoc()) {
+        $response['event_types'][] = [
+            'event_type_id' => $row['event_type_id'],
+            'event_name' => $row['event_name'],
+            'description' => $row['description']
+        ];
+    }
+    
+    echo json_encode($response);
+}
+
+// --------------------
+// Function: Get Currencies
+// --------------------
+function getCurrencies($conn) {
+    $response = [
+        'success' => true,
+        'currencies' => []
+    ];
+    
+    $query = $conn->prepare("
+        SELECT 
+            currency_code,
+            currency_name
+        FROM currencies
+        WHERE is_active = 1
+        ORDER BY currency_code
+    ");
+    $query->execute();
+    $result = $query->get_result();
+    
+    while ($row = $result->fetch_assoc()) {
+        $response['currencies'][] = [
+            'currency_code' => $row['currency_code'],
+            'currency_name' => $row['currency_name']
+        ];
+    }
+    
+    echo json_encode($response);
+}
+
+// --------------------
+// Function: Get Expense Types
+// --------------------
+function getExpenseTypes($conn) {
+    $response = [
+        'success' => true,
+        'expense_types' => []
+    ];
+    
+    $query = $conn->prepare("
+        SELECT 
+            expense_type_id,
+            expense_name,
+            description
+        FROM claim_expense_types
+        WHERE is_active = 1
+        ORDER BY expense_name
+    ");
+    $query->execute();
+    $result = $query->get_result();
+    
+    while ($row = $result->fetch_assoc()) {
+        $response['expense_types'][] = [
+            'expense_type_id' => $row['expense_type_id'],
+            'expense_name' => $row['expense_name'],
+            'description' => $row['description']
+        ];
+    }
+    
+    echo json_encode($response);
+}
+
+// --------------------
+// Function: Add Expense (Updated to read JSON)
+// --------------------
+function addExpense($conn, $employeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $expenseTypeId = $data['expense_type_id'] ?? null;
+    $expenseDate = $data['expense_date'] ?? null;
+    $note = trim($data['note'] ?? '');
+    $amount = floatval($data['amount'] ?? 0);
+    
+    // Validate required fields
+    if (!$claimId || !$expenseTypeId || !$expenseDate || $amount <= 0) {
+        echo json_encode(['success' => false, 'error' => 'Missing required fields or invalid amount']);
+        return;
+    }
+    
+    // Check if claim belongs to employee and is in editable state
+    $checkQuery = $conn->prepare("
+        SELECT status FROM claims 
+        WHERE claim_id = ? AND employee_id = ?
+    ");
+    $checkQuery->bind_param("ss", $claimId, $employeeId);
+    $checkQuery->execute();
+    $checkResult = $checkQuery->get_result()->fetch_assoc();
+    
+    if (!$checkResult) {
+        echo json_encode(['success' => false, 'error' => 'Claim not found or access denied']);
+        return;
+    }
+    
+    if ($checkResult['status'] !== 'Initiated') {
+        echo json_encode(['success' => false, 'error' => 'Expenses can only be added to Initiated claims']);
+        return;
+    }
+    
+    // Generate expense ID
+    $expenseId = 'exp_' . uniqid();
+    
+    // Insert expense
+    $stmt = $conn->prepare("
+        INSERT INTO claim_expenses 
+        (expense_id, claim_id, expense_type_id, expense_date, note, amount) 
+        VALUES (?, ?, ?, ?, ?, ?)
+    ");
+    $stmt->bind_param("sssssd", $expenseId, $claimId, $expenseTypeId, $expenseDate, $note, $amount);
+    
+    if ($stmt->execute()) {
+        // Update total amount in claim
+        $updateTotal = $conn->prepare("
+            UPDATE claims 
+            SET total_amount = (
+                SELECT SUM(amount) 
+                FROM claim_expenses 
+                WHERE claim_id = ?
+            ),
+            updated_at = NOW()
+            WHERE claim_id = ?
+        ");
+        $updateTotal->bind_param("ss", $claimId, $claimId);
+        $updateTotal->execute();
+        $updateTotal->close();
+        
+        echo json_encode([
+            'success' => true,
+            'message' => 'Expense added successfully',
+            'expense_id' => $expenseId,
+            'details' => [
+                'expense_type_id' => $expenseTypeId,
+                'expense_date' => $expenseDate,
+                'note' => $note,
+                'amount' => $amount
+            ]
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Database error: ' . $conn->error
+        ]);
+    }
+}
+
+// --------------------
+// Function: Remove Expense (Updated to read JSON)
+// --------------------
+function removeExpense($conn, $employeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $expenseId = $data['expense_id'] ?? null;
+    
+    if (!$claimId || !$expenseId) {
+        echo json_encode(['success' => false, 'error' => 'Claim ID and Expense ID are required']);
+        return;
+    }
+    
+    // Check if claim belongs to employee and is in editable state
+    $checkQuery = $conn->prepare("
+        SELECT status FROM claims 
+        WHERE claim_id = ? AND employee_id = ?
+    ");
+    $checkQuery->bind_param("ss", $claimId, $employeeId);
+    $checkQuery->execute();
+    $checkResult = $checkQuery->get_result()->fetch_assoc();
+    
+    if (!$checkResult) {
+        echo json_encode(['success' => false, 'error' => 'Claim not found or access denied']);
+        return;
+    }
+    
+    if ($checkResult['status'] !== 'Initiated') {
+        echo json_encode(['success' => false, 'error' => 'Expenses can only be removed from Initiated claims']);
+        return;
+    }
+    
+    // Delete expense
+    $stmt = $conn->prepare("
+        DELETE FROM claim_expenses 
+        WHERE expense_id = ? AND claim_id = ?
+    ");
+    $stmt->bind_param("ss", $expenseId, $claimId);
+    
+    if ($stmt->execute() && $stmt->affected_rows > 0) {
+        // Update total amount in claim
+        $updateTotal = $conn->prepare("
+            UPDATE claims 
+            SET total_amount = COALESCE((
+                SELECT SUM(amount) 
+                FROM claim_expenses 
+                WHERE claim_id = ?
+            ), 0),
+            updated_at = NOW()
+            WHERE claim_id = ?
+        ");
+        $updateTotal->bind_param("ss", $claimId, $claimId);
+        $updateTotal->execute();
+        $updateTotal->close();
+        
+        echo json_encode([
+            'success' => true,
+            'message' => 'Expense removed successfully'
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Failed to remove expense'
+        ]);
+    }
+}
+// --------------------
+// Function: Add Attachment (Updated to handle multipart/form-data)
+// --------------------
+// --------------------
+// Function: Add Attachment (Fixed to handle multipart/form-data correctly)
+// --------------------
+function addAttachment($conn, $defaultEmployeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // For file uploads, use $_POST to get parameters
+    $claimId = $_POST['claim_id'] ?? null;
+    $description = trim($_POST['description'] ?? '');
+    $userId = $_POST['user_id'] ?? null;
+    $employeeIdFromPost = $_POST['employee_id'] ?? null; // Get employee_id directly from POST
+    
+    // Debug logging
+    error_log("addAttachment - User ID from POST: " . $userId);
+    error_log("addAttachment - Employee ID from parameter: " . $defaultEmployeeId);
+    error_log("addAttachment - Employee ID from POST: " . $employeeIdFromPost);
+    error_log("addAttachment - Claim ID: " . $claimId);
+    
+    if (!$claimId) {
+        echo json_encode(['success' => false, 'error' => 'Claim ID is required']);
+        return;
+    }
+    
+    if (!$userId) {
+        echo json_encode(['success' => false, 'error' => 'User ID is required']);
+        return;
+    }
+    
+    // Determine which employee ID to use
+    $employeeId = $employeeIdFromPost ?: $defaultEmployeeId;
+    
+    // If we still don't have employeeId, try to get it from the database using userId
+    if (!$employeeId) {
+        error_log("addAttachment - No employee ID provided, trying to get from database");
+        
+        // Try to query the employee database
+        // Note: This assumes the claims database can access the employee database
+        $empQuery = $conn->prepare("
+            SELECT employee_id
+            FROM hr3_employeedbhr3.employees
+            WHERE user_id = ?
+        ");
+        if ($empQuery) {
+            $empQuery->bind_param("s", $userId);
+            $empQuery->execute();
+            $result = $empQuery->get_result();
+            $employee = $result->fetch_assoc();
+            
+            if ($employee) {
+                $employeeId = $employee['employee_id'];
+                error_log("addAttachment - Found employee_id from DB: " . $employeeId);
+            } else {
+                echo json_encode(['success' => false, 'error' => 'Employee not found for user_id: ' . $userId]);
+                return;
+            }
+        } else {
+            error_log("addAttachment - Failed to prepare employee query: " . $conn->error);
+            echo json_encode(['success' => false, 'error' => 'Cannot retrieve employee information']);
+            return;
+        }
+    }
+    
+    if (!$employeeId) {
+        echo json_encode(['success' => false, 'error' => 'Employee ID is required and could not be determined']);
+        return;
+    }
+    
+    // Check if claim belongs to employee
+    $checkQuery = $conn->prepare("
+        SELECT status FROM claims 
+        WHERE claim_id = ? AND employee_id = ?
+    ");
+    $checkQuery->bind_param("ss", $claimId, $employeeId);
+    $checkQuery->execute();
+    $checkResult = $checkQuery->get_result()->fetch_assoc();
+    
+    if (!$checkResult) {
+        echo json_encode(['success' => false, 'error' => 'Claim not found or access denied']);
+        return;
+    }
+    
+    // Check if claim is not cancelled or paid
+    if (in_array($checkResult['status'], ['Cancelled', 'Paid'])) {
+        echo json_encode(['success' => false, 'error' => 'Cannot add attachments to ' . $checkResult['status'] . ' claims']);
+        return;
+    }
+    
+    // File upload handling
+    if (!isset($_FILES['attachment']) || $_FILES['attachment']['error'] !== UPLOAD_ERR_OK) {
+        $errorCode = $_FILES['attachment']['error'] ?? 'UPLOAD_ERR_NO_FILE';
+        echo json_encode(['success' => false, 'error' => 'File upload failed. Error code: ' . $errorCode]);
+        return;
+    }
+    
+    $uploadDir = __DIR__ . '/../claims/uploads/';
+    
+    // Create directory if it doesn't exist
+    if (!is_dir($uploadDir)) {
+        if (!mkdir($uploadDir, 0777, true)) {
+            error_log("Failed to create directory: $uploadDir");
+            echo json_encode(['success' => false, 'error' => 'Failed to create upload directory']);
+            return;
+        }
+    }
+    
+    // Check directory permissions
+    if (!is_writable($uploadDir)) {
+        error_log("Directory not writable: $uploadDir");
+        echo json_encode(['success' => false, 'error' => 'Upload directory is not writable']);
+        return;
+    }
+    
+    $filename = basename($_FILES['attachment']['name']);
+    $fileSize = $_FILES['attachment']['size'];
+    $fileType = $_FILES['attachment']['type'];
+    $fileTmpName = $_FILES['attachment']['tmp_name'];
+    
+    // Validate file size (max 10MB)
+    $maxFileSize = 10 * 1024 * 1024;
+    if ($fileSize > $maxFileSize) {
+        echo json_encode(['success' => false, 'error' => 'File is too large. Maximum size is 10MB']);
+        return;
+    }
+    
+    // Validate file type
+    $allowedTypes = [
+        'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 
+        'application/pdf', 'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ];
+    $allowedExt = ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'doc', 'docx'];
+    
+    // Get file extension
+    $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+    
+    // Check if file type is allowed
+    if (!in_array($fileType, $allowedTypes) || !in_array($ext, $allowedExt)) {
+        echo json_encode(['success' => false, 'error' => 'Invalid file type. Only images (JPG, PNG, GIF), PDF, and DOC files are allowed']);
+        return;
+    }
+    
+    // Generate unique filename
+    $newFileName = uniqid('claim_', true) . '_' . time() . '.' . $ext;
+    $targetFile = $uploadDir . $newFileName;
+    
+    // Move uploaded file
+    if (move_uploaded_file($fileTmpName, $targetFile)) {
+        // Generate attachment ID
+        $attachmentId = uniqid('att_', true);
+        
+        // Insert attachment record
+        $stmt = $conn->prepare("
+            INSERT INTO claim_attachments 
+            (attachment_id, claim_id, file_name, file_type, file_size, description, file_path, added_by) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $relativePath = 'claims/uploads/' . $newFileName;
+        $stmt->bind_param("ssssisss", $attachmentId, $claimId, $filename, $fileType, $fileSize, $description, $relativePath, $employeeId);
+        
+        if ($stmt->execute()) {
+            echo json_encode([
+                'success' => true,
+                'message' => 'Attachment added successfully',
+                'attachment_id' => $attachmentId,
+                'file_name' => $filename,
+                'file_url' => $relativePath
+            ]);
+        } else {
+            // Delete uploaded file if DB insert failed
+            unlink($targetFile);
+            echo json_encode([
+                'success' => false,
+                'error' => 'Database error: ' . $conn->error
+            ]);
+        }
+    } else {
+        echo json_encode(['success' => false, 'error' => 'Failed to save file']);
+    }
+}
+// --------------------
+// Function: Remove Attachment (Updated to read JSON)
+// --------------------
+function removeAttachment($conn, $employeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $attachmentId = $data['attachment_id'] ?? null;
+    
+    if (!$claimId || !$attachmentId) {
+        echo json_encode(['success' => false, 'error' => 'Claim ID and Attachment ID are required']);
+        return;
+    }
+    
+    // Check if claim belongs to employee and attachment exists
+    $checkQuery = $conn->prepare("
+        SELECT ca.file_path, c.status 
+        FROM claim_attachments ca
+        JOIN claims c ON ca.claim_id = c.claim_id
+        WHERE ca.attachment_id = ? AND ca.claim_id = ? AND c.employee_id = ?
+    ");
+    $checkQuery->bind_param("sss", $attachmentId, $claimId, $employeeId);
+    $checkQuery->execute();
+    $checkResult = $checkQuery->get_result()->fetch_assoc();
+    
+    if (!$checkResult) {
+        echo json_encode(['success' => false, 'error' => 'Attachment not found or access denied']);
+        return;
+    }
+    
+    // Check if claim is in editable state
+    if ($checkResult['status'] !== 'Initiated') {
+        echo json_encode(['success' => false, 'error' => 'Attachments can only be removed from Initiated claims']);
+        return;
+    }
+    
+    // Delete attachment record
+    $stmt = $conn->prepare("
+        DELETE FROM claim_attachments 
+        WHERE attachment_id = ? AND claim_id = ?
+    ");
+    $stmt->bind_param("ss", $attachmentId, $claimId);
+    
+    if ($stmt->execute() && $stmt->affected_rows > 0) {
+        // Delete file from server
+        $filePath = __DIR__ . '/../' . $checkResult['file_path'];
+        if (file_exists($filePath)) {
+            unlink($filePath);
+        }
+        
+        echo json_encode([
+            'success' => true,
+            'message' => 'Attachment removed successfully'
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Failed to remove attachment'
+        ]);
+    }
+}
+
+// --------------------
+// Function: Add Comment (Updated to read JSON)
+// --------------------
+function addComment($conn, $employeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $commentText = trim($data['comment_text'] ?? '');
+    
+    if (!$claimId || empty($commentText)) {
+        echo json_encode(['success' => false, 'error' => 'Claim ID and comment text are required']);
+        return;
+    }
+    
+    // Check if claim exists and belongs to employee or is viewable
+    $checkQuery = $conn->prepare("
+        SELECT claim_id FROM claims 
+        WHERE claim_id = ? AND (employee_id = ? OR status IN ('Submitted', 'Approved', 'Rejected'))
+    ");
+    $checkQuery->bind_param("ss", $claimId, $employeeId);
+    $checkQuery->execute();
+    $checkResult = $checkQuery->get_result()->fetch_assoc();
+    
+    if (!$checkResult) {
+        echo json_encode(['success' => false, 'error' => 'Claim not found or access denied']);
+        return;
+    }
+    
+    // Generate comment ID
+    $commentId = uniqid('com_', true);
+    
+    // Insert comment
+    $stmt = $conn->prepare("
+        INSERT INTO claim_comments 
+        (comment_id, claim_id, employee_id, comment_text) 
+        VALUES (?, ?, ?, ?)
+    ");
+    $stmt->bind_param("ssss", $commentId, $claimId, $employeeId, $commentText);
+    
+    if ($stmt->execute()) {
+        echo json_encode([
+            'success' => true,
+            'message' => 'Comment added successfully',
+            'comment_id' => $commentId
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Database error: ' . $conn->error
+        ]);
+    }
+}
+// --------------------
 // KEEP ALL OTHER EXISTING FUNCTIONS AS THEY ARE
 // (createClaim, updateClaim, submitClaim, getEventTypes, getCurrencies,
 //  getExpenseTypes, addExpense, removeExpense, addAttachment, 
