@@ -1697,6 +1697,22 @@ function addAttachment($conn, $defaultEmployeeId) {
         return;
     }
     
+    // Get user_id from GET parameters (since it's in the URL)
+    $userId = $_GET['user_id'] ?? null;
+    
+    // Also check POST for backward compatibility
+    if (!$userId) {
+        $userId = $_POST['user_id'] ?? null;
+    }
+    
+    // If still not found, use default
+    if (!$userId) {
+        $userId = $defaultEmployeeId;
+    }
+    
+    // Debug logging
+    error_log("addAttachment - User ID: " . $userId);
+    
     // For file uploads, use $_POST to get parameters
     $claimId = $_POST['claim_id'] ?? null;
     $description = trim($_POST['description'] ?? '');
