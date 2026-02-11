@@ -1223,6 +1223,68 @@ function getClaimStats($conn, $empConn, $employeeId, $role, $userDepartmentId) {
 }
 
 // --------------------
+// Function: Get Event Types
+// --------------------
+function getEventTypes($conn) {
+    $response = [
+        'success' => true,
+        'event_types' => []
+    ];
+    
+    $query = $conn->prepare("
+        SELECT 
+            event_type_id,
+            event_name,
+            description
+        FROM claim_event_types
+        WHERE is_active = 1
+        ORDER BY event_name
+    ");
+    $query->execute();
+    $result = $query->get_result();
+    
+    while ($row = $result->fetch_assoc()) {
+        $response['event_types'][] = [
+            'event_type_id' => $row['event_type_id'],
+            'event_name' => $row['event_name'],
+            'description' => $row['description']
+        ];
+    }
+    
+    echo json_encode($response);
+}
+
+// --------------------
+// Function: Get Currencies
+// --------------------
+function getCurrencies($conn) {
+    $response = [
+        'success' => true,
+        'currencies' => []
+    ];
+    
+    $query = $conn->prepare("
+        SELECT 
+            currency_code,
+            currency_name
+        FROM currencies
+        WHERE is_active = 1
+        ORDER BY currency_code
+    ");
+    $query->execute();
+    $result = $query->get_result();
+    
+    while ($row = $result->fetch_assoc()) {
+        $response['currencies'][] = [
+            'currency_code' => $row['currency_code'],
+            'currency_name' => $row['currency_name']
+        ];
+    }
+    
+    echo json_encode($response);
+}
+
+// --------------------
 // Function: Get Expense Types
 // --------------------
 function getExpenseTypes($conn) {
