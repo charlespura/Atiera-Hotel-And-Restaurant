@@ -1223,6 +1223,213 @@ function getClaimStats($conn, $empConn, $employeeId, $role, $userDepartmentId) {
 }
 
 // --------------------
+// Function: Create Claim (Updated to read JSON)
+// --------------------
+function createClaim($conn, $employeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    // Generate reference ID (YYYYMMDDHHMMSS)
+    $referenceId = date('YmdHis');
+    
+    // Get data
+    $eventTypeId = $data['event_type_id'] ?? null;
+    $currencyCode = $data['currency_code'] ?? 'PHP';
+    $remarks = trim($data['remarks'] ?? '');
+    
+    // Validate required fields
+    if (!$eventTypeId) {
+        echo json_encode(['success' => false, 'error' => 'Event type is required']);
+        return;
+    }
+    
+    // Generate claim ID
+    $claimId = 'claim_' . uniqid();
+    
+    // Insert claim
+    $stmt = $conn->prepare("
+        INSERT INTO claims 
+        (claim_id, employee_id, reference_id, event_type_id, status, currency_code, remarks) 
+        VALUES (?, ?, ?, ?, 'Initiated', ?, ?)
+    ");
+    $stmt->bind_param("ssssss", $claimId, $employeeId, $referenceId, $eventTypeId, $currencyCode, $remarks);
+    
+    if ($stmt->execute()) {
+        $stmt->close();
+        
+        echo json_encode([
+            'success' => true,
+            'message' => 'Claim created successfully',
+            'claim_id' => $claimId,
+            'reference_id' => $referenceId,
+            'details' => [
+                'event_type_id' => $eventTypeId,
+                'currency_code' => $currencyCode,
+                'status' => 'Initiated',
+                'remarks' => $remarks
+            ]
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Database error: ' . $conn->error
+        ]);
+    }
+}
+
+// --------------------
+// Function: Update Claim (Updated to read JSON)
+// --------------------
+function updateClaim($conn, $employeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    $eventTypeId = $data['event_type_id'] ?? null;
+    $currencyCode = $data['currency_code'] ?? null;
+    $remarks = trim($data['remarks'] ?? '');
+    
+    if (!$claimId) {
+        echo json_encode(['success' => false, 'error' => 'Claim ID is required']);
+        return;
+    }
+    
+    // Check if claim belongs to employee and is in editable state
+    $checkQuery = $conn->prepare("
+        SELECT status FROM claims 
+        WHERE claim_id = ? AND employee_id = ?
+    ");
+    $checkQuery->bind_param("ss", $claimId, $employeeId);
+    $checkQuery->execute();
+    $checkResult = $checkQuery->get_result()->fetch_assoc();
+    
+    if (!$checkResult) {
+        echo json_encode(['success' => false, 'error' => 'Claim not found or access denied']);
+        return;
+    }
+    
+    if ($checkResult['status'] !== 'Initiated') {
+        echo json_encode(['success' => false, 'error' => 'Only Initiated claims can be modified']);
+        return;
+    }
+    
+    // Build update query dynamically
+    $updates = [];
+    $params = [];
+    $paramTypes = "";
+    
+    if ($eventTypeId) {
+        $updates[] = "event_type_id = ?";
+        $params[] = $eventTypeId;
+        $paramTypes .= "s";
+    }
+    
+    if ($currencyCode) {
+        $updates[] = "currency_code = ?";
+        $params[] = $currencyCode;
+        $paramTypes .= "s";
+    }
+    
+    if ($remarks !== '') {
+        $updates[] = "remarks = ?";
+        $params[] = $remarks;
+        $paramTypes .= "s";
+    }
+    
+    if (empty($updates)) {
+        echo json_encode(['success' => false, 'error' => 'No fields to update']);
+        return;
+    }
+    
+    $params[] = $claimId;
+    $params[] = $employeeId;
+    $paramTypes .= "ss";
+    
+    $query = "UPDATE claims SET " . implode(', ', $updates) . " 
+              WHERE claim_id = ? AND employee_id = ?";
+    
+    $stmt = $conn->prepare($query);
+    $stmt->bind_param($paramTypes, ...$params);
+    
+    if ($stmt->execute()) {
+        echo json_encode([
+            'success' => true,
+            'message' => 'Claim updated successfully'
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Database error: ' . $conn->error
+        ]);
+    }
+}
+
+// --------------------
+// Function: Submit Claim (Updated to read JSON)
+// --------------------
+function submitClaim($conn, $employeeId) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
+        return;
+    }
+    
+    // Get data from JSON or POST
+    $data = getRequestData();
+    
+    $claimId = $data['claim_id'] ?? null;
+    
+    if (!$claimId) {
+        echo json_encode(['success' => false, 'error' => 'Claim ID is required']);
+        return;
+    }
+    
+    // Check if claim has at least one expense
+    $expenseCheck = $conn->prepare("
+        SELECT COUNT(*) as expense_count 
+        FROM claim_expenses 
+        WHERE claim_id = ?
+    ");
+    $expenseCheck->bind_param("s", $claimId);
+    $expenseCheck->execute();
+    $expenseResult = $expenseCheck->get_result()->fetch_assoc();
+    
+    if ($expenseResult['expense_count'] == 0) {
+        echo json_encode(['success' => false, 'error' => 'Cannot submit claim without expenses']);
+        return;
+    }
+    
+    // Update claim status
+    $stmt = $conn->prepare("
+        UPDATE claims 
+        SET status = 'Submitted', updated_at = NOW() 
+        WHERE claim_id = ? AND employee_id = ? AND status = 'Initiated'
+    ");
+    $stmt->bind_param("ss", $claimId, $employeeId);
+    
+    if ($stmt->execute() && $stmt->affected_rows > 0) {
+        echo json_encode([
+            'success' => true,
+            'message' => 'Claim submitted successfully'
+        ]);
+    } else {
+        echo json_encode([
+            'success' => false,
+            'error' => 'Failed to submit claim. Make sure it exists and is in Initiated status.'
+        ]);
+    }
+}
+
+// --------------------
 // Function: Get Event Types
 // --------------------
 function getEventTypes($conn) {
