@@ -1702,7 +1702,7 @@ function addAttachment($conn, $defaultEmployeeId) {
     
     // Also check POST for backward compatibility
     if (!$userId) {
-        $userId = $_POST['user_id'] ?? null;
+$userId = $_GET['user_id'] ?? $_POST['user_id'] ?? null;
     }
     
     // If still not found, use default
@@ -1716,7 +1716,7 @@ function addAttachment($conn, $defaultEmployeeId) {
     // For file uploads, use $_POST to get parameters
     $claimId = $_POST['claim_id'] ?? null;
     $description = trim($_POST['description'] ?? '');
-    $userId = $_POST['user_id'] ?? null;
+ $userId = $_GET['user_id'] ?? $_POST['user_id'] ?? null;
     $employeeIdFromPost = $_POST['employee_id'] ?? null; // Get employee_id directly from POST
     
     // Debug logging
