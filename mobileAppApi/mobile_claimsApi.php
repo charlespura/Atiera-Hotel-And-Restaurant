@@ -1709,8 +1709,26 @@ function addAttachment($conn, $employeeId) {
         return;
     }
     
-    if (!$userId) {
-        echo json_encode(['success' => false, 'error' => 'User ID is required']);
+    // Get the employeeId from the userId if not already available
+    if ($userId) {
+        // Get employee info from employee DB
+        $empQuery = $conn->prepare("
+            SELECT employee_id
+            FROM hr3_employeedbhr3.employees
+            WHERE user_id = ?
+        ");
+        $empQuery->bind_param("s", $userId);
+        $empQuery->execute();
+        $result = $empQuery->get_result();
+        $employee = $result->fetch_assoc();
+        
+        if ($employee) {
+            $employeeId = $employee['employee_id'];
+        }
+    }
+    
+    if (!$employeeId) {
+        echo json_encode(['success' => false, 'error' => 'Employee not found']);
         return;
     }
     
