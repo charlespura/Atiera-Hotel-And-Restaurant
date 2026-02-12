@@ -10,48 +10,57 @@ if (!isset($_SESSION['user_id'])) {
 // NFC Verification
 $nfc_error = null;
 $show_nfc_modal = false;
+$show_content = false;
 
 // Check if this is an NFC-triggered request
 $has_nfc_token = isset($_GET['token']) && !empty($_GET['token']);
 
 if (!$has_nfc_token) {
-    // No token in URL at all - this is a direct page access without NFC
+    // No token in URL at all - this is direct access without NFC
     $nfc_error = "This page requires NFC verification. Please tap your NFC tag to access.";
     $show_nfc_modal = true;
-    $show_content = false;
 } else {
     // We have a token in the URL, verify it
     $token = $_GET['token'];
     
-    // Check if we have valid session data
-    if (!isset($_SESSION['nfc_token']) || !isset($_SESSION['nfc_verified_at'])) {
-        $nfc_error = "NFC session not found. Please tap your NFC tag again.";
+    // First check if token exists and is unused in database
+    $stmt = $conn->prepare("SELECT used, user_id FROM nfc_tokens WHERE token = ?");
+    $stmt->bind_param("s", $token);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $stmt->close();
+    
+    if (!$row) {
+        // Token not in database
+        $nfc_error = "Invalid NFC token. Please tap your NFC tag again.";
         $show_nfc_modal = true;
-        $show_content = false;
-    } elseif ($_SESSION['nfc_token'] !== $token) {
-        $nfc_error = "Invalid NFC session. Please tap your NFC tag again.";
+    } elseif ($row['used'] == 1) {
+        // Token already used - this is normal for returning to page with old token
+        // Instead of showing error, redirect to claims page without token
+        header("Location: /public_html/claims/claims.php");
+        exit;
+    } elseif ($row['user_id'] != $_SESSION['user_id']) {
+        // Token belongs to different user
+        $nfc_error = "This NFC token belongs to another user.";
         $show_nfc_modal = true;
-        $show_content = false;
-    } elseif (time() - $_SESSION['nfc_verified_at'] > 300) {
-        unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
-        $nfc_error = "NFC session expired. Please tap your NFC tag again.";
-        $show_nfc_modal = true;
-        $show_content = false;
     } else {
-        // Validate token in DB
-        $stmt = $conn->prepare("SELECT used FROM nfc_tokens WHERE token = ?");
-        $stmt->bind_param("s", $token);
-        $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
-
-        if (!$row) {
-            $nfc_error = "Token not found in system. Please tap your NFC tag again.";
+        // Token exists and is unused - check session
+        if (!isset($_SESSION['nfc_token']) || !isset($_SESSION['nfc_verified_at'])) {
+            // Session lost but token is valid - recreate session
+            $_SESSION['nfc_token'] = $token;
+            $_SESSION['nfc_verified_at'] = time();
+        }
+        
+        // Now check if session token matches
+        if ($_SESSION['nfc_token'] !== $token) {
+            $nfc_error = "Session mismatch. Please tap your NFC tag again.";
             $show_nfc_modal = true;
-            $show_content = false;
-        } elseif ($row['used'] == 1) {
-            $nfc_error = "This NFC token has already been used. Please tap your NFC tag again.";
+        } elseif (time() - $_SESSION['nfc_verified_at'] > 300) {
+            // Session expired
+            unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
+            $nfc_error = "NFC session expired. Please tap your NFC tag again.";
             $show_nfc_modal = true;
-            $show_content = false;
         } else {
             // SUCCESS! All checks passed
             $show_content = true;
@@ -61,8 +70,10 @@ if (!$has_nfc_token) {
             $stmt = $conn->prepare("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?");
             $stmt->bind_param("s", $token);
             $stmt->execute();
+            $stmt->close();
             
-            // Clear the token from URL? Keep it for now, but we've marked it as used
+            // Store in session that NFC was verified for this page load
+            $_SESSION['nfc_verified_page'] = true;
         }
     }
 }
