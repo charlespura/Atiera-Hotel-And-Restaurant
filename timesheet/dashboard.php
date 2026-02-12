@@ -395,18 +395,15 @@ $upcomingLeave = $shiftConn->query("
     <div class="flex-1 flex flex-col overflow-y-auto">
         <main class="p-6 space-y-8">
 
-            <!-- Header with Date & Time -->
-            <div class="flex items-center justify-between border-b pb-4">
-                <div>
-                    <h2 class="text-2xl font-semibold text-gray-800" id="main-content-title">
-                        <?= $roles === 'Admin' ? 'Executive Dashboard' : ($roles === 'Manager' ? 'Department Dashboard' : 'HR Dashboard') ?>
-                    </h2>
-                    <p class="text-sm text-gray-500 mt-1">
-                        <?= date('l, F j, Y') ?> • <span id="live-clock"></span>
-                    </p>
-                </div>
-                <?php include '../profile.php'; ?>
-            </div>
+         <!-- Header -->
+<div class="flex items-center justify-between border-b pb-4">
+    <div>
+        <h2 class="text-2xl font-semibold text-gray-800" id="main-content-title">
+            <?= $roles === 'Admin' ? 'Hr3 Dashboard' : ($roles === 'Manager' ? 'Department Dashboard' : 'HR Dashboard') ?>
+        </h2>
+    </div>
+    <?php include '../profile.php'; ?>
+</div>
 
 <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
 
@@ -507,7 +504,7 @@ $upcomingLeave = $shiftConn->query("
     <div class="bg-white rounded-2xl shadow p-6">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-lg font-semibold text-gray-800">🏢 Department Distribution</h3>
-            <a href="/public_html/employee/department.php" class="text-xs text-blue-600 hover:underline">View all</a>
+            <!-- <a href="/public_html/employee/department.php" class="text-xs text-blue-600 hover:underline">View all</a> -->
         </div>
         <div class="space-y-3">
             <?php 
@@ -755,17 +752,7 @@ document.addEventListener("DOMContentLoaded", function() {
     lucide.createIcons();
 
     // Live Clock
-    function updateClock() {
-        const now = new Date();
-        document.getElementById('live-clock').textContent = now.toLocaleTimeString('en-US', { 
-            hour: '2-digit', 
-            minute: '2-digit', 
-            second: '2-digit',
-            hour12: true 
-        });
-    }
-    updateClock();
-    setInterval(updateClock, 1000);
+  
 
     // 📈 Weekly Attendance Trend - FIXED
     <?php if (!empty($chartLabels) && !empty($chartCounts)): ?>
@@ -1026,11 +1013,11 @@ $totalLeaveDays = $shiftConn->query("SELECT IFNULL(SUM(total_days),0) AS days FR
 
 // Leave Balance
 $leaveBalance = $shiftConn->query("
-    SELECT lt.leave_name, elb.remaining_days, elb.total_days
+    SELECT lt.leave_name, elb.total_days
     FROM employee_leave_balance elb
     JOIN leave_types lt ON lt.leave_type_id = elb.leave_type_id
     WHERE elb.employee_id = '$employeeId'
-    ORDER BY elb.remaining_days DESC
+    ORDER BY elb.total_days DESC
 ");
 
 // Attendance
@@ -1089,7 +1076,7 @@ $recentLeave = $shiftConn->query("
 ?>
 
 <!-- Employee Welcome Header -->
-<div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-8 text-white mb-6">
+<div class="bg-gradient-to-r bg-gray-800 to-indigo-700 rounded-2xl p-8 text-white mb-6">
     <div class="flex items-center justify-between">
         <div>
             <h2 class="text-3xl font-bold mb-2">Welcome back, <?= htmlspecialchars($employee['first_name'] ?? '') ?>! 👋</h2>
