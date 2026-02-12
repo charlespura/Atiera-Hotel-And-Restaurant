@@ -11,44 +11,60 @@ if (!isset($_SESSION['user_id'])) {
 $nfc_error = null;
 $show_nfc_modal = false;
 
-if (!isset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at'], $_GET['token'])) {
-    $nfc_error = "Please tap NFC tag to access this page.";
-    $show_nfc_modal = true;
-} elseif ($_SESSION['nfc_token'] !== $_GET['token']) {
-    $nfc_error = "Invalid NFC session. Please tap your NFC tag again.";
-    $show_nfc_modal = true;
-} elseif (time() - $_SESSION['nfc_verified_at'] > 300) {
-    unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
-    $nfc_error = "NFC session expired. Please tap your NFC tag again.";
-    $show_nfc_modal = true;
-} else {
-    // Validate token in DB
-    $token = $_GET['token'];
-    $stmt = $conn->prepare("SELECT used FROM nfc_tokens WHERE token = ?");
-    $stmt->bind_param("s", $token);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
+// Check if this is an NFC-triggered request
+$has_nfc_token = isset($_GET['token']) && !empty($_GET['token']);
 
-    if (!$row || $row['used'] == 1) {
-        $nfc_error = "Token invalid or already used. Please tap your NFC tag again.";
-        $show_nfc_modal = true;
-    }
-}
-
-// If there's an NFC error, we'll show the modal but still load the page content?
-// Actually, we should prevent page content from loading until NFC is verified
-if ($show_nfc_modal) {
-    // Clear any invalid session data
-    unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
-    
-    // We'll show the modal and hide the main content
+if (!$has_nfc_token) {
+    // No token in URL at all - this is a direct page access without NFC
+    $nfc_error = "This page requires NFC verification. Please tap your NFC tag to access.";
+    $show_nfc_modal = true;
     $show_content = false;
 } else {
-    $show_content = true;
-    // Mark token as used after successful verification
-    $stmt = $conn->prepare("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?");
-    $stmt->bind_param("s", $token);
-    $stmt->execute();
+    // We have a token in the URL, verify it
+    $token = $_GET['token'];
+    
+    // Check if we have valid session data
+    if (!isset($_SESSION['nfc_token']) || !isset($_SESSION['nfc_verified_at'])) {
+        $nfc_error = "NFC session not found. Please tap your NFC tag again.";
+        $show_nfc_modal = true;
+        $show_content = false;
+    } elseif ($_SESSION['nfc_token'] !== $token) {
+        $nfc_error = "Invalid NFC session. Please tap your NFC tag again.";
+        $show_nfc_modal = true;
+        $show_content = false;
+    } elseif (time() - $_SESSION['nfc_verified_at'] > 300) {
+        unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
+        $nfc_error = "NFC session expired. Please tap your NFC tag again.";
+        $show_nfc_modal = true;
+        $show_content = false;
+    } else {
+        // Validate token in DB
+        $stmt = $conn->prepare("SELECT used FROM nfc_tokens WHERE token = ?");
+        $stmt->bind_param("s", $token);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+
+        if (!$row) {
+            $nfc_error = "Token not found in system. Please tap your NFC tag again.";
+            $show_nfc_modal = true;
+            $show_content = false;
+        } elseif ($row['used'] == 1) {
+            $nfc_error = "This NFC token has already been used. Please tap your NFC tag again.";
+            $show_nfc_modal = true;
+            $show_content = false;
+        } else {
+            // SUCCESS! All checks passed
+            $show_content = true;
+            $show_nfc_modal = false;
+            
+            // Mark token as used so it can't be reused
+            $stmt = $conn->prepare("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?");
+            $stmt->bind_param("s", $token);
+            $stmt->execute();
+            
+            // Clear the token from URL? Keep it for now, but we've marked it as used
+        }
+    }
 }
 
 // Get referrer URL for cancel button
