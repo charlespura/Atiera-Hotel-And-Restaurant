@@ -65,7 +65,7 @@ $filters = [
 $eventTypesCheck = $claimConn->query("SHOW TABLES LIKE 'claim_event_types'");
 $hasEventTypes = $eventTypesCheck && $eventTypesCheck->num_rows > 0;
 
-$eventSelect = $hasEventTypes ? "et.event_name AS event_name" : "c.event_type_id AS event_name";
+$eventSelect = $hasEventTypes ? "et.event_name AS event_name" : "'General' AS event_name";
 $eventColumn = $hasEventTypes ? "et.event_name" : "c.event_type_id";
 $eventJoin   = $hasEventTypes
     ? "LEFT JOIN {$claimsDB}.claim_event_types et ON c.event_type_id = et.event_type_id"
@@ -81,10 +81,10 @@ $query = "
         c.employee_id,
         $eventSelect,
         c.currency_code,
-        c.created_at AS submitted_date,
+        DATE(c.created_at) AS submitted_date,
         c.status,
         c.total_amount,
-        CONCAT(e.first_name,' ',e.last_name) AS employee_name
+        CONCAT(e.first_name, ' ', e.last_name) AS employee_name
     FROM {$claimsDB}.claims c
     JOIN {$employeeDB}.employees e ON c.employee_id = e.employee_id
     $eventJoin
@@ -98,53 +98,54 @@ $types  = "";
 // ROLE-BASED ACCESS CONTROL
 // ==========================
 if ($roles === 'Manager') {
-
     if (empty($userDeptId)) {
-        // Manager without department sees NOTHING
         $query .= " AND 1=0 ";
     } else {
         $query .= " AND e.department_id = ?";
         $params[] = $userDeptId;
         $types .= "i";
     }
-
+} elseif ($roles === 'Employee') {
+    $query .= " AND c.employee_id = ?";
+    $params[] = $employeeId;
+    $types .= "s";
 }
 // Admin → no restriction
 
 // ==========================
 // APPLY FILTERS
 // ==========================
-if ($filters['employee_name']) {
-    $query .= " AND CONCAT(e.first_name,' ',e.last_name) LIKE ?";
+if (!empty($filters['employee_name'])) {
+    $query .= " AND CONCAT(e.first_name, ' ', e.last_name) LIKE ?";
     $params[] = "%" . $filters['employee_name'] . "%";
     $types .= "s";
 }
 
-if ($filters['reference_id']) {
+if (!empty($filters['reference_id'])) {
     $query .= " AND c.reference_id LIKE ?";
     $params[] = "%" . $filters['reference_id'] . "%";
     $types .= "s";
 }
 
-if ($filters['event_type']) {
-    $query .= " AND $eventColumn LIKE ?";
-    $params[] = "%" . $filters['event_type'] . "%";
+if (!empty($filters['event_type'])) {
+    $query .= " AND $eventColumn = ?";
+    $params[] = $filters['event_type'];
     $types .= "s";
 }
 
-if ($filters['status']) {
+if (!empty($filters['status'])) {
     $query .= " AND c.status = ?";
     $params[] = $filters['status'];
     $types .= "s";
 }
 
-if ($filters['from_date']) {
+if (!empty($filters['from_date'])) {
     $query .= " AND DATE(c.created_at) >= ?";
     $params[] = $filters['from_date'];
     $types .= "s";
 }
 
-if ($filters['to_date']) {
+if (!empty($filters['to_date'])) {
     $query .= " AND DATE(c.created_at) <= ?";
     $params[] = $filters['to_date'];
     $types .= "s";
@@ -163,39 +164,39 @@ $stmt->execute();
 $result = $stmt->get_result();
 
 // ==========================
-// OUTPUT
+// OUTPUT HTML ROWS
 // ==========================
 if ($result->num_rows === 0) {
-    echo "<tr><td colspan='8' class='text-center text-gray-500 py-4'>No records found</td></tr>";
-    exit;
+  
 }
 
 while ($row = $result->fetch_assoc()):
-    $status = strtolower($row['status']);
-    $statusColor = match ($status) {
+    $status = htmlspecialchars($row['status'] ?? '');
+    $statusClass = match(strtolower($status)) {
         'approved'  => 'bg-green-100 text-green-700',
         'submitted' => 'bg-blue-100 text-blue-700',
         'pending'   => 'bg-yellow-100 text-yellow-700',
         'rejected'  => 'bg-red-100 text-red-700',
         'cancelled' => 'bg-purple-100 text-purple-700',
+        'paid'      => 'bg-teal-100 text-teal-700',
         default     => 'bg-gray-100 text-gray-700'
     };
 ?>
-<tr class="border-t hover:bg-gray-50 transition-colors">
-    <td><?= htmlspecialchars($row['reference_id']) ?></td>
-    <td><?= htmlspecialchars($row['employee_name']) ?></td>
-    <td><?= htmlspecialchars($row['event_name']) ?></td>
-    <td><?= htmlspecialchars($row['currency_code']) ?></td>
-    <td><?= htmlspecialchars($row['submitted_date']) ?></td>
-    <td>
-        <span class="px-2 py-1 rounded-full text-xs font-medium <?= $statusColor ?>">
-            <?= htmlspecialchars($row['status']) ?>
+<tr class="hover:bg-gray-50 transition-colors">
+    <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['reference_id'] ?? '-') ?></td>
+    <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['employee_name'] ?? '-') ?></td>
+    <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['event_name'] ?? '-') ?></td>
+    <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['currency_code'] ?? '-') ?></td>
+    <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['submitted_date'] ?? '-') ?></td>
+    <td class="px-3 py-2 whitespace-nowrap">
+        <span class="px-2 py-1 rounded-full text-xs font-medium <?= $statusClass ?>">
+            <?= $status ?: '-' ?>
         </span>
     </td>
-    <td><?= number_format($row['total_amount'], 2) ?></td>
-    <td class="text-center">
-        <a href="claims.php?claim_id=<?= $row['claim_id'] ?>"
-           class="text-blue-600 hover:underline font-medium">View Details</a>
+    <td class="px-3 py-2 text-right whitespace-nowrap"><?= number_format($row['total_amount'] ?? 0, 2) ?></td>
+    <td class="px-3 py-2 text-center whitespace-nowrap">
+        <a href="claims.php?claim_id=<?= $row['claim_id'] ?? 0 ?>" 
+           class="text-blue-600 hover:underline font-medium">View</a>
     </td>
 </tr>
 <?php endwhile; ?>
