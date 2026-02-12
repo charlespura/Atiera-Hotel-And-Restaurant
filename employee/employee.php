@@ -243,7 +243,53 @@ if ($base_url === '?') $base_url = '';
 
 ?>
 
+<?php
 
+
+// Get message from session or URL parameter
+$message = '';
+$messageType = '';
+
+// Check for session messages (from delete operation)
+if (isset($_SESSION['message'])) {
+    $message = $_SESSION['message'];
+    $messageType = $_SESSION['message_type'] ?? 'success';
+    // Clear session messages
+    unset($_SESSION['message']);
+    unset($_SESSION['message_type']);
+}
+
+// Check for URL parameters (from direct redirects)
+if (isset($_GET['msg'])) {
+    if ($_GET['msg'] === 'deleted') {
+        $message = 'Employee(s) deleted successfully';
+        $messageType = 'success';
+    } elseif ($_GET['msg'] === 'error') {
+        $message = 'Error deleting employee(s)';
+        $messageType = 'error';
+    } elseif ($_GET['msg'] === 'invalid') {
+        $message = 'Invalid request - No employee selected';
+        $messageType = 'error';
+    }
+}
+?>
+
+<!-- Rest of your HTML code -->
+<!-- Add this message display section where you want the notifications to appear -->
+
+<!-- Message Display -->
+<?php if ($message): ?>
+    <div class="mb-6 p-4 rounded-lg flex items-center space-x-2 
+        <?= $messageType == 'success' ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-red-100 text-red-800 border border-red-200' ?>">
+        <i data-lucide="<?= $messageType == 'success' ? 'check-circle' : 'alert-circle' ?>" class="w-5 h-5"></i>
+        <span><?= htmlspecialchars($message) ?></span>
+        <button type="button" class="ml-auto" onclick="this.parentElement.remove()">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
+<?php endif; ?>
+
+<!-- Rest of your employee.php content -->
 
 <!-- Search Form -->
 <div class="bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-6 mb-6">
