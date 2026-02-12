@@ -7,33 +7,52 @@ if (!isset($_SESSION['user_id'])) {
     die("Please login first.");
 }
 
-// Must have NFC session
+// NFC Verification
+$nfc_error = null;
+$show_nfc_modal = false;
+
 if (!isset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at'], $_GET['token'])) {
-    die("Please tap NFC tag.");
-}
-
-// Token must match session
-if ($_SESSION['nfc_token'] !== $_GET['token']) {
-    die("Invalid NFC session.");
-}
-
-// Expire NFC after 5 minutes
-if (time() - $_SESSION['nfc_verified_at'] > 300) {
+    $nfc_error = "Please tap NFC tag to access this page.";
+    $show_nfc_modal = true;
+} elseif ($_SESSION['nfc_token'] !== $_GET['token']) {
+    $nfc_error = "Invalid NFC session. Please tap your NFC tag again.";
+    $show_nfc_modal = true;
+} elseif (time() - $_SESSION['nfc_verified_at'] > 300) {
     unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
-    die("NFC session expired. Tap again.");
+    $nfc_error = "NFC session expired. Please tap your NFC tag again.";
+    $show_nfc_modal = true;
+} else {
+    // Validate token in DB
+    $token = $_GET['token'];
+    $stmt = $conn->prepare("SELECT used FROM nfc_tokens WHERE token = ?");
+    $stmt->bind_param("s", $token);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+
+    if (!$row || $row['used'] == 1) {
+        $nfc_error = "Token invalid or already used. Please tap your NFC tag again.";
+        $show_nfc_modal = true;
+    }
 }
 
-// Validate token in DB
-$token = $_GET['token'];
-
-$stmt = $conn->prepare("SELECT used FROM nfc_tokens WHERE token = ?");
-$stmt->bind_param("s", $token);
-$stmt->execute();
-$row = $stmt->get_result()->fetch_assoc();
-
-if (!$row || $row['used'] == 1) {
-    die("Token invalid or already used.");
+// If there's an NFC error, we'll show the modal but still load the page content?
+// Actually, we should prevent page content from loading until NFC is verified
+if ($show_nfc_modal) {
+    // Clear any invalid session data
+    unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
+    
+    // We'll show the modal and hide the main content
+    $show_content = false;
+} else {
+    $show_content = true;
+    // Mark token as used after successful verification
+    $stmt = $conn->prepare("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?");
+    $stmt->bind_param("s", $token);
+    $stmt->execute();
 }
+
+// Get referrer URL for cancel button
+$referrer = $_SERVER['HTTP_REFERER'] ?? '/public_html/claims/claims.php';
 ?>
 <?php
 error_reporting(E_ALL);
@@ -244,7 +263,129 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
   <script>document.addEventListener("DOMContentLoaded", () => lucide.createIcons());</script>
 </head>
+
+
 <body class="h-screen overflow-hidden bg-gray-50">
+
+<?php if ($show_nfc_modal): ?>
+<!-- NFC Verification Modal -->
+<div id="nfcModal" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <!-- Background overlay -->
+        <div class="fixed inset-0 bg-gray-900 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+        
+        <!-- Modal panel -->
+        <div class="inline-block align-bottom bg-white rounded-2xl px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+            <div class="sm:flex sm:items-start">
+                <!-- Warning icon -->
+                <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                    <i data-lucide="fingerprint" class="h-6 w-6 text-red-600"></i>
+                </div>
+                
+                <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                        NFC Verification Required
+                    </h3>
+                    <div class="mt-2">
+                        <p class="text-sm text-gray-500">
+                            <?= htmlspecialchars($nfc_error) ?>
+                        </p>
+                    </div>
+                    
+                    <!-- NFC tap animation -->
+                    <div class="mt-4 flex justify-center">
+                        <div class="relative">
+                            <div class="animate-ping absolute inset-0 rounded-full bg-blue-400 opacity-75"></div>
+                            <div class="relative rounded-full bg-blue-500 p-4">
+                                <i data-lucide="smartphone" class="h-8 w-8 text-white"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 text-sm text-gray-600">
+                        <p class="font-medium">Steps to verify:</p>
+                        <ol class="list-decimal list-inside mt-2 space-y-1">
+                            <li>Hold your NFC card/tag near the reader</li>
+                            <li>Wait for the verification process</li>
+                            <li>You will be automatically redirected</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
+                <button onclick="window.location.reload()" 
+                        class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+                    Try Again
+                </button>
+                
+                <!-- Cancel button with history back -->
+                <button onclick="handleCancel()" 
+                        class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:w-auto sm:text-sm">
+                    Cancel
+                </button>
+            </div>
+            
+           
+        </div>
+    </div>
+</div>
+
+<script>
+// Handle cancel button - go back to previous page
+function handleCancel() {
+    // Check if there's a history to go back to
+    if (document.referrer) {
+        window.location.href = document.referrer;
+    } else {
+        // Fallback if no referrer
+        window.location.href = '/public_html/claims/claims.php';
+    }
+}
+
+// Auto-refresh to check for NFC token every 3 seconds
+let retryCount = 0;
+const maxRetries = 20; // Try for 60 seconds max
+
+function checkNfcStatus() {
+    if (retryCount >= maxRetries) {
+        console.log('Max retries reached');
+        return;
+    }
+    
+    retryCount++;
+    
+    // Make AJAX call to check if NFC token is now valid
+    fetch('/public_html/include/check_nfc_status.php')
+        .then(response => response.json())
+        .then(data => {
+            if (data.valid) {
+                window.location.reload();
+            }
+        })
+        .catch(error => console.error('Error:', error));
+}
+
+// Check every 3 seconds
+setInterval(checkNfcStatus, 3000);
+
+// Also check when page becomes visible again (user returns from NFC app)
+document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) {
+        // Page is visible again, check NFC status
+        checkNfcStatus();
+    }
+});
+
+// Initialize Lucide icons
+document.addEventListener("DOMContentLoaded", () => lucide.createIcons());
+</script>
+<?php endif; ?>
+
+<?php if (!$show_content): ?>
+    <?php exit; // Stop execution if NFC verification fails ?>
+<?php endif; ?>
+
   <div class="flex h-full">
 
     <?php include '../sidebar.php'; ?>
