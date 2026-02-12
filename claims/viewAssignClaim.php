@@ -17,8 +17,8 @@ if ($_SESSION['nfc_token'] !== $_GET['token']) {
     die("Invalid NFC session.");
 }
 
-// Expire NFC after 2 minutes
-if (time() - $_SESSION['nfc_verified_at'] > 120) {
+// Expire NFC after 5 minutes
+if (time() - $_SESSION['nfc_verified_at'] > 300) {
     unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
     die("NFC session expired. Tap again.");
 }
