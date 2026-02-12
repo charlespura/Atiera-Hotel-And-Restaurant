@@ -8,6 +8,9 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+// Clear any existing NFC session
+unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
+
 // Generate one-time token per tap
 $token = bin2hex(random_bytes(16));
 
@@ -19,6 +22,13 @@ $stmt->execute();
 $_SESSION['nfc_token'] = $token;
 $_SESSION['nfc_verified_at'] = time();
 
+// Store the intended destination if it exists
+$redirect_url = "/public_html/claims/viewAssignClaim.php?token=" . $token;
+
+// If there's a specific claim to view, you can pass it like this:
+// $redirect_url = "/public_html/claims/viewAssignClaim.php?token=" . $token . "&claim_id=" . $_GET['claim_id'] ?? '';
+
 // Redirect
-header("Location: /public_html/claims/viewAssignClaim.php?token=$token");
+header("Location: " . $redirect_url);
 exit;
+?>
