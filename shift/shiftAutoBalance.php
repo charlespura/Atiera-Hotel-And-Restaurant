@@ -280,17 +280,17 @@ if ($selected_department) {
     }
 }
 ?>
+<!-- Replace the entire auto-balance form section with this -->
 
 <div>
     <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
- <select id="department" name="department_id"
-        class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-        <?= $user_role == 'Manager' ? 'disabled' : '' ?>>
-
-            onchange="this.form.submit()">
+    <select id="department" name="department_id"
+            class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            <?= $user_role == 'Manager' ? 'disabled' : '' ?>
+            onchange="loadPositions(this.value)">
         <option value="">--Select Department--</option>
         <?php foreach ($departments as $dept): 
-            $selected = ($dept['department_id'] == $selected_department);
+            $selected = ($dept['department_id'] == ($selected_department ?? ''));
         ?>
             <option value="<?= $dept['department_id'] ?>" <?= $selected ? 'selected' : '' ?>>
                 <?= htmlspecialchars($dept['name']) ?>
@@ -302,77 +302,154 @@ if ($selected_department) {
     <?php endif; ?>
 </div>
 
-
-                  <div>
+<div>
     <label class="block mb-2 font-semibold">Position</label>
-    <select name="position_id" id="position" class="border p-2 w-full">
+    <select name="position_id" id="position" 
+            class="border p-2 w-full"
+            onchange="fetchEmployees()">
         <option value="">--Select Position--</option>
-        <?php foreach($positions as $pos): ?>
-            <option value="<?= $pos['position_id'] ?>" <?= ($pos['position_id'] == ($selected_position ?? '')) ? 'selected' : '' ?>>
+        <?php 
+        // Reset positions array for the selected department
+        $selected_department = $_POST['department_id'] ?? ($_SESSION['department_id'] ?? '');
+        $positions = [];
+        
+        if ($selected_department) {
+            $stmt = $empConn->prepare("
+                SELECT DISTINCT p.position_id, p.title
+                FROM positions p
+                INNER JOIN employees e ON e.position_id = p.position_id
+                WHERE e.department_id = ?
+                ORDER BY p.title
+            ");
+            $stmt->bind_param("s", $selected_department);
+            $stmt->execute();
+            $positions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+            
+            foreach($positions as $pos): 
+                $selected = ($pos['position_id'] == ($_POST['position_id'] ?? ''));
+        ?>
+            <option value="<?= $pos['position_id'] ?>" <?= $selected ? 'selected' : '' ?>>
                 <?= htmlspecialchars($pos['title']) ?>
             </option>
-        <?php endforeach; ?>
+        <?php 
+            endforeach;
+        } 
+        ?>
     </select>
 </div>
 
+<div>
+    <label class="block mb-2 font-semibold">Employees in Selection</label>
+    <ul id="employeeList" class="border p-2 h-32 overflow-auto bg-gray-50">
+        <?php
+        // Load employees if both department and position are selected
+        if (!empty($_POST['department_id']) && !empty($_POST['position_id'])) {
+            $empStmt = $empConn->prepare("
+                SELECT employee_id, first_name, last_name 
+                FROM employees 
+                WHERE department_id=? AND position_id=? AND status=1
+                ORDER BY first_name
+            ");
+            $empStmt->bind_param("ss", $_POST['department_id'], $_POST['position_id']);
+            $empStmt->execute();
+            $employeesList = $empStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $empStmt->close();
+            
+            if (empty($employeesList)) {
+                echo '<li class="text-gray-500">No employees found</li>';
+            } else {
+                foreach ($employeesList as $emp) {
+                    echo '<li>' . htmlspecialchars($emp['first_name'] . ' ' . $emp['last_name']) . '</li>';
+                }
+            }
+        }
+        ?>
+    </ul>
+</div>
 
-                    <div>
-                        <label class="block mb-2 font-semibold">Employees in Selection</label>
-                        <ul id="employeeList" class="border p-2 h-32 overflow-auto bg-gray-50"></ul>
-                    </div>
+<div>
+    <label class="block mb-2 font-semibold">Start Date</label>
+    <input type="date" name="start_date" class="border p-2 w-full" 
+           value="<?= htmlspecialchars($_POST['start_date'] ?? '') ?>" required>
+</div>
 
-                    <div>
-                        <label class="block mb-2 font-semibold">Start Date</label>
-                        <input type="date" name="start_date" class="border p-2 w-full" required>
-                    </div>
-
-                    <div>
-                        <label class="block mb-2 font-semibold">Duration (days)</label>
-                        <select name="duration_days" class="border p-2 w-full">
-                            <option value="7">1 Week</option>
-                            <option value="14">2 Weeks</option>
-                        </select>
-                    </div>
-
-                    <button type="submit" class="bg-blue-500 text-white p-3 rounded-lg mt-4">Auto Balance Shifts</button>
-                </form>
-            </div>
-        </main>
-    </div>
+<div>
+    <label class="block mb-2 font-semibold">Duration</label>
+    <select name="duration_days" class="border p-2 w-full">
+        <option value="7" <?= ($_POST['duration_days'] ?? '') == '7' ? 'selected' : '' ?>>1 Week</option>
+        <option value="14" <?= ($_POST['duration_days'] ?? '') == '14' ? 'selected' : '' ?>>2 Weeks</option>
+        <option value="21" <?= ($_POST['duration_days'] ?? '') == '21' ? 'selected' : '' ?>>3 Weeks</option>
+        <option value="30" <?= ($_POST['duration_days'] ?? '') == '30' ? 'selected' : '' ?>>1 Month</option>
+    </select>
+       <button type="submit" class="bg-blue-500 text-white p-3 rounded-lg mt-4">Auto Balance Shifts</button>
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", function(){
- const deptSelect = document.getElementById("department");
-const posSelect = document.getElementById("position");
-const empList = document.getElementById("employeeList");
-
-function fetchEmployees(){
-    const dept = deptSelect.value;
-    const pos = posSelect.value;
-    if(dept && pos){
-        fetch(`getEmployees.php?department_id=${dept}&position_id=${pos}`)
+// JavaScript for dynamic loading
+document.addEventListener("DOMContentLoaded", function() {
+    // Load positions when department changes
+    window.loadPositions = function(departmentId) {
+        const posSelect = document.getElementById("position");
+        
+        if (!departmentId) {
+            posSelect.innerHTML = '<option value="">--Select Position--</option>';
+            document.getElementById("employeeList").innerHTML = '';
+            return;
+        }
+        
+        // Fetch positions via AJAX
+        fetch(`getPositions.php?department_id=${departmentId}`)
             .then(res => res.json())
             .then(data => {
-                empList.innerHTML = "";
-                if(data.length === 0){
-                    empList.innerHTML = "<li>No employees found</li>";
+                let options = '<option value="">--Select Position--</option>';
+                if (data.length === 0) {
+                    options += '<option value="" disabled>No positions available</option>';
                 } else {
-                    data.forEach(emp => {
-                        empList.innerHTML += `<li>${emp.first_name} ${emp.last_name}</li>`;
+                    data.forEach(pos => {
+                        options += `<option value="${pos.position_id}">${pos.title}</option>`;
                     });
                 }
-            });
-    } else {
-        empList.innerHTML = "";
+                posSelect.innerHTML = options;
+            })
+            .catch(err => console.error('Error loading positions:', err));
+    };
+
+    // Fetch employees when position changes
+    window.fetchEmployees = function() {
+        const dept = document.getElementById("department").value;
+        const pos = document.getElementById("position").value;
+        const empList = document.getElementById("employeeList");
+        
+        if (dept && pos) {
+            fetch(`getEmployees.php?department_id=${dept}&position_id=${pos}`)
+                .then(res => res.json())
+                .then(data => {
+                    empList.innerHTML = "";
+                    if (data.length === 0) {
+                        empList.innerHTML = "<li class='text-gray-500'>No employees found</li>";
+                    } else {
+                        data.forEach(emp => {
+                            empList.innerHTML += `<li>${emp.first_name} ${emp.last_name}</li>`;
+                        });
+                    }
+                })
+                .catch(err => {
+                    console.error('Error loading employees:', err);
+                    empList.innerHTML = "<li class='text-red-500'>Error loading employees</li>";
+                });
+        } else {
+            empList.innerHTML = "";
+        }
+    };
+
+    // Auto-load employees if both department and position are already selected
+    const dept = document.getElementById("department").value;
+    const pos = document.getElementById("position").value;
+    if (dept && pos) {
+        fetchEmployees();
     }
-}
-
-deptSelect.addEventListener("change", fetchEmployees);
-posSelect.addEventListener("change", fetchEmployees);
-
 });
 </script>
-
 </body>
 </html>
