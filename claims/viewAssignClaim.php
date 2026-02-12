@@ -43,7 +43,6 @@ require_once '../config/heartbeat.php';
 // Update heartbeat
 updateModuleHeartbeat('Claims And Reimbursement');
 
-session_start();
 
 // ==========================
 // AUTH CHECK
