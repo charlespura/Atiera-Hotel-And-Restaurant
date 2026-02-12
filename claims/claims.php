@@ -234,7 +234,7 @@ if (isset($_POST['approve_claim']) && $claimId && $roles === 'Admin') {
 
         if ($stmt->execute()) {
             $message = 'Claim Rejected successfully.';
-            $messageType = 'error'; // red color
+            $messageType = 'success'; // green color
             unset($_SESSION['created_claim_id']);
         } else {
             $message = 'Error declining claim: ' . $stmt->error;
