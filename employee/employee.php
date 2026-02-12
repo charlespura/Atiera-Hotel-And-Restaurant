@@ -1,5 +1,3 @@
-
-
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -388,7 +386,7 @@ if ($base_url === '?') $base_url = '';
 <script>
 $(document).ready(function() {
     // Initialize DataTable on your table
-    const table = $('table').DataTable({
+    $('table').DataTable({
         "paging": true,        // Enable pagination
         "searching": false,     // Enable search
         "ordering": true,      // Enable column sorting
@@ -398,31 +396,7 @@ $(document).ready(function() {
         "order": [[1, "asc"]], // Default sorting on the 2nd column (Code)
         "columnDefs": [
             { "orderable": false, "targets": [0, 5] } // Disable sorting on checkbox & action columns
-        ],
-        "initComplete": function() {
-            // Animate rows after DataTable is initialized
-            const rows = $('table tbody tr');
-            rows.css({
-                opacity: 0,
-                transform: 'translateY(20px)',
-                transition: 'opacity 0.5s ease, transform 0.5s ease'
-            });
-
-            rows.each(function(index) {
-                setTimeout(() => {
-                    $(this).css({
-                        opacity: 1,
-                        transform: 'translateY(0)'
-                    });
-                }, index * 100); // stagger each row by 100ms
-            });
-
-            // Add hover effect for all rows
-            rows.hover(
-                function() { $(this).css({ transform: 'scale(1.02)', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }); },
-                function() { $(this).css({ transform: 'scale(1)', boxShadow: 'none' }); }
-            );
-        }
+        ]
     });
 });
 </script>
@@ -559,13 +533,6 @@ $conn->close();
     }
   });
 </script>
-
-
-
-
-
-
-
 
 </body>
 </html>

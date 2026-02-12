@@ -666,10 +666,19 @@ else {
               <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
             </svg>
           </div>
-          <input id="email" name="email" type="email" 
-                 class="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black dark:text-white dark:bg-gray-900"
-                 placeholder="Enter your registered email" 
-                 required>
+   <input id="email" name="email" type="email" 
+  class="w-full pl-10 pr-4 py-3 
+         border border-gray-300 dark:border-gray-600 
+         rounded-xl 
+         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent 
+         transition-all duration-200 
+         text-black dark:text-white 
+         bg-white dark:bg-gray-700
+         placeholder-gray-500 dark:placeholder-gray-200"
+  placeholder="Enter your registered email" 
+  required>
+
+
         </div>
         
         <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
