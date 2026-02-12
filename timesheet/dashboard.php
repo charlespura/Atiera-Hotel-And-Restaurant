@@ -413,73 +413,73 @@ $upcomingLeave = $shiftConn->query("
     <!-- Card: Total Employees -->
     <a href="/public_html/employee/employee.php" 
        class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-blue-50 transition duration-200 border-l-4 border-blue-500">
+              hover:bg-blue-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Total Employees</h3>
             <p class="text-2xl font-bold text-gray-800 mt-1"><?= $totalEmployees ?></p>
             <p class="text-xs text-green-600 mt-1"><?= $activeEmployees ?> active</p>
         </div>
-        <i data-lucide="users" class="w-10 h-10 text-blue-500"></i>
+        <i data-lucide="users" class="w-10 h-10 text-blue-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
     <!-- Card: Attendance Today -->
     <a href="/public_html/timeAndattendance/time.php"
        class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-green-50 transition duration-200 border-l-4 border-green-500">
+              hover:bg-green-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Attendance Today</h3>
             <p class="text-2xl font-bold text-gray-800 mt-1"><?= $attendanceToday ?></p>
             <p class="text-xs text-gray-500 mt-1">Avg: <?= number_format($avgHoursToday, 1) ?> hrs</p>
         </div>
-        <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
+        <i data-lucide="check-circle" class="w-10 h-10 text-green-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
     <!-- Card: Active Claims -->
     <a href="/public_html/claims/viewAssignClaim.php"
        class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-amber-50 transition duration-200 border-l-4 border-amber-500">
+              hover:bg-amber-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Active Claims</h3>
             <p class="text-2xl font-bold text-gray-800 mt-1"><?= $activeClaims ?></p>
             <p class="text-xs text-amber-600 mt-1">₱<?= number_format($totalClaimsAmount, 0) ?> total</p>
         </div>
-        <i data-lucide="file-text" class="w-10 h-10 text-amber-500"></i>
+        <i data-lucide="file-text" class="w-10 h-10 text-amber-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
     <!-- Card: Leave Requests -->
     <a href="/public_html/leave/assignLeave.php"
        class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-purple-50 transition duration-200 border-l-4 border-purple-500">
+              hover:bg-purple-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Leave Requests</h3>
             <p class="text-2xl font-bold text-gray-800 mt-1"><?= $totalLeave ?></p>
             <p class="text-xs text-purple-600 mt-1"><?= $pendingLeave ?> pending</p>
         </div>
-        <i data-lucide="calendar" class="w-10 h-10 text-purple-500"></i>
+        <i data-lucide="calendar" class="w-10 h-10 text-purple-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
     <!-- Card: Anomalies -->
     <a href="/public_html/timeAndattendance/timeAnomaly.php"
        class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-red-50 transition duration-200 border-l-4 border-red-500">
+              hover:bg-red-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Anomalies</h3>
             <p class="text-2xl font-bold text-gray-800 mt-1"><?= $totalAnomalies ?></p>
             <p class="text-xs text-red-600 mt-1"><?= $criticalAnomalies ?> critical</p>
         </div>
-        <i data-lucide="alert-triangle" class="w-10 h-10 text-red-500"></i>
+        <i data-lucide="alert-triangle" class="w-10 h-10 text-red-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
     <!-- Card: Total Salary -->
     <a href="/public_html/employee/employee.php"
        class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-indigo-50 transition duration-200 border-l-4 border-indigo-500">
+              hover:bg-indigo-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Total Salary</h3>
             <p class="text-2xl font-bold text-gray-800 mt-1">₱<?= number_format($totalSalary/1000000, 1) ?>M</p>
             <p class="text-xs text-gray-500 mt-1">Avg: ₱<?= number_format($avgSalary/1000, 0) ?>k</p>
         </div>
-        <i data-lucide="wallet" class="w-10 h-10 text-indigo-500"></i>
+        <i data-lucide="wallet" class="w-10 h-10 text-indigo-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
 </div>

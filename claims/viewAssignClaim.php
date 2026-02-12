@@ -466,7 +466,7 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
         }
         
         .dark .password-input {
-            background: #1e293b;
+            background: #2b4670;
             border-color: #334155;
             color: white;
         }
@@ -530,7 +530,7 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
         }
         
         .dark .method-tab {
-            background: #1e293b;
+            background: #2b4670;
         }
         
         .method-tab.active {
