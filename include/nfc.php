@@ -20,5 +20,5 @@ $_SESSION['nfc_token'] = $token;
 $_SESSION['nfc_verified_at'] = time();
 
 // Redirect
-header("Location: /public_html/claims/claims.php?token=$token");
+header("Location: /public_html/claims/viewAssignClaim.php?token=$token");
 exit;
