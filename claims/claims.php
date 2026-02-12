@@ -36,7 +36,7 @@ if (!$row || $row['used'] == 1) {
 }
 ?>
 <?php
-session_start();
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
