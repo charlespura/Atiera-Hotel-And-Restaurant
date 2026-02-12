@@ -1,5 +1,40 @@
+<?php
+session_start();
+include __DIR__ . '/../dbconnection/mainDb.php';
 
+// Must be logged in
+if (!isset($_SESSION['user_id'])) {
+    die("Please login first.");
+}
 
+// Must have NFC session
+if (!isset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at'], $_GET['token'])) {
+    die("Please tap NFC tag.");
+}
+
+// Token must match session
+if ($_SESSION['nfc_token'] !== $_GET['token']) {
+    die("Invalid NFC session.");
+}
+
+// Expire NFC after 2 minutes
+if (time() - $_SESSION['nfc_verified_at'] > 120) {
+    unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
+    die("NFC session expired. Tap again.");
+}
+
+// Validate token in DB
+$token = $_GET['token'];
+
+$stmt = $conn->prepare("SELECT used FROM nfc_tokens WHERE token = ?");
+$stmt->bind_param("s", $token);
+$stmt->execute();
+$row = $stmt->get_result()->fetch_assoc();
+
+if (!$row || $row['used'] == 1) {
+    die("Token invalid or already used.");
+}
+?>
 <?php
 session_start();
 error_reporting(E_ALL);
