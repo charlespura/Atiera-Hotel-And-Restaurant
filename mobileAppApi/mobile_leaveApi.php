@@ -1,49 +1,39 @@
 <?php
 // At the very top - before anything else
-ob_start(); // Start output buffering to catch any unexpected output
+ob_start();
 
 header('Content-Type: application/json');
 error_reporting(E_ALL);
-ini_set('display_errors', 0); // Turn OFF display_errors for API responses
-ini_set('log_errors', 1); // Keep logging errors
+ini_set('display_errors', 0);
+ini_set('log_errors', 1);
 
-// Function to clean any output and return clean JSON
 function sendJsonResponse($data) {
-    // Clear any unexpected output
     while (ob_get_level()) ob_end_clean();
     echo json_encode($data);
     exit();
 }
 
-// Error handler to convert PHP errors to JSON
 set_error_handler(function($errno, $errstr, $errfile, $errline) {
     sendJsonResponse(['success' => false, 'error' => $errstr]);
 });
 
-// Include mobile heartbeat file
 require_once '../config/mobile_heartbeat.php';
-
-// Update heartbeat for this mobile API endpoint with PHP filename
 updateMobileApiHeartbeat('Mobile Leave API', 'success', null, 'mobile_leaveApi.php');
 
-// --------------------
 // Include databases
-// --------------------
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // Employee DB
+include __DIR__ . '/../dbconnection/dbEmployee.php';
 if (!isset($conn)) {
     sendJsonResponse(['success' => false, 'error' => 'Employee database connection failed']);
 }
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';     // Main DB for leaves
+include __DIR__ . '/../dbconnection/mainDb.php';
 if (!isset($conn)) {
     sendJsonResponse(['success' => false, 'error' => 'Main database connection failed']);
 }
 $mainConn = $conn;
 
-// --------------------
-// Get user_id from request
-// --------------------
+// Get request parameters
 $userId = $_GET['user_id'] ?? $_POST['user_id'] ?? null;
 $action = $_GET['action'] ?? $_POST['action'] ?? 'view_balance';
 $year = $_GET['year'] ?? $_POST['year'] ?? null;
@@ -55,9 +45,7 @@ if (!$userId) {
     sendJsonResponse(['success' => false, 'error' => 'User ID is required']);
 }
 
-// --------------------
 // Fetch employee info and role
-// --------------------
 $empQuery = $empConn->prepare("
     SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname, 
            gender, department_id, position_id
@@ -96,32 +84,35 @@ if (!$roleQuery) {
 $roleData = $roleQuery->fetch_assoc();
 $role = $roleData['role_name'] ?? 'Employee';
 
-// Handle multiple roles (comma-separated)
+// Handle multiple roles
 if (strpos($role, ',') !== false) {
     $roleArray = explode(',', $role);
     $role = trim($roleArray[0]);
 }
 
-// Check permissions
+// Role-based permissions
 $isAdmin = ($role === 'Admin');
 $isManager = ($role === 'Manager');
 $isEmployee = ($role === 'Employee');
+$isSupervisor = ($isAdmin || $isManager);
 
-// --------------------
 // API Action Router
-// --------------------
 try {
     switch ($action) {
-        // Add this at the beginning of the switch statement
+        // User role info
         case 'get_user_role':
             sendJsonResponse([
                 'success' => true,
                 'role' => $role,
                 'user_id' => $userId,
-                'employee_id' => $employeeId
+                'employee_id' => $employeeId,
+                'department_id' => $userDepartmentId,
+                'is_admin' => $isAdmin,
+                'is_manager' => $isManager,
+                'is_employee' => $isEmployee
             ]);
             break;
-            
+        
         // Employee actions
         case 'view_balance':
             viewLeaveBalance($mainConn, $employeeId, $employeeGender);
@@ -132,7 +123,7 @@ try {
             break;
         
         case 'view_requests':
-            viewLeaveRequests($mainConn, $employeeId, $employee, $role, $userDepartmentId);
+            viewLeaveRequests($mainConn, $empConn, $employeeId, $role, $userDepartmentId, $isSupervisor, $employee);
             break;
         
         case 'leave_types':
@@ -140,44 +131,71 @@ try {
             break;
         
         case 'cancel_request':
-            cancelLeaveRequest($mainConn, $employeeId, $role, $userDepartmentId);
+            cancelLeaveRequest($mainConn, $empConn, $employeeId, $role, $userDepartmentId);
             break;
         
         // Admin/Manager actions
         case 'approve_request':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
             approveLeaveRequest($mainConn, $empConn, $employeeId, $role, $userDepartmentId, $userId);
             break;
         
         case 'reject_request':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
             rejectLeaveRequest($mainConn, $empConn, $employeeId, $role, $userDepartmentId, $userId);
             break;
         
         case 'bulk_action':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
             bulkLeaveAction($mainConn, $empConn, $employeeId, $role, $userDepartmentId, $userId);
             break;
         
         case 'assign_leave':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
             assignLeave($mainConn, $empConn, $role, $userDepartmentId, $userId);
             break;
         
         case 'assign_balance':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
             assignLeaveBalance($mainConn, $empConn, $role, $userDepartmentId);
             break;
         
         case 'view_all_balances':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
             viewAllLeaveBalances($mainConn, $empConn, $role, $userDepartmentId);
             break;
         
         case 'update_balance':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
             updateLeaveBalance($mainConn, $role);
             break;
         
         case 'delete_balance':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
             deleteLeaveBalance($mainConn, $role);
             break;
         
-        // Filter data for managers/admins
+        // Filter data for supervisors
         case 'get_filters':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
             getLeaveFilterData($mainConn, $empConn, $role, $userDepartmentId);
             break;
         
@@ -186,6 +204,9 @@ try {
             break;
         
         case 'get_employees':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
             getEmployeesForLeave($empConn, $role, $userDepartmentId);
             break;
         
@@ -194,7 +215,15 @@ try {
             break;
         
         case 'download_attachment':
-            downloadAttachment($mainConn, $employeeId, $role, $userDepartmentId);
+            downloadAttachment($mainConn, $empConn, $employeeId, $role, $userDepartmentId);
+            break;
+        
+        // Department filter for managers
+        case 'get_department_employees':
+            if (!$isSupervisor) {
+                sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
+            }
+            getDepartmentEmployees($empConn, $role, $userDepartmentId);
             break;
         
         default:
@@ -207,9 +236,9 @@ try {
 
 // ==================== EMPLOYEE FUNCTIONS ====================
 
-// --------------------
-// Function: View Leave Balance (Employee)
-// --------------------
+/**
+ * View Leave Balance for Employee
+ */
 function viewLeaveBalance($conn, $employeeId, $employeeGender) {
     $response = [
         'success' => true,
@@ -239,9 +268,11 @@ function viewLeaveBalance($conn, $employeeId, $employeeGender) {
         AND (lt.gender = 'Both' OR lt.gender = ?)
         ORDER BY lt.leave_name
     ");
+    
     if (!$query) {
         sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
     }
+    
     $query->bind_param("ss", $employeeId, $employeeGender);
     $query->execute();
     $result = $query->get_result();
@@ -272,9 +303,9 @@ function viewLeaveBalance($conn, $employeeId, $employeeGender) {
     sendJsonResponse($response);
 }
 
-// --------------------
-// Function: Submit Leave Request (Employee)
-// --------------------
+/**
+ * Submit Leave Request
+ */
 function submitLeaveRequest($conn, $employeeId, $employee) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
@@ -383,9 +414,8 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
     if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
         $uploadDir = __DIR__ . '/../uploads/leave_attachments/';
         
-        // Create directory with proper permissions
         if (!is_dir($uploadDir)) {
-            if (!mkdir($uploadDir, 0755, true)) { // Changed to 0755
+            if (!mkdir($uploadDir, 0755, true)) {
                 error_log("Failed to create directory: $uploadDir");
                 sendJsonResponse(['success' => false, 'error' => 'Failed to create upload directory.']);
             }
@@ -520,15 +550,14 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
     }
 }
 
-// --------------------
-// Function: View Leave Requests (Role-based)
-// --------------------
-function viewLeaveRequests($conn, $employeeId, $employee, $role, $userDepartmentId) {
-    global $mainConn;
-    
+/**
+ * View Leave Requests with Role-Based Access Control
+ */
+function viewLeaveRequests($conn, $empConn, $employeeId, $role, $userDepartmentId, $isSupervisor, $employee) {
     $response = [
         'success' => true,
         'role' => $role,
+        'is_supervisor' => $isSupervisor,
         'requests' => []
     ];
     
@@ -538,27 +567,49 @@ function viewLeaveRequests($conn, $employeeId, $employee, $role, $userDepartment
     $filterEmployee = $_GET['employee_id'] ?? '';
     $filterStartDate = $_GET['start_date'] ?? '';
     $filterEndDate = $_GET['end_date'] ?? '';
+    $viewMode = $_GET['view_mode'] ?? 'all'; // all, pending, department, my
+    
     $page = intval($_GET['page'] ?? 1);
     $limit = intval($_GET['limit'] ?? 20);
     $offset = ($page - 1) * $limit;
     
-    // Build WHERE clause based on role
+    // Build WHERE clause based on role and view mode
     $whereConditions = [];
     $params = [];
     $types = "";
     
     if ($role === 'Employee') {
+        // Employees only see their own requests
         $whereConditions[] = "lr.employee_id = ?";
         $params[] = $employeeId;
         $types .= "s";
-    } elseif ($role === 'Manager' && $userDepartmentId) {
-        $whereConditions[] = "e.department_id = ?";
-        $params[] = $userDepartmentId;
-        $types .= "s";
+    } elseif ($role === 'Manager') {
+        if ($viewMode === 'my') {
+            // Manager viewing their own requests
+            $whereConditions[] = "lr.employee_id = ?";
+            $params[] = $employeeId;
+            $types .= "s";
+        } elseif ($viewMode === 'pending' && $userDepartmentId) {
+            // Manager viewing pending requests in their department
+            $whereConditions[] = "e.department_id = ?";
+            $whereConditions[] = "lr.status = 'Pending'";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        } elseif ($viewMode === 'department' && $userDepartmentId) {
+            // Manager viewing all requests in their department
+            $whereConditions[] = "e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        } else {
+            // Default: all department requests
+            $whereConditions[] = "e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        }
     }
-    // Admin: no restriction
+    // Admin: no restriction - sees everything
     
-    // Apply filters
+    // Apply additional filters
     if (!empty($filterStatus)) {
         $whereConditions[] = "lr.status = ?";
         $params[] = $filterStatus;
@@ -627,6 +678,7 @@ function viewLeaveRequests($conn, $employeeId, $employee, $role, $userDepartment
             e.department_id,
             d.name AS department_name,
             e.gender,
+            e.user_id,
             CONCAT(a.first_name, ' ', a.last_name) AS approver_name,
             a.user_id AS approver_user_id
         FROM leave_requests lr
@@ -635,7 +687,14 @@ function viewLeaveRequests($conn, $employeeId, $employee, $role, $userDepartment
         LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
         LEFT JOIN hr3_employeedbhr3.employees a ON lr.approved_by = a.employee_id
         $whereClause
-        ORDER BY lr.created_at DESC
+        ORDER BY 
+            CASE lr.status 
+                WHEN 'Pending' THEN 1 
+                WHEN 'Approved' THEN 2 
+                WHEN 'Rejected' THEN 3 
+                ELSE 4 
+            END,
+            lr.created_at DESC
         LIMIT ? OFFSET ?
     ");
     
@@ -666,6 +725,40 @@ function viewLeaveRequests($conn, $employeeId, $employee, $role, $userDepartment
             }
         }
         
+        // Determine if current user can approve/reject this request
+        $canApprove = false;
+        $canReject = false;
+        $canCancel = false;
+        
+        if ($isSupervisor && $row['status'] === 'Pending') {
+            if ($role === 'Admin') {
+                $canApprove = true;
+                $canReject = true;
+            } elseif ($role === 'Manager') {
+                // Manager can only approve requests from their department
+                if ($row['department_id'] == $userDepartmentId) {
+                    $canApprove = true;
+                    $canReject = true;
+                }
+            }
+        }
+        
+        // Employee can cancel their own pending requests
+        if ($role === 'Employee' && $row['employee_id'] == $employeeId && $row['status'] === 'Pending') {
+            $canCancel = true;
+        }
+        
+        // Manager can cancel requests from their department (pending or approved)
+        if ($role === 'Manager' && $row['department_id'] == $userDepartmentId && 
+            in_array($row['status'], ['Pending', 'Approved'])) {
+            $canCancel = true;
+        }
+        
+        // Admin can cancel any request
+        if ($role === 'Admin') {
+            $canCancel = true;
+        }
+        
         $response['requests'][] = [
             'leave_request_id' => $row['leave_request_id'],
             'leave_type_id' => $row['leave_type_id'],
@@ -678,7 +771,7 @@ function viewLeaveRequests($conn, $employeeId, $employee, $role, $userDepartment
             'attachment' => $row['attachment'],
             'attachment_url' => $attachmentUrl,
             'approved_by' => $row['approved_by'],
-            'approver_name' => $row['approver_name'],
+            'approver_name' => $row['approver_name'] ?? null,
             'approved_date' => $row['approved_date'],
             'created_at' => $row['created_at'],
             'updated_at' => $row['updated_at'],
@@ -687,8 +780,10 @@ function viewLeaveRequests($conn, $employeeId, $employee, $role, $userDepartment
             'department_id' => $row['department_id'],
             'department_name' => $row['department_name'] ?? 'N/A',
             'gender' => $row['gender'],
-            'can_approve' => in_array($role, ['Admin', 'Manager']) && $row['status'] === 'Pending',
-            'can_cancel' => ($role === 'Employee' && $row['employee_id'] == $employeeId && $row['status'] === 'Pending')
+            'user_id' => $row['user_id'],
+            'can_approve' => $canApprove,
+            'can_reject' => $canReject,
+            'can_cancel' => $canCancel
         ];
     }
     
@@ -699,18 +794,20 @@ function viewLeaveRequests($conn, $employeeId, $employee, $role, $userDepartment
         'total_pages' => ceil($totalRecords / $limit)
     ];
     
-    $response['employee'] = [
+    $response['user'] = [
         'employee_id' => $employeeId,
         'fullname' => $employee['fullname'] ?? '',
-        'department_id' => $userDepartmentId
+        'department_id' => $userDepartmentId,
+        'role' => $role,
+        'is_supervisor' => $isSupervisor
     ];
     
     sendJsonResponse($response);
 }
 
-// --------------------
-// Function: Get Leave Types (Gender-based)
-// --------------------
+/**
+ * Get Leave Types (Gender-based)
+ */
 function getLeaveTypes($conn, $employeeGender, $employeeId) {
     $response = [
         'success' => true,
@@ -769,10 +866,10 @@ function getLeaveTypes($conn, $employeeGender, $employeeId) {
     sendJsonResponse($response);
 }
 
-// --------------------
-// Function: Cancel Leave Request (Employee)
-// --------------------
-function cancelLeaveRequest($conn, $employeeId, $role, $userDepartmentId) {
+/**
+ * Cancel Leave Request
+ */
+function cancelLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmentId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
     }
@@ -821,58 +918,59 @@ function cancelLeaveRequest($conn, $employeeId, $role, $userDepartmentId) {
     }
     
     // Check if request can be cancelled
-    if ($request['status'] === 'Approved') {
-        // For approved leaves, need to refund balance
-        $updateStmt = $conn->prepare("
-            UPDATE employee_leave_balance 
-            SET used_days = used_days - ? 
-            WHERE employee_id = ? AND leave_type_id = ?
-        ");
-        if ($updateStmt) {
-            $updateStmt->bind_param("isi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
-            $updateStmt->execute();
-            $updateStmt->close();
-        }
-    }
-    
     if (!in_array($request['status'], ['Pending', 'Approved'])) {
         sendJsonResponse(['success' => false, 'error' => 'Only pending or approved requests can be cancelled']);
     }
     
-    $updateStmt = $conn->prepare("
-        UPDATE leave_requests 
-        SET status = 'Cancelled', updated_at = NOW() 
-        WHERE leave_request_id = ?
-    ");
-    if (!$updateStmt) {
-        sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
-    }
-    $updateStmt->bind_param("i", $requestId);
+    $conn->begin_transaction();
     
-    if ($updateStmt->execute()) {
+    try {
+        // For approved leaves, need to refund balance
+        if ($request['status'] === 'Approved') {
+            $updateStmt = $conn->prepare("
+                UPDATE employee_leave_balance 
+                SET used_days = used_days - ? 
+                WHERE employee_id = ? AND leave_type_id = ?
+            ");
+            if ($updateStmt) {
+                $updateStmt->bind_param("isi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
+                $updateStmt->execute();
+                $updateStmt->close();
+            }
+        }
+        
+        $updateStmt = $conn->prepare("
+            UPDATE leave_requests 
+            SET status = 'Cancelled', updated_at = NOW() 
+            WHERE leave_request_id = ?
+        ");
+        if (!$updateStmt) {
+            throw new Exception('Database prepare error: ' . $conn->error);
+        }
+        $updateStmt->bind_param("i", $requestId);
+        $updateStmt->execute();
+        $updateStmt->close();
+        
+        $conn->commit();
+        
         sendJsonResponse([
             'success' => true,
             'message' => 'Leave request cancelled successfully',
             'request_id' => $requestId,
             'previous_status' => $request['status']
         ]);
-    } else {
-        sendJsonResponse(['success' => false, 'error' => 'Database error: ' . $conn->error]);
+    } catch (Exception $e) {
+        $conn->rollback();
+        sendJsonResponse(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
     }
-    
-    $updateStmt->close();
 }
 
 // ==================== ADMIN/MANAGER FUNCTIONS ====================
 
-// --------------------
-// Function: Approve Leave Request (Admin/Manager)
-// --------------------
+/**
+ * Approve Leave Request
+ */
 function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmentId, $userId) {
-    if (!in_array($role, ['Admin', 'Manager'])) {
-        sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
-    }
-    
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
     }
@@ -886,7 +984,7 @@ function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmen
     
     // Get request details with department
     $checkQuery = "
-        SELECT lr.*, e.department_id, e.employee_id
+        SELECT lr.*, e.department_id, e.employee_id, e.user_id
         FROM leave_requests lr
         JOIN hr3_employeedbhr3.employees e ON lr.employee_id = e.employee_id
         WHERE lr.leave_request_id = ?
@@ -906,7 +1004,7 @@ function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmen
         sendJsonResponse(['success' => false, 'error' => 'Leave request not found']);
     }
     
-    // Manager permission check
+    // Permission check
     if ($role === 'Manager' && $request['department_id'] != $userDepartmentId) {
         sendJsonResponse(['success' => false, 'error' => 'You can only approve requests from your department']);
     }
@@ -915,27 +1013,30 @@ function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmen
         sendJsonResponse(['success' => false, 'error' => 'Only pending requests can be approved']);
     }
     
-    // Get approver's name
-    $approverQuery = $empConn->query("
-        SELECT CONCAT(first_name, ' ', last_name) AS fullname
+    // Get approver's name and employee_id
+    $approverQuery = $empConn->prepare("
+        SELECT CONCAT(first_name, ' ', last_name) AS fullname, employee_id
         FROM employees
-        WHERE user_id = '$userId'
+        WHERE user_id = ?
         LIMIT 1
     ");
-    $approver = $approverQuery->fetch_assoc();
+    $approverQuery->bind_param("s", $userId);
+    $approverQuery->execute();
+    $approverResult = $approverQuery->get_result();
+    $approver = $approverResult->fetch_assoc();
+    $approverQuery->close();
+    
     $approverName = $approver['fullname'] ?? 'Unknown User';
-    $approverId = $employeeId; // Using employee_id as approver_id
+    $approverId = $approver['employee_id'] ?? $employeeId;
     
     // Prepare remarks with approver info
     $currentRemarks = $request['reason'] ?? '';
     $approvalNote = "Approved by $approverName on " . date('Y-m-d H:i:s');
     
     if (!empty($remarks)) {
-        $newRemarks = $remarks . " | " . $approvalNote;
-    } else if (!empty($currentRemarks)) {
-        $newRemarks = $currentRemarks . " | " . $approvalNote;
+        $newRemarks = $currentRemarks . " | " . $remarks . " | " . $approvalNote;
     } else {
-        $newRemarks = $approvalNote;
+        $newRemarks = $currentRemarks . " | " . $approvalNote;
     }
     
     // Start transaction
@@ -988,26 +1089,22 @@ function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmen
     }
 }
 
-// --------------------
-// Function: Reject Leave Request (Admin/Manager)
-// --------------------
+/**
+ * Reject Leave Request
+ */
 function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmentId, $userId) {
-    if (!in_array($role, ['Admin', 'Manager'])) {
-        sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
-    }
-    
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
     }
     
     $requestId = intval($_POST['request_id'] ?? 0);
-    $remarks = trim($_POST['remarks'] ?? '');
+    $rejectionReason = trim($_POST['rejection_reason'] ?? $_POST['remarks'] ?? '');
     
     if (!$requestId) {
         sendJsonResponse(['success' => false, 'error' => 'Request ID required']);
     }
     
-    if (empty($remarks)) {
+    if (empty($rejectionReason)) {
         sendJsonResponse(['success' => false, 'error' => 'Rejection reason is required']);
     }
     
@@ -1033,7 +1130,7 @@ function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
         sendJsonResponse(['success' => false, 'error' => 'Leave request not found']);
     }
     
-    // Manager permission check
+    // Permission check
     if ($role === 'Manager' && $request['department_id'] != $userDepartmentId) {
         sendJsonResponse(['success' => false, 'error' => 'You can only reject requests from your department']);
     }
@@ -1043,25 +1140,25 @@ function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
     }
     
     // Get rejecter's name
-    $rejecterQuery = $empConn->query("
-        SELECT CONCAT(first_name, ' ', last_name) AS fullname
+    $rejecterQuery = $empConn->prepare("
+        SELECT CONCAT(first_name, ' ', last_name) AS fullname, employee_id
         FROM employees
-        WHERE user_id = '$userId'
+        WHERE user_id = ?
         LIMIT 1
     ");
-    $rejecter = $rejecterQuery->fetch_assoc();
+    $rejecterQuery->bind_param("s", $userId);
+    $rejecterQuery->execute();
+    $rejecterResult = $rejecterQuery->get_result();
+    $rejecter = $rejecterResult->fetch_assoc();
+    $rejecterQuery->close();
+    
     $rejecterName = $rejecter['fullname'] ?? 'Unknown User';
-    $rejecterId = $employeeId;
+    $rejecterId = $rejecter['employee_id'] ?? $employeeId;
     
     // Prepare remarks with rejecter info
     $currentRemarks = $request['reason'] ?? '';
-    $rejectionNote = "Rejected by $rejecterName on " . date('Y-m-d H:i:s') . " - Reason: $remarks";
-    
-    if (!empty($currentRemarks)) {
-        $newRemarks = $currentRemarks . " | " . $rejectionNote;
-    } else {
-        $newRemarks = $rejectionNote;
-    }
+    $rejectionNote = "Rejected by $rejecterName on " . date('Y-m-d H:i:s') . " - Reason: $rejectionReason";
+    $newRemarks = !empty($currentRemarks) ? $currentRemarks . " | " . $rejectionNote : $rejectionNote;
     
     $updateStmt = $conn->prepare("
         UPDATE leave_requests 
@@ -1084,7 +1181,7 @@ function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
             'request_id' => $requestId,
             'rejected_by' => $rejecterName,
             'rejected_date' => date('Y-m-d H:i:s'),
-            'rejection_reason' => $remarks,
+            'rejection_reason' => $rejectionReason,
             'remarks' => $newRemarks
         ]);
     } else {
@@ -1094,14 +1191,10 @@ function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
     $updateStmt->close();
 }
 
-// --------------------
-// Function: Bulk Action on Leave Requests (Admin/Manager)
-// --------------------
+/**
+ * Bulk Action on Leave Requests
+ */
 function bulkLeaveAction($conn, $empConn, $employeeId, $role, $userDepartmentId, $userId) {
-    if (!in_array($role, ['Admin', 'Manager'])) {
-        sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
-    }
-    
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
     }
@@ -1125,14 +1218,19 @@ function bulkLeaveAction($conn, $empConn, $employeeId, $role, $userDepartmentId,
     
     $requestIds = array_map('intval', $requestIds);
     
-    // Get user name
-    $userQuery = $empConn->query("
+    // Get user name and employee_id
+    $userQuery = $empConn->prepare("
         SELECT CONCAT(first_name, ' ', last_name) AS fullname, employee_id
         FROM employees
-        WHERE user_id = '$userId'
+        WHERE user_id = ?
         LIMIT 1
     ");
-    $user = $userQuery->fetch_assoc();
+    $userQuery->bind_param("s", $userId);
+    $userQuery->execute();
+    $userResult = $userQuery->get_result();
+    $user = $userResult->fetch_assoc();
+    $userQuery->close();
+    
     $userName = $user['fullname'] ?? 'Unknown User';
     $approverId = $user['employee_id'] ?? $employeeId;
     
@@ -1236,14 +1334,10 @@ function bulkLeaveAction($conn, $empConn, $employeeId, $role, $userDepartmentId,
     }
 }
 
-// --------------------
-// Function: Assign Leave (Admin/Manager)
-// --------------------
+/**
+ * Assign Leave (Admin/Manager)
+ */
 function assignLeave($conn, $empConn, $role, $userDepartmentId, $userId) {
-    if (!in_array($role, ['Admin', 'Manager'])) {
-        sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
-    }
-    
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
     }
@@ -1350,13 +1444,18 @@ function assignLeave($conn, $empConn, $role, $userDepartmentId, $userId) {
     }
     
     // Get approver ID
-    $approverQuery = $empConn->query("
+    $approverQuery = $empConn->prepare("
         SELECT employee_id 
         FROM employees 
-        WHERE user_id = '$userId' 
+        WHERE user_id = ? 
         LIMIT 1
     ");
-    $approver = $approverQuery->fetch_assoc();
+    $approverQuery->bind_param("s", $userId);
+    $approverQuery->execute();
+    $approverResult = $approverQuery->get_result();
+    $approver = $approverResult->fetch_assoc();
+    $approverQuery->close();
+    
     $approverId = $approver['employee_id'] ?? null;
     
     $status = $auto_approve ? 'Approved' : 'Pending';
@@ -1413,14 +1512,10 @@ function assignLeave($conn, $empConn, $role, $userDepartmentId, $userId) {
     }
 }
 
-// --------------------
-// Function: Assign Leave Balance (Admin/Manager)
-// --------------------
+/**
+ * Assign Leave Balance (Admin/Manager)
+ */
 function assignLeaveBalance($conn, $empConn, $role, $userDepartmentId) {
-    if (!in_array($role, ['Admin', 'Manager'])) {
-        sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
-    }
-    
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
     }
@@ -1565,14 +1660,10 @@ function assignLeaveBalance($conn, $empConn, $role, $userDepartmentId) {
     ]);
 }
 
-// --------------------
-// Function: View All Leave Balances (Admin/Manager)
-// --------------------
+/**
+ * View All Leave Balances (Admin/Manager)
+ */
 function viewAllLeaveBalances($conn, $empConn, $role, $userDepartmentId) {
-    if (!in_array($role, ['Admin', 'Manager'])) {
-        sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
-    }
-    
     $filterDept = $_GET['department'] ?? '';
     $filterEmployee = $_GET['employee_id'] ?? '';
     $filterLeaveType = $_GET['leave_type_id'] ?? '';
@@ -1681,14 +1772,10 @@ function viewAllLeaveBalances($conn, $empConn, $role, $userDepartmentId) {
     ]);
 }
 
-// --------------------
-// Function: Update Leave Balance (Admin/Manager)
-// --------------------
+/**
+ * Update Leave Balance (Admin/Manager)
+ */
 function updateLeaveBalance($conn, $role) {
-    if (!in_array($role, ['Admin', 'Manager'])) {
-        sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
-    }
-    
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
     }
@@ -1742,14 +1829,10 @@ function updateLeaveBalance($conn, $role) {
     $stmt->close();
 }
 
-// --------------------
-// Function: Delete Leave Balance (Admin/Manager)
-// --------------------
+/**
+ * Delete Leave Balance (Admin/Manager)
+ */
 function deleteLeaveBalance($conn, $role) {
-    if (!in_array($role, ['Admin', 'Manager'])) {
-        sendJsonResponse(['success' => false, 'error' => 'Permission denied']);
-    }
-    
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
     }
@@ -1781,9 +1864,57 @@ function deleteLeaveBalance($conn, $role) {
 
 // ==================== FILTER FUNCTIONS ====================
 
-// --------------------
-// Function: Get Leave Filter Data (Admin/Manager)
-// --------------------
+/**
+ * Get Department Employees
+ */
+function getDepartmentEmployees($empConn, $role, $userDepartmentId) {
+    $deptId = $_GET['department_id'] ?? $userDepartmentId;
+    
+    if ($role === 'Manager' && $deptId != $userDepartmentId) {
+        $deptId = $userDepartmentId;
+    }
+    
+    $query = "
+        SELECT 
+            e.employee_id,
+            CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+            e.user_id,
+            e.department_id,
+            d.name AS department_name,
+            e.gender,
+            e.position_id,
+            p.title AS position_title
+        FROM employees e
+        LEFT JOIN departments d ON e.department_id = d.department_id
+        LEFT JOIN positions p ON e.position_id = p.position_id
+        WHERE e.status = 1
+    ";
+    
+    if (!empty($deptId) && $deptId !== 'all') {
+        $query .= " AND e.department_id = '" . $empConn->real_escape_string($deptId) . "'";
+    }
+    
+    $query .= " ORDER BY e.first_name, e.last_name";
+    
+    $result = $empConn->query($query);
+    $employees = [];
+    
+    if ($result) {
+        while ($row = $result->fetch_assoc()) {
+            $employees[] = $row;
+        }
+    }
+    
+    sendJsonResponse([
+        'success' => true,
+        'department_id' => $deptId,
+        'employees' => $employees
+    ]);
+}
+
+/**
+ * Get Leave Filter Data (Admin/Manager)
+ */
 function getLeaveFilterData($conn, $empConn, $role, $userDepartmentId) {
     $response = [
         'success' => true,
@@ -1836,9 +1967,9 @@ function getLeaveFilterData($conn, $empConn, $role, $userDepartmentId) {
     sendJsonResponse($response);
 }
 
-// --------------------
-// Function: Get Departments
-// --------------------
+/**
+ * Get Departments
+ */
 function getDepartments($empConn, $role, $userDepartmentId) {
     $deptQuery = "SELECT department_id, name FROM hr3_employeedbhr3.departments";
     
@@ -1862,9 +1993,9 @@ function getDepartments($empConn, $role, $userDepartmentId) {
     ]);
 }
 
-// --------------------
-// Function: Get Employees for Leave
-// --------------------
+/**
+ * Get Employees for Leave
+ */
 function getEmployeesForLeave($empConn, $role, $userDepartmentId) {
     $deptId = $_GET['department_id'] ?? $_POST['department_id'] ?? '';
     
@@ -1902,9 +2033,9 @@ function getEmployeesForLeave($empConn, $role, $userDepartmentId) {
     ]);
 }
 
-// --------------------
-// Function: Get Leave Statistics
-// --------------------
+/**
+ * Get Leave Statistics
+ */
 function getLeaveStats($conn, $empConn, $role, $userDepartmentId, $employeeId) {
     $filterDept = $_GET['department'] ?? '';
     $filterYear = $_GET['year'] ?? date('Y');
@@ -2019,10 +2150,10 @@ function getLeaveStats($conn, $empConn, $role, $userDepartmentId, $employeeId) {
     ]);
 }
 
-// --------------------
-// Function: Download Attachment (Role-based)
-// --------------------
-function downloadAttachment($conn, $employeeId, $role, $userDepartmentId) {
+/**
+ * Download Attachment (Role-based)
+ */
+function downloadAttachment($conn, $empConn, $employeeId, $role, $userDepartmentId) {
     $requestId = intval($_GET['request_id'] ?? $_POST['request_id'] ?? 0);
     
     if (!$requestId) {
