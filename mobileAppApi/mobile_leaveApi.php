@@ -512,28 +512,27 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => "File upload error: $errorMsg"]);
     }
     
-    // Insert leave request
-  // Insert leave request
-$stmt = $conn->prepare("
-    INSERT INTO leave_requests 
-    (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment, created_at) 
-    VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?, NOW())
-");
-if (!$stmt) {
-    sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
-}
+    // Insert leave request - FIXED HERE
+    $stmt = $conn->prepare("
+        INSERT INTO leave_requests 
+        (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment, created_at) 
+        VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?, NOW())
+    ");
+    if (!$stmt) {
+        sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
+    }
 
-// Type string: s=string, i=integer, s=string, s=string, i=integer, s=string, s=string
-// This is 7 characters for 7 variables
-$stmt->bind_param("sissis", 
-    $employeeId,      // s - string (char)
-    $leave_type_id,   // i - integer
-    $start_date,      // s - string
-    $end_date,        // s - string
-    $days,            // i - integer
-    $reason,          // s - string
-    $attachmentPath   // s - string
-);
+    // Type string: s=string, i=integer
+    // "sissis" = 7 characters: s i s s i s s
+    $stmt->bind_param("sississ", 
+        $employeeId,      // s - string (char)
+        $leave_type_id,   // i - integer
+        $start_date,      // s - string
+        $end_date,        // s - string
+        $days,            // i - integer (total_days is int in DB)
+        $reason,          // s - string
+        $attachmentPath   // s - string
+    );
     
     if ($stmt->execute()) {
         $requestId = $stmt->insert_id;
