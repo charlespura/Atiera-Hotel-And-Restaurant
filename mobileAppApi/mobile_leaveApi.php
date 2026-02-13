@@ -552,6 +552,7 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
 
 /**
  * View Leave Requests with Role-Based Access Control
+ * FIXED: Removed updated_at column
  */
 function viewLeaveRequests($conn, $empConn, $employeeId, $role, $userDepartmentId, $isSupervisor, $employee) {
     $response = [
@@ -657,7 +658,7 @@ function viewLeaveRequests($conn, $empConn, $employeeId, $role, $userDepartmentI
     $totalRecords = $countResult['total'] ?? 0;
     $countStmt->close();
     
-    // Get paginated results
+    // Get paginated results - FIXED: Removed updated_at from SELECT
     $query = $conn->prepare("
         SELECT 
             lr.leave_request_id,
@@ -672,7 +673,6 @@ function viewLeaveRequests($conn, $empConn, $employeeId, $role, $userDepartmentI
             lr.approved_by,
             lr.approved_date,
             lr.created_at,
-            lr.updated_at,
             e.employee_id,
             CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
             e.department_id,
@@ -774,7 +774,6 @@ function viewLeaveRequests($conn, $empConn, $employeeId, $role, $userDepartmentI
             'approver_name' => $row['approver_name'] ?? null,
             'approved_date' => $row['approved_date'],
             'created_at' => $row['created_at'],
-            'updated_at' => $row['updated_at'],
             'employee_id' => $row['employee_id'],
             'employee_name' => $row['employee_name'],
             'department_id' => $row['department_id'],
@@ -868,6 +867,7 @@ function getLeaveTypes($conn, $employeeGender, $employeeId) {
 
 /**
  * Cancel Leave Request
+ * FIXED: Removed updated_at references
  */
 function cancelLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmentId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -941,7 +941,7 @@ function cancelLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
         
         $updateStmt = $conn->prepare("
             UPDATE leave_requests 
-            SET status = 'Cancelled', updated_at = NOW() 
+            SET status = 'Cancelled'
             WHERE leave_request_id = ?
         ");
         if (!$updateStmt) {
@@ -969,6 +969,7 @@ function cancelLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
 
 /**
  * Approve Leave Request
+ * FIXED: Removed updated_at references
  */
 function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmentId, $userId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -1049,8 +1050,7 @@ function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmen
             SET status = 'Approved', 
                 approved_by = ?, 
                 approved_date = NOW(), 
-                reason = ?,
-                updated_at = NOW() 
+                reason = ?
             WHERE leave_request_id = ?
         ");
         if (!$updateStmt) {
@@ -1091,6 +1091,7 @@ function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmen
 
 /**
  * Reject Leave Request
+ * FIXED: Removed updated_at references
  */
 function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmentId, $userId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -1165,8 +1166,7 @@ function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
         SET status = 'Rejected', 
             approved_by = ?, 
             approved_date = NOW(), 
-            reason = ?,
-            updated_at = NOW() 
+            reason = ?
         WHERE leave_request_id = ?
     ");
     if (!$updateStmt) {
@@ -1193,6 +1193,7 @@ function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
 
 /**
  * Bulk Action on Leave Requests
+ * FIXED: Removed updated_at references
  */
 function bulkLeaveAction($conn, $empConn, $employeeId, $role, $userDepartmentId, $userId) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -1302,8 +1303,7 @@ function bulkLeaveAction($conn, $empConn, $employeeId, $role, $userDepartmentId,
                 SET status = ?, 
                     approved_by = ?, 
                     approved_date = NOW(), 
-                    reason = CONCAT(COALESCE(reason, ''), ' | ', ?),
-                    updated_at = NOW() 
+                    reason = CONCAT(COALESCE(reason, ''), ' | ', ?)
                 WHERE leave_request_id = ? AND status = 'Pending'
             ");
             if ($updateStmt) {
@@ -1596,7 +1596,7 @@ function assignLeaveBalance($conn, $empConn, $role, $userDepartmentId) {
         
         // Check if balance exists
         $checkBalance = $conn->prepare("
-            SELECT balance_id, total_days, used_days 
+            SELECT id, total_days, used_days 
             FROM employee_leave_balance 
             WHERE employee_id = ? AND leave_type_id = ?
         ");
@@ -1622,10 +1622,10 @@ function assignLeaveBalance($conn, $empConn, $role, $userDepartmentId) {
             $updateStmt = $conn->prepare("
                 UPDATE employee_leave_balance 
                 SET total_days = ?, used_days = ? 
-                WHERE balance_id = ?
+                WHERE id = ?
             ");
             if ($updateStmt) {
-                $updateStmt->bind_param("iii", $newTotal, $usedDays, $existingBalance['balance_id']);
+                $updateStmt->bind_param("iii", $newTotal, $usedDays, $existingBalance['id']);
                 if ($updateStmt->execute()) {
                     $successCount++;
                 }
@@ -1690,7 +1690,7 @@ function viewAllLeaveBalances($conn, $empConn, $role, $userDepartmentId) {
     
     $query = "
         SELECT 
-            elb.balance_id,
+            elb.id AS balance_id,
             elb.employee_id,
             CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
             e.department_id,
@@ -1796,7 +1796,7 @@ function updateLeaveBalance($conn, $role) {
         $stmt = $conn->prepare("
             UPDATE employee_leave_balance 
             SET total_days = ?, used_days = ?, updated_at = NOW() 
-            WHERE balance_id = ?
+            WHERE id = ?
         ");
         if (!$stmt) {
             sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
@@ -1806,7 +1806,7 @@ function updateLeaveBalance($conn, $role) {
         $stmt = $conn->prepare("
             UPDATE employee_leave_balance 
             SET total_days = ?, updated_at = NOW() 
-            WHERE balance_id = ?
+            WHERE id = ?
         ");
         if (!$stmt) {
             sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
@@ -1843,7 +1843,7 @@ function deleteLeaveBalance($conn, $role) {
         sendJsonResponse(['success' => false, 'error' => 'Balance ID required']);
     }
     
-    $stmt = $conn->prepare("DELETE FROM employee_leave_balance WHERE balance_id = ?");
+    $stmt = $conn->prepare("DELETE FROM employee_leave_balance WHERE id = ?");
     if (!$stmt) {
         sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
     }
