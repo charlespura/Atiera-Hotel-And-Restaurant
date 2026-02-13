@@ -16,16 +16,16 @@ use Dotenv\Dotenv;
 
 // Database connections
 include __DIR__ . '/../dbconnection/mainDb.php';
-$Main = $conn;  // Main database (hr3_maindbhr3) - contains users, roles, user_roles tables
+$Main = $conn;  // Main database (hr3_maindbhr3)
 
 include __DIR__ . '/../dbconnection/dbEmployee.php';
-$empConn = $conn;  // Employee database (hr3_employeedbhr3) - contains employees and departments tables
+$empConn = $conn;  // Employee database (hr3_employeedbhr3)
 
 // Load environment variables
 $possiblePaths = [
-    __DIR__,                    // same folder as emailNotification.php
-    dirname(__DIR__),           // one level up
-    dirname(dirname(__DIR__)),  // two levels up
+    __DIR__,
+    dirname(__DIR__),
+    dirname(dirname(__DIR__)),
 ];
 
 $envPath = null;
@@ -120,11 +120,9 @@ function processEmailNotifications($limit = 50) {
 }
 
 /**
- * Get email recipients for a notification
- */
-
-/**
- * Get email recipients for a notification
+ * Get email recipients for a notification - FIXED VERSION
+ *//**
+ * Get email recipients for a notification - FIXED VERSION
  */
 function getNotificationRecipients($notification, $Main, $empConn) {
     $recipients = [];
@@ -132,7 +130,7 @@ function getNotificationRecipients($notification, $Main, $empConn) {
     try {
         switch ($notification['recipient_role']) {
             case 'admin':
-                // Get all admin users from users table via user_roles
+                // Get all admin users
                 $sql = "SELECT u.user_id, u.email, u.username as name 
                         FROM users u 
                         INNER JOIN user_roles ur ON u.user_id = ur.user_id
@@ -154,8 +152,7 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                 break;
                 
             case 'manager':
-                // Since departments table doesn't have manager_id, we'll just get all managers
-                // from the users table based on role
+                // Get all managers
                 $sql = "SELECT u.user_id, u.email, u.username as name 
                         FROM users u 
                         INNER JOIN user_roles ur ON u.user_id = ur.user_id
@@ -179,43 +176,203 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                 
             case 'employee':
                 if (!empty($notification['recipient_id'])) {
-                    // Get specific employee from employees table (in employee database)
-                    $sql = "SELECT employee_id as user_id, 
-                            personal_email as email,
-                            CONCAT(first_name, ' ', COALESCE(middle_name, ''), ' ', last_name) as name 
+                    $recipientId = trim($notification['recipient_id']);
+                    
+                    error_log("=== EMPLOYEE LOOKUP ===");
+                    error_log("Notification ID: " . $notification['notification_id']);
+                    error_log("Looking for employee with ID: '" . $recipientId . "'");
+                    
+                    // Query the employees table in the employee database (hr3_employeedbhr3)
+                    $sql = "SELECT 
+                            employee_id,
+                            personal_email,
+                            CONCAT(first_name, ' ', last_name) as full_name,
+                            first_name,
+                            last_name,
+                            user_id
                             FROM employees 
-                            WHERE employee_id = ? 
-                            AND personal_email IS NOT NULL 
-                            AND personal_email != ''";
+                            WHERE employee_id = ?";
                     
-                    error_log("Looking for employee with ID: " . $notification['recipient_id'] . " in employee database");
-                    
-                    $stmt = $empConn->prepare($sql);
+                    $stmt = $empConn->prepare($sql);  // Using $empConn (employee database)
                     if ($stmt) {
-                        $stmt->bind_param("s", $notification['recipient_id']);
+                        $stmt->bind_param("s", $recipientId);
                         $stmt->execute();
                         $result = $stmt->get_result();
                         
-                        if ($result->num_rows === 0) {
-                            error_log("No employee found with ID: " . $notification['recipient_id'] . " or no email set");
-                        }
-                        
-                        while ($row = $result->fetch_assoc()) {
-                            $recipients[] = [
-                                'user_id' => $row['user_id'],
-                                'email' => $row['email'],
-                                'name' => trim($row['name']),
-                                'role' => 'employee'
-                            ];
-                            error_log("Found employee: " . $row['name'] . " with email: " . $row['email']);
+                        if ($result->num_rows > 0) {
+                            while ($row = $result->fetch_assoc()) {
+                                error_log("✓ Employee found in employee database:");
+                                error_log("  - Name: " . $row['first_name'] . " " . $row['last_name']);
+                                error_log("  - Email in DB: '" . ($row['personal_email'] ?? 'NULL') . "'");
+                                error_log("  - User ID: " . ($row['user_id'] ?? 'NULL'));
+                                
+                                // Check if email exists and is valid
+                                if (!empty($row['personal_email'])) {
+                                    if (filter_var($row['personal_email'], FILTER_VALIDATE_EMAIL)) {
+                                        $recipients[] = [
+                                            'user_id' => $row['employee_id'],
+                                            'email' => $row['personal_email'],
+                                            'name' => trim($row['full_name']),
+                                            'role' => 'employee'
+                                        ];
+                                        error_log("  ✅ Added recipient with email: " . $row['personal_email']);
+                                    } else {
+                                        error_log("  ❌ Email is invalid format: " . $row['personal_email']);
+                                        logEmailAttempt(
+                                            $Main, 
+                                            $notification['notification_id'], 
+                                            [
+                                                'user_id' => $row['employee_id'],
+                                                'email' => null,
+                                                'role' => 'employee'
+                                            ], 
+                                            'pending', 
+                                            "Employee has invalid email format: " . $row['personal_email']
+                                        );
+                                    }
+                                } else {
+                                    error_log("  ❌ Employee has no email address");
+                                    
+                                    // Try to get email from users table in main database if user_id exists
+                                    if (!empty($row['user_id'])) {
+                                        error_log("  Checking users table in main DB for user_id: " . $row['user_id']);
+                                        $userSql = "SELECT email, username FROM users WHERE user_id = ?";
+                                        $userStmt = $Main->prepare($userSql);  // Using $Main (main database)
+                                        if ($userStmt) {
+                                            $userStmt->bind_param("s", $row['user_id']);
+                                            $userStmt->execute();
+                                            $userResult = $userStmt->get_result();
+                                            if ($userResult->num_rows > 0) {
+                                                $userRow = $userResult->fetch_assoc();
+                                                if (!empty($userRow['email'])) {
+                                                    $recipients[] = [
+                                                        'user_id' => $row['employee_id'],
+                                                        'email' => $userRow['email'],
+                                                        'name' => trim($row['full_name']),
+                                                        'role' => 'employee'
+                                                    ];
+                                                    error_log("  ✅ Found email in users table: " . $userRow['email']);
+                                                }
+                                            }
+                                            $userStmt->close();
+                                        }
+                                    }
+                                    
+                                    if (empty($recipients)) {
+                                        logEmailAttempt(
+                                            $Main, 
+                                            $notification['notification_id'], 
+                                            [
+                                                'user_id' => $row['employee_id'],
+                                                'email' => null,
+                                                'role' => 'employee'
+                                            ], 
+                                            'pending', 
+                                            'Employee found but no email address. Please update employee record.'
+                                        );
+                                    }
+                                }
+                            }
+                        } else {
+                            error_log("❌ No employee found with ID: " . $recipientId . " in employee database");
+                            
+                            // Try to find by user_id in main database (maybe this is a user_id)
+                            error_log("Trying to find by user_id in main database...");
+                            $userSql = "SELECT u.user_id, u.email, u.username 
+                                       FROM users u
+                                       WHERE u.user_id = ?";
+                            
+                            $userStmt = $Main->prepare($userSql);  // Using $Main (main database)
+                            if ($userStmt) {
+                                $userStmt->bind_param("s", $recipientId);
+                                $userStmt->execute();
+                                $userResult = $userStmt->get_result();
+                                
+                                if ($userResult->num_rows > 0) {
+                                    while ($userRow = $userResult->fetch_assoc()) {
+                                        error_log("✓ Found user in main database with ID: " . $recipientId);
+                                        if (!empty($userRow['email'])) {
+                                            // Check if this user has an associated employee
+                                            $empCheckSql = "SELECT employee_id, CONCAT(first_name, ' ', last_name) as full_name 
+                                                          FROM employees WHERE user_id = ?";
+                                            $empCheckStmt = $empConn->prepare($empCheckSql);
+                                            if ($empCheckStmt) {
+                                                $empCheckStmt->bind_param("s", $recipientId);
+                                                $empCheckStmt->execute();
+                                                $empCheckResult = $empCheckStmt->get_result();
+                                                
+                                                if ($empCheckResult->num_rows > 0) {
+                                                    $empData = $empCheckResult->fetch_assoc();
+                                                    $recipients[] = [
+                                                        'user_id' => $empData['employee_id'],
+                                                        'email' => $userRow['email'],
+                                                        'name' => $empData['full_name'],
+                                                        'role' => 'employee'
+                                                    ];
+                                                    error_log("  ✅ Added recipient with email from users table: " . $userRow['email']);
+                                                } else {
+                                                    // Just use the user data
+                                                    $recipients[] = [
+                                                        'user_id' => $userRow['user_id'],
+                                                        'email' => $userRow['email'],
+                                                        'name' => $userRow['username'],
+                                                        'role' => 'employee'
+                                                    ];
+                                                    error_log("  ✅ Added recipient as user (no employee record): " . $userRow['email']);
+                                                }
+                                                $empCheckStmt->close();
+                                            }
+                                        }
+                                    }
+                                }
+                                $userStmt->close();
+                            }
+                            
+                            // If still not found, log it
+                            if (empty($recipients)) {
+                                logEmailAttempt(
+                                    $Main, 
+                                    $notification['notification_id'], 
+                                    [
+                                        'user_id' => $recipientId,
+                                        'email' => null,
+                                        'role' => 'employee'
+                                    ], 
+                                    'pending', 
+                                    'No employee or user found with ID: ' . $recipientId
+                                );
+                            }
                         }
                         $stmt->close();
                     } else {
                         error_log("Failed to prepare employee query: " . $empConn->error);
+                        logEmailAttempt(
+                            $Main, 
+                            $notification['notification_id'], 
+                            null, 
+                            'pending', 
+                            'Database error: ' . $empConn->error
+                        );
                     }
+                    
+                    error_log("=== END EMPLOYEE LOOKUP ===\n");
+                    
                 } else {
-                    error_log("Notification has empty recipient_id for employee role. Notification ID: " . ($notification['notification_id'] ?? 'unknown'));
+                    error_log("Notification has empty recipient_id for employee role. Notification ID: " . 
+                             ($notification['notification_id'] ?? 'unknown'));
+                    
+                    logEmailAttempt(
+                        $Main, 
+                        $notification['notification_id'], 
+                        null, 
+                        'pending', 
+                        'No recipient ID provided for employee notification'
+                    );
                 }
+                break;
+                
+            default:
+                error_log("Unknown recipient role: " . ($notification['recipient_role'] ?? 'NULL'));
                 break;
         }
     } catch (Exception $e) {
@@ -279,6 +436,7 @@ function sendEmailNotification($recipient, $notification, $Main) {
         );
         
         $result['success'] = true;
+        error_log("✅ Email sent successfully to: " . $recipient['email']);
         
     } catch (Exception $e) {
         $errorMsg = $e->getMessage();
@@ -293,7 +451,7 @@ function sendEmailNotification($recipient, $notification, $Main) {
         );
         
         $result['error'] = $errorMsg;
-        error_log("Email send failed for {$recipient['email']}: " . $errorMsg);
+        error_log("❌ Email send failed for {$recipient['email']}: " . $errorMsg);
     }
     
     return $result;
@@ -307,9 +465,9 @@ function prepareEmailContent($recipient, $notification) {
     $baseUrl = $_ENV['APP_URL'] ?? 'http://localhost';
     
     // Get notification type from source_table
-    $type = $notification['source_table'];
-    $title = $notification['title'];
-    $message = $notification['message'];
+    $type = $notification['source_table'] ?? 'notification';
+    $title = $notification['title'] ?? 'Notification';
+    $message = $notification['message'] ?? 'You have a new notification.';
     
     // Build action links based on notification type
     $actionLinks = '';
@@ -322,6 +480,9 @@ function prepareEmailContent($recipient, $notification) {
             break;
         case 'employees':
             $actionLinks = '<p><a href="' . $baseUrl . '/employeeManagement.php" style="background-color: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">View Details</a></p>';
+            break;
+        case 'employee_schedules':
+            $actionLinks = '<p><a href="' . $baseUrl . '/scheduleManagement.php" style="background-color: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">View Schedule</a></p>';
             break;
     }
     
@@ -442,13 +603,13 @@ function logEmailAttempt($Main, $notificationId, $recipient, $status, $errorMsg 
         
         $sql = "INSERT INTO email_log 
                 (notification_id, recipient_email, recipient_id, recipient_role, 
-                 subject, status, error_message, sent_at) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                 subject, status, error_message, sent_at, created_at) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())";
         
         $stmt = $Main->prepare($sql);
         if (!$stmt) {
             error_log("Failed to prepare email log statement: " . $Main->error);
-            return;
+            return false;
         }
         
         $stmt->bind_param(
@@ -463,14 +624,17 @@ function logEmailAttempt($Main, $notificationId, $recipient, $status, $errorMsg 
             $sentAt
         );
         
-        if (!$stmt->execute()) {
+        $success = $stmt->execute();
+        if (!$success) {
             error_log("Failed to execute email log insert: " . $stmt->error);
         }
         
         $stmt->close();
+        return $success;
         
     } catch (Exception $e) {
         error_log("Exception in logEmailAttempt: " . $e->getMessage());
+        return false;
     }
 }
 
@@ -530,19 +694,109 @@ function getEmailLogStats($Main, $days = 7) {
 }
 
 /**
- * Diagnostic function to check employee emails
+ * Diagnostic function
+ *//**
+ * Diagnostic function
  */
 if (isset($_GET['diagnose'])) {
     global $Main, $empConn;
     header('Content-Type: text/html');
-    echo "<h2>Email Notification System - Diagnostic</h2>";
+    echo "<h2>🔍 Email Notification System - Diagnostic</h2>";
+    echo "<style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        table { border-collapse: collapse; width: 100%; margin-bottom: 20px; background: white; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #4F46E5; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .warning { color: orange; font-weight: bold; }
+        .section { background: white; padding: 20px; margin: 20px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .employee-id { font-family: monospace; background: #f0f0f0; padding: 2px 4px; border-radius: 3px; }
+    </style>";
     
-    // Check employees with emails
-    echo "<h3>Employees with Email Addresses:</h3>";
+    echo "<div class='container'>";
+    
+    // Section 1: Check the specific employee from your notification
+    echo "<div class='section'>";
+    echo "<h3>🔎 Check Specific Employee ID: 68b291ad33a3d</h3>";
+    
+    $testId = '68b291ad33a3d';
+    
+    // Check in employees table (using employee database connection)
+    echo "<h4>Checking employees table (hr3_employeedbhr3):</h4>";
+    $sql = "SELECT * FROM employees WHERE employee_id = ?";
+    $stmt = $empConn->prepare($sql);  // Using $empConn
+    if ($stmt) {
+        $stmt->bind_param("s", $testId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        
+        if ($result->num_rows > 0) {
+            echo "<p class='success'>✓ Employee found in employees table!</p>";
+            echo "<table>";
+            echo "<tr><th>Field</th><th>Value</th></tr>";
+            while ($row = $result->fetch_assoc()) {
+                foreach ($row as $key => $value) {
+                    if ($key == 'personal_email') {
+                        $status = !empty($value) ? '✅ Has email' : '❌ No email';
+                        echo "<tr><td>" . $key . "</td><td>" . ($value ?: 'NULL') . " - " . $status . "</td></tr>";
+                    } else {
+                        echo "<tr><td>" . $key . "</td><td>" . ($value ?: 'NULL') . "</td></tr>";
+                    }
+                }
+            }
+            echo "</table>";
+        } else {
+            echo "<p class='error'>✗ Employee NOT found in employees table!</p>";
+        }
+        $stmt->close();
+    } else {
+        echo "<p class='error'>Error preparing query: " . $empConn->error . "</p>";
+    }
+    
+    // Check in users table (using main database connection)
+    echo "<h4>Checking users table (hr3_maindbhr3):</h4>";
+    $sql = "SELECT * FROM users WHERE user_id = ?";
+    $stmt = $Main->prepare($sql);  // Using $Main
+    if ($stmt) {
+        $stmt->bind_param("s", $testId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        
+        if ($result->num_rows > 0) {
+            echo "<p class='success'>✓ User found in users table!</p>";
+            echo "<table>";
+            echo "<tr><th>Field</th><th>Value</th></tr>";
+            while ($row = $result->fetch_assoc()) {
+                foreach ($row as $key => $value) {
+                    if ($key == 'email') {
+                        $status = !empty($value) ? '✅ Has email' : '❌ No email';
+                        echo "<tr><td>" . $key . "</td><td>" . ($value ?: 'NULL') . " - " . $status . "</td></tr>";
+                    } else {
+                        echo "<tr><td>" . $key . "</td><td>" . ($value ?: 'NULL') . "</td></tr>";
+                    }
+                }
+            }
+            echo "</table>";
+        } else {
+            echo "<p class='error'>✗ User NOT found in users table!</p>";
+        }
+        $stmt->close();
+    } else {
+        echo "<p class='error'>Error preparing query: " . $Main->error . "</p>";
+    }
+    echo "</div>";
+    
+    // Section 2: Check all employees with emails
+    echo "<div class='section'>";
+    echo "<h3>📧 All Employees with Email Addresses (hr3_employeedbhr3)</h3>";
     $sql = "SELECT 
             employee_id,
-            CONCAT(first_name, ' ', COALESCE(middle_name, ''), ' ', last_name) as full_name,
-            personal_email
+            CONCAT(first_name, ' ', last_name) as full_name,
+            personal_email,
+            user_id
             FROM employees 
             WHERE personal_email IS NOT NULL 
             AND personal_email != ''
@@ -550,22 +804,30 @@ if (isset($_GET['diagnose'])) {
     
     $result = $empConn->query($sql);
     if ($result) {
-        echo "<table border='1' cellpadding='5'>";
-        echo "<tr><th>Employee ID</th><th>Name</th><th>Email</th></tr>";
+        echo "<table>";
+        echo "<tr><th>Employee ID</th><th>Name</th><th>Email</th><th>User ID</th><th>Valid?</th></tr>";
+        $emailCount = 0;
         while ($row = $result->fetch_assoc()) {
+            $emailCount++;
+            $isValid = filter_var($row['personal_email'], FILTER_VALIDATE_EMAIL) ? '✅ Valid' : '❌ Invalid';
             echo "<tr>";
-            echo "<td>" . htmlspecialchars($row['employee_id']) . "</td>";
+            echo "<td class='employee-id'>" . htmlspecialchars($row['employee_id']) . "</td>";
             echo "<td>" . htmlspecialchars($row['full_name']) . "</td>";
             echo "<td>" . htmlspecialchars($row['personal_email']) . "</td>";
+            echo "<td>" . ($row['user_id'] ?: 'NULL') . "</td>";
+            echo "<td>" . $isValid . "</td>";
             echo "</tr>";
         }
         echo "</table>";
+        echo "<p>Total employees with emails: <strong>" . $emailCount . "</strong></p>";
     } else {
-        echo "<p>Error: " . $empConn->error . "</p>";
+        echo "<p class='error'>Error: " . $empConn->error . "</p>";
     }
+    echo "</div>";
     
-    // Check pending notifications
-    echo "<h3>Pending Notifications (Last 10):</h3>";
+    // Section 3: Pending Notifications
+    echo "<div class='section'>";
+    echo "<h3>⏳ Pending Notifications</h3>";
     $sql = "SELECT n.*, 
             DATE_FORMAT(n.created_at, '%Y-%m-%d %H:%i:%s') as created
             FROM notifications n
@@ -576,26 +838,86 @@ if (isset($_GET['diagnose'])) {
             LIMIT 10";
     
     $result = $Main->query($sql);
-    if ($result) {
-        echo "<table border='1' cellpadding='5'>";
-        echo "<tr><th>ID</th><th>Role</th><th>Recipient ID</th><th>Title</th><th>Created</th></tr>";
+    if ($result && $result->num_rows > 0) {
+        echo "<table>";
+        echo "<tr><th>ID</th><th>Role</th><th>Recipient ID</th><th>Title</th><th>Created</th><th>Status</th></tr>";
         while ($row = $result->fetch_assoc()) {
+            $status = '';
+            if ($row['recipient_role'] === 'employee' && !empty($row['recipient_id'])) {
+                // Check if employee exists in employee database
+                $checkSql = "SELECT personal_email FROM employees WHERE employee_id = ?";
+                $checkStmt = $empConn->prepare($checkSql);
+                if ($checkStmt) {
+                    $checkStmt->bind_param("s", $row['recipient_id']);
+                    $checkStmt->execute();
+                    $checkResult = $checkStmt->get_result();
+                    if ($checkResult->num_rows > 0) {
+                        $empData = $checkResult->fetch_assoc();
+                        if (!empty($empData['personal_email'])) {
+                            $status = "<span class='success'>✅ Employee found with email</span>";
+                        } else {
+                            $status = "<span class='warning'>⚠️ Employee found but no email</span>";
+                        }
+                    } else {
+                        $status = "<span class='error'>❌ Employee not found</span>";
+                    }
+                    $checkStmt->close();
+                }
+            }
+            
             echo "<tr>";
             echo "<td>" . $row['notification_id'] . "</td>";
             echo "<td>" . $row['recipient_role'] . "</td>";
-            echo "<td>" . ($row['recipient_id'] ?? 'NULL') . "</td>";
+            echo "<td class='employee-id'>" . ($row['recipient_id'] ?? 'NULL') . "</td>";
             echo "<td>" . htmlspecialchars($row['title']) . "</td>";
             echo "<td>" . $row['created'] . "</td>";
+            echo "<td>" . $status . "</td>";
             echo "</tr>";
         }
         echo "</table>";
+    } else {
+        echo "<p>No pending notifications</p>";
     }
+    echo "</div>";
     
+    // Section 4: Recent Email Logs
+    echo "<div class='section'>";
+    echo "<h3>📋 Recent Email Logs</h3>";
+    $sql = "SELECT el.*, n.title 
+            FROM email_log el
+            LEFT JOIN notifications n ON el.notification_id = n.notification_id
+            ORDER BY el.created_at DESC
+            LIMIT 20";
+    
+    $result = $Main->query($sql);
+    if ($result && $result->num_rows > 0) {
+        echo "<table>";
+        echo "<tr><th>ID</th><th>Date</th><th>Notification ID</th><th>Recipient</th><th>Recipient ID</th><th>Role</th><th>Status</th><th>Error</th></tr>";
+        while ($row = $result->fetch_assoc()) {
+            $statusClass = $row['status'] === 'sent' ? 'success' : ($row['status'] === 'failed' ? 'error' : 'warning');
+            echo "<tr>";
+            echo "<td>" . $row['log_id'] . "</td>";
+            echo "<td>" . date('M d, H:i:s', strtotime($row['created_at'])) . "</td>";
+            echo "<td>" . $row['notification_id'] . "</td>";
+            echo "<td>" . htmlspecialchars($row['recipient_email'] ?? 'N/A') . "</td>";
+            echo "<td class='employee-id'>" . htmlspecialchars($row['recipient_id'] ?? 'N/A') . "</td>";
+            echo "<td>" . htmlspecialchars($row['recipient_role'] ?? 'N/A') . "</td>";
+            echo "<td class='$statusClass'>" . $row['status'] . "</td>";
+            echo "<td>" . htmlspecialchars($row['error_message'] ?? '') . "</td>";
+            echo "</tr>";
+        }
+        echo "</table>";
+    } else {
+        echo "<p>No email logs found</p>";
+    }
+    echo "</div>";
+    
+    echo "</div>";
     exit;
 }
 
 /**
- * Manual trigger function (can be called via GET request)
+ * Manual trigger function
  */
 if (isset($_GET['trigger']) && $_GET['trigger'] === 'send') {
     header('Content-Type: application/json');
@@ -630,7 +952,7 @@ if (isset($_GET['stats'])) {
 }
 
 /**
- * Web interface for email log viewing
+ * Web interface
  */
 ?>
 
@@ -663,7 +985,7 @@ if (isset($_GET['stats'])) {
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-2xl font-bold text-gray-800">Email Notification System</h1>
             <div class="space-x-4">
-                <a href="?trigger=send" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">Trigger Email Send</a>
+                <a href="?trigger=send" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition" onclick="return confirm('Trigger email send?')">Trigger Email Send</a>
                 <a href="?stats=1" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">View JSON Stats</a>
                 <a href="?view=1" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 transition">View Logs</a>
                 <a href="?diagnose=1" class="bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700 transition">Diagnose</a>
