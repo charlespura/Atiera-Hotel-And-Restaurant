@@ -306,10 +306,6 @@ function viewLeaveBalance($conn, $employeeId, $employeeGender) {
 /**
  * Submit Leave Request - FIXED VERSION (REMOVE THE OTHER submitLeaveRequest FUNCTION)
  */
-
-/**
- * Submit Leave Request - MATCHING DATABASE STRUCTURE
- */
 function submitLeaveRequest($conn, $employeeId, $employee) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
@@ -408,7 +404,7 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
     if (!$overlapQuery) {
         sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
     }
-    $overlapQuery->bind_param("sssssss", 
+    $overlapQuery->bind_param("ssssss", 
         $employeeId, $start_date, $end_date, 
         $start_date, $end_date, $start_date
     );
@@ -423,7 +419,7 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         ]);
     }
     
-    // Handle file attachment
+    // Handle file attachment (keeping your existing upload code)
     $attachmentPath = null;
     if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
         $uploadDir = __DIR__ . '/../uploads/leave_attachments/';
@@ -526,22 +522,8 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => "File upload error: $errorMsg"]);
     }
     
-    // ==================== INSERT STATEMENT MATCHING DATABASE STRUCTURE ====================
-    // Based on your table structure:
-    // 1. leave_request_id (auto_increment) - NOT included in INSERT
-    // 2. employee_id (char) - required
-    // 3. leave_type_id (int) - required
-    // 4. start_date (date) - required
-    // 5. end_date (date) - required
-    // 6. total_days (int) - can be NULL, but we have value
-    // 7. status (enum) - defaults to 'Pending'
-    // 8. reason (text) - can be NULL
-    // 9. attachment (varchar) - can be NULL
-    // 10. approved_by (char) - NULL by default
-    // 11. approved_date (datetime) - NULL by default
-    // 12. created_at (timestamp) - defaults to current_timestamp()
-    
-    // We only need to insert the columns we have values for
+    // ==================== CORRECTED INSERT STATEMENT ====================
+    // Table columns: employee_id, leave_type_id, start_date, end_date, total_days, status, reason, attachment
     $sql = "INSERT INTO leave_requests 
             (employee_id, leave_type_id, start_date, end_date, total_days, reason, attachment, status) 
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
@@ -552,26 +534,26 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
     }
     
-    // Set status - using the exact enum value from your database
     $status = 'Pending';
     
-    // Handle empty reason - database allows NULL
-    if (empty($reason)) {
-        $reason = null;
-    }
-    
-    // Bind parameters - 8 parameters total
-    // employee_id (s), leave_type_id (i), start_date (s), end_date (s), 
-    // total_days (i), reason (s), attachment (s), status (s)
-    $bindResult = $stmt->bind_param("sississs", 
-        $employeeId,     // string
-        $leave_type_id,  // integer
-        $start_date,     // string (date format YYYY-MM-DD)
-        $end_date,       // string (date format YYYY-MM-DD)
-        $days,           // integer
-        $reason,         // string (can be null)
-        $attachmentPath, // string (can be null)
-        $status          // string ('Pending')
+    // CORRECTED: Type string should be "sissssss" (8 parameters)
+    // s = employee_id (string/char)
+    // i = leave_type_id (integer)
+    // s = start_date (string/date)
+    // s = end_date (string/date)
+    // i = total_days (integer)
+    // s = reason (string/text - can be null)
+    // s = attachment (string/varchar - can be null)
+    // s = status (string/enum)
+    $bindResult = $stmt->bind_param("sisissss", 
+        $employeeId,     // char(36) - string
+        $leave_type_id,  // int - integer
+        $start_date,     // date - string
+        $end_date,       // date - string
+        $days,           // int - integer
+        $reason,         // text - string (can be null)
+        $attachmentPath, // varchar - string (can be null)
+        $status          // enum - string
     );
     
     if (!$bindResult) {
