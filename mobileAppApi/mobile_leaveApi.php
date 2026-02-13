@@ -513,26 +513,14 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
     }
     
     // Insert leave request - FIXED HERE
+     // Insert leave request
     $stmt = $conn->prepare("
         INSERT INTO leave_requests 
-        (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment, created_at) 
-        VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?, NOW())
+        (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
+        VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)
     ");
-    if (!$stmt) {
-        sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
-    }
-
-    // Type string: s=string, i=integer
-    // "sissis" = 7 characters: s i s s i s s
-    $stmt->bind_param("sississ", 
-        $employeeId,      // s - string (char)
-        $leave_type_id,   // i - integer
-        $start_date,      // s - string
-        $end_date,        // s - string
-        $days,            // i - integer (total_days is int in DB)
-        $reason,          // s - string
-        $attachmentPath   // s - string
-    );
+    $stmt->bind_param("sississ", $employeeId, $leave_type_id, $start_date, $end_date, $days, $reason, $attachmentPath);
+    
     
     if ($stmt->execute()) {
         $requestId = $stmt->insert_id;
