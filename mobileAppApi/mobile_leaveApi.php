@@ -306,6 +306,10 @@ function viewLeaveBalance($conn, $employeeId, $employeeGender) {
 /**
  * Submit Leave Request - FIXED VERSION (REMOVE THE OTHER submitLeaveRequest FUNCTION)
  */
+
+/**
+ * Submit Leave Request - COMPLETELY REWRITTEN WITH FIXES
+ */
 function submitLeaveRequest($conn, $employeeId, $employee) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
@@ -521,14 +525,12 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => "File upload error: $errorMsg"]);
     }
     
-    // ==================== CRITICAL FIX - COUNT YOUR PARAMETERS ====================
-    // Columns: employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment
-    // Placeholders: ?, ?, ?, ?, ?, ?, 'Pending', ?
-    // Total parameters to bind: 7 (employee_id, leave_type_id, start_date, end_date, total_days, reason, attachment)
+    // ==================== COMPLETELY REWRITTEN INSERT ====================
+    // Let's use a different approach - separate the hardcoded 'Pending' value
     
     $sql = "INSERT INTO leave_requests 
             (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
-            VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)";
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     
     $stmt = $conn->prepare($sql);
     
@@ -536,24 +538,23 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
     }
     
-    // IMPORTANT: The type string "sississ" has EXACTLY 7 characters for 7 parameters
-    // s = employee_id (string)
-    // i = leave_type_id (integer)
-    // s = start_date (string)
-    // s = end_date (string)
-    // i = total_days (integer)
-    // s = reason (string)
-    // s = attachmentPath (string - can be null)
+    // Set status as a variable instead of hardcoding in SQL
+    $status = 'Pending';
     
-    if (!$stmt->bind_param("sississ", 
-        $employeeId,     // string
-        $leave_type_id,  // integer
-        $start_date,     // string
-        $end_date,       // string
-        $days,           // integer
-        $reason,         // string
-        $attachmentPath  // string (can be null)
-    )) {
+    // Now we have 8 parameters and 8 type characters
+    // s,i,s,s,i,s,s,s - that's 8 characters
+    $bindResult = $stmt->bind_param("sississs", 
+        $employeeId,     // s
+        $leave_type_id,  // i
+        $start_date,     // s
+        $end_date,       // s
+        $days,           // i
+        $reason,         // s
+        $status,         // s (this was missing before!)
+        $attachmentPath  // s
+    );
+    
+    if (!$bindResult) {
         sendJsonResponse(['success' => false, 'error' => 'Parameter binding failed: ' . $stmt->error]);
     }
     
@@ -585,7 +586,6 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
     
     $stmt->close();
 }
-
 // REST OF YOUR FUNCTIONS (viewLeaveRequests, getLeaveTypes, cancelLeaveRequest, approveLeaveRequest, rejectLeaveRequest, etc.) 
 // REMAIN THE SAME AS IN YOUR ORIGINAL CODE...
 // [Keep all your other functions exactly as they are]
