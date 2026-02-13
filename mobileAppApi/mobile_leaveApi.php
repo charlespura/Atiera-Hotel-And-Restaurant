@@ -308,7 +308,7 @@ function viewLeaveBalance($conn, $employeeId, $employeeGender) {
  */
 
 /**
- * Submit Leave Request - COMPLETELY REWRITTEN WITH FIXES
+ * Submit Leave Request - COMPLETELY FIXED VERSION
  */
 function submitLeaveRequest($conn, $employeeId, $employee) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -525,9 +525,8 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => "File upload error: $errorMsg"]);
     }
     
-    // ==================== COMPLETELY REWRITTEN INSERT ====================
-    // Let's use a different approach - separate the hardcoded 'Pending' value
-    
+    // ==================== CRITICAL FIX - COUNT YOUR PARAMETERS ====================
+    // We have 8 columns and 8 placeholders
     $sql = "INSERT INTO leave_requests 
             (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
@@ -538,20 +537,25 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
     }
     
-    // Set status as a variable instead of hardcoding in SQL
+    // Set status as a variable
     $status = 'Pending';
     
-    // Now we have 8 parameters and 8 type characters
-    // s,i,s,s,i,s,s,s - that's 8 characters
-    $bindResult = $stmt->bind_param("sississs", 
-        $employeeId,     // s
-        $leave_type_id,  // i
-        $start_date,     // s
-        $end_date,       // s
-        $days,           // i
-        $reason,         // s
-        $status,         // s (this was missing before!)
-        $attachmentPath  // s
+    // IMPORTANT: We have 8 parameters and 8 type characters
+    // Type string breakdown: s i s s i s s s
+    // That's: s (1), i (2), s (3), s (4), i (5), s (6), s (7), s (8)
+    $typeString = "sississs";  // 8 characters for 8 parameters
+    
+    error_log("Binding parameters: employeeId=$employeeId, type_id=$leave_type_id, start=$start_date, end=$end_date, days=$days, reason=$reason, status=$status, attachment=$attachmentPath");
+    
+    $bindResult = $stmt->bind_param($typeString, 
+        $employeeId,     // string
+        $leave_type_id,  // integer
+        $start_date,     // string
+        $end_date,       // string
+        $days,           // integer
+        $reason,         // string
+        $status,         // string (this was missing before!)
+        $attachmentPath  // string (can be null)
     );
     
     if (!$bindResult) {
