@@ -308,7 +308,7 @@ function viewLeaveBalance($conn, $employeeId, $employeeGender) {
  */
 
 /**
- * Submit Leave Request - COMPLETELY FIXED VERSION
+ * Submit Leave Request - MATCHING DATABASE STRUCTURE
  */
 function submitLeaveRequest($conn, $employeeId, $employee) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -341,7 +341,8 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => 'End date cannot be before start date']);
     }
     
-    $days = ($end_ts - $start_ts) / (60*60*24) + 1;
+    // Calculate days as integer since database expects int
+    $days = intval(($end_ts - $start_ts) / (60*60*24) + 1);
     
     // Check leave type max days
     $stmt = $conn->prepare("SELECT max_days_per_year, leave_name FROM leave_types WHERE leave_type_id = ?");
@@ -525,10 +526,24 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => "File upload error: $errorMsg"]);
     }
     
-    // ==================== CRITICAL FIX - COUNT YOUR PARAMETERS ====================
-    // We have 8 columns and 8 placeholders
+    // ==================== INSERT STATEMENT MATCHING DATABASE STRUCTURE ====================
+    // Based on your table structure:
+    // 1. leave_request_id (auto_increment) - NOT included in INSERT
+    // 2. employee_id (char) - required
+    // 3. leave_type_id (int) - required
+    // 4. start_date (date) - required
+    // 5. end_date (date) - required
+    // 6. total_days (int) - can be NULL, but we have value
+    // 7. status (enum) - defaults to 'Pending'
+    // 8. reason (text) - can be NULL
+    // 9. attachment (varchar) - can be NULL
+    // 10. approved_by (char) - NULL by default
+    // 11. approved_date (datetime) - NULL by default
+    // 12. created_at (timestamp) - defaults to current_timestamp()
+    
+    // We only need to insert the columns we have values for
     $sql = "INSERT INTO leave_requests 
-            (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
+            (employee_id, leave_type_id, start_date, end_date, total_days, reason, attachment, status) 
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     
     $stmt = $conn->prepare($sql);
@@ -537,25 +552,26 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
     }
     
-    // Set status as a variable
+    // Set status - using the exact enum value from your database
     $status = 'Pending';
     
-    // IMPORTANT: We have 8 parameters and 8 type characters
-    // Type string breakdown: s i s s i s s s
-    // That's: s (1), i (2), s (3), s (4), i (5), s (6), s (7), s (8)
-    $typeString = "sississs";  // 8 characters for 8 parameters
+    // Handle empty reason - database allows NULL
+    if (empty($reason)) {
+        $reason = null;
+    }
     
-    error_log("Binding parameters: employeeId=$employeeId, type_id=$leave_type_id, start=$start_date, end=$end_date, days=$days, reason=$reason, status=$status, attachment=$attachmentPath");
-    
-    $bindResult = $stmt->bind_param($typeString, 
+    // Bind parameters - 8 parameters total
+    // employee_id (s), leave_type_id (i), start_date (s), end_date (s), 
+    // total_days (i), reason (s), attachment (s), status (s)
+    $bindResult = $stmt->bind_param("sississs", 
         $employeeId,     // string
         $leave_type_id,  // integer
-        $start_date,     // string
-        $end_date,       // string
+        $start_date,     // string (date format YYYY-MM-DD)
+        $end_date,       // string (date format YYYY-MM-DD)
         $days,           // integer
-        $reason,         // string
-        $status,         // string (this was missing before!)
-        $attachmentPath  // string (can be null)
+        $reason,         // string (can be null)
+        $attachmentPath, // string (can be null)
+        $status          // string ('Pending')
     );
     
     if (!$bindResult) {
