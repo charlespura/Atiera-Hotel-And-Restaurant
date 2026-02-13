@@ -154,6 +154,7 @@ foreach ($notifications as &$notif) {
 }
 unset($notif);
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
