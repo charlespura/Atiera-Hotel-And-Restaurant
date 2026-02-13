@@ -306,6 +306,9 @@ function viewLeaveBalance($conn, $employeeId, $employeeGender) {
 /**
  * Submit Leave Request
  */
+/**
+ * Submit Leave Request - FIXED
+ */
 function submitLeaveRequest($conn, $employeeId, $employee) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         sendJsonResponse(['success' => false, 'error' => 'Invalid request method']);
@@ -512,15 +515,37 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => "File upload error: $errorMsg"]);
     }
     
-    // Insert leave request - FIXED HERE
-     // Insert leave request
+    // ==================== FIXED HERE ====================
+    // Insert leave request - count the parameters:
+    // 7 placeholders: ?, ?, ?, ?, ?, ?, ?
+    // 7 parameters: $employeeId, $leave_type_id, $start_date, $end_date, $days, $reason, $attachmentPath
     $stmt = $conn->prepare("
         INSERT INTO leave_requests 
         (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
         VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)
     ");
-    $stmt->bind_param("sississ", $employeeId, $leave_type_id, $start_date, $end_date, $days, $reason, $attachmentPath);
     
+    if (!$stmt) {
+        sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
+    }
+    
+    // The type string "sississ" has 7 characters for 7 parameters:
+    // s = employee_id (string)
+    // i = leave_type_id (integer)
+    // s = start_date (string)
+    // s = end_date (string)
+    // i = total_days (integer) 
+    // s = reason (string)
+    // s = attachmentPath (string - can be null)
+    $stmt->bind_param("sississ", 
+        $employeeId,     // s
+        $leave_type_id,  // i
+        $start_date,     // s
+        $end_date,       // s
+        $days,           // i
+        $reason,         // s
+        $attachmentPath  // s
+    );
     
     if ($stmt->execute()) {
         $requestId = $stmt->insert_id;
@@ -548,7 +573,6 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         ]);
     }
 }
-
 /**
  * View Leave Requests with Role-Based Access Control
  * FIXED: Removed updated_at column
