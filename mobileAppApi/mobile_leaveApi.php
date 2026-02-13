@@ -337,7 +337,7 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => 'End date cannot be before start date']);
     }
     
-    // Calculate days as integer since database expects int
+    // Calculate days as integer
     $days = intval(($end_ts - $start_ts) / (60*60*24) + 1);
     
     // Check leave type max days
@@ -419,7 +419,7 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         ]);
     }
     
-    // Handle file attachment (keeping your existing upload code)
+    // Handle file attachment
     $attachmentPath = null;
     if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
         $uploadDir = __DIR__ . '/../uploads/leave_attachments/';
@@ -508,24 +508,12 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
             error_log("File move failed: $errorMsg");
             sendJsonResponse(['success' => false, 'error' => "Failed to upload file: $errorMsg"]);
         }
-    } elseif (isset($_FILES['attachment']) && $_FILES['attachment']['error'] !== UPLOAD_ERR_NO_FILE) {
-        $fileError = $_FILES['attachment']['error'];
-        $uploadErrors = [
-            UPLOAD_ERR_INI_SIZE => 'File exceeds upload_max_filesize',
-            UPLOAD_ERR_FORM_SIZE => 'File exceeds MAX_FILE_SIZE',
-            UPLOAD_ERR_PARTIAL => 'File was only partially uploaded',
-            UPLOAD_ERR_NO_TMP_DIR => 'Missing temporary folder',
-            UPLOAD_ERR_CANT_WRITE => 'Failed to write file to disk',
-            UPLOAD_ERR_EXTENSION => 'PHP extension stopped the upload'
-        ];
-        $errorMsg = $uploadErrors[$fileError] ?? "Unknown upload error (Code: $fileError)";
-        sendJsonResponse(['success' => false, 'error' => "File upload error: $errorMsg"]);
     }
     
-    // ==================== CORRECTED INSERT STATEMENT ====================
-    // Table columns: employee_id, leave_type_id, start_date, end_date, total_days, status, reason, attachment
+    // ==================== CORRECTED INSERT - EXACT COLUMN ORDER ====================
+    // Columns in order: employee_id, leave_type_id, start_date, end_date, total_days, status, reason, attachment
     $sql = "INSERT INTO leave_requests 
-            (employee_id, leave_type_id, start_date, end_date, total_days, reason, attachment, status) 
+            (employee_id, leave_type_id, start_date, end_date, total_days, status, reason, attachment) 
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     
     $stmt = $conn->prepare($sql);
@@ -536,24 +524,30 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
     
     $status = 'Pending';
     
-    // CORRECTED: Type string should be "sissssss" (8 parameters)
-    // s = employee_id (string/char)
-    // i = leave_type_id (integer)
-    // s = start_date (string/date)
-    // s = end_date (string/date)
-    // i = total_days (integer)
-    // s = reason (string/text - can be null)
-    // s = attachment (string/varchar - can be null)
-    // s = status (string/enum)
+    // Handle NULL reason
+    if (empty($reason)) {
+        $reason = null;
+    }
+    
+    // CORRECT type string: "sisissss"
+    // Position 1: employee_id      → s (char/string)
+    // Position 2: leave_type_id    → i (int)
+    // Position 3: start_date       → s (date/string)
+    // Position 4: end_date         → s (date/string)
+    // Position 5: total_days       → i (int)
+    // Position 6: status           → s (enum/string)
+    // Position 7: reason           → s (text/string - can be NULL)
+    // Position 8: attachment       → s (varchar/string - can be NULL)
+    
     $bindResult = $stmt->bind_param("sisissss", 
-        $employeeId,     // char(36) - string
-        $leave_type_id,  // int - integer
-        $start_date,     // date - string
-        $end_date,       // date - string
-        $days,           // int - integer
-        $reason,         // text - string (can be null)
-        $attachmentPath, // varchar - string (can be null)
-        $status          // enum - string
+        $employeeId,     // char(36)
+        $leave_type_id,  // int
+        $start_date,     // date
+        $end_date,       // date
+        $days,           // int
+        $status,         // enum
+        $reason,         // text (NULL allowed)
+        $attachmentPath  // varchar (NULL allowed)
     );
     
     if (!$bindResult) {
