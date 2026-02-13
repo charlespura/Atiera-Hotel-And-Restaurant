@@ -304,10 +304,7 @@ function viewLeaveBalance($conn, $employeeId, $employeeGender) {
 }
 
 /**
- * Submit Leave Request
- */
-/**
- * Submit Leave Request - FIXED
+ * Submit Leave Request - FIXED VERSION (REMOVE THE OTHER submitLeaveRequest FUNCTION)
  */
 function submitLeaveRequest($conn, $employeeId, $employee) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -344,6 +341,9 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
     
     // Check leave type max days
     $stmt = $conn->prepare("SELECT max_days_per_year, leave_name FROM leave_types WHERE leave_type_id = ?");
+    if (!$stmt) {
+        sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
+    }
     $stmt->bind_param("i", $leave_type_id);
     $stmt->execute();
     $result = $stmt->get_result()->fetch_assoc();
@@ -364,6 +364,9 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         FROM employee_leave_balance
         WHERE employee_id = ? AND leave_type_id = ?
     ");
+    if (!$balanceQuery) {
+        sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
+    }
     $balanceQuery->bind_param("si", $employeeId, $leave_type_id);
     $balanceQuery->execute();
     $balanceResult = $balanceQuery->get_result()->fetch_assoc();
@@ -397,6 +400,9 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
             (? BETWEEN start_date AND end_date)
         )
     ");
+    if (!$overlapQuery) {
+        sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
+    }
     $overlapQuery->bind_param("sssssss", 
         $employeeId, $start_date, $end_date, 
         $start_date, $end_date, $start_date
@@ -515,37 +521,41 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
         sendJsonResponse(['success' => false, 'error' => "File upload error: $errorMsg"]);
     }
     
-    // ==================== FIXED HERE ====================
-    // Insert leave request - count the parameters:
-    // 7 placeholders: ?, ?, ?, ?, ?, ?, ?
-    // 7 parameters: $employeeId, $leave_type_id, $start_date, $end_date, $days, $reason, $attachmentPath
-    $stmt = $conn->prepare("
-        INSERT INTO leave_requests 
-        (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
-        VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)
-    ");
+    // ==================== CRITICAL FIX - COUNT YOUR PARAMETERS ====================
+    // Columns: employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment
+    // Placeholders: ?, ?, ?, ?, ?, ?, 'Pending', ?
+    // Total parameters to bind: 7 (employee_id, leave_type_id, start_date, end_date, total_days, reason, attachment)
+    
+    $sql = "INSERT INTO leave_requests 
+            (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
+            VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)";
+    
+    $stmt = $conn->prepare($sql);
     
     if (!$stmt) {
         sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
     }
     
-    // The type string "sississ" has 7 characters for 7 parameters:
+    // IMPORTANT: The type string "sississ" has EXACTLY 7 characters for 7 parameters
     // s = employee_id (string)
     // i = leave_type_id (integer)
     // s = start_date (string)
     // s = end_date (string)
-    // i = total_days (integer) 
+    // i = total_days (integer)
     // s = reason (string)
     // s = attachmentPath (string - can be null)
-    $stmt->bind_param("sississ", 
-        $employeeId,     // s
-        $leave_type_id,  // i
-        $start_date,     // s
-        $end_date,       // s
-        $days,           // i
-        $reason,         // s
-        $attachmentPath  // s
-    );
+    
+    if (!$stmt->bind_param("sississ", 
+        $employeeId,     // string
+        $leave_type_id,  // integer
+        $start_date,     // string
+        $end_date,       // string
+        $days,           // integer
+        $reason,         // string
+        $attachmentPath  // string (can be null)
+    )) {
+        sendJsonResponse(['success' => false, 'error' => 'Parameter binding failed: ' . $stmt->error]);
+    }
     
     if ($stmt->execute()) {
         $requestId = $stmt->insert_id;
@@ -569,10 +579,16 @@ function submitLeaveRequest($conn, $employeeId, $employee) {
     } else {
         sendJsonResponse([
             'success' => false,
-            'error' => 'Database error: ' . $conn->error
+            'error' => 'Database error: ' . $stmt->error
         ]);
     }
+    
+    $stmt->close();
 }
+
+// REST OF YOUR FUNCTIONS (viewLeaveRequests, getLeaveTypes, cancelLeaveRequest, approveLeaveRequest, rejectLeaveRequest, etc.) 
+// REMAIN THE SAME AS IN YOUR ORIGINAL CODE...
+// [Keep all your other functions exactly as they are]
 /**
  * View Leave Requests with Role-Based Access Control
  * FIXED: Removed updated_at column
