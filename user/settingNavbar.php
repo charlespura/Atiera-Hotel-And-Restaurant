@@ -26,7 +26,11 @@ if (in_array($roles, ['Admin', 'Manager'])):
            <i data-lucide="calendar-range" class="w-4 h-4"></i>
            <span> Sync To Cloud</span>
         </a>
-      
+       <a href="/public_html/settings/emailNotification.php"
+           class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white">
+           <i data-lucide="calendar-range" class="w-4 h-4"></i>
+           <span> Email Settings</span>
+        </a>
         
 
 
