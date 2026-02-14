@@ -193,7 +193,7 @@ function sendLoginSuccessNotification($email, $deviceName, $ipAddress) {
         $mail->addAddress($email);
         
         $mail->isHTML(true);
-        $mail->Subject = '✅ Login Successful - New Device Authorized';
+        $mail->Subject = 'Login Successful - New Device Authorized';
         
         $htmlBody = "
         <html>

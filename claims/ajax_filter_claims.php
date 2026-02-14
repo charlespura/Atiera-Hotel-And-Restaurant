@@ -14,6 +14,9 @@ $userId     = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
 $roles      = $_SESSION['roles'] ?? 'Employee';
 
+// Check if amounts are revealed globally
+$amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true;
+
 // ==========================
 // DB CONNECTIONS
 // ==========================
@@ -164,10 +167,10 @@ $stmt->execute();
 $result = $stmt->get_result();
 
 // ==========================
-// OUTPUT HTML ROWS
+// OUTPUT HTML ROWS WITH MASKING
 // ==========================
 if ($result->num_rows === 0) {
-  
+    echo '<tr><td colspan="8" class="px-3 py-4 text-center text-gray-500">No claims found.</td></tr>';
 }
 
 while ($row = $result->fetch_assoc()):
@@ -181,6 +184,11 @@ while ($row = $result->fetch_assoc()):
         'paid'      => 'bg-teal-100 text-teal-700',
         default     => 'bg-gray-100 text-gray-700'
     };
+    
+    $claim_id = $row['claim_id'] ?? 0;
+    $amount = $row['total_amount'] ?? 0;
+    $currency = htmlspecialchars($row['currency_code'] ?? '');
+    $formatted_amount = number_format($amount, 2);
 ?>
 <tr class="hover:bg-gray-50 transition-colors">
     <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['reference_id'] ?? '-') ?></td>
@@ -193,10 +201,31 @@ while ($row = $result->fetch_assoc()):
             <?= $status ?: '-' ?>
         </span>
     </td>
-    <td class="px-3 py-2 text-right whitespace-nowrap"><?= number_format($row['total_amount'] ?? 0, 2) ?></td>
+    <td class="px-3 py-2 text-right whitespace-nowrap">
+        <div class="masked-amount-wrapper" data-claim-id="<?= $claim_id ?>" data-amount="<?= $amount ?>" data-currency="<?= $currency ?>">
+            <?php if ($amounts_revealed): ?>
+                <span class="revealed-amount">
+                    <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
+                    <?= $currency ? $currency . ' ' : '' ?><?= $formatted_amount ?>
+                </span>
+            <?php else: ?>
+                <span class="masked-amount">
+                    <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
+                    ****
+                </span>
+            <?php endif; ?>
+        </div>
+    </td>
     <td class="px-3 py-2 text-center whitespace-nowrap">
-        <a href="claims.php?claim_id=<?= $row['claim_id'] ?? 0 ?>" 
+        <a href="claims.php?claim_id=<?= $claim_id ?>" 
            class="text-blue-600 hover:underline font-medium">View</a>
     </td>
 </tr>
-<?php endwhile; ?>
+<?php 
+endwhile; 
+
+// Close connections
+$stmt->close();
+$claimConn->close();
+$empConn->close();
+?>
