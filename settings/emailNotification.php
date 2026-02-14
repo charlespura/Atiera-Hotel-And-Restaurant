@@ -118,11 +118,10 @@ function processEmailNotifications($limit = 50) {
     
     return $results;
 }
-
 /**
- * Get email recipients for a notification - FIXED VERSION
+ * Get email recipients for a notification - WITH EMPLOYEE PREFERENCES CHECK
  *//**
- * Get email recipients for a notification - FIXED VERSION
+ * Get email recipients for a notification - UPDATED for GLOBAL preferences
  */
 function getNotificationRecipients($notification, $Main, $empConn) {
     $recipients = [];
@@ -178,11 +177,11 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                 if (!empty($notification['recipient_id'])) {
                     $recipientId = trim($notification['recipient_id']);
                     
-                    error_log("=== EMPLOYEE LOOKUP ===");
+                    error_log("=== EMPLOYEE EMAIL LOOKUP ===");
                     error_log("Notification ID: " . $notification['notification_id']);
                     error_log("Looking for employee with ID: '" . $recipientId . "'");
                     
-                    // Query the employees table in the employee database (hr3_employeedbhr3)
+                    // First, check if we can find this employee
                     $sql = "SELECT 
                             employee_id,
                             personal_email,
@@ -191,79 +190,108 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                             last_name,
                             user_id
                             FROM employees 
-                            WHERE employee_id = ?";
+                            WHERE employee_id = ? OR user_id = ?";
                     
-                    $stmt = $empConn->prepare($sql);  // Using $empConn (employee database)
+                    $stmt = $empConn->prepare($sql);
                     if ($stmt) {
-                        $stmt->bind_param("s", $recipientId);
+                        $stmt->bind_param("ss", $recipientId, $recipientId);
                         $stmt->execute();
                         $result = $stmt->get_result();
                         
                         if ($result->num_rows > 0) {
                             while ($row = $result->fetch_assoc()) {
-                                error_log("✓ Employee found in employee database:");
-                                error_log("  - Name: " . $row['first_name'] . " " . $row['last_name']);
-                                error_log("  - Email in DB: '" . ($row['personal_email'] ?? 'NULL') . "'");
-                                error_log("  - User ID: " . ($row['user_id'] ?? 'NULL'));
+                                $employeeId = $row['employee_id'];
+                                $userEmail = $row['personal_email'];
+                                $fullName = trim($row['full_name']);
+                                $dbUserId = $row['user_id'];
                                 
-                                // Check if email exists and is valid
-                                if (!empty($row['personal_email'])) {
-                                    if (filter_var($row['personal_email'], FILTER_VALIDATE_EMAIL)) {
-                                        $recipients[] = [
-                                            'user_id' => $row['employee_id'],
-                                            'email' => $row['personal_email'],
-                                            'name' => trim($row['full_name']),
-                                            'role' => 'employee'
-                                        ];
-                                        error_log("  ✅ Added recipient with email: " . $row['personal_email']);
-                                    } else {
-                                        error_log("  ❌ Email is invalid format: " . $row['personal_email']);
-                                        logEmailAttempt(
-                                            $Main, 
-                                            $notification['notification_id'], 
-                                            [
-                                                'user_id' => $row['employee_id'],
-                                                'email' => null,
-                                                'role' => 'employee'
-                                            ], 
-                                            'pending', 
-                                            "Employee has invalid email format: " . $row['personal_email']
-                                        );
-                                    }
-                                } else {
-                                    error_log("  ❌ Employee has no email address");
+                                error_log("✓ Employee found:");
+                                error_log("  - Name: " . $fullName);
+                                error_log("  - Email in DB: '" . ($userEmail ?? 'NULL') . "'");
+                                error_log("  - User ID: " . ($dbUserId ?? 'NULL'));
+                                
+                                // CHECK GLOBAL EMAIL PREFERENCE - Using user_id
+                                $shouldSendEmail = true; // Default to ON
+                                
+                                // Determine which ID to use for preference lookup
+                                $prefUserId = $dbUserId ?: ($employeeId ?: $recipientId);
+                                
+                                // Check global email preference (single row per user)
+                                $prefSql = "SELECT is_email_enabled 
+                                           FROM notification_preferences 
+                                           WHERE user_id = ? 
+                                           LIMIT 1";
+                                $prefStmt = $Main->prepare($prefSql);
+                                if ($prefStmt) {
+                                    $prefStmt->bind_param("s", $prefUserId);
+                                    $prefStmt->execute();
+                                    $prefResult = $prefStmt->get_result();
                                     
-                                    // Try to get email from users table in main database if user_id exists
-                                    if (!empty($row['user_id'])) {
-                                        error_log("  Checking users table in main DB for user_id: " . $row['user_id']);
-                                        $userSql = "SELECT email, username FROM users WHERE user_id = ?";
-                                        $userStmt = $Main->prepare($userSql);  // Using $Main (main database)
-                                        if ($userStmt) {
-                                            $userStmt->bind_param("s", $row['user_id']);
-                                            $userStmt->execute();
-                                            $userResult = $userStmt->get_result();
-                                            if ($userResult->num_rows > 0) {
-                                                $userRow = $userResult->fetch_assoc();
-                                                if (!empty($userRow['email'])) {
-                                                    $recipients[] = [
-                                                        'user_id' => $row['employee_id'],
-                                                        'email' => $userRow['email'],
-                                                        'name' => trim($row['full_name']),
-                                                        'role' => 'employee'
-                                                    ];
-                                                    error_log("  ✅ Found email in users table: " . $userRow['email']);
-                                                }
+                                    if ($prefRow = $prefResult->fetch_assoc()) {
+                                        $shouldSendEmail = (bool)$prefRow['is_email_enabled'];
+                                        error_log("  - Global email preference: " . 
+                                                 ($shouldSendEmail ? 'ENABLED' : 'DISABLED'));
+                                    }
+                                    $prefStmt->close();
+                                }
+                                
+                                // Determine which email to use
+                                $emailToUse = null;
+                                $emailSource = '';
+                                
+                                if (!empty($userEmail)) {
+                                    $emailToUse = $userEmail;
+                                    $emailSource = 'employee personal_email';
+                                } elseif (!empty($dbUserId)) {
+                                    // Try to get email from users table
+                                    $userSql = "SELECT email FROM users WHERE user_id = ?";
+                                    $userStmt = $Main->prepare($userSql);
+                                    if ($userStmt) {
+                                        $userStmt->bind_param("s", $dbUserId);
+                                        $userStmt->execute();
+                                        $userResult = $userStmt->get_result();
+                                        if ($userRow = $userResult->fetch_assoc()) {
+                                            if (!empty($userRow['email'])) {
+                                                $emailToUse = $userRow['email'];
+                                                $emailSource = 'users table';
                                             }
-                                            $userStmt->close();
                                         }
+                                        $userStmt->close();
                                     }
-                                    
-                                    if (empty($recipients)) {
+                                }
+                                
+                                // Check if email is valid and preferences allow sending
+                                if ($shouldSendEmail) {
+                                    if (!empty($emailToUse)) {
+                                        if (filter_var($emailToUse, FILTER_VALIDATE_EMAIL)) {
+                                            $recipients[] = [
+                                                'user_id' => $employeeId,
+                                                'email' => $emailToUse,
+                                                'name' => $fullName,
+                                                'role' => 'employee'
+                                            ];
+                                            error_log("  ✅ Added recipient with email (from {$emailSource}): " . $emailToUse);
+                                        } else {
+                                            error_log("  ❌ Email is invalid format: " . $emailToUse);
+                                            logEmailAttempt(
+                                                $Main, 
+                                                $notification['notification_id'], 
+                                                [
+                                                    'user_id' => $employeeId,
+                                                    'email' => null,
+                                                    'role' => 'employee'
+                                                ], 
+                                                'pending', 
+                                                "Employee has invalid email format: " . $emailToUse
+                                            );
+                                        }
+                                    } else {
+                                        error_log("  ❌ No email address found for employee");
                                         logEmailAttempt(
                                             $Main, 
                                             $notification['notification_id'], 
                                             [
-                                                'user_id' => $row['employee_id'],
+                                                'user_id' => $employeeId,
                                                 'email' => null,
                                                 'role' => 'employee'
                                             ], 
@@ -271,18 +299,27 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                             'Employee found but no email address. Please update employee record.'
                                         );
                                     }
+                                } else {
+                                    error_log("  ⏸️ Email notifications are DISABLED globally for this user");
+                                    logEmailAttempt(
+                                        $Main, 
+                                        $notification['notification_id'], 
+                                        [
+                                            'user_id' => $employeeId,
+                                            'email' => $emailToUse,
+                                            'role' => 'employee'
+                                        ], 
+                                        'pending', 
+                                        'Email notifications disabled globally by user preference'
+                                    );
                                 }
                             }
                         } else {
-                            error_log("❌ No employee found with ID: " . $recipientId . " in employee database");
+                            error_log("❌ No employee found with ID: " . $recipientId);
                             
-                            // Try to find by user_id in main database (maybe this is a user_id)
-                            error_log("Trying to find by user_id in main database...");
-                            $userSql = "SELECT u.user_id, u.email, u.username 
-                                       FROM users u
-                                       WHERE u.user_id = ?";
-                            
-                            $userStmt = $Main->prepare($userSql);  // Using $Main (main database)
+                            // Try as direct user lookup
+                            $userSql = "SELECT user_id, email, username FROM users WHERE user_id = ?";
+                            $userStmt = $Main->prepare($userSql);
                             if ($userStmt) {
                                 $userStmt->bind_param("s", $recipientId);
                                 $userStmt->execute();
@@ -291,76 +328,69 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                 if ($userResult->num_rows > 0) {
                                     while ($userRow = $userResult->fetch_assoc()) {
                                         error_log("✓ Found user in main database with ID: " . $recipientId);
-                                        if (!empty($userRow['email'])) {
-                                            // Check if this user has an associated employee
-                                            $empCheckSql = "SELECT employee_id, CONCAT(first_name, ' ', last_name) as full_name 
-                                                          FROM employees WHERE user_id = ?";
-                                            $empCheckStmt = $empConn->prepare($empCheckSql);
-                                            if ($empCheckStmt) {
-                                                $empCheckStmt->bind_param("s", $recipientId);
-                                                $empCheckStmt->execute();
-                                                $empCheckResult = $empCheckStmt->get_result();
-                                                
-                                                if ($empCheckResult->num_rows > 0) {
-                                                    $empData = $empCheckResult->fetch_assoc();
-                                                    $recipients[] = [
-                                                        'user_id' => $empData['employee_id'],
-                                                        'email' => $userRow['email'],
-                                                        'name' => $empData['full_name'],
-                                                        'role' => 'employee'
-                                                    ];
-                                                    error_log("  ✅ Added recipient with email from users table: " . $userRow['email']);
-                                                } else {
-                                                    // Just use the user data
-                                                    $recipients[] = [
-                                                        'user_id' => $userRow['user_id'],
-                                                        'email' => $userRow['email'],
-                                                        'name' => $userRow['username'],
-                                                        'role' => 'employee'
-                                                    ];
-                                                    error_log("  ✅ Added recipient as user (no employee record): " . $userRow['email']);
-                                                }
-                                                $empCheckStmt->close();
+                                        
+                                        // Check global email preference
+                                        $shouldSendEmail = true;
+                                        $prefSql = "SELECT is_email_enabled 
+                                                   FROM notification_preferences 
+                                                   WHERE user_id = ? 
+                                                   LIMIT 1";
+                                        $prefStmt = $Main->prepare($prefSql);
+                                        if ($prefStmt) {
+                                            $prefStmt->bind_param("s", $recipientId);
+                                            $prefStmt->execute();
+                                            $prefResult = $prefStmt->get_result();
+                                            if ($prefRow = $prefResult->fetch_assoc()) {
+                                                $shouldSendEmail = (bool)$prefRow['is_email_enabled'];
                                             }
+                                            $prefStmt->close();
+                                        }
+                                        
+                                        if ($shouldSendEmail && !empty($userRow['email'])) {
+                                            $recipients[] = [
+                                                'user_id' => $userRow['user_id'],
+                                                'email' => $userRow['email'],
+                                                'name' => $userRow['username'],
+                                                'role' => 'employee'
+                                            ];
+                                            error_log("  ✅ Added recipient as user: " . $userRow['email']);
+                                        } else {
+                                            logEmailAttempt(
+                                                $Main, 
+                                                $notification['notification_id'], 
+                                                [
+                                                    'user_id' => $recipientId,
+                                                    'email' => null,
+                                                    'role' => 'employee'
+                                                ], 
+                                                'pending', 
+                                                'User found but email disabled or no email address'
+                                            );
                                         }
                                     }
+                                } else {
+                                    logEmailAttempt(
+                                        $Main, 
+                                        $notification['notification_id'], 
+                                        [
+                                            'user_id' => $recipientId,
+                                            'email' => null,
+                                            'role' => 'employee'
+                                        ], 
+                                        'pending', 
+                                        'No employee or user found with ID: ' . $recipientId
+                                    );
                                 }
                                 $userStmt->close();
                             }
-                            
-                            // If still not found, log it
-                            if (empty($recipients)) {
-                                logEmailAttempt(
-                                    $Main, 
-                                    $notification['notification_id'], 
-                                    [
-                                        'user_id' => $recipientId,
-                                        'email' => null,
-                                        'role' => 'employee'
-                                    ], 
-                                    'pending', 
-                                    'No employee or user found with ID: ' . $recipientId
-                                );
-                            }
                         }
                         $stmt->close();
-                    } else {
-                        error_log("Failed to prepare employee query: " . $empConn->error);
-                        logEmailAttempt(
-                            $Main, 
-                            $notification['notification_id'], 
-                            null, 
-                            'pending', 
-                            'Database error: ' . $empConn->error
-                        );
                     }
                     
-                    error_log("=== END EMPLOYEE LOOKUP ===\n");
+                    error_log("=== END EMPLOYEE EMAIL LOOKUP ===\n");
                     
                 } else {
-                    error_log("Notification has empty recipient_id for employee role. Notification ID: " . 
-                             ($notification['notification_id'] ?? 'unknown'));
-                    
+                    error_log("Notification has empty recipient_id for employee role");
                     logEmailAttempt(
                         $Main, 
                         $notification['notification_id'], 
@@ -369,10 +399,6 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                         'No recipient ID provided for employee notification'
                     );
                 }
-                break;
-                
-            default:
-                error_log("Unknown recipient role: " . ($notification['recipient_role'] ?? 'NULL'));
                 break;
         }
     } catch (Exception $e) {
@@ -1096,7 +1122,7 @@ if (isset($_GET['stats'])) {
         <div class="mt-8 bg-gray-100 rounded-lg p-4">
             <h2 class="text-lg font-semibold mb-2">Quick Links</h2>
             <ul class="space-y-1">
-                <li><a href="../notificationManagement.php" class="text-blue-600 hover:underline">← Back to Notification Management</a></li>
+           
                 <li><a href="email_dashboard.php" class="text-blue-600 hover:underline">📊 Email Dashboard</a></li>
             </ul>
         </div>

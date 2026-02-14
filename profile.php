@@ -388,6 +388,7 @@ setInterval(loadNotifications, 30000);
       <a href="/public_html/user/createUser.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 <?php echo ($currentPage == '/user/createUser.php') ? 'bg-gray-700 text-white' : ''; ?>">Profile</a>
       <a href="/public_html/user/changePassword.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Change Password</a>
       <a href="/public_html/user/quick_signin.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Quick Sign In</a>
+        <a href="/public_html/settings/notificationPreferences.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Notification Preferences</a>
       <a href="/public_html/user/setting.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Settings</a>
       <?php include 'include/googleTranslate.php'; ?>
 
