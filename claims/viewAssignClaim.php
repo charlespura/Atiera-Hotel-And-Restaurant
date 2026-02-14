@@ -1397,9 +1397,9 @@ window.addEventListener('beforeunload', function() {
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>
-                                    <tr>
+                                    <!-- <tr>
                                         <td colspan="8" class="px-3 py-4 text-center text-gray-500">No claims found.</td>
-                                    </tr>
+                                    </tr> -->
                                 <?php endif; ?>
                             </tbody>
                         </table>
