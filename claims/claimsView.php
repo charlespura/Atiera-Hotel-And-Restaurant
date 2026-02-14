@@ -380,7 +380,7 @@ mysqli_free_result($result);
         }
         
         .dark .method-tab {
-            background: #2b4670;
+            background: #b5d0fa;
         }
         
         .method-tab.active {
