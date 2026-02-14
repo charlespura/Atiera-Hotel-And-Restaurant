@@ -169,9 +169,9 @@ $result = $stmt->get_result();
 // ==========================
 // OUTPUT HTML ROWS WITH MASKING
 // ==========================
-if ($result->num_rows === 0) {
-    echo '<tr><td colspan="8" class="px-3 py-4 text-center text-gray-500">No claims found.</td></tr>';
-}
+// if ($result->num_rows === 0) {
+//     echo '<tr><td colspan="8" class="px-3 py-4 text-center text-gray-500">No claims found.</td></tr>';
+// }
 
 while ($row = $result->fetch_assoc()):
     $status = htmlspecialchars($row['status'] ?? '');
