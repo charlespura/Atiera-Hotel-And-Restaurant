@@ -1079,17 +1079,42 @@ if (!empty($displayEmployeeId)) {
                 </div>
                 
                 <!-- Action buttons -->
-                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                    <a href="../timesheet/dashboard.php" 
-                       class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
-                        <i data-lucide="home" class="mr-2 h-4 w-4"></i>
-                        Go to Dashboard
-                    </a>
-                </div>
+              <!-- Action buttons -->
+<div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <!-- Cancel button - goes back to previous page -->
+    <button onclick="goBack()" 
+            class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
+        <i data-lucide="arrow-left" class="mr-2 h-4 w-4"></i>
+        Cancel
+    </button>
+    
+    <!-- Go to Dashboard button -->
+    <a href="../timesheet/dashboard.php" 
+       class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
+        <i data-lucide="home" class="mr-2 h-4 w-4"></i>
+        Go to Dashboard
+    </a>
+</div>
             </div>
         </div>
     </div>
 </div>
+<script>
+// Function to go back to previous page
+function goBack() {
+    // Check if there's a history to go back to
+    if (document.referrer) {
+        // If there's a referring page, go back to it
+        window.history.back();
+    } else {
+        // If no history, you can redirect to a default page
+        // You can change this to any default page you want
+        window.location.href = '../timesheet/dashboard.php';
+    }
+}
+
+// Your existing JavaScript code continues here...
+</script>
 <?php endif; ?>
 
 <!-- Money Verification Modal -->
