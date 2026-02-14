@@ -65,35 +65,47 @@ $result = $Main->query($sql);
 $pendingCount = $result->fetch_assoc()['pending'];
 ?>
 
-
+  
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Email Notification Dashboard</title>
+  <meta charset="UTF-8">
+ <title>Email Notification Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      lucide.createIcons();
+    });
+  </script>
 </head>
-<body class="bg-gray-100">
-    <div class="flex h-screen">
-        <?php include '../sidebar.php'; ?>
-        
-        <div class="flex-1 overflow-auto p-8">
-            <div class="mb-8 flex justify-between items-center">
-                <h1 class="text-2xl font-bold">Email Notification Dashboard</h1>
-                <div class="space-x-4">
-                    <a href="emailNotification.php?trigger=send" 
-                       class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-                        Trigger Manual Send
-                    </a>
-                    <a href="notificationManagement.php" 
-                       class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
-                        Back to Notifications
-                    </a>
-                </div>
-            </div>
+<body class="h-screen overflow-hidden">
+
+  <!-- FLEX LAYOUT: Sidebar + Main -->
+  <div class="flex h-full">
+
+    <!-- Sidebar -->
+    <?php include '../sidebar.php'; ?>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-y-auto">
+
+      <!-- Main Top Header (inside content) -->
+      <main class="p-6 space-y-4">
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b">
+          <!-- Left: Title -->
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Email Notification Dashboard  </h2>
+
+  <?php include '../profile.php'; ?>
+
+</div>
+      <?php include '../user/settingNavbar.php'; ?>
+
             
             <!-- Stats Cards -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
