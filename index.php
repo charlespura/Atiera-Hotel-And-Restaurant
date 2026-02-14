@@ -1451,7 +1451,7 @@ html.dark .modal-content {
 
 .modal-title {
     margin: 0;
-    color: var(--ink, #1f1e1e);
+    color: var(--ink, #000000);
     font-size: 24px;
     font-weight: 700;
 }

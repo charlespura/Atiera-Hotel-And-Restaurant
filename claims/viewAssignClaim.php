@@ -1254,13 +1254,25 @@ window.addEventListener('beforeunload', function() {
                         </div>
                         <i data-lucide="x-circle" class="w-10 h-10 text-red-500"></i>
                     </div>
-                    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-                        <div>
-                            <h3 class="text-gray-500 text-sm font-medium">Total Amount Claimed</h3>
-                            <p class="text-2xl font-bold text-gray-800"><?= number_format($totalAmount, 2) ?></p>
-                        </div>
-                        <i data-lucide="trending-up" class="w-10 h-10 text-indigo-500"></i>
-                    </div>
+                 <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div>
+        <h3 class="text-gray-500 text-sm font-medium">Total Amount Claimed</h3>
+        <div class="masked-amount-wrapper" data-total-amount="true" data-amount="<?= $totalAmount ?>" data-currency="">
+            <?php if ($amounts_revealed): ?>
+                <p class="text-2xl font-bold text-gray-800 revealed-amount">
+                    <i data-lucide="eye" class="inline-block w-5 h-5 mr-1"></i>
+                    <?= number_format($totalAmount, 2) ?>
+                </p>
+            <?php else: ?>
+                <span class="masked-amount text-2xl font-bold" style="font-size: 1.5rem; padding: 8px 16px;">
+                    <i data-lucide="eye-off" class="inline-block w-5 h-5"></i>
+                    ****
+                </span>
+            <?php endif; ?>
+        </div>
+    </div>
+    <i data-lucide="trending-up" class="w-10 h-10 text-indigo-500"></i>
+</div>
                 </div>
                 <?php endif; ?>
 
@@ -1444,7 +1456,7 @@ function toggleMoneyPasswordVisibility() {
     }
 }
 
-// Show money verification modal for single amount
+// Update the showMoneyModal function to accept null claimId
 function showMoneyModal(claimId, amount, currency, element) {
     isRevealAllMode = false;
     currentAmountContext = {
@@ -1598,27 +1610,47 @@ async function verifyMoneyPassword() {
                     maximumFractionDigits: 2
                 }).format(amount);
                 
-                // Replace masked content with revealed amount
-                wrapper.innerHTML = `
-                    <span class="revealed-amount">
-                        <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
-                        ${currency ? currency + ' ' : ''}${formattedAmount}
-                    </span>
-                `;
+                // Check if this is the total amount card
+                if (wrapper.dataset.totalAmount === 'true') {
+                    // Replace masked content with revealed amount for total card
+                    wrapper.innerHTML = `
+                        <p class="text-2xl font-bold text-gray-800 revealed-amount">
+                            <i data-lucide="eye" class="inline-block w-5 h-5 mr-1"></i>
+                            ${formattedAmount}
+                        </p>
+                    `;
+                } else {
+                    // Regular claim amount
+                    wrapper.innerHTML = `
+                        <span class="revealed-amount">
+                            <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
+                            ${currency ? currency + ' ' : ''}${formattedAmount}
+                        </span>
+                    `;
+                }
                 
-                // Auto-hide after 30 seconds (only if not in reveal all mode)
+                // Auto-hide after 30 seconds
                 if (moneyRevealTimeout) {
                     clearTimeout(moneyRevealTimeout);
                 }
                 
                 moneyRevealTimeout = setTimeout(() => {
-                    if (wrapper && !wrapper.closest('.revealed-amount')) {
-                        wrapper.innerHTML = `
-                            <span class="masked-amount">
-                                <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
-                                ****
-                            </span>
-                        `;
+                    if (wrapper) {
+                        if (wrapper.dataset.totalAmount === 'true') {
+                            wrapper.innerHTML = `
+                                <span class="masked-amount text-2xl font-bold" style="font-size: 1.5rem; padding: 8px 16px;">
+                                    <i data-lucide="eye-off" class="inline-block w-5 h-5"></i>
+                                    ****
+                                </span>
+                            `;
+                        } else {
+                            wrapper.innerHTML = `
+                                <span class="masked-amount">
+                                    <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
+                                    ****
+                                </span>
+                            `;
+                        }
                         
                         if (typeof lucide !== 'undefined' && lucide.createIcons) {
                             lucide.createIcons();
@@ -1710,6 +1742,16 @@ $(document).ready(function () {
                 const amount = wrapper.dataset.amount;
                 const currency = wrapper.dataset.currency;
                 showMoneyModal(claimId, amount, currency, wrapper);
+            });
+        });
+        
+        // Handle total amount click
+        document.querySelectorAll('.masked-amount-wrapper[data-total-amount="true"] .masked-amount').forEach(element => {
+            element.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const wrapper = this.closest('.masked-amount-wrapper');
+                const amount = wrapper.dataset.amount;
+                showMoneyModal(null, amount, '', wrapper);
             });
         });
     }
@@ -1876,6 +1918,5 @@ window.addEventListener('beforeunload', function() {
     }
 });
 </script>
-
 </body>
 </html>
