@@ -533,7 +533,7 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
         }
         
         .dark .method-tab {
-            background: #2b4670;
+            background: #b5d0fa;
         }
         
         .method-tab.active {
