@@ -163,6 +163,9 @@ if (!$show_content) {
     }
 }
 
+// Check for global amount reveal session
+$amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true;
+
 // Clear verification method if showing modals
 if ($show_password_modal || $show_nfc_modal) {
     unset($_SESSION['verification_method']);
@@ -554,6 +557,162 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             position: fixed;
             z-index: 9999;
         }
+
+        /* Money masking styles */
+        .masked-amount {
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 500;
+            letter-spacing: 2px;
+        }
+
+        .masked-amount:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .masked-amount i {
+            margin-right: 4px;
+        }
+
+        .revealed-amount {
+            font-weight: 600;
+            color: #059669;
+            transition: all 0.2s ease;
+        }
+
+        /* Money verification modal */
+        .money-verify-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .money-verify-modal.show {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .money-verify-modal .modal-backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+
+        .money-verify-modal .modal-content {
+            position: relative;
+            background: white;
+            border-radius: 24px;
+            padding: 30px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+        }
+
+        .money-verify-modal.show .modal-content {
+            transform: translateY(0);
+        }
+
+        .money-password-input {
+            width: 100%;
+            padding: 14px 45px 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.2s;
+            margin: 15px 0;
+        }
+
+        .money-password-input:focus {
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+            outline: none;
+        }
+
+        .money-verify-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 8px;
+        }
+
+        .money-verify-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(102, 126, 234, 0.5);
+        }
+
+        .money-verify-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .money-verify-btn.secondary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .reveal-all-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            margin-left: 16px;
+        }
+
+        .reveal-all-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
+
+        .reveal-all-button.hide-all {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .verification-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 12px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
     </style>
 </head>
 
@@ -868,6 +1027,57 @@ window.addEventListener('beforeunload', function() {
 </script>
 <?php endif; ?>
 
+<!-- Money Verification Modal -->
+<div id="moneyVerifyModal" class="money-verify-modal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+        <div class="text-center mb-6">
+            <div class="mx-auto w-16 h-16 bg-gradient-to-br from-purple-100 to-indigo-100 rounded-full flex items-center justify-center mb-4">
+                <i data-lucide="lock" class="w-8 h-8 text-purple-600"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900" id="moneyModalTitle">Verify to View Amount</h3>
+            <p class="text-sm text-gray-600 mt-2" id="moneyModalDescription">Enter your password to reveal this amount</p>
+        </div>
+        
+        <div id="moneyErrorMsg" class="mb-4 p-3 bg-red-50 rounded-lg text-red-700 text-sm hidden"></div>
+        
+        <div class="password-input-wrapper">
+            <input type="password" 
+                   id="moneyPassword" 
+                   class="money-password-input" 
+                   placeholder="Enter your password"
+                   autocomplete="current-password">
+            <button type="button" 
+                    class="toggle-password" 
+                    onclick="toggleMoneyPasswordVisibility()"
+                    style="right: 12px;">
+                <i data-lucide="eye" id="moneyPasswordEye" class="h-5 w-5"></i>
+            </button>
+        </div>
+        
+        <div id="moneyCapsWarning" class="caps-warning hidden mb-3">
+            <i data-lucide="alert-triangle" class="h-4 w-4"></i>
+            Caps Lock is on
+        </div>
+        
+        <button type="button" id="verifyMoneyBtn" class="money-verify-btn">
+            <i data-lucide="unlock" class="inline-block mr-2 h-4 w-4"></i>
+            Verify & Reveal Amount
+        </button>
+        
+        <?php if (!isset($_SESSION['amounts_revealed']) || $_SESSION['amounts_revealed'] !== true): ?>
+        <button type="button" id="verifyAllMoneyBtn" class="money-verify-btn secondary">
+            <i data-lucide="eye" class="inline-block mr-2 h-4 w-4"></i>
+            Verify & Reveal All Amounts
+        </button>
+        <?php endif; ?>
+        
+        <button type="button" onclick="hideMoneyModal()" class="w-full mt-3 text-sm text-gray-500 hover:text-gray-700">
+            Cancel
+        </button>
+    </div>
+</div>
+
 <!-- Main Content - Blurred until verification -->
 <div class="main-content-wrapper <?php echo $show_content ? 'clear-content' : 'blur-content'; ?>">
     <div class="flex h-full">
@@ -875,17 +1085,38 @@ window.addEventListener('beforeunload', function() {
 
         <div class="flex-1 flex flex-col overflow-y-auto">
             <main class="p-6 space-y-4">
-                <div class="flex items-center justify-between border-b">
-                    <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">
-                        Employee Claims
-                        <?php if (isset($_SESSION['verification_method'])): ?>
-                            <span class="ml-2 text-sm font-normal text-gray-500">
-                                (Verified via: <?= $_SESSION['verification_method'] === 'nfc' ? 'NFC Tag' : 'Password' ?>)
-                            </span>
-                        <?php endif; ?>
-                    </h2>
-                    <?php include '../profile.php'; ?>
-                </div>
+           <div class="flex items-center justify-between border-b">
+    <div class="flex items-center flex-wrap gap-2">
+        <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">
+            Employee Claims
+            <?php if (isset($_SESSION['verification_method'])): ?>
+                <span class="ml-2 text-sm font-normal text-gray-500">
+                    (Verified via: <?= $_SESSION['verification_method'] === 'nfc' ? 'NFC Tag' : 'Password' ?>)
+                </span>
+            <?php endif; ?>
+        </h2>
+        
+        <div class="flex items-center mt-4">
+            <?php if ($amounts_revealed): ?>
+                <span class="verification-badge">
+                    <i data-lucide="eye" class="w-3 h-3"></i>
+                    All Amounts Revealed
+                </span>
+                <button onclick="hideAllAmounts()" class="reveal-all-button hide-all ml-2 text-xs px-3 py-1.5">
+                    <i data-lucide="eye-off" class="w-3 h-3"></i>
+                    Hide All
+                </button>
+            <?php else: ?>
+                <button onclick="showRevealAllModal()" class="reveal-all-button ml-2 text-xs px-3 py-1.5">
+                    <i data-lucide="eye" class="w-3 h-3"></i>
+                    Reveal All
+                </button>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php include '../profile.php'; ?>
+</div>
+           
 
                 <?php include 'claimsnavbar.php'; ?>
 
@@ -1144,7 +1375,21 @@ window.addEventListener('beforeunload', function() {
                                                     <?= $status ?: '-' ?>
                                                 </span>
                                             </td>
-                                            <td class="px-3 py-2 text-right whitespace-nowrap"><?= number_format($row['total_amount'] ?? 0, 2) ?></td>
+                                            <td class="px-3 py-2 text-right whitespace-nowrap">
+                                                <div class="masked-amount-wrapper" data-claim-id="<?= $row['claim_id'] ?>" data-amount="<?= $row['total_amount'] ?? 0 ?>" data-currency="<?= htmlspecialchars($row['currency_code'] ?? '') ?>">
+                                                    <?php if ($amounts_revealed): ?>
+                                                        <span class="revealed-amount">
+                                                            <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
+                                                            <?= $row['currency_code'] ? $row['currency_code'] . ' ' : '' ?><?= number_format($row['total_amount'] ?? 0, 2) ?>
+                                                        </span>
+                                                    <?php else: ?>
+                                                        <span class="masked-amount">
+                                                            <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
+                                                            ****
+                                                        </span>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </td>
                                             <td class="px-3 py-2 text-center whitespace-nowrap">
                                                 <a href="claims.php?claim_id=<?= $row['claim_id'] ?? 0 ?>" 
                                                    class="text-blue-600 hover:underline font-medium">View</a>
@@ -1174,7 +1419,253 @@ window.addEventListener('beforeunload', function() {
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
 <script>
+// Money masking functionality
+let currentAmountContext = null;
+let moneyRevealTimeout = null;
+let isRevealAllMode = false;
+
+// Toggle money password visibility
+function toggleMoneyPasswordVisibility() {
+    const passwordInput = document.getElementById('moneyPassword');
+    const eyeIcon = document.getElementById('moneyPasswordEye');
+    
+    if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        eyeIcon.setAttribute('data-lucide', 'eye-off');
+    } else {
+        passwordInput.type = 'password';
+        eyeIcon.setAttribute('data-lucide', 'eye');
+    }
+    
+    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        lucide.createIcons();
+    }
+}
+
+// Show money verification modal for single amount
+function showMoneyModal(claimId, amount, currency, element) {
+    isRevealAllMode = false;
+    currentAmountContext = {
+        claimId: claimId,
+        amount: amount,
+        currency: currency,
+        element: element,
+        mode: 'single'
+    };
+    
+    document.getElementById('moneyModalTitle').textContent = 'Verify to View Amount';
+    document.getElementById('moneyModalDescription').textContent = 'Enter your password to reveal this amount';
+    document.getElementById('moneyPassword').value = '';
+    document.getElementById('moneyErrorMsg').classList.add('hidden');
+    
+    // Hide the "Reveal All" button in the modal if amounts are already revealed
+    const revealAllBtn = document.getElementById('verifyAllMoneyBtn');
+    if (revealAllBtn) {
+        <?php if (isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true): ?>
+        revealAllBtn.style.display = 'none';
+        <?php else: ?>
+        revealAllBtn.style.display = 'block';
+        <?php endif; ?>
+    }
+    
+    document.getElementById('moneyVerifyModal').classList.add('show');
+    document.body.classList.add('modal-open');
+    
+    setTimeout(() => {
+        document.getElementById('moneyPassword').focus();
+    }, 300);
+}
+
+// Show modal for reveal all amounts
+function showRevealAllModal() {
+    isRevealAllMode = true;
+    currentAmountContext = {
+        mode: 'all'
+    };
+    
+    document.getElementById('moneyModalTitle').textContent = 'Verify to Reveal All Amounts';
+    document.getElementById('moneyModalDescription').textContent = 'Enter your password to reveal all claim amounts';
+    document.getElementById('moneyPassword').value = '';
+    document.getElementById('moneyErrorMsg').classList.add('hidden');
+    
+    // Hide the "Reveal All" button in the modal
+    const revealAllBtn = document.getElementById('verifyAllMoneyBtn');
+    if (revealAllBtn) {
+        revealAllBtn.style.display = 'none';
+    }
+    
+    document.getElementById('moneyVerifyModal').classList.add('show');
+    document.body.classList.add('modal-open');
+    
+    setTimeout(() => {
+        document.getElementById('moneyPassword').focus();
+    }, 300);
+}
+
+// Hide money modal
+function hideMoneyModal() {
+    document.getElementById('moneyVerifyModal').classList.remove('show');
+    document.body.classList.remove('modal-open');
+    currentAmountContext = null;
+    
+    if (moneyRevealTimeout) {
+        clearTimeout(moneyRevealTimeout);
+    }
+}
+
+// Hide all amounts
+async function hideAllAmounts() {
+    try {
+        const response = await fetch('hide_all_amounts.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Reload the page to update all amounts
+            window.location.reload();
+        }
+    } catch (error) {
+        console.error('Error:', error);
+    }
+}
+
+// Verify money password
+async function verifyMoneyPassword() {
+    const password = document.getElementById('moneyPassword').value;
+    const errorMsg = document.getElementById('moneyErrorMsg');
+    const verifyBtn = document.getElementById('verifyMoneyBtn');
+    
+    if (!password) {
+        errorMsg.textContent = 'Please enter your password';
+        errorMsg.classList.remove('hidden');
+        return;
+    }
+    
+    if (!currentAmountContext) {
+        hideMoneyModal();
+        return;
+    }
+    
+    // Disable button and show loading
+    verifyBtn.disabled = true;
+    verifyBtn.innerHTML = '<i data-lucide="loader" class="inline-block mr-2 h-4 w-4 animate-spin"></i> Verifying...';
+    
+    try {
+        const response = await fetch('verify_money_password.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                password: password
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.valid) {
+            if (currentAmountContext.mode === 'all') {
+                // Reveal all amounts
+                const allResponse = await fetch('reveal_all_amounts.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const allData = await allResponse.json();
+                
+                if (allData.success) {
+                    // Reload the page to show all amounts revealed
+                    window.location.reload();
+                }
+            } else {
+                // Password correct - reveal single amount
+                const wrapper = currentAmountContext.element;
+                const amount = currentAmountContext.amount;
+                const currency = currentAmountContext.currency;
+                
+                // Format amount
+                const formattedAmount = new Intl.NumberFormat('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(amount);
+                
+                // Replace masked content with revealed amount
+                wrapper.innerHTML = `
+                    <span class="revealed-amount">
+                        <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
+                        ${currency ? currency + ' ' : ''}${formattedAmount}
+                    </span>
+                `;
+                
+                // Auto-hide after 30 seconds (only if not in reveal all mode)
+                if (moneyRevealTimeout) {
+                    clearTimeout(moneyRevealTimeout);
+                }
+                
+                moneyRevealTimeout = setTimeout(() => {
+                    if (wrapper && !wrapper.closest('.revealed-amount')) {
+                        wrapper.innerHTML = `
+                            <span class="masked-amount">
+                                <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
+                                ****
+                            </span>
+                        `;
+                        
+                        if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                            lucide.createIcons();
+                        }
+                    }
+                }, 30000); // 30 seconds
+                
+                hideMoneyModal();
+            }
+        } else {
+            // Password incorrect
+            errorMsg.textContent = 'Incorrect password. Please try again.';
+            errorMsg.classList.remove('hidden');
+            document.getElementById('moneyPassword').value = '';
+            document.getElementById('moneyPassword').focus();
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        errorMsg.textContent = 'An error occurred. Please try again.';
+        errorMsg.classList.remove('hidden');
+    } finally {
+        // Re-enable button
+        verifyBtn.disabled = false;
+        verifyBtn.innerHTML = '<i data-lucide="unlock" class="inline-block mr-2 h-4 w-4"></i> Verify & Reveal Amount';
+        
+        if (typeof lucide !== 'undefined' && lucide.createIcons) {
+            lucide.createIcons();
+        }
+    }
+}
+
+// Handle reveal all button in modal
+document.getElementById('verifyAllMoneyBtn')?.addEventListener('click', function() {
+    if (currentAmountContext) {
+        currentAmountContext.mode = 'all';
+        verifyMoneyPassword();
+    }
+});
+
+// Caps Lock detection for money password
+document.getElementById('moneyPassword')?.addEventListener('keyup', function(e) {
+    const capsWarning = document.getElementById('moneyCapsWarning');
+    const isCapsOn = e.getModifierState && e.getModifierState('CapsLock');
+    capsWarning.classList.toggle('hidden', !isCapsOn);
+});
+
+// Initialize masking after DataTable loads
 $(document).ready(function () {
     // Initialize DataTable
     let table = $('#claimsTable').DataTable({
@@ -1199,8 +1690,29 @@ $(document).ready(function () {
         },
         columnDefs: [
             { orderable: false, targets: -1 }
-        ]
+        ],
+        drawCallback: function() {
+            // Reattach click handlers after table redraw
+            attachMoneyClickHandlers();
+            if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                lucide.createIcons();
+            }
+        }
     });
+
+    // Attach click handlers to masked amount wrappers
+    function attachMoneyClickHandlers() {
+        document.querySelectorAll('.masked-amount-wrapper .masked-amount').forEach(element => {
+            element.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const wrapper = this.closest('.masked-amount-wrapper');
+                const claimId = wrapper.dataset.claimId;
+                const amount = wrapper.dataset.amount;
+                const currency = wrapper.dataset.currency;
+                showMoneyModal(claimId, amount, currency, wrapper);
+            });
+        });
+    }
 
     // Auto-filter function
     function autoFilterClaims() {
@@ -1254,7 +1766,13 @@ $(document).ready(function () {
                     },
                     columnDefs: [
                         { orderable: false, targets: -1 }
-                    ]
+                    ],
+                    drawCallback: function() {
+                        attachMoneyClickHandlers();
+                        if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                            lucide.createIcons();
+                        }
+                    }
                 });
                 
                 // Update record count
@@ -1268,6 +1786,9 @@ $(document).ready(function () {
                 if (typeof lucide !== 'undefined' && lucide.createIcons) {
                     lucide.createIcons();
                 }
+                
+                // Reattach click handlers
+                attachMoneyClickHandlers();
             },
             error: function(xhr, status, error) {
                 console.error('Filter error:', error);
@@ -1324,6 +1845,35 @@ $(document).ready(function () {
     // Initial record count
     let initialCount = <?= count($claims) ?>;
     $('.record-count').text(`(${initialCount}) Records Found`);
+    
+    // Initial click handlers
+    attachMoneyClickHandlers();
+    
+    // Verify button click handler
+    document.getElementById('verifyMoneyBtn').addEventListener('click', verifyMoneyPassword);
+    
+    // Enter key in password field
+    document.getElementById('moneyPassword').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            verifyMoneyPassword();
+        }
+    });
+    
+    // Close modal on backdrop click
+    document.querySelector('.money-verify-modal .modal-backdrop').addEventListener('click', hideMoneyModal);
+    
+    // Initialize Lucide icons
+    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        lucide.createIcons();
+    }
+});
+
+// Clean up on page unload
+window.addEventListener('beforeunload', function() {
+    if (moneyRevealTimeout) {
+        clearTimeout(moneyRevealTimeout);
+    }
 });
 </script>
 
