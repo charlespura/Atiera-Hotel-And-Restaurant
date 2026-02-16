@@ -3,7 +3,7 @@
    <a href="employee.php"
        class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
        <i data-lucide="users" class="w-4 h-4 text-blue-400 group-hover:text-blue-300 transition-colors"></i>
-       <span>Employee List</span>
+       <span>Employee MasterList</span>
     </a>
 
     <a href="addemployee.php"

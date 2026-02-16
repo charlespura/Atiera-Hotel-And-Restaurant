@@ -17,7 +17,7 @@ $SEARCH_PAGES = [
 
     /* ================= EMPLOYEE ================= */
     [
-        "title" => "Employee List",
+        "title" => "Employee MasterList",
         "keywords" => ["employee", "employees", "staff", "list"],
         "url" => "/public_html/employee/employee.php",
         "roles" => ["Admin", "Manager"]

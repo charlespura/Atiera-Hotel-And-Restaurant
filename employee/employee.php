@@ -343,7 +343,7 @@ if (isset($_GET['msg'])) {
 
 <h2 class="text-xl font-bold mb-4 flex justify-between items-center">
   <span>
-    Employee List 
+    Employee MasterList 
     <span id="recordCount" class="text-gray-600 font-normal ml-2"></span>
   </span>
 
