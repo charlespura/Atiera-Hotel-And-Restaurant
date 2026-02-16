@@ -1181,7 +1181,71 @@ document.getElementById("employeeInput").addEventListener("keyup", function() {
             </div>
         <?php endif; ?>
 
-
+<!-- Dashboard Stats Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+    <?php
+    // Calculate totals from current filtered results
+    $totalEntries = $res->num_rows;
+    $totalHoursSum = 0;
+    $pendingCount = 0;
+    $totalOvertime = 0;
+    
+    if($res && $totalEntries > 0) {
+        $res->data_seek(0);
+        while($row = $res->fetch_assoc()) {
+            $totalHoursSum += floatval($row['total_hours']);
+            if($row['status'] == 'Pending') $pendingCount++;
+            $totalOvertime += floatval($row['overtime_hours']);
+        }
+        $res->data_seek(0);
+    }
+    ?>
+    
+    <!-- Card: Total Entries -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Total Entries</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $totalEntries ?></p>
+        </div>
+        <i data-lucide="file-text" class="w-10 h-10 text-blue-500"></i>
+    </div>
+    
+    <!-- Card: Total Hours -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Total Hours</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= number_format($totalHoursSum, 1) ?>h</p>
+        </div>
+        <i data-lucide="clock" class="w-10 h-10 text-green-500"></i>
+    </div>
+    
+    <!-- Card: Pending -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Pending</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $pendingCount ?></p>
+        </div>
+        <i data-lucide="hourglass" class="w-10 h-10 text-yellow-500"></i>
+    </div>
+    
+    <!-- Card: Overtime (4th card - will appear on second row) -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Overtime</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= number_format($totalOvertime, 1) ?>h</p>
+        </div>
+        <i data-lucide="trending-up" class="w-10 h-10 text-purple-500"></i>
+    </div>
+    
+    <!-- Card: Average Per Day (5th card - will appear on second row) -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Avg/Day</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $totalEntries ? number_format($totalHoursSum/$totalEntries, 1) : 0 ?>h</p>
+        </div>
+        <i data-lucide="bar-chart-2" class="w-10 h-10 text-indigo-500"></i>
+    </div>
+</div>
 <!-- TIMESHEET TABLE -->
 <h2 class="text-2xl font-bold mb-4">All Timesheets</h2>
 
