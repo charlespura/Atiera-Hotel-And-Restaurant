@@ -1282,7 +1282,19 @@ document.querySelector("form").addEventListener("submit", function () {
 
 <style>
 
+.code-input {
+    /* Default text color for light theme */
+    color: #000000;
+    background-color: #ffffff;
+    /* Other styles you might have */
+}
 
+@media (prefers-color-scheme: dark) {
+    .code-input {
+        color: #ffffff;
+        background-color: #333333; /* Optional: adjust background for dark theme */
+    }
+}
   /* Roblox-style outline variant */
   .btn-outline {
     background: transparent;
@@ -1320,11 +1332,12 @@ document.querySelector("form").addEventListener("submit", function () {
 
     </div>
   </main>
-<!-- Device Verification Modal -->
+
+  <!-- Device Verification Modal -->
 <div id="deviceVerificationModal" class="modal hidden">
     <div class="modal-content">
         <div class="modal-header">
-              <h3 class="text-xl font-bold text-slate-500 dark:text-slate-400 mb-4"> Device Verification</h3>
+              <h3 class="text-xl font-bold  text-slate-500 dark:text-slate-400 mb-4"> Device Verification</h3>
 
           
             <button type="button" class="modal-close" onclick="closeDeviceModal()" aria-label="Close modal">
@@ -1361,7 +1374,7 @@ document.querySelector("form").addEventListener("submit", function () {
                 <div class="code-inputs">
                     <?php for($i = 1; $i <= 6; $i++): ?>
                         <input type="text" 
-                               class="code-input text-slate-500 dark:text-slate-400" 
+                               class="code-input" 
                                maxlength="1" 
                                data-index="<?php echo $i; ?>" 
                                oninput="moveToNext(this, <?php echo $i; ?>)" 
@@ -1401,6 +1414,7 @@ document.querySelector("form").addEventListener("submit", function () {
         </div>
     </div>
 </div>
+
 <style>
 /* Modal Styles */
 .modal {
