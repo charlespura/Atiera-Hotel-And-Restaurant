@@ -1325,7 +1325,9 @@ document.querySelector("form").addEventListener("submit", function () {
 <div id="deviceVerificationModal" class="modal hidden">
     <div class="modal-content">
         <div class="modal-header">
-            <h2 class="modal-title">Device Verification</h2>
+              <h3 class="text-xl font-bold  text-slate-500 dark:text-slate-400 mb-4"> Device Verification</h3>
+
+          
             <button type="button" class="modal-close" onclick="closeDeviceModal()" aria-label="Close modal">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M18 6L6 18M6 6l12 12"/>
