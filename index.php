@@ -1320,12 +1320,11 @@ document.querySelector("form").addEventListener("submit", function () {
 
     </div>
   </main>
-
-  <!-- Device Verification Modal -->
+<!-- Device Verification Modal -->
 <div id="deviceVerificationModal" class="modal hidden">
     <div class="modal-content">
         <div class="modal-header">
-              <h3 class="text-xl font-bold  text-slate-500 dark:text-slate-400 mb-4"> Device Verification</h3>
+              <h3 class="text-xl font-bold text-slate-500 dark:text-slate-400 mb-4"> Device Verification</h3>
 
           
             <button type="button" class="modal-close" onclick="closeDeviceModal()" aria-label="Close modal">
@@ -1362,7 +1361,7 @@ document.querySelector("form").addEventListener("submit", function () {
                 <div class="code-inputs">
                     <?php for($i = 1; $i <= 6; $i++): ?>
                         <input type="text" 
-                               class="code-input" 
+                               class="code-input text-slate-500 dark:text-slate-400" 
                                maxlength="1" 
                                data-index="<?php echo $i; ?>" 
                                oninput="moveToNext(this, <?php echo $i; ?>)" 
@@ -1402,7 +1401,6 @@ document.querySelector("form").addEventListener("submit", function () {
         </div>
     </div>
 </div>
-
 <style>
 /* Modal Styles */
 .modal {
