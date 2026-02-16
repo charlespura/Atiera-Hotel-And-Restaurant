@@ -84,70 +84,70 @@ if (!empty($_SESSION['user_id'])) {
       </svg>
 
       <!-- Tooltip only shows when hovering the SVG -->
-      <span class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-        Toggle Fullscreen
+        <span class="absolute bottom-full left-1/2 transform -translate-x-2/4 mb-2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-40 pointer-events-none">
+    Toggle Fullscreen
       </span>
     </div>
   </div>
-<!-- Enhanced Notification Bell -->
+<!-- Enhanced Notification Bell - Fully Responsive -->
 <div class="relative">
-  <button id="notifBell" class="relative p-2 focus:outline-none transition-all duration-200 hover:bg-gray-100 rounded-full group">
+  <button id="notifBell" class="relative p-1.5 sm:p-2 focus:outline-none transition-all duration-200 hover:bg-gray-100 rounded-full group">
     <div class="relative">
       <!-- Bell Icon with subtle animation -->
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-gray-600 group-hover:text-gray-800 transition-all duration-300 group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6 text-gray-600 group-hover:text-gray-800 transition-all duration-300 group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
       </svg>
       
       <!-- Notification count badge -->
-      <span id="notifCount" class="absolute -top-2 -right-2 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center font-bold shadow-lg transform transition-all duration-300 scale-0 opacity-0 z-10">0</span>
+      <span id="notifCount" class="absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 bg-gradient-to-r from-red-500 to-red-600 text-white text-[10px] sm:text-xs rounded-full min-w-[18px] sm:min-w-[20px] h-4 sm:h-5 px-1 flex items-center justify-center font-bold shadow-lg transform transition-all duration-300 scale-0 opacity-0 z-10">0</span>
       
       <!-- Ping animation -->
-      <span id="notifPing" class="absolute -top-2 -right-2 w-5 h-5 opacity-0">
+      <span id="notifPing" class="absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 w-4 h-4 sm:w-5 sm:h-5 opacity-0">
         <span class="absolute inset-0 rounded-full bg-red-400 animate-ping opacity-75"></span>
       </span>
     </div>
     
-    <!-- Tooltip -->
-    <div class="absolute bottom-full left-1/2 transform -translate-x-2/4 mb-2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-40 pointer-events-none">
-      Notifications
-      <div class="absolute top-full left-1/2 transform -translate-x-1/2 w-2 h-2 bg-gray-800 rotate-45"></div>
-    </div>
+    <!-- Tooltip - Hidden on mobile, visible on desktop -->
+   <span class="absolute bottom-full left-1/2 transform -translate-x-2/4 mb-2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-40 pointer-events-none">
+      View Notifications
+      </span>
   </button>
 
-  <!-- Enhanced Dropdown -->
-  <div id="notifDropdown" class="absolute right-0 mt-2 w-96 bg-white shadow-xl rounded-lg border border-gray-200 hidden z-30 transform origin-top-right transition-all duration-200 scale-95 opacity-0">
+  <!-- Enhanced Dropdown - Responsive -->
+  <div id="notifDropdown" class="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 mx-auto sm:mx-0 mt-2 w-auto sm:w-96 bg-white shadow-xl rounded-lg border border-gray-200 hidden z-30 transform origin-top-right transition-all duration-200 scale-95 opacity-0" style="top: 60px; sm:top: auto; max-width: 400px;">
+    
     <!-- Dropdown header -->
-    <div class="bg-gray-800 px-4 py-3 rounded-t-lg">
+    <div class="bg-gray-800 px-3 sm:px-4 py-2.5 sm:py-3 rounded-t-lg">
       <div class="flex items-center justify-between">
         <div class="flex items-center space-x-2">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
           </svg>
-          <h3 class="font-semibold text-white">Notifications</h3>
+          <h3 class="font-semibold text-white text-sm sm:text-base">Notifications</h3>
         </div>
-        <span id="notifDropdownCount" class="bg-gray-700 text-white text-xs px-2 py-1 rounded-full font-medium">0</span>
+        <span id="notifDropdownCount" class="bg-gray-700 text-white text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full font-medium">0</span>
       </div>
     </div>
 
     <!-- Notification list -->
-    <div class="max-h-96 overflow-y-auto">
+    <div class="max-h-[70vh] sm:max-h-96 overflow-y-auto">
       <div id="notifList" class="divide-y divide-gray-100">
         <!-- Empty state -->
-        <div class="px-4 py-6 text-center" id="emptyState">
-          <div class="mx-auto w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div class="px-3 sm:px-4 py-4 sm:py-6 text-center" id="emptyState">
+          <div class="mx-auto w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded-full flex items-center justify-center mb-2 sm:mb-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
             </svg>
           </div>
-          <p class="text-gray-500 text-sm">No notifications yet</p>
+          <p class="text-gray-500 text-xs sm:text-sm">No notifications yet</p>
         </div>
       </div>
     </div>
 
-    <!-- Dropdown footer - FIXED: Added ID to the button for better selection -->
-    <div class="bg-gray-50 px-4 py-3 rounded-b-lg border-t border-gray-200">
-      <button id="markAllReadBtn" onclick="markAllAsRead()" class="text-sm text-gray-600 hover:text-gray-800 transition-colors flex items-center space-x-1 w-full">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <!-- Dropdown footer -->
+    <div class="bg-gray-50 px-3 sm:px-4 py-2.5 sm:py-3 rounded-b-lg border-t border-gray-200">
+      <button id="markAllReadBtn" onclick="markAllAsRead()" class="text-xs sm:text-sm text-gray-600 hover:text-gray-800 transition-colors flex items-center space-x-1 w-full justify-center sm:justify-start">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
         </svg>
         <span>Mark all as read</span>
@@ -155,6 +155,9 @@ if (!empty($_SESSION['user_id'])) {
     </div>
   </div>
 </div>
+
+<!-- Optional: Add overlay for mobile to close dropdown when clicking outside -->
+<div id="dropdownOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden sm:hidden" onclick="closeNotificationDropdown()"></div>
 <script>
 // Wait for DOM to be fully loaded
 document.addEventListener('DOMContentLoaded', function() {
