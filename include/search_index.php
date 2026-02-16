@@ -25,7 +25,7 @@ $SEARCH_PAGES = [
     [
         "title" => "Add Employee",
         "keywords" => ["add employee", "new employee", "create employee"],
-        "url" => "/public_html/employee/addEmployee.php",
+        "url" => "/public_html/employee/addemployee.php",
         "roles" => ["Admin", "Manager"]
     ],
 
