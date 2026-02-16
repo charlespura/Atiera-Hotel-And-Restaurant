@@ -245,7 +245,7 @@ if (!$loggedInUserId) {
     class="absolute left-0 top-[45%] transform -translate-y-1/2 bg-gray-800 text-white p-3 rounded-r-lg shadow-xl flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-300 group"
   >
     <i data-lucide="chevron-right" class="w-5 h-5 text-amber-400 group-hover:text-amber-300 transition-colors"></i>
-    <span class="text-sm font-medium text-white group-hover:text-gray-200">Menu</span>
+  
   </button>
 </div>
 
