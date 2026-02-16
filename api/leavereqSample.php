@@ -6,7 +6,7 @@ error_reporting(E_ALL);
 
 // REST API URLs
 $leaveApi = "http://localhost/public_html/api/leaveApihr2.php"; // Leave requests
-$empApi   = "http://localhost/public_html/api/employeesApi.php";   // Employee list API
+$empApi   = "http://localhost/public_html/api/employeesApi.php";   // Employee MasterList API
 $balanceApi = "http://localhost/public_html/api/leaveApihr2.php?view=balance"; // Leave balance API
 
 $message = '';
@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Fetch leave requests
 $leaveRequests = json_decode(file_get_contents($leaveApi), true);
 
-// Fetch employee list
+// Fetch Employee MasterList
 $employees = json_decode(file_get_contents($empApi), true);
 
 // Helper for attachment

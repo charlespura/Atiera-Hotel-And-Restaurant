@@ -33,7 +33,7 @@ if($role === 'Manager'){
     $stmtDept->close();
 }
 
-// Populate employee list based on role
+// Populate Employee MasterList based on role
 $employeeList = [];
 if($role === 'Admin'){
     $empRes = $mainConn->query("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM hr3_employeedbhr3.employees ORDER BY first_name");
