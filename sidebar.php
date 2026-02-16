@@ -250,7 +250,7 @@ if (!$loggedInUserId) {
 </div>
 
 <!-- Sidebar -->
-<div id="sidebar" class="relative bg-gray-800 text-white w-64 transition-all duration-300 h-screen flex flex-col overflow-visible">
+<div id="sidebar" class="relative bg-gray-800 text-white w-64 transition-all duration-300 h-screen flex flex-col overflow-visible shadow-[4px_0_15px_-2px_rgba(0,0,0,1.9)]">
   <!-- Toggle button (desktop only) -->
   <button id="sidebar-toggle" 
           class="absolute top-20 -right-3 hidden md:flex items-center justify-center w-6 h-6 rounded-full bg-gray-700 text-white shadow-lg hover:bg-gray-600 transition-all group">
