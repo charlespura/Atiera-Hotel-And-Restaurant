@@ -1017,14 +1017,37 @@ html.dark input:-webkit-autofill:active {
             margin: 20px 0;
             justify-content: center;
         }
-        .code-input {
-            width: 40px;
-            height: 50px;
-            text-align: center;
-            font-size: 24px;
-            border: 2px solid #ddd;
-            border-radius: 5px;
-        }
+      .code-input {
+    width: 52px;
+    height: 64px;
+    text-align: center;
+    font-size: 28px;
+    font-weight: 600;
+    border: 2px solid #d1d5db;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #111827 !important;  /* Force black text in light theme */
+    transition: all 0.2s ease;
+    outline: none;
+}
+
+/* Ensure text remains visible in dark mode */
+html.dark .code-input {
+    background: #1f2937;
+    border-color: #4b5563;
+    color: #f3f4f6 !important;  /* Light text in dark theme */
+}
+
+/* Also fix the input when focused or filled */
+.code-input:focus,
+.code-input.filled {
+    color: #111827 !important;  /* Keep black text when filled in light theme */
+}
+
+html.dark .code-input:focus,
+html.dark .code-input.filled {
+    color: #f3f4f6 !important;  /* Light text in dark theme when filled */
+}
         .code-input:focus {
             border-color: #007bff;
             outline: none;
@@ -1282,19 +1305,7 @@ document.querySelector("form").addEventListener("submit", function () {
 
 <style>
 
-.code-input {
-    /* Default text color for light theme */
-    color: #000000;
-    background-color: #ffffff;
-    /* Other styles you might have */
-}
 
-@media (prefers-color-scheme: dark) {
-    .code-input {
-        color: #ffffff;
-        background-color: #333333; /* Optional: adjust background for dark theme */
-    }
-}
   /* Roblox-style outline variant */
   .btn-outline {
     background: transparent;
