@@ -215,11 +215,11 @@ display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
 <body class="bg-gray-100 min-h-screen">
 
 <!-- Chat Toggle -->
-<div class="fixed bottom-6 right-6 flex items-center z-[9999] group">
+<div class="fixed bottom-6 right-6 flex items-center z-[9999] group md:bottom-6 bottom-24">
   <span class="opacity-0 max-w-0 overflow-hidden whitespace-nowrap bg-[#0e0918] text-white text-base rounded-full 
         px-0 py-2.5 mr-3 shadow-lg transition-all duration-700 ease-in-out
         group-hover:max-w-[160px] group-hover:px-5 group-hover:opacity-100">Chat with us</span>
-  <button id="chatbotToggle" class="bg-[#0e0918] rounded-full p-2.5 shadow-lg">
+  <button id="chatbotToggle" class="bg-[#0e0918] rounded-full p-2.5 shadow-lg hover:bg-[#1a1230] transition-colors">
     <img src="/picture/logo2.png" alt="Chatbot" class="w-10 h-10 object-contain">
   </button>
 </div>
