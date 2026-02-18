@@ -211,19 +211,41 @@ $claimId = $claimIdFromPost ?? $claimIdFromUrl ?? $claimIdFromSession;
 if ($claimId && !isset($_SESSION['created_claim_id'])) {
     $_SESSION['created_claim_id'] = $claimId;
 }
-// ✅ Fetch the employee_id for the viewed claim (if any)
+
+// ✅ Fetch the employee_id and status for the viewed claim (if any)
 $claimEmployeeId = null;
+$claimStatus = null;
+$claim = null;
 if ($claimId) {
-    $stmt = $shiftConn->prepare("SELECT employee_id FROM claims WHERE claim_id = ?");
+    $stmt = $shiftConn->prepare("SELECT employee_id, status FROM claims WHERE claim_id = ?");
     $stmt->bind_param("s", $claimId);
     $stmt->execute();
-    $stmt->bind_result($claimEmployeeId);
+    $stmt->bind_result($claimEmployeeId, $claimStatus);
     $stmt->fetch();
     $stmt->close();
 
     // store for display logic
     if ($claimEmployeeId) {
         $_SESSION['created_claim_employee_id'] = $claimEmployeeId;
+    }
+    
+    // Fetch full claim details
+    $claimQuery = $shiftConn->query("SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id=e.event_type_id WHERE claim_id='$claimId'");
+    $claim = $claimQuery->fetch_assoc();
+}
+
+// ✅ Check if claim is editable (can add expenses/attachments)
+// Editable statuses: Initiated, Submitted
+// Non-editable statuses: Approved, Rejected, Cancelled, Paid
+$editable_statuses = ['Initiated', 'Submitted'];
+$isEditable = false;
+
+if ($claimId && $claimStatus) {
+    // For employees: only Initiated and Submitted are editable
+    // For admins: all claims are editable for adding expenses/attachments (if needed)
+    // But typically we want to prevent editing of final statuses even for admins
+    if (in_array($claimStatus, $editable_statuses)) {
+        $isEditable = true;
     }
 }
 
@@ -248,9 +270,6 @@ $shiftConn = $conn;
 
 $message = '';
 $messageType = '';
-
-
-// ============ CREATE CLAIM ============
 
 // ============ CREATE CLAIM ============
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_claim'])) {
@@ -291,42 +310,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_claim'])) {
     }
 }
 
-
 // ============ HANDLE CLAIM ACTIONS ============
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-  $claimId = $_POST['claim_id'] ?? ($_SESSION['created_claim_id'] ?? null);
-
+    $claimId = $_POST['claim_id'] ?? ($_SESSION['created_claim_id'] ?? null);
     $currentUserId = $_SESSION['employee_id'] ?? null;
 
     if (!$claimId) {
         $message = 'Claim ID is missing.';
         $messageType = 'error';
+    } else {
+        // Get current claim status
+        $statusStmt = $shiftConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
+        $statusStmt->bind_param("s", $claimId);
+        $statusStmt->execute();
+        $statusResult = $statusStmt->get_result();
+        $statusRow = $statusResult->fetch_assoc();
+        $currentStatus = $statusRow['status'] ?? null;
+        $statusStmt->close();
     }
 
-    // Submit Claim (Employee)
+    // Submit Claim (Employee) - Only allowed for Initiated claims
     if (isset($_POST['submit_claim']) && $claimId) {
-        $stmt = $shiftConn->prepare("UPDATE claims SET status='Submitted', updated_at=NOW() WHERE claim_id=?");
-        $stmt->bind_param("s", $claimId);
-        if ($stmt->execute()) {
-            $message = 'Claim submitted successfully!';
-            $messageType = 'success';
-            unset($_SESSION['created_claim_id']);
+        if ($currentStatus === 'Initiated') {
+            $stmt = $shiftConn->prepare("UPDATE claims SET status='Submitted', updated_at=NOW() WHERE claim_id=?");
+            $stmt->bind_param("s", $claimId);
+            if ($stmt->execute()) {
+                $message = 'Claim submitted successfully!';
+                $messageType = 'success';
+                unset($_SESSION['created_claim_id']);
+            } else {
+                $message = 'Error submitting claim: ' . $stmt->error;
+                $messageType = 'error';
+            }
+            $stmt->close();
         } else {
-            $message = 'Error submitting claim: ' . $stmt->error;
+            $message = 'This claim cannot be submitted because it is no longer in Initiated status.';
             $messageType = 'error';
         }
-        $stmt->close();
     }
 
     // Cancel Claim (Employee or Admin)
-    if (isset($_POST['cancel_claim']) && $claimId) {
-        $cancelReason = trim($_POST['cancel_reason'] ?? '');
-        if (empty($cancelReason)) {
-            $message = 'Please provide a reason for canceling the claim.';
-            $messageType = 'error';
-        } else {
+   // Cancel Claim (Employee or Admin)
+if (isset($_POST['cancel_claim']) && $claimId) {
+    $cancelReason = trim($_POST['cancel_reason'] ?? '');
+    if (empty($cancelReason)) {
+        $message = 'Please provide a reason for canceling the claim.';
+        $messageType = 'error';
+    } else {
+        // Allow cancel only from Initiated or Submitted status
+        if (in_array($currentStatus, ['Initiated', 'Submitted'])) {
             $stmt = $shiftConn->prepare("
                 UPDATE claims 
                 SET status='Cancelled', 
@@ -347,48 +379,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $messageType = 'error';
             }
             $stmt->close();
+        } else {
+            $message = 'This claim cannot be cancelled because it is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be cancelled.';
+            $messageType = 'error';
+        }
+    }
+}
+    
+
+    // Approve Claim (Admin)
+    if (isset($_POST['approve_claim']) && $claimId && $roles === 'Admin') {
+        // Can approve from Submitted or Initiated
+        if (in_array($currentStatus, ['Submitted', 'Initiated'])) {
+            // 1. Get employee_id and reference_id from claims
+            $stmtGet = $shiftConn->prepare("SELECT employee_id, reference_id FROM claims WHERE claim_id=?");
+            $stmtGet->bind_param("s", $claimId);
+            $stmtGet->execute();
+            $stmtGet->bind_result($employeeId, $referenceId);
+            $stmtGet->fetch();
+            $stmtGet->close();
+
+            // 2. Get employee name from employees table
+            $stmtEmp = $empConn->prepare("SELECT CONCAT(first_name, ' ', last_name) FROM employees WHERE employee_id=?");
+            $stmtEmp->bind_param("s", $employeeId);
+            $stmtEmp->execute();
+            $stmtEmp->bind_result($employeeName);
+            $stmtEmp->fetch();
+            $stmtEmp->close();
+
+            // 3. Approve the claim
+            $stmt = $shiftConn->prepare("UPDATE claims SET status='Approved', updated_at=NOW() WHERE claim_id=?");
+            $stmt->bind_param("s", $claimId);
+
+            if ($stmt->execute()) {
+                // Use reference_id in the message
+                $message = "Claim {$referenceId} ({$employeeName}) approved successfully!";
+                $messageType = 'success';
+                unset($_SESSION['created_claim_id']);
+            } else {
+                $message = 'Error approving claim: ' . $stmt->error;
+                $messageType = 'error';
+            }
+            $stmt->close();
+        } else {
+            $message = 'This claim cannot be approved because it is not in Submitted or Initiated status.';
+            $messageType = 'error';
         }
     }
 
-// Approve Claim (Admin)
-if (isset($_POST['approve_claim']) && $claimId && $roles === 'Admin') {
-
-    // 1. Get employee_id and reference_id from claims
-    $stmtGet = $shiftConn->prepare("SELECT employee_id, reference_id FROM claims WHERE claim_id=?");
-    $stmtGet->bind_param("s", $claimId);
-    $stmtGet->execute();
-    $stmtGet->bind_result($employeeId, $referenceId);
-    $stmtGet->fetch();
-    $stmtGet->close();
-
-    // 2. Get employee name from employees table
-    $stmtEmp = $empConn->prepare("SELECT CONCAT(first_name, ' ', last_name) FROM employees WHERE employee_id=?");
-    $stmtEmp->bind_param("s", $employeeId);
-    $stmtEmp->execute();
-    $stmtEmp->bind_result($employeeName);
-    $stmtEmp->fetch();
-    $stmtEmp->close();
-
-    // 3. Approve the claim
-    $stmt = $shiftConn->prepare("UPDATE claims SET status='Approved', updated_at=NOW() WHERE claim_id=?");
-    $stmt->bind_param("s", $claimId);
-
-    if ($stmt->execute()) {
-        // Use reference_id in the message
-        $message = "Claim {$referenceId} ({$employeeName}) approved successfully!";
-        $messageType = 'success';
-        unset($_SESSION['created_claim_id']);
-    } else {
-        $message = 'Error approving claim: ' . $stmt->error;
-        $messageType = 'error';
-    }
-    $stmt->close();
-}
-
-
-    // Decline Claim (Admin)
-    if (isset($_POST['decline_claim']) && $claimId && $roles === 'Admin') {
-        $declineReason = trim($_POST['decline_reason'] ?? 'Declined by admin');
+    // Reject Claim (Admin)
+  // Reject Claim (Admin)
+if (isset($_POST['reject_claim']) && $claimId && $roles === 'Admin') {
+    $rejectReason = trim($_POST['reject_reason'] ?? 'Rejected by admin');
+    
+    // Can reject only from Submitted or Initiated status (NOT Approved)
+    if (in_array($currentStatus, ['Submitted', 'Initiated'])) {
         $stmt = $shiftConn->prepare("
             UPDATE claims 
             SET status='Rejected', 
@@ -397,18 +442,22 @@ if (isset($_POST['approve_claim']) && $claimId && $roles === 'Admin') {
                 updated_at=NOW() 
             WHERE claim_id=?
         ");
-        $stmt->bind_param("sss", $currentUserId, $declineReason, $claimId);
+        $stmt->bind_param("sss", $currentUserId, $rejectReason, $claimId);
 
         if ($stmt->execute()) {
             $message = 'Claim Rejected successfully.';
-            $messageType = 'success'; // green color
+            $messageType = 'success';
             unset($_SESSION['created_claim_id']);
         } else {
-            $message = 'Error declining claim: ' . $stmt->error;
+            $message = 'Error rejecting claim: ' . $stmt->error;
             $messageType = 'error';
         }
         $stmt->close();
+    } else {
+        $message = 'This claim cannot be rejected because it is ' . strtolower($currentStatus) . '. Only Submitted or Initiated claims can be rejected.';
+        $messageType = 'error';
     }
+}
 }
 
 // Ensure claimId always loaded if already created
@@ -416,29 +465,51 @@ $claimId = $_SESSION['created_claim_id'] ?? ($_POST['claim_id'] ?? null);
 
 // ============ ADD EXPENSE ============
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_expense'])) {
-  if ($claimId) {
-    $expenseType = $_POST['expense_type_id'];
-    $expenseDate = $_POST['expense_date'];
-    $note = $_POST['note'];
-    $amount = $_POST['amount'];
+    if ($claimId) {
+        // Get current claim status
+        $statusStmt = $shiftConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
+        $statusStmt->bind_param("s", $claimId);
+        $statusStmt->execute();
+        $statusResult = $statusStmt->get_result();
+        $statusRow = $statusResult->fetch_assoc();
+        $currentStatus = $statusRow['status'] ?? null;
+        $statusStmt->close();
+        
+        // Check if claim is editable (only Initiated and Submitted)
+        if (!in_array($currentStatus, ['Initiated', 'Submitted'])) {
+            $message = 'Cannot add expenses to a claim that is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be edited.';
+            $messageType = 'error';
+        } else {
+            $expenseType = $_POST['expense_type_id'];
+            $expenseDate = $_POST['expense_date'];
+            $note = $_POST['note'];
+            $amount = $_POST['amount'];
 
-    $expId = uniqid('exp_');
-    $stmt = $shiftConn->prepare("
-      INSERT INTO claim_expenses (expense_id, claim_id, expense_type_id, expense_date, note, amount)
-      VALUES (?, ?, ?, ?, ?, ?)
-    ");
-    $stmt->bind_param("sssssd", $expId, $claimId, $expenseType, $expenseDate, $note, $amount);
-    $stmt->execute();
-    $stmt->close();
-  } else {
-    $message = 'Claim ID not found — please create claim first.';
-    $messageType = 'error';
-  }
+            $expId = uniqid('exp_');
+            $stmt = $shiftConn->prepare("
+                INSERT INTO claim_expenses (expense_id, claim_id, expense_type_id, expense_date, note, amount)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ");
+            $stmt->bind_param("sssssd", $expId, $claimId, $expenseType, $expenseDate, $note, $amount);
+            
+            if ($stmt->execute()) {
+                $message = 'Expense added successfully!';
+                $messageType = 'success';
+            } else {
+                $message = 'Error adding expense: ' . $stmt->error;
+                $messageType = 'error';
+            }
+            $stmt->close();
+        }
+    } else {
+        $message = 'Claim ID not found — please create claim first.';
+        $messageType = 'error';
+    }
 }
 
 // ============ ADD ATTACHMENT ============
 if (isset($_POST['add_attachment'])) {
- $claimId = $_POST['claim_id'] ?? ($_SESSION['created_claim_id'] ?? null);
+    $claimId = $_POST['claim_id'] ?? ($_SESSION['created_claim_id'] ?? null);
 
     $description = $_POST['description'] ?? '';
     $addedBy = $_SESSION['employee_id'] ?? null;
@@ -447,55 +518,70 @@ if (isset($_POST['add_attachment'])) {
         $message = 'No claim selected for attachment. Please create or select a claim first.';
         $messageType = 'error';
     } else {
-        $uploadDir = __DIR__ . '/uploads/';
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0777, true);
-        }
+        // Get current claim status
+        $statusStmt = $shiftConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
+        $statusStmt->bind_param("s", $claimId);
+        $statusStmt->execute();
+        $statusResult = $statusStmt->get_result();
+        $statusRow = $statusResult->fetch_assoc();
+        $currentStatus = $statusRow['status'] ?? null;
+        $statusStmt->close();
+        
+        // Check if claim is editable (only Initiated and Submitted)
+        if (!in_array($currentStatus, ['Initiated', 'Submitted'])) {
+            $message = 'Cannot add attachments to a claim that is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be edited.';
+            $messageType = 'error';
+        } else {
+            $uploadDir = __DIR__ . '/uploads/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0777, true);
+            }
 
-        if (isset($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
-            $fileTmp  = $_FILES['file']['tmp_name'];
-            $fileName = basename($_FILES['file']['name']);
-            $fileType = $_FILES['file']['type'];
-            $fileSize = $_FILES['file']['size'];
+            if (isset($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
+                $fileTmp  = $_FILES['file']['tmp_name'];
+                $fileName = basename($_FILES['file']['name']);
+                $fileType = $_FILES['file']['type'];
+                $fileSize = $_FILES['file']['size'];
 
-            $uniqueName = time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $fileName);
-            $targetFile = $uploadDir . $uniqueName;
+                $uniqueName = time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $fileName);
+                $targetFile = $uploadDir . $uniqueName;
 
-            if (move_uploaded_file($fileTmp, $targetFile)) {
-                $relativePath = 'claims/uploads/' . $uniqueName;
+                if (move_uploaded_file($fileTmp, $targetFile)) {
+                    $relativePath = 'claims/uploads/' . $uniqueName;
 
-                $stmt = $shiftConn->prepare("
-                    INSERT INTO claim_attachments 
-                        (attachment_id, claim_id, file_name, file_type, file_size, description, file_path, date_added, added_by) 
-                    VALUES (UUID(), ?, ?, ?, ?, ?, ?, NOW(), ?)
-                ");
-                $stmt->bind_param(
-                    "sssssss",
-                    $claimId,
-                    $fileName,
-                    $fileType,
-                    $fileSize,
-                    $description,
-                    $relativePath,
-                    $addedBy
-                );
+                    $stmt = $shiftConn->prepare("
+                        INSERT INTO claim_attachments 
+                            (attachment_id, claim_id, file_name, file_type, file_size, description, file_path, date_added, added_by) 
+                        VALUES (UUID(), ?, ?, ?, ?, ?, ?, NOW(), ?)
+                    ");
+                    $stmt->bind_param(
+                        "sssssss",
+                        $claimId,
+                        $fileName,
+                        $fileType,
+                        $fileSize,
+                        $description,
+                        $relativePath,
+                        $addedBy
+                    );
 
-                if ($stmt->execute()) {
-                    $message = 'File uploaded successfully.';
-                    $messageType = 'success';
+                    if ($stmt->execute()) {
+                        $message = 'File uploaded successfully.';
+                        $messageType = 'success';
+                    } else {
+                        $message = 'Database error: ' . htmlspecialchars($stmt->error);
+                        $messageType = 'error';
+                    }
+
+                    $stmt->close();
                 } else {
-                    $message = 'Database error: ' . htmlspecialchars($stmt->error);
+                    $message = 'Failed to move uploaded file.';
                     $messageType = 'error';
                 }
-
-                $stmt->close();
             } else {
-                $message = 'Failed to move uploaded file.';
+                $message = 'No file selected or upload error occurred.';
                 $messageType = 'error';
             }
-        } else {
-            $message = 'No file selected or upload error occurred.';
-            $messageType = 'error';
         }
     }
 }
@@ -510,7 +596,7 @@ $expenses = $shiftConn->query("SELECT expense_type_id, expense_name FROM claim_e
 // Default to the logged-in employee
 $displayEmployeeId = $_SESSION['employee_id'] ?? null;
 
-// If admin or manager AND a claim is being viewed, show that claim’s employee
+// If admin or manager AND a claim is being viewed, show that claim's employee
 if (in_array(strtolower($roles), ['admin', 'manager'])) {
     if (!empty($claimEmployeeId)) {
         $displayEmployeeId = $claimEmployeeId;
@@ -537,12 +623,12 @@ if (!empty($displayEmployeeId)) {
   <meta charset="UTF-8">
   <title>Claims | Create Claim</title>
   <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
+  <link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- jQuery + Select2 -->
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-        <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+  <!-- jQuery + Select2 -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
   
@@ -909,6 +995,57 @@ if (!empty($displayEmployeeId)) {
         .reveal-all-button.hide-all:hover {
             box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
         }
+
+        /* Status badge styles */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-initiated {
+            background-color: #e0f2fe;
+            color: #0369a1;
+        }
+        
+        .status-submitted {
+            background-color: #cffafe;
+            color: #0e7490;
+        }
+        
+        .status-approved {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        
+        .status-rejected {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .status-cancelled {
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        
+        .status-paid {
+            background-color: #fef9c3;
+            color: #854d0e;
+        }
+        
+        .readonly-banner {
+            background-color: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
     </style>
     
   <script>document.addEventListener("DOMContentLoaded",()=>{lucide.createIcons();});</script>
@@ -1079,22 +1216,21 @@ if (!empty($displayEmployeeId)) {
                 </div>
                 
                 <!-- Action buttons -->
-              <!-- Action buttons -->
-<div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-    <!-- Cancel button - goes back to previous page -->
-    <button onclick="goBack()" 
-            class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
-        <i data-lucide="arrow-left" class="mr-2 h-4 w-4"></i>
-        Cancel
-    </button>
-    
-    <!-- Go to Dashboard button -->
-    <a href="../timesheet/dashboard.php" 
-       class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
-        <i data-lucide="home" class="mr-2 h-4 w-4"></i>
-        Go to Dashboard
-    </a>
-</div>
+                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <!-- Cancel button - goes back to previous page -->
+                    <button onclick="goBack()" 
+                            class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
+                        <i data-lucide="arrow-left" class="mr-2 h-4 w-4"></i>
+                        Cancel
+                    </button>
+                    
+                    <!-- Go to Dashboard button -->
+                    <a href="../timesheet/dashboard.php" 
+                       class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
+                        <i data-lucide="home" class="mr-2 h-4 w-4"></i>
+                        Go to Dashboard
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -1112,8 +1248,6 @@ function goBack() {
         window.location.href = '../timesheet/dashboard.php';
     }
 }
-
-// Your existing JavaScript code continues here...
 </script>
 <?php endif; ?>
 
@@ -1125,8 +1259,8 @@ function goBack() {
             <div class="mx-auto w-16 h-16 bg-gradient-to-br from-purple-100 to-indigo-100 rounded-full flex items-center justify-center mb-4">
                 <i data-lucide="lock" class="w-8 h-8 text-purple-600"></i>
             </div>
-            <h3 class="text-xl font-bold text-gray-900">Verify to View Amount</h3>
-            <p class="text-sm text-gray-600 mt-2">Enter your password to reveal this amount</p>
+            <h3 class="text-xl font-bold text-gray-900" id="moneyModalTitle">Verify to View Amount</h3>
+            <p class="text-sm text-gray-600 mt-2" id="moneyModalDescription">Enter your password to reveal this amount</p>
         </div>
         
         <div id="moneyErrorMsg" class="mb-4 p-3 bg-red-50 rounded-lg text-red-700 text-sm hidden"></div>
@@ -1185,8 +1319,14 @@ function goBack() {
                     <?php endif; ?>
                 </h2>
                 
-                <?php if (isset($_SESSION['created_claim_id'])): ?>
+                <?php if (isset($_SESSION['created_claim_id']) && $claim): ?>
                 <div class="flex items-center mt-4">
+                    <?php if ($claim['status']): ?>
+                    <span class="status-badge status-<?= strtolower($claim['status']) ?> mr-3">
+                        <?= htmlspecialchars($claim['status']) ?>
+                    </span>
+                    <?php endif; ?>
+                    
                     <?php if ($amounts_revealed): ?>
                         <span class="verification-badge">
                             <i data-lucide="eye" class="w-3 h-3"></i>
@@ -1214,6 +1354,13 @@ function goBack() {
               <div class="mb-4 p-3 rounded <?= $messageType=='success'?'bg-green-100 text-green-700':'bg-red-100 text-red-700' ?>">
                 <?= $message ?>
               </div>
+            <?php endif; ?>
+
+            <?php if ($claimId && $claim && !in_array($claim['status'], ['Initiated', 'Submitted'])): ?>
+            <div class="readonly-banner">
+                <i data-lucide="lock" class="w-5 h-5"></i>
+                <p>This claim is <strong><?= htmlspecialchars($claim['status']) ?></strong> and is in read-only mode. You cannot add or edit expenses or attachments.</p>
+            </div>
             <?php endif; ?>
 
             <?php if (!isset($_SESSION['created_claim_id'])): ?>
@@ -1308,17 +1455,26 @@ function goBack() {
                 <div><strong>Employee:</strong> <?= htmlspecialchars($employee['fullname']) ?></div>
                 <div><strong>Reference ID:</strong> <?= $claim['reference_id'] ?></div>
                 <div><strong>Event:</strong> <?= htmlspecialchars($claim['event_name']) ?></div>
-                <div><strong>Status:</strong> <?= $claim['status'] ?></div>
+                <div><strong>Status:</strong> 
+                    <span class="status-badge status-<?= strtolower($claim['status']) ?>">
+                        <?= $claim['status'] ?>
+                    </span>
+                </div>
                 <div><strong>Currency:</strong> <?= $claim['currency_code'] ?></div>
                 <div><strong>Remarks:</strong> <?= htmlspecialchars($claim['remarks']) ?></div>
               </div>
 
               <h4 class="font-semibold mb-2">Expenses</h4>
+              
+              <?php if (in_array($claim['status'], ['Initiated', 'Submitted'])): ?>
               <form method="POST">
                 <div class="grid grid-cols-5 gap-2 mb-3">
                   <select name="expense_type_id" required class="border rounded p-2">
                     <option value="">Expense Type</option>
-                    <?php while($r=$expenses->fetch_assoc()): ?>
+                    <?php 
+                    $expenses = $shiftConn->query("SELECT expense_type_id, expense_name FROM claim_expense_types WHERE is_active=1");
+                    while($r=$expenses->fetch_assoc()): 
+                    ?>
                       <option value="<?= $r['expense_type_id'] ?>"><?= htmlspecialchars($r['expense_name']) ?></option>
                     <?php endwhile; ?>
                   </select>
@@ -1328,6 +1484,12 @@ function goBack() {
                   <button type="submit" name="add_expense" class="bg-green-600 text-white px-3 rounded">Add</button>
                 </div>
               </form>
+              <?php else: ?>
+              <div class="mb-3 p-3 bg-gray-50 rounded-lg text-gray-600 text-sm flex items-center gap-2">
+                  <i data-lucide="lock" class="w-4 h-4"></i>
+                  <span>Cannot add expenses to a <strong><?= strtolower($claim['status']) ?></strong> claim.</span>
+              </div>
+              <?php endif; ?>
 
               <table class="w-full border mb-6">
                 <thead class="bg-gray-100">
@@ -1377,130 +1539,193 @@ function goBack() {
 
             <h4 class="font-semibold mb-2">Attachments</h4>
 
-    <form method="POST" enctype="multipart/form-data" class="mb-4">
-      <div class="grid grid-cols-4 gap-2 mb-3">
-        <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId ?? '') ?>">
-
-        <input type="file" name="file" required class="border p-2">
-        <input type="text" name="description" placeholder="Description" class="border p-2">
-        <button type="submit" name="add_attachment" class="bg-blue-600 text-white px-3 rounded">Add</button>
-      </div>
-    </form>
-
-    <div class="w-full border rounded-lg shadow-sm overflow-x-auto">
-      <table class="min-w-full border-collapse border border-gray-300">
-        <thead class="bg-gray-100">
-          <tr>
-            <th class="border p-2 text-left">File Name</th>
-            <th class="border p-2 text-left hidden sm:table-cell">Description</th>
-            <th class="border p-2 text-left hidden sm:table-cell">Size</th>
-            <th class="border p-2 text-left hidden sm:table-cell">Type</th>
-            <th class="border p-2 text-center">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php if($attRows->num_rows > 0): ?>
-            <?php while($r = $attRows->fetch_assoc()): ?>
-            <tr class="hover:bg-gray-50">
-              <td class="border p-2 break-words">
-                <div class="sm:block">
-                  <?php if (!empty($r['file_path'])): ?>
-                    <a href="/public_html/<?= htmlspecialchars($r['file_path']) ?>" target="_blank" class="text-blue-600 hover:underline">
-                      <?= htmlspecialchars($r['file_name']) ?>
-                    </a>
-                  <?php else: ?>
-                    <?= htmlspecialchars($r['file_name'] ?? '-') ?>
-                  <?php endif; ?>
-                </div>
-                <!-- Mobile stacked info -->
-                <div class="sm:hidden mt-1 text-gray-500 text-sm">
-                  <div>Description: <?= htmlspecialchars($r['description'] ?? '-') ?></div>
-                  <div>Size: <?= number_format($r['file_size']/1024,1) ?> KB</div>
-                  <div>Type: <?= htmlspecialchars($r['file_type'] ?? '-') ?></div>
-                </div>
-              </td>
-              <td class="border p-2 text-left hidden sm:table-cell"><?= htmlspecialchars($r['description'] ?? '-') ?></td>
-              <td class="border p-2 text-left hidden sm:table-cell"><?= number_format($r['file_size']/1024,1) ?> KB</td>
-              <td class="border p-2 text-left hidden sm:table-cell"><?= htmlspecialchars($r['file_type'] ?? '-') ?></td>
-              <td class="border p-2 text-center whitespace-nowrap">
-                <?php if (!empty($r['file_path'])): ?>
-                  <a href="/public_html/<?= htmlspecialchars($r['file_path']) ?>" download class="text-green-600 hover:underline">
-                    Download
-                  </a>
-                <?php else: ?>
-                  <span class="text-gray-400 italic">Unavailable</span>
-                <?php endif; ?>
-              </td>
-            </tr>
-            <?php endwhile; ?>
-          <?php else: ?>
-            <tr>
-              <td colspan="5" class="text-center text-gray-500 py-4 italic">
-                No attachments found.
-              </td>
-            </tr>
-          <?php endif; ?>
-        </tbody>
-      </table>
-    </div>
-
-
-
-    <div class="flex flex-col sm:flex-row sm:justify-end gap-2 mt-6">
-      <a href="claims.php?reset=1" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 w-full sm:w-auto text-center">
-          Back
-      </a>
-
-      <form method="POST" class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
-
-          <?php if ($roles === 'Admin'): ?>
-              <button type="submit" name="approve_claim" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 w-full sm:w-auto text-center">
-                  Approve
-              </button>
-              <button type="submit" name="decline_claim" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 w-full sm:w-auto text-center">
-                  Rejected
-              </button>
-              <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 w-full sm:w-auto text-center">
-                  Cancel
-              </button>
-          <?php else: ?>
-              <button type="submit" name="submit_claim" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full sm:w-auto text-center">
-                  Submit
-              </button>
-              <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 w-full sm:w-auto text-center">
-                  Cancel
-              </button>
-          <?php endif; ?>
-      </form>
-    </div>
-
-
-    <!-- Cancel Modal -->
-    <div id="cancelModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
-        <div class="bg-white rounded-lg p-6 w-96">
-            <h3 class="text-lg font-semibold mb-4">Cancel Claim</h3>
-            <form method="POST">
-                <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
-                <label class="block mb-2">Reason for cancel:</label>
-                <textarea name="cancel_reason" class="border rounded w-full p-2 mb-4" required></textarea>
-                <div class="flex justify-end gap-2">
-                    <button type="button" id="closeModal" class="bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500">Close</button>
-                    <button type="submit" name="cancel_claim" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Confirm Cancel</button>
-                </div>
+            <?php if (in_array($claim['status'], ['Initiated', 'Submitted'])): ?>
+            <form method="POST" enctype="multipart/form-data" class="mb-4">
+              <div class="grid grid-cols-4 gap-2 mb-3">
+                <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId ?? '') ?>">
+                <input type="file" name="file" required class="border p-2">
+                <input type="text" name="description" placeholder="Description" class="border p-2">
+                <button type="submit" name="add_attachment" class="bg-blue-600 text-white px-3 rounded">Add</button>
+              </div>
             </form>
-        </div>
-    </div>
+            <?php else: ?>
+            <div class="mb-4 p-3 bg-gray-50 rounded-lg text-gray-600 text-sm flex items-center gap-2">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+                <span>Cannot add attachments to a <strong><?= strtolower($claim['status']) ?></strong> claim.</span>
+            </div>
+            <?php endif; ?>
 
-    <script>
-        const cancelBtn = document.getElementById('cancelBtn');
-        const cancelModal = document.getElementById('cancelModal');
-        const closeModal = document.getElementById('closeModal');
+            <div class="w-full border rounded-lg shadow-sm overflow-x-auto">
+              <table class="min-w-full border-collapse border border-gray-300">
+                <thead class="bg-gray-100">
+                  <tr>
+                    <th class="border p-2 text-left">File Name</th>
+                    <th class="border p-2 text-left hidden sm:table-cell">Description</th>
+                    <th class="border p-2 text-left hidden sm:table-cell">Size</th>
+                    <th class="border p-2 text-left hidden sm:table-cell">Type</th>
+                    <th class="border p-2 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php if($attRows->num_rows > 0): ?>
+                    <?php while($r = $attRows->fetch_assoc()): ?>
+                    <tr class="hover:bg-gray-50">
+                      <td class="border p-2 break-words">
+                        <div class="sm:block">
+                          <?php if (!empty($r['file_path'])): ?>
+                            <a href="/public_html/<?= htmlspecialchars($r['file_path']) ?>" target="_blank" class="text-blue-600 hover:underline">
+                              <?= htmlspecialchars($r['file_name']) ?>
+                            </a>
+                          <?php else: ?>
+                            <?= htmlspecialchars($r['file_name'] ?? '-') ?>
+                          <?php endif; ?>
+                        </div>
+                        <!-- Mobile stacked info -->
+                        <div class="sm:hidden mt-1 text-gray-500 text-sm">
+                          <div>Description: <?= htmlspecialchars($r['description'] ?? '-') ?></div>
+                          <div>Size: <?= number_format($r['file_size']/1024,1) ?> KB</div>
+                          <div>Type: <?= htmlspecialchars($r['file_type'] ?? '-') ?></div>
+                        </div>
+                      </td>
+                      <td class="border p-2 text-left hidden sm:table-cell"><?= htmlspecialchars($r['description'] ?? '-') ?></td>
+                      <td class="border p-2 text-left hidden sm:table-cell"><?= number_format($r['file_size']/1024,1) ?> KB</td>
+                      <td class="border p-2 text-left hidden sm:table-cell"><?= htmlspecialchars($r['file_type'] ?? '-') ?></td>
+                      <td class="border p-2 text-center whitespace-nowrap">
+                        <?php if (!empty($r['file_path'])): ?>
+                          <a href="/public_html/<?= htmlspecialchars($r['file_path']) ?>" download class="text-green-600 hover:underline">
+                            Download
+                          </a>
+                        <?php else: ?>
+                          <span class="text-gray-400 italic">Unavailable</span>
+                        <?php endif; ?>
+                      </td>
+                    </tr>
+                    <?php endwhile; ?>
+                  <?php else: ?>
+                    <tr>
+                      <td colspan="5" class="text-center text-gray-500 py-4 italic">
+                        No attachments found.
+                      </td>
+                    </tr>
+                  <?php endif; ?>
+                </tbody>
+              </table>
+            </div>
 
-        cancelBtn.addEventListener('click', () => cancelModal.classList.remove('hidden'));
-        closeModal.addEventListener('click', () => cancelModal.classList.add('hidden'));
-    </script>
+         <div class="flex flex-col sm:flex-row sm:justify-end gap-2 mt-6">
+    <a href="claims.php?reset=1" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 w-full sm:w-auto text-center">
+        Back
+    </a>
 
+    <form method="POST" class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
+
+        <?php if ($roles === 'Admin'): ?>
+            <!-- Approve button - only for Submitted or Initiated claims -->
+            <?php if (in_array($claim['status'], ['Submitted', 'Initiated'])): ?>
+            <button type="submit" name="approve_claim" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 w-full sm:w-auto text-center">
+                Approve
+            </button>
+            <?php endif; ?>
+            
+            <!-- Reject button - only for Submitted or Initiated claims (NOT Approved) -->
+            <?php if (in_array($claim['status'], ['Submitted', 'Initiated'])): ?>
+            <button type="button" id="rejectBtn" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 w-full sm:w-auto text-center">
+                Reject
+            </button>
+            <?php endif; ?>
+            
+            <!-- Cancel button - only for Initiated or Submitted claims (NOT Approved) -->
+            <?php if (in_array($claim['status'], ['Initiated', 'Submitted'])): ?>
+            <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 w-full sm:w-auto text-center">
+                Cancel
+            </button>
+            <?php endif; ?>
+            
+        <?php else: ?>
+            <!-- Employee actions -->
+            <?php if ($claim['status'] === 'Initiated'): ?>
+            <button type="submit" name="submit_claim" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full sm:w-auto text-center">
+                Submit
+            </button>
+            <?php endif; ?>
+            
+            <?php if ($claim['status'] === 'Initiated'): ?>
+            <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 w-full sm:w-auto text-center">
+                Cancel
+            </button>
+            <?php endif; ?>
+        <?php endif; ?>
+    </form>
+</div>
+
+            <!-- Cancel Modal -->
+            <div id="cancelModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+                <div class="bg-white rounded-lg p-6 w-96">
+                    <h3 class="text-lg font-semibold mb-4">Cancel Claim</h3>
+                    <form method="POST">
+                        <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
+                        <label class="block mb-2">Reason for cancel:</label>
+                        <textarea name="cancel_reason" class="border rounded w-full p-2 mb-4" required></textarea>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" id="closeCancelModal" class="bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500">Close</button>
+                            <button type="submit" name="cancel_claim" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Confirm Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Reject Modal -->
+            <div id="rejectModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+                <div class="bg-white rounded-lg p-6 w-96">
+                    <h3 class="text-lg font-semibold mb-4">Reject Claim</h3>
+                    <form method="POST">
+                        <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
+                        <label class="block mb-2">Reason for rejection:</label>
+                        <textarea name="reject_reason" class="border rounded w-full p-2 mb-4" required></textarea>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" id="closeRejectModal" class="bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500">Close</button>
+                            <button type="submit" name="reject_claim" class="bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700">Confirm Reject</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <script>
+                const cancelBtn = document.getElementById('cancelBtn');
+                const cancelModal = document.getElementById('cancelModal');
+                const closeCancelModal = document.getElementById('closeCancelModal');
+                
+                const rejectBtn = document.getElementById('rejectBtn');
+                const rejectModal = document.getElementById('rejectModal');
+                const closeRejectModal = document.getElementById('closeRejectModal');
+
+                if (cancelBtn) {
+                    cancelBtn.addEventListener('click', () => cancelModal.classList.remove('hidden'));
+                }
+                
+                if (closeCancelModal) {
+                    closeCancelModal.addEventListener('click', () => cancelModal.classList.add('hidden'));
+                }
+                
+                if (rejectBtn) {
+                    rejectBtn.addEventListener('click', () => rejectModal.classList.remove('hidden'));
+                }
+                
+                if (closeRejectModal) {
+                    closeRejectModal.addEventListener('click', () => rejectModal.classList.add('hidden'));
+                }
+                
+                // Close modals when clicking outside
+                window.addEventListener('click', function(event) {
+                    if (event.target === cancelModal) {
+                        cancelModal.classList.add('hidden');
+                    }
+                    if (event.target === rejectModal) {
+                        rejectModal.classList.add('hidden');
+                    }
+                });
+            </script>
 
             <?php endif; ?>
           </div>
@@ -1888,7 +2113,10 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     
     // Close modal on backdrop click
-    document.querySelector('.money-verify-modal .modal-backdrop').addEventListener('click', hideMoneyModal);
+    const backdrop = document.querySelector('.money-verify-modal .modal-backdrop');
+    if (backdrop) {
+        backdrop.addEventListener('click', hideMoneyModal);
+    }
     
     if (typeof lucide !== 'undefined' && lucide.createIcons) {
         lucide.createIcons();
