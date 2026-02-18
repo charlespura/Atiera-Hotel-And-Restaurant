@@ -139,217 +139,217 @@ ini_set('display_errors', 1);
             </div>
           <?php endif; ?>
 
-          <form method="post" class="space-y-6">
+       <form method="post" class="space-y-6">
 
-              <!-- Personal Info -->
-              <div class="border-b pb-6">
-                  <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
-                      <i data-lucide="user" class="w-5 h-5 mr-2"></i>
-                      Personal Information
-                  </h3>
-                  <div class="grid grid-cols-2 gap-6">
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Employee Code</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="hash" class="w-4 h-4"></i>
-                              <input type="text" name="employee_code" placeholder="EMP001" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">First Name</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="user" class="w-4 h-4"></i>
-                              <input type="text" name="first_name" placeholder="John" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Middle Name</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="user" class="w-4 h-4"></i>
-                              <input type="text" name="middle_name" placeholder="Michael" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Last Name</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="user" class="w-4 h-4"></i>
-                              <input type="text" name="last_name" placeholder="Doe" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Preferred Name</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="star" class="w-4 h-4"></i>
-                              <input type="text" name="preferred_name" placeholder="Johnny" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Date of Birth</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="calendar" class="w-4 h-4"></i>
-                              <input type="date" name="dob" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Gender</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="users" class="w-4 h-4"></i>
-                              <select name="gender" class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white">
-                                  <option value="">Select Gender</option>
-                                  <option>Male</option>
-                                  <option>Female</option>
-                                  <option>Other</option>
-                              </select>
-                          </div>
-                      </div>
-                  </div>
-              </div>
+    <!-- Personal Info -->
+    <div class="border-b pb-6">
+        <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
+            <i data-lucide="user" class="w-5 h-5 mr-2"></i>
+            Personal Information
+        </h3>
+        <div class="grid grid-cols-2 gap-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Employee Code</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="hash" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="text" name="employee_code" placeholder="EMP001" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">First Name</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="user" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="text" name="first_name" placeholder="John" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Middle Name</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="user" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="text" name="middle_name" placeholder="Michael" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Last Name</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="user" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="text" name="last_name" placeholder="Doe" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Preferred Name</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="star" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="text" name="preferred_name" placeholder="Johnny" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Date of Birth</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="calendar" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="date" name="dob" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Gender</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="users" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <select name="gender" class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none">
+                        <option value="">Select Gender</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
 
-              <!-- Contact Info -->
-              <div class="border-b pb-6">
-                  <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
-                      <i data-lucide="mail" class="w-5 h-5 mr-2"></i>
-                      Contact Information
-                  </h3>
-                  <div class="grid grid-cols-2 gap-6">
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Personal Email</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="mail" class="w-4 h-4"></i>
-                              <input type="email" name="personal_email" placeholder="john@example.com" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Phone Number</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="phone" class="w-4 h-4"></i>
-                              <input type="tel" name="phone" placeholder="09171234567" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
-                                     pattern="[0-9]{11}" maxlength="11" 
-                                     title="Please enter exactly 11 digits" inputmode="numeric" required>
-                          </div>
-                      </div>
-                  </div>
-              </div>
+    <!-- Contact Info -->
+    <div class="border-b pb-6">
+        <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
+            <i data-lucide="mail" class="w-5 h-5 mr-2"></i>
+            Contact Information
+        </h3>
+        <div class="grid grid-cols-2 gap-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Personal Email</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="mail" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="email" name="personal_email" placeholder="john@example.com" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Phone Number</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="phone" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="tel" name="phone" placeholder="09171234567" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                           pattern="[0-9]{11}" maxlength="11" 
+                           title="Please enter exactly 11 digits" inputmode="numeric" required>
+                </div>
+            </div>
+        </div>
+    </div>
 
-              <!-- Job Info -->
-              <div class="border-b pb-6">
-                  <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
-                      <i data-lucide="briefcase" class="w-5 h-5 mr-2"></i>
-                      Employment Details
-                  </h3>
-                  <div class="grid grid-cols-2 gap-6">
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Hire Date</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="calendar" class="w-4 h-4"></i>
-                              <input type="date" name="hire_date" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">End Date</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="calendar" class="w-4 h-4"></i>
-                              <input type="date" name="end_date" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Department</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="building" class="w-4 h-4"></i>
-                              <select name="department_id" class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white" required>
-                                  <option value="">Select Department</option>
-                                  <?php while($d = $departments->fetch_assoc()): ?>
-                                      <option value="<?php echo $d['department_id']; ?>"><?php echo htmlspecialchars($d['name']); ?></option>
-                                  <?php endwhile; ?>
-                              </select>
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Position</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="badge" class="w-4 h-4"></i>
-                              <select name="position_id" class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white" required>
-                                  <option value="">Select Position</option>
-                                  <?php while($p = $positions->fetch_assoc()): ?>
-                                      <option value="<?php echo $p['position_id']; ?>"><?php echo htmlspecialchars($p['title']); ?></option>
-                                  <?php endwhile; ?>
-                              </select>
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Contract Type</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="file-text" class="w-4 h-4"></i>
-                              <select name="contract_type_id" class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white">
-                                  <option value="">Select Contract Type</option>
-                                  <?php while($c = $contracts->fetch_assoc()): ?>
-                                      <option value="<?php echo $c['contract_type_id']; ?>"><?php echo htmlspecialchars($c['name']); ?></option>
-                                  <?php endwhile; ?>
-                              </select>
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Status</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="activity" class="w-4 h-4"></i>
-                              <select name="status" class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white" required>
-                                  <?php while($s = $statuses->fetch_assoc()): ?>
-                                      <option value="<?php echo $s['status_id']; ?>"><?php echo htmlspecialchars($s['name']); ?></option>
-                                  <?php endwhile; ?>
-                              </select>
-                          </div>
-                      </div>
-                  </div>
-              </div>
+    <!-- Job Info -->
+    <div class="border-b pb-6">
+        <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
+            <i data-lucide="briefcase" class="w-5 h-5 mr-2"></i>
+            Employment Details
+        </h3>
+        <div class="grid grid-cols-2 gap-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Hire Date</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="calendar" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="date" name="hire_date" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">End Date</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="calendar" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="date" name="end_date" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Department</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="building" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <select name="department_id" class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none" required>
+                        <option value="">Select Department</option>
+                        <?php while($d = $departments->fetch_assoc()): ?>
+                            <option value="<?php echo $d['department_id']; ?>"><?php echo htmlspecialchars($d['name']); ?></option>
+                        <?php endwhile; ?>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Position</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="badge" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <select name="position_id" class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none" required>
+                        <option value="">Select Position</option>
+                        <?php while($p = $positions->fetch_assoc()): ?>
+                            <option value="<?php echo $p['position_id']; ?>"><?php echo htmlspecialchars($p['title']); ?></option>
+                        <?php endwhile; ?>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Contract Type</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="file-text" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <select name="contract_type_id" class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none">
+                        <option value="">Select Contract Type</option>
+                        <?php while($c = $contracts->fetch_assoc()): ?>
+                            <option value="<?php echo $c['contract_type_id']; ?>"><?php echo htmlspecialchars($c['name']); ?></option>
+                        <?php endwhile; ?>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Status</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="activity" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <select name="status" class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none" required>
+                        <?php while($s = $statuses->fetch_assoc()): ?>
+                            <option value="<?php echo $s['status_id']; ?>"><?php echo htmlspecialchars($s['name']); ?></option>
+                        <?php endwhile; ?>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
 
-              <!-- Salary Info -->
-              <div class="pb-4">
-                  <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
-                      <i data-lucide="wallet" class="w-5 h-5 mr-2"></i>
-                      Compensation
-                  </h3>
-                  <div class="grid grid-cols-2 gap-6">
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Currency</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="dollar-sign" class="w-4 h-4"></i>
-                              <input type="text" name="salary_currency" value="PHP" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                                     placeholder="PHP">
-                          </div>
-                      </div>
-                      <div>
-                          <label class="block text-sm font-medium text-gray-600 mb-1">Salary Amount</label>
-                          <div class="input-icon-wrapper">
-                              <i data-lucide="credit-card" class="w-4 h-4"></i>
-                              <input type="number" step="0.01" name="salary_amount" placeholder="30000.00" 
-                                     class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                          </div>
-                      </div>
-                  </div>
-              </div>
+    <!-- Salary Info -->
+    <div class="pb-4">
+        <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
+            <i data-lucide="wallet" class="w-5 h-5 mr-2"></i>
+            Compensation
+        </h3>
+        <div class="grid grid-cols-2 gap-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Currency</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="dollar-sign" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="text" name="salary_currency" value="PHP" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           placeholder="PHP">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Salary Amount</label>
+                <div class="input-icon-wrapper">
+                    <i data-lucide="credit-card" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <input type="number" step="0.01" name="salary_amount" placeholder="30000.00" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+        </div>
+    </div>
 
-              <div class="flex items-center space-x-4 pt-4">
-                  <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-6 rounded-lg flex items-center space-x-2 transition duration-200">
-                      <i data-lucide="user-plus" class="w-4 h-4"></i>
-                      <span>Add Employee</span>
-                  </button>
-                  <a href="employee.php" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 px-6 rounded-lg flex items-center space-x-2 transition duration-200 border border-gray-300">
-                      <i data-lucide="x" class="w-4 h-4"></i>
-                      <span>Cancel</span>
-                  </a>
-              </div>
-          </form>
+    <div class="flex items-center space-x-4 pt-4">
+        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-6 rounded-lg flex items-center space-x-2 transition duration-200">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Add Employee</span>
+        </button>
+        <a href="employee.php" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 px-6 rounded-lg flex items-center space-x-2 transition duration-200 border border-gray-300">
+            <i data-lucide="x" class="w-4 h-4"></i>
+            <span>Cancel</span>
+        </a>
+    </div>
+</form>
 
           <?php $conn->close(); ?>
         </div>

@@ -138,10 +138,11 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
       left: 10px;
       color: #6B7280;
       pointer-events: none;
+      z-index: 10;
     }
     .input-icon-wrapper input,
     .input-icon-wrapper select {
-      padding-left: 2.2rem;
+      padding-left: 2.5rem;
     }
   </style>
   <script>
@@ -201,58 +202,58 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Employee Code</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="hash" class="w-4 h-4"></i>
+                    <i data-lucide="hash" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="text" name="employee_code" value="<?php echo safe($employee['employee_code']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">First Name</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="user" class="w-4 h-4"></i>
+                    <i data-lucide="user" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="text" name="first_name" value="<?php echo safe($employee['first_name']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Middle Name</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="user" class="w-4 h-4"></i>
+                    <i data-lucide="user" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="text" name="middle_name" value="<?php echo safe($employee['middle_name']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                            placeholder="Optional">
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Last Name</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="user" class="w-4 h-4"></i>
+                    <i data-lucide="user" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="text" name="last_name" value="<?php echo safe($employee['last_name']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Preferred Name</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="star" class="w-4 h-4"></i>
+                    <i data-lucide="star" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="text" name="preferred_name" value="<?php echo safe($employee['preferred_name']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                            placeholder="Nickname">
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Date of Birth</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <i data-lucide="calendar" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="date" name="dob" value="<?php echo safe($employee['dob']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Gender</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="users" class="w-4 h-4"></i>
-                    <select name="gender" class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                    <i data-lucide="users" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <select name="gender" class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none">
                       <option value="">Select Gender</option>
                       <option <?php if($employee['gender'] === 'Male') echo 'selected'; ?>>Male</option>
                       <option <?php if($employee['gender'] === 'Female') echo 'selected'; ?>>Female</option>
@@ -273,19 +274,19 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Personal Email</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="mail" class="w-4 h-4"></i>
+                    <i data-lucide="mail" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="email" name="personal_email" value="<?php echo safe($employee['personal_email']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                            placeholder="email@example.com">
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Phone Number</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="phone" class="w-4 h-4"></i>
+                    <i data-lucide="phone" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="text" name="phone" value="<?php echo safe($employee['phone']); ?>" 
                            placeholder="09171234567" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
                            pattern="\d{11}" maxlength="11" 
                            title="Please enter exactly 11 digits" inputmode="numeric" required>
                   </div>
@@ -303,24 +304,24 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Hire Date</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <i data-lucide="calendar" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="date" name="hire_date" value="<?php echo safe($employee['hire_date']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">End Date</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <i data-lucide="calendar" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="date" name="end_date" value="<?php echo safe($employee['end_date']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Department</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="building" class="w-4 h-4"></i>
-                    <select name="department_id" class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white" required>
+                    <i data-lucide="building" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <select name="department_id" class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none" required>
                       <?php while($d = $departments->fetch_assoc()): ?>
                         <option value="<?php echo $d['department_id']; ?>" <?php if($employee['department_id'] == $d['department_id']) echo 'selected'; ?>>
                           <?php echo safe($d['name']); ?>
@@ -332,8 +333,8 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Position</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="badge" class="w-4 h-4"></i>
-                    <select name="position_id" class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white" required>
+                    <i data-lucide="badge" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <select name="position_id" class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none" required>
                       <?php while($p = $positions->fetch_assoc()): ?>
                         <option value="<?php echo $p['position_id']; ?>" <?php if($employee['position_id'] == $p['position_id']) echo 'selected'; ?>>
                           <?php echo safe($p['title']); ?>
@@ -345,8 +346,8 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Contract Type</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="file-text" class="w-4 h-4"></i>
-                    <select name="contract_type_id" class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                    <i data-lucide="file-text" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <select name="contract_type_id" class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none">
                       <?php while($c = $contracts->fetch_assoc()): ?>
                         <option value="<?php echo $c['contract_type_id']; ?>" <?php if($employee['contract_type_id'] == $c['contract_type_id']) echo 'selected'; ?>>
                           <?php echo safe($c['name']); ?>
@@ -358,8 +359,8 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Status</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="activity" class="w-4 h-4"></i>
-                    <select name="status" class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white" required>
+                    <i data-lucide="activity" class="w-4 h-4 absolute left-3 top-3"></i>
+                    <select name="status" class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none" required>
                       <?php while($s = $statuses->fetch_assoc()): ?>
                         <option value="<?php echo $s['status_id']; ?>" <?php if($employee['status'] == $s['status_id']) echo 'selected'; ?>>
                           <?php echo safe($s['name']); ?>
@@ -381,18 +382,18 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Currency</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+                    <i data-lucide="dollar-sign" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="text" name="salary_currency" value="<?php echo safe($employee['salary_currency']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                            placeholder="PHP">
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-600 mb-1">Salary Amount</label>
                   <div class="input-icon-wrapper">
-                    <i data-lucide="credit-card" class="w-4 h-4"></i>
+                    <i data-lucide="credit-card" class="w-4 h-4 absolute left-3 top-3"></i>
                     <input type="number" step="0.01" name="salary_amount" value="<?php echo safe($employee['salary_amount']); ?>" 
-                           class="border border-gray-300 rounded-lg w-full p-2.5 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                            placeholder="0.00">
                   </div>
                 </div>
