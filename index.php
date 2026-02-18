@@ -919,6 +919,32 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 <!DOCTYPE html>
 
 <html lang="en" class="scroll-smooth antialiased ">
+    <!-- Add this after your existing meta tags in downloadApp.php -->
+<script>
+// Theme synchronization - MUST run before page render to prevent flash
+(function() {
+    // Check for saved theme in localStorage
+    const savedTheme = localStorage.getItem('theme');
+    
+    // Check for system preference if no saved theme
+    if (!savedTheme) {
+        const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (systemPrefersDark) {
+            document.documentElement.classList.add('dark');
+            localStorage.setItem('theme', 'dark');
+        }
+    } else if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+    }
+    
+    // Also check cookie as backup
+    const cookieTheme = document.cookie.replace(/(?:(?:^|.*;\s*)theme\s*\=\s*([^;]*).*$)|^.*$/, "$1");
+    if (cookieTheme === 'dark' && savedTheme !== 'dark') {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+    }
+})();
+</script>
 <head>
   
 <meta charset="UTF-8"/>
@@ -1328,10 +1354,10 @@ document.querySelector("form").addEventListener("submit", function () {
   Quick Sign In
 </button>
 
-
-  <p class="text-xs text-center text-slate-500 dark:text-slate-400">
-    © 2025 ATIERA BSIT 4101 CLUSTER 1
-  </p>
+<p class="text-xs text-center text-slate-500 dark:text-slate-400">
+    © 2025 ATIERA BSIT 4101 CLUSTER 1 |
+    <a href="/public_html/include/downloadApp.php" class="hover:underline">Download App</a>
+</p>
 
 </form>
 
@@ -2280,20 +2306,30 @@ $remaining = $step - ($currentUnixTime % $step);
 
   /* ---------- Dark mode toggle ---------- */
   
+// Replace your existing modeBtn event listener with this enhanced version
 modeBtn.addEventListener('click', () => {
-  const root = document.documentElement;
-  const dark = root.classList.toggle('dark');
-  localStorage.setItem('darkMode', dark); // save preference
-  modeBtn.setAttribute('aria-pressed', String(dark));
-  wmImg.style.transform = 'scale(1.01)';
-  setTimeout(() => wmImg.style.transform = '', 220);
+    const root = document.documentElement;
+    const isDark = root.classList.toggle('dark');
+    const theme = isDark ? 'dark' : 'light';
+    
+    // Save to localStorage
+    localStorage.setItem('theme', theme);
+    
+    // Save to cookie (for cross-domain if needed)
+    document.cookie = `theme=${theme}; path=/; max-age=31536000`; // 1 year
+    
+    // Update button state
+    modeBtn.setAttribute('aria-pressed', String(isDark));
+    
+    // Visual feedback
+    if (wmImg) {
+        wmImg.style.transform = 'scale(1.01)';
+        setTimeout(() => wmImg.style.transform = '', 220);
+    }
+    
+    // Dispatch custom event for cross-tab sync
+    window.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme } }));
 });
-// Apply dark mode based on saved preference
-if (localStorage.getItem('darkMode') === 'true') {
-  document.documentElement.classList.add('dark');
-  modeBtn.setAttribute('aria-pressed', 'true');
-}
-
 
   /* ---------- Alerts helpers ---------- */
   const showError = (msg)=>{ alertBox.textContent = msg; alertBox.classList.remove('hidden'); };

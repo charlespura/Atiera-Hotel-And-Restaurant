@@ -272,7 +272,7 @@ display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
 </div>
 <!-- Chat Input -->
 <div class="p-3 bg-gray-900 border-t border-gray-700 flex gap-2 items-center relative">
-    <input id="userInput" type="text" placeholder="Type a message..." class="flex-1 rounded-lg px-3 py-2 text-black text-sm">
+    <input id="userInput" type="text" placeholder="Type a message..." class="flex-1 rounded-lg px-3 py-2 text-white text-sm">
     <button id="voiceBtn" class="bg-green-600 px-3 py-2 text-white rounded-lg">🎤</button>
     <button id="sendBtn" class="bg-blue-600 px-3 py-2 text-white rounded-lg">Send</button>
 
