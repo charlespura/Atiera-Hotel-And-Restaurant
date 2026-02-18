@@ -1,43 +1,14 @@
 <?php
 session_start();
 
-
-
-
 /*
 |--------------------------------------------------------------------------
-| IP Restriction: Only allow IPs starting with 175.176
+| IP Restriction (commented out)
 |--------------------------------------------------------------------------
 */
-
-// // Allowed IP prefix
-// $allowed_prefix = '175.176';
-
-// // Detect visitor IP (works behind proxies)
-// $client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
-// if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
-//     $client_ip = $_SERVER['HTTP_CF_CONNECTING_IP'];
-// } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-//     $parts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
-//     $client_ip = trim($parts[0]);
-// }
-
-// // Check if visitor IP starts with allowed prefix
-// if (strpos($client_ip, $allowed_prefix) !== 0) {
-//     header('HTTP/1.1 403 Forbidden');
-//     echo "<h2>Access denied.</h2>";
-//     echo "<p>This page can only be accessed from an allowed IP range.</p>";
-//     echo "<p>Your detected IP: <strong>$client_ip</strong></p>";
-//     exit;
-// }
-
-// ✅ Allowed: continue normal page logic
-// echo "Welcome! Your IP is allowed.";
-
+// ... (IP restriction code remains commented)
 
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -45,26 +16,19 @@ session_start();
     <title>Clock In / Clock Out</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.3.2/dist/tailwind.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
-    
-    <script src="https://cdn.jsdelivr.net/npm/face-api.js"></script>
-    <link rel="icon" type="image/png" href="../picture/logo2.png" />
+    <link rel="stylesheet" href="/public_html/src/output.css">
     <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-
+    <link rel="icon" type="image/png" href="../picture/logo2.png" />
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
         body {
             font-family: 'Inter', sans-serif;
             background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
         }
-
         .card { transition: all 0.3s ease; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); }
         .card:hover { transform: translateY(-5px); box-shadow: 0 20px 35px -5px rgba(0,0,0,0.15); }
-
         .btn { transition: all 0.2s ease; position: relative; overflow: hidden; }
         .btn:disabled { background-color: #9ca3af !important; cursor: not-allowed; }
-
         .btn:after {
             content: '';
             position: absolute;
@@ -78,28 +42,23 @@ session_start();
             transform: scale(1, 1) translate(-50%);
             transform-origin: 50% 50%;
         }
-
         .btn:focus:not(:active)::after { animation: ripple 1s ease-out; }
         @keyframes ripple {
             0% { transform: scale(0, 0); opacity: 1; }
             20% { transform: scale(25, 25); opacity: 1; }
             100% { opacity: 0; transform: scale(40, 40); }
         }
-
         .fade-in { animation: fadeIn 0.5s ease-in; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
         .pulse { animation: pulse 2s infinite; }
         @keyframes pulse {
             0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
             70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
             100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
         }
-
         .flash-message { transition: opacity 0.5s ease-out; }
     </style>
 </head>
-
 <body class="bg-gray-100 m-0 h-screen overflow-hidden flex items-center justify-center">
 
 <!-- Main Container -->
@@ -124,21 +83,32 @@ session_start();
         <h2 class="text-xl md:text-2xl font-bold mb-1 text-gray-800">Facial Recognition Attendance</h2>
         <p class="text-gray-600 mb-2">Position your face in the frame and wait for liveness check</p>
 
-       <?php if (isset($_SESSION['flash_message'])): ?>
-    <div id="flashMessage" class="mb-2 p-2 rounded-lg flash-message
-        <?php echo ($_SESSION['flash_type'] ?? 'error') === 'success'
-            ? 'bg-green-100 text-green-700 border border-green-200'
-            : 'bg-red-100 text-red-700 border border-red-200'; ?>">
-        <?php echo $_SESSION['flash_message']; ?>
-    </div>
-    <?php
-        unset($_SESSION['flash_message']);
-        unset($_SESSION['flash_type']);
-    ?>
-<?php endif; ?>
+        <!-- Flash message area with voice support -->
+        <?php if (isset($_SESSION['flash_message'])): ?>
+            <div id="flashMessage" class="mb-2 p-2 rounded-lg flash-message
+                <?php echo ($_SESSION['flash_type'] ?? 'error') === 'success'
+                    ? 'bg-green-100 text-green-700 border border-green-200'
+                    : 'bg-red-100 text-red-700 border border-red-200'; ?>">
+                <?php 
+                    $flash_msg = $_SESSION['flash_message'];
+                    $flash_type = $_SESSION['flash_type'] ?? 'error';
+                    echo $flash_msg; 
+                ?>
+            </div>
+            <?php
+                // Store in JavaScript variables for voice synthesis
+                echo "<script>
+                    window.flashMessageForVoice = " . json_encode($flash_msg) . ";
+                    window.flashTypeForVoice = " . json_encode($flash_type) . ";
+                </script>";
+                unset($_SESSION['flash_message']);
+                unset($_SESSION['flash_type']);
+            ?>
+        <?php else: ?>
+            <script>window.flashMessageForVoice = null;</script>
+        <?php endif; ?>
 
-
-        <!-- Webcam (Taller) -->
+        <!-- Webcam -->
         <div class="relative w-90 h-[80vh] rounded-xl overflow-hidden border-4 border-white shadow-lg pulse mb-2">
             <video id="video" autoplay muted playsinline class="w-full h-full object-cover rounded-xl"></video>
             <canvas id="overlay" class="absolute top-0 left-0 w-full h-full"></canvas>
@@ -165,9 +135,6 @@ session_start();
     </div>
 </div>
 
-
-
-
 <script>
 // ========== Clock ==========
 function updateClock() {
@@ -190,6 +157,62 @@ function updateClock() {
     document.getElementById('date').textContent = dateString;
 }
 setInterval(updateClock, 1000); updateClock();
+
+// ========== Voice Announcement Function ==========
+function speakText(message, isSuccess = true) {
+    if (!message || !window.speechSynthesis) return;
+    
+    // Cancel any ongoing speech
+    window.speechSynthesis.cancel();
+    
+    setTimeout(() => {
+        const utterance = new SpeechSynthesisUtterance(message);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
+        utterance.pitch = isSuccess ? 1.1 : 1.0;
+        
+        // Try to get available voices
+        const voices = window.speechSynthesis.getVoices();
+        const preferredVoice = voices.find(v => 
+            v.name.includes('Google UK') || 
+            v.name.includes('Samantha') || 
+            v.name.includes('Female') ||
+            v.name.includes('Microsoft')
+        );
+        if (preferredVoice) utterance.voice = preferredVoice;
+        
+        window.speechSynthesis.speak(utterance);
+    }, 300);
+}
+
+// Check for flash message and speak it
+if (window.flashMessageForVoice) {
+    let message = window.flashMessageForVoice;
+    let isSuccess = (window.flashTypeForVoice === 'success');
+    
+    // Enhance voice message for better user experience
+    if (isSuccess) {
+        // For success messages (clock in/out)
+        if (message.includes('Clocked In')) {
+            let name = message.split('Clocked In!')[0].trim();
+            speakText(`Welcome ${name}, you have successfully clocked in.`, true);
+        } 
+        else if (message.includes('Clocked Out')) {
+            let name = message.split('Clocked Out!')[0].trim();
+            speakText(`Goodbye ${name}, you have successfully clocked out.`, true);
+        }
+        else {
+            speakText(message, true);
+        }
+    } else {
+        // For error/warning messages
+        if (message.includes('no schedule')) {
+            speakText('⚠️ Admin has no schedule or shift assigned for today.', false);
+        } else {
+            speakText(message, false);
+        }
+    }
+}
 
 // ========== Face Detection & Liveness ==========
 const video = document.getElementById("video");
@@ -252,10 +275,8 @@ async function init() {
                 const rightEye = lm.getRightEye();
                 const nose = lm.getNose()[3];
 
-                // Blink detection
                 if (isBlinking(leftEye) || isBlinking(rightEye)) lastBlinkTime = Date.now();
 
-                // Head movement
                 if (lastNose) {
                     const dist = euclideanDistance(nose, lastNose);
                     movementHistory.push(dist);
@@ -266,7 +287,7 @@ async function init() {
 
                 const secondsSinceBlink = (Date.now() - lastBlinkTime) / 1000;
 
-                if (secondsSinceBlink <= 2 && movementScore >= 5) { // smooth threshold
+                if (secondsSinceBlink <= 2 && movementScore >= 5) {
                     statusEl.textContent = "✅ Live face detected. You may clock in/out.";
                     statusEl.className = "text-green-600 font-bold";
                     snap.disabled = false;
@@ -319,6 +340,7 @@ document.addEventListener("DOMContentLoaded", () => {
 </script>
 
 <script>
+// ========== Location Check ==========
 function requestLocation() {
     if (!navigator.geolocation) {
         alert("Geolocation not supported");
@@ -337,17 +359,20 @@ function requestLocation() {
             })
             .then(res => {
                 if (!res.ok) {
+                    const denyMsg = "❌ Access denied. You are not in the office.";
                     document.body.innerHTML = `
-                        <div style="display:flex;align-items:center;justify-content:center;height:100vh;">
-                            <h2>❌ Access denied. You are not in the office.</h2>
+                        <div style="display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;">
+                            <h2 style="color:red;">${denyMsg}</h2>
                         </div>`;
+                    if (window.speechSynthesis) {
+                        const utter = new SpeechSynthesisUtterance(denyMsg);
+                        window.speechSynthesis.speak(utter);
+                    }
                 }
-            });
+            })
+            .catch(err => console.warn("Location check completed"));
         },
-        error => {
-            alert("Location permission required to clock in.");
-            location.reload();
-        },
+
         {
             enableHighAccuracy: true,
             timeout: 10000

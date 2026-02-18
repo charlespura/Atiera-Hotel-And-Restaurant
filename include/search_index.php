@@ -71,7 +71,7 @@ $SEARCH_PAGES = [
     [
         "title" => "Manage Allowed Location",
         "keywords" => ["manage location", "allowed location"],
-        "url" => "/public_html/timeCheck/manageAllowedLocation.php",
+        // "url" => "/public_html/timeCheck/manageAllowedLocation.php",
         "roles" => ["Admin"]
     ],
 
