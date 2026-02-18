@@ -243,82 +243,6 @@ function sendResetEmail($email, $token) {
     }
 }
 
-// ---- Process requests ----
-
-// 1. Handle password reset token from email link
-if (isset($_GET['token'])) {
-    $token = trim($_GET['token']);
-    
-    if (!empty($token)) {
-        $email = validateResetToken($conn, $token);
-        
-        if ($email) {
-            $showResetForm = true;
-            $showRequestForm = false;
-            $_SESSION['reset_token'] = $token;
-            $_SESSION['reset_email'] = $email;
-            
-            $message = "✅ Valid reset link. Please enter your new password.";
-            $messageType = "success";
-        } else {
-            $message = "❌ Invalid or expired password reset link. Please request a new one.";
-            $messageType = "error";
-            $showRequestForm = true;
-            $showResetForm = false;
-        }
-    }
-}
-
-// 2. Send reset email
-elseif (isset($_POST['send_reset'])) {
-    $email = trim($_POST['email'] ?? '');
-    
-    if (!$email) {
-        $message = "Please enter your email.";
-        $messageType = "error";
-        $showRequestForm = true;
-    } else {
-        $stmt = $conn->prepare("SELECT user_id FROM users WHERE email=? AND is_active=1");
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $user = $result->fetch_assoc();
-        $stmt->close();
-        
-        if (!$user) {
-            $message = "No active user found with that email.";
-            $messageType = "error";
-            $showRequestForm = true;
-        } else {
-            if (empty($mailHost) || empty($mailUsername) || empty($mailPassword)) {
-                $message = "❌ Email service is temporarily unavailable. Please contact administrator.";
-                $messageType = "error";
-                $showRequestForm = true;
-            } else {
-                $token = generateToken();
-                $saved = savePasswordResetToken($conn, $email, $token);
-                
-                if ($saved) {
-                    $result = sendResetEmail($email, $token);
-                    
-                    if ($result['success']) {
-                        $message = "✅ Reset link sent! Check your email (including spam folder).";
-                        $messageType = "success";
-                        $showRequestForm = false;
-                    } else {
-                        $message = "❌ Failed to send reset email: " . ($result['error'] ?? 'Unknown error');
-                        $messageType = "error";
-                        $showRequestForm = true;
-                    }
-                } else {
-                    $message = "❌ Failed to process reset request.";
-                    $messageType = "error";
-                    $showRequestForm = true;
-                }
-            }
-        }
-    }
-}
 // ---- Process requests (ORDER IS IMPORTANT) ----
 
 // 1. PROCESS RESET FORM (POST)
@@ -467,13 +391,14 @@ else {
     $showResetForm = false;
 }
 
-
+// Get theme from localStorage/cookie
+$theme = 'light';
+if (isset($_COOKIE['theme'])) {
+    $theme = $_COOKIE['theme'];
+}
 ?>
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth <?php 
-    // Check if dark mode was saved in index.php
-    echo isset($_COOKIE['darkMode']) && $_COOKIE['darkMode'] === 'true' ? 'dark' : '';
-?>">
+<html lang="en" class="scroll-smooth <?php echo $theme === 'dark' ? 'dark' : ''; ?>">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -666,19 +591,17 @@ else {
               <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
             </svg>
           </div>
-   <input id="email" name="email" type="email" 
-  class="w-full pl-10 pr-4 py-3 
-         border border-gray-300 dark:border-gray-600 
-         rounded-xl 
-         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent 
-         transition-all duration-200 
-         text-black dark:text-white 
-         bg-white dark:bg-gray-700
-         placeholder-gray-500 dark:placeholder-gray-200"
-  placeholder="Enter your registered email" 
-  required>
-
-
+          <input id="email" name="email" type="email" 
+            class="w-full pl-10 pr-4 py-3 
+                  border border-gray-300 dark:border-gray-600 
+                  rounded-xl 
+                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent 
+                  transition-all duration-200 
+                  text-black dark:text-white 
+                  bg-white dark:bg-gray-900
+                  placeholder-gray-500 dark:placeholder-gray-400"
+            placeholder="Enter your registered email" 
+            required>
         </div>
         
         <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
@@ -702,8 +625,9 @@ else {
 </div>
 </main>
 
-<!-- SIMPLE JavaScript for password match only -->
+<!-- SIMPLE JavaScript for password match only and theme sync -->
 <script>
+// Password match validation
 const passwordInput = document.getElementById("password");
 const confirmInput = document.getElementById("confirm_password");
 
@@ -721,43 +645,125 @@ if (passwordInput && confirmInput) {
     });
 }
 
-// Dark Mode Toggle (same as index.php)
+// Dark Mode Toggle - SYNCED with index.php and downloadApp.php
 const modeBtn = document.getElementById('modeBtn');
 const wmImg = document.getElementById('wm');
 
+// Function to set theme
+function setTheme(isDark) {
+    const root = document.documentElement;
+    const theme = isDark ? 'dark' : 'light';
+    
+    if (isDark) {
+        root.classList.add('dark');
+    } else {
+        root.classList.remove('dark');
+    }
+    
+    // Save to localStorage (same key as index.php)
+    localStorage.setItem('theme', theme);
+    
+    // Save to cookie for PHP to read
+    document.cookie = `theme=${theme}; path=/; max-age=31536000`; // 1 year
+    
+    // Update button state
+    modeBtn.setAttribute('aria-pressed', String(isDark));
+    
+    // Visual feedback
+    if (wmImg) {
+        wmImg.style.transform = 'scale(1.01)';
+        setTimeout(() => wmImg.style.transform = '', 220);
+    }
+    
+    // Dispatch event for cross-tab sync
+    window.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme } }));
+}
+
+// Theme toggle click handler
 modeBtn.addEventListener('click', () => {
-  const root = document.documentElement;
-  const dark = root.classList.toggle('dark');
-  
-  // Save preference to localStorage (same as index.php)
-  localStorage.setItem('darkMode', dark);
-  
-  // Also set a cookie for PHP to read
-  document.cookie = `darkMode=${dark}; path=/; max-age=31536000`;
-  
-  modeBtn.setAttribute('aria-pressed', String(dark));
-  wmImg.style.transform = 'scale(1.01)';
-  setTimeout(() => wmImg.style.transform = '', 220);
+    const isDark = !document.documentElement.classList.contains('dark');
+    setTheme(isDark);
 });
 
-// Apply dark mode on page load based on saved preference
+// Apply theme on page load
 document.addEventListener('DOMContentLoaded', () => {
-  // Check localStorage first (from index.php)
-  if (localStorage.getItem('darkMode') === 'true') {
-    document.documentElement.classList.add('dark');
-    modeBtn.setAttribute('aria-pressed', 'true');
-  }
-  
-  // Fallback: check cookie
-  else {
-    const cookies = document.cookie.split(';').map(c => c.trim());
-    const darkCookie = cookies.find(c => c.startsWith('darkMode='));
-    if (darkCookie && darkCookie.split('=')[1] === 'true') {
-      document.documentElement.classList.add('dark');
-      modeBtn.setAttribute('aria-pressed', 'true');
+    // Check localStorage first (this is the source of truth)
+    const savedTheme = localStorage.getItem('theme');
+    
+    if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+        modeBtn.setAttribute('aria-pressed', 'true');
+    } else if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+        modeBtn.setAttribute('aria-pressed', 'false');
+    } else {
+        // If no saved theme, check system preference
+        const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (systemPrefersDark) {
+            document.documentElement.classList.add('dark');
+            modeBtn.setAttribute('aria-pressed', 'true');
+            // Save to localStorage
+            localStorage.setItem('theme', 'dark');
+        }
     }
-  }
+    
+    // Fallback: check cookie
+    const cookies = document.cookie.split(';').map(c => c.trim());
+    const themeCookie = cookies.find(c => c.startsWith('theme='));
+    if (themeCookie) {
+        const cookieTheme = themeCookie.split('=')[1];
+        if (cookieTheme === 'dark' && savedTheme !== 'dark') {
+            document.documentElement.classList.add('dark');
+            modeBtn.setAttribute('aria-pressed', 'true');
+        }
+    }
 });
+
+// Listen for theme changes from other tabs
+window.addEventListener('storage', (e) => {
+    if (e.key === 'theme') {
+        const isDark = e.newValue === 'dark';
+        if (isDark) {
+            document.documentElement.classList.add('dark');
+            modeBtn.setAttribute('aria-pressed', 'true');
+        } else {
+            document.documentElement.classList.remove('dark');
+            modeBtn.setAttribute('aria-pressed', 'false');
+        }
+    }
+});
+
+// Listen for custom theme change events
+window.addEventListener('themeChanged', (e) => {
+    const isDark = e.detail.theme === 'dark';
+    if (isDark) {
+        document.documentElement.classList.add('dark');
+        modeBtn.setAttribute('aria-pressed', 'true');
+    } else {
+        document.documentElement.classList.remove('dark');
+        modeBtn.setAttribute('aria-pressed', 'false');
+    }
+});
+
+// Listen for system preference changes
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+    if (!localStorage.getItem('theme')) {
+        setTheme(e.matches);
+    }
+});
+
+// Security warning
+console.clear();
+console.log(
+    "%cSTOP!",
+    "color: #d4af37; font-size: 40px; font-weight: bold;"
+);
+console.log(
+    "%cThis console is intended for developers.\n" +
+    "Do not paste or run code here unless you fully understand what it does.\n" +
+    "Running unknown code may compromise your system or account.",
+    "font-size: 14px; color: #666;"
+);
 </script>
 
 </body>
