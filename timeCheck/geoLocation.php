@@ -2,8 +2,11 @@
 session_start();
 include __DIR__ . '/../dbconnection/mainDb.php';
 
+header('Content-Type: application/json');
+
 if (!isset($_POST['lat'], $_POST['lng'])) {
     http_response_code(400);
+    echo json_encode(['error' => 'Missing coordinates']);
     exit;
 }
 
@@ -17,20 +20,22 @@ $result = mysqli_query(
 
 if (!$result || mysqli_num_rows($result) === 0) {
     http_response_code(500);
+    echo json_encode(['error' => 'No office locations configured']);
     exit;
 }
 
-// Haversine distance (meters)
+// Haversine distance formula (meters)
 function distance($lat1, $lon1, $lat2, $lon2) {
     $earthRadius = 6371000;
     $dLat = deg2rad($lat2 - $lat1);
     $dLon = deg2rad($lon2 - $lon1);
 
-    $a = sin($dLat/2) ** 2 +
+    $a = sin($dLat/2) * sin($dLat/2) +
          cos(deg2rad($lat1)) * cos(deg2rad($lat2)) *
-         sin($dLon/2) ** 2;
+         sin($dLon/2) * sin($dLon/2);
 
-    return $earthRadius * (2 * atan2(sqrt($a), sqrt(1 - $a)));
+    $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+    return $earthRadius * $c;
 }
 
 $allowed = false;
@@ -45,10 +50,17 @@ while ($office = mysqli_fetch_assoc($result)) {
 
     if ($dist <= $office['allowed_radius']) {
         $allowed = true;
-        break; // stop once matched
+        break;
     }
 }
 
 $_SESSION['geo_allowed'] = $allowed;
 
-http_response_code($allowed ? 200 : 403);
+if ($allowed) {
+    http_response_code(200);
+    echo json_encode(['status' => 'allowed']);
+} else {
+    http_response_code(403);
+    echo json_encode(['status' => 'denied', 'message' => 'You are not in the office location']);
+}
+?>

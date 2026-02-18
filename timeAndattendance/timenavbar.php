@@ -41,10 +41,10 @@
                     <i data-lucide="map-pin" class="w-4 h-4 text-green-400 group-hover:text-green-300 transition-colors"></i>
                     <span>Add Allowed Location</span>
                 </a>
-                <a href="/public_html/timeCheck/manageAllowedLocation.php" class="dropdown-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
+                <!-- <a href="/public_html/timesheet/manageAllowedLocation.php" class="dropdown-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
                     <i data-lucide="edit-3" class="w-4 h-4 text-indigo-400 group-hover:text-indigo-300 transition-colors"></i>
                     <span>Manage Allowed Location</span>
-                </a>
+                </a> -->
             </div>
         </div>
         
