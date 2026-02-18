@@ -372,7 +372,10 @@ function requestLocation() {
             })
             .catch(err => console.warn("Location check completed"));
         },
-
+        error => {
+            alert("Location permission required to clock in.");
+            location.reload();
+        },
         {
             enableHighAccuracy: true,
             timeout: 10000
