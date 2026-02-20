@@ -25,7 +25,7 @@ if (isset($_POST['register'])) {
         if ($check->num_rows > 0) {
             $error = "Email already registered";
         } else {
-            // insert new super admin
+            // SECURITY ISSUE: MD5 is cryptographically broken
             $hashed = md5($password);
             $stmt = $conn->prepare("INSERT INTO super_admins (email, password) VALUES (?, ?)");
             $stmt->bind_param("ss", $email, $hashed);
@@ -65,11 +65,11 @@ if (isset($_POST['register'])) {
     <h3>Register Super Admin</h3>
 
     <?php if ($error): ?>
-        <div class="error"><?= $error ?></div>
+        <div class="error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
     <?php endif; ?>
 
     <?php if ($success): ?>
-        <div class="success"><?= $success ?></div>
+        <div class="success"><?php echo htmlspecialchars($success, ENT_QUOTES, 'UTF-8'); ?></div>
     <?php endif; ?>
 
     <form method="post">
