@@ -345,7 +345,7 @@ document.addEventListener("DOMContentLoaded", function () {
     <div class="flex-1 flex flex-col overflow-y-auto">
         <main class="p-6 space-y-4">
             <div class="flex items-center justify-between border-b">
-                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Timesheet</h2>
+                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Timesheet | 15-Day Periods</h2>
                 <?php include '../profile.php'; ?>
             </div>
 

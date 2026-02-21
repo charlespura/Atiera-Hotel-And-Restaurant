@@ -250,7 +250,7 @@ ini_set('display_errors', 1);
         <!-- Header -->
         <div class="flex items-center justify-between border-b">
           <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Timesheet  </h2>
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Timesheet | Report</h2>
 
   <?php include '../profile.php'; ?>
 
