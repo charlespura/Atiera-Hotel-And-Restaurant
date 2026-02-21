@@ -39,6 +39,7 @@ $_SESSION['theme'] = $theme;
 // Base path for images
 $basePath = '/public_html/picture/';
 $mobileUiPath = $basePath . 'mobileUi/';
+$apkPath = '/public_html/picture/mobileAppApkapp-debug.apk';
 
 // Array of screenshot images with their alt text - using proper filenames
 $screenshots = [
@@ -76,67 +77,6 @@ $decorativeImages = [
 /    |    \    |   |   ||        \ |    |   \/    |    \
 \____|__  /____|   |___/_______  / |____|_  /\____|__  /
         \/                     \/         \/         \/ 
-                                                        
-                                                        
-                                                        
-                                                        
-                                                        
-                                                        
-   ___ ___ ______________________________.____          
-  /   |   \\_____  \__    ___/\_   _____/|    |         
- /    ~    \/   |   \|    |    |    __)_ |    |         
- \    Y    /    |    \    |    |        \|    |___      
-  \___|_  /\_______  /____|   /_______  /|_______ \     
-        \/         \/                 \/         \/     
-                                                        
-                                                        
-                                                        
-                                                        
-                                                        
-                                                        
-  ____                                                  
- /  _ \                                                 
- >  _ </\                                               
-/  <_\ \/                                               
-\_____\ \                                               
-       \/                                               
-                                                        
-                                                        
-                                                        
-                                                        
-                                                        
-                                                        
- _____________________ _________                        
- \______   \_   _____//   _____/                        
-  |       _/|    __)_ \_____  \                         
-  |    |   \|        \/        \                        
-  |____|_  /_______  /_______  /                        
-         \/        \/         \/                        
-________________   ____ ___                             
-\__    ___/  _  \ |    |   \                            
-  |    | /  /_\  \|    |   /                            
-  |    |/    |    \    |  /                             
-  |____|\____|__  /______/                              
-                \/                                      
-__________    _____    __________________               
-\______   \  /  _  \   \      \__    ___/               
- |       _/ /  /_\  \  /   |   \|    |                  
- |    |   \/    |    \/    |    \    |                  
- |____|_  /\____|__  /\____|__  /____|                  
-        \/         \/         \/                        
-                                                        
-                                                        
-                                                        
-                                                        
-                                                        
-                                                        
-  ___ _____________________                             
- /   |   \______   \_____  \                            
-/    ~    \       _/ _(__  <                            
-\    Y    /    |   \/       \                           
- \___|_  /|____|_  /______  /                           
-       \/        \/       \/                            
-                                                        
 
 Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 
@@ -400,6 +340,8 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
             box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.2);
             position: relative;
             overflow: hidden;
+            text-decoration: none;
+            cursor: pointer;
         }
 
         .btn::after {
@@ -962,29 +904,26 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
                     facial recognition technology.
                 </p>
 
-              <div class="flex flex-col sm:flex-row gap-3 md:gap-4 mb-6 md:mb-8 reveal reveal-delay-5">
-    <!-- Android APK Download Button -->
-    <a href="/public_html/public_html/picture/mobileAppApkapp-debug.apk" download class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
-        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-        </svg>
-        <div class="text-left">
-            <div class="text-xs opacity-90">GET IT ON</div>
-            <div class="text-base md:text-lg font-bold">Now</div>
-        </div>
-    </a>
-    
-    <!-- iOS App Store Button (keep as placeholder) -->
-    <a href="#" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
-        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M18.7,12.5C18.7,10.3 20.2,8.4 22,7.5C21.1,5.5 19,4 16.5,4C14.1,4 12,5.5 11.2,7.5C10.4,5.5 8.3,4 5.9,4C3.4,4 1.3,5.5 0.4,7.5C2.2,8.4 3.7,10.3 3.7,12.5C3.7,14.7 2.2,16.6 0.4,17.5C1.3,19.5 3.4,21 5.9,21C8.3,21 10.4,19.5 11.2,17.5C12,19.5 14.1,21 16.5,21C19,21 21.1,19.5 22,17.5C20.2,16.6 18.7,14.7 18.7,12.5Z"/>
-        </svg>
-        <div class="text-left">
-            <div class="text-xs opacity-90 tracking-wider">Download on the</div>
-            <div class="text-base md:text-lg font-bold tracking-tight">App Store</div>
-        </div>
-    </a>
-</div>
+                <div class="flex flex-col sm:flex-row gap-3 md:gap-4 mb-6 md:mb-8 reveal reveal-delay-5">
+                    <a href="<?php echo $apkPath; ?>" download="atiera-hr3-v1.0.0.apk" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
+                        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                        </svg>
+                        <div class="text-left">
+                            <div class="text-xs opacity-90 tracking-wider">DOWNLOAD APK</div>
+                            <div class="text-base md:text-lg font-bold tracking-tight">v1.0.0 (127 MB)</div>
+                        </div>
+                    </a>
+                    <a href="<?php echo $apkPath; ?>" download="atiera-hr3-v1.0.0.apk" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
+                        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                        </svg>
+                        <div class="text-left">
+                            <div class="text-xs opacity-90 tracking-wider">INSTALL NOW</div>
+                            <div class="text-base md:text-lg font-bold tracking-tight">Get App</div>
+                        </div>
+                    </a>
+                </div>
                 
                 <p class="text-xs md:text-sm flex items-center gap-2 reveal reveal-delay-5" style="color: var(--text-tertiary);">
                     <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--gold);"></span>
@@ -1132,7 +1071,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
                     </div>
                     <div class="flex justify-between py-2 text-sm md:text-base" style="border-bottom: 1px solid var(--border-color);">
                         <span style="color: var(--text-tertiary);">Size</span>
-                        <span class="font-semibold" style="color: var(--text-primary);">45.2 MB</span>
+                        <span class="font-semibold" style="color: var(--text-primary);">127 MB</span>
                     </div>
                     <div class="flex justify-between py-2 text-sm md:text-base" style="border-bottom: 1px solid var(--border-color);">
                         <span style="color: var(--text-tertiary);">Category</span>
@@ -1214,29 +1153,25 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
             <p class="text-base md:text-lg mb-6 md:mb-8 max-w-2xl mx-auto" style="color: var(--text-secondary);">Join thousands of businesses using Atiera for workforce management</p>
             
             <div class="flex flex-col sm:flex-row justify-center gap-3 md:gap-4 mb-4 md:mb-6">
-           
-    <!-- Android APK Download Button -->
-    <a href="/public_html/public_html/picture/mobileAppApkapp-debug.apk" download class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
-        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-        </svg>
-        <div class="text-left">
-            <div class="text-xs opacity-90">GET IT ON</div>
-            <div class="text-base md:text-lg font-bold">Now</div>
-        </div>
-    </a>
-    
-    <!-- iOS App Store Button (keep as placeholder) -->
-    <a href="#" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
-        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M18.7,12.5C18.7,10.3 20.2,8.4 22,7.5C21.1,5.5 19,4 16.5,4C14.1,4 12,5.5 11.2,7.5C10.4,5.5 8.3,4 5.9,4C3.4,4 1.3,5.5 0.4,7.5C2.2,8.4 3.7,10.3 3.7,12.5C3.7,14.7 2.2,16.6 0.4,17.5C1.3,19.5 3.4,21 5.9,21C8.3,21 10.4,19.5 11.2,17.5C12,19.5 14.1,21 16.5,21C19,21 21.1,19.5 22,17.5C20.2,16.6 18.7,14.7 18.7,12.5Z"/>
-        </svg>
-        <div class="text-left">
-            <div class="text-xs opacity-90 tracking-wider">Download on the</div>
-            <div class="text-base md:text-lg font-bold tracking-tight">App Store</div>
-        </div>
-    </a>
-</div>
+                <a href="<?php echo $apkPath; ?>" download="atiera-hr3-v1.0.0.apk" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
+                    <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                    </svg>
+                    <div class="text-left">
+                        <div class="text-xs opacity-90">DOWNLOAD APK</div>
+                        <div class="text-base md:text-lg font-bold">v1.0.0</div>
+                    </div>
+                </a>
+                <a href="<?php echo $apkPath; ?>" download="atiera-hr3-v1.0.0.apk" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
+                    <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    <div class="text-left">
+                        <div class="text-xs opacity-90">GET APP</div>
+                        <div class="text-base md:text-lg font-bold">Install Now</div>
+                    </div>
+                </a>
+            </div>
             
             <div class="flex flex-wrap items-center justify-center gap-3 md:gap-4 text-xs md:text-sm" style="color: var(--text-tertiary);">
                 <span>✓ Free download</span>
