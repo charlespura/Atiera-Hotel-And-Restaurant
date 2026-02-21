@@ -316,7 +316,7 @@ if ($start_date && $end_date) {
                 <div class="flex items-center justify-between border-b pb-4">
                     <!-- Left: Title with Icon -->
                     <h2 class="text-xl font-semibold text-gray-800 flex items-center" id="main-content-title">
-                        <i data-lucide="calendar-x" class="w-6 h-6 mr-2 text-red-500"></i>
+                   
                         Shift and Schedule | No Shift Assignment
                     </h2>
                     <?php include '../profile.php'; ?>
