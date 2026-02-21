@@ -41,7 +41,8 @@ if (isset($_GET['ajax_filter'])) {
         'leaves' => [],
         'shifts' => [],
         'week_days' => [],
-        'has_employees' => false
+        'has_employees' => false,
+        'holidays' => [] // Add holidays array
     ];
     
     // Get week days
@@ -144,6 +145,20 @@ if (isset($_GET['ajax_filter'])) {
                     $response['leaves'][$empId][date('Y-m-d', $start)] = true;
                     $start = strtotime('+1 day', $start);
                 }
+            }
+            
+            // Get holidays for the week
+            $holidaysRes = $shiftConn->query("
+                SELECT h.*, ht.type_name, ht.color_code, ht.is_paid
+                FROM holidays h
+                JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
+                WHERE h.holiday_date BETWEEN '$day_start' AND '$day_end'
+                AND h.status = 'Active'
+                ORDER BY h.holiday_date ASC
+            ");
+            
+            while ($row = $holidaysRes->fetch_assoc()) {
+                $response['holidays'][$row['holiday_date']] = $row;
             }
         }
     }
@@ -285,6 +300,21 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     .modal-content { background:#fff; padding:20px; border-radius:5px; width:300px; transform: translateY(-50px); transition: all 0.3s ease; }
     .modal.show { display:flex; }
     .modal.show .modal-content { transform: translateY(0); }
+    
+    /* Holiday styles */
+    .holiday-badge {
+        transition: all 0.2s ease;
+    }
+    .holiday-badge:hover {
+        transform: scale(1.05);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .holiday-cell {
+        transition: background-color 0.2s ease;
+    }
+    .holiday-cell:hover {
+        filter: brightness(0.95);
+    }
   </style>
 </head>
 <body class="h-screen overflow-hidden">
@@ -552,6 +582,23 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                     }
                 }
             }
+            
+            // Get holidays for initial load
+            $holidays_by_date = [];
+            if (!empty($days)) {
+                $holidaysRes = $shiftConn->query("
+                    SELECT h.*, ht.type_name, ht.color_code, ht.is_paid
+                    FROM holidays h
+                    JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
+                    WHERE h.holiday_date BETWEEN '$week_start' AND '$week_end'
+                    AND h.status = 'Active'
+                    ORDER BY h.holiday_date ASC
+                ");
+                
+                while ($row = $holidaysRes->fetch_assoc()) {
+                    $holidays_by_date[$row['holiday_date']] = $row;
+                }
+            }
           ?>
 
           <h2 class="text-2xl font-bold mt-12 mb-4">Role-Based Shift Scheduling</h2>
@@ -738,6 +785,21 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                       $start = strtotime('+1 day',$start);
                   }
               }
+              
+              // Fetch holidays for the month
+              $holidays_by_date = [];
+              $holidaysRes = $shiftConn->query("
+                  SELECT h.*, ht.type_name, ht.color_code, ht.is_paid
+                  FROM holidays h
+                  JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
+                  WHERE h.holiday_date BETWEEN '$month_start' AND '$month_end'
+                  AND h.status = 'Active'
+                  ORDER BY h.holiday_date ASC
+              ");
+              
+              while ($row = $holidaysRes->fetch_assoc()) {
+                  $holidays_by_date[$row['holiday_date']] = $row;
+              }
           ?>
 
           <?php if($employee): ?>
@@ -748,6 +810,27 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                   <h2 class="text-xl font-semibold"><?= date('F Y', strtotime($month_start)) ?></h2>
                   <a href="?month=<?= date('m', strtotime($nextMonth)) ?>&year=<?= date('Y', strtotime($nextMonth)) ?>" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Next &rarr;</a>
               </div>
+              
+              <!-- Holiday Banner for the Month -->
+              <?php if (!empty($holidays_by_date)): ?>
+              <div class="mb-4 p-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-lg">
+                  <h3 class="text-sm font-semibold text-gray-700 flex items-center mb-2">
+                      <i data-lucide="calendar-check" class="w-4 h-4 mr-1 text-red-500"></i>
+                      Holidays This Month:
+                  </h3>
+                  <div class="flex flex-wrap gap-2">
+                      <?php foreach ($holidays_by_date as $date => $holiday): ?>
+                      <div class="holiday-badge flex items-center px-3 py-1.5 rounded-full text-xs font-medium text-white shadow-sm" 
+                           style="background-color: <?= $holiday['color_code'] ?>">
+                          <span><?= date('M d', strtotime($date)) ?>: <?= htmlspecialchars($holiday['holiday_name']) ?></span>
+                          <?php if ($holiday['is_paid']): ?>
+                            <span class="ml-2 px-1.5 py-0.5 bg-white bg-opacity-30 rounded-full text-[10px]">Paid</span>
+                          <?php endif; ?>
+                      </div>
+                      <?php endforeach; ?>
+                  </div>
+              </div>
+              <?php endif; ?>
 
               <!-- Weekday headers -->
               <div class="grid grid-cols-7 text-center font-semibold text-gray-700 border-b pb-2">
@@ -768,31 +851,71 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                       $shift_id = $schedules[$employee['employee_id']][$day] ?? '';
                       $note_text = $notes[$employee['employee_id']][$day] ?? '';
                       $isLeave = isset($leaves[$employee['employee_id']][$day]);
+                      $isHoliday = isset($holidays_by_date[$day]);
+                      $holiday = $isHoliday ? $holidays_by_date[$day] : null;
 
                       if($isLeave){
                           $shiftCode = 'Leave';
                           $shiftTime = '';
                           $shiftColor = 'red-400';
+                          $bgClass = 'bg-red-400';
+                      } elseif($isHoliday && !$holiday['is_paid']) {
+                          $shiftCode = 'Holiday';
+                          $shiftTime = '(Unpaid)';
+                          $shiftColor = 'gray-400';
+                          $bgClass = 'bg-gray-400';
+                      } elseif($isHoliday) {
+                          $shiftCode = $holiday['holiday_name'];
+                          $shiftTime = '(Paid)';
+                          $shiftColor = substr($holiday['color_code'], 1); // Remove # for tailwind
+                          $bgClass = ''; // Will use inline style
                       } elseif($shift_id){
                           $shiftCode = strtoupper($shiftsArray[$shift_id]['shift_code']);
                           $shiftTime = $shiftsArray[$shift_id]['start_time'].' - '.$shiftsArray[$shift_id]['end_time'];
                           $shiftColor = $shiftColors[$shiftCode] ?? 'gray-300';
+                          $bgClass = "bg-$shiftColor";
                       } else {
                           $shiftCode = 'Off';
                           $shiftTime = '';
                           $shiftColor = $shiftColors['Off'];
+                          $bgClass = "bg-$shiftColor";
                       }
 
                       $isWeekend = in_array(date('N', strtotime($day)), [6,7]);
+                      
+                      // Cell background for holidays
+                      $cellBgStyle = '';
+                      if ($isHoliday && !$isLeave) {
+                          $cellBgStyle = 'style="background-color: ' . $holiday['color_code'] . '10;"';
+                      }
                   ?>
-                  <div class="border rounded-lg p-2 flex flex-col items-center justify-between min-h-[80px] <?= $isWeekend?'bg-gray-50':'' ?>">
+                  <div class="border rounded-lg p-2 flex flex-col items-center justify-between min-h-[80px] <?= $isWeekend?'bg-gray-50':'' ?>" <?= $cellBgStyle ?>>
                       <div class="text-xs text-gray-500 mb-1"><?= date('d', strtotime($day)) ?></div>
-                      <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center <?= "bg-$shiftColor" ?>">
+                      <?php if ($isHoliday && !$isLeave): ?>
+                      <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center" 
+                           style="background-color: <?= $holiday['color_code'] ?>">
+                          <div><?= htmlspecialchars($holiday['holiday_name']) ?></div>
+                          <?php if($holiday['is_paid']): ?>
+                          <div class="text-xs mt-1 opacity-90">(Paid)</div>
+                          <?php endif; ?>
+                      </div>
+                      <?php elseif($isLeave): ?>
+                      <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center bg-red-400">
+                          <div>On Leave</div>
+                      </div>
+                      <?php elseif($shift_id): ?>
+                      <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center <?= $bgClass ?>">
                           <div><?= $shiftCode ?></div>
                           <?php if($shiftTime): ?>
                           <div class="text-xs mt-1"><?= $shiftTime ?></div>
                           <?php endif; ?>
                       </div>
+                      <?php else: ?>
+                      <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center bg-red-400">
+                          <div>Off</div>
+                      </div>
+                      <?php endif; ?>
+                      
                       <?php if($note_text): ?>
                       <button type="button" class="mt-1 text-blue-500 hover:text-blue-700 text-lg"
                           onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')">
@@ -814,6 +937,26 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                           </div>
                       <?php endforeach; ?>
                   </div>
+                  
+                  <?php if (!empty($holidays_by_date)): ?>
+                  <div class="mt-3">
+                      <h4 class="font-semibold text-sm mb-1">Holiday Types:</h4>
+                      <div class="flex flex-wrap gap-2">
+                          <?php 
+                          $unique_holidays = [];
+                          foreach ($holidays_by_date as $holiday) {
+                              $unique_holidays[$holiday['holiday_type_id']] = $holiday;
+                          }
+                          foreach ($unique_holidays as $holiday): 
+                          ?>
+                          <div class="flex items-center gap-1">
+                              <span class="w-4 h-4 rounded-full" style="background-color: <?= $holiday['color_code'] ?>"></span>
+                              <span class="text-sm"><?= htmlspecialchars($holiday['type_name']) ?>: <?= $holiday['is_paid'] ? 'Paid' : 'Unpaid' ?></span>
+                          </div>
+                          <?php endforeach; ?>
+                      </div>
+                  </div>
+                  <?php endif; ?>
               </div>
           </div>
 
@@ -867,8 +1010,12 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
       document.getElementById('empCount').textContent = data.empCount;
       document.getElementById('totalSchedToday').textContent = data.totalSchedToday;
       document.getElementById('noShiftToday').textContent = data.noShiftToday;
-      document.getElementById('withShiftThisWeek').textContent = data.withShiftThisWeek;
-      document.getElementById('noShiftThisWeek').textContent = data.noShiftThisWeek;
+      if (document.getElementById('withShiftThisWeek')) {
+          document.getElementById('withShiftThisWeek').textContent = data.withShiftThisWeek;
+      }
+      if (document.getElementById('noShiftThisWeek')) {
+          document.getElementById('noShiftThisWeek').textContent = data.noShiftThisWeek;
+      }
     } catch (err) {
       console.error("Error fetching dashboard stats:", err);
     }
@@ -972,6 +1119,29 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                   let html = '';
 
                   if (data.has_employees && data.employees && data.employees.length > 0) {
+                      // Add holiday banner if there are holidays
+                      if (data.holidays && Object.keys(data.holidays).length > 0) {
+                          html += `
+                          <div class="mb-4 p-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-lg">
+                              <h3 class="text-sm font-semibold text-gray-700 flex items-center mb-2">
+                                  <i data-lucide="calendar-check" class="w-4 h-4 mr-1 text-red-500"></i>
+                                  Holidays This Week:
+                              </h3>
+                              <div class="flex flex-wrap gap-2">`;
+                          
+                          Object.entries(data.holidays).forEach(([date, holiday]) => {
+                              const formattedDate = new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                              html += `
+                                  <div class="holiday-badge flex items-center px-3 py-1.5 rounded-full text-xs font-medium text-white shadow-sm" 
+                                       style="background-color: ${holiday.color_code}">
+                                      <span>${formattedDate}: ${holiday.holiday_name}</span>
+                                      ${holiday.is_paid ? '<span class="ml-2 px-1.5 py-0.5 bg-white bg-opacity-30 rounded-full text-[10px]">Paid</span>' : ''}
+                                  </div>`;
+                          });
+                          
+                          html += `</div></div>`;
+                      }
+
                       // Build table header with days
                       html += `
                       <div class="flex justify-between items-center mb-2">
@@ -988,22 +1158,35 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                           </button>
                       </div>
                       <div class="bg-white shadow rounded-lg overflow-x-auto overflow-y-hidden p-2">
-                          <table id="scheduleTable" class="table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
-                              <thead>
-                                  <tr class="bg-gray-100">
-                                      <th class="px-2 py-2 text-left font-semibold w-32">Employee</th>`;
+                      <table id="scheduleTable" class="table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
+                          <thead>
+                              <tr class="bg-gray-100">
+                                  <th class="px-2 py-2 text-left font-semibold w-32">Employee</th>`;
 
-                      // Add day headers
+                      // Add day headers with holiday indicators
                       data.week_days.forEach(day => {
                           const dayName = new Date(day).toLocaleDateString('en-US', { weekday: 'short' });
                           const monthDay = new Date(day).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit' });
+                          const isHoliday = data.holidays && data.holidays[day];
+                          const holiday = isHoliday ? data.holidays[day] : null;
+                          
                           html += `
-                              <th class="px-1 py-2 text-center font-semibold w-[12%]">
+                              <th class="px-1 py-2 text-center font-semibold w-[12%] ${isHoliday ? 'border-t-4' : ''}" 
+                                  ${isHoliday ? `style="border-top-color: ${holiday.color_code}"` : ''}>
                                   <div class="text-xs sm:text-sm">
                                       ${dayName}<br>
                                       <span class="text-[10px] text-gray-500">${monthDay}</span>
-                                  </div>
-                              </th>`;
+                                  </div>`;
+                          
+                          if (isHoliday) {
+                              html += `
+                                  <div class="text-[8px] sm:text-[10px] font-normal text-white mt-1 px-1 py-0.5 rounded truncate max-w-full holiday-badge"
+                                       style="background-color: ${holiday.color_code}; opacity: 0.9;">
+                                      ${holiday.holiday_name}
+                                  </div>`;
+                          }
+                          
+                          html += `</th>`;
                       });
 
                       html += `</tr></thead><tbody class="divide-y">`;
@@ -1018,29 +1201,52 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                               const shift_id = data.schedules[emp.employee_id] && data.schedules[emp.employee_id][day] ? data.schedules[emp.employee_id][day] : '';
                               const note_text = data.notes[emp.employee_id] && data.notes[emp.employee_id][day] ? data.notes[emp.employee_id][day] : '';
                               const isLeave = data.leaves[emp.employee_id] && data.leaves[emp.employee_id][day];
+                              const isHoliday = data.holidays && data.holidays[day];
+                              const holiday = isHoliday ? data.holidays[day] : null;
+                              
+                              // Determine cell style based on holiday
+                              const cellStyle = isHoliday && !isLeave ? `background-color: ${holiday.color_code}10;` : '';
                               
                               // Escape for JavaScript
                               const escapedNote = note_text ? note_text.replace(/'/g, "\\'").replace(/"/g, '&quot;') : '';
                               
                               html += `
-                              <td class="px-1 py-1 text-center align-middle">
-                                  <div class="flex flex-col items-center gap-1">
+                              <td class="px-1 py-1 text-center align-middle holiday-cell" style="${cellStyle}">
+                                  <div class="flex flex-col items-center gap-1">`;
+                              
+                              if (isHoliday && !isLeave) {
+                                  html += `
+                                      <div class="text-[8px] sm:text-[10px] font-medium text-gray-600 mb-1">
+                                          ${holiday.holiday_name}
+                                          ${holiday.is_paid ? '<span class="text-green-600">(Paid)</span>' : ''}
+                                      </div>`;
+                              }
+                              
+                              html += `
                                       <select data-employee="${emp.employee_id}" data-date="${day}" onchange="saveShift(this)"
-                                          class="w-full text-[10px] sm:text-xs p-1 border rounded focus:ring-1 focus:ring-blue-500"
-                                          ${isLeave ? 'disabled' : ''}>
-                                          ${isLeave ? '<option value="" selected>On Leave</option>' : ''}
-                                          ${!isLeave ? '<option value=""' + (shift_id === '' ? ' selected' : '') + '>Off</option>' : ''}`;
-
-                              // Add shift options
-                              if (!isLeave && data.shifts) {
-                                  Object.values(data.shifts).forEach(shift => {
-                                      const isSelected = shift_id === shift.shift_id;
-                                      const startTime = shift.start_time.substring(0,5);
-                                      const endTime = shift.end_time.substring(0,5);
-                                      html += `<option value="${shift.shift_id}" ${isSelected ? 'selected' : ''}>
-                                          ${shift.shift_code} (${startTime}-${endTime})
-                                      </option>`;
-                                  });
+                                          class="w-full text-[10px] sm:text-xs p-1 border rounded focus:ring-1 focus:ring-blue-500
+                                          ${isHoliday && !holiday.is_paid ? 'bg-gray-100' : ''}"
+                                          ${(isLeave || (isHoliday && !holiday.is_paid)) ? 'disabled' : ''}>`;
+                              
+                              if (isLeave) {
+                                  html += `<option value="" selected>On Leave</option>`;
+                              } else if (isHoliday && !holiday.is_paid) {
+                                  html += `<option value="" selected>Holiday (Unpaid)</option>`;
+                              } else {
+                                  html += `<option value="" ${shift_id === '' ? 'selected' : ''}>
+                                      ${isHoliday ? 'Holiday (Paid)' : 'Off'}
+                                  </option>`;
+                                  
+                                  if (data.shifts) {
+                                      Object.values(data.shifts).forEach(shift => {
+                                          const isSelected = shift_id === shift.shift_id;
+                                          const startTime = shift.start_time.substring(0,5);
+                                          const endTime = shift.end_time.substring(0,5);
+                                          html += `<option value="${shift.shift_id}" ${isSelected ? 'selected' : ''}>
+                                              ${shift.shift_code} (${startTime}-${endTime})
+                                          </option>`;
+                                      });
+                                  }
                               }
 
                               html += `</select>
@@ -1057,6 +1263,33 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 
                       html += `</tbody></table></div>`;
 
+                      // Add legend if there are holidays
+                      if (data.holidays && Object.keys(data.holidays).length > 0) {
+                          const uniqueTypes = {};
+                          Object.values(data.holidays).forEach(holiday => {
+                              uniqueTypes[holiday.holiday_type_id] = holiday;
+                          });
+                          
+                          html += `
+                          <div class="mt-4 p-3 bg-gray-50 rounded-lg">
+                              <h4 class="text-xs font-semibold text-gray-700 mb-2 flex items-center">
+                                  <i data-lucide="info" class="w-3 h-3 mr-1"></i>
+                                  Holiday Legend:
+                              </h4>
+                              <div class="flex flex-wrap gap-3 text-xs">`;
+                          
+                          Object.values(uniqueTypes).forEach(holiday => {
+                              html += `
+                                  <div class="flex items-center gap-1">
+                                      <span class="w-3 h-3 rounded-full" style="background-color: ${holiday.color_code}"></span>
+                                      <span>${holiday.type_name}:</span>
+                                      <span class="text-gray-600">${holiday.is_paid ? 'Paid' : 'Unpaid'}</span>
+                                  </div>`;
+                          });
+                          
+                          html += `</div></div>`;
+                      }
+
                       // Update PDF button
                       pdfButtonContainer.innerHTML = `
                           <button onclick="window.open('pdfreport.php?department=${department}&role=${position}&week_start=${week}', '_blank')"
@@ -1070,6 +1303,11 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 
                   scheduleContainer.innerHTML = html;
                   loading.classList.add('hidden');
+                  
+                  // Re-initialize lucide icons
+                  if (window.lucide) {
+                      lucide.createIcons();
+                  }
                   
                   // Re-initialize zoom functionality
                   initializeZoom();

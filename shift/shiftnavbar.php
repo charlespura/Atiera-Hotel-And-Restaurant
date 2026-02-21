@@ -55,6 +55,10 @@
                 <i data-lucide="badge-check" class="w-4 h-4 inline mr-2 text-purple-400 group-hover:text-purple-300 transition-colors"></i>
                 <span>Status Type</span>
             </a>
+               <a href="holiday.php" class="block px-3 py-2 rounded hover:bg-gray-700 text-white group">
+                <i data-lucide="calendar" class="w-4 h-4 inline mr-2 text-purple-400 group-hover:text-purple-300 transition-colors"></i>
+                <span>Holiday</span>
+            </a>
         </div>
     </div>
     <?php endif; ?>
