@@ -550,17 +550,17 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
             box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
         }
 
-        .dynamic-island {
-            position: absolute;
-            top: 8px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 96px;
-            height: 24px;
-            background: black;
-            border-radius: 20px;
-            z-index: 20;
-        }
+      .dynamic-island {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 8px;        /* Smaller width for a dot */
+    height: 8px;       /* Smaller height for a dot */
+    background: black;
+    border-radius: 50%; /* Makes it a perfect circle */
+    z-index: 20;
+}
 
         .screen-image {
             width: 100%;
@@ -1249,14 +1249,14 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
         <!-- Footer -->
         <footer class="text-center text-xs md:text-sm py-6 md:py-8 reveal reveal-delay-4" style="border-top: 1px solid var(--footer-border);">
             <p class="font-medium" style="color: var(--text-tertiary);">© 2025 ATIERA BSIT 4101 CLUSTER 1. All rights reserved.</p>
-            <p class="mt-2 flex items-center justify-center gap-2" style="color: var(--text-tertiary);">
-                <span>Made with</span>
-                <span class="text-red-500 text-lg">❤️</span>
-                <span>in the Philippines</span>
-            </p>
+          <p class="mt-2 flex items-center justify-center gap-2" style="color: var(--text-tertiary);">
+    <span>4201</span>
+    <span class="text-red-500 text-lg">Hr3</span>
+    <span>Atiera</span>
+</p>
             <div class="flex flex-wrap justify-center gap-4 md:gap-6 mt-4 md:mt-6">
-                <a href="#" class="footer-link">Privacy Policy</a>
-                <a href="#" class="footer-link">Terms of Use</a>
+                <a href="/public_html/user/privacyPolicy.php" class="footer-link">Privacy Policy</a>
+                <a href="/public_html/user/terms.php" class="footer-link">Terms of Use</a>
                 <a href="#" class="footer-link">Support</a>
                 <a href="#" class="footer-link">Contact</a>
             </div>
