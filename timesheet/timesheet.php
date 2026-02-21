@@ -10,6 +10,14 @@ updateModuleHeartbeat('TimeSheet');
 session_start();
 
 use Mpdf\Mpdf;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Font as StyleFont;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+
 require_once __DIR__ . '/../vendor/autoload.php';
 
 // Redirect if not logged in
@@ -19,7 +27,6 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Get session info
-
 $roles = $_SESSION['roles'] ?? 'Employee';
 $roleArray = explode(',', $roles);
 $role = trim($roleArray[0]);
@@ -31,7 +38,6 @@ $userDepartmentId = $_SESSION['department_id'] ?? null;
 
 // Can edit timesheets?
 $canEdit = in_array($role, ['Admin','Manager']);
-
 
 date_default_timezone_set('Asia/Manila');
 
@@ -127,7 +133,6 @@ ON DUPLICATE KEY UPDATE
     updated_at = NOW();
 ";
 
-
 $mainConn->query($syncSql);
 
 // Handle single Approve/Reject
@@ -153,6 +158,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['bulk_action'], $_POST
         $mainConn->query("UPDATE timesheet SET status='$bulk_action' WHERE timesheet_id IN ($ids_list)");
     }
 }
+
 // ==========================
 // APPLY APPROVED LEAVE TO TIMESHEET
 // ==========================
@@ -310,13 +316,11 @@ ORDER BY t.period_start DESC
 
 $res = $mainConn->query($sql);
 
-
 // Fetch all departments and positions
 $deptRes = $mainConn->query("SELECT department_id, name FROM hr3_employeedbhr3.departments");
 $posRes = $mainConn->query("SELECT position_id, title FROM hr3_employeedbhr3.positions");
-// Function to generate PDF HTML
 
-// Function to generate PDF HTML - LONG BOND PAPER PORTRAIT VERSION
+// Function to generate PDF HTML
 function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') {
     $totalWorkedHours = 0;
     $totalOvertime = 0;
@@ -909,11 +913,209 @@ function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') 
     return $html;
 }
 
-// Replace your existing PDF generation code with LONG BOND PAPER - PORTRAIT version
-if(isset($_GET['view_pdf']) || isset($_GET['download_pdf'])) {
+// Function to generate Excel file
+function generateTimesheetExcel($res, $filters = [], $userName = '') {
+    $spreadsheet = new Spreadsheet();
+    $sheet = $spreadsheet->getActiveSheet();
     
-    // Re-fetch the data with all filters for PDF
-    $sql = "
+    // Set document properties
+    $spreadsheet->getProperties()
+        ->setCreator($userName)
+        ->setLastModifiedBy($userName)
+        ->setTitle("Timesheet Report")
+        ->setSubject("Employee Timesheet Report")
+        ->setDescription("Timesheet report generated from HRMS")
+        ->setKeywords("timesheet attendance hr")
+        ->setCategory("HR Reports");
+    
+    // Add header with company info
+    $sheet->setCellValue('A1', 'ATIÉRA HOTEL AND RESTAURANT');
+    $sheet->setCellValue('A2', 'EMPLOYEE TIMESHEET REPORT');
+    $sheet->setCellValue('A3', 'Generated: ' . date('M d, Y h:i A'));
+    $sheet->setCellValue('A4', 'Prepared By: ' . $userName);
+    
+    // Add filter information
+    $row = 6;
+    if (!empty($filters)) {
+        $sheet->setCellValue('A' . $row, 'ACTIVE FILTERS:');
+        $row++;
+        foreach($filters as $key => $value) {
+            if (!empty($value)) {
+                $sheet->setCellValue('A' . $row, ucfirst(str_replace('_', ' ', $key)) . ': ' . $value);
+                $row++;
+            }
+        }
+        $row += 2;
+    } else {
+        $row = 8;
+    }
+    
+    // Calculate totals
+    $totalWorkedHours = 0;
+    $totalOvertime = 0;
+    $totalUndertime = 0;
+    $totalBreakHours = 0;
+    $pendingCount = 0;
+    $approvedCount = 0;
+    $rejectedCount = 0;
+    
+    if ($res && $res->num_rows > 0) {
+        $res->data_seek(0);
+        while ($dataRow = $res->fetch_assoc()) {
+            $totalWorkedHours += floatval($dataRow['total_hours']);
+            $totalOvertime += floatval($dataRow['overtime_hours']);
+            $totalUndertime += floatval($dataRow['undertime_hours']);
+            $totalBreakHours += floatval($dataRow['break_hours']);
+            
+            switch($dataRow['status']) {
+                case 'Pending': $pendingCount++; break;
+                case 'Approved': $approvedCount++; break;
+                case 'Rejected': $rejectedCount++; break;
+            }
+        }
+        $res->data_seek(0);
+    }
+    
+    // Add summary section
+    $sheet->setCellValue('A' . $row, 'SUMMARY STATISTICS');
+    $row++;
+    $sheet->setCellValue('A' . $row, 'Total Entries:');
+    $sheet->setCellValue('B' . $row, $res->num_rows);
+    $row++;
+    $sheet->setCellValue('A' . $row, 'Total Hours Worked:');
+    $sheet->setCellValue('B' . $row, number_format($totalWorkedHours, 2) . ' hrs');
+    $row++;
+    $sheet->setCellValue('A' . $row, 'Total Overtime:');
+    $sheet->setCellValue('B' . $row, number_format($totalOvertime, 2) . ' hrs');
+    $row++;
+    $sheet->setCellValue('A' . $row, 'Total Undertime:');
+    $sheet->setCellValue('B' . $row, number_format($totalUndertime, 2) . ' hrs');
+    $row++;
+    $sheet->setCellValue('A' . $row, 'Total Break Hours:');
+    $sheet->setCellValue('B' . $row, number_format($totalBreakHours, 2) . ' hrs');
+    $row += 2;
+    
+    // Add status distribution
+    $sheet->setCellValue('A' . $row, 'STATUS DISTRIBUTION');
+    $row++;
+    $sheet->setCellValue('A' . $row, 'Approved:');
+    $sheet->setCellValue('B' . $row, $approvedCount . ' (' . number_format($approvedCount / max(1, $res->num_rows) * 100, 1) . '%)');
+    $row++;
+    $sheet->setCellValue('A' . $row, 'Pending:');
+    $sheet->setCellValue('B' . $row, $pendingCount . ' (' . number_format($pendingCount / max(1, $res->num_rows) * 100, 1) . '%)');
+    $row++;
+    $sheet->setCellValue('A' . $row, 'Rejected:');
+    $sheet->setCellValue('B' . $row, $rejectedCount . ' (' . number_format($rejectedCount / max(1, $res->num_rows) * 100, 1) . '%)');
+    $row += 2;
+    
+    // Table headers
+    $headers = ['Employee', 'Department', 'Position', 'Work Date', 'Total Hours', 'Overtime', 'Undertime', 'Break Hours', 'Status', 'Remarks'];
+    $col = 'A';
+    foreach ($headers as $header) {
+        $sheet->setCellValue($col . $row, $header);
+        $col++;
+    }
+    
+    // Style headers
+    $headerStyle = [
+        'font' => [
+            'bold' => true,
+            'color' => ['rgb' => 'FFFFFF'],
+        ],
+        'fill' => [
+            'fillType' => Fill::FILL_SOLID,
+            'startColor' => ['rgb' => '1A3E60'],
+        ],
+        'borders' => [
+            'allBorders' => [
+                'borderStyle' => Border::BORDER_THIN,
+                'color' => ['rgb' => '000000'],
+            ],
+        ],
+        'alignment' => [
+            'horizontal' => Alignment::HORIZONTAL_CENTER,
+            'vertical' => Alignment::VERTICAL_CENTER,
+        ],
+    ];
+    $sheet->getStyle('A' . $row . ':J' . $row)->applyFromArray($headerStyle);
+    
+    // Data rows
+    $dataRow = $row + 1;
+    if ($res && $res->num_rows > 0) {
+        $res->data_seek(0);
+        while ($data = $res->fetch_assoc()) {
+            $totalHours = floatval($data['total_hours']);
+            $hours = floor($totalHours);
+            $minutes = round(($totalHours - $hours) * 60);
+            $totalHoursFormatted = $hours . 'h ' . ($minutes > 0 ? $minutes . 'm' : '0m');
+            
+            $sheet->setCellValue('A' . $dataRow, $data['employee_name'] ?? 'N/A');
+            $sheet->setCellValue('B' . $dataRow, $data['department_name'] ?? 'N/A');
+            $sheet->setCellValue('C' . $dataRow, $data['position_title'] ?? 'N/A');
+            $sheet->setCellValue('D' . $dataRow, date('M d, Y', strtotime($data['period_start'])));
+            $sheet->setCellValue('E' . $dataRow, $totalHoursFormatted);
+            $sheet->setCellValue('F' . $dataRow, number_format($data['overtime_hours'], 2));
+            $sheet->setCellValue('G' . $dataRow, number_format($data['undertime_hours'], 2));
+            $sheet->setCellValue('H' . $dataRow, number_format($data['break_hours'], 2));
+            $sheet->setCellValue('I' . $dataRow, $data['status']);
+            $sheet->setCellValue('J' . $dataRow, $data['remarks'] ?? '');
+            
+            // Color code status
+            $statusCell = 'I' . $dataRow;
+            if ($data['status'] == 'Approved') {
+                $sheet->getStyle($statusCell)->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()->setRGB('28A745');
+                $sheet->getStyle($statusCell)->getFont()->getColor()->setRGB('FFFFFF');
+            } elseif ($data['status'] == 'Pending') {
+                $sheet->getStyle($statusCell)->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()->setRGB('FFC107');
+            } elseif ($data['status'] == 'Rejected') {
+                $sheet->getStyle($statusCell)->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()->setRGB('DC3545');
+                $sheet->getStyle($statusCell)->getFont()->getColor()->setRGB('FFFFFF');
+            }
+            
+            $dataRow++;
+        }
+    }
+    
+    // Auto-size columns
+    foreach (range('A', 'J') as $col) {
+        $sheet->getColumnDimension($col)->setAutoSize(true);
+    }
+    
+    // Add borders to data
+    $lastRow = $dataRow - 1;
+    $dataRange = 'A' . ($row + 1) . ':J' . $lastRow;
+    $sheet->getStyle($dataRange)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+    
+    // Add alternating row colors
+    for ($i = $row + 1; $i <= $lastRow; $i++) {
+        if ($i % 2 == 0) {
+            $sheet->getStyle('A' . $i . ':J' . $i)->getFill()
+                ->setFillType(Fill::FILL_SOLID)
+                ->getStartColor()->setRGB('F2F2F2');
+        }
+    }
+    
+    // Add footer with generation info
+    $footerRow = $lastRow + 3;
+    $sheet->setCellValue('A' . $footerRow, 'Generated on: ' . date('Y-m-d H:i:s'));
+    $sheet->setCellValue('A' . ($footerRow + 1), 'Generated by: ' . $userName);
+    $sheet->setCellValue('A' . ($footerRow + 2), 'Confidential - For internal use only');
+    
+    return $spreadsheet;
+}
+
+// Handle PDF/Excel exports
+if(isset($_GET['export'])) {
+    $exportType = $_GET['export'];
+    
+    // Re-fetch the data with all filters for export
+    $exportSql = "
     SELECT 
         t.*, 
         CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
@@ -927,7 +1129,7 @@ if(isset($_GET['view_pdf']) || isset($_GET['download_pdf'])) {
     ORDER BY t.period_start DESC
     ";
     
-    $pdfRes = $mainConn->query($sql);
+    $exportRes = $mainConn->query($exportSql);
     
     // Collect active filters for display
     $activeFilters = [
@@ -939,13 +1141,9 @@ if(isset($_GET['view_pdf']) || isset($_GET['download_pdf'])) {
         'to' => isset($_GET['end_date']) && !empty($_GET['end_date']) ? date('M d, Y', strtotime($_GET['end_date'])) : ''
     ];
     
-    // Generate enhanced HTML for Long Bond Paper - PORTRAIT
-    $html = generateTimesheetHTML($pdfRes, $activeFilters, $role, $userName);
-    
-    // Get PDF password protection
     $reportName = "Timesheet Report";
     $password = '';
-    $stmtPass = $conn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
+    $stmtPass = $mainConn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
     $stmtPass->bind_param("s", $reportName);
     $stmtPass->execute();
     $resultPass = $stmtPass->get_result();
@@ -955,45 +1153,220 @@ if(isset($_GET['view_pdf']) || isset($_GET['download_pdf'])) {
         }
     }
     $stmtPass->close();
-    
-    // Generate PDF with LONG BOND PAPER - PORTRAIT settings
-    $mpdf = new Mpdf([
-        'format' => 'LEGAL', // Long Bond Paper (8.5 x 14 inches)
-        'orientation' => 'P', // PORTRAIT mode for long bond paper
-        'margin_left' => 15,
-        'margin_right' => 15,
-        'margin_top' => 35,
-        'margin_bottom' => 25,
-        'margin_header' => 8,
-        'margin_footer' => 8,
-        'tempDir' => __DIR__.'/../tmp'
-    ]);
-    
-    // Set PDF metadata
-    $mpdf->SetTitle('Timesheet Report - ' . date('Y-m-d'));
-    $mpdf->SetAuthor($userName);
-    $mpdf->SetCreator('ATIÉRA HRMS v2.0');
-    $mpdf->SetSubject('Employee Timesheet Report - Long Bond Paper (Portrait)');
-    $mpdf->SetKeywords('timesheet, attendance, hr, report, legal, portrait');
-    
-    // Apply password if protected
-    if (!empty($password)) {
-        $mpdf->SetProtection(['print', 'copy', 'print-highres'], $password, $password);
-    }
-    
-    $mpdf->WriteHTML($html);
-    
-    // Output based on request
-    if(isset($_GET['view_pdf'])) {
-        $mpdf->Output('Timesheet_Report_' . date('Y-m-d') . '.pdf', 'I');
-    } else {
-        $filename = 'Timesheet_Report_Portrait_' . date('Y-m-d_H-i-s') . '.pdf';
-        $mpdf->Output($filename, 'D');
-    }
-    exit;
-}
-?>
 
+    if ($exportType == 'pdf') {
+        // Generate PDF
+        $html = generateTimesheetHTML($exportRes, $activeFilters, $role, $userName);
+        
+        // Generate PDF with LONG BOND PAPER - PORTRAIT settings
+        $mpdf = new Mpdf([
+            'format' => 'LEGAL',
+            'orientation' => 'P',
+            'margin_left' => 15,
+            'margin_right' => 15,
+            'margin_top' => 35,
+            'margin_bottom' => 25,
+            'margin_header' => 8,
+            'margin_footer' => 8,
+            'tempDir' => __DIR__.'/../tmp'
+        ]);
+        
+        // Set PDF metadata
+        $mpdf->SetTitle('Timesheet Report - ' . date('Y-m-d'));
+        $mpdf->SetAuthor($userName);
+        $mpdf->SetCreator('ATIÉRA HRMS v2.0');
+        $mpdf->SetSubject('Employee Timesheet Report - Long Bond Paper (Portrait)');
+        $mpdf->SetKeywords('timesheet, attendance, hr, report, legal, portrait');
+        
+        // Apply password if protected
+        if (!empty($password)) {
+            $mpdf->SetProtection(['print', 'copy', 'print-highres'], $password, $password);
+        }
+        
+        $mpdf->WriteHTML($html);
+        
+        // Output PDF
+        $mpdf->Output('Timesheet_Report_' . date('Y-m-d') . '.pdf', 'I');
+        exit;
+        
+    } elseif ($exportType == 'excel') {
+        // Generate Excel
+        $spreadsheet = generateTimesheetExcel($exportRes, $activeFilters, $userName);
+        if (!empty($password)) {
+            $spreadsheet->getSecurity()->setLockWindows(true);
+            $spreadsheet->getSecurity()->setLockStructure(true);
+            $spreadsheet->getSecurity()->setWorkbookPassword($password);
+        }
+
+        $xlsxName = 'Timesheet_Report_' . date('Y-m-d') . '.xlsx';
+        if (!empty($password)) {
+            $tmpDir = __DIR__ . '/../tmp';
+            if (!is_dir($tmpDir)) {
+                mkdir($tmpDir, 0775, true);
+            }
+            $tmpXlsx = tempnam($tmpDir, 'ts_xlsx_');
+            if ($tmpXlsx === false) {
+                die('Failed to create temporary file for Excel export.');
+            }
+            $writer = new Xlsx($spreadsheet);
+            if (method_exists($writer, 'setPassword')) {
+                $writer->setPassword($password);
+            }
+            $writer->save($tmpXlsx);
+
+            if (class_exists('ZipArchive')) {
+                $zipName = 'Timesheet_Report_' . date('Y-m-d') . '.zip';
+                $tmpZip = tempnam($tmpDir, 'ts_zip_');
+                if ($tmpZip === false) {
+                    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                    header('Content-Disposition: attachment;filename="' . $xlsxName . '"');
+                    header('Cache-Control: max-age=0');
+                    readfile($tmpXlsx);
+                    @unlink($tmpXlsx);
+                    exit;
+                }
+                $zip = new ZipArchive();
+                if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
+                    if (method_exists($zip, 'setPassword')) {
+                        $zip->setPassword($password);
+                    }
+                    $zip->addFile($tmpXlsx, $xlsxName);
+                    if (method_exists($zip, 'setEncryptionName')) {
+                        $zip->setEncryptionName($xlsxName, ZipArchive::EM_AES_256);
+                    }
+                    $zip->close();
+
+                    header('Content-Type: application/zip');
+                    header('Content-Disposition: attachment;filename="' . $zipName . '"');
+                    header('Content-Length: ' . filesize($tmpZip));
+                    readfile($tmpZip);
+                    @unlink($tmpZip);
+                } else {
+                    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                    header('Content-Disposition: attachment;filename="' . $xlsxName . '"');
+                    header('Cache-Control: max-age=0');
+                    readfile($tmpXlsx);
+                }
+            } else {
+                header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                header('Content-Disposition: attachment;filename="' . $xlsxName . '"');
+                header('Cache-Control: max-age=0');
+                readfile($tmpXlsx);
+            }
+
+            @unlink($tmpXlsx);
+            exit;
+        }
+
+        // Set headers for download
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="' . $xlsxName . '"');
+        header('Cache-Control: max-age=0');
+
+        // Create writer and output to browser
+        $writer = new Xlsx($spreadsheet);
+        $writer->save('php://output');
+        exit;
+        
+    } elseif ($exportType == 'csv') {
+        // Generate CSV
+        $csvName = 'Timesheet_Report_' . date('Y-m-d') . '.csv';
+        if (!empty($password)) {
+            $tmpDir = __DIR__ . '/../tmp';
+            if (!is_dir($tmpDir)) {
+                mkdir($tmpDir, 0775, true);
+            }
+            $tmpCsv = tempnam($tmpDir, 'ts_csv_');
+            if ($tmpCsv === false) {
+                die('Failed to create temporary file for CSV export.');
+            }
+            $output = fopen($tmpCsv, 'w');
+        } else {
+            header('Content-Type: text/csv');
+            header('Content-Disposition: attachment;filename="' . $csvName . '"');
+            $output = fopen('php://output', 'w');
+        }
+        
+        // Add UTF-8 BOM for Excel compatibility
+        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
+        
+        // Add headers
+        fputcsv($output, ['Employee', 'Department', 'Position', 'Work Date', 'Total Hours', 'Overtime', 'Undertime', 'Break Hours', 'Status', 'Remarks']);
+        
+        // Add data
+        if ($exportRes && $exportRes->num_rows > 0) {
+            $exportRes->data_seek(0);
+            while ($row = $exportRes->fetch_assoc()) {
+                $totalHours = floatval($row['total_hours']);
+                $hours = floor($totalHours);
+                $minutes = round(($totalHours - $hours) * 60);
+                $totalHoursFormatted = $hours . 'h ' . ($minutes > 0 ? $minutes . 'm' : '0m');
+                
+                fputcsv($output, [
+                    $row['employee_name'] ?? 'N/A',
+                    $row['department_name'] ?? 'N/A',
+                    $row['position_title'] ?? 'N/A',
+                    date('Y-m-d', strtotime($row['period_start'])),
+                    $totalHoursFormatted,
+                    number_format($row['overtime_hours'], 2),
+                    number_format($row['undertime_hours'], 2),
+                    number_format($row['break_hours'], 2),
+                    $row['status'],
+                    $row['remarks'] ?? ''
+                ]);
+            }
+        }
+        
+        fclose($output);
+
+        if (!empty($password)) {
+            if (!class_exists('ZipArchive')) {
+                header('Content-Type: text/csv');
+                header('Content-Disposition: attachment;filename="' . $csvName . '"');
+                readfile($tmpCsv);
+                @unlink($tmpCsv);
+                exit;
+            }
+            $zipName = 'Timesheet_Report_' . date('Y-m-d') . '.zip';
+            $tmpZip = tempnam($tmpDir, 'ts_zip_');
+            if ($tmpZip === false) {
+                header('Content-Type: text/csv');
+                header('Content-Disposition: attachment;filename="' . $csvName . '"');
+                readfile($tmpCsv);
+                @unlink($tmpCsv);
+                exit;
+            }
+            $zip = new ZipArchive();
+            if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
+                if (method_exists($zip, 'setPassword')) {
+                    $zip->setPassword($password);
+                }
+                $zip->addFile($tmpCsv, $csvName);
+                if (method_exists($zip, 'setEncryptionName')) {
+                    $zip->setEncryptionName($csvName, ZipArchive::EM_AES_256);
+                }
+                $zip->close();
+            } else {
+                header('Content-Type: text/csv');
+                header('Content-Disposition: attachment;filename="' . $csvName . '"');
+                readfile($tmpCsv);
+                @unlink($tmpCsv);
+                @unlink($tmpZip);
+                exit;
+            }
+            header('Content-Type: application/zip');
+            header('Content-Disposition: attachment;filename="' . $zipName . '"');
+            header('Content-Length: ' . filesize($tmpZip));
+            readfile($tmpZip);
+            @unlink($tmpCsv);
+            @unlink($tmpZip);
+        }
+        exit;
+    }
+}
+
+// Remove old PDF generation code and replace with new export handling
+?>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -1003,6 +1376,48 @@ if(isset($_GET['view_pdf']) || isset($_GET['download_pdf'])) {
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<style>
+/* Custom styles for export dropdown */
+.export-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.export-dropdown-content {
+    display: none;
+    position: absolute;
+    right: 0;
+    background-color: white;
+    min-width: 160px;
+    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+    z-index: 1;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.export-dropdown:hover .export-dropdown-content {
+    display: block;
+}
+
+.export-dropdown-content a {
+    color: #333;
+    padding: 12px 16px;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background-color 0.3s;
+}
+
+.export-dropdown-content a:hover {
+    background-color: #f1f5f9;
+}
+
+.export-dropdown-content a i {
+    width: 18px;
+    height: 18px;
+}
+</style>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     lucide.createIcons();
@@ -1023,10 +1438,37 @@ document.addEventListener("DOMContentLoaded", function () {
 
          <div class="bg-white shadow-md rounded-2xl p-6 md:p-10 w-full mx-auto mt-6 mb-10">
     <div class="max-w-7xl mx-auto">
-        <h1 class="text-2xl font-bold mb-4 flex items-center gap-2">
-            <i data-lucide="clock"></i>
-            Timesheet Management (<?= htmlspecialchars($role) ?>)
-        </h1>
+        <div class="flex justify-between items-center mb-4">
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <i data-lucide="clock"></i>
+                Timesheet Management (<?= htmlspecialchars($role) ?>)
+            </h1>
+            
+            <?php if (in_array($role, ['Admin', 'Manager'])): ?>
+            <!-- Export Dropdown -->
+            <div class="export-dropdown">
+                <button class="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700 transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Export Report
+                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </button>
+                <div class="export-dropdown-content">
+                    <a href="?<?= http_build_query(array_merge($_GET, ['export' => 'pdf'])) ?>" target="_blank">
+                        <i data-lucide="file-text" class="w-4 h-4 text-red-500"></i>
+                        PDF Document
+                    </a>
+                    <a href="?<?= http_build_query(array_merge($_GET, ['export' => 'excel'])) ?>">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-green-600"></i>
+                        Excel Spreadsheet
+                    </a>
+                    <a href="?<?= http_build_query(array_merge($_GET, ['export' => 'csv'])) ?>">
+                        <i data-lucide="table" class="w-4 h-4 text-blue-600"></i>
+                        CSV File
+                    </a>
+                </div>
+            </div>
+            <?php endif; ?>
+        </div>
 
         <?php $canEdit = in_array($role, ['Manager', 'Admin']); ?>
         
@@ -1148,10 +1590,9 @@ $posRes = $posStmt->get_result();
 
     <!-- Buttons -->
     <div class="flex flex-col gap-1">
-        <button type="submit" name="view_pdf" value="1" class="bg-green-500 text-white px-3 py-1 rounded w-full md:w-auto" onclick="this.form.target='_blank';">
-            View PDF
+        <button type="submit" name="clear_filters" value="1" class="bg-gray-500 text-white px-3 py-1 rounded w-full md:w-auto" onclick="window.location.href='<?= strtok($_SERVER['REQUEST_URI'], '?') ?>'; return false;">
+            Clear Filters
         </button>
-        <a href="<?= strtok($_SERVER['REQUEST_URI'], '?') ?>" class="bg-gray-500 text-white px-3 py-1 rounded w-full md:w-auto text-center">Clear Filters</a>
     </div>
 </form>
 <?php endif; ?>
@@ -1159,18 +1600,21 @@ $posRes = $posStmt->get_result();
 <script>
 // Auto-submit employee text field after typing (debounce 500ms)
 let typingTimer;
-document.getElementById("employeeInput").addEventListener("keyup", function() {
-    clearTimeout(typingTimer);
-    typingTimer = setTimeout(() => {
-        document.getElementById("filterForm").submit();
-    }, 1000);
-});
+const employeeInput = document.getElementById("employeeInput");
+if (employeeInput) {
+    employeeInput.addEventListener("keyup", function() {
+        clearTimeout(typingTimer);
+        typingTimer = setTimeout(() => {
+            document.getElementById("filterForm").submit();
+        }, 1000);
+    });
+}
 </script>
 
 
         <!-- BULK ACTION -->
         <?php if ($canEdit): ?>
-        <form method="POST">
+        <form method="POST" id="bulkForm">
             <div class="mb-4 flex flex-wrap gap-2 items-center">
                 <select name="bulk_action" class="border rounded px-2 py-1">
                     <option value="">Bulk Action</option>
