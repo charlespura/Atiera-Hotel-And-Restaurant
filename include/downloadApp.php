@@ -905,25 +905,24 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
     <div class="fixed top-0 left-0 w-full z-50">
         <div class="progress-bar" style="width: 100%;"></div>
     </div>
-
-    <!-- Navigation Bar -->
-    <nav class="flex justify-between items-center mb-6 md:mb-8 max-w-7xl mx-auto relative z-10 reveal reveal-delay-1" style="background: var(--nav-bg); backdrop-filter: blur(12px); border-radius: 1rem; padding: 0.75rem 1rem; border: 1px solid rgba(255,255,255,0.1);">
-        <div class="flex items-center gap-2 md:gap-3">
-            <img src="<?php echo $basePath; ?>logo.png" alt="ATIERA" class="h-10 md:h-12 w-auto drop-shadow-lg">
-            <div>
-                <div class="text-base md:text-xl font-bold" style="color: var(--nav-text);">ATIERA HR3</div>
-                <div class="text-xs" style="color: rgba(255,255,255,0.7);">Enterprise Mobile App</div>
-            </div>
+<!-- Navigation Bar -->
+<nav class="flex justify-between items-center mb-6 md:mb-8 max-w-7xl mx-auto relative z-50 reveal reveal-delay-1 sticky top-4 md:top-6" style="background: var(--nav-bg); backdrop-filter: blur(12px); border-radius: 1rem; padding: 0.75rem 1rem; border: 1px solid rgba(255,255,255,0.1);">
+    <div class="flex items-center gap-2 md:gap-3">
+        <img src="<?php echo $basePath; ?>logo.png" alt="ATIERA" class="h-10 md:h-12 w-auto drop-shadow-lg">
+        <div>
+            <div class="text-base md:text-xl font-bold" style="color: var(--nav-text);">ATIERA HR3</div>
+            <div class="text-xs" style="color: rgba(255,255,255,0.7);">Enterprise Mobile App</div>
         </div>
-        <div class="flex items-center gap-2 md:gap-4">
-            <a href="/public_html/index.php" class="nav-link px-3 md:px-4 py-2 rounded-lg hover:bg-white/10 transition-all flex items-center gap-1 md:gap-2 text-sm md:text-base">
-                <span>←</span> <span class="hidden sm:inline">Back to Login</span>
-            </a>
-            <button id="modeBtn" class="w-10 h-10 rounded-lg border hover:bg-white/10 transition-all duration-300" style="border-color: rgba(255,255,255,0.2); color: var(--nav-text); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;" title="Toggle dark mode" aria-label="Toggle dark mode">
-                🌓
-            </button>
-        </div>
-    </nav>
+    </div>
+    <div class="flex items-center gap-2 md:gap-4">
+        <a href="/public_html/index.php" class="nav-link px-3 md:px-4 py-2 rounded-lg hover:bg-white/10 transition-all flex items-center gap-1 md:gap-2 text-sm md:text-base">
+            <span>←</span> <span class="hidden sm:inline">Back to Login</span>
+        </a>
+        <button id="modeBtn" class="w-10 h-10 rounded-lg border hover:bg-white/10 transition-all duration-300" style="border-color: rgba(255,255,255,0.2); color: var(--nav-text); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;" title="Toggle dark mode" aria-label="Toggle dark mode">
+            🌓
+        </button>
+    </div>
+</nav>
 
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto relative z-10">
@@ -1131,7 +1130,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
                     </div>
                     <div class="flex justify-between py-2 text-sm md:text-base" style="border-bottom: 1px solid var(--border-color);">
                         <span style="color: var(--text-tertiary);">Size</span>
-                        <span class="font-semibold" style="color: var(--text-primary);">45.2 MB</span>
+                        <span class="font-semibold" style="color: var(--text-primary);">127.2 MB</span>
                     </div>
                     <div class="flex justify-between py-2 text-sm md:text-base" style="border-bottom: 1px solid var(--border-color);">
                         <span style="color: var(--text-tertiary);">Category</span>
@@ -1255,8 +1254,8 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
     <span>Atiera</span>
 </p>
             <div class="flex flex-wrap justify-center gap-4 md:gap-6 mt-4 md:mt-6">
-                <a href="/public_html/user/privacyPolicy.php" class="footer-link">Privacy Policy</a>
-                <a href="/public_html/user/terms.php" class="footer-link">Terms of Use</a>
+                  <a href="/public_html/user/privacyPolicy.php" target="_blank"   class="footer-link">Privacy Policy</a>
+                  <a href="/public_html/user/terms.php" target="_blank"class="footer-link">Terms of Use</a>
                 <a href="#" class="footer-link">Support</a>
                 <a href="#" class="footer-link">Contact</a>
             </div>
