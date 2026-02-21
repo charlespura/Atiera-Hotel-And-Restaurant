@@ -88,7 +88,7 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
                  <?php include 'settingNavbar.php'; ?>  
     <div class="flex justify-between items-center mb-6">
 
-        <h1 class="text-2xl font-bold pt-12">PDF Report Passwords</h1>
+        <h1 class="text-2xl font-bold pt-12">Settings | PDF Report Passwords</h1>
     </div>
 
 

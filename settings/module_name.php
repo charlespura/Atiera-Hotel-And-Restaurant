@@ -46,7 +46,7 @@ if (!$result) die("Query failed: " . $conn->error);
 
       <!-- Header -->
       <div class="flex items-center justify-between border-b">
-        <h2 class="text-xl font-semibold text-gray-800 mt-4">Module Status</h2>
+        <h2 class="text-xl font-semibold text-gray-800 mt-4">Setting | Module Status</h2>
         <?php include '../profile.php'; ?>
       </div>
 
