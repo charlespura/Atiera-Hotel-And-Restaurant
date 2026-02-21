@@ -802,172 +802,259 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               }
           ?>
 
-          <?php if($employee): ?>
-          <div class="bg-white shadow rounded-lg p-4">
-              <!-- Calendar Navigation -->
-              <div class="flex justify-between items-center mb-4">
-                  <a href="?month=<?= date('m', strtotime($prevMonth)) ?>&year=<?= date('Y', strtotime($prevMonth)) ?>" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">&larr; Previous</a>
-                  <h2 class="text-xl font-semibold"><?= date('F Y', strtotime($month_start)) ?></h2>
-                  <a href="?month=<?= date('m', strtotime($nextMonth)) ?>&year=<?= date('Y', strtotime($nextMonth)) ?>" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Next &rarr;</a>
-              </div>
-              
-              <!-- Holiday Banner for the Month -->
-              <?php if (!empty($holidays_by_date)): ?>
-              <div class="mb-4 p-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-lg">
-                  <h3 class="text-sm font-semibold text-gray-700 flex items-center mb-2">
-                      <i data-lucide="calendar-check" class="w-4 h-4 mr-1 text-red-500"></i>
-                      Holidays This Month:
-                  </h3>
-                  <div class="flex flex-wrap gap-2">
-                      <?php foreach ($holidays_by_date as $date => $holiday): ?>
-                      <div class="holiday-badge flex items-center px-3 py-1.5 rounded-full text-xs font-medium text-white shadow-sm" 
-                           style="background-color: <?= $holiday['color_code'] ?>">
-                          <span><?= date('M d', strtotime($date)) ?>: <?= htmlspecialchars($holiday['holiday_name']) ?></span>
-                          <?php if ($holiday['is_paid']): ?>
-                            <span class="ml-2 px-1.5 py-0.5 bg-white bg-opacity-30 rounded-full text-[10px]">Paid</span>
-                          <?php endif; ?>
-                      </div>
-                      <?php endforeach; ?>
-                  </div>
-              </div>
-              <?php endif; ?>
+  <?php if($employee): ?>
+<div class="bg-white shadow rounded-lg p-4">
+    <!-- Calendar Navigation with Google Calendar Buttons -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+        <div class="flex items-center space-x-2">
+            <a href="?month=<?= date('m', strtotime($prevMonth)) ?>&year=<?= date('Y', strtotime($prevMonth)) ?>" 
+               class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 transition">&larr; Previous</a>
+            <h2 class="text-xl font-semibold"><?= date('F Y', strtotime($month_start)) ?></h2>
+            <a href="?month=<?= date('m', strtotime($nextMonth)) ?>&year=<?= date('Y', strtotime($nextMonth)) ?>" 
+               class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 transition">Next &rarr;</a>
+        </div>
+        
+        <!-- Google Calendar Sync Buttons -->
+        <div class="flex flex-wrap gap-2">
+            <button onclick="exportToGoogleCalendar()" 
+                    class="flex items-center px-4 py-2 bg-[#4285F4] text-white rounded-lg hover:bg-[#3367D6] transition-all duration-300 transform hover:scale-105 shadow-md">
+                <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V9h14v10zM7 11h5v5H7v-5z"/>
+                </svg>
+                Add to Google Calendar
+            </button>
+            
+            <button onclick="downloadICS()" 
+                    class="flex items-center px-4 py-2 bg-[#34A853] text-white rounded-lg hover:bg-[#2E7D32] transition-all duration-300 transform hover:scale-105 shadow-md">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Download ICS File
+            </button>
+            
+            <button onclick="syncWithDeviceCalendar()" 
+                    class="flex items-center px-4 py-2 bg-[#EA4335] text-white rounded-lg hover:bg-[#C62828] transition-all duration-300 transform hover:scale-105 shadow-md">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Sync to Device
+            </button>
+        </div>
+    </div>
+    
+    <!-- Holiday Banner for the Month -->
+    <?php if (!empty($holidays_by_date)): ?>
+    <div class="mb-4 p-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-lg">
+        <h3 class="text-sm font-semibold text-gray-700 flex items-center mb-2">
+            <i data-lucide="calendar-check" class="w-4 h-4 mr-1 text-red-500"></i>
+            Holidays This Month:
+        </h3>
+        <div class="flex flex-wrap gap-2">
+            <?php foreach ($holidays_by_date as $date => $holiday): ?>
+            <div class="holiday-badge flex items-center px-3 py-1.5 rounded-full text-xs font-medium text-white shadow-sm" 
+                 style="background-color: <?= $holiday['color_code'] ?>">
+                <span><?= date('M d', strtotime($date)) ?>: <?= htmlspecialchars($holiday['holiday_name']) ?></span>
+                <?php if ($holiday['is_paid']): ?>
+                    <span class="ml-2 px-1.5 py-0.5 bg-white bg-opacity-30 rounded-full text-[10px]">Paid</span>
+                <?php endif; ?>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <?php endif; ?>
 
-              <!-- Weekday headers -->
-              <div class="grid grid-cols-7 text-center font-semibold text-gray-700 border-b pb-2">
-                  <?php foreach(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] as $wd): ?>
-                      <div><?= $wd ?></div>
-                  <?php endforeach; ?>
-              </div>
+    <!-- Weekday headers -->
+    <div class="grid grid-cols-7 text-center font-semibold text-gray-700 border-b pb-2">
+        <?php foreach(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] as $wd): ?>
+            <div><?= $wd ?></div>
+        <?php endforeach; ?>
+    </div>
 
-              <!-- Calendar grid -->
-              <div class="grid grid-cols-7 gap-2 mt-2">
-                  <?php
-                  $firstDayWeek = date('w', strtotime($month_start));
-                  for($i=0;$i<$firstDayWeek;$i++){
-                      echo '<div class="border rounded-lg p-2 bg-gray-50 min-h-[80px]"></div>';
-                  }
+    <!-- Calendar grid -->
+    <div class="grid grid-cols-7 gap-2 mt-2">
+        <?php
+        $firstDayWeek = date('w', strtotime($month_start));
+        for($i=0;$i<$firstDayWeek;$i++){
+            echo '<div class="border rounded-lg p-2 bg-gray-50 min-h-[80px]"></div>';
+        }
 
-                  foreach($days as $day):
-                      $shift_id = $schedules[$employee['employee_id']][$day] ?? '';
-                      $note_text = $notes[$employee['employee_id']][$day] ?? '';
-                      $isLeave = isset($leaves[$employee['employee_id']][$day]);
-                      $isHoliday = isset($holidays_by_date[$day]);
-                      $holiday = $isHoliday ? $holidays_by_date[$day] : null;
+        foreach($days as $day):
+            $shift_id = $schedules[$employee['employee_id']][$day] ?? '';
+            $note_text = $notes[$employee['employee_id']][$day] ?? '';
+            $isLeave = isset($leaves[$employee['employee_id']][$day]);
+            $isHoliday = isset($holidays_by_date[$day]);
+            $holiday = $isHoliday ? $holidays_by_date[$day] : null;
 
-                      if($isLeave){
-                          $shiftCode = 'Leave';
-                          $shiftTime = '';
-                          $shiftColor = 'red-400';
-                          $bgClass = 'bg-red-400';
-                      } elseif($isHoliday && !$holiday['is_paid']) {
-                          $shiftCode = 'Holiday';
-                          $shiftTime = '(Unpaid)';
-                          $shiftColor = 'gray-400';
-                          $bgClass = 'bg-gray-400';
-                      } elseif($isHoliday) {
-                          $shiftCode = $holiday['holiday_name'];
-                          $shiftTime = '(Paid)';
-                          $shiftColor = substr($holiday['color_code'], 1); // Remove # for tailwind
-                          $bgClass = ''; // Will use inline style
-                      } elseif($shift_id){
-                          $shiftCode = strtoupper($shiftsArray[$shift_id]['shift_code']);
-                          $shiftTime = $shiftsArray[$shift_id]['start_time'].' - '.$shiftsArray[$shift_id]['end_time'];
-                          $shiftColor = $shiftColors[$shiftCode] ?? 'gray-300';
-                          $bgClass = "bg-$shiftColor";
-                      } else {
-                          $shiftCode = 'Off';
-                          $shiftTime = '';
-                          $shiftColor = $shiftColors['Off'];
-                          $bgClass = "bg-$shiftColor";
-                      }
+            if($isLeave){
+                $shiftCode = 'Leave';
+                $shiftTime = '';
+                $shiftColor = 'red-400';
+                $bgClass = 'bg-red-400';
+                $eventTitle = 'On Leave';
+            } elseif($isHoliday && !$holiday['is_paid']) {
+                $shiftCode = 'Holiday';
+                $shiftTime = '(Unpaid)';
+                $shiftColor = 'gray-400';
+                $bgClass = 'bg-gray-400';
+                $eventTitle = $holiday['holiday_name'] . ' (Unpaid Holiday)';
+            } elseif($isHoliday) {
+                $shiftCode = $holiday['holiday_name'];
+                $shiftTime = '(Paid)';
+                $shiftColor = substr($holiday['color_code'], 1);
+                $bgClass = '';
+                $eventTitle = $holiday['holiday_name'] . ' (Paid Holiday)';
+            } elseif($shift_id){
+                $shiftCode = strtoupper($shiftsArray[$shift_id]['shift_code']);
+                $shiftTime = $shiftsArray[$shift_id]['start_time'].' - '.$shiftsArray[$shift_id]['end_time'];
+                $shiftColor = $shiftColors[$shiftCode] ?? 'gray-300';
+                $bgClass = "bg-$shiftColor";
+                $eventTitle = "Shift: $shiftCode";
+            } else {
+                $shiftCode = 'Off';
+                $shiftTime = '';
+                $shiftColor = $shiftColors['Off'];
+                $bgClass = "bg-$shiftColor";
+                $eventTitle = 'Day Off';
+            }
 
-                      $isWeekend = in_array(date('N', strtotime($day)), [6,7]);
-                      
-                      // Cell background for holidays
-                      $cellBgStyle = '';
-                      if ($isHoliday && !$isLeave) {
-                          $cellBgStyle = 'style="background-color: ' . $holiday['color_code'] . '10;"';
-                      }
-                  ?>
-                  <div class="border rounded-lg p-2 flex flex-col items-center justify-between min-h-[80px] <?= $isWeekend?'bg-gray-50':'' ?>" <?= $cellBgStyle ?>>
-                      <div class="text-xs text-gray-500 mb-1"><?= date('d', strtotime($day)) ?></div>
-                      <?php if ($isHoliday && !$isLeave): ?>
-                      <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center" 
-                           style="background-color: <?= $holiday['color_code'] ?>">
-                          <div><?= htmlspecialchars($holiday['holiday_name']) ?></div>
-                          <?php if($holiday['is_paid']): ?>
-                          <div class="text-xs mt-1 opacity-90">(Paid)</div>
-                          <?php endif; ?>
-                      </div>
-                      <?php elseif($isLeave): ?>
-                      <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center bg-red-400">
-                          <div>On Leave</div>
-                      </div>
-                      <?php elseif($shift_id): ?>
-                      <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center <?= $bgClass ?>">
-                          <div><?= $shiftCode ?></div>
-                          <?php if($shiftTime): ?>
-                          <div class="text-xs mt-1"><?= $shiftTime ?></div>
-                          <?php endif; ?>
-                      </div>
-                      <?php else: ?>
-                      <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center bg-red-400">
-                          <div>Off</div>
-                      </div>
-                      <?php endif; ?>
-                      
-                      <?php if($note_text): ?>
-                      <button type="button" class="mt-1 text-blue-500 hover:text-blue-700 text-lg"
-                          onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')">
-                          📝
-                      </button>
-                      <?php endif; ?>
-                  </div>
-                  <?php endforeach; ?>
-              </div>
+            $isWeekend = in_array(date('N', strtotime($day)), [6,7]);
+            
+            // Cell background for holidays
+            $cellBgStyle = '';
+            if ($isHoliday && !$isLeave) {
+                $cellBgStyle = 'style="background-color: ' . $holiday['color_code'] . '10;"';
+            }
+            
+            // Add data attributes for calendar export
+            $calendarData = htmlspecialchars(json_encode([
+                'date' => $day,
+                'title' => $eventTitle,
+                'shift' => $shiftCode,
+                'time' => $shiftTime,
+                'notes' => $note_text,
+                'is_holiday' => $isHoliday,
+                'is_leave' => $isLeave
+            ]));
+        ?>
+        <div class="border rounded-lg p-2 flex flex-col items-center justify-between min-h-[80px] <?= $isWeekend?'bg-gray-50':'' ?>" 
+             <?= $cellBgStyle ?>
+             data-calendar-event="<?= $calendarData ?>">
+            <div class="text-xs text-gray-500 mb-1"><?= date('d', strtotime($day)) ?></div>
+            
+            <?php if ($isHoliday && !$isLeave): ?>
+            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center cursor-pointer hover:opacity-90 transition" 
+                 style="background-color: <?= $holiday['color_code'] ?>"
+                 onclick="showEventDetails(<?= $calendarData ?>)">
+                <div><?= htmlspecialchars($holiday['holiday_name']) ?></div>
+                <?php if($holiday['is_paid']): ?>
+                <div class="text-xs mt-1 opacity-90">(Paid)</div>
+                <?php endif; ?>
+            </div>
+            <?php elseif($isLeave): ?>
+            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center bg-red-400 cursor-pointer hover:opacity-90 transition"
+                 onclick="showEventDetails(<?= $calendarData ?>)">
+                <div>On Leave</div>
+            </div>
+            <?php elseif($shift_id): ?>
+            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center <?= $bgClass ?> cursor-pointer hover:opacity-90 transition"
+                 onclick="showEventDetails(<?= $calendarData ?>)">
+                <div><?= $shiftCode ?></div>
+                <?php if($shiftTime): ?>
+                <div class="text-xs mt-1"><?= $shiftTime ?></div>
+                <?php endif; ?>
+            </div>
+            <?php else: ?>
+            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center bg-red-400 cursor-pointer hover:opacity-90 transition"
+                 onclick="showEventDetails(<?= $calendarData ?>)">
+                <div>Off</div>
+            </div>
+            <?php endif; ?>
+            
+            <?php if($note_text): ?>
+            <button type="button" class="mt-1 text-blue-500 hover:text-blue-700 text-lg"
+                onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')">
+                📝
+            </button>
+            <?php endif; ?>
+        </div>
+        <?php endforeach; ?>
+    </div>
 
-              <!-- Shift Legend -->
-              <div class="mt-4 border-t pt-4">
-                  <h3 class="font-semibold mb-2">Shift Legend</h3>
-                  <div class="flex flex-wrap gap-2">
-                      <?php foreach($shiftColors as $code => $color): ?>
-                          <div class="flex items-center gap-1">
-                              <span class="w-4 h-4 rounded-full <?= "bg-$color" ?>"></span>
-                              <span class="text-sm"><?= $code ?></span>
-                          </div>
-                      <?php endforeach; ?>
-                  </div>
-                  
-                  <?php if (!empty($holidays_by_date)): ?>
-                  <div class="mt-3">
-                      <h4 class="font-semibold text-sm mb-1">Holiday Types:</h4>
-                      <div class="flex flex-wrap gap-2">
-                          <?php 
-                          $unique_holidays = [];
-                          foreach ($holidays_by_date as $holiday) {
-                              $unique_holidays[$holiday['holiday_type_id']] = $holiday;
-                          }
-                          foreach ($unique_holidays as $holiday): 
-                          ?>
-                          <div class="flex items-center gap-1">
-                              <span class="w-4 h-4 rounded-full" style="background-color: <?= $holiday['color_code'] ?>"></span>
-                              <span class="text-sm"><?= htmlspecialchars($holiday['type_name']) ?>: <?= $holiday['is_paid'] ? 'Paid' : 'Unpaid' ?></span>
-                          </div>
-                          <?php endforeach; ?>
-                      </div>
-                  </div>
-                  <?php endif; ?>
-              </div>
-          </div>
+    <!-- Shift Legend -->
+    <div class="mt-4 border-t pt-4">
+        <h3 class="font-semibold mb-2">Shift Legend</h3>
+        <div class="flex flex-wrap gap-2">
+            <?php foreach($shiftColors as $code => $color): ?>
+                <div class="flex items-center gap-1">
+                    <span class="w-4 h-4 rounded-full <?= "bg-$color" ?>"></span>
+                    <span class="text-sm"><?= $code ?></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        
+        <?php if (!empty($holidays_by_date)): ?>
+        <div class="mt-3">
+            <h4 class="font-semibold text-sm mb-1">Holiday Types:</h4>
+            <div class="flex flex-wrap gap-2">
+                <?php 
+                $unique_holidays = [];
+                foreach ($holidays_by_date as $holiday) {
+                    $unique_holidays[$holiday['holiday_type_id']] = $holiday;
+                }
+                foreach ($unique_holidays as $holiday): 
+                ?>
+                <div class="flex items-center gap-1">
+                    <span class="w-4 h-4 rounded-full" style="background-color: <?= $holiday['color_code'] ?>"></span>
+                    <span class="text-sm"><?= htmlspecialchars($holiday['type_name']) ?>: <?= $holiday['is_paid'] ? 'Paid' : 'Unpaid' ?></span>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+    </div>
+</div>
 
-          <!-- Note Modal for Employee View -->
-          <div id="employeeNoteModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
-              <div class="bg-white rounded-lg p-4 w-11/12 max-w-md">
-                  <h2 class="text-lg font-semibold mb-2">Shift Note</h2>
-                  <p id="employeeNoteContent" class="text-gray-700 whitespace-pre-wrap"></p>
-                  <button onclick="closeEmployeeNoteModal()" class="mt-4 px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600">Close</button>
-              </div>
-          </div>
+<!-- Event Details Modal -->
+<div id="eventDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-semibold" id="eventTitle"></h3>
+            <button onclick="closeEventModal()" class="text-gray-500 hover:text-gray-700">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="space-y-3">
+            <p><span class="font-medium">Date:</span> <span id="eventDate"></span></p>
+            <p><span class="font-medium">Shift:</span> <span id="eventShift"></span></p>
+            <p><span class="font-medium">Time:</span> <span id="eventTime"></span></p>
+            <p><span class="font-medium">Notes:</span> <span id="eventNotes"></span></p>
+        </div>
+        <div class="flex justify-end space-x-2 mt-6">
+            <button onclick="addToGoogleCalendarFromModal()" 
+                    class="px-4 py-2 bg-[#4285F4] text-white rounded-lg hover:bg-[#3367D6] transition">
+                Add to Google Calendar
+            </button>
+            <button onclick="closeEventModal()" 
+                    class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification Container -->
+<div id="toastContainer" class="fixed bottom-4 right-4 z-50"></div>
+
+<!-- Note Modal for Employee View -->
+<div id="employeeNoteModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-4 w-11/12 max-w-md">
+        <h2 class="text-lg font-semibold mb-2">Shift Note</h2>
+        <p id="employeeNoteContent" class="text-gray-700 whitespace-pre-wrap"></p>
+        <button onclick="closeEmployeeNoteModal()" class="mt-4 px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600">Close</button>
+    </div>
+</div>
 
           <script>
           function openNoteModal(employeeId, date, note) {
@@ -1005,17 +1092,22 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
   async function refreshDashboardStats() {
     try {
       const res = await fetch(window.location.pathname + '?action=get_stats');
+      if (!res.ok) {
+        throw new Error('Stats request failed');
+      }
       const data = await res.json();
 
-      document.getElementById('empCount').textContent = data.empCount;
-      document.getElementById('totalSchedToday').textContent = data.totalSchedToday;
-      document.getElementById('noShiftToday').textContent = data.noShiftToday;
-      if (document.getElementById('withShiftThisWeek')) {
-          document.getElementById('withShiftThisWeek').textContent = data.withShiftThisWeek;
-      }
-      if (document.getElementById('noShiftThisWeek')) {
-          document.getElementById('noShiftThisWeek').textContent = data.noShiftThisWeek;
-      }
+      const empCountEl = document.getElementById('empCount');
+      const totalSchedTodayEl = document.getElementById('totalSchedToday');
+      const noShiftTodayEl = document.getElementById('noShiftToday');
+      const withShiftThisWeekEl = document.getElementById('withShiftThisWeek');
+      const noShiftThisWeekEl = document.getElementById('noShiftThisWeek');
+
+      if (empCountEl) empCountEl.textContent = data.empCount ?? '0';
+      if (totalSchedTodayEl) totalSchedTodayEl.textContent = data.totalSchedToday ?? '0';
+      if (noShiftTodayEl) noShiftTodayEl.textContent = data.noShiftToday ?? '0';
+      if (withShiftThisWeekEl) withShiftThisWeekEl.textContent = data.withShiftThisWeek ?? '0';
+      if (noShiftThisWeekEl) noShiftThisWeekEl.textContent = data.noShiftThisWeek ?? '0';
     } catch (err) {
       console.error("Error fetching dashboard stats:", err);
     }
@@ -1024,6 +1116,51 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
   // Refresh every 5 seconds
   setInterval(refreshDashboardStats, 5000);
   refreshDashboardStats();
+
+  const calendarConfig = {
+    employeeId: <?= json_encode($_SESSION['employee_id'] ?? null) ?>,
+    month: <?= json_encode($_GET['month'] ?? date('m')) ?>,
+    year: <?= json_encode($_GET['year'] ?? date('Y')) ?>
+  };
+
+  function buildCalendarUrl() {
+    const url = new URL('download_calendar.php', window.location.href);
+    if (calendarConfig.employeeId) {
+      url.searchParams.set('employee_id', calendarConfig.employeeId);
+    }
+    url.searchParams.set('month', calendarConfig.month);
+    url.searchParams.set('year', calendarConfig.year);
+    return url;
+  }
+
+  function exportToGoogleCalendar() {
+    if (!calendarConfig.employeeId) {
+      alert('Calendar export is only available for employee accounts.');
+      return;
+    }
+    const icsUrl = buildCalendarUrl().toString();
+    const googleUrl = new URL('https://calendar.google.com/calendar/r');
+    googleUrl.searchParams.set('cid', icsUrl);
+    window.open(googleUrl.toString(), '_blank');
+  }
+
+  function downloadICS() {
+    if (!calendarConfig.employeeId) {
+      alert('Calendar export is only available for employee accounts.');
+      return;
+    }
+    window.location.href = buildCalendarUrl().toString();
+  }
+
+  function syncWithDeviceCalendar() {
+    if (!calendarConfig.employeeId) {
+      alert('Calendar export is only available for employee accounts.');
+      return;
+    }
+    const icsUrl = buildCalendarUrl().toString();
+    const webcalUrl = icsUrl.replace(/^https?:/, 'webcal:');
+    window.location.href = webcalUrl;
+  }
 
   // AJAX Filtering for Admin/Manager View
   <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
