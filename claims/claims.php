@@ -1311,7 +1311,7 @@ function goBack() {
           <div class="flex items-center justify-between border-b">
             <div class="flex items-center flex-wrap gap-2">
                 <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">
-                    Claims
+                    Claims | Create Claim
                     <?php if (isset($_SESSION['verification_method'])): ?>
                         <span class="ml-2 text-sm font-normal text-gray-500">
                             (Verified via: <?= $_SESSION['verification_method'] === 'nfc' ? 'NFC Tag' : 'Password' ?>)

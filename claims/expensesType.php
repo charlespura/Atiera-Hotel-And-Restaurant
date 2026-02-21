@@ -56,7 +56,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Claim | Expense Types</title>
+  <title>Claims | Expense Types</title>
   <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -72,7 +72,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
         <!-- Header -->
         <div class="flex items-center justify-between border-b">
           <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Claim Expense Types</h2>
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Claims | Expense Types</h2>
 
         <?php include '../profile.php'; ?>
       </div>
