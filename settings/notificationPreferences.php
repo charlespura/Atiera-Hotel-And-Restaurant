@@ -91,7 +91,7 @@ if ($stmt) {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Notification Preferences</title>
+    <title>Setting | Notification Preferences</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/public_html/src/output.css">
     <link rel="icon" type="image/png" href="../picture/logo2.png" />
@@ -160,7 +160,7 @@ if ($stmt) {
         <div class="flex-1 flex flex-col overflow-y-auto">
             <main class="p-6 space-y-6">
                 <div class="flex items-center justify-between border-b pb-4">
-                    <h2 class="text-xl font-semibold text-gray-800">Notification Preferences</h2>
+                    <h2 class="text-xl font-semibold text-gray-800">Setting | Notification Preferences</h2>
                     <?php include '../profile.php'; ?>
                 </div>
 
