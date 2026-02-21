@@ -986,7 +986,7 @@ if (isset($_GET['stats'])) {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Notification Management</title>
+<title>Settings | Email Notification</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -1002,7 +1002,7 @@ if (isset($_GET['stats'])) {
     <main class="p-6 space-y-6">
 
       <div class="flex items-center justify-between border-b pb-4">
-        <h2 class="text-xl font-semibold text-gray-800">Notification Management</h2>
+        <h2 class="text-xl font-semibold text-gray-800">Settings | Email Notification</h2>
         <?php include '../profile.php'; ?>
       </div>
 

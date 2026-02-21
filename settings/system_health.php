@@ -283,7 +283,7 @@ $alerts      = getAlerts($diskPercent,$memPercent);
         <!-- Header -->
         <div class="flex items-center justify-between border-b">
           <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Monitoring & Maintenance  </h2>
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Setting | Monitoring & Maintenance  </h2>
           <?php include '../profile.php'; ?>
         </div>
 

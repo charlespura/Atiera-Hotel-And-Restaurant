@@ -26,7 +26,7 @@ updateModuleHeartbeat('Sync To Cloud');
     <div class="flex-1 flex flex-col overflow-y-auto">
         <main class="p-6 space-y-4">
             <div class="flex items-center justify-between border-b">
-                <h2 class="text-xl font-semibold text-gray-800 mt-4">Sync To Cloud</h2>
+                <h2 class="text-xl font-semibold text-gray-800 mt-4">Setting | Sync To Cloud</h2>
                 <?php include '../profile.php'; ?>
             </div>
 

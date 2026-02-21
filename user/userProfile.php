@@ -140,7 +140,7 @@ $res = $shiftConn->query("
         <!-- Header -->
         <div class="flex items-center justify-between border-b">
           <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Profile</h2>
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Management | Profile</h2>
 
           <!-- Profile -->
           <?php include '../profile.php'; ?>
