@@ -91,7 +91,7 @@ if ($stmt) {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Setting | Notification Preferences</title>
+    <title>Settings | Notification Preferences</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/public_html/src/output.css">
     <link rel="icon" type="image/png" href="../picture/logo2.png" />
