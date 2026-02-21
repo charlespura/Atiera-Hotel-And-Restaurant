@@ -30,7 +30,7 @@ if (!$result) die("Query failed: " . $conn->error);
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Setting | Module Status</title>
+  <title>Settings | Module Status</title>
   <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>

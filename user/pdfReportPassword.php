@@ -81,14 +81,14 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
     <div class="flex-1 flex flex-col overflow-y-auto">
             <main class="p-6 space-y-4">
             <div class="flex items-center justify-between border-b">
-                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings</h2>
+                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings | PDF Report Passwords</h2>
                 <?php include '../profile.php'; ?>
             </div>
 
                  <?php include 'settingNavbar.php'; ?>  
     <div class="flex justify-between items-center mb-6">
 
-        <h1 class="text-2xl font-bold pt-12">Settings | PDF Report Passwords</h1>
+        <h1 class="text-2xl font-bold pt-12">Report Passwords</h1>
     </div>
 
 
