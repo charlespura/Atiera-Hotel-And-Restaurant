@@ -478,7 +478,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
             transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
             border: 1px solid var(--card-border);
             background: var(--card-bg-solid);
-            aspect-ratio: 9/16;
+            aspect-ratio: 7/16;
         }
 
         .screenshot-item:hover {
@@ -545,7 +545,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
             background: #000;
             border-radius: 36px;
             overflow: hidden;
-            aspect-ratio: 9/19;
+            aspect-ratio: 7/16;
             position: relative;
             box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
         }
@@ -1013,8 +1013,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
                     <div class="absolute -bottom-6 -left-6 w-40 h-40 rounded-full blur-3xl -z-10" style="background: rgba(27,47,115,0.2);"></div>
                 </div>
             </div>
-        </div>
-
+         </div>
         <!-- App Screenshots Section -->
         <div class="card p-4 md:p-8 mb-12 md:mb-16 reveal reveal-delay-2">
             <div class="flex items-center justify-between mb-4 md:mb-8">
