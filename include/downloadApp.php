@@ -962,26 +962,29 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
                     facial recognition technology.
                 </p>
 
-                <div class="flex flex-col sm:flex-row gap-3 md:gap-4 mb-6 md:mb-8 reveal reveal-delay-5">
-                    <a href="#" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
-                        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-                        </svg>
-                        <div class="text-left">
-                            <div class="text-xs opacity-90 tracking-wider">GET IT ON</div>
-                            <div class="text-base md:text-lg font-bold tracking-tight">Google Play</div>
-                        </div>
-                    </a>
-                    <a href="#" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
-                        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M18.7,12.5C18.7,10.3 20.2,8.4 22,7.5C21.1,5.5 19,4 16.5,4C14.1,4 12,5.5 11.2,7.5C10.4,5.5 8.3,4 5.9,4C3.4,4 1.3,5.5 0.4,7.5C2.2,8.4 3.7,10.3 3.7,12.5C3.7,14.7 2.2,16.6 0.4,17.5C1.3,19.5 3.4,21 5.9,21C8.3,21 10.4,19.5 11.2,17.5C12,19.5 14.1,21 16.5,21C19,21 21.1,19.5 22,17.5C20.2,16.6 18.7,14.7 18.7,12.5Z"/>
-                        </svg>
-                        <div class="text-left">
-                            <div class="text-xs opacity-90 tracking-wider">Download on the</div>
-                            <div class="text-base md:text-lg font-bold tracking-tight">App Store</div>
-                        </div>
-                    </a>
-                </div>
+              <div class="flex flex-col sm:flex-row gap-3 md:gap-4 mb-6 md:mb-8 reveal reveal-delay-5">
+    <!-- Android APK Download Button -->
+    <a href="/public_html/public_html/picture/mobileAppApkapp-debug.apk" download class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
+        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
+        </svg>
+        <div class="text-left">
+            <div class="text-xs opacity-90">GET IT ON</div>
+            <div class="text-base md:text-lg font-bold">Now</div>
+        </div>
+    </a>
+    
+    <!-- iOS App Store Button (keep as placeholder) -->
+    <a href="#" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
+        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18.7,12.5C18.7,10.3 20.2,8.4 22,7.5C21.1,5.5 19,4 16.5,4C14.1,4 12,5.5 11.2,7.5C10.4,5.5 8.3,4 5.9,4C3.4,4 1.3,5.5 0.4,7.5C2.2,8.4 3.7,10.3 3.7,12.5C3.7,14.7 2.2,16.6 0.4,17.5C1.3,19.5 3.4,21 5.9,21C8.3,21 10.4,19.5 11.2,17.5C12,19.5 14.1,21 16.5,21C19,21 21.1,19.5 22,17.5C20.2,16.6 18.7,14.7 18.7,12.5Z"/>
+        </svg>
+        <div class="text-left">
+            <div class="text-xs opacity-90 tracking-wider">Download on the</div>
+            <div class="text-base md:text-lg font-bold tracking-tight">App Store</div>
+        </div>
+    </a>
+</div>
                 
                 <p class="text-xs md:text-sm flex items-center gap-2 reveal reveal-delay-5" style="color: var(--text-tertiary);">
                     <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--gold);"></span>
@@ -1211,25 +1214,29 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
             <p class="text-base md:text-lg mb-6 md:mb-8 max-w-2xl mx-auto" style="color: var(--text-secondary);">Join thousands of businesses using Atiera for workforce management</p>
             
             <div class="flex flex-col sm:flex-row justify-center gap-3 md:gap-4 mb-4 md:mb-6">
-                <a href="#" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
-                    <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-                    </svg>
-                    <div class="text-left">
-                        <div class="text-xs opacity-90">GET IT ON</div>
-                        <div class="text-base md:text-lg font-bold">Google Play</div>
-                    </div>
-                </a>
-                <a href="#" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
-                    <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M18.7,12.5C18.7,10.3 20.2,8.4 22,7.5C21.1,5.5 19,4 16.5,4C14.1,4 12,5.5 11.2,7.5C10.4,5.5 8.3,4 5.9,4C3.4,4 1.3,5.5 0.4,7.5C2.2,8.4 3.7,10.3 3.7,12.5C3.7,14.7 2.2,16.6 0.4,17.5C1.3,19.5 3.4,21 5.9,21C8.3,21 10.4,19.5 11.2,17.5C12,19.5 14.1,21 16.5,21C19,21 21.1,19.5 22,17.5C20.2,16.6 18.7,14.7 18.7,12.5Z"/>
-                    </svg>
-                    <div class="text-left">
-                        <div class="text-xs opacity-90">Download on the</div>
-                        <div class="text-base md:text-lg font-bold">App Store</div>
-                    </div>
-                </a>
-            </div>
+           
+    <!-- Android APK Download Button -->
+    <a href="/public_html/public_html/picture/mobileAppApkapp-debug.apk" download class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
+        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
+        </svg>
+        <div class="text-left">
+            <div class="text-xs opacity-90">GET IT ON</div>
+            <div class="text-base md:text-lg font-bold">Now</div>
+        </div>
+    </a>
+    
+    <!-- iOS App Store Button (keep as placeholder) -->
+    <a href="#" class="btn !w-auto px-6 md:px-8 py-3 md:py-4 text-base md:text-lg group btn-pulse">
+        <svg class="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18.7,12.5C18.7,10.3 20.2,8.4 22,7.5C21.1,5.5 19,4 16.5,4C14.1,4 12,5.5 11.2,7.5C10.4,5.5 8.3,4 5.9,4C3.4,4 1.3,5.5 0.4,7.5C2.2,8.4 3.7,10.3 3.7,12.5C3.7,14.7 2.2,16.6 0.4,17.5C1.3,19.5 3.4,21 5.9,21C8.3,21 10.4,19.5 11.2,17.5C12,19.5 14.1,21 16.5,21C19,21 21.1,19.5 22,17.5C20.2,16.6 18.7,14.7 18.7,12.5Z"/>
+        </svg>
+        <div class="text-left">
+            <div class="text-xs opacity-90 tracking-wider">Download on the</div>
+            <div class="text-base md:text-lg font-bold tracking-tight">App Store</div>
+        </div>
+    </a>
+</div>
             
             <div class="flex flex-wrap items-center justify-center gap-3 md:gap-4 text-xs md:text-sm" style="color: var(--text-tertiary);">
                 <span>✓ Free download</span>
