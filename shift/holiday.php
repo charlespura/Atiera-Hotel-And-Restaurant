@@ -176,7 +176,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Holiday Management | Time & Attendance</title>
+    <title>Shift and Schedule | Holiday</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/public_html/src/output.css">
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -252,7 +252,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
             <main class="p-6 space-y-4">
                 <div class="flex items-center justify-between border-b pb-4">
                     <h2 class="text-2xl font-semibold text-gray-800" id="main-content-title">
-                        Holiday Management
+                        Shift and Schedule | Holiday 
                     </h2>
                     <?php include '../profile.php'; ?>
                 </div>
