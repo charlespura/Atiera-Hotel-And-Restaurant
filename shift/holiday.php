@@ -460,11 +460,11 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                     </tr>
                                     <?php endwhile; ?>
                                 <?php else: ?>
-                                    <tr>
+                                    <!-- <tr>
                                         <td colspan="8" class="px-4 py-8 text-center text-gray-500">
                                             No holidays found for the selected period.
                                         </td>
-                                    </tr>
+                                    </tr> -->
                                 <?php endif; ?>
                             </tbody>
                         </table>
