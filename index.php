@@ -1356,7 +1356,8 @@ document.querySelector("form").addEventListener("submit", function () {
 
 <p class="text-xs text-center text-slate-500 dark:text-slate-400">
     © 2025 ATIERA BSIT 4101 CLUSTER 1 |
-    <a href="/public_html/include/downloadApp.php" class="hover:underline">Download App</a>
+    <a href="/public_html/include/downloadApp.php" class="hover:underline">Download App </a>  <br>
+    <a href="/public_html/timeCheck/clockin.php.php" class="hover:underline">Face Recognition</a>
 </p>
 
 </form>

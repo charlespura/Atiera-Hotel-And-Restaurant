@@ -26,6 +26,14 @@
            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
            <i data-lucide="camera" class="w-4 h-4 text-purple-400 group-hover:text-purple-300 transition-colors"></i>
            <span>Face Recognition</span>
+        </a>     
+        
+        <a href="/public_html/timeAndattendance/cctvMonitoring.php"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
+           <i data-lucide="camera" class="w-4 h-4 text-purple-400 group-hover:text-purple-300 transition-colors"></i>
+           <span>CCTV Monitoring</span>
         </a>
 
         <div class="relative inline-block text-left">
