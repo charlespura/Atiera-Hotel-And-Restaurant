@@ -19,7 +19,11 @@
            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 group-hover:text-amber-300 transition-colors"></i>
            <span>Attendance Anomaly</span>
         </a>
-        
+             <a href="/public_html/timeAndattendance/absenceManagement.php"
+           class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
+           <i data-lucide="alert-circle" class="w-4 h-4 text-amber-400 group-hover:text-amber-300 transition-colors"></i>
+           <span>Absence Management</span>
+        </a>
         <a href="/public_html/timeCheck/clockin.php"
            target="_blank"
            rel="noopener noreferrer"
@@ -28,7 +32,7 @@
            <span>Face Recognition</span>
         </a>     
         
-        <a href="/public_html/timeAndattendance/cctvMonitoring.php"
+        <a href="/GithubProject/CCtvmonitoring/cctvmonitoring.php"
            target="_blank"
            rel="noopener noreferrer"
            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
