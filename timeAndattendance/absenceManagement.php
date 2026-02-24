@@ -466,11 +466,11 @@ while ($empRow = $empResult->fetch_assoc()) {
                         <?php endforeach; ?>
                         
                         <?php if (empty($absences)): ?>
-                        <tr>
+                        <!-- <tr>
                             <td colspan="9" class="text-center py-8 text-gray-500">
                                 No absence records found
                             </td>
-                        </tr>
+                        </tr> -->
                         <?php endif; ?>
                     </tbody>
                 </table>
