@@ -258,6 +258,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ----------------- APPROVE REQUEST -----------------
     if (isset($_POST['approve_request'])) {
+        if (!in_array($roles, ['Admin', 'Manager'])) {
+            $_SESSION['flash_message'] = "Access denied: only Admin/Manager can approve requests.";
+            header("Location: " . $_SERVER['PHP_SELF']);
+            exit;
+        }
         $reqId = $_POST['request_id'] ?? '';
         if ($reqId === '') {
             error_log("approve_request missing request_id");
@@ -270,7 +275,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     approved_at = NOW()
                 WHERE request_id = ?
             ");
-            $approverId = $_SESSION['user_id'] ?? null; // adjust based on your login session
+            $approverId = $_SESSION['employee_id'] ?? null; // approver_id references employees.employee_id
             $upd->bind_param("ss", $approverId, $reqId);
             $upd->execute();
             $upd->close();
@@ -372,6 +377,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ----------------- REJECT REQUEST -----------------
     if (isset($_POST['reject_request'])) {
+        if (!in_array($roles, ['Admin', 'Manager'])) {
+            $_SESSION['flash_message'] = "Access denied: only Admin/Manager can reject requests.";
+            header("Location: " . $_SERVER['PHP_SELF']);
+            exit;
+        }
         $reqId = $_POST['request_id'] ?? '';
         if ($reqId === '') {
             error_log("reject_request missing request_id");
@@ -703,11 +713,29 @@ toggleShiftSelect();
                             </td>
                             <td class="px-2 py-1 border text-gray-600 text-xs"><?= htmlspecialchars($row['created_at']) ?></td>
                             <td class="px-2 py-1 border text-center">
-                                <button type="button" 
-                                        class="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-xs"
-                                        onclick="showDeleteModalSingle('<?= htmlspecialchars($row['request_id']) ?>')">
-                                    Delete
-                                </button>
+                                <div class="flex items-center justify-center gap-2">
+                                    <?php if (in_array($roles, ['Admin', 'Manager']) && $row['status'] === 'pending'): ?>
+                                        <form method="POST" class="inline">
+                                            <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
+                                            <button type="submit" name="approve_request"
+                                                    class="px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-xs">
+                                                Approve
+                                            </button>
+                                        </form>
+                                        <form method="POST" class="inline">
+                                            <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
+                                            <button type="submit" name="reject_request"
+                                                    class="px-2 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 text-xs">
+                                                Reject
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                    <button type="button" 
+                                            class="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-xs"
+                                            onclick="showDeleteModalSingle('<?= htmlspecialchars($row['request_id']) ?>')">
+                                        Delete
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     <?php endwhile; ?>
