@@ -79,6 +79,12 @@ session_start();
             <div id="clock" class="text-4xl md:text-5xl font-bold text-gray-800 mb-1"></div>
             <div id="date" class="text-lg md:text-xl text-gray-600"></div>
         </div>
+        <!-- Weather -->
+        <div id="weatherCard" class="bg-white/80 backdrop-blur-sm rounded-2xl p-2 mb-2 w-11/12 shadow-lg">
+            <div class="text-sm md:text-base text-gray-500">Current Weather</div>
+            <div id="weatherTemp" class="text-2xl md:text-3xl font-semibold text-gray-800">Loading...</div>
+            <div id="weatherDesc" class="text-sm md:text-base text-gray-600"></div>
+        </div>
 
         <h2 class="text-xl md:text-2xl font-bold mb-1 text-gray-800">Facial Recognition Attendance</h2>
         <p class="text-gray-600 mb-2">Position your face in the frame and wait for liveness check</p>
@@ -353,6 +359,8 @@ function requestLocation() {
             formData.append('lat', position.coords.latitude);
             formData.append('lng', position.coords.longitude);
 
+            fetchWeather(position.coords.latitude, position.coords.longitude);
+
             fetch('geoLocation.php', {
                 method: 'POST',
                 body: formData
@@ -384,6 +392,62 @@ function requestLocation() {
 }
 
 requestLocation();
+
+// ========== Weather ==========
+function weatherCodeToText(code) {
+    const map = {
+        0: 'Clear sky',
+        1: 'Mainly clear',
+        2: 'Partly cloudy',
+        3: 'Overcast',
+        45: 'Fog',
+        48: 'Rime fog',
+        51: 'Light drizzle',
+        53: 'Moderate drizzle',
+        55: 'Dense drizzle',
+        56: 'Freezing drizzle',
+        57: 'Dense freezing drizzle',
+        61: 'Slight rain',
+        63: 'Moderate rain',
+        65: 'Heavy rain',
+        66: 'Freezing rain',
+        67: 'Heavy freezing rain',
+        71: 'Slight snow',
+        73: 'Moderate snow',
+        75: 'Heavy snow',
+        77: 'Snow grains',
+        80: 'Slight rain showers',
+        81: 'Moderate rain showers',
+        82: 'Violent rain showers',
+        85: 'Slight snow showers',
+        86: 'Heavy snow showers',
+        95: 'Thunderstorm',
+        96: 'Thunderstorm with hail',
+        99: 'Thunderstorm with heavy hail'
+    };
+    return map[code] || 'Weather unavailable';
+}
+
+function fetchWeather(lat, lng) {
+    const tempEl = document.getElementById('weatherTemp');
+    const descEl = document.getElementById('weatherDesc');
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto`;
+
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            if (!data || !data.current) throw new Error('No weather data');
+            const temp = data.current.temperature_2m;
+            const code = data.current.weather_code;
+            const wind = data.current.wind_speed_10m;
+            tempEl.textContent = `${Math.round(temp)}°C`;
+            descEl.textContent = `${weatherCodeToText(code)} • Wind ${Math.round(wind)} km/h`;
+        })
+        .catch(() => {
+            tempEl.textContent = 'Weather unavailable';
+            descEl.textContent = 'Check your connection';
+        });
+}
 </script>
 
 </body>
