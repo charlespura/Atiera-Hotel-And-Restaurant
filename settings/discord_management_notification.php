@@ -573,26 +573,44 @@ function formatNotificationMessage($notification) {
                     <?= htmlspecialchars($actionMessage) ?>
                 </div>
                 <?php endif; ?>
+<!-- Statistics Cards -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <!-- Card: Connected Employees -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm">Connected Employees</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $discordUsers->num_rows ?></p>
+        </div>
+        <i data-lucide="users" class="w-8 h-8 text-blue-500"></i>
+    </div>
 
-                <!-- Statistics Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div class="bg-white rounded-lg shadow p-4">
-                        <div class="text-sm text-gray-500">Connected Employees</div>
-                        <div class="text-2xl font-bold"><?= $discordUsers->num_rows ?></div>
-                    </div>
-                    <div class="bg-white rounded-lg shadow p-4">
-                        <div class="text-sm text-gray-500">Pending Notifications</div>
-                        <div class="text-2xl font-bold"><?= $pendingCount ?></div>
-                    </div>
-                    <div class="bg-white rounded-lg shadow p-4">
-                        <div class="text-sm text-gray-500">Sent Today</div>
-                        <div class="text-2xl font-bold"><?= $todayCount ?></div>
-                    </div>
-                    <div class="bg-white rounded-lg shadow p-4">
-                        <div class="text-sm text-gray-500">Total Sent</div>
-                        <div class="text-2xl font-bold"><?= $totalCount ?></div>
-                    </div>
-                </div>
+    <!-- Card: Pending Notifications -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm">Pending Notifications</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $pendingCount ?></p>
+        </div>
+        <i data-lucide="bell" class="w-8 h-8 text-yellow-500"></i>
+    </div>
+
+    <!-- Card: Sent Today -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm">Sent Today</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $todayCount ?></p>
+        </div>
+        <i data-lucide="clock" class="w-8 h-8 text-green-500"></i>
+    </div>
+
+    <!-- Card: Total Sent -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm">Total Sent</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $totalCount ?></p>
+        </div>
+        <i data-lucide="check-circle" class="w-8 h-8 text-purple-500"></i>
+    </div>
+</div>
 
                 <!-- Bot Token Status -->
                 <div class="bg-<?= $bot_token ? 'green' : 'red' ?>-50 border border-<?= $bot_token ? 'green' : 'red' ?>-200 rounded-lg p-4">
