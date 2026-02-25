@@ -33,6 +33,7 @@ if ($stmt) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_preferences'])) {
     $globalEmailEnabled = isset($_POST['global_email']) ? 1 : 0;
     $globalInAppEnabled = isset($_POST['global_inapp']) ? 1 : 0;
+    $globalDiscordEnabled = isset($_POST['global_discord']) ? 1 : 0;
     
     // Check if preference exists for this user
     $checkSql = "SELECT preference_id FROM notification_preferences WHERE user_id = ?";
@@ -41,23 +42,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_preferences'])
     $checkStmt->execute();
     $checkResult = $checkStmt->get_result();
     
+    // First check if the is_discord_enabled column exists, if not add it
+    $columnCheck = $Main->query("SHOW COLUMNS FROM notification_preferences LIKE 'is_discord_enabled'");
+    if ($columnCheck->num_rows == 0) {
+        $alterSql = "ALTER TABLE notification_preferences ADD COLUMN is_discord_enabled TINYINT(1) NOT NULL DEFAULT 1 AFTER is_in_app_enabled";
+        $Main->query($alterSql);
+    }
+    
     if ($checkResult->num_rows > 0) {
         // Update existing preference
         $updateSql = "UPDATE notification_preferences 
-                     SET is_email_enabled = ?, is_in_app_enabled = ?, 
+                     SET is_email_enabled = ?, is_in_app_enabled = ?, is_discord_enabled = ?,
                          employee_id = ?, updated_at = NOW()
                      WHERE user_id = ?";
         $updateStmt = $Main->prepare($updateSql);
-        $updateStmt->bind_param("iiss", $globalEmailEnabled, $globalInAppEnabled, $employeeId, $userId);
+        $updateStmt->bind_param("iiiss", $globalEmailEnabled, $globalInAppEnabled, $globalDiscordEnabled, $employeeId, $userId);
         $updateStmt->execute();
         $updateStmt->close();
     } else {
         // Insert new preference
         $insertSql = "INSERT INTO notification_preferences 
-                     (user_id, employee_id, is_email_enabled, is_in_app_enabled) 
-                     VALUES (?, ?, ?, ?)";
+                     (user_id, employee_id, is_email_enabled, is_in_app_enabled, is_discord_enabled) 
+                     VALUES (?, ?, ?, ?, ?)";
         $insertStmt = $Main->prepare($insertSql);
-        $insertStmt->bind_param("ssii", $userId, $employeeId, $globalEmailEnabled, $globalInAppEnabled);
+        $insertStmt->bind_param("ssiii", $userId, $employeeId, $globalEmailEnabled, $globalInAppEnabled, $globalDiscordEnabled);
         $insertStmt->execute();
         $insertStmt->close();
     }
@@ -69,8 +77,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_preferences'])
 // Get current preferences (SINGLE ROW)
 $globalEmailEnabled = 1; // Default ON
 $globalInAppEnabled = 1; // Default ON
+$globalDiscordEnabled = 1; // Default ON
+$discordConnected = false;
+$discordUsername = '';
 
-$sql = "SELECT is_email_enabled, is_in_app_enabled 
+// First check if the is_discord_enabled column exists
+$columnCheck = $Main->query("SHOW COLUMNS FROM notification_preferences LIKE 'is_discord_enabled'");
+if ($columnCheck->num_rows == 0) {
+    $alterSql = "ALTER TABLE notification_preferences ADD COLUMN is_discord_enabled TINYINT(1) NOT NULL DEFAULT 1 AFTER is_in_app_enabled";
+    $Main->query($alterSql);
+}
+
+// Get Discord connection status
+$discordSql = "SELECT discord_id, username FROM employee_discord WHERE employee_id = ?";
+$discordStmt = $Main->prepare($discordSql);
+if ($discordStmt) {
+    $discordStmt->bind_param("s", $employeeId);
+    $discordStmt->execute();
+    $discordResult = $discordStmt->get_result();
+    if ($row = $discordResult->fetch_assoc()) {
+        $discordConnected = !empty($row['discord_id']);
+        $discordUsername = $row['username'] ?? '';
+    }
+    $discordStmt->close();
+}
+
+// Get notification preferences
+$sql = "SELECT is_email_enabled, is_in_app_enabled, is_discord_enabled 
         FROM notification_preferences 
         WHERE user_id = ? 
         LIMIT 1";
@@ -82,6 +115,7 @@ if ($stmt) {
     if ($row = $result->fetch_assoc()) {
         $globalEmailEnabled = $row['is_email_enabled'];
         $globalInAppEnabled = $row['is_in_app_enabled'];
+        $globalDiscordEnabled = isset($row['is_discord_enabled']) ? $row['is_discord_enabled'] : 1;
     }
     $stmt->close();
 }
@@ -135,6 +169,13 @@ if ($stmt) {
         input:checked + .toggle-slider:before {
             transform: translateX(30px);
         }
+        input:disabled + .toggle-slider {
+            background-color: #e5e7eb;
+            cursor: not-allowed;
+        }
+        input:disabled + .toggle-slider:before {
+            background-color: #9ca3af;
+        }
         .status-badge {
             font-size: 14px;
             font-weight: 600;
@@ -151,6 +192,20 @@ if ($stmt) {
         .status-off {
             background-color: #f3f4f6;
             color: #6b7280;
+        }
+        .discord-connected {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+        .discord-disconnected {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+        .discord-badge {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            display: inline-block;
         }
     </style>
 </head>
@@ -178,6 +233,39 @@ if ($stmt) {
                             <?= htmlspecialchars($successMessage) ?>
                         </div>
                         <?php endif; ?>
+
+                        <!-- Discord Connection Status -->
+                        <div class="mx-6 mt-4 p-4 <?= $discordConnected ? 'bg-green-50 border-green-200' : 'bg-yellow-50 border-yellow-200' ?> border rounded-lg">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="p-2 <?= $discordConnected ? 'bg-green-100' : 'bg-yellow-100' ?> rounded-lg">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 <?= $discordConnected ? 'text-green-600' : 'text-yellow-600' ?>" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515c-.21.38-.452.9-.62 1.317a18.314 18.314 0 0 0-5.49 0 12.64 12.64 0 0 0-.63-1.317 19.687 19.687 0 0 0-4.885 1.515c-2.898 4.33-3.68 8.55-3.29 12.68 2.02 1.5 4.01 2.41 6.09 3.02.47-.64.89-1.33 1.26-2.06-.69-.26-1.35-.59-1.98-.98l.48-.38c3.14 1.46 6.55 1.46 9.67 0l.48.38c-.63.39-1.29.72-1.98.98.37.73.79 1.42 1.26 2.06 2.08-.61 4.07-1.52 6.09-3.02.45-4.73-.76-8.9-3.22-12.68zM8.68 14.64c-1.13 0-2.06-1.03-2.06-2.28s.92-2.28 2.06-2.28c1.15 0 2.07 1.03 2.07 2.28 0 1.25-.93 2.28-2.07 2.28zm6.64 0c-1.13 0-2.06-1.03-2.06-2.28s.92-2.28 2.06-2.28c1.15 0 2.07 1.03 2.07 2.28 0 1.25-.92 2.28-2.07 2.28z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="font-medium text-gray-900">Discord Connection</span>
+                                        <?php if ($discordConnected): ?>
+                                            <div class="text-sm text-gray-600 mt-1">
+                                                Connected as: <span class="font-medium"><?= htmlspecialchars($discordUsername) ?></span>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="text-sm text-gray-600 mt-1">
+                                                Not connected to Discord
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                <span class="discord-badge <?= $discordConnected ? 'discord-connected' : 'discord-disconnected' ?>">
+                                    <?= $discordConnected ? 'Connected' : 'Not Connected' ?>
+                                </span>
+                            </div>
+                            <?php if (!$discordConnected): ?>
+                            <div class="mt-3 text-sm text-yellow-700">
+                                <a href="/discord/connect.php" class="text-blue-600 hover:underline">Connect Discord account</a> to receive notifications via DM.
+                            </div>
+                            <?php endif; ?>
+                        </div>
 
                         <form method="POST" class="p-6">
                             <div class="space-y-6">
@@ -222,10 +310,40 @@ if ($stmt) {
                                         </label>
                                     </div>
                                 </div>
+
+                                <!-- Discord Notifications (Only if connected) -->
+                                <div class="flex items-center justify-between p-4 <?= $discordConnected ? 'bg-gray-50' : 'bg-gray-100' ?> rounded-lg">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="p-2 <?= $discordConnected ? 'bg-indigo-100' : 'bg-gray-200' ?> rounded-lg">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 <?= $discordConnected ? 'text-indigo-600' : 'text-gray-500' ?>" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515c-.21.38-.452.9-.62 1.317a18.314 18.314 0 0 0-5.49 0 12.64 12.64 0 0 0-.63-1.317 19.687 19.687 0 0 0-4.885 1.515c-2.898 4.33-3.68 8.55-3.29 12.68 2.02 1.5 4.01 2.41 6.09 3.02.47-.64.89-1.33 1.26-2.06-.69-.26-1.35-.59-1.98-.98l.48-.38c3.14 1.46 6.55 1.46 9.67 0l.48.38c-.63.39-1.29.72-1.98.98.37.73.79 1.42 1.26 2.06 2.08-.61 4.07-1.52 6.09-3.02.45-4.73-.76-8.9-3.22-12.68zM8.68 14.64c-1.13 0-2.06-1.03-2.06-2.28s.92-2.28 2.06-2.28c1.15 0 2.07 1.03 2.07 2.28 0 1.25-.93 2.28-2.07 2.28zm6.64 0c-1.13 0-2.06-1.03-2.06-2.28s.92-2.28 2.06-2.28c1.15 0 2.07 1.03 2.07 2.28 0 1.25-.92 2.28-2.07 2.28z"/>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <span class="font-medium text-gray-900">Discord Notifications</span>
+                                            <?php if (!$discordConnected): ?>
+                                                <div class="text-xs text-gray-500 mt-1">Connect Discord to enable</div>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-4">
+                                        <?php if ($discordConnected): ?>
+                                            <span class="status-badge <?= $globalDiscordEnabled ? 'status-on' : 'status-off' ?>" id="discordStatus">
+                                                <?= $globalDiscordEnabled ? 'ON' : 'OFF' ?>
+                                            </span>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" name="global_discord" <?= $globalDiscordEnabled ? 'checked' : '' ?> <?= !$discordConnected ? 'disabled' : '' ?> onchange="updateDiscordStatus(this.checked)">
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        <?php else: ?>
+                                            <span class="text-sm text-gray-500">N/A</span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="mt-6 flex justify-end">
-                                <button type="submit" name="update_preferences" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                <button type="submit" name="update_preferences" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
                                     Save Preferences
                                 </button>
                             </div>
@@ -235,6 +353,11 @@ if ($stmt) {
                             <p class="text-sm text-gray-600">
                                 <span class="font-medium">Note:</span> These settings apply to ALL notification types (Leave Requests, Schedule Assignments, Shift Requests, and Profile Updates).
                             </p>
+                            <?php if ($discordConnected): ?>
+                            <p class="text-sm text-gray-600 mt-2">
+                                <span class="font-medium">Discord:</span> Notifications will be sent as DMs from the bot.
+                            </p>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -251,6 +374,11 @@ if ($stmt) {
         function updateInAppStatus(isChecked) {
             document.getElementById('inAppStatus').textContent = isChecked ? 'ON' : 'OFF';
             document.getElementById('inAppStatus').className = 'status-badge ' + (isChecked ? 'status-on' : 'status-off');
+        }
+        
+        function updateDiscordStatus(isChecked) {
+            document.getElementById('discordStatus').textContent = isChecked ? 'ON' : 'OFF';
+            document.getElementById('discordStatus').className = 'status-badge ' + (isChecked ? 'status-on' : 'status-off');
         }
     </script>
 </body>

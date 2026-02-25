@@ -19,11 +19,11 @@ if (in_array($roles, ['Admin', 'Manager'])):
        <span>Notification Management</span>
     </a>
     
-    <a href="/public_html/settings/syncToCloud.php"
+    <!-- <a href="/public_html/settings/syncToCloud.php"
        class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
        <i data-lucide="cloud" class="w-4 h-4 text-purple-400 group-hover:text-purple-300 transition-colors"></i>
        <span>Sync To Cloud</span>
-    </a>
+    </a> -->
     
     <a href="/public_html/settings/emailNotification.php"
        class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
@@ -43,6 +43,12 @@ if (in_array($roles, ['Admin', 'Manager'])):
        <i data-lucide="activity" class="w-4 h-4 text-red-400 group-hover:text-red-300 transition-colors"></i>
        <span>Monitoring & Maintenance</span>
     </a>
+        <a href="/public_html/settings/discord_management_notification.php"
+       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
+       <i data-lucide="message-square" class="w-4 h-4 text-red-400 group-hover:text-red-300 transition-colors"></i>
+       <span>Discord Management</span>
+    </a>
+    
     
     <!-- Dropdown wrapper -->
     <div class="relative inline-block text-left">
