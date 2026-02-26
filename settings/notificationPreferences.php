@@ -262,7 +262,7 @@ if ($stmt) {
                             </div>
                             <?php if (!$discordConnected): ?>
                             <div class="mt-3 text-sm text-yellow-700">
-                                <a href="/discord/connect.php" class="text-blue-600 hover:underline">Connect Discord account</a> to receive notifications via DM.
+                                <a href="/public_html/user/setting.php" class="text-blue-600 hover:underline">Connect Discord account</a> to receive notifications via DM.
                             </div>
                             <?php endif; ?>
                         </div>
