@@ -401,7 +401,7 @@ if (!$loggedInUserId) {
     </a>
   </div>
 
-  <?php include 'chatbot2.php'; ?>
+  <?php include 'chatbot.php'; ?>
 
   <?php
   $currentPage = basename($_SERVER['PHP_SELF']);

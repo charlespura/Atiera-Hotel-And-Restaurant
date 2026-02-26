@@ -292,6 +292,9 @@ try {
         case 'get_user_role':
             getUserRoleInfo();
             break;
+        case 'chatbot':
+            handleChatbot();
+            break;
         
         // ========== LEAVE MANAGEMENT ==========
         case 'view_balance':
@@ -517,6 +520,1191 @@ function getUserRoleInfo() {
 }
 
 // ==================== LEAVE MANAGEMENT FUNCTIONS ====================
+
+/**
+ * Simple chatbot handler that maps keywords to existing data.
+ */
+function handleChatbot() {
+    global $mainConn, $empConn, $employeeId, $employeeGender, $employee, $role, $userDepartmentId, $userId, $protocol, $host;
+
+    $data = getRequestData();
+    $message = strtolower(trim($data['message'] ?? ''));
+
+    if ($message === '') {
+        sendJsonResponse(['success' => false, 'error' => 'Message is required']);
+    }
+
+    $baseWebUrl = ($protocol ?? 'https://') . ($host ?? '');
+    if (($host ?? '') === 'localhost') {
+        $baseWebUrl .= '/public_html';
+    }
+
+    if (str_contains($message, 'link') || str_contains($message, 'open')) {
+        if (str_contains($message, 'claim')) {
+            sendJsonResponse(['success' => true, 'reply' => "Claims page: $baseWebUrl/claims/claims.php"]);
+        }
+        if (str_contains($message, 'timesheet')) {
+            sendJsonResponse(['success' => true, 'reply' => "Timesheet page: $baseWebUrl/timesheet/timesheet.php"]);
+        }
+        if (str_contains($message, 'leave')) {
+            if (str_contains($message, 'assign')) {
+                sendJsonResponse(['success' => true, 'reply' => "Assign leave page: $baseWebUrl/leave/assignLeave.php"]);
+            }
+            sendJsonResponse(['success' => true, 'reply' => "Leave page: $baseWebUrl/leave/assignLeave.php"]);
+        }
+        if (str_contains($message, 'shift') || str_contains($message, 'schedule')) {
+            sendJsonResponse(['success' => true, 'reply' => "Shift schedule page: $baseWebUrl/shift/shiftSchedulereport.php"]);
+        }
+    }
+
+    if (str_starts_with($message, '/request_shift')) {
+        sendJsonResponse([
+            'success' => true,
+            'reply' => 'Shift requests are not available in this chatbot yet.'
+        ]);
+    }
+
+    if ((str_contains($message, 'leave request') || str_contains($message, 'leave requests')) && str_contains($message, 'pending')) {
+        $where = "WHERE lr.status = 'Pending'";
+        $params = [];
+        $types = "";
+
+        if ($role === 'Employee') {
+            $where .= " AND lr.employee_id = ?";
+            $params[] = $employeeId;
+            $types .= "s";
+        } elseif ($role === 'Manager' && $userDepartmentId) {
+            $where .= " AND e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        }
+
+        $countStmt = $mainConn->prepare("
+            SELECT COUNT(*) AS total
+            FROM leave_requests lr
+            JOIN hr3_employeedbhr3.employees e ON lr.employee_id = e.employee_id
+            $where
+        ");
+        if (!$countStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $countStmt->bind_param($types, ...$params);
+        }
+        $countStmt->execute();
+        $total = intval($countStmt->get_result()->fetch_assoc()['total'] ?? 0);
+        $countStmt->close();
+
+        $listStmt = $mainConn->prepare("
+            SELECT 
+                lr.start_date,
+                lr.end_date,
+                lt.leave_name,
+                CONCAT(e.first_name, ' ', e.last_name) AS employee_name
+            FROM leave_requests lr
+            JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
+            JOIN hr3_employeedbhr3.employees e ON lr.employee_id = e.employee_id
+            $where
+            ORDER BY lr.created_at DESC
+            LIMIT 5
+        ");
+        if (!$listStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $listStmt->bind_param($types, ...$params);
+        }
+        $listStmt->execute();
+        $res = $listStmt->get_result();
+        $lines = [];
+        while ($row = $res->fetch_assoc()) {
+            $name = ($role === 'Employee') ? 'Me' : $row['employee_name'];
+            $lines[] = $name . ': ' . $row['leave_name'] . ' (' . $row['start_date'] . ' to ' . $row['end_date'] . ')';
+        }
+        $listStmt->close();
+
+        $reply = "Pending leave requests: $total";
+        if (!empty($lines)) {
+            $reply .= "\n- " . implode("\n- ", $lines);
+        }
+        sendJsonResponse(['success' => true, 'reply' => $reply]);
+    }
+
+    if (str_contains($message, 'leave') || str_contains($message, 'balance')) {
+        $stmt = $mainConn->prepare("
+            SELECT 
+                lt.leave_name,
+                elb.total_days,
+                elb.used_days,
+                (elb.total_days - elb.used_days) AS remaining_days
+            FROM employee_leave_balance elb
+            JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
+            WHERE elb.employee_id = ?
+            AND (lt.gender = 'Both' OR lt.gender = ?)
+            ORDER BY lt.leave_name
+        ");
+        if (!$stmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        $stmt->bind_param("ss", $employeeId, $employeeGender);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        if ($result->num_rows === 0) {
+            $stmt->close();
+            sendJsonResponse(['success' => true, 'reply' => 'You have no leave balance records.']);
+        }
+
+        $lines = [];
+        while ($row = $result->fetch_assoc()) {
+            $lines[] = $row['leave_name'] . ': ' . $row['remaining_days'] . ' remaining (Used ' . $row['used_days'] . ')';
+        }
+        $stmt->close();
+
+        sendJsonResponse([
+            'success' => true,
+            'reply' => "Your leave balance:\n- " . implode("\n- ", $lines)
+        ]);
+    }
+
+    if ((str_contains($message, 'shift of') || str_contains($message, 'schedule of')) && (str_contains($message, 'past 1 month') || str_contains($message, 'last month') || str_contains($message, 'past month'))) {
+        if (!in_array($role, ['Admin', 'Manager'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view other employees\' schedules.']);
+        }
+
+        $namePart = $message;
+        if (str_contains($message, 'shift of')) {
+            $namePart = trim(substr($message, strpos($message, 'shift of') + strlen('shift of')));
+        } elseif (str_contains($message, 'schedule of')) {
+            $namePart = trim(substr($message, strpos($message, 'schedule of') + strlen('schedule of')));
+        }
+        $namePart = preg_replace('/past 1 month|last month|past month/i', '', $namePart);
+        $namePart = trim($namePart);
+
+        if ($namePart === '') {
+            sendJsonResponse(['success' => true, 'reply' => 'Please provide the employee name. Example: shift of John Doe past 1 month.']);
+        }
+
+        $nameLike = '%' . $empConn->real_escape_string($namePart) . '%';
+        $empSql = "SELECT employee_id, first_name, last_name, department_id FROM employees WHERE CONCAT(first_name, ' ', last_name) LIKE ? LIMIT 1";
+        $empStmt = $empConn->prepare($empSql);
+        if (!$empStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $empConn->error]);
+        }
+        $empStmt->bind_param("s", $nameLike);
+        $empStmt->execute();
+        $empRow = $empStmt->get_result()->fetch_assoc();
+        $empStmt->close();
+
+        if (!$empRow) {
+            sendJsonResponse(['success' => true, 'reply' => 'No employee found with that name.']);
+        }
+
+        if ($role === 'Manager' && $userDepartmentId && $empRow['department_id'] !== $userDepartmentId) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view schedules outside your department.']);
+        }
+
+        $startDate = date('Y-m-d', strtotime('-1 month'));
+        $endDate = date('Y-m-d');
+
+        $schedStmt = $mainConn->prepare("
+            SELECT es.work_date, s.shift_code, s.start_time, s.end_time
+            FROM employee_schedules es
+            LEFT JOIN shifts s ON es.shift_id = s.shift_id
+            WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ?
+            ORDER BY es.work_date ASC
+        ");
+        if (!$schedStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        $schedStmt->bind_param("sss", $empRow['employee_id'], $startDate, $endDate);
+        $schedStmt->execute();
+        $schedRes = $schedStmt->get_result();
+        $lines = [];
+        $count = 0;
+        while ($row = $schedRes->fetch_assoc()) {
+            $count++;
+            if (count($lines) < 10) {
+                $code = $row['shift_code'] ? strtoupper($row['shift_code']) : 'Off';
+                $time = $row['shift_code'] ? ($row['start_time'] . ' - ' . $row['end_time']) : '';
+                $lines[] = $row['work_date'] . ': ' . $code . ($time ? " ($time)" : '');
+            }
+        }
+        $schedStmt->close();
+
+        $fullName = $empRow['first_name'] . ' ' . $empRow['last_name'];
+        if ($count === 0) {
+            sendJsonResponse(['success' => true, 'reply' => "No schedules found for $fullName in the past month."]);
+        }
+
+        $reply = "Schedules for $fullName (past month):\n- " . implode("\n- ", $lines);
+        if ($count > count($lines)) {
+            $reply .= "\nShowing " . count($lines) . " of $count days.";
+        }
+        sendJsonResponse(['success' => true, 'reply' => $reply]);
+    }
+
+    if (str_contains($message, 'shift request') || str_contains($message, 'request shift') || str_contains($message, 'request_shift')) {
+        $statusFilter = null;
+        if (str_contains($message, 'pending')) $statusFilter = 'pending';
+        if (str_contains($message, 'approved')) $statusFilter = 'approved';
+        if (str_contains($message, 'rejected')) $statusFilter = 'rejected';
+
+        $where = "WHERE 1=1";
+        $params = [];
+        $types = "";
+
+        if ($role === 'Manager' && $userDepartmentId) {
+            $where .= " AND e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        } elseif ($role === 'Employee') {
+            $where .= " AND r.employee_id = ?";
+            $params[] = $employeeId;
+            $types .= "s";
+        }
+
+        if ($statusFilter) {
+            $where .= " AND rs.status_name = ?";
+            $params[] = $statusFilter;
+            $types .= "s";
+        }
+
+        $countStmt = $mainConn->prepare("
+            SELECT rs.status_name, COUNT(*) AS total
+            FROM employee_shift_requests r
+            LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
+            LEFT JOIN hr3_employeedbhr3.employees e ON e.employee_id = r.employee_id
+            $where
+            GROUP BY rs.status_name
+        ");
+        if (!$countStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $countStmt->bind_param($types, ...$params);
+        }
+        $countStmt->execute();
+        $countRes = $countStmt->get_result();
+        $counts = [];
+        while ($row = $countRes->fetch_assoc()) {
+            $counts[$row['status_name']] = intval($row['total']);
+        }
+        $countStmt->close();
+
+        $listStmt = $mainConn->prepare("
+            SELECT 
+                r.request_date,
+                rt.type_name AS request_type,
+                rs.status_name AS status,
+                s.shift_code,
+                CONCAT(e.first_name, ' ', e.last_name) AS employee_name
+            FROM employee_shift_requests r
+            LEFT JOIN request_types rt ON r.request_type_id = rt.type_id
+            LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
+            LEFT JOIN shifts s ON r.shift_id = s.shift_id
+            LEFT JOIN hr3_employeedbhr3.employees e ON e.employee_id = r.employee_id
+            $where
+            ORDER BY r.created_at DESC
+            LIMIT 5
+        ");
+        if (!$listStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $listStmt->bind_param($types, ...$params);
+        }
+        $listStmt->execute();
+        $res = $listStmt->get_result();
+        $lines = [];
+        while ($row = $res->fetch_assoc()) {
+            $name = ($role === 'Employee') ? 'Me' : $row['employee_name'];
+            $shiftCode = $row['shift_code'] ? strtoupper($row['shift_code']) : 'N/A';
+            $lines[] = $name . ': ' . $row['request_type'] . ' ' . $row['request_date'] . ' (' . $shiftCode . ', ' . $row['status'] . ')';
+        }
+        $listStmt->close();
+
+        $summary = "Shift requests";
+        if ($statusFilter) {
+            $summary .= " (" . $statusFilter . ")";
+        }
+        $summary .= ":\n";
+        foreach ($counts as $status => $total) {
+            $summary .= "- $status: $total\n";
+        }
+        if (empty($lines)) {
+            $summary .= "No shift requests found.";
+        } else {
+            $summary .= "Recent shift requests:\n- " . implode("\n- ", $lines);
+        }
+        sendJsonResponse(['success' => true, 'reply' => $summary]);
+    }
+
+    if (str_contains($message, 'no shift') || str_contains($message, 'without shift') || str_contains($message, 'no shifts')) {
+        [$startDate, $endDate] = parseChatbotDateRange($message);
+
+        if ($role === 'Employee') {
+            $stmt = $mainConn->prepare("
+                SELECT COUNT(*) AS total
+                FROM employee_schedules
+                WHERE employee_id = ? AND work_date BETWEEN ? AND ? AND shift_id IS NOT NULL
+            ");
+            if (!$stmt) {
+                sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+            }
+            $stmt->bind_param("sss", $employeeId, $startDate, $endDate);
+            $stmt->execute();
+            $total = intval($stmt->get_result()->fetch_assoc()['total'] ?? 0);
+            $stmt->close();
+
+            if ($total === 0) {
+                sendJsonResponse(['success' => true, 'reply' => "You have no shifts from $startDate to $endDate."]);
+            }
+            sendJsonResponse(['success' => true, 'reply' => "You have shifts assigned from $startDate to $endDate."]);
+        }
+
+        if (!in_array($role, ['Admin', 'Manager'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view no-shift employees.']);
+        }
+
+        $where = "";
+        $params = [$startDate, $endDate];
+        $types = "ss";
+        if ($role === 'Manager' && $userDepartmentId) {
+            $where = "AND e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        }
+
+        $countStmt = $mainConn->prepare("
+            SELECT COUNT(*) AS total
+            FROM hr3_employeedbhr3.employees e
+            LEFT JOIN employee_schedules es
+              ON es.employee_id = e.employee_id
+             AND es.work_date BETWEEN ? AND ?
+             AND es.shift_id IS NOT NULL
+            WHERE es.employee_id IS NULL
+            $where
+        ");
+        if (!$countStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        $countStmt->bind_param($types, ...$params);
+        $countStmt->execute();
+        $total = intval($countStmt->get_result()->fetch_assoc()['total'] ?? 0);
+        $countStmt->close();
+
+        if ($total === 0) {
+            sendJsonResponse(['success' => true, 'reply' => "No employees without shifts from $startDate to $endDate."]);
+        }
+
+        $listStmt = $mainConn->prepare("
+            SELECT CONCAT(e.first_name, ' ', e.last_name) AS employee_name
+            FROM hr3_employeedbhr3.employees e
+            LEFT JOIN employee_schedules es
+              ON es.employee_id = e.employee_id
+             AND es.work_date BETWEEN ? AND ?
+             AND es.shift_id IS NOT NULL
+            WHERE es.employee_id IS NULL
+            $where
+            ORDER BY e.first_name, e.last_name
+            LIMIT 10
+        ");
+        if (!$listStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        $listStmt->bind_param($types, ...$params);
+        $listStmt->execute();
+        $res = $listStmt->get_result();
+        $lines = [];
+        while ($row = $res->fetch_assoc()) {
+            $lines[] = $row['employee_name'];
+        }
+        $listStmt->close();
+
+        $reply = "Employees without shifts from $startDate to $endDate: $total";
+        if (!empty($lines)) {
+            $reply .= "\n- " . implode("\n- ", $lines);
+            if ($total > count($lines)) {
+                $reply .= "\nShowing " . count($lines) . " of $total employees.";
+            }
+        }
+        sendJsonResponse(['success' => true, 'reply' => $reply]);
+    }
+
+    if (str_contains($message, 'shift') || str_contains($message, 'schedule')) {
+        $targetDate = date('Y-m-d');
+        if (str_contains($message, 'tomorrow') || str_contains($message, 'tom')) {
+            $targetDate = date('Y-m-d', strtotime('+1 day'));
+        }
+        if (preg_match('/\d{4}-\d{2}-\d{2}/', $message, $m)) {
+            $targetDate = $m[0];
+        }
+
+        if ($role === 'Admin' || $role === 'Manager') {
+            $where = "WHERE es.work_date = ?";
+            $params = [$targetDate];
+            $types = "s";
+            $join = "";
+
+            if ($role === 'Manager' && $userDepartmentId) {
+                $join = "JOIN hr3_employeedbhr3.employees e ON es.employee_id = e.employee_id";
+                $where .= " AND e.department_id = ?";
+                $params[] = $userDepartmentId;
+                $types .= "s";
+            }
+
+            $stmt = $mainConn->prepare("
+                SELECT 
+                    COUNT(*) AS total,
+                    SUM(CASE WHEN es.shift_id IS NULL THEN 1 ELSE 0 END) AS off_count
+                FROM employee_schedules es
+                $join
+                $where
+            ");
+            if (!$stmt) {
+                sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+            }
+            $stmt->bind_param($types, ...$params);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+
+            $total = intval($row['total'] ?? 0);
+            $offCount = intval($row['off_count'] ?? 0);
+            $scheduled = $total - $offCount;
+            $reply = "Schedule summary for $targetDate:\n- Scheduled: $scheduled\n- Off: $offCount\n- Total: $total";
+            sendJsonResponse(['success' => true, 'reply' => $reply]);
+        }
+
+        $stmt = $mainConn->prepare("
+            SELECT es.work_date, s.shift_code, s.start_time, s.end_time
+            FROM employee_schedules es
+            LEFT JOIN shifts s ON es.shift_id = s.shift_id
+            WHERE es.employee_id = ? AND es.work_date = ?
+            LIMIT 1
+        ");
+        if (!$stmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        $stmt->bind_param("ss", $employeeId, $targetDate);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $row = $result->fetch_assoc();
+        $stmt->close();
+
+        if (!$row || !$row['shift_code']) {
+            sendJsonResponse(['success' => true, 'reply' => "You have no shift on $targetDate."]);
+        }
+
+        $reply = "Your shift on {$row['work_date']}: " .
+            strtoupper($row['shift_code']) . " " .
+            $row['start_time'] . " - " . $row['end_time'];
+        sendJsonResponse(['success' => true, 'reply' => $reply]);
+    }
+
+    if (str_contains($message, 'timesheet')) {
+        $where = "WHERE 1=1";
+        $params = [];
+        $types = "";
+
+        if ($role === 'Employee') {
+            $where .= " AND t.user_id = ?";
+            $params[] = $userId;
+            $types .= "s";
+        } elseif ($role === 'Manager' && $userDepartmentId) {
+            $where .= " AND e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        }
+
+        $countStmt = $mainConn->prepare("
+            SELECT t.status, COUNT(*) AS total
+            FROM timesheet t
+            INNER JOIN hr3_employeedbhr3.employees e ON t.user_id = e.user_id
+            $where
+            GROUP BY t.status
+        ");
+        if (!$countStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $countStmt->bind_param($types, ...$params);
+        }
+        $countStmt->execute();
+        $countsRes = $countStmt->get_result();
+        $counts = [];
+        while ($row = $countsRes->fetch_assoc()) {
+            $counts[$row['status']] = intval($row['total']);
+        }
+        $countStmt->close();
+
+        $listStmt = $mainConn->prepare("
+            SELECT 
+                t.status,
+                t.period_start,
+                t.period_end,
+                t.total_hours,
+                CONCAT(e.first_name, ' ', e.last_name) AS employee_name
+            FROM timesheet t
+            INNER JOIN hr3_employeedbhr3.employees e ON t.user_id = e.user_id
+            $where
+            ORDER BY t.period_start DESC
+            LIMIT 5
+        ");
+        if (!$listStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $listStmt->bind_param($types, ...$params);
+        }
+        $listStmt->execute();
+        $listRes = $listStmt->get_result();
+        $lines = [];
+        while ($row = $listRes->fetch_assoc()) {
+            $name = ($role === 'Employee') ? 'Me' : $row['employee_name'];
+            $lines[] = $name . ': ' . $row['period_start'] . ' to ' . $row['period_end'] . ' (' . $row['status'] . ', ' . $row['total_hours'] . ' hrs)';
+        }
+        $listStmt->close();
+
+        $summary = "Timesheet summary:\n";
+        foreach ($counts as $status => $total) {
+            $summary .= "- $status: $total\n";
+        }
+        if (empty($lines)) {
+            $summary .= "No timesheets found.";
+        } else {
+            $summary .= "Recent timesheets:\n- " . implode("\n- ", $lines);
+        }
+        sendJsonResponse(['success' => true, 'reply' => $summary]);
+    }
+
+    if (str_contains($message, 'claim') || str_contains($message, 'reimburse')) {
+        $where = "WHERE 1=1";
+        $params = [];
+        $types = "";
+
+        if ($role === 'Employee') {
+            $where .= " AND c.employee_id = ?";
+            $params[] = $employeeId;
+            $types .= "s";
+        } elseif ($role === 'Manager' && $userDepartmentId) {
+            $where .= " AND e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        }
+
+        $countStmt = $mainConn->prepare("
+            SELECT c.status, COUNT(*) AS total
+            FROM claims c
+            LEFT JOIN hr3_employeedbhr3.employees e ON c.employee_id = e.employee_id
+            $where
+            GROUP BY c.status
+        ");
+        if (!$countStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $countStmt->bind_param($types, ...$params);
+        }
+        $countStmt->execute();
+        $countsRes = $countStmt->get_result();
+        $counts = [];
+        while ($row = $countsRes->fetch_assoc()) {
+            $counts[$row['status']] = intval($row['total']);
+        }
+        $countStmt->close();
+
+        $listStmt = $mainConn->prepare("
+            SELECT 
+                c.status,
+                c.total_amount,
+                c.currency_code,
+                c.created_at,
+                CONCAT(e.first_name, ' ', e.last_name) AS employee_name
+            FROM claims c
+            LEFT JOIN hr3_employeedbhr3.employees e ON c.employee_id = e.employee_id
+            $where
+            ORDER BY c.created_at DESC
+            LIMIT 5
+        ");
+        if (!$listStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $listStmt->bind_param($types, ...$params);
+        }
+        $listStmt->execute();
+        $listRes = $listStmt->get_result();
+        $lines = [];
+        while ($row = $listRes->fetch_assoc()) {
+            $name = ($role === 'Employee') ? 'Me' : $row['employee_name'];
+            $amount = $row['currency_code'] . ' ' . number_format((float) $row['total_amount'], 2);
+            $lines[] = $name . ': ' . $amount . ' (' . $row['status'] . ', ' . $row['created_at'] . ')';
+        }
+        $listStmt->close();
+
+        $summary = "Claims summary:\n";
+        foreach ($counts as $status => $total) {
+            $summary .= "- $status: $total\n";
+        }
+        if (empty($lines)) {
+            $summary .= "No claims found.";
+        } else {
+            $summary .= "Recent claims:\n- " . implode("\n- ", $lines);
+        }
+        sendJsonResponse(['success' => true, 'reply' => $summary]);
+    }
+
+    if (str_contains($message, 'profile') || str_contains($message, 'info')) {
+        $dept = $employee['department_name'] ?? 'N/A';
+        $pos = $employee['position_title'] ?? 'N/A';
+        $name = $employee['first_name'] . ' ' . $employee['last_name'];
+        $reply = "Profile:\n- Name: $name\n- Role: $role\n- Department: $dept\n- Position: $pos";
+        sendJsonResponse(['success' => true, 'reply' => $reply]);
+    }
+
+    if (str_contains($message, 'clock in') && str_contains($message, 'employee')) {
+        if (!in_array($role, ['Admin', 'Manager'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view attendance totals.']);
+        }
+        $where = "WHERE DATE(a.clock_in) = CURDATE()";
+        $params = [];
+        $types = "";
+
+        if ($role === 'Manager' && $userDepartmentId) {
+            $where .= " AND e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        }
+
+        $stmt = $mainConn->prepare("
+            SELECT COUNT(DISTINCT a.user_id) AS total
+            FROM attendance a
+            JOIN hr3_employeedbhr3.employees e ON a.user_id = e.user_id
+            $where
+        ");
+        if (!$stmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $stmt->bind_param($types, ...$params);
+        }
+        $stmt->execute();
+        $total = intval($stmt->get_result()->fetch_assoc()['total'] ?? 0);
+        $stmt->close();
+
+        sendJsonResponse(['success' => true, 'reply' => "Total employees clocked in today: $total"]);
+    }
+
+    if ((str_contains($message, 'employee') || str_contains($message, 'user management')) && !str_contains($message, 'anomal') && !str_contains($message, 'discord')) {
+        if (!in_array($role, ['Admin', 'Manager', 'Finance'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view employee totals.']);
+        }
+        $count = 0;
+        if ($role === 'Manager' && $userDepartmentId) {
+            $stmt = $empConn->prepare("SELECT COUNT(*) AS total FROM employees WHERE department_id = ?");
+            if (!$stmt) {
+                sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $empConn->error]);
+            }
+            $stmt->bind_param("s", $userDepartmentId);
+            $stmt->execute();
+            $count = intval($stmt->get_result()->fetch_assoc()['total'] ?? 0);
+            $stmt->close();
+            sendJsonResponse(['success' => true, 'reply' => "Total employees in your department: $count"]);
+        }
+        $res = $empConn->query("SELECT COUNT(*) AS total FROM employees");
+        if ($res) {
+            $count = intval($res->fetch_assoc()['total'] ?? 0);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Total employees: $count"]);
+    }
+
+    if (str_contains($message, 'discord')) {
+        if (!in_array($role, ['Admin', 'Manager', 'Finance'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view Discord connections.']);
+        }
+        $res = $mainConn->query("SELECT COUNT(*) AS total FROM employee_discord");
+        $count = 0;
+        if ($res) {
+            $count = intval($res->fetch_assoc()['total'] ?? 0);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Employees connected to Discord: $count"]);
+    }
+
+    if (str_contains($message, 'how many users') || str_contains($message, 'total users')) {
+        if (!in_array($role, ['Admin', 'Manager', 'Finance'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view user totals.']);
+        }
+        $res = $mainConn->query("SELECT COUNT(*) AS total FROM users");
+        $count = 0;
+        if ($res) {
+            $count = intval($res->fetch_assoc()['total'] ?? 0);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Total users: $count"]);
+    }
+
+    if (str_contains($message, 'verify') || str_contains($message, 'verified')) {
+        if (!in_array($role, ['Admin', 'Manager', 'Finance'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view verification totals.']);
+        }
+        $res = $mainConn->query("SELECT COUNT(*) AS total FROM users WHERE is_verified = 1");
+        $count = 0;
+        if ($res) {
+            $count = intval($res->fetch_assoc()['total'] ?? 0);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Verified users: $count"]);
+    }
+
+    if (preg_match('/empl/', $message) && !str_contains($message, 'anomal') && !str_contains($message, 'discord')) {
+        if (!in_array($role, ['Admin', 'Manager', 'Finance'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view employee totals.']);
+        }
+        $res = $empConn->query("SELECT COUNT(*) AS total FROM employees");
+        $count = 0;
+        if ($res) {
+            $count = intval($res->fetch_assoc()['total'] ?? 0);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Total employees: $count"]);
+    }
+
+    if (str_contains($message, 'department')) {
+        if (!in_array($role, ['Admin', 'Manager', 'Finance'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view department totals.']);
+        }
+        $res = $empConn->query("SELECT COUNT(*) AS total FROM departments");
+        $count = 0;
+        if ($res) {
+            $count = intval($res->fetch_assoc()['total'] ?? 0);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Total departments: $count"]);
+    }
+
+    if (str_contains($message, 'position')) {
+        if (!in_array($role, ['Admin', 'Manager', 'Finance'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view position totals.']);
+        }
+        $res = $empConn->query("SELECT COUNT(*) AS total FROM positions");
+        $count = 0;
+        if ($res) {
+            $count = intval($res->fetch_assoc()['total'] ?? 0);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Total positions: $count"]);
+    }
+
+    if (str_contains($message, 'employee anomaly')) {
+        $message = 'anomaly';
+    }
+
+    if (str_contains($message, 'anomal')) {
+        $targetEmployeeId = $employeeId;
+        $targetName = 'Me';
+
+        if (str_contains($message, 'anomaly for ') || str_contains($message, 'anomalies for ')) {
+            if (!in_array($role, ['Admin', 'Manager'])) {
+                sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view other employees\' anomalies.']);
+            }
+            $namePart = $message;
+            if (str_contains($message, 'anomaly for ')) {
+                $namePart = trim(substr($message, strpos($message, 'anomaly for ') + strlen('anomaly for ')));
+            } elseif (str_contains($message, 'anomalies for ')) {
+                $namePart = trim(substr($message, strpos($message, 'anomalies for ') + strlen('anomalies for ')));
+            }
+            $namePart = trim($namePart);
+
+            if ($namePart !== '') {
+                $nameLike = '%' . $empConn->real_escape_string($namePart) . '%';
+                $empStmt = $empConn->prepare("
+                    SELECT employee_id, CONCAT(first_name, ' ', last_name) AS fullname, department_id
+                    FROM employees
+                    WHERE CONCAT(first_name, ' ', last_name) LIKE ?
+                    LIMIT 1
+                ");
+                if (!$empStmt) {
+                    sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $empConn->error]);
+                }
+                $empStmt->bind_param("s", $nameLike);
+                $empStmt->execute();
+                $empRow = $empStmt->get_result()->fetch_assoc();
+                $empStmt->close();
+
+                if (!$empRow) {
+                    sendJsonResponse(['success' => true, 'reply' => 'No employee found with that name.']);
+                }
+                if ($role === 'Manager' && $userDepartmentId && $empRow['department_id'] !== $userDepartmentId) {
+                    sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view anomalies outside your department.']);
+                }
+                $targetEmployeeId = $empRow['employee_id'];
+                $targetName = $empRow['fullname'];
+            }
+        }
+
+        $stmt = $mainConn->prepare("
+            SELECT work_date, anomalies, explanation
+            FROM attendance_anomalies
+            WHERE employee_id = ?
+            ORDER BY work_date DESC
+            LIMIT 5
+        ");
+        if (!$stmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        $stmt->bind_param("s", $targetEmployeeId);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $lines = [];
+        while ($row = $res->fetch_assoc()) {
+            $lines[] = $row['work_date'] . ': ' . $row['explanation'];
+        }
+        $stmt->close();
+
+        if (empty($lines)) {
+            sendJsonResponse(['success' => true, 'reply' => "No anomalies found for $targetName."]);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Recent anomalies for $targetName:\n- " . implode("\n- ", $lines)]);
+    }
+
+    if (str_contains($message, 'attendance')) {
+        $where = "WHERE DATE(a.clock_in) = CURDATE()";
+        $params = [];
+        $types = "";
+
+        if ($role === 'Employee') {
+            $where .= " AND a.user_id = ?";
+            $params[] = $userId;
+            $types .= "s";
+        } elseif ($role === 'Manager' && $userDepartmentId) {
+            $where .= " AND e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        }
+
+        $countStmt = $mainConn->prepare("
+            SELECT COUNT(DISTINCT a.user_id) AS total
+            FROM attendance a
+            JOIN hr3_employeedbhr3.employees e ON a.user_id = e.user_id
+            $where
+        ");
+        if (!$countStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $countStmt->bind_param($types, ...$params);
+        }
+        $countStmt->execute();
+        $total = intval($countStmt->get_result()->fetch_assoc()['total'] ?? 0);
+        $countStmt->close();
+
+        $listStmt = $mainConn->prepare("
+            SELECT 
+                a.clock_in,
+                a.clock_out,
+                CONCAT(e.first_name, ' ', e.last_name) AS employee_name
+            FROM attendance a
+            JOIN hr3_employeedbhr3.employees e ON a.user_id = e.user_id
+            $where
+            ORDER BY a.clock_in DESC
+            LIMIT 5
+        ");
+        if (!$listStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $listStmt->bind_param($types, ...$params);
+        }
+        $listStmt->execute();
+        $res = $listStmt->get_result();
+        $lines = [];
+        while ($row = $res->fetch_assoc()) {
+            $name = ($role === 'Employee') ? 'Me' : $row['employee_name'];
+            $in = $row['clock_in'] ?? 'N/A';
+            $out = $row['clock_out'] ?? 'N/A';
+            $lines[] = $name . ': IN ' . $in . ' | OUT ' . $out;
+        }
+        $listStmt->close();
+
+        $reply = "Attendance today: $total";
+        if (!empty($lines)) {
+            $reply .= "\n- " . implode("\n- ", $lines);
+        }
+        sendJsonResponse(['success' => true, 'reply' => $reply]);
+    }
+
+    if (str_contains($message, 'recent login') || str_contains($message, 'recently logged in')) {
+        if (!in_array($role, ['Admin', 'Manager'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view recent logins.']);
+        }
+
+        $where = "WHERE u.last_login IS NOT NULL";
+        $params = [];
+        $types = "";
+
+        if ($role === 'Manager' && $userDepartmentId) {
+            $where .= " AND e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        }
+
+        $stmt = $mainConn->prepare("
+            SELECT 
+                u.username,
+                u.email,
+                u.last_login,
+                CONCAT(e.first_name, ' ', e.last_name) AS employee_name
+            FROM users u
+            LEFT JOIN hr3_employeedbhr3.employees e ON u.user_id = e.user_id
+            $where
+            ORDER BY u.last_login DESC
+            LIMIT 5
+        ");
+        if (!$stmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $stmt->bind_param($types, ...$params);
+        }
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $lines = [];
+        while ($row = $res->fetch_assoc()) {
+            $name = $row['employee_name'] ?: $row['username'] ?: $row['email'];
+            $lines[] = $name . ': ' . $row['last_login'];
+        }
+        $stmt->close();
+
+        if (empty($lines)) {
+            sendJsonResponse(['success' => true, 'reply' => 'No recent logins found.']);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Recent logins:\n- " . implode("\n- ", $lines)]);
+    }
+
+    if (str_contains($message, 'mostly log') || str_contains($message, 'most login') || str_contains($message, 'most log')) {
+        if (!in_array($role, ['Admin', 'Manager'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view login stats.']);
+        }
+
+        $where = "WHERE l.login_status = 'SUCCESS'";
+        $params = [];
+        $types = "";
+
+        if ($role === 'Manager' && $userDepartmentId) {
+            $where .= " AND e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        }
+
+        $stmt = $mainConn->prepare("
+            SELECT 
+                l.user_id,
+                COUNT(*) AS total,
+                MAX(l.login_time) AS last_login,
+                CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+                u.username,
+                u.email
+            FROM user_logins l
+            LEFT JOIN hr3_employeedbhr3.employees e ON l.user_id = e.user_id
+            LEFT JOIN users u ON l.user_id = u.user_id
+            $where
+            GROUP BY l.user_id
+            ORDER BY total DESC
+            LIMIT 5
+        ");
+        if (!$stmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        if (!empty($params)) {
+            $stmt->bind_param($types, ...$params);
+        }
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $lines = [];
+        while ($row = $res->fetch_assoc()) {
+            $name = $row['employee_name'] ?: $row['username'] ?: $row['email'];
+            $lines[] = $name . ': ' . $row['total'] . ' logins (last ' . $row['last_login'] . ')';
+        }
+        $stmt->close();
+
+        if (empty($lines)) {
+            sendJsonResponse(['success' => true, 'reply' => 'No login data found.']);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Top logins:\n- " . implode("\n- ", $lines)]);
+    }
+
+    if (str_contains($message, 'absence')) {
+        if (!in_array($role, ['Admin', 'Manager'])) {
+            sendJsonResponse(['success' => true, 'reply' => 'You do not have permission to view absences.']);
+        }
+
+        [$startDate, $endDate] = parseChatbotDateRange($message);
+
+        $deptFilter = "";
+        $params = [$startDate, $endDate];
+        $types = "ss";
+        if ($role === 'Manager' && $userDepartmentId) {
+            $deptFilter = "AND e.department_id = ?";
+            $params[] = $userDepartmentId;
+            $types .= "s";
+        }
+
+        $stmt = $mainConn->prepare("
+            SELECT 
+                e.employee_id,
+                CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+                COUNT(DISTINCT es.work_date) AS scheduled_days
+            FROM employee_schedules es
+            JOIN hr3_employeedbhr3.employees e ON es.employee_id = e.employee_id
+            WHERE es.work_date BETWEEN ? AND ?
+            $deptFilter
+            GROUP BY e.employee_id
+        ");
+        if (!$stmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        $stmt->bind_param($types, ...$params);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $scheduled = [];
+        while ($row = $res->fetch_assoc()) {
+            $scheduled[$row['employee_id']] = $row;
+        }
+        $stmt->close();
+
+        if (empty($scheduled)) {
+            sendJsonResponse(['success' => true, 'reply' => "No scheduled employees found from $startDate to $endDate."]);
+        }
+
+        $attStmt = $mainConn->prepare("
+            SELECT DISTINCT a.user_id
+            FROM attendance a
+            JOIN hr3_employeedbhr3.employees e ON a.user_id = e.user_id
+            WHERE DATE(a.clock_in) BETWEEN ? AND ?
+            $deptFilter
+        ");
+        if (!$attStmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        $attStmt->bind_param($types, ...$params);
+        $attStmt->execute();
+        $attRes = $attStmt->get_result();
+        $presentUserIds = [];
+        while ($row = $attRes->fetch_assoc()) {
+            $presentUserIds[$row['user_id']] = true;
+        }
+        $attStmt->close();
+
+        $absent = [];
+        foreach ($scheduled as $empId => $row) {
+            $empUserRes = $empConn->query("SELECT user_id FROM employees WHERE employee_id = '" . $empConn->real_escape_string($empId) . "' LIMIT 1");
+            $empUser = $empUserRes ? $empUserRes->fetch_assoc() : null;
+            $userIdForEmp = $empUser['user_id'] ?? null;
+            if ($userIdForEmp && empty($presentUserIds[$userIdForEmp])) {
+                $absent[] = $row['employee_name'];
+            }
+        }
+
+        if (empty($absent)) {
+            sendJsonResponse(['success' => true, 'reply' => "No absences found from $startDate to $endDate."]);
+        }
+
+        $reply = "Absences from $startDate to $endDate:\n- " . implode("\n- ", array_slice($absent, 0, 10));
+        if (count($absent) > 10) {
+            $reply .= "\nShowing 10 of " . count($absent) . " employees.";
+        }
+        sendJsonResponse(['success' => true, 'reply' => $reply]);
+    }
+
+
+    if (str_contains($message, 'holiday')) {
+        $limit = 5;
+        $stmt = $mainConn->prepare("
+            SELECT h.holiday_name, h.holiday_date, ht.type_name, ht.is_paid
+            FROM holidays h
+            JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
+            WHERE h.holiday_date >= CURDATE()
+              AND (h.status = 'Active' OR h.status IS NULL)
+            ORDER BY h.holiday_date ASC
+            LIMIT ?
+        ");
+        if (!$stmt) {
+            sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $mainConn->error]);
+        }
+        $stmt->bind_param("i", $limit);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $lines = [];
+        while ($row = $res->fetch_assoc()) {
+            $paid = $row['is_paid'] ? 'Paid' : 'Unpaid';
+            $lines[] = $row['holiday_date'] . ': ' . $row['holiday_name'] . " ($paid)";
+        }
+        $stmt->close();
+
+        if (empty($lines)) {
+            sendJsonResponse(['success' => true, 'reply' => 'No upcoming holidays found.']);
+        }
+        sendJsonResponse(['success' => true, 'reply' => "Upcoming holidays:\n- " . implode("\n- ", $lines)]);
+    }
+
+    sendJsonResponse([
+        'success' => true,
+        'reply' => "Try asking about leave, shift or schedule, timesheet, claims, profile, employees, departments, or positions. You can also say \"link for claims\" or \"open timesheet\"."
+    ]);
+}
+
+/**
+ * Parse date range from message for chatbot queries.
+ */
+function parseChatbotDateRange($message) {
+    $startDate = date('Y-m-d');
+    $endDate = $startDate;
+
+    if (preg_match_all('/\d{4}-\d{2}-\d{2}/', $message, $m) && count($m[0]) >= 1) {
+        $startDate = $m[0][0];
+        $endDate = $m[0][1] ?? $startDate;
+        return [$startDate, $endDate];
+    }
+
+    $monthMap = [
+        'jan' => '01', 'feb' => '02', 'mar' => '03', 'apr' => '04',
+        'may' => '05', 'jun' => '06', 'jul' => '07', 'aug' => '08',
+        'sep' => '09', 'sept' => '09', 'oct' => '10', 'nov' => '11', 'dec' => '12'
+    ];
+
+    $year = date('Y');
+    if (preg_match('/\b(19|20)\d{2}\b/', $message, $yMatch)) {
+        $year = $yMatch[0];
+    }
+
+    if (preg_match_all('/(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:,?\s*(\d{4}))?/i', $message, $mDates)) {
+        $yearA = $mDates[3][0] ?? '';
+        $yearB = $mDates[3][1] ?? '';
+        if ($yearA !== '') {
+            $year = $yearA;
+        } elseif ($yearB !== '') {
+            $year = $yearB;
+        }
+
+        $monthA = strtolower($mDates[1][0]);
+        $dayA = str_pad($mDates[2][0], 2, '0', STR_PAD_LEFT);
+        $startDate = $year . '-' . ($monthMap[$monthA] ?? date('m')) . '-' . $dayA;
+
+        if (!empty($mDates[1][1])) {
+            $monthB = strtolower($mDates[1][1]);
+            $dayB = str_pad($mDates[2][1], 2, '0', STR_PAD_LEFT);
+            $endDate = $year . '-' . ($monthMap[$monthB] ?? date('m')) . '-' . $dayB;
+        } else {
+            $endDate = $startDate;
+        }
+    }
+
+    if (preg_match('/(\d{1,2})\s*[-–]\s*(\d{1,2})/i', $message, $rangeMatch) &&
+        preg_match('/(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)/i', $message, $m3)) {
+        $monthNum = $monthMap[strtolower($m3[1])] ?? date('m');
+        $startDate = $year . '-' . $monthNum . '-' . str_pad($rangeMatch[1], 2, '0', STR_PAD_LEFT);
+        $endDate = $year . '-' . $monthNum . '-' . str_pad($rangeMatch[2], 2, '0', STR_PAD_LEFT);
+    }
+
+    return [$startDate, $endDate];
+}
 
 /**
  * View Leave Balance
