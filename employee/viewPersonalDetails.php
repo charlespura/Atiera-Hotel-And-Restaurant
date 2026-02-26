@@ -165,7 +165,7 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
       <!-- Main Top Header (inside content) -->
       <main class="p-6 space-y-4">
         <!-- Header -->
-        <div class="flex items-center justify-between border-b pb-4">
+        <div class="flex items-center justify-between border-b ">
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 flex items-center">
             <i data-lucide="edit" class="w-5 h-5 mr-2"></i>
@@ -373,7 +373,7 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
             </div>
 
             <!-- Salary Info -->
-            <div class="pb-4">
+            <div class="">
               <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
                 <i data-lucide="wallet" class="w-5 h-5 mr-2"></i>
                 Compensation

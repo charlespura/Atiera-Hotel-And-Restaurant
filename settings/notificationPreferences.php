@@ -214,7 +214,7 @@ if ($stmt) {
         <?php include '../sidebar.php'; ?>
         <div class="flex-1 flex flex-col overflow-y-auto">
             <main class="p-6 space-y-6">
-                <div class="flex items-center justify-between border-b pb-4">
+                <div class="flex items-center justify-between border-b ">
                     <h2 class="text-xl font-semibold text-gray-800">Setting | Notification Preferences</h2>
                     <?php include '../profile.php'; ?>
                 </div>
