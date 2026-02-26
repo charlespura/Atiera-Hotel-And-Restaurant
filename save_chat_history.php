@@ -1,0 +1,45 @@
+<?php
+session_start();
+header("Content-Type: application/json");
+
+include __DIR__ . '/dbconnection/dbEmployee.php';
+$empConn = $conn;
+
+include __DIR__ . '/dbconnection/mainDb.php';
+$shiftConn = $conn;
+
+$employeeId = $_SESSION['employee_id'] ?? null;
+if (!$employeeId) {
+    echo json_encode(["success" => false, "error" => "Not logged in"]);
+    exit;
+}
+
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    echo json_encode(["success" => false, "error" => "Invalid request"]);
+    exit;
+}
+
+$sender = $_POST["sender"] ?? "";
+$message = $_POST["message"] ?? "";
+if ($sender === "" || $message === "") {
+    echo json_encode(["success" => false, "error" => "Missing data"]);
+    exit;
+}
+
+$stmt = $shiftConn->prepare("
+    INSERT INTO chat_history (employee_id, sender, message, date_used)
+    VALUES (?, ?, ?, ?)
+");
+if (!$stmt) {
+    echo json_encode(["success" => false, "error" => "Prepare failed"]);
+    exit;
+}
+
+$dateUsed = date("Y-m-d");
+$stmt->bind_param("ssss", $employeeId, $sender, $message, $dateUsed);
+$ok = $stmt->execute();
+$stmt->close();
+
+echo json_encode(["success" => $ok]);
+exit;
+?>
