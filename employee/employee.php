@@ -56,7 +56,7 @@ updateModuleHeartbeat('Employee Management');
         <!-- Header -->
         <div class="flex items-center justify-between border-b">
           <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Employee  </h2>
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Employee</h2>
 
   <?php include '../profile.php'; ?>
 
