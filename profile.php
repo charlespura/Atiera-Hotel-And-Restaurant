@@ -146,12 +146,18 @@ if (!empty($_SESSION['user_id'])) {
 
     <!-- Dropdown footer -->
     <div class="bg-gray-50 px-3 sm:px-4 py-2.5 sm:py-3 rounded-b-lg border-t border-gray-200">
-      <button id="markAllReadBtn" onclick="markAllAsRead()" class="text-xs sm:text-sm text-gray-600 hover:text-gray-800 transition-colors flex items-center space-x-1 w-full justify-center sm:justify-start">
+      <button id="markAllReadBtn" onclick="markAllAsRead()" class="text-xs sm:text-sm text-gray-600 hover:text-gray-800 hover:underline underline-offset-2 transition-colors flex items-center space-x-1 w-full justify-center sm:justify-start">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
         </svg>
         <span>Mark all as read</span>
       </button>
+      <a href="/public_html/settings/viewNotification.php" class="mt-2 text-xs sm:text-sm text-gray-600 hover:text-gray-800 hover:underline underline-offset-2 transition-colors flex items-center space-x-1 w-full justify-center sm:justify-start">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V10l-7-7z"/>
+        </svg>
+        <span>View all notifications</span>
+      </a>
     </div>
   </div>
 </div>
@@ -271,7 +277,10 @@ document.addEventListener('DOMContentLoaded', function() {
             // Redirect based on source table with ID parameter
             let redirectUrl = '';
             
-            switch(notif.source_table) {
+            const sourceTable = String(notif.source_table || '').toLowerCase();
+            const recipientRole = String(notif.recipient_role || '').toLowerCase();
+
+            switch(sourceTable) {
               case 'leave_requests':
                 redirectUrl = `/public_html/leave/assignLeave.php?id=${notif.source_id}`;
                 break;
@@ -291,7 +300,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 redirectUrl = `/public_html/timeAndattendance/timeAnomaly.php?id=${notif.source_id}`;
                 break;
               case 'employee_leave_balance':
-                redirectUrl = `/public_html/leave/leaveBalance.php`;
+                redirectUrl = recipientRole === 'employee'
+                  ? `/public_html/leave/employeeLeaveBalance.php`
+                  : `/public_html/leave/leaveBalance.php`;
                 break;
               default:
                 console.warn('No redirect defined for source_table:', notif.source_table);
@@ -620,4 +631,3 @@ window.addEventListener('popstate', function(event) {
 document.body.classList.toggle('dark');
 
 </script>
-

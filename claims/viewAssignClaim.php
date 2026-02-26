@@ -243,6 +243,7 @@ $filters = [
     'to_date'       => $_GET['to_date'] ?? '',
     'current_only'  => isset($_GET['current_only'])
 ];
+$requestedId = $_GET['id'] ?? '';
 
 // ==========================
 // BASE QUERY
@@ -320,6 +321,12 @@ if ($filters['from_date'] !== '') {
 if ($filters['to_date'] !== '') {
     $sql .= " AND DATE(c.created_at) <= ?";
     $params[] = $filters['to_date'];
+    $types .= "s";
+}
+
+if ($requestedId !== '') {
+    $sql .= " AND c.claim_id = ?";
+    $params[] = $requestedId;
     $types .= "s";
 }
 
@@ -499,6 +506,13 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
         
         .dark .toggle-password:hover {
             background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .claim-highlight {
+            outline: 2px solid #f59e0b;
+        }
+        .claim-highlight td {
+            background-color: #fffbeb !important;
         }
         
         .caps-warning {
@@ -1389,7 +1403,8 @@ window.addEventListener('beforeunload', function() {
                             <tbody class="bg-white divide-y divide-gray-200">
                                 <?php if (!empty($claims)): ?>
                                     <?php foreach ($claims as $row): ?>
-                                        <tr class="hover:bg-gray-50 transition-colors">
+                                        <?php $isHighlighted = $requestedId !== '' && (string)$row['claim_id'] === (string)$requestedId; ?>
+                                        <tr class="hover:bg-gray-50 transition-colors<?= $isHighlighted ? ' claim-highlight' : '' ?>">
                                             <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['reference_id'] ?? '-') ?></td>
                                             <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['employee_name'] ?? '-') ?></td>
                                             <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['event_name'] ?? '-') ?></td>
@@ -1784,6 +1799,10 @@ $(document).ready(function () {
     // Auto-filter function
     function autoFilterClaims() {
         let formData = new FormData(document.getElementById('filterForm'));
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('id')) {
+            formData.append('id', urlParams.get('id'));
+        }
         
         // Show loading state
         $('#claimsTable tbody').html(`
