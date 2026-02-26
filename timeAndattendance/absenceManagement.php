@@ -595,7 +595,17 @@ while ($empRow = $empResult->fetch_assoc()) {
     <div id="runModalContent" class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
         <div class="mt-3">
             <h3 class="text-lg font-medium leading-6 text-gray-900 mb-2">Run Absence Detection</h3>
-            <p class="text-sm text-gray-600 mb-6">Run absence detection for yesterday?</p>
+            <p class="text-sm text-gray-600 mb-4">Choose a date range to run detection.</p>
+            <div class="grid grid-cols-1 gap-3 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                    <input type="date" id="run_start_date" class="w-full border rounded px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                    <input type="date" id="run_end_date" class="w-full border rounded px-3 py-2">
+                </div>
+            </div>
             <div class="flex justify-end space-x-2">
                 <button type="button" onclick="closeRunModal()" class="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400">
                     Cancel
@@ -668,6 +678,9 @@ function closeCreateModal() {
 function openRunModal() {
     const modal = document.getElementById('runModal');
     const modalContent = document.getElementById('runModalContent');
+    const defaultDate = '<?= date('Y-m-d', strtotime('-1 day')) ?>';
+    document.getElementById('run_start_date').value = defaultDate;
+    document.getElementById('run_end_date').value = defaultDate;
     modal.classList.remove('hidden');
     setTimeout(() => {
         modalContent.classList.remove('scale-95', 'opacity-0');
@@ -686,8 +699,14 @@ function closeRunModal() {
 }
 
 function runAbsenceDetectionConfirm() {
-    const runDate = '<?= date('Y-m-d', strtotime('-1 day')) ?>';
-    fetch(`cronjobAbsence.php?run_cron=1&action=range&start_date=${runDate}&end_date=${runDate}`, {
+    const startDate = document.getElementById('run_start_date').value;
+    const endDate = document.getElementById('run_end_date').value;
+    if (!startDate || !endDate) {
+        const message = 'Please select start and end dates';
+        window.location.href = `absenceManagement.php?flash_message=${encodeURIComponent(message)}`;
+        return;
+    }
+    fetch(`cronjobAbsence.php?run_cron=1&action=range&start_date=${startDate}&end_date=${endDate}`, {
         method: 'GET'
     })
     .then(response => response.json())

@@ -34,13 +34,39 @@ if (!$userId || !$employeeId) {
 .chat-bubble{max-width:75%;padding:8px 12px;border-radius:12px;font-size:14px;line-height:1.4;word-break:break-word;}
 .chat-bot{background:#374151;align-self:flex-start;border-bottom-left-radius:.4rem;}
 .chat-user{background:#2563eb;align-self:flex-end;border-bottom-right-radius:.4rem;}
-.typing{display:flex;gap:4px;align-items:center;}
-.dot{width:6px;height:6px;background:#fff;border-radius:50%;animation:blink 1.4s infinite;}
-.dot:nth-child(2){animation-delay:.2s;}
-.dot:nth-child(3){animation-delay:.4s;}
-@keyframes blink{0%,80%,100%{opacity:.2;}40%{opacity:1;}}
+.typing{display:flex;gap:4px;align-items:center;padding:12px 16px;}
+.dot{width:8px;height:8px;background:#9ca3af;border-radius:50%;animation:wave 1.1s infinite ease-in-out;}
+.dot:nth-child(2){animation-delay:0.2s;}
+.dot:nth-child(3){animation-delay:0.4s;}
+@keyframes wave{0%,60%,100%{transform:initial;}30%{transform:translateY(-8px);background:#d1d5db;}}
 .fullscreen{width:100vw!important;height:97vh!important;bottom:0!important;right:0!important;border-radius:0!important;
 display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
+
+/* Custom loading spinner */
+.loading-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255,255,255,.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: spin 1s ease-in-out infinite;
+    margin-right: 8px;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+.loading-text {
+    display: flex;
+    align-items: center;
+    color: #9ca3af;
+}
+
+/* Disabled state for buttons */
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
 </style>
 </head>
 
@@ -176,11 +202,16 @@ const box = document.getElementById("chatbotBox");
 const chatContent = document.getElementById("chatContent");
 const shiftForm = document.getElementById("shiftRequestForm");
 const userInput = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+const voiceBtn = document.getElementById("voiceBtn");
 const userId = "<?php echo htmlspecialchars($userId, ENT_QUOTES); ?>";
 const apiBase = window.location.hostname.includes("localhost")
     ? "/public_html/api/chatbotApi.php"
     : "/api/chatbotApi.php";
 const apiUrl = `${apiBase}?user_id=${encodeURIComponent(userId)}`;
+
+// Minimum loading time in milliseconds (adjust this value to control how long the loading indicator shows)
+const MIN_LOADING_TIME = 800; // 800ms = 0.8 seconds
 
 // Chat toggle + outside close
 const toggleBtn = document.getElementById("chatbotToggle");
@@ -240,7 +271,6 @@ document.addEventListener("click", (e) => {
 document.getElementById("zoomBtn").onclick = () => box.classList.toggle("fullscreen");
 
 // Voice recognition
-const voiceBtn = document.getElementById("voiceBtn");
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SpeechRecognition) {
     const recognition = new SpeechRecognition();
@@ -252,12 +282,66 @@ if (SpeechRecognition) {
 }
 
 // Send message
-document.getElementById("sendBtn").onclick = sendMessage;
+sendBtn.onclick = sendMessage;
 userInput.addEventListener("keypress", e => { if(e.key==="Enter") sendMessage(); });
+
+// Function to show loading indicator
+function showLoadingIndicator() {
+    const loadingDiv = document.createElement("div");
+    loadingDiv.id = "loadingIndicator";
+    loadingDiv.className = "chat-bubble chat-bot loading-text";
+    loadingDiv.innerHTML = '<span class="loading-spinner"></span> Thinking...';
+    chatContent.appendChild(loadingDiv);
+    chatContent.scrollTop = chatContent.scrollHeight;
+    return Date.now(); // Return start time
+}
+
+// Function to remove loading indicator with minimum display time
+async function removeLoadingIndicator(startTime) {
+    const loadingIndicator = document.getElementById("loadingIndicator");
+    if (!loadingIndicator) return;
+    
+    const elapsedTime = Date.now() - startTime;
+    const remainingTime = MIN_LOADING_TIME - elapsedTime;
+    
+    // If minimum time hasn't passed yet, wait
+    if (remainingTime > 0) {
+        await new Promise(resolve => setTimeout(resolve, remainingTime));
+    }
+    
+    // Check if loading indicator still exists (in case it was removed by another call)
+    const currentIndicator = document.getElementById("loadingIndicator");
+    if (currentIndicator) {
+        currentIndicator.remove();
+    }
+}
+
+// Function to disable inputs
+function disableInputs(disabled = true) {
+    userInput.disabled = disabled;
+    sendBtn.disabled = disabled;
+    voiceBtn.disabled = disabled;
+    
+    if (disabled) {
+        userInput.classList.add('opacity-50');
+        sendBtn.classList.add('opacity-50');
+        voiceBtn.classList.add('opacity-50');
+    } else {
+        userInput.classList.remove('opacity-50');
+        sendBtn.classList.remove('opacity-50');
+        voiceBtn.classList.remove('opacity-50');
+        userInput.focus();
+    }
+}
 
 async function sendMessage() {
     const msg = userInput.value.trim();
     if(!msg) return;
+    
+    // Disable inputs while processing
+    disableInputs(true);
+    
+    // Add user message
     chatContent.innerHTML += `<div class="chat-bubble chat-user"></div>`;
     chatContent.lastElementChild.textContent = msg;
     chatContent.scrollTop = chatContent.scrollHeight;
@@ -269,10 +353,8 @@ async function sendMessage() {
         await loadShifts();
     }
 
-    const typing = document.createElement("div");
-    typing.className = "chat-bubble chat-bot typing";
-    typing.innerHTML = `<div class="dot"></div><div class="dot"></div><div class="dot"></div>`;
-    chatContent.appendChild(typing);
+    // Show loading indicator and get start time
+    const loadingStartTime = showLoadingIndicator();
 
     try {
         const res = await fetch(apiUrl, {
@@ -281,21 +363,30 @@ async function sendMessage() {
             body:"message="+encodeURIComponent(msg)+"&action=chatbot",
             credentials:"same-origin"
         });
+        
         const data = await res.json();
-        typing.remove();
         const reply = getReplyText(data);
+        
+        // Wait for minimum loading time before removing indicator and showing response
+        await removeLoadingIndicator(loadingStartTime);
+        
         const botDiv = document.createElement("div");
         botDiv.className = "chat-bubble chat-bot";
         botDiv.innerHTML = linkify(reply);
         chatContent.appendChild(botDiv);
         saveHistory("bot", reply);
     } catch (err) {
-        typing.remove();
+        // Wait for minimum loading time before removing indicator and showing error
+        await removeLoadingIndicator(loadingStartTime);
+        
         const botDiv = document.createElement("div");
         botDiv.className = "chat-bubble chat-bot";
         botDiv.innerHTML = linkify(`Sorry, something went wrong: ${err.message}`);
         chatContent.appendChild(botDiv);
         saveHistory("bot", `Sorry, something went wrong: ${err.message}`);
+    } finally {
+        // Re-enable inputs
+        disableInputs(false);
     }
 
     chatContent.scrollTop = chatContent.scrollHeight;
@@ -410,6 +501,9 @@ document.getElementById("submitShiftRequest").addEventListener("click", async ()
         return;
     }
 
+    // Disable inputs while processing
+    disableInputs(true);
+
     const message = `/request_shift ${date} ${type} ${shift} ${notes}`;
 
     // Append user message immediately
@@ -417,6 +511,9 @@ document.getElementById("submitShiftRequest").addEventListener("click", async ()
     chatContent.lastElementChild.textContent = message;
     chatContent.scrollTop = chatContent.scrollHeight;
     saveHistory("user", message);
+
+    // Show loading indicator and get start time
+    const loadingStartTime = showLoadingIndicator();
 
     // Send to backend
     const res = await fetch(apiUrl, {
@@ -427,6 +524,9 @@ document.getElementById("submitShiftRequest").addEventListener("click", async ()
     });
 
     const data = await res.json();
+
+    // Wait for minimum loading time before removing indicator and showing response
+    await removeLoadingIndicator(loadingStartTime);
 
     // Append bot reply immediately
     const botDiv = document.createElement("div");
@@ -439,10 +539,11 @@ document.getElementById("submitShiftRequest").addEventListener("click", async ()
 
     // Hide the form after submission
     shiftForm.classList.add('hidden');
+    
+    // Re-enable inputs
+    disableInputs(false);
 });
 </script>
-
-
 
 </body>
 </html>
