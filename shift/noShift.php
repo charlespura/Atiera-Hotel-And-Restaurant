@@ -313,7 +313,7 @@ if ($start_date && $end_date) {
             <!-- Main Top Header -->
             <main class="p-6 space-y-4">
                 <!-- Header -->
-                <div class="flex items-center justify-between border-b pb-4">
+                <div class="flex items-center justify-between border-b ">
                     <!-- Left: Title with Icon -->
                     <h2 class="text-xl font-semibold text-gray-800 flex items-center" id="main-content-title">
                    

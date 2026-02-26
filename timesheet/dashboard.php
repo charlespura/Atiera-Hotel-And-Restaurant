@@ -396,7 +396,7 @@ $upcomingLeave = $shiftConn->query("
         <main class="p-6 space-y-8">
 
          <!-- Header -->
-<div class="flex items-center justify-between border-b pb-4">
+<div class="flex items-center justify-between border-b ">
     <div>
         <h2 class="text-2xl font-semibold text-gray-800" id="main-content-title">
             <?= $roles === 'Admin' ? 'Hr3 Dashboard' : ($roles === 'Manager' ? 'Department Dashboard' : 'HR Dashboard') ?>
