@@ -315,6 +315,10 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     .holiday-cell:hover {
         filter: brightness(0.95);
     }
+    .schedule-highlight {
+        outline: 2px solid #f59e0b;
+        background-color: #fffbeb;
+    }
   </style>
 </head>
 <body class="h-screen overflow-hidden">
@@ -482,9 +486,55 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             $user_department_name = $_SESSION['department_name'] ?? '';
 
             // Filters from GET (for initial load)
-            $selected_department = $_GET['department'] ?? ($user_role == 'Manager' ? $user_department_id : '');
-            $selected_role = $_GET['role'] ?? '';
-            $week_start_input = $_GET['week_start'] ?? date('Y-m-d', strtotime('monday this week'));
+            $selected_department = '';
+            $selected_role = '';
+            $week_start_input = '';
+            $highlightEmployeeId = null;
+            $highlightDate = null;
+
+            // If coming from a notification, use schedule_id or employee_id to preselect filters
+            $scheduleId = isset($_GET['id']) ? trim($_GET['id']) : '';
+            if ($scheduleId !== '') {
+                $stmt = $shiftConn->prepare("
+                    SELECT es.employee_id, es.work_date, e.department_id, e.position_id
+                    FROM hr3_maindbhr3.employee_schedules es
+                    JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+                    WHERE es.schedule_id = ? OR es.employee_id = ?
+                    ORDER BY (es.schedule_id = ?) DESC, es.work_date DESC
+                    LIMIT 1
+                ");
+                if ($stmt) {
+                    $stmt->bind_param("sss", $scheduleId, $scheduleId, $scheduleId);
+                    $stmt->execute();
+                    $res = $stmt->get_result();
+                    if ($row = $res->fetch_assoc()) {
+                        $selected_department = $row['department_id'];
+                        $selected_role = $row['position_id'];
+                        $week_start_input = date('Y-m-d', strtotime('monday this week', strtotime($row['work_date'])));
+                        $highlightEmployeeId = $row['employee_id'];
+                        $highlightDate = $row['work_date'];
+                    }
+                    $stmt->close();
+                }
+            }
+
+            if ($user_role == 'Manager' && $user_department_id && $selected_department && $selected_department !== $user_department_id) {
+                $selected_department = '';
+                $selected_role = '';
+                $week_start_input = '';
+                $highlightEmployeeId = null;
+                $highlightDate = null;
+            }
+
+            if ($selected_department === '') {
+                $selected_department = $_GET['department'] ?? ($user_role == 'Manager' ? $user_department_id : '');
+            }
+            if ($selected_role === '') {
+                $selected_role = $_GET['role'] ?? '';
+            }
+            if ($week_start_input === '') {
+                $week_start_input = $_GET['week_start'] ?? date('Y-m-d', strtotime('monday this week'));
+            }
 
             // Departments
             $departments = $empConn->query("SELECT department_id, name FROM departments ORDER BY name");
@@ -681,6 +731,20 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               <p class="text-gray-600 italic">No employees found for this role.</p>
             <?php endif; ?>
           </div>
+          <?php if (!empty($highlightEmployeeId) && !empty($highlightDate)): ?>
+          <script>
+            document.addEventListener('DOMContentLoaded', () => {
+              const target = document.querySelector('select[data-employee="<?= htmlspecialchars($highlightEmployeeId, ENT_QUOTES) ?>"][data-date="<?= htmlspecialchars($highlightDate, ENT_QUOTES) ?>"]');
+              if (target) {
+                const cell = target.closest('td');
+                if (cell) {
+                  cell.classList.add('schedule-highlight');
+                  cell.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                }
+              }
+            });
+          </script>
+          <?php endif; ?>
 
           <!-- Zoom Modal -->
           <div id="zoomModal" class="fixed inset-0 bg-white z-50 hidden overflow-auto p-2 sm:p-4">
@@ -1194,7 +1258,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
       }
 
       // Load positions based on department
-      function loadPositions(departmentId) {
+      function loadPositions(departmentId, preserveSchedule = false) {
           if (!departmentId) {
               positionSelect.innerHTML = '<option value="">--Select Position--</option>';
               scheduleContainer.innerHTML = '';
@@ -1204,13 +1268,16 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 
           // Show loading
           loading.classList.remove('hidden');
-          scheduleContainer.innerHTML = '';
+          if (!preserveSchedule) {
+              scheduleContainer.innerHTML = '';
+          }
 
           // Fetch positions via AJAX
           fetch(`?ajax_filter=1&department=${encodeURIComponent(departmentId)}`)
               .then(response => response.json())
               .then(data => {
                   // Update position dropdown
+                  const currentPosition = positionSelect.value;
                   let options = '<option value="">--Select Position--</option>';
                   if (data.roles && data.roles.length > 0) {
                       data.roles.forEach(role => {
@@ -1220,6 +1287,13 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                       options += '<option value="">No positions available</option>';
                   }
                   positionSelect.innerHTML = options;
+                  if (currentPosition) {
+                      const hasCurrent = Array.from(positionSelect.options).some(opt => opt.value === currentPosition);
+                      if (hasCurrent) {
+                          positionSelect.value = currentPosition;
+                          loadSchedule();
+                      }
+                  }
 
                   // Hide loading
                   loading.classList.add('hidden');
@@ -1477,7 +1551,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 
       // Load positions on page load if department is selected
       if (departmentSelect && departmentSelect.value) {
-          loadPositions(departmentSelect.value);
+          loadPositions(departmentSelect.value, true);
       }
       
       // Initialize zoom

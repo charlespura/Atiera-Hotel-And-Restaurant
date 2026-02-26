@@ -35,6 +35,14 @@ if (!empty($_GET['date_to'])) {
     $types .= "s";
 }
 
+/* Specific anomaly filter */
+$requestedId = $_GET['id'] ?? '';
+if ($requestedId !== '') {
+    $where[] = "a.id = ?";
+    $params[] = $requestedId;
+    $types .= "s";
+}
+
 /* Role-based filter */
 if ($user_role === 'Manager' && $user_department_id) {
     $where[] = "e.department_id = ?";
@@ -93,6 +101,12 @@ while ($row = $result->fetch_assoc()) {
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<style>
+  .anomaly-highlight {
+    outline: 2px solid #f59e0b;
+    background-color: #fffbeb;
+  }
+</style>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -153,7 +167,8 @@ Run Anomaly Check
 </thead>
 <tbody>
 <?php foreach ($anomalies as $row): ?>
-<tr class="border-t">
+<?php $isHighlighted = $requestedId !== '' && (string)$row['id'] === (string)$requestedId; ?>
+<tr class="border-t<?= $isHighlighted ? ' anomaly-highlight' : '' ?>">
 <td class="px-4 py-2">
     <div class="font-semibold text-gray-900"><?= htmlspecialchars($row['employee_name'] ?? 'Unknown Employee') ?></div>
     <div class="text-sm text-gray-600"><?= htmlspecialchars($row['position_title'] ?? '—') ?> • <?= htmlspecialchars($row['department_name'] ?? '—') ?></div>

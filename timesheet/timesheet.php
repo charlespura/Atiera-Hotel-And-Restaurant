@@ -296,6 +296,12 @@ if (!empty($_GET['status'])) {
 if (!empty($_GET['start_date']) && !empty($_GET['end_date'])) {
     $filters[] = "t.period_start BETWEEN '".$mainConn->real_escape_string($_GET['start_date'])."' AND '".$mainConn->real_escape_string($_GET['end_date'])."'";
 }
+if (!empty($_GET['id'])) {
+    $requestedId = $mainConn->real_escape_string($_GET['id']);
+    $filters[] = "(t.timesheet_id = '".$requestedId."' OR t.schedule_id = '".$requestedId."')";
+} else {
+    $requestedId = '';
+}
 
 $where = !empty($filters) ? "WHERE ".implode(" AND ", $filters) : "";
 
@@ -1417,6 +1423,10 @@ if(isset($_GET['export'])) {
     width: 18px;
     height: 18px;
 }
+.timesheet-highlight {
+    outline: 2px solid #f59e0b;
+    background-color: #fffbeb;
+}
 </style>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -1721,8 +1731,9 @@ if (employeeInput) {
                 $totalHours = floatval($row['total_hours']);
                 $hours = floor($totalHours);
                 $minutes = round(($totalHours - $hours) * 60);
+                $isHighlighted = $requestedId && ($row['timesheet_id'] === $requestedId || $row['schedule_id'] === $requestedId);
             ?>
-       <tr class="hover:bg-gray-50">
+       <tr class="hover:bg-gray-50<?= $isHighlighted ? ' timesheet-highlight' : '' ?>">
     <?php if ($canEdit): ?>
         <td class="py-2 px-3 border text-sm md:text-base text-center">
             <input type="checkbox" name="timesheet_ids[]" value="<?= $row['timesheet_id'] ?>">

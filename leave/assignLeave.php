@@ -549,6 +549,7 @@ $userId    = $_SESSION['user_id'] ?? null;
 $roles     = $_SESSION['roles'] ?? 'Employee';
 $roleArray = explode(',', $roles);
 $role      = trim($roleArray[0]);
+$requestedId = isset($_GET['id']) ? intval($_GET['id']) : null;
 
 $userDeptId = null;
 if($role === 'Manager'){
@@ -563,7 +564,7 @@ if($role === 'Manager'){
     $stmtDept->close();
 }
 
-// Build SQL based on role
+// Build SQL based on role and optional request filter
 $sql = "
 SELECT lr.leave_request_id, e.first_name AS emp_first, e.last_name AS emp_last,
        lt.leave_name, lr.start_date, lr.end_date, lr.total_days, lr.status,
@@ -575,15 +576,35 @@ JOIN hr3_maindbhr3.leave_types lt ON lr.leave_type_id = lt.leave_type_id
 ";
 
 
-// Restrict for manager by department
-if($role === 'Manager' && $userDeptId){
-    $sql .= " WHERE e.department_id = ?";
+// Build optional filters
+$filters = [];
+$params = [];
+$types = '';
+
+if ($role === 'Manager' && $userDeptId) {
+    $filters[] = "e.department_id = ?";
+    $params[] = $userDeptId;
+    $types .= 's';
+}
+
+if ($requestedId) {
+    $filters[] = "lr.leave_request_id = ?";
+    $params[] = $requestedId;
+    $types .= 'i';
+}
+
+if (!empty($filters)) {
+    $sql .= " WHERE " . implode(" AND ", $filters);
     $stmt = $mainConn->prepare($sql);
-    $stmt->bind_param("s", $userDeptId);
-    $stmt->execute();
-    $res = $stmt->get_result();
+    if ($stmt) {
+        $stmt->bind_param($types, ...$params);
+        $stmt->execute();
+        $res = $stmt->get_result();
+    } else {
+        $res = false;
+    }
 } else {
-    // Admin or other roles
+    // Admin or other roles without filters
     $res = $mainConn->query($sql);
 }
 
@@ -901,7 +922,8 @@ if(isset($empRes)){
           </thead>
           <tbody>
             <?php foreach ($requests as $r): ?>
-            <tr class="hover:bg-gray-50">
+            <?php $isHighlighted = $requestedId && (int)$r['leave_request_id'] === (int)$requestedId; ?>
+            <tr class="hover:bg-gray-50<?= $isHighlighted ? ' leave-highlight' : '' ?>">
               <td class="border px-3 py-2 text-xs md:text-sm font-medium"><?= $r['leave_request_id'] ?></td>
               <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
                 <?= htmlspecialchars($r['emp_first'].' '.$r['emp_last']) ?>
@@ -1053,6 +1075,11 @@ if(isset($empRes)){
     #leaveTable {
       min-width: 1000px;
     }
+  }
+
+  .leave-highlight {
+    outline: 2px solid #f59e0b;
+    background-color: #fffbeb;
   }
 </style>
 

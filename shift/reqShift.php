@@ -45,6 +45,8 @@ $selfFilter = "";
 if ($roles === 'Employee' && $employeeId) {
     $selfFilter = " AND r.employee_id = '".$shiftConn->real_escape_string($employeeId)."' ";
 }
+$requestedId = isset($_GET['id']) ? $shiftConn->real_escape_string($_GET['id']) : '';
+$requestFilter = $requestedId !== '' ? " AND r.request_id = '".$requestedId."' " : "";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['delete_request'])) {
@@ -189,6 +191,7 @@ $requests = $shiftConn->query("
     WHERE 1=1
         $deptFilter
         $selfFilter
+        $requestFilter
     ORDER BY r.created_at DESC
 ");
 
@@ -251,6 +254,7 @@ $requests = $shiftConn->query("
     WHERE 1=1
         $deptFilter
         $selfFilter
+        $requestFilter
     ORDER BY r.created_at DESC
 ");
 
@@ -421,6 +425,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       lucide.createIcons();
     });
   </script>
+  <style>
+    .request-highlight {
+      outline: 2px solid #f59e0b;
+      background-color: #fffbeb;
+    }
+  </style>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -685,7 +695,8 @@ toggleShiftSelect();
             <tbody>
                 <?php if ($requests->num_rows > 0): ?>
                     <?php while ($row = $requests->fetch_assoc()): ?>
-                        <tr class="hover:bg-gray-50">
+                        <?php $isHighlighted = $requestedId && $row['request_id'] === $requestedId; ?>
+                        <tr class="hover:bg-gray-50<?= $isHighlighted ? ' request-highlight' : '' ?>">
                             <td class="px-2 py-1 border text-center">
                                 <input type="checkbox" class="request_checkbox" value="<?= htmlspecialchars($row['request_id']) ?>" onchange="toggleBulkButton()">
                             </td>
