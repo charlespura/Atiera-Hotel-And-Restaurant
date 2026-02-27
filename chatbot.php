@@ -345,7 +345,7 @@ let wakeWordRestartTimeout = null;
 let manualVoiceActive = false;
 let manualRecognition = null;
 let pauseWakeWord = false;
-// Add this near the top of your script section with the other DOM element declarations
+
 // ==================== PERSISTENCE ====================
 
 // Load saved wake word setting
@@ -353,6 +353,9 @@ function loadWakeWordSetting() {
     const savedSetting = localStorage.getItem('wakeWordEnabled');
     if (savedSetting !== null) {
         wakeWordEnabled.checked = savedSetting === 'true';
+    } else {
+        // Default to disabled
+        wakeWordEnabled.checked = false;
     }
 }
 
@@ -360,6 +363,7 @@ function loadWakeWordSetting() {
 function saveWakeWordSetting() {
     localStorage.setItem('wakeWordEnabled', wakeWordEnabled.checked);
 }
+
 // ==================== WAKE WORD DETECTION ====================
 
 // Initialize wake word detection
@@ -495,7 +499,7 @@ function handleWakeWordError(e) {
         stopWakeWordDetection();
     } else if (e.error === 'no-speech') {
         // No speech - normal, keep waiting
-        if (!pauseWakeWord && !isChatOpen()) {
+        if (!pauseWakeWord && !isChatOpen() && wakeWordEnabled.checked) {
             wakeWordIndicator.innerHTML = '🎤 Waiting for "Hey Chatbot"...';
             wakeWordIndicator.classList.add("show");
         }
@@ -532,6 +536,11 @@ function pauseWakeWordDetection() {
 function startWakeWordDetection() {
     console.log("Starting wake word detection...");
     
+    if (!wakeWordEnabled.checked) {
+        console.log("Wake word is disabled, not starting");
+        return false;
+    }
+    
     if (pauseWakeWord) {
         console.log("Wake word paused, skipping start");
         return false;
@@ -544,7 +553,7 @@ function startWakeWordDetection() {
         }
     }
     
-    if (!isWakeWordListening && wakeWordEnabled.checked) {
+    if (!isWakeWordListening) {
         try {
             wakeWordRecognition.start();
             isWakeWordListening = true;
@@ -570,18 +579,32 @@ function startWakeWordDetection() {
     return false;
 }
 
-// Stop wake word detection
+// Stop wake word detection (improved version)
 function stopWakeWordDetection() {
-    if (wakeWordRecognition && isWakeWordListening) {
+    console.log("Stopping wake word detection...");
+    
+    if (wakeWordRecognition) {
         try {
+            // Remove event listeners temporarily to prevent auto-restart
+            wakeWordRecognition.removeEventListener('end', handleWakeWordEnd);
             wakeWordRecognition.stop();
         } catch (e) {
             console.log("Error stopping:", e);
         }
     }
+    
     isWakeWordListening = false;
-    wakeWordIndicator.classList.remove("show");
     clearTimeout(wakeWordRestartTimeout);
+    
+    // Hide indicator
+    wakeWordIndicator.classList.remove("show", "listening", "error");
+    
+    // Re-attach event listener for future use
+    if (wakeWordRecognition) {
+        setTimeout(() => {
+            wakeWordRecognition.addEventListener('end', handleWakeWordEnd);
+        }, 100);
+    }
 }
 
 // Update wake word visibility based on chat state and settings panel
@@ -598,6 +621,9 @@ function updateWakeWordVisibility() {
         } else if (wakeWordEnabled.checked && !isWakeWordListening && !pauseWakeWord) {
             // If it should be listening but isn't, try to restart
             startWakeWordDetection();
+        } else if (!wakeWordEnabled.checked) {
+            // If disabled, make sure indicator is hidden
+            wakeWordIndicator.classList.remove("show");
         }
     }
 }
@@ -780,7 +806,9 @@ function showWakeWordMessage(message, duration = null) {
     
     if (duration) {
         setTimeout(() => {
-            wakeWordIndicator.classList.remove("show");
+            if (!wakeWordEnabled.checked) {
+                wakeWordIndicator.classList.remove("show");
+            }
         }, duration);
     }
 }
@@ -894,15 +922,41 @@ document.addEventListener('click', (e) => {
 });
 
 // Enable/disable wake word
-// Enable/disable wake word
 wakeWordEnabled.addEventListener('change', (e) => {
     saveWakeWordSetting(); // Save the setting
     
     if (e.target.checked) {
-        startWakeWordDetection();
+        // When enabling, request permission and start
+        navigator.mediaDevices.getUserMedia({ audio: true })
+            .then(stream => {
+                stream.getTracks().forEach(track => track.stop());
+                startWakeWordDetection();
+                showWakeWordMessage("✅ Voice control enabled", 2000);
+            })
+            .catch(e => {
+                wakeWordIndicator.innerHTML = "❌ Microphone access denied";
+                wakeWordIndicator.classList.add("show");
+                wakeWordEnabled.checked = false; // Uncheck if permission denied
+                saveWakeWordSetting();
+                
+                setTimeout(() => {
+                    wakeWordIndicator.classList.remove("show");
+                }, 3000);
+            });
     } else {
+        // When disabling, completely stop everything
         stopWakeWordDetection();
-        wakeWordIndicator.classList.remove('show');
+        pauseWakeWord = false; // Reset pause state
+        wakeWordIndicator.classList.remove('show', 'listening', 'error');
+        wakeWordIndicator.innerHTML = "🎤 Voice control disabled";
+        wakeWordIndicator.classList.add("show");
+        
+        // Hide after 2 seconds
+        setTimeout(() => {
+            if (!wakeWordEnabled.checked) {
+                wakeWordIndicator.classList.remove("show");
+            }
+        }, 2000);
     }
 });
 
@@ -914,8 +968,11 @@ testWakeWord.addEventListener('click', async () => {
         micTestResult.textContent = "✅ Microphone working!";
         stream.getTracks().forEach(track => track.stop());
         
+        // Only start if enabled
         if (wakeWordEnabled.checked && !isWakeWordListening) {
             startWakeWordDetection();
+        } else if (!wakeWordEnabled.checked) {
+            micTestResult.textContent = "✅ Microphone works! Enable voice control above to use it.";
         }
     } catch (e) {
         micTestResult.textContent = "❌ Microphone access denied";
@@ -1168,38 +1225,59 @@ document.getElementById("submitShiftRequest").addEventListener("click", async ()
 // ==================== INITIALIZATION ====================
 
 // Initialize on page load
-// Initialize on page load
-// Initialize on page load
-// Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
     console.log("Page loaded, initializing...");
     
     // Load saved setting - this already sets the checkbox
     loadWakeWordSetting();
     
-    // Request microphone permission
-    navigator.mediaDevices.getUserMedia({ audio: true })
-        .then(stream => {
-            stream.getTracks().forEach(track => track.stop());
-            console.log("Microphone permission granted");
-            // Only start if enabled in saved setting
-            if (wakeWordEnabled.checked) {
+    // Only request permission and start if enabled
+    if (wakeWordEnabled.checked) {
+        navigator.mediaDevices.getUserMedia({ audio: true })
+            .then(stream => {
+                stream.getTracks().forEach(track => track.stop());
+                console.log("Microphone permission granted");
                 startWakeWordDetection();
+            })
+            .catch(e => {
+                console.log("Microphone permission needed");
+                wakeWordIndicator.innerHTML = "🎤 Click the gear icon to enable voice";
+                wakeWordIndicator.classList.add("show");
+                
+                // Auto-hide after 5 seconds
+                setTimeout(() => {
+                    if (!wakeWordEnabled.checked) {
+                        wakeWordIndicator.classList.remove("show");
+                    }
+                }, 5000);
+            });
+    } else {
+        // If disabled, show a brief message
+        console.log("Wake word disabled by default");
+        wakeWordIndicator.innerHTML = "🎤 Voice control disabled";
+        wakeWordIndicator.classList.add("show");
+        
+        // Hide indicator after 3 seconds
+        setTimeout(() => {
+            if (!wakeWordEnabled.checked) {
+                wakeWordIndicator.classList.remove("show");
             }
-        })
-        .catch(e => {
-            console.log("Microphone permission needed");
-            wakeWordIndicator.innerHTML = "🎤 Click the gear icon to enable voice";
-            wakeWordIndicator.classList.add("show");
-        });
+        }, 3000);
+    }
 });
+
 // Periodic check for wake word detection and visibility
 setInterval(() => {
     updateWakeWordVisibility();
     
+    // Only restart if enabled AND not listening AND not paused AND not in manual mode AND chat is closed
     if (wakeWordEnabled.checked && !isWakeWordListening && !pauseWakeWord && !manualVoiceActive && !isChatOpen()) {
-        console.log("Wake word not running, restarting...");
+        console.log("Wake word not running but should be, restarting...");
         startWakeWordDetection();
+    } else if (!wakeWordEnabled.checked && isWakeWordListening) {
+        // If disabled but somehow still listening, force stop
+        console.log("Wake word disabled but still listening, forcing stop...");
+        stopWakeWordDetection();
     }
 }, 5000);
 
