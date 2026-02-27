@@ -64,16 +64,21 @@ if (!empty($_SESSION['user_id'])) {
 
 <?php include '../loader.php'; ?>
 
+<?php
+// Include keyboard shortcuts helper
+require_once __DIR__ . '/include/shortcuts_helper.php';
+?>
+
 <!-- Header Container -->
 <div class="relative flex items-center gap-2 sm:gap-4 mt-4 sm:mt-8 px-3 sm:px-8" id="headerContainer">
   
-  <!-- Left: Clock + SVG -->
+  <!-- Left: Clock + SVG + Shortcuts -->
   <div class="flex items-center gap-2 sm:gap-3">
     <div class="bg-gray-100 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg shadow-sm">
       <span id="clock" class="text-xs sm:text-sm text-gray-700 font-mono font-medium"></span>
     </div>
     
-    <!-- Zoomable SVG with tooltip -->
+    <!-- Fullscreen Button -->
     <div class="relative group hidden sm:block">
       <button id="fullscreenBtn" class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300">
         <svg id="clockIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" 
@@ -86,10 +91,33 @@ if (!empty($_SESSION['user_id'])) {
         Toggle Fullscreen
       </span>
     </div>
+    
+    <!-- Keyboard Shortcuts Button (Desktop) -->
+    <div class="relative group hidden sm:block">
+      <button onclick="openShortcutsModal()" class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300" title="Keyboard Shortcuts (Shift+? or F1)">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 9h.01M9 15h.01M4.5 19.5l15-15m0 0l-15 15m15-15H4.5m15 15H4.5" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9h.01M15 15h.01" />
+        </svg>
+      </button>
+      <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 bg-gray-900 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 shadow-lg">
+        Keyboard Shortcuts
+      </span>
+    </div>
   </div>
   
   <!-- Spacer -->
   <div class="flex-1"></div>
+  
+  <!-- Mobile Shortcut Button (visible on mobile only) -->
+  <div class="relative group sm:hidden">
+    <button onclick="openShortcutsModal()" class="p-1.5 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300" title="Keyboard Shortcuts">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 9h.01M9 15h.01M4.5 19.5l15-15m0 0l-15 15m15-15H4.5m15 15H4.5" />
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9h.01M15 15h.01" />
+      </svg>
+    </button>
+  </div>
   
   <!-- Right: Notifications + Profile -->
   <div class="flex items-center gap-1 sm:gap-2">
@@ -307,6 +335,9 @@ if (!empty($_SESSION['user_id'])) {
     <p class="text-gray-500 text-xs sm:text-sm mt-2 sm:mt-4">Press ESC to exit</p>
   </div>
 </div>
+
+<!-- Render the shortcuts modal -->
+<?php renderShortcutsModal(); ?>
 
 <!-- Custom Scrollbar Styles -->
 <style>
