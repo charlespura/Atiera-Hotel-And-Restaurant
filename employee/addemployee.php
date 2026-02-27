@@ -52,7 +52,7 @@ ini_set('display_errors', 1);
         <div class="flex items-center justify-between border-b ">
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 flex items-center">
-            <i data-lucide="user-plus" class="w-5 h-5 mr-2"></i>
+   
             Add Employee
           </h2>
           <?php include '../profile.php'; ?>

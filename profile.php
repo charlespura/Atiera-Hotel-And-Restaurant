@@ -65,19 +65,19 @@ if (!empty($_SESSION['user_id'])) {
 <?php include '../loader.php'; ?>
 
 <!-- Header Container -->
-<div class="relative flex items-center gap-4 mt-4 px-4" id="headerContainer">
+<div class="relative flex items-center gap-2 sm:gap-4 mt-4 sm:mt-8 px-3 sm:px-8" id="headerContainer">
   
   <!-- Left: Clock + SVG -->
-  <div class="flex items-center gap-3">
-    <div class="bg-gray-100 px-3 py-1.5 rounded-lg shadow-sm">
-      <span id="clock" class="text-sm text-gray-700 font-mono font-medium"></span>
+  <div class="flex items-center gap-2 sm:gap-3">
+    <div class="bg-gray-100 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg shadow-sm">
+      <span id="clock" class="text-xs sm:text-sm text-gray-700 font-mono font-medium"></span>
     </div>
     
     <!-- Zoomable SVG with tooltip -->
-    <div class="relative group">
-      <button id="fullscreenBtn" class="p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300">
+    <div class="relative group hidden sm:block">
+      <button id="fullscreenBtn" class="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300">
         <svg id="clockIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" 
-             class="w-5 h-5 text-gray-600 transition-transform duration-200 group-hover:scale-110">
+             class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 transition-transform duration-200 group-hover:scale-110">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
                 d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
         </svg>
@@ -92,75 +92,77 @@ if (!empty($_SESSION['user_id'])) {
   <div class="flex-1"></div>
   
   <!-- Right: Notifications + Profile -->
-  <div class="flex items-center gap-2">
+  <div class="flex items-center gap-1 sm:gap-2">
     
     <!-- Enhanced Notification Bell -->
     <div class="relative" id="notificationContainer">
-      <button id="notifBell" class="relative p-2.5 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300 group">
+      <button id="notifBell" class="relative p-1.5 sm:p-2.5 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300 group">
         <div class="relative">
           <!-- Bell Icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-600 group-hover:text-gray-800 transition-all duration-300 group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 group-hover:text-gray-800 transition-all duration-300 group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
           </svg>
           
           <!-- Notification count badge -->
-          <span id="notifCount" class="absolute -top-1.5 -right-1.5 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center font-bold shadow-lg transform transition-all duration-300 scale-0 opacity-0 z-10 ring-2 ring-white">0</span>
+          <span id="notifCount" class="absolute -top-1.5 -right-1.5 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs rounded-full min-w-[18px] sm:min-w-[20px] h-4 sm:h-5 px-1 flex items-center justify-center font-bold shadow-lg transform transition-all duration-300 scale-0 opacity-0 z-10 ring-1 sm:ring-2 ring-white text-[10px] sm:text-xs">0</span>
           
           <!-- Ping animation -->
-          <span id="notifPing" class="absolute -top-1.5 -right-1.5 w-5 h-5 opacity-0">
+          <span id="notifPing" class="absolute -top-1.5 -right-1.5 w-4 h-4 sm:w-5 sm:h-5 opacity-0">
             <span class="absolute inset-0 rounded-full bg-red-400 animate-ping opacity-75"></span>
           </span>
         </div>
         
-        <!-- Tooltip -->
-        <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 bg-gray-900 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 shadow-lg">
+        <!-- Tooltip - hidden on mobile -->
+        <span class="hidden sm:block absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 bg-gray-900 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 shadow-lg">
           Notifications
         </span>
       </button>
 
-      <!-- Notification Dropdown - Styled like navbar -->
-      <div id="notifDropdown" class="absolute right-0 mt-2 w-96 bg-gray-800 rounded-lg shadow-lg border border-gray-700 hidden z-50 transform origin-top-right transition-all duration-200 scale-95 opacity-0">
+      <!-- Notification Dropdown - Mobile Responsive -->
+      <div id="notifDropdown" class="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-96 bg-gray-800 rounded-lg shadow-lg border border-gray-700 hidden z-50 transform origin-top-right transition-all duration-200 scale-95 opacity-0">
         
         <!-- Header with matching navbar style -->
-        <div class="px-4 py-3 flex items-center justify-between border-b border-gray-700">
+        <div class="px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between border-b border-gray-700">
           <div>
-            <h3 class="text-sm font-medium text-white">Notifications</h3>
-            <p class="text-xs text-gray-400 mt-0.5">Stay updated with latest activities</p>
+            <h3 class="text-xs sm:text-sm font-medium text-white">Notifications</h3>
+            <p class="text-[10px] sm:text-xs text-gray-400 mt-0.5 hidden sm:block">Stay updated with latest activities</p>
           </div>
-          <div class="bg-gray-700 px-3 py-1.5 rounded-lg">
-            <span id="notifDropdownCount" class="text-white text-sm font-medium">0</span>
-            <span class="text-gray-400 text-xs ml-1">new</span>
+          <div class="bg-gray-700 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg">
+            <span id="notifDropdownCount" class="text-white text-xs sm:text-sm font-medium">0</span>
+            <span class="text-gray-400 text-[10px] sm:text-xs ml-1 hidden sm:inline">new</span>
           </div>
         </div>
 
         <!-- Notification List with matching navbar style -->
-        <div class="max-h-96 overflow-y-auto custom-scrollbar bg-gray-800" id="notifListContainer">
+        <div class="max-h-80 sm:max-h-96 overflow-y-auto custom-scrollbar bg-gray-800" id="notifListContainer">
           <div id="notifList" class="divide-y divide-gray-700">
             <!-- Empty State -->
-            <div class="px-4 py-8 text-center" id="emptyState">
-              <div class="mx-auto w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div class="px-3 sm:px-4 py-4 sm:py-8 text-center" id="emptyState">
+              <div class="mx-auto w-12 h-12 sm:w-16 sm:h-16 bg-gray-700 rounded-full flex items-center justify-center mb-2 sm:mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 sm:w-8 sm:h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                 </svg>
               </div>
-              <p class="text-gray-300 text-sm font-medium mb-1">No notifications yet</p>
-              <p class="text-gray-400 text-xs">We'll notify you when something arrives</p>
+              <p class="text-gray-300 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1">No notifications yet</p>
+              <p class="text-gray-400 text-[10px] sm:text-xs">We'll notify you when something arrives</p>
             </div>
           </div>
         </div>
 
         <!-- Footer with actions - matching navbar style -->
-        <div class="px-4 py-3 border-t border-gray-700 bg-gray-800 rounded-b-lg">
+        <div class="px-3 sm:px-4 py-2 sm:py-3 border-t border-gray-700 bg-gray-800 rounded-b-lg">
           <div class="flex items-center justify-between">
-            <button id="markAllReadBtn" onclick="markAllAsRead()" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-gray-300 hover:text-white transition-colors text-sm">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <button id="markAllReadBtn" onclick="markAllAsRead()" class="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded hover:bg-gray-700 text-gray-300 hover:text-white transition-colors text-xs sm:text-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 sm:w-4 sm:h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
               </svg>
-              <span>Mark all read</span>
+              <span class="hidden sm:inline">Mark all read</span>
+              <span class="sm:hidden">Mark read</span>
             </button>
-            <a href="/public_html/settings/viewNotification.php" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-gray-300 hover:text-white transition-colors text-sm">
-              <span>View all</span>
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <a href="/public_html/settings/viewNotification.php" class="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded hover:bg-gray-700 text-gray-300 hover:text-white transition-colors text-xs sm:text-sm">
+              <span class="hidden sm:inline">View all</span>
+              <span class="sm:hidden">All</span>
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 sm:w-4 sm:h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
               </svg>
             </a>
@@ -169,18 +171,18 @@ if (!empty($_SESSION['user_id'])) {
       </div>
     </div>
     
-    <!-- User Profile Dropdown - Enhanced -->
+    <!-- User Profile Dropdown - Enhanced Mobile Responsive -->
     <div class="relative" id="profileContainer">
-      <button id="userDropdownToggle" class="flex items-center gap-3 focus:outline-none group">
+      <button id="userDropdownToggle" class="flex items-center gap-1 sm:gap-3 focus:outline-none group">
         <!-- Profile Image with status indicator -->
         <div class="relative">
           <img src="/public_html/<?php echo htmlspecialchars($profileImage); ?>" 
                alt="profile picture" 
-               class="w-10 h-10 rounded-xl border-2 border-gray-200 object-cover group-hover:border-indigo-300 transition-all duration-200 shadow-sm" />
-          <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></span>
+               class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl border-2 border-gray-200 object-cover group-hover:border-indigo-300 transition-all duration-200 shadow-sm" />
+          <span class="absolute bottom-0 right-0 w-2 h-2 sm:w-3 sm:h-3 bg-green-500 border-2 border-white rounded-full"></span>
         </div>
 
-        <!-- User Info -->
+        <!-- User Info - Hidden on mobile, shown on tablet/desktop -->
         <div class="hidden md:flex flex-col items-start">
           <span class="text-sm font-semibold text-gray-800 group-hover:text-indigo-600 transition-colors"><?php echo htmlspecialchars($fullName); ?></span>
           <div class="flex items-center gap-2 text-xs">
@@ -190,22 +192,23 @@ if (!empty($_SESSION['user_id'])) {
           </div>
         </div>
 
-        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 group-hover:text-indigo-600 transition-colors hidden md:block"></i>
+        <!-- Chevron - Hidden on mobile -->
+        <i data-lucide="chevron-down" class="hidden md:block w-4 h-4 text-gray-500 group-hover:text-indigo-600 transition-colors"></i>
       </button>
 
-      <!-- Dropdown Menu -->
-      <div id="userDropdown" class="absolute right-0 top-full mt-2 w-64 z-50 hidden">
-        <div class="bg-white rounded-xl shadow-2xl border border-gray-200 py-2 transform transition-all duration-200">
+      <!-- Dropdown Menu - Mobile Optimized -->
+      <div id="userDropdown" class="absolute right-0 top-full mt-2 w-56 sm:w-64 z-50 hidden">
+        <div class="bg-white rounded-lg sm:rounded-xl shadow-2xl border border-gray-200 py-1 sm:py-2 transform transition-all duration-200">
           
-          <!-- User header in dropdown (mobile) -->
-          <div class="md:hidden px-4 py-3 border-b border-gray-100">
-            <div class="flex items-center gap-3">
+          <!-- User header in dropdown (visible on all devices) -->
+          <div class="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-100">
+            <div class="flex items-center gap-2 sm:gap-3">
               <img src="/public_html/<?php echo htmlspecialchars($profileImage); ?>" 
                    alt="profile" 
-                   class="w-10 h-10 rounded-lg border-2 border-gray-200 object-cover" />
-              <div>
-                <div class="font-medium text-gray-800"><?php echo htmlspecialchars($fullName); ?></div>
-                <div class="text-xs text-gray-500"><?php echo htmlspecialchars($roleName); ?></div>
+                   class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg border-2 border-gray-200 object-cover" />
+              <div class="min-w-0">
+                <div class="font-medium text-gray-800 text-sm sm:text-base truncate"><?php echo htmlspecialchars($fullName); ?></div>
+                <div class="text-[10px] sm:text-xs text-gray-500 truncate"><?php echo htmlspecialchars($roleName); ?> • <?php echo htmlspecialchars($departmentName); ?></div>
               </div>
             </div>
           </div>
@@ -213,57 +216,57 @@ if (!empty($_SESSION['user_id'])) {
           <!-- Menu Items -->
           <div class="py-1">
             <a href="/public_html/user/profile.php" 
-               class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
-              <div class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100">
-                <i data-lucide="user" class="w-4 h-4 text-gray-600 group-hover:text-indigo-600"></i>
+               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+                <i data-lucide="user" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
               </div>
-              <div>
+              <div class="min-w-0">
                 <span class="font-medium">My Profile</span>
-                <p class="text-xs text-gray-400">View and edit profile</p>
+                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">View and edit profile</p>
               </div>
             </a>
             
             <a href="/public_html/user/changePassword.php" 
-               class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
-              <div class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100">
-                <i data-lucide="lock" class="w-4 h-4 text-gray-600 group-hover:text-indigo-600"></i>
+               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+                <i data-lucide="lock" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
               </div>
-              <div>
+              <div class="min-w-0">
                 <span class="font-medium">Change Password</span>
-                <p class="text-xs text-gray-400">Update your password</p>
+                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Update your password</p>
               </div>
             </a>
             
             <a href="/public_html/user/quick_signin.php" 
-               class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
-              <div class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100">
-                <i data-lucide="log-in" class="w-4 h-4 text-gray-600 group-hover:text-indigo-600"></i>
+               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+                <i data-lucide="log-in" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
               </div>
-              <div>
+              <div class="min-w-0">
                 <span class="font-medium">Quick Sign In</span>
-                <p class="text-xs text-gray-400">Fast access to your account</p>
+                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Fast access to your account</p>
               </div>
             </a>
             
             <a href="/public_html/settings/notificationPreferences.php" 
-               class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
-              <div class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100">
-                <i data-lucide="bell" class="w-4 h-4 text-gray-600 group-hover:text-indigo-600"></i>
+               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+                <i data-lucide="bell" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
               </div>
-              <div>
+              <div class="min-w-0">
                 <span class="font-medium">Notification Pref.</span>
-                <p class="text-xs text-gray-400">Manage notifications</p>
+                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Manage notifications</p>
               </div>
             </a>
             
             <a href="/public_html/user/setting.php" 
-               class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
-              <div class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100">
-                <i data-lucide="settings" class="w-4 h-4 text-gray-600 group-hover:text-indigo-600"></i>
+               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+                <i data-lucide="settings" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
               </div>
-              <div>
+              <div class="min-w-0">
                 <span class="font-medium">Settings</span>
-                <p class="text-xs text-gray-400">Account preferences</p>
+                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Account preferences</p>
               </div>
             </a>
             
@@ -275,13 +278,13 @@ if (!empty($_SESSION['user_id'])) {
           
           <!-- Logout -->
           <a href="/public_html/logout.php" 
-             class="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors group">
-            <div class="w-8 h-8 bg-red-50 rounded-lg flex items-center justify-center group-hover:bg-red-100">
-              <i data-lucide="log-out" class="w-4 h-4 text-red-500"></i>
+             class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-red-600 hover:bg-red-50 transition-colors group">
+            <div class="w-6 h-6 sm:w-8 sm:h-8 bg-red-50 rounded-lg flex items-center justify-center group-hover:bg-red-100 flex-shrink-0">
+              <i data-lucide="log-out" class="w-3 h-3 sm:w-4 sm:h-4 text-red-500"></i>
             </div>
-            <div>
+            <div class="min-w-0">
               <span class="font-medium">Logout</span>
-              <p class="text-xs text-red-400">Sign out of your account</p>
+              <p class="text-[10px] sm:text-xs text-red-400 truncate hidden sm:block">Sign out of your account</p>
             </div>
           </a>
         </div>
@@ -290,27 +293,67 @@ if (!empty($_SESSION['user_id'])) {
   </div>
 </div>
 
-<!-- Fullscreen Overlay -->
-<div id="fullscreenOverlay" class="fixed inset-0 bg-gradient-to-br from-gray-900 to-gray-800 z-50 hidden flex flex-col items-center justify-center transition-all duration-300">
-  <div class="text-center">
-    <div class="mb-8">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-24 h-24 text-white mx-auto animate-pulse">
+<!-- Fullscreen Entry Overlay (Shows briefly when entering fullscreen) - Mobile Optimized -->
+<div id="fullscreenEntryOverlay" class="fixed inset-0 bg-gradient-to-br from-gray-900 to-gray-800 z-50 hidden flex-col items-center justify-center transition-all duration-500 px-4">
+  <div class="text-center animate-bounce-in">
+    <div class="mb-4 sm:mb-8">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-16 h-16 sm:w-24 sm:h-24 text-white mx-auto animate-pulse">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" 
               d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
       </svg>
     </div>
-    <div class="text-6xl font-bold text-white mb-4 font-mono" id="overlayClock"></div>
-    <p class="text-gray-400 text-xl">Fullscreen Mode</p>
-    <button id="exitFullscreenBtn" class="mt-8 px-6 py-3 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors text-sm">
-      Exit Fullscreen (ESC)
-    </button>
+    <div class="text-3xl sm:text-6xl font-bold text-white mb-2 sm:mb-4 font-mono" id="overlayClock"></div>
+    <p class="text-gray-400 text-base sm:text-xl">Fullscreen Mode</p>
+    <p class="text-gray-500 text-xs sm:text-sm mt-2 sm:mt-4">Press ESC to exit</p>
   </div>
 </div>
 
 <!-- Custom Scrollbar Styles -->
 <style>
+/* Base responsive styles */
+@media (max-width: 640px) {
+  #headerContainer {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  
+  #notifDropdown {
+    position: fixed;
+    top: auto;
+    left: 0.5rem;
+    right: 0.5rem;
+    width: calc(100% - 1rem);
+    max-width: none;
+    margin-top: 0.5rem;
+  }
+  
+  #userDropdown {
+    width: 280px;
+    right: 0;
+  }
+}
+
+/* Ensure touch targets are large enough on mobile */
+@media (max-width: 768px) {
+  button, a {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  
+  #notifBell, #userDropdownToggle {
+    min-height: 36px;
+    min-width: 36px;
+  }
+}
+
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+  width: 4px;
+}
+
+@media (min-width: 640px) {
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -345,6 +388,7 @@ if (!empty($_SESSION['user_id'])) {
 }
 
 /* Icon container hover state */
+.notification-item:hover .w-8.h-8,
 .notification-item:hover .w-10.h-10 {
   background-color: #4b5563 !important; /* gray-600 */
 }
@@ -395,17 +439,67 @@ if (!empty($_SESSION['user_id'])) {
   overflow: hidden;
 }
 
-/* Ensure dropdown doesn't overflow horizontally */
-#notifDropdown {
-  max-width: calc(100vw - 2rem);
-  right: 0;
-  left: auto;
+/* Fade in up animation for toast */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-@media (max-width: 640px) {
+.animate-fade-in-up {
+  animation: fadeInUp 0.3s ease-out;
+}
+
+/* Bounce in animation for fullscreen entry */
+@keyframes bounceIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  70% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-bounce-in {
+  animation: bounceIn 0.6s ease-out;
+}
+
+/* Fade out animation */
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.animate-fade-out {
+  animation: fadeOut 0.5s ease-out forwards;
+}
+
+/* Prevent body scroll when dropdown is open on mobile */
+body.dropdown-open {
+  overflow: hidden;
+}
+
+/* Safe area insets for modern mobile devices */
+@supports (padding: max(0px)) {
   #notifDropdown {
-    width: calc(100vw - 2rem);
-    right: -1rem;
+    padding-bottom: env(safe-area-inset-bottom, 0);
   }
 }
 </style>
@@ -429,44 +523,92 @@ function updateClock() {
   let day = now.getDate().toString().padStart(2,'0');
   let month = months[now.getMonth()];
   let year = now.getFullYear();
-  let dateString = `${dayName}, ${day} ${month} ${year}`;
+  
+  // Mobile vs Desktop date format
+  const isMobile = window.innerWidth < 640;
+  let dateString;
+  if (isMobile) {
+    dateString = `${day}/${month}/${year}`;
+  } else {
+    dateString = `${dayName}, ${day} ${month} ${year}`;
+  }
   
   // Update HTML
-  document.getElementById('clock').textContent = `${dateString} | ${timeString}`;
-  document.getElementById('overlayClock').textContent = `${dateString} | ${timeString}`;
+  const clockElement = document.getElementById('clock');
+  const overlayClockElement = document.getElementById('overlayClock');
+  
+  if (clockElement) {
+    clockElement.textContent = `${dateString} | ${timeString}`;
+  }
+  
+  if (overlayClockElement) {
+    overlayClockElement.textContent = `${dateString} | ${timeString}`;
+  }
 }
 
 setInterval(updateClock, 1000);
 updateClock();
 
+// Update clock format on resize
+window.addEventListener('resize', updateClock);
+
 // Fullscreen functionality
 const fullscreenBtn = document.getElementById('fullscreenBtn');
-const exitFullscreenBtn = document.getElementById('exitFullscreenBtn');
-const fullscreenOverlay = document.getElementById('fullscreenOverlay');
+const fullscreenEntryOverlay = document.getElementById('fullscreenEntryOverlay');
 let isFullscreen = false;
+let overlayTimeout;
 
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
+    // Enter fullscreen
     document.documentElement.requestFullscreen().then(() => {
-      fullscreenOverlay.classList.remove('hidden');
       isFullscreen = true;
+      
+      // Show entry overlay
+      if (fullscreenEntryOverlay) {
+        fullscreenEntryOverlay.classList.remove('hidden');
+        fullscreenEntryOverlay.classList.add('flex');
+        
+        // Clear any existing timeout
+        if (overlayTimeout) {
+          clearTimeout(overlayTimeout);
+        }
+        
+        // Hide overlay after 2 seconds with fade out
+        overlayTimeout = setTimeout(() => {
+          fullscreenEntryOverlay.classList.add('animate-fade-out');
+          setTimeout(() => {
+            fullscreenEntryOverlay.classList.add('hidden');
+            fullscreenEntryOverlay.classList.remove('flex', 'animate-fade-out');
+          }, 500);
+        }, 2000);
+      }
     }).catch(err => {
       console.error(`Error attempting to enable full-screen mode: ${err.message}`);
     });
   } else {
+    // Exit fullscreen
     document.exitFullscreen();
-    fullscreenOverlay.classList.add('hidden');
     isFullscreen = false;
+    
+    // Hide overlay immediately
+    if (fullscreenEntryOverlay) {
+      fullscreenEntryOverlay.classList.add('hidden');
+      fullscreenEntryOverlay.classList.remove('flex', 'animate-fade-out');
+    }
   }
 }
 
-fullscreenBtn.addEventListener('click', toggleFullscreen);
-exitFullscreenBtn.addEventListener('click', toggleFullscreen);
+if (fullscreenBtn) {
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+}
 
 document.addEventListener('fullscreenchange', () => {
   isFullscreen = !!document.fullscreenElement;
-  if (!isFullscreen) {
-    fullscreenOverlay.classList.add('hidden');
+  if (!isFullscreen && fullscreenEntryOverlay) {
+    // Hide overlay when exiting fullscreen
+    fullscreenEntryOverlay.classList.add('hidden');
+    fullscreenEntryOverlay.classList.remove('flex', 'animate-fade-out');
   }
 });
 
@@ -485,11 +627,21 @@ document.addEventListener("DOMContentLoaded", function() {
     userDropdownToggle.addEventListener("click", function(event) {
       event.stopPropagation();
       userDropdown.classList.toggle("hidden");
+      
+      // Prevent body scroll on mobile when dropdown is open
+      if (window.innerWidth < 640) {
+        if (!userDropdown.classList.contains('hidden')) {
+          document.body.classList.add('dropdown-open');
+        } else {
+          document.body.classList.remove('dropdown-open');
+        }
+      }
     });
     
     document.addEventListener("click", function(event) {
       if (!userDropdown.contains(event.target) && !userDropdownToggle.contains(event.target)) {
         userDropdown.classList.add("hidden");
+        document.body.classList.remove('dropdown-open');
       }
     });
   }
@@ -499,6 +651,11 @@ document.addEventListener("DOMContentLoaded", function() {
   
   // Refresh every 30 seconds
   setInterval(loadNotifications, 30000);
+  
+  // Handle orientation change
+  window.addEventListener('orientationchange', function() {
+    updateClock();
+  });
 });
 
 // Notification functions
@@ -523,16 +680,25 @@ if (notifBell) {
         notifDropdown.classList.add('scale-100', 'opacity-100');
       }, 10);
       
+      // Prevent body scroll on mobile
+      if (window.innerWidth < 640) {
+        document.body.classList.add('dropdown-open');
+      }
+      
       // Add bell shake animation
-      notifBell.querySelector('svg').classList.add('bell-shake');
-      setTimeout(() => {
-        notifBell.querySelector('svg').classList.remove('bell-shake');
-      }, 500);
+      const bellIcon = notifBell.querySelector('svg');
+      if (bellIcon) {
+        bellIcon.classList.add('bell-shake');
+        setTimeout(() => {
+          bellIcon.classList.remove('bell-shake');
+        }, 500);
+      }
     } else {
       notifDropdown.classList.remove('scale-100', 'opacity-100');
       notifDropdown.classList.add('scale-95', 'opacity-0');
       setTimeout(() => {
         notifDropdown.classList.add('hidden');
+        document.body.classList.remove('dropdown-open');
       }, 200);
     }
   });
@@ -545,6 +711,7 @@ document.addEventListener('click', (e) => {
     notifDropdown.classList.add('scale-95', 'opacity-0');
     setTimeout(() => {
       notifDropdown.classList.add('hidden');
+      document.body.classList.remove('dropdown-open');
     }, 200);
   }
 });
@@ -555,24 +722,27 @@ async function loadNotifications() {
     const res = await fetch('/public_html/include/getNotifications.php');
     const data = await res.json();
     
-    notifList.innerHTML = '';
+    if (notifList) {
+      notifList.innerHTML = '';
+    }
+    
     let unreadCount = 0;
     
     if (data.length === 0) {
-      emptyState.style.display = 'block';
-      notifDropdownCount.textContent = '0';
+      if (emptyState) emptyState.style.display = 'block';
+      if (notifDropdownCount) notifDropdownCount.textContent = '0';
     } else {
-      emptyState.style.display = 'none';
+      if (emptyState) emptyState.style.display = 'none';
       
       const getNotificationIcon = (notif) => {
         const sourceTable = String(notif.source_table || '').toLowerCase();
         const icons = {
-          'employee_schedules': { icon: 'calendar-range', bg: 'bg-blue-100', color: 'text-blue-600' },
+          'employee_schedules': { icon: 'calendar', bg: 'bg-blue-100', color: 'text-blue-600' },
           'employee_shift_requests': { icon: 'file-text', bg: 'bg-amber-100', color: 'text-amber-600' },
-          'claims': { icon: 'folder-open', bg: 'bg-purple-100', color: 'text-purple-600' },
+          'claims': { icon: 'folder', bg: 'bg-purple-100', color: 'text-purple-600' },
           'attendance_anomalies': { icon: 'alert-triangle', bg: 'bg-red-100', color: 'text-red-600' },
           'timesheet': { icon: 'clock', bg: 'bg-green-100', color: 'text-green-600' },
-          'leave_requests': { icon: 'calendar-plus', bg: 'bg-indigo-100', color: 'text-indigo-600' },
+          'leave_requests': { icon: 'calendar', bg: 'bg-indigo-100', color: 'text-indigo-600' },
           'employee_leave_balance': { icon: 'scale', bg: 'bg-teal-100', color: 'text-teal-600' }
         };
         return icons[sourceTable] || { icon: 'bell', bg: 'bg-gray-100', color: 'text-gray-600' };
@@ -598,29 +768,29 @@ async function loadNotifications() {
         const iconMeta = getNotificationIcon(notif);
         
         const notifItem = document.createElement('div');
-        notifItem.className = `notification-item px-4 py-3 cursor-pointer transition-all duration-200 ${notif.is_read == 0 ? 'bg-gray-700/30' : ''}`;
+        notifItem.className = `notification-item px-3 sm:px-4 py-2 sm:py-3 cursor-pointer transition-all duration-200 ${notif.is_read == 0 ? 'bg-gray-700/30' : ''}`;
         
         notifItem.innerHTML = `
-          <div class="flex items-start space-x-3">
+          <div class="flex items-start space-x-2 sm:space-x-3">
             <div class="flex-shrink-0">
-              <div class="w-10 h-10 ${iconMeta.bg} rounded-lg flex items-center justify-center">
-                <i data-lucide="${iconMeta.icon}" class="w-5 h-5 ${iconMeta.color}"></i>
+              <div class="w-8 h-8 sm:w-10 sm:h-10 ${iconMeta.bg} rounded-lg flex items-center justify-center">
+                <i data-lucide="${iconMeta.icon}" class="w-4 h-4 sm:w-5 sm:h-5 ${iconMeta.color}"></i>
               </div>
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-start justify-between">
                 <div>
-                  <p class="text-sm font-semibold ${notif.is_read == 0 ? 'text-white' : 'text-gray-300'}">${notif.title}</p>
-                  <p class="text-xs text-gray-400 mt-1 line-clamp-2">${notif.message}</p>
+                  <p class="text-xs sm:text-sm font-semibold ${notif.is_read == 0 ? 'text-white' : 'text-gray-300'} truncate max-w-[150px] sm:max-w-full">${notif.title}</p>
+                  <p class="text-[10px] sm:text-xs text-gray-400 mt-0.5 sm:mt-1 line-clamp-2">${notif.message}</p>
                 </div>
                 ${notif.is_read == 0 ? 
-                  '<span class="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-blue-500/20 text-blue-400 ml-2">New</span>' : 
+                  '<span class="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs font-medium bg-blue-500/20 text-blue-400 ml-1 sm:ml-2">New</span>' : 
                   ''
                 }
               </div>
-              <div class="flex items-center justify-between mt-2">
-                <span class="text-xs text-gray-500">${timeAgo(notif.created_at)}</span>
-                <button onclick="markAsRead('${notif.notification_id}')" class="text-xs text-blue-400 hover:text-blue-300 font-medium transition-colors">
+              <div class="flex items-center justify-between mt-1 sm:mt-2">
+                <span class="text-[10px] sm:text-xs text-gray-500">${timeAgo(notif.created_at)}</span>
+                <button onclick="event.stopPropagation(); markAsRead('${notif.notification_id}')" class="text-[10px] sm:text-xs text-blue-400 hover:text-blue-300 font-medium transition-colors">
                   Mark read
                 </button>
               </div>
@@ -669,10 +839,14 @@ async function loadNotifications() {
           }
         };
         
-        notifList.appendChild(notifItem);
+        if (notifList) {
+          notifList.appendChild(notifItem);
+        }
       });
       
-      notifDropdownCount.textContent = unreadCount;
+      if (notifDropdownCount) {
+        notifDropdownCount.textContent = unreadCount;
+      }
       
       // Initialize Lucide icons
       if (typeof lucide !== 'undefined' && lucide.createIcons) {
@@ -700,10 +874,10 @@ function updateNotificationBadge(count) {
     
     // Adjust badge size for large numbers
     if (count >= 10) {
-      notifCount.style.minWidth = '24px';
-      notifCount.style.padding = '0 4px';
+      notifCount.style.minWidth = window.innerWidth < 640 ? '20px' : '24px';
+      notifCount.style.padding = '0 3px';
     } else {
-      notifCount.style.minWidth = '20px';
+      notifCount.style.minWidth = window.innerWidth < 640 ? '16px' : '20px';
       notifCount.style.padding = '0';
     }
   } else {
@@ -744,9 +918,9 @@ window.markAllAsRead = async function() {
       if (data.status === 'success') {
         loadNotifications();
         
-        // Show success message
+        // Show success message - mobile optimized
         const toast = document.createElement('div');
-        toast.className = 'fixed bottom-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-fade-in-up';
+        toast.className = 'fixed bottom-3 sm:bottom-4 left-3 sm:left-4 right-3 sm:right-auto sm:left-auto bg-green-500 text-white px-3 sm:px-4 py-2 sm:py-2 rounded-lg shadow-lg z-50 animate-fade-in-up text-xs sm:text-sm text-center';
         toast.textContent = 'All notifications marked as read';
         document.body.appendChild(toast);
         setTimeout(() => toast.remove(), 3000);
@@ -759,4 +933,11 @@ window.markAllAsRead = async function() {
     console.error('Error marking all as read:', err);
   }
 };
+
+// Initialize Lucide icons
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof lucide !== 'undefined' && lucide.createIcons) {
+    lucide.createIcons();
+  }
+});
 </script>
