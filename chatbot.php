@@ -67,20 +67,185 @@ button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+/* Wake word indicator - positioned above chat toggle */
+.wake-word-indicator {
+    position: fixed;
+    bottom: 160px; /* Higher position above the chat toggle */
+    right: 30px;
+    background: #0e0918;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 50px;
+    font-size: 14px;
+    z-index: 10000;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    border: 1px solid #4f46e5;
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+/* Mobile adjustment */
+@media (max-width: 768px) {
+    .wake-word-indicator {
+        bottom: 190px; /* Even higher on mobile to avoid chat toggle and settings */
+        right: 20px;
+        font-size: 12px;
+        padding: 8px 16px;
+        white-space: normal;
+        max-width: 200px;
+        text-align: center;
+    }
+}
+
+.wake-word-indicator.show {
+    transform: translateY(0);
+    opacity: 1;
+}
+.wake-word-indicator.listening {
+    background: #059669;
+    animation: pulse-green 1.5s infinite;
+}
+.wake-word-indicator.error {
+    background: #dc2626;
+}
+@keyframes pulse-green {
+    0% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(5, 150, 105, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+}
+
+/* Voice wave animation for mic button */
+.voice-active {
+    animation: pulse-red 1.5s infinite;
+    background-color: #dc2626 !important;
+}
+@keyframes pulse-red {
+    0% { transform: scale(1); background-color: #dc2626; }
+    50% { transform: scale(1.1); background-color: #ef4444; }
+    100% { transform: scale(1); background-color: #dc2626; }
+}
+
+/* Wake word settings panel */
+.wake-settings {
+    position: absolute;
+    bottom: 100%;
+    right: 0;
+    background: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+    display: none;
+    z-index: 10001; /* Higher than indicator */
+    min-width: 200px;
+}
+.wake-settings.show {
+    display: block;
+}
+
+/* Mobile adjustment for settings */
+@media (max-width: 768px) {
+    .wake-settings {
+        right: -10px;
+        min-width: 180px;
+    }
+}
+
+/* Chat box base styles */
+#chatbotBox {
+    transition: opacity 0.3s, scale 0.3s;
+}
+
+/* Listening animation for input */
+@keyframes listening-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+.input-listening {
+    animation: listening-pulse 1.5s infinite;
+    border-color: #2563eb !important;
+}
+
+/* Chat toggle container */
+.chat-toggle-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+}
+
+@media (max-width: 768px) {
+    .chat-toggle-container {
+        bottom: 20px;
+        right: 20px;
+    }
+}
+
+/* Hover text */
+.hover-text {
+    opacity: 0;
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    background: #0e0918;
+    color: white;
+    font-size: 1rem;
+    border-radius: 9999px;
+    padding: 0.625rem 0;
+    margin-right: 0.75rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    transition: all 0.7s ease-in-out;
+}
+
+.group:hover .hover-text {
+    max-width: 160px;
+    padding: 0.625rem 1.25rem;
+    opacity: 1;
+}
 </style>
 </head>
 
 <body class="bg-gray-100 min-h-screen">
+
+<!-- Wake Word Indicator - Positioned above chat toggle -->
+<div id="wakeWordIndicator" class="wake-word-indicator">
+    🎤 Listening for "Hey Chatbot"...
+</div>
 
 <!-- Chat Toggle -->
 <div class="fixed bottom-6 right-6 flex items-center z-[9999] group md:bottom-6 bottom-24">
   <span class="opacity-0 max-w-0 overflow-hidden whitespace-nowrap bg-[#0e0918] text-white text-base rounded-full 
         px-0 py-2.5 mr-3 shadow-lg transition-all duration-700 ease-in-out
         group-hover:max-w-[160px] group-hover:px-5 group-hover:opacity-100">Chat with us</span>
-  <button id="chatbotToggle" class="bg-[#0e0918] rounded-full p-2.5 shadow-lg hover:bg-[#1a1230] transition-colors">
+  <button id="chatbotToggle" class="bg-[#0e0918] rounded-full p-2.5 shadow-lg hover:bg-[#1a1230] transition-colors relative">
     <img src="/picture/logo2.png" alt="Chatbot" class="w-10 h-10 object-contain">
+    
+    <!-- Wake word settings button (gear icon) -->
+    <button id="wakeSettingsBtn" class="absolute -top-1 -right-1 bg-gray-700 rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-gray-600" title="Voice settings">⚙️</button>
   </button>
+  
+  <!-- Wake word settings panel -->
+  <div id="wakeSettingsPanel" class="wake-settings">
+    <div class="text-white text-sm mb-2">Voice Settings</div>
+   <label class="flex items-center gap-2 text-white text-sm mb-2">
+  <input type="checkbox" id="wakeWordEnabled" class="rounded">
+  <span>Enable "Hey Chatbot"</span>
+</label>
+    <div class="text-xs text-gray-400 mb-2">Wake word: "Hey Chatbot"</div>
+    <button id="testWakeWord" class="w-full bg-blue-600 text-white text-xs py-1 rounded hover:bg-blue-700 mb-1">
+      Test Microphone
+    </button>
+    <div id="micTestResult" class="text-xs text-gray-400 mt-1"></div>
+  </div>
 </div>
+
 
 <!-- Chat Window -->
 <div id="chatbotBox" class="fixed bottom-20 right-6 w-96 h-[30rem] bg-gray-800 border border-gray-700 z-[9999]
@@ -132,49 +297,520 @@ button:disabled {
 </div>
 <!-- Chat Input -->
 <div class="p-3 bg-gray-900 border-t border-gray-700 flex gap-2 items-center relative">
-    <input id="userInput" type="text" placeholder="Type a message..." class="flex-1 rounded-lg px-3 py-2 text-white text-sm">
-    <button id="voiceBtn" class="bg-green-600 px-3 py-2 text-white rounded-lg">🎤</button>
+    <input id="userInput" type="text" placeholder="Type a message or say 'Hey Chatbot'..." class="flex-1 rounded-lg px-3 py-2 text-white text-sm">
+    <button id="voiceBtn" class="bg-green-600 px-3 py-2 text-white rounded-lg hover:bg-green-700 transition-colors relative" title="Click to talk">
+        🎤
+        <span class="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full" id="voiceActiveDot"></span>
+    </button>
     <button id="sendBtn" class="bg-blue-600 px-3 py-2 text-white rounded-lg">Send</button>
 
     <!-- Autocomplete Dropdown -->
     <ul id="commandList" class="absolute bottom-full left-0 mb-1 w-full bg-gray-800 text-white rounded-lg overflow-hidden hidden z-10"></ul>
 </div>
 
+</div>
+
 <script>
+// DOM Elements
+const box = document.getElementById("chatbotBox");
+const chatContent = document.getElementById("chatContent");
+const shiftForm = document.getElementById("shiftRequestForm");
+const userInput = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+const voiceBtn = document.getElementById("voiceBtn");
+const voiceActiveDot = document.getElementById("voiceActiveDot");
+const wakeWordIndicator = document.getElementById("wakeWordIndicator");
+const wakeSettingsBtn = document.getElementById("wakeSettingsBtn");
+const wakeSettingsPanel = document.getElementById("wakeSettingsPanel");
+const wakeWordEnabled = document.getElementById("wakeWordEnabled");
+const testWakeWord = document.getElementById("testWakeWord");
+const micTestResult = document.getElementById("micTestResult");
+const toggleBtn = document.getElementById("chatbotToggle");
+const closeBtnX = document.getElementById("closeBtn");
+
+// User and API info
+const userId = "<?php echo htmlspecialchars($userId, ENT_QUOTES); ?>";
+const apiBase = window.location.hostname.includes("localhost")
+    ? "/public_html/api/chatbotApi.php"
+    : "/api/chatbotApi.php";
+const apiUrl = `${apiBase}?user_id=${encodeURIComponent(userId)}`;
+
+// Constants
+const MIN_LOADING_TIME = 800;
+
+// Voice recognition variables
+let wakeWordRecognition = null;
+let isWakeWordListening = false;
+let wakeWordRestartTimeout = null;
+let manualVoiceActive = false;
+let manualRecognition = null;
+let pauseWakeWord = false;
+// Add this near the top of your script section with the other DOM element declarations
+// ==================== PERSISTENCE ====================
+
+// Load saved wake word setting
+function loadWakeWordSetting() {
+    const savedSetting = localStorage.getItem('wakeWordEnabled');
+    if (savedSetting !== null) {
+        wakeWordEnabled.checked = savedSetting === 'true';
+    }
+}
+
+// Save wake word setting
+function saveWakeWordSetting() {
+    localStorage.setItem('wakeWordEnabled', wakeWordEnabled.checked);
+}
+// ==================== WAKE WORD DETECTION ====================
+
+// Initialize wake word detection
+function initWakeWordDetection() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    
+    if (!SpeechRecognition) {
+        console.log("Speech recognition not supported");
+        showWakeWordMessage("❌ Voice control not supported", 3000);
+        return false;
+    }
+    
+    try {
+        wakeWordRecognition = new SpeechRecognition();
+        wakeWordRecognition.lang = 'en-US';
+        wakeWordRecognition.interimResults = true;
+        wakeWordRecognition.continuous = true;
+        wakeWordRecognition.maxAlternatives = 5;
+        
+        // Handle results
+        wakeWordRecognition.addEventListener('result', handleWakeWordResult);
+        wakeWordRecognition.addEventListener('end', handleWakeWordEnd);
+        wakeWordRecognition.addEventListener('error', handleWakeWordError);
+        wakeWordRecognition.addEventListener('speechstart', () => {
+            console.log("Speech detected");
+        });
+        
+        return true;
+    } catch (e) {
+        console.log("Error initializing wake word:", e);
+        return false;
+    }
+}
+
+// Handle wake word detection results
+function handleWakeWordResult(e) {
+    if (!wakeWordEnabled.checked || pauseWakeWord) return;
+    
+    // Get the transcript from all results
+    let fullTranscript = '';
+    for (let i = 0; i < e.results.length; i++) {
+        if (e.results[i].isFinal) {
+            fullTranscript += ' ' + e.results[i][0].transcript;
+        }
+    }
+    
+    if (!fullTranscript) return;
+    
+    const transcript = fullTranscript.toLowerCase().trim();
+    console.log("Heard:", transcript);
+    
+    // Only show heard messages when chat is closed
+    if (!isChatOpen() && Math.random() < 0.3) {
+        wakeWordIndicator.innerHTML = `🎤 Heard: "${transcript.substring(0, 30)}..."`;
+        wakeWordIndicator.classList.add("show");
+    }
+    
+    // Wake word variations to detect
+    const wakeWords = [
+        'hey chatbot',
+        'hey chat bot',
+        'hey chatboat',
+        'hey chat both',
+        'chatbot',
+        'chat bot',
+        'hey atiera',
+        'hey atera',
+        'hey atira',
+        'atie ra',
+        'atiera'
+    ];
+    
+    // Check if any wake word is in the transcript
+    const foundWakeWord = wakeWords.some(word => transcript.includes(word));
+    
+    if (foundWakeWord && !isChatOpen()) {
+        console.log("✅ WAKE WORD DETECTED!");
+        
+        // Force open chat
+        forceOpenChat();
+        
+        // Show success message
+        wakeWordIndicator.innerHTML = "✅ Chat opened! Listening...";
+        wakeWordIndicator.classList.add("listening");
+        wakeWordIndicator.classList.add("show");
+        
+        // Flash the chat button
+        toggleBtn.style.transform = "scale(1.2)";
+        setTimeout(() => toggleBtn.style.transform = "scale(1)", 300);
+        
+        // Pause wake word detection temporarily
+        pauseWakeWordDetection();
+        
+        // IMPORTANT: Start voice input immediately after chat opens
+        setTimeout(() => {
+            if (isChatOpen()) {
+                console.log("Starting voice input automatically...");
+                startManualVoice();
+            }
+        }, 800);
+        
+        // Hide indicator after chat opens
+        setTimeout(() => {
+            updateWakeWordVisibility();
+        }, 1000);
+    }
+}
+
+// Handle wake word recognition end
+function handleWakeWordEnd() {
+    console.log("Wake word recognition ended");
+    if (isWakeWordListening && wakeWordEnabled.checked && !pauseWakeWord) {
+        clearTimeout(wakeWordRestartTimeout);
+        wakeWordRestartTimeout = setTimeout(() => {
+            if (isWakeWordListening && wakeWordEnabled.checked && !pauseWakeWord) {
+                try {
+                    wakeWordRecognition.start();
+                    console.log("Wake word detection restarted");
+                } catch (e) {
+                    console.log("Error restarting:", e);
+                }
+            }
+        }, 100);
+    }
+}
+
+// Handle wake word errors
+function handleWakeWordError(e) {
+    console.log("Wake word error:", e.error);
+    
+    if (e.error === 'not-allowed') {
+        showWakeWordMessage("❌ Microphone access denied", 3000);
+        stopWakeWordDetection();
+    } else if (e.error === 'no-speech') {
+        // No speech - normal, keep waiting
+        if (!pauseWakeWord && !isChatOpen()) {
+            wakeWordIndicator.innerHTML = '🎤 Waiting for "Hey Chatbot"...';
+            wakeWordIndicator.classList.add("show");
+        }
+    } else if (e.error === 'aborted') {
+        // Ignore aborted errors - this happens when manual voice starts
+        console.log("Wake word aborted (normal when manual voice starts)");
+    } else {
+        showWakeWordMessage(`❌ Error: ${e.error}`, 3000);
+    }
+}
+
+// Pause wake word detection temporarily
+function pauseWakeWordDetection() {
+    pauseWakeWord = true;
+    
+    // Stop wake word recognition
+    if (wakeWordRecognition && isWakeWordListening) {
+        try {
+            wakeWordRecognition.stop();
+        } catch (e) {}
+    }
+    
+    // Resume after 5 seconds
+    setTimeout(() => {
+        pauseWakeWord = false;
+        updateWakeWordVisibility();
+        if (wakeWordEnabled.checked && !isChatOpen()) {
+            startWakeWordDetection();
+        }
+    }, 5000);
+}
+
+// Start wake word detection
+function startWakeWordDetection() {
+    console.log("Starting wake word detection...");
+    
+    if (pauseWakeWord) {
+        console.log("Wake word paused, skipping start");
+        return false;
+    }
+    
+    if (!wakeWordRecognition) {
+        if (!initWakeWordDetection()) {
+            console.log("Failed to initialize");
+            return false;
+        }
+    }
+    
+    if (!isWakeWordListening && wakeWordEnabled.checked) {
+        try {
+            wakeWordRecognition.start();
+            isWakeWordListening = true;
+            
+            // Only show indicator when chat is closed AND settings panel is closed
+            if (!isChatOpen() && !wakeSettingsPanel.classList.contains('show')) {
+                wakeWordIndicator.innerHTML = '🎤 Listening for "Hey Chatbot"...';
+                wakeWordIndicator.classList.add("show");
+                wakeWordIndicator.classList.remove("listening", "error");
+            }
+            
+            console.log("✅ Wake word detection started");
+            return true;
+        } catch (e) {
+            console.log("Error starting:", e);
+            if (e.message.includes('already started')) {
+                isWakeWordListening = true;
+                return true;
+            }
+            return false;
+        }
+    }
+    return false;
+}
+
+// Stop wake word detection
+function stopWakeWordDetection() {
+    if (wakeWordRecognition && isWakeWordListening) {
+        try {
+            wakeWordRecognition.stop();
+        } catch (e) {
+            console.log("Error stopping:", e);
+        }
+    }
+    isWakeWordListening = false;
+    wakeWordIndicator.classList.remove("show");
+    clearTimeout(wakeWordRestartTimeout);
+}
+
+// Update wake word visibility based on chat state and settings panel
+function updateWakeWordVisibility() {
+    if (isChatOpen() || manualVoiceActive || wakeSettingsPanel.classList.contains('show')) {
+        // Hide indicator when chat is open, manual voice is active, or settings panel is open
+        wakeWordIndicator.classList.remove("show");
+    } else {
+        // Show indicator when chat is closed, wake word is enabled and listening, and settings panel is closed
+        if (wakeWordEnabled.checked && isWakeWordListening && !pauseWakeWord && !wakeSettingsPanel.classList.contains('show')) {
+            wakeWordIndicator.innerHTML = '🎤 Listening for "Hey Chatbot"...';
+            wakeWordIndicator.classList.add("show");
+            wakeWordIndicator.classList.remove("listening", "error");
+        } else if (wakeWordEnabled.checked && !isWakeWordListening && !pauseWakeWord) {
+            // If it should be listening but isn't, try to restart
+            startWakeWordDetection();
+        }
+    }
+}
+
+// ==================== MANUAL VOICE RECOGNITION ====================
+
+// Initialize manual voice recognition
+function initManualVoice() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return false;
+    
+    manualRecognition = new SpeechRecognition();
+    manualRecognition.lang = 'en-US';
+    manualRecognition.interimResults = true;
+    manualRecognition.continuous = false;
+    manualRecognition.maxAlternatives = 3;
+    
+    manualRecognition.addEventListener('result', (e) => {
+        let transcript = '';
+        for (let i = 0; i < e.results.length; i++) {
+            if (e.results[i].isFinal) {
+                transcript += e.results[i][0].transcript;
+            }
+        }
+        
+        if (transcript) {
+            userInput.value = transcript;
+            userInput.classList.add('input-listening');
+            
+            // Auto-send after a short delay
+            if (e.results[0].isFinal) {
+                setTimeout(() => {
+                    stopManualVoice();
+                    sendMessage();
+                }, 800);
+            }
+        }
+    });
+    
+    manualRecognition.addEventListener('end', () => {
+        stopManualVoice();
+    });
+    
+    manualRecognition.addEventListener('error', (e) => {
+        console.log("Manual voice error:", e);
+        stopManualVoice();
+    });
+    
+    return true;
+}
+
+// Start manual voice input
+function startManualVoice() {
+    if (!manualRecognition) {
+        if (!initManualVoice()) {
+            alert("Voice input not supported");
+            return;
+        }
+    }
+    
+    try {
+        // Stop wake word detection temporarily
+        if (isWakeWordListening) {
+            stopWakeWordDetection();
+        }
+        
+        manualRecognition.start();
+        manualVoiceActive = true;
+        voiceBtn.classList.add('voice-active');
+        voiceActiveDot.classList.add('bg-red-500', 'animate-pulse');
+        voiceActiveDot.classList.remove('bg-green-400');
+        userInput.placeholder = "Listening... Speak now";
+        userInput.classList.add('input-listening');
+        
+        // Hide wake word indicator
+        updateWakeWordVisibility();
+        
+        console.log("Manual voice started");
+    } catch (e) {
+        console.log("Error starting manual voice:", e);
+        stopManualVoice();
+    }
+}
+
+// Stop manual voice input
+function stopManualVoice() {
+    if (manualRecognition && manualVoiceActive) {
+        try {
+            manualRecognition.stop();
+        } catch (e) {}
+    }
+    manualVoiceActive = false;
+    voiceBtn.classList.remove('voice-active');
+    voiceActiveDot.classList.remove('bg-red-500', 'animate-pulse');
+    voiceActiveDot.classList.add('bg-green-400');
+    userInput.placeholder = "Type a message or say 'Hey Chatbot'...";
+    userInput.classList.remove('input-listening');
+    
+    // Update wake word visibility
+    updateWakeWordVisibility();
+    
+    // Restart wake word detection if enabled and chat is closed
+    if (wakeWordEnabled.checked && !isChatOpen() && !pauseWakeWord) {
+        setTimeout(() => {
+            startWakeWordDetection();
+        }, 500);
+    }
+}
+
+// ==================== CHAT FUNCTIONS ====================
+
+// Check if chat is open
+function isChatOpen() {
+    return box.style.opacity === "1" || box.style.opacity === 1;
+}
+
+// Force open chat
+function forceOpenChat() {
+    console.log("Opening chat...");
+    
+    // Direct style manipulation
+    box.style.opacity = "1";
+    box.style.scale = "1";
+    box.style.pointerEvents = "auto";
+    box.style.visibility = "visible";
+    box.style.display = "flex";
+    
+    // Hide wake word indicator
+    updateWakeWordVisibility();
+    
+    // Load chat history
+    loadChatHistory();
+    
+    // Focus input
+    setTimeout(() => {
+        userInput.focus();
+    }, 300);
+}
+
+// Toggle chat
+function toggleChat() {
+    if (isChatOpen()) {
+        closeChat();
+    } else {
+        forceOpenChat();
+    }
+}
+
+// Close chat
+function closeChat() {
+    box.style.opacity = "0";
+    box.style.scale = "0.95";
+    box.style.pointerEvents = "none";
+    stopManualVoice();
+    
+    // Show wake word indicator again after closing
+    setTimeout(() => {
+        updateWakeWordVisibility();
+    }, 300);
+    
+    // Restart wake word detection
+    if (wakeWordEnabled.checked && !pauseWakeWord) {
+        setTimeout(() => {
+            startWakeWordDetection();
+        }, 500);
+    }
+}
+
+// Open chat (alias for forceOpenChat)
+function openChat() {
+    forceOpenChat();
+}
+
+// ==================== UI HELPER FUNCTIONS ====================
+
+// Show wake word message
+function showWakeWordMessage(message, duration = null) {
+    wakeWordIndicator.innerHTML = message;
+    wakeWordIndicator.classList.add("show");
+    
+    if (duration) {
+        setTimeout(() => {
+            wakeWordIndicator.classList.remove("show");
+        }, duration);
+    }
+}
+
+// ==================== COMMAND AUTOCOMPLETE ====================
+
 const input = document.getElementById('userInput');
 const list = document.getElementById('commandList');
-
-// List of Hask commands
-const haskCommands = [
- 
-  '/request_shift'
-];
+const haskCommands = ['/request_shift'];
 
 input.addEventListener('input', () => {
     const value = input.value;
-
-    // Only show dropdown if user types "/" 
+    
     if (value.startsWith('/')) {
-        // Filter commands that match the input
         const filtered = haskCommands.filter(cmd => cmd.startsWith(value));
         
-        // Clear previous list
         list.innerHTML = '';
         
-        // If matches exist, show them
         if (filtered.length > 0) {
             filtered.forEach(cmd => {
                 const li = document.createElement('li');
                 li.textContent = cmd;
                 li.className = 'px-3 py-2 cursor-pointer hover:bg-gray-700';
                 
-                // Click to insert command into input
                 li.addEventListener('click', () => {
                     input.value = cmd + ' ';
                     list.style.display = 'none';
                     input.focus();
                 });
-
+                
                 list.appendChild(li);
             });
             list.style.display = 'block';
@@ -186,106 +822,112 @@ input.addEventListener('input', () => {
     }
 });
 
-// Optional: hide list when clicking outside
 document.addEventListener('click', (e) => {
     if (!input.contains(e.target) && !list.contains(e.target)) {
         list.style.display = 'none';
     }
 });
-</script>
 
-</div>
+// ==================== EVENT LISTENERS ====================
 
-
-<script>
-const box = document.getElementById("chatbotBox");
-const chatContent = document.getElementById("chatContent");
-const shiftForm = document.getElementById("shiftRequestForm");
-const userInput = document.getElementById("userInput");
-const sendBtn = document.getElementById("sendBtn");
-const voiceBtn = document.getElementById("voiceBtn");
-const userId = "<?php echo htmlspecialchars($userId, ENT_QUOTES); ?>";
-const apiBase = window.location.hostname.includes("localhost")
-    ? "/public_html/api/chatbotApi.php"
-    : "/api/chatbotApi.php";
-const apiUrl = `${apiBase}?user_id=${encodeURIComponent(userId)}`;
-
-// Minimum loading time in milliseconds (adjust this value to control how long the loading indicator shows)
-const MIN_LOADING_TIME = 800; // 800ms = 0.8 seconds
-
-// Chat toggle + outside close
-const toggleBtn = document.getElementById("chatbotToggle");
-const closeBtnX = document.getElementById("closeBtn");
-
-// open / close function
-function toggleChat() {
-    const isOpen = box.style.opacity == "1";
-
-    if (isOpen) {
-        box.style.opacity = 0;
-        box.style.scale = 0.95;
-        box.style.pointerEvents = "none";
-    } else {
-        box.style.opacity = 1;
-        box.style.scale = 1;
-        box.style.pointerEvents = "auto";
-        loadChatHistory();
-    }
-}
-
-// click chatbot button = toggle
+// Toggle chat button
 toggleBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     toggleChat();
 });
 
-
-// close button
+// Close button
 closeBtnX.addEventListener("click", (e) => {
     e.stopPropagation();
-    box.style.opacity = 0;
-    box.style.scale = 0.95;
-    box.style.pointerEvents = "none";
+    closeChat();
 });
-// Close chatbot with ESC key
+
+// ESC key
 document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-        box.style.opacity = 0;
-        box.style.scale = 0.95;
-        box.style.pointerEvents = "none";
+    if (e.key === "Escape" && isChatOpen()) {
+        closeChat();
     }
 });
 
-// close when clicking outside
+// Click outside
 document.addEventListener("click", (e) => {
-    const isOpen = box.style.opacity == "1";
-
-    if (isOpen && !box.contains(e.target) && !toggleBtn.contains(e.target)) {
-        box.style.opacity = 0;
-        box.style.scale = 0.95;
-        box.style.pointerEvents = "none";
+    if (isChatOpen() && !box.contains(e.target) && !toggleBtn.contains(e.target) && !wakeSettingsBtn.contains(e.target) && !wakeSettingsPanel.contains(e.target)) {
+        closeChat();
+        updateWakeWordVisibility();
     }
 });
 
-// zoom still works
-document.getElementById("zoomBtn").onclick = () => box.classList.toggle("fullscreen");
+// Zoom button
+document.getElementById("zoomBtn").onclick = () => {
+    box.classList.toggle("fullscreen");
+    updateWakeWordVisibility();
+};
 
-// Voice recognition
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (SpeechRecognition) {
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-US';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    voiceBtn.addEventListener("click", () => recognition.start());
-    recognition.addEventListener("result", e => userInput.value = e.results[0][0].transcript);
-}
+// Voice button
+voiceBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    
+    if (manualVoiceActive) {
+        stopManualVoice();
+    } else {
+        if (!isChatOpen()) {
+            openChat();
+        }
+        startManualVoice();
+    }
+});
+
+// Settings panel
+wakeSettingsBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    wakeSettingsPanel.classList.toggle('show');
+    // Hide wake word indicator when settings panel opens
+    updateWakeWordVisibility();
+});
+
+document.addEventListener('click', (e) => {
+    if (!wakeSettingsBtn.contains(e.target) && !wakeSettingsPanel.contains(e.target)) {
+        wakeSettingsPanel.classList.remove('show');
+        // Show wake word indicator again when settings panel closes
+        updateWakeWordVisibility();
+    }
+});
+
+// Enable/disable wake word
+// Enable/disable wake word
+wakeWordEnabled.addEventListener('change', (e) => {
+    saveWakeWordSetting(); // Save the setting
+    
+    if (e.target.checked) {
+        startWakeWordDetection();
+    } else {
+        stopWakeWordDetection();
+        wakeWordIndicator.classList.remove('show');
+    }
+});
+
+// Test microphone
+testWakeWord.addEventListener('click', async () => {
+    micTestResult.textContent = "Requesting microphone...";
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micTestResult.textContent = "✅ Microphone working!";
+        stream.getTracks().forEach(track => track.stop());
+        
+        if (wakeWordEnabled.checked && !isWakeWordListening) {
+            startWakeWordDetection();
+        }
+    } catch (e) {
+        micTestResult.textContent = "❌ Microphone access denied";
+    }
+});
 
 // Send message
 sendBtn.onclick = sendMessage;
 userInput.addEventListener("keypress", e => { if(e.key==="Enter") sendMessage(); });
 
-// Function to show loading indicator
+// ==================== MESSAGE FUNCTIONS ====================
+
 function showLoadingIndicator() {
     const loadingDiv = document.createElement("div");
     loadingDiv.id = "loadingIndicator";
@@ -293,10 +935,9 @@ function showLoadingIndicator() {
     loadingDiv.innerHTML = '<span class="loading-spinner"></span> Thinking...';
     chatContent.appendChild(loadingDiv);
     chatContent.scrollTop = chatContent.scrollHeight;
-    return Date.now(); // Return start time
+    return Date.now();
 }
 
-// Function to remove loading indicator with minimum display time
 async function removeLoadingIndicator(startTime) {
     const loadingIndicator = document.getElementById("loadingIndicator");
     if (!loadingIndicator) return;
@@ -304,19 +945,16 @@ async function removeLoadingIndicator(startTime) {
     const elapsedTime = Date.now() - startTime;
     const remainingTime = MIN_LOADING_TIME - elapsedTime;
     
-    // If minimum time hasn't passed yet, wait
     if (remainingTime > 0) {
         await new Promise(resolve => setTimeout(resolve, remainingTime));
     }
     
-    // Check if loading indicator still exists (in case it was removed by another call)
     const currentIndicator = document.getElementById("loadingIndicator");
     if (currentIndicator) {
         currentIndicator.remove();
     }
 }
 
-// Function to disable inputs
 function disableInputs(disabled = true) {
     userInput.disabled = disabled;
     sendBtn.disabled = disabled;
@@ -338,24 +976,21 @@ async function sendMessage() {
     const msg = userInput.value.trim();
     if(!msg) return;
     
-    // Disable inputs while processing
     disableInputs(true);
     
-    // Add user message
     chatContent.innerHTML += `<div class="chat-bubble chat-user"></div>`;
     chatContent.lastElementChild.textContent = msg;
     chatContent.scrollTop = chatContent.scrollHeight;
     saveHistory("user", msg);
-
+    
     if(msg.toLowerCase().startsWith("/request_shift")){
         shiftForm.classList.remove("hidden");
         await loadRequestTypes();
         await loadShifts();
     }
-
-    // Show loading indicator and get start time
+    
     const loadingStartTime = showLoadingIndicator();
-
+    
     try {
         const res = await fetch(apiUrl, {
             method:"POST",
@@ -367,7 +1002,6 @@ async function sendMessage() {
         const data = await res.json();
         const reply = getReplyText(data);
         
-        // Wait for minimum loading time before removing indicator and showing response
         await removeLoadingIndicator(loadingStartTime);
         
         const botDiv = document.createElement("div");
@@ -376,7 +1010,6 @@ async function sendMessage() {
         chatContent.appendChild(botDiv);
         saveHistory("bot", reply);
     } catch (err) {
-        // Wait for minimum loading time before removing indicator and showing error
         await removeLoadingIndicator(loadingStartTime);
         
         const botDiv = document.createElement("div");
@@ -385,10 +1018,9 @@ async function sendMessage() {
         chatContent.appendChild(botDiv);
         saveHistory("bot", `Sorry, something went wrong: ${err.message}`);
     } finally {
-        // Re-enable inputs
         disableInputs(false);
     }
-
+    
     chatContent.scrollTop = chatContent.scrollHeight;
     userInput.value = "";
 }
@@ -423,21 +1055,23 @@ function saveHistory(sender, message) {
     }).catch(() => {});
 }
 
-// Load chat history
 async function loadChatHistory() {
-    const res = await fetch("/public_html/get_chat_history.php");
-    const history = await res.json();
-    chatContent.innerHTML = "";
-    history.forEach(msg => {
-        const div = document.createElement("div");
-        div.className = msg.sender==="user"?"chat-bubble chat-user":"chat-bubble chat-bot";
-        div.innerHTML = msg.sender==="user" ? msg.message : linkify(msg.message);
-        chatContent.appendChild(div);
-    });
-    chatContent.scrollTop = chatContent.scrollHeight;
+    try {
+        const res = await fetch("/public_html/get_chat_history.php");
+        const history = await res.json();
+        chatContent.innerHTML = "";
+        history.forEach(msg => {
+            const div = document.createElement("div");
+            div.className = msg.sender==="user"?"chat-bubble chat-user":"chat-bubble chat-bot";
+            div.innerHTML = msg.sender==="user" ? msg.message : linkify(msg.message);
+            chatContent.appendChild(div);
+        });
+        chatContent.scrollTop = chatContent.scrollHeight;
+    } catch (e) {
+        console.log("Error loading history:", e);
+    }
 }
 
-// Base URL
 function getBaseUrl() {
     if (location.hostname === "localhost") {
         return "http://localhost/public_html/shift";
@@ -445,7 +1079,6 @@ function getBaseUrl() {
     return `${window.location.origin}/shift`;
 }
 
-// Load request types
 async function loadRequestTypes() {
     const select = document.getElementById("requestType");
     try {
@@ -464,7 +1097,6 @@ async function loadRequestTypes() {
     }
 }
 
-// Load shifts
 async function loadShifts() {
     const select = document.getElementById("shiftId");
     try {
@@ -483,52 +1115,44 @@ async function loadShifts() {
     }
 }
 
-// Close button always works
 const closeBtn = document.getElementById('closeShiftForm');
 closeBtn.addEventListener('click', () => {
     shiftForm.classList.add('hidden');
 });
 
-// Submit shift request — append messages immediately, then hide form
 document.getElementById("submitShiftRequest").addEventListener("click", async () => {
     const date = document.getElementById("requestDate").value;
     const type = document.getElementById("requestType").value;
     const shift = document.getElementById("shiftId").value;
     const notes = document.getElementById("shiftNotes").value;
-
+    
     if (!date || !type) {
         alert("Please select date and request type.");
         return;
     }
-
-    // Disable inputs while processing
+    
     disableInputs(true);
-
+    
     const message = `/request_shift ${date} ${type} ${shift} ${notes}`;
-
-    // Append user message immediately
+    
     chatContent.innerHTML += `<div class="chat-bubble chat-user"></div>`;
     chatContent.lastElementChild.textContent = message;
     chatContent.scrollTop = chatContent.scrollHeight;
     saveHistory("user", message);
-
-    // Show loading indicator and get start time
+    
     const loadingStartTime = showLoadingIndicator();
-
-    // Send to backend
+    
     const res = await fetch(apiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: "message=" + encodeURIComponent(message) + "&action=chatbot",
         credentials: "same-origin"
     });
-
+    
     const data = await res.json();
-
-    // Wait for minimum loading time before removing indicator and showing response
+    
     await removeLoadingIndicator(loadingStartTime);
-
-    // Append bot reply immediately
+    
     const botDiv = document.createElement("div");
     botDiv.className = "chat-bubble chat-bot";
     const botReply = getReplyText(data);
@@ -536,12 +1160,53 @@ document.getElementById("submitShiftRequest").addEventListener("click", async ()
     chatContent.appendChild(botDiv);
     chatContent.scrollTop = chatContent.scrollHeight;
     saveHistory("bot", botReply);
-
-    // Hide the form after submission
-    shiftForm.classList.add('hidden');
     
-    // Re-enable inputs
+    shiftForm.classList.add('hidden');
     disableInputs(false);
+});
+
+// ==================== INITIALIZATION ====================
+
+// Initialize on page load
+// Initialize on page load
+// Initialize on page load
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', () => {
+    console.log("Page loaded, initializing...");
+    
+    // Load saved setting - this already sets the checkbox
+    loadWakeWordSetting();
+    
+    // Request microphone permission
+    navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(stream => {
+            stream.getTracks().forEach(track => track.stop());
+            console.log("Microphone permission granted");
+            // Only start if enabled in saved setting
+            if (wakeWordEnabled.checked) {
+                startWakeWordDetection();
+            }
+        })
+        .catch(e => {
+            console.log("Microphone permission needed");
+            wakeWordIndicator.innerHTML = "🎤 Click the gear icon to enable voice";
+            wakeWordIndicator.classList.add("show");
+        });
+});
+// Periodic check for wake word detection and visibility
+setInterval(() => {
+    updateWakeWordVisibility();
+    
+    if (wakeWordEnabled.checked && !isWakeWordListening && !pauseWakeWord && !manualVoiceActive && !isChatOpen()) {
+        console.log("Wake word not running, restarting...");
+        startWakeWordDetection();
+    }
+}, 5000);
+
+// Clean up on page unload
+window.addEventListener('beforeunload', () => {
+    stopWakeWordDetection();
+    stopManualVoice();
 });
 </script>
 
