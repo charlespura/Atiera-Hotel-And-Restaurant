@@ -53,7 +53,7 @@ if (!isset($input['lat']) || !isset($input['lng'])) {
 $userLat = floatval($input['lat']);
 $userLng = floatval($input['lng']);
 $userId = isset($input['user_id']) ? intval($input['user_id']) : null;
-$action = isset($input['action']) ? $input['action'] : 'verify'; // clock_in, clock_out, or verify
+$action = isset($input['action']) ? $input['action'] : 'verify';
 $accuracy = isset($input['accuracy']) ? floatval($input['accuracy']) : null;
 
 // Validate coordinates format
@@ -71,7 +71,6 @@ $token = isset($input['token']) ? $input['token'] : '';
 $userData = null;
 
 if ($userId && !empty($token)) {
-    // Verify user token from database
     $token = mysqli_real_escape_string($conn, $token);
     $userCheck = mysqli_query($conn, 
         "SELECT id, employee_id, full_name FROM users 
@@ -115,10 +114,9 @@ if (mysqli_num_rows($result) === 0) {
     exit;
 }
 
-// Haversine distance formula (returns distance in meters)
+// Haversine distance formula
 function calculateDistance($lat1, $lon1, $lat2, $lon2) {
-    $earthRadius = 6371000; // Earth's radius in meters
-    
+    $earthRadius = 6371000;
     $dLat = deg2rad($lat2 - $lat1);
     $dLon = deg2rad($lon2 - $lon1);
     
@@ -127,7 +125,6 @@ function calculateDistance($lat1, $lon1, $lat2, $lon2) {
          sin($dLon / 2) * sin($dLon / 2);
     
     $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
-    
     return $earthRadius * $c;
 }
 
@@ -136,7 +133,6 @@ $nearestOffice = null;
 $minDistance = PHP_FLOAT_MAX;
 $matchingOffices = [];
 
-// Check user location against all office locations
 while ($office = mysqli_fetch_assoc($result)) {
     $officeLat = floatval($office['latitude']);
     $officeLng = floatval($office['longitude']);
@@ -144,15 +140,12 @@ while ($office = mysqli_fetch_assoc($result)) {
     
     $distance = calculateDistance($userLat, $userLng, $officeLat, $officeLng);
     
-    // Apply accuracy buffer if available (GPS can be inaccurate)
+    // Apply accuracy buffer
     $effectiveRadius = $allowedRadius;
     if ($accuracy !== null && $accuracy > 0) {
-        // Add a buffer based on GPS accuracy
-        // Using 50% of accuracy as buffer to be safe
         $effectiveRadius = $allowedRadius + ($accuracy * 0.5);
     }
     
-    // Track the nearest office
     if ($distance < $minDistance) {
         $minDistance = $distance;
         $nearestOffice = [
@@ -164,7 +157,6 @@ while ($office = mysqli_fetch_assoc($result)) {
         ];
     }
     
-    // Check if within allowed radius
     if ($distance <= $effectiveRadius) {
         $isAllowed = true;
         $matchingOffices[] = [
@@ -177,12 +169,10 @@ while ($office = mysqli_fetch_assoc($result)) {
     }
 }
 
-// Get current server time in Asia/Manila timezone
 date_default_timezone_set('Asia/Manila');
 $currentTime = date('Y-m-d H:i:s');
 $currentTimestamp = time();
 
-// Prepare response
 $response = [
     'success' => true,
     'allowed' => $isAllowed,
@@ -197,18 +187,15 @@ $response = [
 ];
 
 if ($isAllowed) {
-    // User is within an office location
     $response['message'] = 'Location verified. You can proceed with ' . $action . '.';
     $response['accessible_offices'] = $matchingOffices;
     
-    // If only one office matches, set as primary
     if (count($matchingOffices) === 1) {
         $response['primary_office'] = $matchingOffices[0];
     }
     
     http_response_code(200);
     
-    // Log the successful verification if user is authenticated
     if ($userId && $userData) {
         $officeId = $matchingOffices[0]['id'] ?? null;
         $logLat = mysqli_real_escape_string($conn, $userLat);
@@ -226,7 +213,6 @@ if ($isAllowed) {
     }
     
 } else {
-    // User is outside all office locations
     $response['message'] = 'You are not within any office location. ' . ucfirst($action) . ' denied.';
     
     if ($nearestOffice) {
@@ -234,7 +220,6 @@ if ($isAllowed) {
         $response['nearest_office'] = $nearestOffice;
         $response['nearest_office']['distance_outside'] = $distanceOutside;
         
-        // Calculate bearing/direction hint
         $bearing = calculateBearing($userLat, $userLng, 
             $nearestOffice['lat'] ?? $officeLat, 
             $nearestOffice['lng'] ?? $officeLng);
@@ -247,7 +232,6 @@ if ($isAllowed) {
     
     http_response_code(403);
     
-    // Log the denied verification if user is authenticated
     if ($userId && $userData) {
         $logLat = mysqli_real_escape_string($conn, $userLat);
         $logLng = mysqli_real_escape_string($conn, $userLng);
@@ -266,7 +250,6 @@ if ($isAllowed) {
 echo json_encode($response);
 exit;
 
-// Helper function to calculate bearing
 function calculateBearing($lat1, $lon1, $lat2, $lon2) {
     $dLon = deg2rad($lon2 - $lon1);
     $lat1 = deg2rad($lat1);
