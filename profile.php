@@ -272,7 +272,7 @@ require_once __DIR__ . '/include/shortcuts_helper.php';
               </div>
               <div class="min-w-0">
                 <span class="font-medium">Quick Sign In</span>
-                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Fast access to your account</p>
+                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Quiz Sign In account</p>
               </div>
             </a>
             
