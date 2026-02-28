@@ -1,16 +1,13 @@
 <?php
-// mobile_geoLocation.php
+// mobile_Geofencing.php
 // API endpoint for mobile app geolocation verification
 // This should be called before allowing clock in/out
 
-session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
-
-// Set headers for API response
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); // Configure this for production
-header('Access-Control-Allow-Methods: POST, OPTIONS');
+// Allow cross-origin requests from mobile app
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Content-Type: application/json');
 
 // Handle preflight OPTIONS request
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -27,6 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     ]);
     exit;
 }
+
+// Include database connection
+include __DIR__ . '/../dbconnection/mainDb.php';
 
 // Get JSON input from mobile app
 $input = json_decode(file_get_contents('php://input'), true);
@@ -68,6 +68,8 @@ if ($userLat < -90 || $userLat > 90 || $userLng < -180 || $userLng > 180) {
 
 // Optional: Validate user authentication token
 $token = isset($input['token']) ? $input['token'] : '';
+$userData = null;
+
 if ($userId && !empty($token)) {
     // Verify user token from database
     $token = mysqli_real_escape_string($conn, $token);
@@ -86,13 +88,9 @@ if ($userId && !empty($token)) {
     }
     
     $userData = mysqli_fetch_assoc($userCheck);
-} else {
-    $userData = null;
 }
 
 // Fetch all active office locations
-// Assuming you have a 'status' field (1=active, 0=inactive)
-// If not, just remove the status condition
 $result = mysqli_query($conn, 
     "SELECT id, office_name, latitude, longitude, allowed_radius, address 
      FROM office_locations 
