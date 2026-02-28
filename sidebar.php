@@ -411,7 +411,7 @@ if (!$loggedInUserId) {
   ?>
 
   <!-- Navigation -->
-  <nav class="flex-1 px-2 py-4 space-y-2 overflow-y-auto">
+<nav class="flex-1 px-2 py-4 space-y-2 overflow-y-auto overflow-x-hidden">
     <?php include __DIR__ . '/include/searchGlobal.php'; ?>
     
     <?php
@@ -500,6 +500,15 @@ if (!$loggedInUserId) {
       </a>
     <?php endif; ?>
   </nav>
+<!-- Bottom logo with transparency -->
+<div class="flex items-center justify-between py-2 mt-2 opacity-10">
+  <a href="/public_html/timesheet/dashboard.php">
+    <img src="../picture/logo.png" alt="Logo" class="ml-10 h-20 sidebar-logo-expanded" />
+  </a>
+  <a href="/public_html/timesheet/dashboard.php">
+    <img src="../picture/logo2.png" alt="Logo" class="h-20 sidebar-logo-collapsed hidden" />
+  </a>
+</div>
 </div>
 
 <!-- Mobile menu overlay -->
@@ -666,5 +675,6 @@ if (searchInput) {
   });
 }
 </script>
+
 </body>
 </html>

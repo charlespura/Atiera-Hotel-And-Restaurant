@@ -182,18 +182,18 @@ $KEYBOARD_SHORTCUTS = [
     ],
 
     /* ================= TIME & ATTENDANCE ================= */
-    [
-        "category" => "Time & Attendance",
-        "title" => "Attendance Log",
-        "description" => "View attendance records",
-        "keys" => [
-            "mac" => ["⌘", "A"],
-            "windows" => ["Ctrl", "A"]
-        ],
-        "url" => "/public_html/timeAndattendance/time.php",
-        "context" => "attendance",
-        "roles" => ["Admin", "Manager", "Employee"]
+  [
+    "category" => "Time & Attendance",
+    "title" => "Attendance Log",
+    "description" => "View attendance records",
+    "keys" => [
+        "mac" => ["⌘", "Shift", "A"],
+        "windows" => ["Ctrl", "Shift", "A"]
     ],
+    "url" => "/public_html/timeAndattendance/time.php",
+    "context" => "attendance",
+    "roles" => ["Admin", "Manager", "Employee"]
+],
     [
         "category" => "Time & Attendance",
         "title" => "Clock In/Out",
