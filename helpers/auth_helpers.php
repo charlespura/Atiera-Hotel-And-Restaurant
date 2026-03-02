@@ -120,7 +120,7 @@ if (!function_exists('finalizeLogin')) {
         }
 
         // 🔹 Redirect to dashboard
-        header("Location: /timesheet/dashboard.php");
+        header("Location: /public_html/timesheet/dashboard.php");
         exit;
     }
 }

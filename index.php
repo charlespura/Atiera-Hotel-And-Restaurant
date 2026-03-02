@@ -2187,8 +2187,8 @@ function startCountdown() {
       Share this code with an approved device to login.
     </p>
 
-    <!-- Simple Countdown -->
-    <p id="countdown" class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">--s</p>
+    <!-- Fixed Countdown - changed ID to avoid conflict -->
+    <p id="quickSignCountdown" class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">--s</p>
 
     <!-- Close Button -->
     <div class="flex justify-center pt-2">
@@ -2199,13 +2199,12 @@ function startCountdown() {
     </div>
   </div>
 </div>
-
 <script>
 const btn = document.getElementById('quickSignInBtn');
 const modal = document.getElementById('quickSignModal');
 const modalContent = document.getElementById('quickSignModalContent');
 const codeEl = document.getElementById('generatedCode');
-const countdownEl = document.getElementById('countdown');
+const countdownEl = document.getElementById('quickSignCountdown'); // Fixed: changed ID
 const closeBtn = document.getElementById('closeModalBtn');
 
 let pollTimer, countdownTimer;
@@ -2253,21 +2252,28 @@ btn.addEventListener('click', async () => {
         codeEl.textContent = data.code;
         openModal();
 
-        // Countdown timer
+        // Countdown timer - Fixed to show actual seconds
         let expiresAt = new Date(data.expires_at).getTime();
+        
+        // Clear any existing timer
+        if (countdownTimer) clearInterval(countdownTimer);
+        
         countdownTimer = setInterval(() => {
             let now = Date.now();
             let remaining = Math.floor((expiresAt - now) / 1000);
+            
             if (remaining <= 0) {
-                countdownEl.textContent = "❌ Code expired";
+                countdownEl.textContent = "Expired";
                 clearInterval(countdownTimer);
                 clearInterval(pollTimer);
             } else {
-                countdownEl.textContent = `Expires in ${remaining}s`;
+                countdownEl.textContent = `${remaining}s`; // Shows like "60s", "30s", etc.
             }
         }, 1000);
 
         // Poll server every 3 seconds
+        if (pollTimer) clearInterval(pollTimer);
+        
         pollTimer = setInterval(async () => {
             const check = await fetch(`user/check_code_status.php?id=${codeId}`);
             const status = await check.json();
@@ -2294,6 +2300,13 @@ btn.addEventListener('click', async () => {
 
 // --- CLOSE BUTTON ---
 closeBtn.addEventListener('click', closeModal);
+
+// Close modal when clicking outside
+modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+        closeModal();
+    }
+});
 </script>
 
   <?php
