@@ -846,7 +846,7 @@ async function loadNotifications() {
                 redirectUrl = `/public_html/shift/reqShift.php?id=${notif.source_id}`;
                 break;
               case 'claims':
-                redirectUrl = `/public_html/claims/viewAssignClaim.php?id=${notif.source_id}`;
+                redirectUrl = `/public_html/claims/claims.php?id=${notif.source_id}`;
                 break;
               case 'timesheet':
                 redirectUrl = `/public_html/timesheet/timesheet.php?id=${notif.source_id}`;
