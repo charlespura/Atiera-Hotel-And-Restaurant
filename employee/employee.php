@@ -388,7 +388,7 @@ if (session_status() === PHP_SESSION_NONE) {
             // Initialize DataTable
             $('#employeeTable').DataTable({
                 "order": [[1, "asc"]], // Sort by Code column by default
-                "pageLength": 20,
+                "pageLength": 10,
                 "lengthMenu": [[10, 20, 25, 50, -1], [10, 20, 25, 50, "All"]],
                 "columnDefs": [
                     { 
