@@ -40,6 +40,55 @@ $errors = [];
 $success_msg = '';
 $recaptcha_secret = '6LcWessrAAAAAEldogR_ObH_We1gKnL3YHrnSG60';
 
+// Lock settings
+$LOCK_DURATION = 5; // minutes
+$MAX_ATTEMPTS = 5;
+
+/**
+ * 🔹 Helper function to check if this attempt triggers a lock
+ */
+function thisAttemptTriggersLock($mainConn, $userId = null, $username = null, $ipAddress = null) {
+    global $MAX_ATTEMPTS, $LOCK_DURATION;
+    
+    // Count recent failed attempts
+    if ($userId) {
+        $stmt = $mainConn->prepare("
+            SELECT COUNT(*) as count 
+            FROM login_attempts 
+            WHERE user_id = ? 
+            AND attempt_status = 'FAILED'
+            AND attempt_time > DATE_SUB(NOW(), INTERVAL ? MINUTE)
+        ");
+        $stmt->bind_param("si", $userId, $LOCK_DURATION);
+    } elseif ($username) {
+        $stmt = $mainConn->prepare("
+            SELECT COUNT(*) as count 
+            FROM login_attempts 
+            WHERE username_attempted = ? 
+            AND attempt_status = 'FAILED'
+            AND attempt_time > DATE_SUB(NOW(), INTERVAL ? MINUTE)
+        ");
+        $stmt->bind_param("si", $username, $LOCK_DURATION);
+    } elseif ($ipAddress) {
+        $stmt = $mainConn->prepare("
+            SELECT COUNT(*) as count 
+            FROM login_attempts 
+            WHERE ip_address = ? 
+            AND attempt_status = 'FAILED'
+            AND attempt_time > DATE_SUB(NOW(), INTERVAL ? MINUTE)
+        ");
+        $stmt->bind_param("si", $ipAddress, $LOCK_DURATION);
+    } else {
+        return false;
+    }
+    
+    $stmt->execute();
+    $result = $stmt->get_result()->fetch_assoc();
+    
+    // This attempt will make it reach the limit (current count + 1 >= MAX_ATTEMPTS)
+    return ($result['count'] + 1) >= $MAX_ATTEMPTS;
+}
+
 /**
  * 🔹 Get device information
  */
@@ -64,6 +113,148 @@ function getDeviceInfo() {
     else $device = 'Desktop';
     
     return "$device ($os) - $browser";
+}
+
+/**
+ * 🔹 Check if account is locked due to too many failed attempts
+ * Returns array with status and time remaining if locked
+ */
+function isAccountLocked($mainConn, $userId = null, $username = null, $ipAddress = null) {
+    global $LOCK_DURATION, $MAX_ATTEMPTS;
+    
+    // First check if there's an active lock with expiration
+    if ($userId) {
+        $stmt = $mainConn->prepare("
+            SELECT lock_expires_at 
+            FROM login_attempts 
+            WHERE user_id = ? 
+            AND attempt_status = 'LOCKED'
+            AND lock_expires_at > NOW()
+            ORDER BY attempt_time DESC 
+            LIMIT 1
+        ");
+        $stmt->bind_param("s", $userId);
+    } elseif ($username) {
+        $stmt = $mainConn->prepare("
+            SELECT lock_expires_at 
+            FROM login_attempts 
+            WHERE username_attempted = ? 
+            AND attempt_status = 'LOCKED'
+            AND lock_expires_at > NOW()
+            ORDER BY attempt_time DESC 
+            LIMIT 1
+        ");
+        $stmt->bind_param("s", $username);
+    } elseif ($ipAddress) {
+        $stmt = $mainConn->prepare("
+            SELECT lock_expires_at 
+            FROM login_attempts 
+            WHERE ip_address = ? 
+            AND attempt_status = 'LOCKED'
+            AND lock_expires_at > NOW()
+            ORDER BY attempt_time DESC 
+            LIMIT 1
+        ");
+        $stmt->bind_param("s", $ipAddress);
+    } else {
+        return ['locked' => false];
+    }
+    
+    $stmt->execute();
+    $result = $stmt->get_result()->fetch_assoc();
+    
+    if ($result && !empty($result['lock_expires_at'])) {
+        $lockUntil = strtotime($result['lock_expires_at']);
+        $timeRemaining = $lockUntil - time();
+        
+        if ($timeRemaining > 0) {
+            return [
+                'locked' => true,
+                'time_remaining' => $timeRemaining,
+                'minutes_remaining' => ceil($timeRemaining / 60),
+                'unlock_time' => $result['lock_expires_at']
+            ];
+        }
+    }
+    
+    // If no active lock, check based on failed attempts count
+    if ($userId) {
+        $stmt = $mainConn->prepare("
+            SELECT COUNT(*) as attempt_count, MAX(attempt_time) as last_attempt
+            FROM login_attempts 
+            WHERE user_id = ? 
+            AND attempt_status = 'FAILED'
+            AND attempt_time > DATE_SUB(NOW(), INTERVAL ? MINUTE)
+        ");
+        $stmt->bind_param("si", $userId, $LOCK_DURATION);
+    } elseif ($username) {
+        $stmt = $mainConn->prepare("
+            SELECT COUNT(*) as attempt_count, MAX(attempt_time) as last_attempt
+            FROM login_attempts 
+            WHERE username_attempted = ? 
+            AND attempt_status = 'FAILED'
+            AND attempt_time > DATE_SUB(NOW(), INTERVAL ? MINUTE)
+        ");
+        $stmt->bind_param("si", $username, $LOCK_DURATION);
+    } elseif ($ipAddress) {
+        $stmt = $mainConn->prepare("
+            SELECT COUNT(*) as attempt_count, MAX(attempt_time) as last_attempt
+            FROM login_attempts 
+            WHERE ip_address = ? 
+            AND attempt_status = 'FAILED'
+            AND attempt_time > DATE_SUB(NOW(), INTERVAL ? MINUTE)
+        ");
+        $stmt->bind_param("si", $ipAddress, $LOCK_DURATION);
+    } else {
+        return ['locked' => false];
+    }
+    
+    $stmt->execute();
+    $result = $stmt->get_result()->fetch_assoc();
+    
+    if ($result && $result['attempt_count'] >= $MAX_ATTEMPTS) {
+        $lastAttempt = strtotime($result['last_attempt']);
+        $lockUntil = $lastAttempt + ($LOCK_DURATION * 60);
+        $timeRemaining = $lockUntil - time();
+        
+        if ($timeRemaining > 0) {
+            return [
+                'locked' => true,
+                'attempts' => $result['attempt_count'],
+                'time_remaining' => $timeRemaining,
+                'minutes_remaining' => ceil($timeRemaining / 60),
+                'unlock_time' => date('Y-m-d H:i:s', $lockUntil)
+            ];
+        }
+    }
+    
+    return ['locked' => false];
+}
+
+/**
+ * 🔹 Record login attempt in the login_attempts table
+ */
+function recordLoginAttempt($mainConn, $userId, $username, $status, $lockExpiresAt = null) {
+    $ipAddress = $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
+    $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
+    
+    // If this is a LOCKED status or we're at the lock threshold, calculate expiration
+    if ($status === 'LOCKED') {
+        $lockExpiresAt = date('Y-m-d H:i:s', strtotime('+5 minutes'));
+    } elseif ($status === 'FAILED') {
+        // Check if this failed attempt triggers a lock
+        if (thisAttemptTriggersLock($mainConn, $userId, $username, $ipAddress)) {
+            $lockExpiresAt = date('Y-m-d H:i:s', strtotime('+5 minutes'));
+        }
+    }
+    
+    $stmt = $mainConn->prepare("
+        INSERT INTO login_attempts 
+        (user_id, username_attempted, ip_address, user_agent, attempt_time, attempt_status, lock_expires_at)
+        VALUES (?, ?, ?, ?, NOW(), ?, ?)
+    ");
+    $stmt->bind_param("ssssss", $userId, $username, $ipAddress, $userAgent, $status, $lockExpiresAt);
+    return $stmt->execute();
 }
 
 /**
@@ -328,17 +519,27 @@ function verifyDeviceCode($mainConn, $userId, $code) {
 }
 
 /**
- * 🔹 Log user login attempts
+ * 🔹 Log user login attempts - Updated to handle LOCKED status
  */
 function logUserLogin($mainConn, $user_id, $login_status) {
     $ip_address = $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
     $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
+    
+    // Map LOCKED to FAILED if the column doesn't accept LOCKED
+    $valid_statuses = ['SUCCESS', 'FAILED', 'NOT_VERIFIED'];
+    if (!in_array($login_status, $valid_statuses)) {
+        $login_status = 'FAILED'; // Default to FAILED for unknown statuses
+    }
+    
     $stmt = $mainConn->prepare("
         INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status)
         VALUES (?, NOW(), ?, ?, ?)
     ");
     $stmt->bind_param("ssss", $user_id, $ip_address, $user_agent, $login_status);
-    $stmt->execute();
+    
+    if (!$stmt->execute()) {
+        error_log("Failed to log user login: " . $stmt->error);
+    }
 }
 
 /**
@@ -594,7 +795,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
         $errors[] = "You must agree to the Privacy Policy and Terms & Conditions before continuing.";
     }
     
-    // Check recaptcha only if not localhost (already implemented)
+    // Check recaptcha only if not localhost
     if (!$isLocal) {
         if (!isset($_POST['g-recaptcha-response']) || empty($_POST['g-recaptcha-response'])) {
             $errors[] = "Please complete the reCAPTCHA before logging in.";
@@ -630,123 +831,154 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
     }
     
     $password = $_POST['password'] ?? '';
+    $ipAddress = $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
     
     if ($username && $password && empty($errors)) {
-        $stmt = $mainConn->prepare("
-            SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active, u.is_verified,
-                   u.failed_login_attempts, u.verification_token,
-                   r.name AS role_name,
-                   e.employee_id, e.first_name, e.last_name
-            FROM users u
-            LEFT JOIN user_roles ur ON u.user_id = ur.user_id
-            LEFT JOIN roles r ON ur.role_id = r.role_id
-            LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
-            WHERE (u.username = ? OR u.email = ?) AND r.name IS NOT NULL
-            LIMIT 1
-        ");
-        $stmt->bind_param("ss", $username, $username);
-        $stmt->execute();
-        $user = $stmt->get_result()->fetch_assoc();
         
-        if (!$user) {
-            $errors[] = "Invalid username or password.";
-            logUserLogin($mainConn, null, 'FAILED');
+        // First, check if this username/IP is locked (rate limiting)
+        $lockCheck = isAccountLocked($mainConn, null, $username, $ipAddress);
+        
+        if ($lockCheck['locked']) {
+            $minutes = $lockCheck['minutes_remaining'];
+            $errors[] = "Too many failed login attempts. Please try again after {$minutes} minute(s).";
+            
+            // Record this attempt as locked with expiration
+            $lockExpiresAt = date('Y-m-d H:i:s', strtotime('+5 minutes'));
+            recordLoginAttempt($mainConn, null, $username, 'LOCKED', $lockExpiresAt);
+            logUserLogin($mainConn, null, 'LOCKED');
+            
+            // Don't proceed with login
         } else {
-            // Account lock check
-            if ($user['failed_login_attempts'] >= 5) {
-                $errors[] = "Your account is temporarily locked due to multiple failed login attempts.";
-                logUserLogin($mainConn, $user['user_id'], 'LOCKED');
-            }
-            elseif (!$user['is_active']) {
-                $errors[] = "Account is inactive.";
-                logUserLogin($mainConn, $user['user_id'], 'FAILED');
-            }
-            elseif (!$user['is_verified'] && !$isLocal) { // Skip email verification check on localhost
-                // Email not verified - send verification email
-                $errors[] = "Your email is not verified. A new verification link has been sent to your email.";
-                logUserLogin($mainConn, $user['user_id'], 'NOT_VERIFIED');
-                
-                // Send verification email
-                sendVerificationReminder($mainConn, $user['user_id'], $user['email'], $user['username']);
-            }
-            else {
-                // On localhost, bypass email verification requirement
-                if ($isLocal && !$user['is_verified']) {
-                    error_log("LOCALHOST: Bypassing email verification for $username");
-                }
-                
-                // Verify password
-                $passwordVerified = password_verify($password, $user['password_hash']);
-                
-                if (!$passwordVerified) {
-                    $errors[] = "Invalid username or password.";
+            // Proceed with user lookup
+            $stmt = $mainConn->prepare("
+                SELECT u.user_id, u.username, u.email, u.password_hash, u.is_active, u.is_verified,
+                       u.failed_login_attempts, u.verification_token,
+                       r.name AS role_name,
+                       e.employee_id, e.first_name, e.last_name
+                FROM users u
+                LEFT JOIN user_roles ur ON u.user_id = ur.user_id
+                LEFT JOIN roles r ON ur.role_id = r.role_id
+                LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
+                WHERE (u.username = ? OR u.email = ?) AND r.name IS NOT NULL
+                LIMIT 1
+            ");
+            $stmt->bind_param("ss", $username, $username);
+            $stmt->execute();
+            $user = $stmt->get_result()->fetch_assoc();
+            
+            if (!$user) {
+                // Record failed attempt for non-existent user
+                recordLoginAttempt($mainConn, null, $username, 'FAILED');
+                $errors[] = "Invalid username or password.";
+                logUserLogin($mainConn, null, 'FAILED');
+            } else {
+                // Check account status
+                if (!$user['is_active']) {
+                    recordLoginAttempt($mainConn, $user['user_id'], $username, 'FAILED');
+                    $errors[] = "Account is inactive.";
                     logUserLogin($mainConn, $user['user_id'], 'FAILED');
+                }
+                elseif (!$user['is_verified'] && !$isLocal) {
+                    recordLoginAttempt($mainConn, $user['user_id'], $username, 'FAILED');
+                    $errors[] = "Your email is not verified. A new verification link has been sent to your email.";
+                    logUserLogin($mainConn, $user['user_id'], 'NOT_VERIFIED');
                     
-                    // Increment failed login attempts
-                    $stmtInc = $mainConn->prepare("
-                        UPDATE users 
-                        SET failed_login_attempts = failed_login_attempts + 1, last_failed_login = NOW()
-                        WHERE user_id = ?
-                    ");
-                    $stmtInc->bind_param("s", $user['user_id']);
-                    $stmtInc->execute();
-                } else {
-                    // Reset failed login attempts
-                    $stmtReset = $mainConn->prepare("
-                        UPDATE users 
-                        SET failed_login_attempts = 0, last_failed_login = NULL
-                        WHERE user_id = ?
-                    ");
-                    $stmtReset->bind_param("s", $user['user_id']);
-                    $stmtReset->execute();
+                    // Send verification email
+                    sendVerificationReminder($mainConn, $user['user_id'], $user['email'], $user['username']);
+                }
+                else {
+                    // On localhost, bypass email verification requirement
+                    if ($isLocal && !$user['is_verified']) {
+                        error_log("LOCALHOST: Bypassing email verification for $username");
+                    }
                     
-                    logUserLogin($mainConn, $user['user_id'], 'SUCCESS');
+                    // Verify password
+                    $passwordVerified = password_verify($password, $user['password_hash']);
                     
-                    $acceptTerms = isset($_POST['terms']);
-                    $remember    = isset($_POST['remember']);
-                    
-                    // Check if device is already trusted (on localhost, always trusted)
-                    if (isDeviceTrusted($mainConn, $user['user_id'])) {
-                        // Skip device verification
-                        // Check 2FA - ON LOCALHOST, SKIP 2FA ENTIRELY
-                        if (!$isLocal) {
-                            $stmt2FA = $mainConn->prepare("SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?");
-                            $stmt2FA->bind_param("s", $user['user_id']);
-                            $stmt2FA->execute();
-                            $twoFA = $stmt2FA->get_result()->fetch_assoc();
-                            
-                            if ($twoFA['two_factor_enabled']) {
-                                $_SESSION['temp_user_id'] = $user['user_id'];
-                                $_SESSION['2fa_secret']   = $twoFA['two_factor_secret'];
-                                $_SESSION['accept_terms'] = $acceptTerms;
-                                $_SESSION['remember_me']  = $remember;
+                    if (!$passwordVerified) {
+                        // Record failed attempt (this will automatically set lock_expires_at if needed)
+                        recordLoginAttempt($mainConn, $user['user_id'], $username, 'FAILED');
+                        
+                        // Check if this attempt triggers a lock
+                        $newLockCheck = isAccountLocked($mainConn, $user['user_id']);
+                        if ($newLockCheck['locked']) {
+                            $minutes = $newLockCheck['minutes_remaining'];
+                            $errors[] = "Too many failed attempts. Account locked for {$minutes} minute(s).";
+                        } else {
+                            $errors[] = "Invalid username or password.";
+                        }
+                        
+                        logUserLogin($mainConn, $user['user_id'], 'FAILED');
+                        
+                        // Update failed_login_attempts in users table for backward compatibility
+                        $stmtInc = $mainConn->prepare("
+                            UPDATE users 
+                            SET failed_login_attempts = failed_login_attempts + 1, last_failed_login = NOW()
+                            WHERE user_id = ?
+                        ");
+                        $stmtInc->bind_param("s", $user['user_id']);
+                        $stmtInc->execute();
+                    } else {
+                        // Record successful login
+                        recordLoginAttempt($mainConn, $user['user_id'], $username, 'SUCCESS');
+                        
+                        // Reset failed login attempts
+                        $stmtReset = $mainConn->prepare("
+                            UPDATE users 
+                            SET failed_login_attempts = 0, last_failed_login = NULL
+                            WHERE user_id = ?
+                        ");
+                        $stmtReset->bind_param("s", $user['user_id']);
+                        $stmtReset->execute();
+                        
+                        logUserLogin($mainConn, $user['user_id'], 'SUCCESS');
+                        
+                        $acceptTerms = isset($_POST['terms']);
+                        $remember    = isset($_POST['remember']);
+                        
+                        // Check if device is already trusted (on localhost, always trusted)
+                        if (isDeviceTrusted($mainConn, $user['user_id'])) {
+                            // Skip device verification
+                            // Check 2FA - ON LOCALHOST, SKIP 2FA ENTIRELY
+                            if (!$isLocal) {
+                                $stmt2FA = $mainConn->prepare("SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?");
+                                $stmt2FA->bind_param("s", $user['user_id']);
+                                $stmt2FA->execute();
+                                $twoFA = $stmt2FA->get_result()->fetch_assoc();
                                 
-                                echo "<script>console.log('2FA required, showing 2FA modal'); document.getElementById('twoFAModal').classList.remove('hidden');</script>";
-                                // Don't proceed to finalizeLogin, wait for 2FA verification
+                                if ($twoFA['two_factor_enabled']) {
+                                    $_SESSION['temp_user_id'] = $user['user_id'];
+                                    $_SESSION['2fa_secret']   = $twoFA['two_factor_secret'];
+                                    $_SESSION['accept_terms'] = $acceptTerms;
+                                    $_SESSION['remember_me']  = $remember;
+                                    
+                                    echo "<script>console.log('2FA required, showing 2FA modal'); document.getElementById('twoFAModal').classList.remove('hidden');</script>";
+                                    // Don't proceed to finalizeLogin, wait for 2FA verification
+                                } else {
+                                    finalizeLogin($user, $mainConn, $acceptTerms, $remember);
+                                }
                             } else {
+                                // Localhost: Skip 2FA entirely
+                                error_log("LOCALHOST: Skipping 2FA for user $username");
                                 finalizeLogin($user, $mainConn, $acceptTerms, $remember);
                             }
                         } else {
-                            // Localhost: Skip 2FA entirely
-                            error_log("LOCALHOST: Skipping 2FA for user $username");
-                            finalizeLogin($user, $mainConn, $acceptTerms, $remember);
-                        }
-                    } else {
-                        // Device not trusted - send verification code
-                        $_SESSION['temp_user_login'] = [
-                            'user_id' => $user['user_id'],
-                            'accept_terms' => $acceptTerms,
-                            'remember' => $remember
-                        ];
-                        
-                        if (sendDeviceVerification($mainConn, $user['user_id'], $user['email'])) {
-                            $success_msg = "Verification code sent to your email. Please check your inbox.";
-                            if ($isLocal) {
-                                $success_msg = "LOCAL DEV MODE: Use code: " . ($_SESSION['debug_verification_code'] ?? 'Check logs') . " or check PHP error logs";
+                            // Device not trusted - send verification code
+                            $_SESSION['temp_user_login'] = [
+                                'user_id' => $user['user_id'],
+                                'accept_terms' => $acceptTerms,
+                                'remember' => $remember
+                            ];
+                            
+                            if (sendDeviceVerification($mainConn, $user['user_id'], $user['email'])) {
+                                $success_msg = "Verification code sent to your email. Please check your inbox.";
+                                if ($isLocal) {
+                                    $success_msg = "LOCAL DEV MODE: Use code: " . ($_SESSION['debug_verification_code'] ?? 'Check logs') . " or check PHP error logs";
+                                }
+                                echo "<script>console.log('Device verification required, showing modal');</script>";
+                            } else {
+                                $errors[] = "Failed to send verification code. Please try again.";
                             }
-                            echo "<script>console.log('Device verification required, showing modal');</script>";
-                        } else {
-                            $errors[] = "Failed to send verification code. Please try again.";
                         }
                     }
                 }
