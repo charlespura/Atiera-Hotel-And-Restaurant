@@ -273,8 +273,8 @@ $KEYBOARD_SHORTCUTS = [
         "title" => "Request Shift",
         "description" => "Create shift request",
         "keys" => [
-            "mac" => ["⌘", "R", "S"],
-            "windows" => ["Ctrl", "R", "S"]
+                "mac" => ["⌘", "Shift", "R"],
+             "windows" => ["Ctrl", "Shift", "R"]
         ],
         "url" => "/public_html/shift/reqShift.php",
         "context" => "shift",
@@ -366,18 +366,18 @@ $KEYBOARD_SHORTCUTS = [
         "context" => "timesheet",
         "roles" => ["Admin", "Manager"]
     ],
-    [
-        "category" => "Timesheet",
-        "title" => "Export Timesheet",
-        "description" => "Export current timesheet",
-        "keys" => [
-            "mac" => ["⌘", "E", "T"],
-            "windows" => ["Ctrl", "E", "T"]
-        ],
-        "url" => "/public_html/timesheet/exportTimesheet.php",
-        "context" => "timesheet",
-        "roles" => ["Admin", "Manager", "Employee"]
-    ],
+    // [
+    //     "category" => "Timesheet",
+    //     "title" => "Export Timesheet",
+    //     "description" => "Export current timesheet",
+    //     "keys" => [
+    //         "mac" => ["⌘", "E", "T"],
+    //         "windows" => ["Ctrl", "E", "T"]
+    //     ],
+    //     "url" => "/public_html/timesheet/exportTimesheet.php",
+    //     "context" => "timesheet",
+    //     "roles" => ["Admin", "Manager", "Employee"]
+    // ],
 
     /* ================= LEAVE MANAGEMENT ================= */
     [
