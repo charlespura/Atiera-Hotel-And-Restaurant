@@ -83,6 +83,274 @@ function get_attendance(mysqli $db, string $schedule_id, string $user_id): ?arra
     return $res->fetch_assoc();
 }
 
+// AI Analysis Functions
+function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $department_id = null) {
+    $insights = [];
+    
+    // Get attendance patterns for the last 30 days
+    $sql = "
+        SELECT 
+            e.employee_id,
+            CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+            d.name AS department,
+            s.work_date,
+            DAYNAME(s.work_date) as day_of_week,
+            a.clock_in,
+            a.clock_out,
+            a.break_violation,
+            a.hours_worked,
+            TIMEDIFF(a.clock_in, CONCAT(s.work_date, ' ', sh.start_time)) as late_minutes
+        FROM hr3_maindbhr3.attendance a
+        JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
+        JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
+        LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
+        JOIN hr3_maindbhr3.shifts sh ON s.shift_id = sh.shift_id
+        WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+    ";
+    
+    if ($employee_id) {
+        $sql .= " AND e.employee_id = '" . $mainConn->real_escape_string($employee_id) . "'";
+    }
+    if ($department_id) {
+        $sql .= " AND e.department_id = '" . $empConn->real_escape_string($department_id) . "'";
+    }
+    
+    $sql .= " ORDER BY s.work_date DESC";
+    
+    $result = $mainConn->query($sql);
+    $attendance_data = [];
+    while ($row = $result->fetch_assoc()) {
+        $attendance_data[] = $row;
+    }
+    
+    if (empty($attendance_data)) {
+        return ["No attendance data available for analysis"];
+    }
+    
+    // Calculate patterns
+    $late_count = 0;
+    $early_departure_count = 0;
+    $break_violations = 0;
+    $day_patterns = [];
+    $employee_totals = [];
+    
+    foreach ($attendance_data as $record) {
+        $emp = $record['employee_name'];
+        $day = $record['day_of_week'];
+        
+        if (!isset($employee_totals[$emp])) {
+            $employee_totals[$emp] = ['days' => 0, 'late' => 0, 'violations' => 0];
+        }
+        
+        $employee_totals[$emp]['days']++;
+        
+        // Check for lateness (more than 15 minutes late)
+        if (isset($record['late_minutes']) && strtotime($record['late_minutes']) > strtotime('00:15:00')) {
+            $late_count++;
+            $employee_totals[$emp]['late']++;
+        }
+        
+        if ($record['break_violation']) {
+            $break_violations++;
+            $employee_totals[$emp]['violations']++;
+        }
+        
+        // Track patterns by day of week
+        if (!isset($day_patterns[$day])) {
+            $day_patterns[$day] = ['total' => 0, 'late' => 0];
+        }
+        $day_patterns[$day]['total']++;
+        if (isset($record['late_minutes']) && strtotime($record['late_minutes']) > strtotime('00:15:00')) {
+            $day_patterns[$day]['late']++;
+        }
+    }
+    
+    // Generate AI Insights
+    $total_records = count($attendance_data);
+    $late_percentage = $total_records > 0 ? round(($late_count / $total_records) * 100) : 0;
+    
+    // 1. Overall Pattern
+    if ($late_percentage > 20) {
+        $insights[] = [
+            'type' => 'warning',
+            'title' => 'High Lateness Rate',
+            'message' => "{$late_percentage}% of clock-ins are late. Consider reviewing shift start times."
+        ];
+    } else {
+        $insights[] = [
+            'type' => 'success',
+            'title' => 'Good Punctuality',
+            'message' => "Only {$late_percentage}% late rate. Great job!"
+        ];
+    }
+    
+    // 2. Day-specific patterns
+    $problem_days = [];
+    foreach ($day_patterns as $day => $stats) {
+        if ($stats['total'] > 0) {
+            $late_pct = round(($stats['late'] / $stats['total']) * 100);
+            if ($late_pct > 30) {
+                $problem_days[] = $day;
+            }
+        }
+    }
+    
+    if (!empty($problem_days)) {
+        $insights[] = [
+            'type' => 'info',
+            'title' => 'Problem Days Detected',
+            'message' => "High lateness on: " . implode(', ', array_unique($problem_days))
+        ];
+    }
+    
+    // 3. Break violation trends
+    if ($break_violations > 0) {
+        $violation_pct = round(($break_violations / $total_records) * 100);
+        if ($violation_pct > 15) {
+            $insights[] = [
+                'type' => 'warning',
+                'title' => 'Break Time Abuse',
+                'message' => "{$violation_pct}% of breaks exceed allowed time. Consider sending reminders."
+            ];
+        }
+    }
+    
+    // 4. Employee-specific recommendations
+    $at_risk_employees = [];
+    foreach ($employee_totals as $emp => $stats) {
+        if ($stats['days'] >= 5) {
+            $late_ratio = round(($stats['late'] / $stats['days']) * 100);
+            if ($late_ratio > 30) {
+                $at_risk_employees[] = $emp;
+            }
+        }
+    }
+    
+    if (!empty($at_risk_employees) && count($at_risk_employees) <= 3) {
+        $insights[] = [
+            'type' => 'warning',
+            'title' => 'At-Risk Employees',
+            'message' => "These employees need attention: " . implode(', ', $at_risk_employees)
+        ];
+    }
+    
+    // 5. Productivity pattern
+    $total_hours = array_sum(array_column($attendance_data, 'hours_worked'));
+    $avg_hours = $total_records > 0 ? round($total_hours / $total_records, 1) : 0;
+    
+    $insights[] = [
+        'type' => 'info',
+        'title' => 'Productivity Insight',
+        'message' => "Average daily hours worked: {$avg_hours}. " . ($avg_hours < 7 ? "Consider schedule optimization." : "Good productivity level.")
+    ];
+    
+    return $insights;
+}
+
+function getAIPredictions($mainConn, $empConn, $employee_id = null) {
+    $predictions = [];
+    
+    // Get last 3 months attendance patterns for prediction
+    $sql = "
+        SELECT 
+            e.employee_id,
+            e.first_name,
+            e.last_name,
+            MONTH(s.work_date) as month,
+            DAYOFWEEK(s.work_date) as weekday,
+            COUNT(CASE WHEN a.clock_in > CONCAT(s.work_date, ' ', sh.start_time) THEN 1 END) as late_count,
+            COUNT(*) as total_days
+        FROM hr3_maindbhr3.employee_schedules s
+        JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
+        LEFT JOIN hr3_maindbhr3.attendance a ON s.schedule_id = a.schedule_id
+        JOIN hr3_maindbhr3.shifts sh ON s.shift_id = sh.shift_id
+        WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
+    ";
+    
+    if ($employee_id) {
+        $sql .= " AND e.employee_id = '" . $mainConn->real_escape_string($employee_id) . "'";
+    }
+    
+    $sql .= " GROUP BY e.employee_id, MONTH(s.work_date), DAYOFWEEK(s.work_date)";
+    
+    $result = $mainConn->query($sql);
+    
+    $risk_scores = [];
+    while ($row = $result->fetch_assoc()) {
+        $emp_key = $row['employee_id'];
+        if (!isset($risk_scores[$emp_key])) {
+            $risk_scores[$emp_key] = [
+                'name' => $row['first_name'] . ' ' . $row['last_name'],
+                'total_days' => 0,
+                'late_patterns' => [],
+                'weekday_risk' => []
+            ];
+        }
+        
+        if ($row['total_days'] > 0) {
+            $late_ratio = $row['late_count'] / $row['total_days'];
+            if ($late_ratio > 0.3) {
+                $risk_scores[$emp_key]['weekday_risk'][$row['weekday']] = $late_ratio;
+            }
+        }
+    }
+    
+    // Generate predictions based on patterns
+    $today = date('w'); // 0 (Sunday) to 6 (Saturday)
+    $tomorrow = date('w', strtotime('+1 day'));
+    
+    foreach ($risk_scores as $emp_id => $data) {
+        // Predict tomorrow's attendance
+        if (isset($data['weekday_risk'][$tomorrow])) {
+            $risk = $data['weekday_risk'][$tomorrow];
+            if ($risk > 0.5) {
+                $predictions[] = [
+                    'employee' => $data['name'],
+                    'prediction' => 'HIGH RISK of lateness tomorrow',
+                    'confidence' => round($risk * 100) . '%'
+                ];
+            }
+        }
+        
+        // Check for Monday pattern
+        if ($today == 0 && isset($data['weekday_risk'][1]) && $data['weekday_risk'][1] > 0.4) {
+            $predictions[] = [
+                'employee' => $data['name'],
+                'prediction' => 'Likely to be late tomorrow (Monday pattern)',
+                'confidence' => round($data['weekday_risk'][1] * 100) . '%'
+            ];
+        }
+    }
+    
+    // Department-wide predictions
+    $dept_sql = "
+        SELECT 
+            d.name as department,
+            COUNT(CASE WHEN a.break_violation = 1 THEN 1 END) as violation_count,
+            COUNT(DISTINCT e.employee_id) as emp_count
+        FROM hr3_employeedbhr3.departments d
+        JOIN hr3_employeedbhr3.employees e ON d.department_id = e.department_id
+        JOIN hr3_maindbhr3.employee_schedules s ON e.employee_id = s.employee_id
+        LEFT JOIN hr3_maindbhr3.attendance a ON s.schedule_id = a.schedule_id
+        WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 1 MONTH)
+        GROUP BY d.department_id
+        HAVING emp_count > 0
+    ";
+    
+    $dept_result = $mainConn->query($dept_sql);
+    while ($dept = $dept_result->fetch_assoc()) {
+        if ($dept['violation_count'] > 10) {
+            $predictions[] = [
+                'department' => $dept['department'],
+                'prediction' => 'Break violations trending up',
+                'recommendation' => 'Schedule department meeting about break policies'
+            ];
+        }
+    }
+    
+    return $predictions;
+}
+
 // Handle POST
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
     $employee_id = $_POST['employee_id'];
@@ -184,6 +452,23 @@ if (!$sched) {
       lucide.createIcons();
     });
   </script>
+  <style>
+    .ai-insight-card {
+        transition: all 0.3s ease;
+    }
+    .ai-insight-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    .prediction-badge {
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.8; }
+        100% { opacity: 1; }
+    }
+  </style>
 </head>
 <body class="h-screen overflow-hidden">
   <div class="flex h-full">
@@ -208,6 +493,88 @@ if (!$sched) {
 
 if (in_array($roles, ['Admin', 'Manager'])): 
 ?>
+<!-- AI Insights Section -->
+<div class="mb-8">
+    <div class="flex items-center gap-2 mb-4">
+        <i data-lucide="brain" class="w-6 h-6 text-purple-600"></i>
+        <h3 class="text-lg font-semibold text-gray-800">AI Attendance Insights</h3>
+        <span class="bg-purple-100 text-purple-800 text-xs font-medium px-2.5 py-0.5 rounded">Live Analysis</span>
+    </div>
+    
+    <?php
+    $userDeptId = null;
+    if ($roles === 'Manager' && !empty($employeeId)) {
+        $stmt = $empConn->prepare("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1");
+        $stmt->bind_param("s", $employeeId);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        if ($row = $res->fetch_assoc()) {
+            $userDeptId = $row['department_id'];
+        }
+        $stmt->close();
+    }
+    
+    $insights = getAIAttendanceInsights($mainConn, $empConn, null, $userDeptId);
+    $predictions = getAIPredictions($mainConn, $empConn);
+    ?>
+    
+    <!-- Insights Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+        <?php foreach ($insights as $index => $insight): ?>
+        <div class="ai-insight-card bg-gradient-to-br <?php 
+            echo $insight['type'] == 'warning' ? 'from-orange-50 to-red-50 border-l-4 border-red-500' : 
+                 ($insight['type'] == 'success' ? 'from-green-50 to-emerald-50 border-l-4 border-green-500' : 
+                 'from-blue-50 to-indigo-50 border-l-4 border-blue-500'); 
+        ?> p-4 rounded-lg shadow-sm">
+            <div class="flex items-start gap-3">
+                <div class="mt-1">
+                    <?php if ($insight['type'] == 'warning'): ?>
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>
+                    <?php elseif ($insight['type'] == 'success'): ?>
+                        <i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i>
+                    <?php else: ?>
+                        <i data-lucide="info" class="w-5 h-5 text-blue-600"></i>
+                    <?php endif; ?>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-gray-800 text-sm"><?= $insight['title'] ?></h4>
+                    <p class="text-sm text-gray-600 mt-1"><?= $insight['message'] ?></p>
+                </div>
+            </div>
+        </div>
+        <?php endforeach; ?>
+    </div>
+    
+    <!-- Predictions Section -->
+    <?php if (!empty($predictions)): ?>
+    <div class="mt-6 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-4 border border-purple-200">
+        <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="sparkles" class="w-5 h-5 text-purple-600"></i>
+            <h4 class="font-semibold text-gray-800">AI Predictions for Tomorrow</h4>
+        </div>
+        <div class="space-y-2">
+            <?php foreach ($predictions as $prediction): ?>
+            <div class="prediction-badge flex items-center justify-between bg-white bg-opacity-70 p-3 rounded-lg">
+                <div>
+                    <?php if (isset($prediction['employee'])): ?>
+                        <span class="font-medium text-gray-800"><?= $prediction['employee'] ?></span>
+                    <?php else: ?>
+                        <span class="font-medium text-gray-800"><?= $prediction['department'] ?> Department</span>
+                    <?php endif; ?>
+                    <span class="text-sm text-gray-600 ml-2"><?= $prediction['prediction'] ?></span>
+                </div>
+                <?php if (isset($prediction['confidence'])): ?>
+                <span class="text-xs font-medium px-2 py-1 bg-purple-100 text-purple-700 rounded-full">
+                    Confidence: <?= $prediction['confidence'] ?>
+                </span>
+                <?php endif; ?>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>
+
 <!-- Dashboard Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
   <?php
@@ -694,6 +1061,10 @@ $mainConn = $conn;
 date_default_timezone_set('Asia/Manila');
 $now = date('Y-m-d H:i:s');
 
+// Get employee-specific AI insights
+$personalInsights = getAIAttendanceInsights($mainConn, $empConn, $loggedInEmployeeId);
+$personalPredictions = getAIPredictions($mainConn, $empConn, $loggedInEmployeeId);
+
 // ---------------------------
 // Handle Break In / Break Out
 // ---------------------------
@@ -840,6 +1211,32 @@ $breakOutTime = $latest['break_out'] ?? null;
 
 <div class="overflow-x-auto p-4 bg-gray-50 min-h-screen">
   <h2 class="text-2xl font-bold mb-4 text-gray-800">My Attendance Log</h2>
+
+  <!-- Personal AI Insights for Employee -->
+  <div class="mb-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg border border-purple-200">
+    <div class="flex items-center gap-2 mb-3">
+      <i data-lucide="brain" class="w-5 h-5 text-purple-600"></i>
+      <h3 class="font-semibold text-gray-800">Your Personal AI Insights</h3>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <?php foreach ($personalInsights as $insight): ?>
+      <div class="bg-white bg-opacity-70 p-3 rounded-lg text-sm">
+        <span class="font-medium text-gray-700"><?= $insight['title'] ?>:</span>
+        <span class="text-gray-600 ml-1"><?= $insight['message'] ?></span>
+      </div>
+      <?php endforeach; ?>
+      
+      <?php if (!empty($personalPredictions)): ?>
+      <div class="bg-purple-100 p-3 rounded-lg col-span-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i>
+          <span class="font-medium text-gray-800">AI Suggestion:</span>
+          <span class="text-gray-700"><?= $personalPredictions[0]['prediction'] ?></span>
+        </div>
+      </div>
+      <?php endif; ?>
+    </div>
+  </div>
 
   <div class="mb-6 p-4 bg-white shadow rounded-lg border border-gray-200">
       <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">

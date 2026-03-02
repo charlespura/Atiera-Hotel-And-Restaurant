@@ -2,12 +2,16 @@
 session_start();
 include __DIR__ . '/../dbconnection/mainDb.php';
 
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
 // Must be logged in
 if (!isset($_SESSION['user_id'])) {
-    die("Please login first.");
+    header("Location: ../index.php");
+    exit;
 }
 
-// Initialize variables
+// Initialize verification variables
 $nfc_error = null;
 $password_error = null;
 $show_nfc_modal = false;
@@ -163,104 +167,535 @@ if (!$show_content) {
     }
 }
 
-// Check for global amount reveal session
-$amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true;
-
 // Clear verification method if showing modals
 if ($show_password_modal || $show_nfc_modal) {
     unset($_SESSION['verification_method']);
 }
-?>
 
-<?php
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-require_once '../config/heartbeat.php';
+// Check if amounts are revealed globally
+$amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true;
 
-// Update heartbeat
-updateModuleHeartbeat('Claims And Reimbursement');
-
-// ==========================
-// AUTH CHECK
-// ==========================
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
+// ✅ RESET CLAIM SESSION IMMEDIATELY IF ?reset=1 IS PRESENT
+if (isset($_GET['reset']) && $_GET['reset'] == 1) {
+    unset($_SESSION['created_claim_id']);
+    header("Location: claims.php"); // redirect to fresh page without ?reset=1
     exit;
 }
 
-// ==========================
-// SESSION DATA
-// ==========================
-$userId     = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
-$roles      = $_SESSION['roles'] ?? 'Employee';
 
-// ==========================
+// DASHBOARD METRICS (Only for Admin/Manager)
+$roles = $_SESSION['roles'] ?? 'Employee';
+$loggedInUserId = $_SESSION['employee_id'] ?? null;
+
 // DB Connections
-// ==========================
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 $empConn = $conn;
+include __DIR__ . '/../dbconnection/mainDb.php';
+$claimConn = $conn;
 
+// GET MANAGER DEPARTMENT
+$userDeptId = null;
+if ($roles === 'Manager' && !empty($loggedInUserId)) {
+    $stmt = $empConn->prepare("
+        SELECT department_id 
+        FROM employees 
+        WHERE employee_id = ? 
+        LIMIT 1
+    ");
+    $stmt->bind_param("s", $loggedInUserId);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    if ($row = $res->fetch_assoc()) {
+        $userDeptId = $row['department_id'];
+    }
+    $stmt->close();
+}
+
+$deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
+    ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
+    : "";
+
+// DASHBOARD METRICS
+$totalClaimsRes = $claimConn->query("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE 1=1 $deptFilter
+");
+$totalClaims = $totalClaimsRes->fetch_assoc()['total'] ?? 0;
+
+$pendingClaimsRes = $claimConn->query("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status='Submitted' $deptFilter
+");
+$pendingClaims = $pendingClaimsRes->fetch_assoc()['total'] ?? 0;
+
+$approvedClaimsRes = $claimConn->query("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status='Approved' $deptFilter
+");
+$approvedClaims = $approvedClaimsRes->fetch_assoc()['total'] ?? 0;
+
+$paidClaimsRes = $claimConn->query("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status='Paid' $deptFilter
+");
+$paidClaims = $paidClaimsRes->fetch_assoc()['total'] ?? 0;
+
+$cancelledClaimsRes = $claimConn->query("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.status='Cancelled' $deptFilter
+");
+$cancelledClaims = $cancelledClaimsRes->fetch_assoc()['total'] ?? 0;
+
+$totalAmountRes = $claimConn->query("
+    SELECT IFNULL(SUM(c.total_amount),0) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE 1=1 $deptFilter
+");
+$totalAmount = $totalAmountRes->fetch_assoc()['total'] ?? 0;
+
+$today = date("Y-m-d");
+$upcomingClaimsRes = $claimConn->prepare("
+    SELECT COUNT(*) AS total
+    FROM claims c
+    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    WHERE c.created_at >= ? AND c.status IN ('Submitted','Approved') $deptFilter
+");
+$upcomingClaimsRes->bind_param("s", $today);
+$upcomingClaimsRes->execute();
+$upcomingClaimsData = $upcomingClaimsRes->get_result()->fetch_assoc();
+$upcomingClaims = $upcomingClaimsData['total'] ?? 0;
+$upcomingClaimsRes->close();
+
+
+include __DIR__ . '/../dbconnection/dbEmployee.php';
+$empConn = $conn;
 include __DIR__ . '/../dbconnection/mainDb.php';
 $shiftConn = $conn;
 
-// ==========================
-// GET MANAGER DEPARTMENT (FIXED)
-// ==========================
-$userDeptId = null;
+$message = '';
+$messageType = '';
 
-if ($roles === 'Manager') {
-    if (empty($employeeId)) {
-        $userDeptId = null;
+// ============ CREATE CLAIM ============
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_claim'])) {
+    // ✅ Get employee_id from the form or fallback to current user
+    $selectedEmployeeId = $_POST['employee_id'] ?? $employeeId;
+
+    $eventTypeId = $_POST['event_type_id'];
+    $currencyCode = $_POST['currency_code'];
+    $remarks = $_POST['remarks'];
+
+    if (empty($selectedEmployeeId)) {
+        $message = 'Please select an employee.';
+        $messageType = 'error';
     } else {
-        $stmt = $empConn->prepare(
-            "SELECT department_id 
-             FROM employees 
-             WHERE employee_id = ? 
-             LIMIT 1"
-        );
-        $stmt->bind_param("s", $employeeId);
-        $stmt->execute();
-        $res = $stmt->get_result();
+        $claimId = uniqid('claim_');
+        $referenceId = date('YmdHis');
 
-        if ($row = $res->fetch_assoc()) {
-            $userDeptId = $row['department_id'];
+        $stmt = $shiftConn->prepare("
+            INSERT INTO claims (claim_id, employee_id, reference_id, event_type_id, status, currency_code, remarks, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'Initiated', ?, ?, NOW(), NOW())
+        ");
+        $stmt->bind_param("ssssss", $claimId, $selectedEmployeeId, $referenceId, $eventTypeId, $currencyCode, $remarks);
+
+        if ($stmt->execute()) {
+            $_SESSION['created_claim_employee_id'] = $selectedEmployeeId;
+            $_SESSION['created_claim_id'] = $claimId;
+            $message = 'Claim created successfully!';
+            $messageType = 'success';
+
+            // ✅ Redirect after creation to reload session properly
+            header("Location: claims.php?claim_id=" . urlencode($claimId));
+            exit;
+        } else {
+            $message = 'Error creating claim: ' . $stmt->error;
+            $messageType = 'error';
         }
-
         $stmt->close();
     }
 }
 
-// ==========================
-// FILTERS - Get from GET or set defaults
-// ==========================
+// ============ HANDLE CLAIM ACTIONS ============
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $claimId = $_POST['claim_id'] ?? ($_SESSION['created_claim_id'] ?? null);
+    $currentUserId = $_SESSION['employee_id'] ?? null;
+
+    if (!$claimId) {
+        $message = 'Claim ID is missing.';
+        $messageType = 'error';
+    } else {
+        // Get current claim status
+        $statusStmt = $shiftConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
+        $statusStmt->bind_param("s", $claimId);
+        $statusStmt->execute();
+        $statusResult = $statusStmt->get_result();
+        $statusRow = $statusResult->fetch_assoc();
+        $currentStatus = $statusRow['status'] ?? null;
+        $statusStmt->close();
+    }
+
+    // Submit Claim (Employee) - Only allowed for Initiated claims
+    if (isset($_POST['submit_claim']) && $claimId) {
+        if ($currentStatus === 'Initiated') {
+            $stmt = $shiftConn->prepare("UPDATE claims SET status='Submitted', updated_at=NOW() WHERE claim_id=?");
+            $stmt->bind_param("s", $claimId);
+            if ($stmt->execute()) {
+                $message = 'Claim submitted successfully!';
+                $messageType = 'success';
+                unset($_SESSION['created_claim_id']);
+            } else {
+                $message = 'Error submitting claim: ' . $stmt->error;
+                $messageType = 'error';
+            }
+            $stmt->close();
+        } else {
+            $message = 'This claim cannot be submitted because it is no longer in Initiated status.';
+            $messageType = 'error';
+        }
+    }
+
+    // Cancel Claim (Employee or Admin)
+    if (isset($_POST['cancel_claim']) && $claimId) {
+        $cancelReason = trim($_POST['cancel_reason'] ?? '');
+        if (empty($cancelReason)) {
+            $message = 'Please provide a reason for canceling the claim.';
+            $messageType = 'error';
+        } else {
+            // Allow cancel only from Initiated or Submitted status
+            if (in_array($currentStatus, ['Initiated', 'Submitted'])) {
+                $stmt = $shiftConn->prepare("
+                    UPDATE claims 
+                    SET status='Cancelled', 
+                        cancelled_by=?, 
+                        cancelled_reason=?, 
+                        cancelled_at=NOW(), 
+                        updated_at=NOW() 
+                    WHERE claim_id=?
+                ");
+                $stmt->bind_param("sss", $currentUserId, $cancelReason, $claimId);
+
+                if ($stmt->execute()) {
+                    $message = 'Claim cancelled successfully.';
+                    $messageType = 'error'; // red
+                    unset($_SESSION['created_claim_id']);
+                } else {
+                    $message = 'Error canceling claim: ' . $stmt->error;
+                    $messageType = 'error';
+                }
+                $stmt->close();
+            } else {
+                $message = 'This claim cannot be cancelled because it is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be cancelled.';
+                $messageType = 'error';
+            }
+        }
+    }
+    
+    // Approve Claim (Admin)
+    if (isset($_POST['approve_claim']) && $claimId && $roles === 'Admin') {
+        // Can approve from Submitted or Initiated
+        if (in_array($currentStatus, ['Submitted', 'Initiated'])) {
+            // 1. Get employee_id and reference_id from claims
+            $stmtGet = $shiftConn->prepare("SELECT employee_id, reference_id FROM claims WHERE claim_id=?");
+            $stmtGet->bind_param("s", $claimId);
+            $stmtGet->execute();
+            $stmtGet->bind_result($employeeId, $referenceId);
+            $stmtGet->fetch();
+            $stmtGet->close();
+
+            // 2. Get employee name from employees table
+            $stmtEmp = $empConn->prepare("SELECT CONCAT(first_name, ' ', last_name) FROM employees WHERE employee_id=?");
+            $stmtEmp->bind_param("s", $employeeId);
+            $stmtEmp->execute();
+            $stmtEmp->bind_result($employeeName);
+            $stmtEmp->fetch();
+            $stmtEmp->close();
+
+            // 3. Approve the claim
+            $stmt = $shiftConn->prepare("UPDATE claims SET status='Approved', updated_at=NOW() WHERE claim_id=?");
+            $stmt->bind_param("s", $claimId);
+
+            if ($stmt->execute()) {
+                // Use reference_id in the message
+                $message = "Claim {$referenceId} ({$employeeName}) approved successfully!";
+                $messageType = 'success';
+                unset($_SESSION['created_claim_id']);
+            } else {
+                $message = 'Error approving claim: ' . $stmt->error;
+                $messageType = 'error';
+            }
+            $stmt->close();
+        } else {
+            $message = 'This claim cannot be approved because it is not in Submitted or Initiated status.';
+            $messageType = 'error';
+        }
+    }
+
+    // Reject Claim (Admin)
+    if (isset($_POST['reject_claim']) && $claimId && $roles === 'Admin') {
+        $rejectReason = trim($_POST['reject_reason'] ?? 'Rejected by admin');
+        
+        // Can reject only from Submitted or Initiated status (NOT Approved)
+        if (in_array($currentStatus, ['Submitted', 'Initiated'])) {
+            $stmt = $shiftConn->prepare("
+                UPDATE claims 
+                SET status='Rejected', 
+                    cancelled_by=?, 
+                    cancelled_reason=?, 
+                    updated_at=NOW() 
+                WHERE claim_id=?
+            ");
+            $stmt->bind_param("sss", $currentUserId, $rejectReason, $claimId);
+
+            if ($stmt->execute()) {
+                $message = 'Claim Rejected successfully.';
+                $messageType = 'success';
+                unset($_SESSION['created_claim_id']);
+            } else {
+                $message = 'Error rejecting claim: ' . $stmt->error;
+                $messageType = 'error';
+            }
+            $stmt->close();
+        } else {
+            $message = 'This claim cannot be rejected because it is ' . strtolower($currentStatus) . '. Only Submitted or Initiated claims can be rejected.';
+            $messageType = 'error';
+        }
+    }
+}
+
+// Ensure claimId always loaded if already created
+$claimId = $_SESSION['created_claim_id'] ?? ($_POST['claim_id'] ?? null);
+
+// ============ ADD EXPENSE ============
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_expense'])) {
+    if ($claimId) {
+        // Get current claim status
+        $statusStmt = $shiftConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
+        $statusStmt->bind_param("s", $claimId);
+        $statusStmt->execute();
+        $statusResult = $statusStmt->get_result();
+        $statusRow = $statusResult->fetch_assoc();
+        $currentStatus = $statusRow['status'] ?? null;
+        $statusStmt->close();
+        
+        // Check if claim is editable (only Initiated and Submitted)
+        if (!in_array($currentStatus, ['Initiated', 'Submitted'])) {
+            $message = 'Cannot add expenses to a claim that is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be edited.';
+            $messageType = 'error';
+        } else {
+            $expenseType = $_POST['expense_type_id'];
+            $expenseDate = $_POST['expense_date'];
+            $note = $_POST['note'];
+            $amount = $_POST['amount'];
+
+            $expId = uniqid('exp_');
+            $stmt = $shiftConn->prepare("
+                INSERT INTO claim_expenses (expense_id, claim_id, expense_type_id, expense_date, note, amount)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ");
+            $stmt->bind_param("sssssd", $expId, $claimId, $expenseType, $expenseDate, $note, $amount);
+            
+            if ($stmt->execute()) {
+                $message = 'Expense added successfully!';
+                $messageType = 'success';
+            } else {
+                $message = 'Error adding expense: ' . $stmt->error;
+                $messageType = 'error';
+            }
+            $stmt->close();
+        }
+    } else {
+        $message = 'Claim ID not found — please create claim first.';
+        $messageType = 'error';
+    }
+}
+
+// ============ ADD ATTACHMENT ============
+if (isset($_POST['add_attachment'])) {
+    $claimId = $_POST['claim_id'] ?? ($_SESSION['created_claim_id'] ?? null);
+
+    $description = $_POST['description'] ?? '';
+    $addedBy = $_SESSION['employee_id'] ?? null;
+
+    if (empty($claimId)) {
+        $message = 'No claim selected for attachment. Please create or select a claim first.';
+        $messageType = 'error';
+    } else {
+        // Get current claim status
+        $statusStmt = $shiftConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
+        $statusStmt->bind_param("s", $claimId);
+        $statusStmt->execute();
+        $statusResult = $statusStmt->get_result();
+        $statusRow = $statusResult->fetch_assoc();
+        $currentStatus = $statusRow['status'] ?? null;
+        $statusStmt->close();
+        
+        // Check if claim is editable (only Initiated and Submitted)
+        if (!in_array($currentStatus, ['Initiated', 'Submitted'])) {
+            $message = 'Cannot add attachments to a claim that is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be edited.';
+            $messageType = 'error';
+        } else {
+            $uploadDir = __DIR__ . '/uploads/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0777, true);
+            }
+
+            if (isset($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
+                $fileTmp  = $_FILES['file']['tmp_name'];
+                $fileName = basename($_FILES['file']['name']);
+                $fileType = $_FILES['file']['type'];
+                $fileSize = $_FILES['file']['size'];
+
+                $uniqueName = time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $fileName);
+                $targetFile = $uploadDir . $uniqueName;
+
+                if (move_uploaded_file($fileTmp, $targetFile)) {
+                    $relativePath = 'claims/uploads/' . $uniqueName;
+
+                    $stmt = $shiftConn->prepare("
+                        INSERT INTO claim_attachments 
+                            (attachment_id, claim_id, file_name, file_type, file_size, description, file_path, date_added, added_by) 
+                        VALUES (UUID(), ?, ?, ?, ?, ?, ?, NOW(), ?)
+                    ");
+                    $stmt->bind_param(
+                        "sssssss",
+                        $claimId,
+                        $fileName,
+                        $fileType,
+                        $fileSize,
+                        $description,
+                        $relativePath,
+                        $addedBy
+                    );
+
+                    if ($stmt->execute()) {
+                        $message = 'File uploaded successfully.';
+                        $messageType = 'success';
+                    } else {
+                        $message = 'Database error: ' . htmlspecialchars($stmt->error);
+                        $messageType = 'error';
+                    }
+
+                    $stmt->close();
+                } else {
+                    $message = 'Failed to move uploaded file.';
+                    $messageType = 'error';
+                }
+            } else {
+                $message = 'No file selected or upload error occurred.';
+                $messageType = 'error';
+            }
+        }
+    }
+}
+
+// ======================== DROPDOWN DATA ========================
+$events = $shiftConn->query("SELECT event_type_id, event_name FROM claim_event_types WHERE is_active=1");
+$currencies = $shiftConn->query("SELECT currency_code, currency_name FROM currencies WHERE is_active=1");
+$expenses = $shiftConn->query("SELECT expense_type_id, expense_name FROM claim_expense_types WHERE is_active=1");
+
+// ======================== DETERMINE WHICH EMPLOYEE TO SHOW ========================
+
+// Default to the logged-in employee
+$displayEmployeeId = $_SESSION['employee_id'] ?? null;
+
+// If admin or manager AND a claim is being viewed, show that claim's employee
+if (in_array(strtolower($roles), ['admin', 'manager'])) {
+    if (!empty($claimEmployeeId)) {
+        $displayEmployeeId = $claimEmployeeId;
+    } elseif (!empty($_SESSION['created_claim_employee_id'])) {
+        $displayEmployeeId = $_SESSION['created_claim_employee_id'];
+    }
+}
+
+// Fetch employee details for display
+$employee = null;
+if (!empty($displayEmployeeId)) {
+    $stmt = $empConn->prepare("SELECT CONCAT(first_name, ' ', last_name) AS fullname FROM employees WHERE employee_id = ?");
+    $stmt->bind_param("s", $displayEmployeeId);
+    $stmt->execute();
+    $employee = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+}
+
+// ======================== GET MANAGER DEPARTMENT FOR DASHBOARD ========================
+$userDeptId = null;
+
+if ($roles === 'Manager' && !empty($employeeId)) {
+    $stmt = $empConn->prepare(
+        "SELECT department_id 
+         FROM employees 
+         WHERE employee_id = ? 
+         LIMIT 1"
+    );
+    $stmt->bind_param("s", $employeeId);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    if ($row = $res->fetch_assoc()) {
+        $userDeptId = $row['department_id'];
+    }
+    $stmt->close();
+}
+
+// ======================== FETCH EMPLOYEE SUMMARY DATA (GROUPED BY EMPLOYEE) ========================
+// ======================== FETCH EMPLOYEE SUMMARY DATA (GROUPED BY EMPLOYEE) ========================
 $filters = [
     'employee_name' => $_GET['employee_name'] ?? '',
     'reference_id'  => $_GET['reference_id'] ?? '',
+    'department_id' => $_GET['department_id'] ?? '',
     'event_type'    => $_GET['event_type'] ?? '',
     'status'        => $_GET['status'] ?? '',
     'from_date'     => $_GET['from_date'] ?? '',
     'to_date'       => $_GET['to_date'] ?? '',
+    'amount_range'  => $_GET['amount_range'] ?? '',
+    'priority'      => $_GET['priority'] ?? '',
+    'claim_age'     => $_GET['claim_age'] ?? '',
+    'currency'      => $_GET['currency'] ?? '',
     'current_only'  => isset($_GET['current_only'])
 ];
-$requestedId = $_GET['id'] ?? '';
 
 // ==========================
-// BASE QUERY
+// EVENT TYPES CHECK
+// ==========================
+$eventTypesCheck = $shiftConn->query("SHOW TABLES LIKE 'claim_event_types'");
+$hasEventTypes = $eventTypesCheck && $eventTypesCheck->num_rows > 0;
+
+// ==========================
+// BASE QUERY - GROUPED BY EMPLOYEE
+// ==========================
+// ==========================
+// BASE QUERY - GROUPED BY EMPLOYEE
+// ==========================
+// ==========================
+// BASE QUERY - GROUPED BY EMPLOYEE
 // ==========================
 $sql = "
     SELECT 
-        c.claim_id,
-        c.reference_id,
+        c.employee_id,
         CONCAT(e.first_name,' ',e.last_name) AS employee_name,
-        et.event_name,
-        c.currency_code,
-        c.status,
-        c.total_amount,
-        DATE(c.created_at) AS submitted_date
+        e.department_id,
+        d.name AS department_name,
+        COUNT(c.claim_id) AS total_claims,
+        SUM(CASE WHEN c.status = 'Submitted' THEN 1 ELSE 0 END) AS pending_claims,
+        SUM(CASE WHEN c.status = 'Approved' THEN 1 ELSE 0 END) AS approved_claims,
+        SUM(CASE WHEN c.status = 'Paid' THEN 1 ELSE 0 END) AS paid_claims,
+        SUM(CASE WHEN c.status = 'Rejected' THEN 1 ELSE 0 END) AS rejected_claims,
+        SUM(CASE WHEN c.status = 'Cancelled' THEN 1 ELSE 0 END) AS cancelled_claims,
+        SUM(CASE WHEN c.status = 'Initiated' THEN 1 ELSE 0 END) AS initiated_claims,
+        IFNULL(SUM(c.total_amount), 0) AS total_amount
     FROM hr3_maindbhr3.claims c
     JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
-    LEFT JOIN hr3_maindbhr3.claim_event_types et ON et.event_type_id = c.event_type_id
+    LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
     WHERE 1=1
 ";
 
@@ -268,7 +703,7 @@ $params = [];
 $types  = "";
 
 // ==========================
-// ROLE-BASED VISIBILITY (FIXED)
+// ROLE-BASED VISIBILITY
 // ==========================
 if ($roles === 'Manager') {
     if (empty($userDeptId)) {
@@ -288,27 +723,8 @@ if ($roles === 'Manager') {
 // APPLY FILTERS
 // ==========================
 if ($filters['employee_name'] !== '') {
-    $sql .= " AND (e.first_name LIKE ? OR e.last_name LIKE ?)";
+    $sql .= " AND CONCAT(e.first_name, ' ', e.last_name) LIKE ?";
     $params[] = '%' . $filters['employee_name'] . '%';
-    $params[] = '%' . $filters['employee_name'] . '%';
-    $types .= "ss";
-}
-
-if ($filters['reference_id'] !== '') {
-    $sql .= " AND c.reference_id LIKE ?";
-    $params[] = '%' . $filters['reference_id'] . '%';
-    $types .= "s";
-}
-
-if ($filters['event_type'] !== '') {
-    $sql .= " AND et.event_name = ?";
-    $params[] = $filters['event_type'];
-    $types .= "s";
-}
-
-if ($filters['status'] !== '') {
-    $sql .= " AND c.status = ?";
-    $params[] = $filters['status'];
     $types .= "s";
 }
 
@@ -324,20 +740,14 @@ if ($filters['to_date'] !== '') {
     $types .= "s";
 }
 
-if ($requestedId !== '') {
-    $sql .= " AND c.claim_id = ?";
-    $params[] = $requestedId;
-    $types .= "s";
-}
-
 if ($filters['current_only']) {
     $sql .= " AND e.status = 'Active'";
 }
 
 // ==========================
-// FINALIZE QUERY
+// GROUP BY AND ORDER
 // ==========================
-$sql .= " ORDER BY c.created_at DESC";
+$sql .= " GROUP BY c.employee_id ORDER BY employee_name";
 
 $stmt = $shiftConn->prepare($sql);
 if (!empty($params)) {
@@ -345,8 +755,16 @@ if (!empty($params)) {
 }
 $stmt->execute();
 $result = $stmt->get_result();
-$claims = $result->fetch_all(MYSQLI_ASSOC);
+$employees = $result->fetch_all(MYSQLI_ASSOC);
 $stmt->close();
+
+// ==========================
+// GET TOTAL AMOUNT FOR DASHBOARD
+// ==========================
+$totalAmount = 0;
+foreach ($employees as $emp) {
+    $totalAmount += $emp['total_amount'];
+}
 
 // ==========================
 // EVENT TYPES (FILTER DROPDOWN)
@@ -360,15 +778,21 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title>Claims | View Claims</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/public_html/src/output.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="icon" type="image/png" href="../picture/logo2.png" />
-    
-    <style>
+  <meta charset="UTF-8">
+  <title>Claims | Employee Summary</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/public_html/src/output.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- jQuery + Select2 + DataTables -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+  
+  <style>
         /* Blur effect for unverified content */
         .blur-content {
             filter: blur(8px);
@@ -507,13 +931,6 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
         .dark .toggle-password:hover {
             background-color: rgba(255, 255, 255, 0.1);
         }
-
-        .claim-highlight {
-            outline: 2px solid #f59e0b;
-        }
-        .claim-highlight td {
-            background-color: #fffbeb !important;
-        }
         
         .caps-warning {
             font-size: 12px;
@@ -584,6 +1001,7 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             color: white;
             font-weight: 500;
             letter-spacing: 2px;
+            font-size: 0.9rem;
         }
 
         .masked-amount:hover {
@@ -599,6 +1017,9 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             font-weight: 600;
             color: #059669;
             transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
         }
 
         /* Money verification modal */
@@ -688,34 +1109,6 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             transform: none;
         }
 
-        .money-verify-btn.secondary {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        }
-
-        .reveal-all-button {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 16px;
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: white;
-            border-radius: 8px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: none;
-            margin-left: 16px;
-        }
-
-        .reveal-all-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
-        }
-
-        .reveal-all-button.hide-all {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-        }
-
         .verification-badge {
             display: inline-flex;
             align-items: center;
@@ -726,11 +1119,108 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             border-radius: 20px;
             font-size: 12px;
             font-weight: 500;
+            height: 28px;
+        }
+
+        .reveal-all-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            height: 28px;
+            font-size: 12px;
+            padding: 0 12px;
+        }
+
+        .reveal-all-button i {
+            width: 12px;
+            height: 12px;
+        }
+
+        .reveal-all-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .reveal-all-button.hide-all {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .reveal-all-button.hide-all:hover {
+            box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
+        }
+
+        /* Status badge styles */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-initiated {
+            background-color: #e0f2fe;
+            color: #0369a1;
+        }
+        
+        .status-submitted {
+            background-color: #cffafe;
+            color: #0e7490;
+        }
+        
+        .status-approved {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        
+        .status-rejected {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .status-cancelled {
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        
+        .status-paid {
+            background-color: #fef9c3;
+            color: #854d0e;
+        }
+        
+        .readonly-banner {
+            background-color: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Employee card styles */
+        .employee-card {
+            transition: all 0.2s ease;
+        }
+        
+        .employee-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
         }
     </style>
+    
+  <script>document.addEventListener("DOMContentLoaded",()=>{lucide.createIcons();});</script>
 </head>
-
-<body class="h-screen overflow-hidden bg-gray-50 <?php echo ($show_password_modal || $show_nfc_modal) ? 'modal-open' : ''; ?>">
+<body class="h-screen overflow-hidden <?php echo ($show_password_modal || $show_nfc_modal) ? 'modal-open' : ''; ?>">
 
 <?php if ($show_password_modal && !$show_content): ?>
 <!-- Password Verification Modal - Hybrid with NFC Option -->
@@ -896,27 +1386,25 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
                 </div>
                 
                 <!-- Action buttons -->
-              <!-- Action buttons -->
-<div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-    <!-- Cancel button - goes back to previous page -->
-    <button onclick="goBack()" 
-            class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
-        <i data-lucide="arrow-left" class="mr-2 h-4 w-4"></i>
-        Cancel
-    </button>
-    
-    <!-- Go to Dashboard button -->
-    <a href="../timesheet/dashboard.php" 
-       class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
-        <i data-lucide="home" class="mr-2 h-4 w-4"></i>
-        Go to Dashboard
-    </a>
-</div>
+                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <!-- Cancel button - goes back to previous page -->
+                    <button onclick="goBack()" 
+                            class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
+                        <i data-lucide="arrow-left" class="mr-2 h-4 w-4"></i>
+                        Cancel
+                    </button>
+                    
+                    <!-- Go to Dashboard button -->
+                    <a href="../timesheet/dashboard.php" 
+                       class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
+                        <i data-lucide="home" class="mr-2 h-4 w-4"></i>
+                        Go to Dashboard
+                    </a>
+                </div>
             </div>
         </div>
     </div>
 </div>
-
 <script>
 // Function to go back to previous page
 function goBack() {
@@ -930,139 +1418,6 @@ function goBack() {
         window.location.href = '../timesheet/dashboard.php';
     }
 }
-
-// Your existing JavaScript code continues here...
-</script>
-<script>
-// Method switching
-function switchMethod(method) {
-    const passwordMethod = document.getElementById('passwordMethod');
-    const nfcMethod = document.getElementById('nfcMethod');
-    const tabPassword = document.getElementById('tabPassword');
-    const tabNfc = document.getElementById('tabNfc');
-    
-    if (method === 'password') {
-        passwordMethod.classList.remove('hidden');
-        nfcMethod.classList.add('hidden');
-        tabPassword.classList.add('active');
-        tabNfc.classList.remove('active');
-        
-        setTimeout(() => {
-            document.getElementById('userPassword').focus();
-        }, 100);
-        
-        if (window.nfcInterval) {
-            clearInterval(window.nfcInterval);
-            window.nfcInterval = null;
-        }
-    } else {
-        passwordMethod.classList.add('hidden');
-        nfcMethod.classList.remove('hidden');
-        tabPassword.classList.remove('active');
-        tabNfc.classList.add('active');
-        
-        startNfcChecking();
-    }
-    
-    if (typeof lucide !== 'undefined' && lucide.createIcons) {
-        lucide.createIcons();
-    }
-}
-
-// Toggle password visibility
-function togglePasswordVisibility() {
-    const passwordInput = document.getElementById('userPassword');
-    const eyeIcon = document.getElementById('passwordEye');
-    
-    if (passwordInput.type === 'password') {
-        passwordInput.type = 'text';
-        eyeIcon.setAttribute('data-lucide', 'eye-off');
-    } else {
-        passwordInput.type = 'password';
-        eyeIcon.setAttribute('data-lucide', 'eye');
-    }
-    
-    if (typeof lucide !== 'undefined' && lucide.createIcons) {
-        lucide.createIcons();
-    }
-}
-
-// Caps Lock detection
-document.getElementById('userPassword')?.addEventListener('keyup', function(e) {
-    const capsWarning = document.getElementById('capsWarning');
-    const isCapsOn = e.getModifierState && e.getModifierState('CapsLock');
-    capsWarning.classList.toggle('hidden', !isCapsOn);
-});
-
-// NFC checking
-let nfcRetryCount = 0;
-const maxNfcRetries = 20;
-
-function startNfcChecking() {
-    if (window.nfcInterval) {
-        clearInterval(window.nfcInterval);
-    }
-    
-    nfcRetryCount = 0;
-    
-    window.nfcInterval = setInterval(() => {
-        if (nfcRetryCount >= maxNfcRetries) {
-            clearInterval(window.nfcInterval);
-            document.getElementById('nfcRetryIndicator').innerHTML = 'Verification timeout - please try again';
-            document.getElementById('nfcRetryIndicator').classList.add('text-red-600');
-            return;
-        }
-        
-        nfcRetryCount++;
-        document.getElementById('nfcRetryIndicator').innerHTML = `Checking for NFC... (${nfcRetryCount}/${maxNfcRetries})`;
-        
-        fetch('/public_html/include/check_nfc_status.php?t=' + Date.now())
-            .then(response => response.json())
-            .then(data => {
-                if (data.valid) {
-                    clearInterval(window.nfcInterval);
-                    document.getElementById('nfcRetryIndicator').innerHTML = 'NFC verified! Redirecting...';
-                    document.getElementById('nfcRetryIndicator').classList.add('text-green-600');
-                    setTimeout(() => window.location.reload(), 500);
-                }
-            })
-            .catch(error => console.error('Error:', error));
-    }, 3000);
-}
-
-// Prevent form double submission
-document.getElementById('passwordForm')?.addEventListener('submit', function() {
-    const btn = document.getElementById('verifyPasswordBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<i data-lucide="loader" class="mr-2 h-4 w-4 animate-spin"></i> Verifying...';
-    
-    if (typeof lucide !== 'undefined' && lucide.createIcons) {
-        lucide.createIcons();
-    }
-});
-
-// Initialize based on current method
-document.addEventListener('DOMContentLoaded', function() {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.has('token')) {
-        switchMethod('nfc');
-    } else {
-        <?php if ($show_password_modal && !$show_content): ?>
-        switchMethod('password');
-        <?php endif; ?>
-    }
-    
-    if (typeof lucide !== 'undefined' && lucide.createIcons) {
-        lucide.createIcons();
-    }
-});
-
-// Clean up on page unload
-window.addEventListener('beforeunload', function() {
-    if (window.nfcInterval) {
-        clearInterval(window.nfcInterval);
-    }
-});
 </script>
 <?php endif; ?>
 
@@ -1105,7 +1460,7 @@ window.addEventListener('beforeunload', function() {
         </button>
         
         <?php if (!isset($_SESSION['amounts_revealed']) || $_SESSION['amounts_revealed'] !== true): ?>
-        <button type="button" id="verifyAllMoneyBtn" class="money-verify-btn secondary">
+        <button type="button" id="verifyAllMoneyBtn" class="money-verify-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
             <i data-lucide="eye" class="inline-block mr-2 h-4 w-4"></i>
             Verify & Reveal All Amounts
         </button>
@@ -1120,345 +1475,478 @@ window.addEventListener('beforeunload', function() {
 <!-- Main Content - Blurred until verification -->
 <div class="main-content-wrapper <?php echo $show_content ? 'clear-content' : 'blur-content'; ?>">
     <div class="flex h-full">
-        <?php include '../sidebar.php'; ?>
-
-        <div class="flex-1 flex flex-col overflow-y-auto">
-            <main class="p-6 space-y-4">
-           <div class="flex items-center justify-between border-b">
-    <div class="flex items-center flex-wrap gap-2">
-        <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">
-            Claims | View Claims
-            <?php if (isset($_SESSION['verification_method'])): ?>
-                <span class="ml-2 text-sm font-normal text-gray-500">
-                    (Verified via: <?= $_SESSION['verification_method'] === 'nfc' ? 'NFC Tag' : 'Password' ?>)
-                </span>
-            <?php endif; ?>
-        </h2>
-        
-        <div class="flex items-center mt-4">
-            <?php if ($amounts_revealed): ?>
-                <span class="verification-badge">
-                    <i data-lucide="eye" class="w-3 h-3"></i>
-                    All Amounts Revealed
-                </span>
-                <button onclick="hideAllAmounts()" class="reveal-all-button hide-all ml-2 text-xs px-3 py-1.5">
-                    <i data-lucide="eye-off" class="w-3 h-3"></i>
-                    Hide All
-                </button>
-            <?php else: ?>
-                <button onclick="showRevealAllModal()" class="reveal-all-button ml-2 text-xs px-3 py-1.5">
-                    <i data-lucide="eye" class="w-3 h-3"></i>
-                    Reveal All
-                </button>
-            <?php endif; ?>
-        </div>
-    </div>
-    <?php include '../profile.php'; ?>
-</div>
-           
-
-                <?php include 'claimsnavbar.php'; ?>
-
-                <?php
-                // DASHBOARD METRICS (Only for Admin/Manager)
-                $roles = $_SESSION['roles'] ?? 'Employee';
-                $loggedInUserId = $_SESSION['employee_id'] ?? null;
-
-                // DB Connections
-                include __DIR__ . '/../dbconnection/dbEmployee.php';
-                $empConn = $conn;
-                include __DIR__ . '/../dbconnection/mainDb.php';
-                $claimConn = $conn;
-
-                // GET MANAGER DEPARTMENT
-                $userDeptId = null;
-                if ($roles === 'Manager' && !empty($loggedInUserId)) {
-                    $stmt = $empConn->prepare("
-                        SELECT department_id 
-                        FROM employees 
-                        WHERE employee_id = ? 
-                        LIMIT 1
-                    ");
-                    $stmt->bind_param("s", $loggedInUserId);
-                    $stmt->execute();
-                    $res = $stmt->get_result();
-                    if ($row = $res->fetch_assoc()) {
-                        $userDeptId = $row['department_id'];
-                    }
-                    $stmt->close();
-                }
-
-                $deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
-                    ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
-                    : "";
-
-                // DASHBOARD METRICS
-                $totalClaimsRes = $claimConn->query("
-                    SELECT COUNT(*) AS total
-                    FROM claims c
-                    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
-                    WHERE 1=1 $deptFilter
-                ");
-                $totalClaims = $totalClaimsRes->fetch_assoc()['total'] ?? 0;
-
-                $pendingClaimsRes = $claimConn->query("
-                    SELECT COUNT(*) AS total
-                    FROM claims c
-                    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
-                    WHERE c.status='Submitted' $deptFilter
-                ");
-                $pendingClaims = $pendingClaimsRes->fetch_assoc()['total'] ?? 0;
-
-                $approvedClaimsRes = $claimConn->query("
-                    SELECT COUNT(*) AS total
-                    FROM claims c
-                    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
-                    WHERE c.status='Approved' $deptFilter
-                ");
-                $approvedClaims = $approvedClaimsRes->fetch_assoc()['total'] ?? 0;
-
-                $paidClaimsRes = $claimConn->query("
-                    SELECT COUNT(*) AS total
-                    FROM claims c
-                    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
-                    WHERE c.status='Paid' $deptFilter
-                ");
-                $paidClaims = $paidClaimsRes->fetch_assoc()['total'] ?? 0;
-
-                $cancelledClaimsRes = $claimConn->query("
-                    SELECT COUNT(*) AS total
-                    FROM claims c
-                    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
-                    WHERE c.status='Cancelled' $deptFilter
-                ");
-                $cancelledClaims = $cancelledClaimsRes->fetch_assoc()['total'] ?? 0;
-
-                $totalAmountRes = $claimConn->query("
-                    SELECT IFNULL(SUM(c.total_amount),0) AS total
-                    FROM claims c
-                    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
-                    WHERE 1=1 $deptFilter
-                ");
-                $totalAmount = $totalAmountRes->fetch_assoc()['total'] ?? 0;
-
-                $today = date("Y-m-d");
-                $upcomingClaimsRes = $claimConn->prepare("
-                    SELECT COUNT(*) AS total
-                    FROM claims c
-                    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
-                    WHERE c.created_at >= ? AND c.status IN ('Submitted','Approved') $deptFilter
-                ");
-                $upcomingClaimsRes->bind_param("s", $today);
-                $upcomingClaimsRes->execute();
-                $upcomingClaimsData = $upcomingClaimsRes->get_result()->fetch_assoc();
-                $upcomingClaims = $upcomingClaimsData['total'] ?? 0;
-                $upcomingClaimsRes->close();
-                ?>
-
-                <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
-                <!-- Dashboard Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-                    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-                        <div>
-                            <h3 class="text-gray-500 text-sm font-medium">Total Claims</h3>
-                            <p class="text-2xl font-bold text-gray-800"><?= $totalClaims ?></p>
-                        </div>
-                        <i data-lucide="file-text" class="w-10 h-10 text-purple-500"></i>
-                    </div>
-                    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-                        <div>
-                            <h3 class="text-gray-500 text-sm font-medium">Pending Claims</h3>
-                            <p class="text-2xl font-bold text-gray-800"><?= $pendingClaims ?></p>
-                        </div>
-                        <i data-lucide="clock" class="w-10 h-10 text-yellow-500"></i>
-                    </div>
-                    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-                        <div>
-                            <h3 class="text-gray-500 text-sm font-medium">Approved Claims</h3>
-                            <p class="text-2xl font-bold text-gray-800"><?= $approvedClaims ?></p>
-                        </div>
-                        <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
-                    </div>
-                    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-                        <div>
-                            <h3 class="text-gray-500 text-sm font-medium">Paid Claims</h3>
-                            <p class="text-2xl font-bold text-gray-800"><?= $paidClaims ?></p>
-                        </div>
-                        <i data-lucide="dollar-sign" class="w-10 h-10 text-teal-500"></i>
-                    </div>
-                    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-                        <div>
-                            <h3 class="text-gray-500 text-sm font-medium">Cancelled Claims</h3>
-                            <p class="text-2xl font-bold text-gray-800"><?= $cancelledClaims ?></p>
-                        </div>
-                        <i data-lucide="x-circle" class="w-10 h-10 text-red-500"></i>
-                    </div>
-                 <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-    <div>
-        <h3 class="text-gray-500 text-sm font-medium">Total Amount Claimed</h3>
-        <div class="masked-amount-wrapper" data-total-amount="true" data-amount="<?= $totalAmount ?>" data-currency="">
-            <?php if ($amounts_revealed): ?>
-                <p class="text-2xl font-bold text-gray-800 revealed-amount">
-                    <i data-lucide="eye" class="inline-block w-5 h-5 mr-1"></i>
-                    <?= number_format($totalAmount, 2) ?>
-                </p>
-            <?php else: ?>
-                <span class="masked-amount text-2xl font-bold" style="font-size: 1.5rem; padding: 8px 16px;">
-                    <i data-lucide="eye-off" class="inline-block w-5 h-5"></i>
-                    ****
-                </span>
-            <?php endif; ?>
-        </div>
-    </div>
-    <i data-lucide="trending-up" class="w-10 h-10 text-indigo-500"></i>
-</div>
+      <?php include '../sidebar.php'; ?>
+      <div class="flex-1 flex flex-col overflow-y-auto">
+        <main class="p-6 space-y-4">
+          <div class="flex items-center justify-between border-b">
+            <div class="flex items-center flex-wrap gap-2">
+                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">
+                    Claims | Employee Summary
+                    <?php if (isset($_SESSION['verification_method'])): ?>
+                        <span class="ml-2 text-sm font-normal text-gray-500">
+                            (Verified via: <?= $_SESSION['verification_method'] === 'nfc' ? 'NFC Tag' : 'Password' ?>)
+                        </span>
+                    <?php endif; ?>
+                </h2>
+                
+                <div class="flex items-center mt-4">
+                    <?php if ($amounts_revealed): ?>
+                        <span class="verification-badge">
+                            <i data-lucide="eye" class="w-3 h-3"></i>
+                            All Amounts Revealed
+                        </span>
+                        <button onclick="hideAllAmounts()" class="reveal-all-button hide-all ml-2 text-xs px-3 py-1.5">
+                            <i data-lucide="eye-off" class="w-3 h-3"></i>
+                            Hide All
+                        </button>
+                    <?php else: ?>
+                        <button onclick="showRevealAllModal()" class="reveal-all-button ml-2 text-xs px-3 py-1.5">
+                            <i data-lucide="eye" class="w-3 h-3"></i>
+                            Reveal All
+                        </button>
+                    <?php endif; ?>
                 </div>
-                <?php endif; ?>
+            </div>
+            <?php include '../profile.php'; ?>
+          </div>
+          <?php include 'claimsnavbar.php'; ?>
 
-                <!-- FILTER FORM - Now visible to all roles -->
-           <!-- FILTER FORM -->
-<form id="filterForm" class="bg-white shadow-md rounded-2xl p-6 mt-6 space-y-4">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- DASHBOARD CARDS -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
+    <!-- Total Employees with Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
         <div>
-            <label class="block text-sm font-medium mb-1">Employee Name</label>
+            <h3 class="text-gray-500 text-sm font-medium">Total Employees with Claims</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= count($employees) ?></p>
+        </div>
+        <i data-lucide="users" class="w-10 h-10 text-purple-500"></i>
+    </div>
+    
+    <!-- Total Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Total Claims</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $totalClaims ?></p>
+            <p class="text-xs text-gray-400 mt-1">All time</p>
+        </div>
+        <i data-lucide="file-text" class="w-10 h-10 text-blue-500"></i>
+    </div>
+    
+    <!-- Pending Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Pending</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $pendingClaims ?></p>
+            <p class="text-xs text-gray-400 mt-1">Awaiting approval</p>
+        </div>
+        <i data-lucide="clock" class="w-10 h-10 text-yellow-500"></i>
+    </div>
+    
+    <!-- Approved Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Approved</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $approvedClaims ?></p>
+            <p class="text-xs text-gray-400 mt-1">Ready for payment</p>
+        </div>
+        <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
+    </div>
+    
+    <!-- Paid Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Paid</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $paidClaims ?></p>
+            <p class="text-xs text-gray-400 mt-1">Completed</p>
+        </div>
+        <i data-lucide="credit-card" class="w-10 h-10 text-teal-500"></i>
+    </div>
+    
+    <!-- Cancelled Claims -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Cancelled</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $cancelledClaims ?></p>
+            <p class="text-xs text-gray-400 mt-1">Rejected/Cancelled</p>
+        </div>
+        <i data-lucide="x-circle" class="w-10 h-10 text-gray-500"></i>
+    </div>
+    
+    <!-- Total Amount -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Total Amount</h3>
+            <div class="masked-amount-wrapper inline-block" data-total-amount="true" data-amount="<?= $totalAmount ?>" data-currency="">
+                <?php if ($amounts_revealed): ?>
+                    <p class="text-2xl font-bold text-gray-800 revealed-amount">
+                        <i data-lucide="eye" class="inline-block w-5 h-5 mr-1"></i>
+                        <?= number_format($totalAmount, 2) ?>
+                    </p>
+                <?php else: ?>
+                    <span class="masked-amount text-2xl font-bold" style="font-size: 1.5rem; padding: 0;">
+                        <i data-lucide="eye-off" class="inline-block w-5 h-5"></i>
+                        ****
+                    </span>
+                <?php endif; ?>
+            </div>
+        </div>
+        <i data-lucide="trending-up" class="w-10 h-10 text-indigo-500"></i>
+    </div>
+    
+    <!-- Approval Rate -->
+    <?php
+    $totalSubmitted = $pendingClaims;
+    $totalApproved = $approvedClaims;
+    $approvalRate = 0;
+    
+    if ($totalSubmitted + $totalApproved > 0) {
+        $approvalRate = round(($totalApproved / ($totalSubmitted + $totalApproved)) * 100, 1);
+    }
+    ?>
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Approval Rate</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $approvalRate ?>%</p>
+            <p class="text-xs text-gray-400 mt-1">Average</p>
+        </div>
+        <i data-lucide="percent" class="w-10 h-10 text-purple-500"></i>
+    </div>
+    
+    <!-- Average Amount -->
+    <?php
+    $totalAmountValue = $totalAmount;
+    $totalClaimsCount = $totalClaims;
+    $avgAmount = $totalClaimsCount > 0 ? $totalAmountValue / $totalClaimsCount : 0;
+    ?>
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Avg. Amount</h3>
+            <div class="masked-amount-wrapper inline-block" data-avg-amount="true" data-amount="<?= $avgAmount ?>" data-currency="">
+                <?php if ($amounts_revealed): ?>
+                    <p class="text-2xl font-bold text-gray-800 revealed-amount">
+                        <i data-lucide="eye" class="inline-block w-5 h-5 mr-1"></i>
+                        <?= number_format($avgAmount, 2) ?>
+                    </p>
+                <?php else: ?>
+                    <span class="masked-amount text-2xl font-bold" style="font-size: 1.5rem; padding: 0;">
+                        <i data-lucide="eye-off" class="inline-block w-5 h-5"></i>
+                        ****
+                    </span>
+                <?php endif; ?>
+            </div>
+        </div>
+        <i data-lucide="bar-chart" class="w-10 h-10 text-pink-500"></i>
+    </div>
+    
+    <!-- Upcoming Claims (Today's claims) -->
+    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div>
+            <h3 class="text-gray-500 text-sm font-medium">Today's Claims</h3>
+            <p class="text-2xl font-bold text-gray-800"><?= $upcomingClaims ?></p>
+            <p class="text-xs text-gray-400 mt-1">Submitted today</p>
+        </div>
+        <i data-lucide="calendar" class="w-10 h-10 text-orange-500"></i>
+    </div>
+</div>
+<!-- ENHANCED FILTER FORM -->
+<form id="filterForm" class="bg-white shadow-md rounded-2xl p-6 mt-6 space-y-4">
+    <!-- Main Filter Row 1 - Employee and Reference -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="user" class="w-4 h-4 text-gray-500"></i>
+                Employee Name
+            </label>
             <input type="text" name="employee_name" 
                    value="<?= htmlspecialchars($filters['employee_name']) ?>" 
-                   placeholder="Type to filter..." 
+                   placeholder="Search by employee name..." 
                    class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
         </div>
+        
         <div>
-            <label class="block text-sm font-medium mb-1">Reference ID</label>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="hash" class="w-4 h-4 text-gray-500"></i>
+                Reference ID
+            </label>
             <input type="text" name="reference_id" 
                    value="<?= htmlspecialchars($filters['reference_id']) ?>" 
-                   placeholder="Type to filter..." 
+                   placeholder="Enter reference ID..." 
                    class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
         </div>
+        
         <div>
-            <label class="block text-sm font-medium mb-1">Event Name</label>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="layers" class="w-4 h-4 text-gray-500"></i>
+                Department
+            </label>
+            <select name="department_id" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="">All Departments</option>
+                <?php
+                // Fetch departments from database
+                $deptQuery = "SELECT department_id, name FROM hr3_employeedbhr3.departments ORDER BY name";
+                $deptResult = $empConn->query($deptQuery);
+                while ($dept = $deptResult->fetch_assoc()):
+                    $selected = ($filters['department_id'] == $dept['department_id']) ? 'selected' : '';
+                ?>
+                    <option value="<?= $dept['department_id'] ?>" <?= $selected ?>><?= htmlspecialchars($dept['name']) ?></option>
+                <?php endwhile; ?>
+            </select>
+        </div>
+        
+        <div>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="tag" class="w-4 h-4 text-gray-500"></i>
+                Event Type
+            </label>
             <select name="event_type" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                <option value="">-- All Events --</option>
-                <?php foreach ($eventTypes as $event): ?>
-                    <option value="<?= htmlspecialchars($event['event_name']) ?>" 
-                            <?= $filters['event_type'] == $event['event_name'] ? 'selected' : '' ?>>
+                <option value="">All Event Types</option>
+                <?php 
+                $eventQuery = "SELECT event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name";
+                $eventResult = $shiftConn->query($eventQuery);
+                while ($event = $eventResult->fetch_assoc()):
+                    $selected = ($filters['event_type'] == $event['event_name']) ? 'selected' : '';
+                ?>
+                    <option value="<?= htmlspecialchars($event['event_name']) ?>" <?= $selected ?>>
                         <?= htmlspecialchars($event['event_name']) ?>
                     </option>
-                <?php endforeach; ?>
+                <?php endwhile; ?>
             </select>
         </div>
+    </div>
+
+    <!-- Filter Row 2 - Status and Date Range -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
-            <label class="block text-sm font-medium mb-1">Status</label>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="activity" class="w-4 h-4 text-gray-500"></i>
+                Claim Status
+            </label>
             <select name="status" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                <option value="">-- All Status --</option>
-                <?php foreach (['Initiated','Submitted','Approved','Rejected','Paid','Cancelled'] as $st): ?>
-                    <option value="<?= $st ?>" <?= $filters['status'] == $st ? 'selected' : '' ?>><?= $st ?></option>
-                <?php endforeach; ?>
+                <option value="">All Statuses</option>
+                <option value="Initiated" <?= ($filters['status'] == 'Initiated') ? 'selected' : '' ?>>Initiated</option>
+                <option value="Submitted" <?= ($filters['status'] == 'Submitted') ? 'selected' : '' ?>>Submitted</option>
+                <option value="Approved" <?= ($filters['status'] == 'Approved') ? 'selected' : '' ?>>Approved</option>
+                <option value="Paid" <?= ($filters['status'] == 'Paid') ? 'selected' : '' ?>>Paid</option>
+                <option value="Rejected" <?= ($filters['status'] == 'Rejected') ? 'selected' : '' ?>>Rejected</option>
+                <option value="Cancelled" <?= ($filters['status'] == 'Cancelled') ? 'selected' : '' ?>>Cancelled</option>
             </select>
         </div>
+        
         <div>
-            <label class="block text-sm font-medium mb-1">From Date</label>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="calendar" class="w-4 h-4 text-gray-500"></i>
+                From Date
+            </label>
             <input type="date" name="from_date" 
                    value="<?= htmlspecialchars($filters['from_date']) ?>" 
                    class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
         </div>
+        
         <div>
-            <label class="block text-sm font-medium mb-1">To Date</label>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="calendar" class="w-4 h-4 text-gray-500"></i>
+                To Date
+            </label>
             <input type="date" name="to_date" 
                    value="<?= htmlspecialchars($filters['to_date']) ?>" 
                    class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
         </div>
+        
+        <div>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="filter" class="w-4 h-4 text-gray-500"></i>
+                Amount Range
+            </label>
+            <select name="amount_range" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="">Any Amount</option>
+                <option value="0-1000" <?= ($filters['amount_range'] == '0-1000') ? 'selected' : '' ?>>Below 1,000</option>
+                <option value="1000-5000" <?= ($filters['amount_range'] == '1000-5000') ? 'selected' : '' ?>>1,000 - 5,000</option>
+                <option value="5000-10000" <?= ($filters['amount_range'] == '5000-10000') ? 'selected' : '' ?>>5,000 - 10,000</option>
+                <option value="10000-50000" <?= ($filters['amount_range'] == '10000-50000') ? 'selected' : '' ?>>10,000 - 50,000</option>
+                <option value="50000+" <?= ($filters['amount_range'] == '50000+') ? 'selected' : '' ?>>Above 50,000</option>
+            </select>
+        </div>
     </div>
 
-    <div class="flex items-center justify-between mt-4">
+    <!-- Filter Row 3 - Additional Filters -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="flag" class="w-4 h-4 text-gray-500"></i>
+                Priority
+            </label>
+            <select name="priority" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="">All Priorities</option>
+                <option value="high" <?= ($filters['priority'] == 'high') ? 'selected' : '' ?>>High</option>
+                <option value="medium" <?= ($filters['priority'] == 'medium') ? 'selected' : '' ?>>Medium</option>
+                <option value="low" <?= ($filters['priority'] == 'low') ? 'selected' : '' ?>>Low</option>
+            </select>
+        </div>
+        
+        <div>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="clock" class="w-4 h-4 text-gray-500"></i>
+                Age of Claim
+            </label>
+            <select name="claim_age" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="">Any Age</option>
+                <option value="today" <?= ($filters['claim_age'] == 'today') ? 'selected' : '' ?>>Today</option>
+                <option value="week" <?= ($filters['claim_age'] == 'week') ? 'selected' : '' ?>>This Week</option>
+                <option value="month" <?= ($filters['claim_age'] == 'month') ? 'selected' : '' ?>>This Month</option>
+                <option value="quarter" <?= ($filters['claim_age'] == 'quarter') ? 'selected' : '' ?>>This Quarter</option>
+                <option value="year" <?= ($filters['claim_age'] == 'year') ? 'selected' : '' ?>>This Year</option>
+            </select>
+        </div>
+        
+        <div>
+            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+                <i data-lucide="dollar-sign" class="w-4 h-4 text-gray-500"></i>
+                Currency
+            </label>
+            <select name="currency" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="">All Currencies</option>
+                <?php
+                $currencyQuery = "SELECT currency_code, currency_name FROM currencies WHERE is_active=1 ORDER BY currency_name";
+                $currencyResult = $shiftConn->query($currencyQuery);
+                while ($currency = $currencyResult->fetch_assoc()):
+                    $selected = ($filters['currency'] == $currency['currency_code']) ? 'selected' : '';
+                ?>
+                    <option value="<?= $currency['currency_code'] ?>" <?= $selected ?>>
+                        <?= htmlspecialchars($currency['currency_name']) ?>
+                    </option>
+                <?php endwhile; ?>
+            </select>
+        </div>
+        
+        <div class="flex items-end space-x-2">
+            <label class="flex items-center">
+                <input type="checkbox" name="current_only" <?= $filters['current_only'] ? 'checked' : '' ?> 
+                       class="rounded border-gray-300 text-blue-600 shadow-sm focus:ring-blue-500 w-5 h-5">
+                <span class="ml-2 text-sm text-gray-700">Active Employees Only</span>
+            </label>
+        </div>
+    </div>
+
+    <!-- Filter Actions -->
+    <div class="flex items-center justify-between pt-4 border-t">
         <div class="space-x-2">
+            <button type="button" id="applyFilters" 
+                    class="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center gap-2">
+                <i data-lucide="filter" class="w-4 h-4"></i>
+                Apply Filters
+            </button>
             <button type="button" id="resetFilters" 
-                    class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">
-                Reset Filters
+                    class="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors inline-flex items-center gap-2">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                Reset All
             </button>
         </div>
-      
+        
+        <div class="text-sm text-gray-500">
+            <span id="filterSummary" class="hidden">
+                <i data-lucide="info" class="inline w-4 h-4"></i>
+                <span id="filterCount">0</span> filters applied
+            </span>
+        </div>
     </div>
 </form>
 
-                <!-- ================== RESULTS ================== -->
-            <div class="flex justify-between items-center mb-4">
-    <h3 class="text-lg font-semibold text-gray-800">Employee Claims</h3>
-    <span class="record-count text-sm text-gray-600">(<?= count($claims) ?>) Records Found</span>
+<!-- Quick Filter Chips -->
+<div class="flex flex-wrap gap-2 mt-4">
+    <span class="text-sm text-gray-500 mr-2">Quick Filters:</span>
+    <button type="button" onclick="setQuickFilter('today')" class="quick-filter-chip px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-sm hover:bg-blue-100 transition-colors">
+        Today's Claims
+    </button>
+    <button type="button" onclick="setQuickFilter('pending')" class="quick-filter-chip px-3 py-1 bg-yellow-50 text-yellow-600 rounded-full text-sm hover:bg-yellow-100 transition-colors">
+        Pending Approval
+    </button>
+    <button type="button" onclick="setQuickFilter('approved')" class="quick-filter-chip px-3 py-1 bg-green-50 text-green-600 rounded-full text-sm hover:bg-green-100 transition-colors">
+        Approved
+    </button>
+    <button type="button" onclick="setQuickFilter('high_value')" class="quick-filter-chip px-3 py-1 bg-purple-50 text-purple-600 rounded-full text-sm hover:bg-purple-100 transition-colors">
+        High Value (>10,000)
+    </button>
+    <button type="button" onclick="setQuickFilter('this_month')" class="quick-filter-chip px-3 py-1 bg-indigo-50 text-indigo-600 rounded-full text-sm hover:bg-indigo-100 transition-colors">
+        This Month
+    </button>
+    <button type="button" onclick="setQuickFilter('my_claims')" class="quick-filter-chip px-3 py-1 bg-teal-50 text-teal-600 rounded-full text-sm hover:bg-teal-100 transition-colors">
+        My Claims
+    </button>
 </div>
 
-                    <!-- Responsive Table Wrapper -->
-                    <div class="overflow-x-auto w-full">
-                        <table id="claimsTable" class="min-w-full border border-gray-300 rounded-lg overflow-hidden text-sm md:text-base">
-                            <thead class="bg-gray-100 text-gray-700 uppercase text-xs md:text-sm">
-                                <tr>
-                                    <th class="px-3 py-2 text-left">Reference ID</th>
-                                    <th class="px-3 py-2 text-left">Employee Name</th>
-                                    <th class="px-3 py-2 text-left">Event</th>
-                                    <th class="px-3 py-2 text-left">Currency</th>
-                                    <th class="px-3 py-2 text-left">Submitted Date</th>
-                                    <th class="px-3 py-2 text-left">Status</th>
-                                    <th class="px-3 py-2 text-right">Amount</th>
-                                    <th class="px-3 py-2 text-center">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                <?php if (!empty($claims)): ?>
-                                    <?php foreach ($claims as $row): ?>
-                                        <?php $isHighlighted = $requestedId !== '' && (string)$row['claim_id'] === (string)$requestedId; ?>
-                                        <tr class="hover:bg-gray-50 transition-colors<?= $isHighlighted ? ' claim-highlight' : '' ?>">
-                                            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['reference_id'] ?? '-') ?></td>
-                                            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['employee_name'] ?? '-') ?></td>
-                                            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['event_name'] ?? '-') ?></td>
-                                            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['currency_code'] ?? '-') ?></td>
-                                            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($row['submitted_date'] ?? '-') ?></td>
-                                            <td class="px-3 py-2 whitespace-nowrap">
-                                                <?php 
-                                                    $status = htmlspecialchars($row['status'] ?? '');
-                                                    $statusColor = match(strtolower($status)) {
-                                                        'approved'  => 'bg-green-100 text-green-700',
-                                                        'submitted' => 'bg-blue-100 text-blue-700',
-                                                        'pending'   => 'bg-yellow-100 text-yellow-700',
-                                                        'rejected'  => 'bg-red-100 text-red-700',
-                                                        'cancelled' => 'bg-purple-100 text-purple-700',
-                                                        'paid'      => 'bg-teal-100 text-teal-700',
-                                                        default     => 'bg-gray-100 text-gray-700'
-                                                    };
-                                                ?>
-                                                <span class="px-2 py-1 rounded-full text-xs font-medium <?= $statusColor ?>">
-                                                    <?= $status ?: '-' ?>
-                                                </span>
-                                            </td>
-                                            <td class="px-3 py-2 text-right whitespace-nowrap">
-                                                <div class="masked-amount-wrapper" data-claim-id="<?= $row['claim_id'] ?>" data-amount="<?= $row['total_amount'] ?? 0 ?>" data-currency="<?= htmlspecialchars($row['currency_code'] ?? '') ?>">
-                                                    <?php if ($amounts_revealed): ?>
-                                                        <span class="revealed-amount">
-                                                            <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
-                                                            <?= $row['currency_code'] ? $row['currency_code'] . ' ' : '' ?><?= number_format($row['total_amount'] ?? 0, 2) ?>
-                                                        </span>
-                                                    <?php else: ?>
-                                                        <span class="masked-amount">
-                                                            <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
-                                                            ****
-                                                        </span>
-                                                    <?php endif; ?>
-                                                </div>
-                                            </td>
-                                            <td class="px-3 py-2 text-center whitespace-nowrap">
-                                                <a href="claims.php?claim_id=<?= $row['claim_id'] ?? 0 ?>" 
-                                                   class="text-blue-600 hover:underline font-medium">View</a>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
-                                    <!-- <tr>
-                                        <td colspan="8" class="px-3 py-4 text-center text-gray-500">No claims found.</td>
-                                    </tr> -->
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </main>
-        </div>
+
+          <!-- EMPLOYEE SUMMARY TABLE -->
+          <div class="flex justify-between items-center mb-4">
+              <h3 class="text-lg font-semibold text-gray-800">Employee Claims Summary</h3>
+              <span class="record-count text-sm text-gray-600">(<?= count($employees) ?>) Employees Found</span>
+          </div>
+
+          <!-- Responsive Table Wrapper -->
+          <div class="overflow-x-auto w-full">
+              <table id="claimsTable" class="min-w-full border border-gray-300 rounded-lg overflow-hidden text-sm md:text-base">
+                  <thead class="bg-gray-100 text-gray-700 uppercase text-xs md:text-sm">
+                      <tr>
+                          <th class="px-3 py-2 text-left">Employee Name</th>
+                          <th class="px-3 py-2 text-left">Department</th>
+                          <th class="px-3 py-2 text-center">Total</th>
+                          <th class="px-3 py-2 text-center">Initiated</th>
+                          <th class="px-3 py-2 text-center">Submitted</th>
+                          <th class="px-3 py-2 text-center">Approved</th>
+                          <th class="px-3 py-2 text-center">Paid</th>
+                          <th class="px-3 py-2 text-center">Rejected</th>
+                          <th class="px-3 py-2 text-center">Cancelled</th>
+                          <th class="px-3 py-2 text-right">Total Amount</th>
+                          <th class="px-3 py-2 text-center">Actions</th>
+                      </tr>
+                  </thead>
+                  <tbody class="bg-white divide-y divide-gray-200">
+                      <?php if (!empty($employees)): ?>
+                          <?php foreach ($employees as $emp): ?>
+                          <tr class="hover:bg-gray-50 transition-colors employee-card">
+                              <td class="px-3 py-2 whitespace-nowrap font-medium"><?= htmlspecialchars($emp['employee_name'] ?? '-') ?></td>
+                     <!-- In the table body section, around line 850 -->
+<td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($emp['department_name'] ?? '-') ?></td>
+                              <td class="px-3 py-2 text-center"><?= $emp['total_claims'] ?></td>
+                              <td class="px-3 py-2 text-center text-blue-600"><?= $emp['initiated_claims'] ?></td>
+                              <td class="px-3 py-2 text-center text-yellow-600"><?= $emp['pending_claims'] ?></td>
+                              <td class="px-3 py-2 text-center text-green-600"><?= $emp['approved_claims'] ?></td>
+                              <td class="px-3 py-2 text-center text-teal-600"><?= $emp['paid_claims'] ?></td>
+                              <td class="px-3 py-2 text-center text-red-600"><?= $emp['rejected_claims'] ?></td>
+                              <td class="px-3 py-2 text-center text-gray-600"><?= $emp['cancelled_claims'] ?></td>
+                              <td class="px-3 py-2 text-right whitespace-nowrap">
+                                  <div class="masked-amount-wrapper" data-employee-id="<?= $emp['employee_id'] ?>" data-amount="<?= $emp['total_amount'] ?>" data-currency="">
+                                      <?php if ($amounts_revealed): ?>
+                                          <span class="revealed-amount">
+                                              <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
+                                              <?= number_format($emp['total_amount'], 2) ?>
+                                          </span>
+                                      <?php else: ?>
+                                          <span class="masked-amount">
+                                              <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
+                                              ****
+                                          </span>
+                                      <?php endif; ?>
+                                  </div>
+                              </td>
+                              <td class="px-3 py-2 text-center whitespace-nowrap">
+                                  <a href="employee_claims_detail.php?employee_id=<?= urlencode($emp['employee_id']) ?>" 
+                                     class="text-blue-600 hover:underline font-medium">View Claims</a>
+                              </td>
+                          </tr>
+                          <?php endforeach; ?>
+                      <?php else: ?>
+                          <!-- <tr>
+                              <td colspan="11" class="px-3 py-4 text-center text-gray-500">No employees with claims found.</td>
+                          </tr> -->
+                      <?php endif; ?>
+                  </tbody>
+              </table>
+          </div>
+
+       
+      
+        </main>
+      </div>
     </div>
 </div>
 
@@ -1467,16 +1955,67 @@ window.addEventListener('beforeunload', function() {
 <div class="verification-overlay"></div>
 <?php endif; ?>
 
-<!-- jQuery + DataTables -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<?php
+if (isset($_GET['reset'])) {
+  unset($_SESSION['created_claim_id']);
+  header("Location: claims.php");
+  exit;
+}
+?>
 
 <script>
-// Money masking functionality
-let currentAmountContext = null;
-let moneyRevealTimeout = null;
-let isRevealAllMode = false;
+// Method switching
+function switchMethod(method) {
+    const passwordMethod = document.getElementById('passwordMethod');
+    const nfcMethod = document.getElementById('nfcMethod');
+    const tabPassword = document.getElementById('tabPassword');
+    const tabNfc = document.getElementById('tabNfc');
+    
+    if (method === 'password') {
+        passwordMethod.classList.remove('hidden');
+        nfcMethod.classList.add('hidden');
+        tabPassword.classList.add('active');
+        tabNfc.classList.remove('active');
+        
+        setTimeout(() => {
+            document.getElementById('userPassword').focus();
+        }, 100);
+        
+        if (window.nfcInterval) {
+            clearInterval(window.nfcInterval);
+            window.nfcInterval = null;
+        }
+    } else {
+        passwordMethod.classList.add('hidden');
+        nfcMethod.classList.remove('hidden');
+        tabPassword.classList.remove('active');
+        tabNfc.classList.add('active');
+        
+        startNfcChecking();
+    }
+    
+    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        lucide.createIcons();
+    }
+}
+
+// Toggle password visibility for main verification
+function togglePasswordVisibility() {
+    const passwordInput = document.getElementById('userPassword');
+    const eyeIcon = document.getElementById('passwordEye');
+    
+    if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        eyeIcon.setAttribute('data-lucide', 'eye-off');
+    } else {
+        passwordInput.type = 'password';
+        eyeIcon.setAttribute('data-lucide', 'eye');
+    }
+    
+    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        lucide.createIcons();
+    }
+}
 
 // Toggle money password visibility
 function toggleMoneyPasswordVisibility() {
@@ -1496,11 +2035,49 @@ function toggleMoneyPasswordVisibility() {
     }
 }
 
-// Update the showMoneyModal function to accept null claimId
-function showMoneyModal(claimId, amount, currency, element) {
-    isRevealAllMode = false;
+// NFC checking
+let nfcRetryCount = 0;
+const maxNfcRetries = 20;
+
+function startNfcChecking() {
+    if (window.nfcInterval) {
+        clearInterval(window.nfcInterval);
+    }
+    
+    nfcRetryCount = 0;
+    
+    window.nfcInterval = setInterval(() => {
+        if (nfcRetryCount >= maxNfcRetries) {
+            clearInterval(window.nfcInterval);
+            document.getElementById('nfcRetryIndicator').innerHTML = 'Verification timeout - please try again';
+            document.getElementById('nfcRetryIndicator').classList.add('text-red-600');
+            return;
+        }
+        
+        nfcRetryCount++;
+        document.getElementById('nfcRetryIndicator').innerHTML = `Checking for NFC... (${nfcRetryCount}/${maxNfcRetries})`;
+        
+        fetch('/public_html/include/check_nfc_status.php?t=' + Date.now())
+            .then(response => response.json())
+            .then(data => {
+                if (data.valid) {
+                    clearInterval(window.nfcInterval);
+                    document.getElementById('nfcRetryIndicator').innerHTML = 'NFC verified! Redirecting...';
+                    document.getElementById('nfcRetryIndicator').classList.add('text-green-600');
+                    setTimeout(() => window.location.reload(), 500);
+                }
+            })
+            .catch(error => console.error('Error:', error));
+    }, 3000);
+}
+
+// Money masking functionality
+let currentAmountContext = null;
+let moneyRevealTimeout = null;
+
+// Show money verification modal for single amount
+function showMoneyModal(amount, currency, element) {
     currentAmountContext = {
-        claimId: claimId,
         amount: amount,
         currency: currency,
         element: element,
@@ -1512,16 +2089,6 @@ function showMoneyModal(claimId, amount, currency, element) {
     document.getElementById('moneyPassword').value = '';
     document.getElementById('moneyErrorMsg').classList.add('hidden');
     
-    // Hide the "Reveal All" button in the modal if amounts are already revealed
-    const revealAllBtn = document.getElementById('verifyAllMoneyBtn');
-    if (revealAllBtn) {
-        <?php if (isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true): ?>
-        revealAllBtn.style.display = 'none';
-        <?php else: ?>
-        revealAllBtn.style.display = 'block';
-        <?php endif; ?>
-    }
-    
     document.getElementById('moneyVerifyModal').classList.add('show');
     document.body.classList.add('modal-open');
     
@@ -1530,9 +2097,8 @@ function showMoneyModal(claimId, amount, currency, element) {
     }, 300);
 }
 
-// Show modal for reveal all amounts
+// Show reveal all modal
 function showRevealAllModal() {
-    isRevealAllMode = true;
     currentAmountContext = {
         mode: 'all'
     };
@@ -1541,12 +2107,6 @@ function showRevealAllModal() {
     document.getElementById('moneyModalDescription').textContent = 'Enter your password to reveal all claim amounts';
     document.getElementById('moneyPassword').value = '';
     document.getElementById('moneyErrorMsg').classList.add('hidden');
-    
-    // Hide the "Reveal All" button in the modal
-    const revealAllBtn = document.getElementById('verifyAllMoneyBtn');
-    if (revealAllBtn) {
-        revealAllBtn.style.display = 'none';
-    }
     
     document.getElementById('moneyVerifyModal').classList.add('show');
     document.body.classList.add('modal-open');
@@ -1650,9 +2210,15 @@ async function verifyMoneyPassword() {
                     maximumFractionDigits: 2
                 }).format(amount);
                 
-                // Check if this is the total amount card
-                if (wrapper.dataset.totalAmount === 'true') {
-                    // Replace masked content with revealed amount for total card
+                // Replace masked content with revealed amount
+                if (wrapper.dataset.total === 'true') {
+                    wrapper.innerHTML = `
+                        <span class="revealed-amount">
+                            <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
+                            ${formattedAmount} ${currency}
+                        </span>
+                    `;
+                } else if (wrapper.dataset.totalAmount === 'true') {
                     wrapper.innerHTML = `
                         <p class="text-2xl font-bold text-gray-800 revealed-amount">
                             <i data-lucide="eye" class="inline-block w-5 h-5 mr-1"></i>
@@ -1660,11 +2226,10 @@ async function verifyMoneyPassword() {
                         </p>
                     `;
                 } else {
-                    // Regular claim amount
                     wrapper.innerHTML = `
                         <span class="revealed-amount">
-                            <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
-                            ${currency ? currency + ' ' : ''}${formattedAmount}
+                            <i data-lucide="eye" class="inline-block w-4 h-4"></i>
+                            ${formattedAmount}
                         </span>
                     `;
                 }
@@ -1676,7 +2241,14 @@ async function verifyMoneyPassword() {
                 
                 moneyRevealTimeout = setTimeout(() => {
                     if (wrapper) {
-                        if (wrapper.dataset.totalAmount === 'true') {
+                        if (wrapper.dataset.total === 'true') {
+                            wrapper.innerHTML = `
+                                <span class="masked-amount">
+                                    <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
+                                    ****
+                                </span>
+                            `;
+                        } else if (wrapper.dataset.totalAmount === 'true') {
                             wrapper.innerHTML = `
                                 <span class="masked-amount text-2xl font-bold" style="font-size: 1.5rem; padding: 8px 16px;">
                                     <i data-lucide="eye-off" class="inline-block w-5 h-5"></i>
@@ -1730,209 +2302,262 @@ document.getElementById('verifyAllMoneyBtn')?.addEventListener('click', function
     }
 });
 
-// Caps Lock detection for money password
+// Caps Lock detection
+document.getElementById('userPassword')?.addEventListener('keyup', function(e) {
+    const capsWarning = document.getElementById('capsWarning');
+    const isCapsOn = e.getModifierState && e.getModifierState('CapsLock');
+    capsWarning.classList.toggle('hidden', !isCapsOn);
+});
+
 document.getElementById('moneyPassword')?.addEventListener('keyup', function(e) {
     const capsWarning = document.getElementById('moneyCapsWarning');
     const isCapsOn = e.getModifierState && e.getModifierState('CapsLock');
     capsWarning.classList.toggle('hidden', !isCapsOn);
 });
 
-// Initialize masking after DataTable loads
-$(document).ready(function () {
-    // Initialize DataTable
-    let table = $('#claimsTable').DataTable({
-        pageLength: 10,
-        lengthMenu: [5, 10, 25, 50, 100],
-        ordering: true,
-        searching: false,
-        scrollX: true,
-        autoWidth: false,
-        language: {
-            search: "🔍 Search:",
-            lengthMenu: "Show _MENU_ entries",
-            info: "Showing _START_ to _END_ of _TOTAL_ claims",
-            infoEmpty: "No records found.",
-            emptyTable: "No claims records found.",
-            paginate: {
-                first: "First",
-                last: "Last",
-                next: "Next",
-                previous: "Prev"
+// Quick filter function
+function setQuickFilter(type) {
+    const form = document.getElementById('filterForm');
+    
+    // Reset all filters first
+    form.reset();
+    
+    const today = new Date().toISOString().split('T')[0];
+    const firstDayOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+    
+    switch(type) {
+        case 'today':
+            form.from_date.value = today;
+            form.to_date.value = today;
+            break;
+        case 'pending':
+            form.status.value = 'Submitted';
+            break;
+        case 'approved':
+            form.status.value = 'Approved';
+            break;
+        case 'high_value':
+            form.amount_range.value = '10000-50000';
+            break;
+        case 'this_month':
+            form.from_date.value = firstDayOfMonth;
+            form.to_date.value = today;
+            break;
+        case 'my_claims':
+            // This would require employee name, but we can just trigger filter
+            break;
+    }
+    
+    // Trigger filter
+    autoFilterEmployees();
+    updateFilterSummary();
+    highlightActiveFilters();
+}
+
+// Update filter summary
+function updateFilterSummary() {
+    const form = document.getElementById('filterForm');
+    const formData = new FormData(form);
+    let filterCount = 0;
+    
+    for (let [key, value] of formData.entries()) {
+        if (value && value !== '' && key !== 'current_only') {
+            filterCount++;
+        }
+    }
+    
+    // Check checkbox separately
+    const checkbox = document.querySelector('input[name="current_only"]');
+    if (checkbox && checkbox.checked) {
+        filterCount++;
+    }
+    
+    const summaryEl = document.getElementById('filterSummary');
+    const countEl = document.getElementById('filterCount');
+    
+    if (filterCount > 0) {
+        countEl.textContent = filterCount;
+        summaryEl.classList.remove('hidden');
+    } else {
+        summaryEl.classList.add('hidden');
+    }
+}
+
+// Highlight active filters
+function highlightActiveFilters() {
+    const form = document.getElementById('filterForm');
+    const inputs = form.querySelectorAll('input, select');
+    
+    inputs.forEach(input => {
+        if (input.type === 'checkbox') {
+            if (input.checked) {
+                input.classList.add('accent-blue-600');
+            } else {
+                input.classList.remove('accent-blue-600');
             }
-        },
-        columnDefs: [
-            { orderable: false, targets: -1 }
-        ],
-        drawCallback: function() {
-            // Reattach click handlers after table redraw
-            attachMoneyClickHandlers();
+        } else if (input.value && input.value !== '') {
+            input.classList.add('border-blue-500', 'bg-blue-50');
+        } else {
+            input.classList.remove('border-blue-500', 'bg-blue-50');
+        }
+    });
+}
+
+// Main autoFilterEmployees function - ENHANCED VERSION
+function autoFilterEmployees() {
+    let formData = new FormData(document.getElementById('filterForm'));
+    
+    // Add all form fields including the new ones
+    const fields = ['employee_name', 'reference_id', 'department_id', 'event_type', 
+                   'status', 'from_date', 'to_date', 'amount_range', 'priority', 
+                   'claim_age', 'currency'];
+    
+    fields.forEach(field => {
+        const element = document.querySelector(`[name="${field}"]`);
+        if (element) {
+            formData.set(field, element.value);
+        }
+    });
+    
+    // Ensure checkbox value is properly sent
+    const checkbox = document.querySelector('input[name="current_only"]');
+    if (checkbox && checkbox.checked) {
+        formData.set('current_only', 'on');
+    } else {
+        formData.set('current_only', 'off');
+    }
+    
+    // Show loading state
+    $('#claimsTable tbody').html(`
+        <tr>
+            <td colspan="11" class="text-center py-8">
+                <div class="flex justify-center items-center">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    <span class="ml-2 text-gray-600">Loading...</span>
+                </div>
+            </td>
+        </tr>
+    `);
+
+    $.ajax({
+        url: 'ajax_filter_employee_summary.php',
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function(response) {
+            console.log('AJAX Response:', response);
+            
+            // Clear existing data
+            if (table) {
+                table.clear().destroy();
+            }
+            
+            // Update table body
+            $('#claimsTable tbody').html(response);
+            
+            // Reinitialize DataTable
+            table = $('#claimsTable').DataTable({
+                pageLength: 10,
+                lengthMenu: [5, 10, 25, 50, 100],
+                ordering: true,
+                searching: false,
+                scrollX: true,
+                autoWidth: false,
+                language: {
+                    search: "🔍 Search:",
+                    lengthMenu: "Show _MENU_ entries",
+                    info: "Showing _START_ to _END_ of _TOTAL_ employees",
+                    infoEmpty: "No records found.",
+                    paginate: {
+                        first: "First",
+                        last: "Last",
+                        next: "Next",
+                        previous: "Prev"
+                    }
+                },
+                columnDefs: [
+                    { orderable: false, targets: -1 }
+                ],
+                drawCallback: function() {
+                    attachMoneyClickHandlers();
+                    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                        lucide.createIcons();
+                    }
+                }
+            });
+            
+            // Update record count
+            let recordCount = $('#claimsTable tbody tr').length;
+            if ($('#claimsTable tbody tr td[colspan]').length > 0) {
+                recordCount = 0;
+            }
+            $('.record-count').text(`(${recordCount}) Employees Found`);
+            
+            // Update filter summary and highlights
+            updateFilterSummary();
+            highlightActiveFilters();
+            
+            // Reinitialize Lucide icons
             if (typeof lucide !== 'undefined' && lucide.createIcons) {
                 lucide.createIcons();
             }
+            
+            // Reattach click handlers
+            attachMoneyClickHandlers();
+        },
+        error: function(xhr, status, error) {
+            console.error('Filter error:', error);
+            console.error('Response Text:', xhr.responseText);
+            $('#claimsTable tbody').html(`
+                <tr>
+                    <td colspan="11" class="text-center py-4 text-red-600">
+                        Error loading data. Please try again.
+                        <br><small class="text-gray-500">${error}</small>
+                    </td>
+                </tr>
+            `);
         }
     });
+}
 
-    // Attach click handlers to masked amount wrappers
-    function attachMoneyClickHandlers() {
-        document.querySelectorAll('.masked-amount-wrapper .masked-amount').forEach(element => {
-            element.addEventListener('click', function(e) {
-                e.stopPropagation();
-                const wrapper = this.closest('.masked-amount-wrapper');
-                const claimId = wrapper.dataset.claimId;
-                const amount = wrapper.dataset.amount;
-                const currency = wrapper.dataset.currency;
-                showMoneyModal(claimId, amount, currency, wrapper);
-            });
+// Attach click handlers to masked amount wrappers
+function attachMoneyClickHandlers() {
+    document.querySelectorAll('.masked-amount-wrapper .masked-amount').forEach(element => {
+        element.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const wrapper = this.closest('.masked-amount-wrapper');
+            const amount = wrapper.dataset.amount;
+            const currency = wrapper.dataset.currency;
+            showMoneyModal(amount, currency, wrapper);
         });
-        
-        // Handle total amount click
-        document.querySelectorAll('.masked-amount-wrapper[data-total-amount="true"] .masked-amount').forEach(element => {
-            element.addEventListener('click', function(e) {
-                e.stopPropagation();
-                const wrapper = this.closest('.masked-amount-wrapper');
-                const amount = wrapper.dataset.amount;
-                showMoneyModal(null, amount, '', wrapper);
-            });
-        });
-    }
+    });
+}
 
-    // Auto-filter function
-    function autoFilterClaims() {
-        let formData = new FormData(document.getElementById('filterForm'));
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.has('id')) {
-            formData.append('id', urlParams.get('id'));
-        }
-        
-        // Show loading state
-        $('#claimsTable tbody').html(`
-            <tr>
-                <td colspan="8" class="text-center py-8">
-                    <div class="flex justify-center items-center">
-                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                        <span class="ml-2 text-gray-600">Loading...</span>
-                    </div>
-                </td>
-            </tr>
-        `);
-
-        $.ajax({
-            url: 'ajax_filter_claims.php',
-            type: 'POST',
-            data: formData,
-            processData: false,
-            contentType: false,
-            success: function(response) {
-                // Clear existing data
-                table.clear().destroy();
-                
-                // Update table body
-                $('#claimsTable tbody').html(response);
-                
-                // Reinitialize DataTable
-                table = $('#claimsTable').DataTable({
-                    pageLength: table.page.len(),
-                    lengthMenu: [5, 10, 25, 50, 100],
-                    ordering: true,
-                    searching: false,
-                    scrollX: true,
-                    autoWidth: false,
-                    language: {
-                        search: "🔍 Search:",
-                        lengthMenu: "Show _MENU_ entries",
-                        info: "Showing _START_ to _END_ of _TOTAL_ claims",
-                        infoEmpty: "No records found.",
-                        emptyTable: "No claims records found.",
-                        paginate: {
-                            first: "First",
-                            last: "Last",
-                            next: "Next",
-                            previous: "Prev"
-                        }
-                    },
-                    columnDefs: [
-                        { orderable: false, targets: -1 }
-                    ],
-                    drawCallback: function() {
-                        attachMoneyClickHandlers();
-                        if (typeof lucide !== 'undefined' && lucide.createIcons) {
-                            lucide.createIcons();
-                        }
-                    }
-                });
-                
-                // Update record count
-                let recordCount = $('#claimsTable tbody tr').length;
-                if ($('#claimsTable tbody tr td[colspan]').length > 0) {
-                    recordCount = 0;
-                }
-                $('.record-count').text(`(${recordCount}) Records Found`);
-                
-                // Reinitialize Lucide icons
-                if (typeof lucide !== 'undefined' && lucide.createIcons) {
-                    lucide.createIcons();
-                }
-                
-                // Reattach click handlers
-                attachMoneyClickHandlers();
-            },
-            error: function(xhr, status, error) {
-                console.error('Filter error:', error);
-                $('#claimsTable tbody').html(`
-                    <tr>
-                        <td colspan="8" class="text-center py-4 text-red-600">
-                            Error loading data. Please try again.
-                        </td>
-                    </tr>
-                `);
-            }
-        });
-    }
-
-    // Debounce function for text inputs
-    function debounce(func, wait) {
-        let timeout;
-        return function executedFunction(...args) {
-            const later = () => {
-                clearTimeout(timeout);
-                func(...args);
-            };
+// Debounce function for text inputs
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
             clearTimeout(timeout);
-            timeout = setTimeout(later, wait);
+            func(...args);
         };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+
+// Global variables
+let table;
+const debouncedFilter = debounce(autoFilterEmployees, 800);
+
+// DOM Content Loaded
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Lucide icons
+    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        lucide.createIcons();
     }
-
-    // Debounced version for text inputs (800ms delay)
-    const debouncedFilter = debounce(autoFilterClaims, 800);
-
-    // Event listeners for filters
-    $('#filterForm input[type="text"]').on('input', function() {
-        debouncedFilter();
-    });
-
-    $('#filterForm select, #filterForm input[type="date"]').on('change', function() {
-        autoFilterClaims();
-    });
-
-    // Reset button handler
-    $('#resetFilters').on('click', function(e) {
-        e.preventDefault();
-        
-        // Clear all form fields
-        $('#filterForm')[0].reset();
-        
-        // Clear all select2 or regular selects
-        $('#filterForm select').val('');
-        
-        // Trigger filter with empty values
-        autoFilterClaims();
-    });
-
-    // Initial record count
-    let initialCount = <?= count($claims) ?>;
-    $('.record-count').text(`(${initialCount}) Records Found`);
     
-    // Initial click handlers
     attachMoneyClickHandlers();
     
     // Verify button click handler
@@ -1947,9 +2572,82 @@ $(document).ready(function () {
     });
     
     // Close modal on backdrop click
-    document.querySelector('.money-verify-modal .modal-backdrop').addEventListener('click', hideMoneyModal);
+    const backdrop = document.querySelector('.money-verify-modal .modal-backdrop');
+    if (backdrop) {
+        backdrop.addEventListener('click', hideMoneyModal);
+    }
     
-    // Initialize Lucide icons
+    // Initialize DataTable with initial data
+    table = $('#claimsTable').DataTable({
+        pageLength: 10,
+        lengthMenu: [5, 10, 25, 50, 100],
+        ordering: true,
+        searching: false,
+        scrollX: true,
+        autoWidth: false,
+        language: {
+            search: "🔍 Search:",
+            lengthMenu: "Show _MENU_ entries",
+            info: "Showing _START_ to _END_ of _TOTAL_ employees",
+            infoEmpty: "No records found.",
+            paginate: {
+                first: "First",
+                last: "Last",
+                next: "Next",
+                previous: "Prev"
+            }
+        },
+        columnDefs: [
+            { orderable: false, targets: -1 }
+        ],
+        drawCallback: function() {
+            attachMoneyClickHandlers();
+            if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                lucide.createIcons();
+            }
+        }
+    });
+    
+    // Add apply filters button handler
+    document.getElementById('applyFilters').addEventListener('click', function() {
+        autoFilterEmployees();
+    });
+    
+    // Event listeners for filters
+    $('#filterForm input[type="text"]').on('input', function() {
+        debouncedFilter();
+    });
+
+    $('#filterForm select, #filterForm input[type="date"], #filterForm input[type="checkbox"]').on('change', function() {
+        autoFilterEmployees();
+    });
+    
+    // Reset button handler
+    $('#resetFilters').on('click', function(e) {
+        e.preventDefault();
+        
+        // Clear all form fields
+        $('#filterForm')[0].reset();
+        
+        // Trigger filter with empty values
+        autoFilterEmployees();
+    });
+    
+    // Initial record count
+    let initialCount = <?= count($employees) ?>;
+    $('.record-count').text(`(${initialCount}) Employees Found`);
+    
+    // Initial filter summary and highlights
+    updateFilterSummary();
+    highlightActiveFilters();
+});
+
+// Prevent form double submission for main verification
+document.getElementById('passwordForm')?.addEventListener('submit', function() {
+    const btn = document.getElementById('verifyPasswordBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i data-lucide="loader" class="mr-2 h-4 w-4 animate-spin"></i> Verifying...';
+    
     if (typeof lucide !== 'undefined' && lucide.createIcons) {
         lucide.createIcons();
     }
@@ -1957,6 +2655,9 @@ $(document).ready(function () {
 
 // Clean up on page unload
 window.addEventListener('beforeunload', function() {
+    if (window.nfcInterval) {
+        clearInterval(window.nfcInterval);
+    }
     if (moneyRevealTimeout) {
         clearTimeout(moneyRevealTimeout);
     }
