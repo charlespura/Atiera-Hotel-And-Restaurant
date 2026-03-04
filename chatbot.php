@@ -1104,7 +1104,7 @@ function linkify(text) {
 }
 
 function saveHistory(sender, message) {
-    fetch("/public_html/save_chat_history.php", {
+    fetch("/save_chat_history.php", {
         method: "POST",
         headers: {"Content-Type": "application/x-www-form-urlencoded"},
         body: "sender=" + encodeURIComponent(sender) + "&message=" + encodeURIComponent(message),
@@ -1114,7 +1114,7 @@ function saveHistory(sender, message) {
 
 async function loadChatHistory() {
     try {
-        const res = await fetch("/public_html/get_chat_history.php");
+        const res = await fetch("/get_chat_history.php");
         const history = await res.json();
         chatContent.innerHTML = "";
         history.forEach(msg => {
