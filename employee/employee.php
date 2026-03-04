@@ -339,11 +339,11 @@ if (session_status() === PHP_SESSION_NONE) {
                             </tr>
                         <?php endwhile; ?>
                     <?php else: ?>
-                        <tr>
+                        <!-- <tr>
                             <td colspan="6" class="border px-4 py-8 text-center text-gray-500">
                                 No employees found
                             </td>
-                        </tr>
+                        </tr> -->
                     <?php endif; ?>
                 </tbody>
             </table>
