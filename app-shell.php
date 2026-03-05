@@ -126,7 +126,7 @@ $initialSrc = $requestedPage . '?embed=1';
 
 <div class="flex h-full">
 
-<?php include __DIR__.'/public_html/sidebar.php'; ?>
+<?php include __DIR__.'/sidebar.php'; ?>
 
 <div class="flex-1 relative bg-gray-100">
 
@@ -261,6 +261,24 @@ const attachFrameInterceptors = ()=>{
 const doc = frame?.contentDocument;
 
 if(!doc) return;
+
+/* Hijack fullscreen button inside iframe to fullscreen the shell (keep sidebar visible) */
+const bindFullscreen = ()=>{
+const btn = doc.getElementById('fullscreenBtn');
+if(!btn || btn.dataset.shellFsBound) return;
+btn.dataset.shellFsBound = '1';
+btn.addEventListener('click',(e)=>{
+e.preventDefault();
+e.stopPropagation();
+if(!document.fullscreenElement){
+document.documentElement.requestFullscreen().catch(()=>{});
+}else{
+document.exitFullscreen().catch(()=>{});
+}
+},true);
+};
+
+bindFullscreen();
 
 doc.addEventListener('click',(e)=>{
 
