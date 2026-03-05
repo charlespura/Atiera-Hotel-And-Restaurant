@@ -169,7 +169,11 @@ function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $depa
     }
     
     if (empty($attendance_data)) {
-        return ["No attendance data available for analysis"];
+        return [[
+            'type' => 'info',
+            'title' => 'No Attendance Data',
+            'message' => 'No attendance data available for analysis yet.'
+        ]];
     }
     
     // Calculate advanced metrics
