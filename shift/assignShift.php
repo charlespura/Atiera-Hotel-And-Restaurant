@@ -934,115 +934,288 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
         <?php endforeach; ?>
     </div>
 
-    <!-- Calendar grid -->
-    <div class="grid grid-cols-7 gap-2 mt-2">
-        <?php
-        $firstDayWeek = date('w', strtotime($month_start));
-        for($i=0;$i<$firstDayWeek;$i++){
-            echo '<div class="border rounded-lg p-2 bg-gray-50 min-h-[80px]"></div>';
+  <!-- Calendar grid - Mobile Responsive -->
+<div class="grid grid-cols-7 gap-1 sm:gap-2 mt-2">
+    <?php
+    $firstDayWeek = date('w', strtotime($month_start));
+    for($i=0;$i<$firstDayWeek;$i++){
+        echo '<div class="border rounded p-1 sm:p-2 bg-gray-50 min-h-[60px] sm:min-h-[80px]"></div>';
+    }
+
+    foreach($days as $day):
+        $shift_id = $schedules[$employee['employee_id']][$day] ?? '';
+        $note_text = $notes[$employee['employee_id']][$day] ?? '';
+        $isLeave = isset($leaves[$employee['employee_id']][$day]);
+        $isHoliday = isset($holidays_by_date[$day]);
+        $holiday = $isHoliday ? $holidays_by_date[$day] : null;
+
+        if($isLeave){
+            $shiftCode = 'Leave';
+            $shiftTime = '';
+            $shiftColor = 'red-400';
+            $bgClass = 'bg-red-400';
+            $eventTitle = 'On Leave';
+            $displayText = 'Leave';
+            $mobileText = 'L';
+        } elseif($isHoliday && !$holiday['is_paid']) {
+            $shiftCode = 'Holiday';
+            $shiftTime = '(Unpaid)';
+            $shiftColor = 'gray-400';
+            $bgClass = 'bg-gray-400';
+            $eventTitle = $holiday['holiday_name'] . ' (Unpaid Holiday)';
+            $displayText = 'Holiday';
+            $mobileText = 'H';
+        } elseif($isHoliday) {
+            $shiftCode = $holiday['holiday_name'];
+            $shiftTime = '(Paid)';
+            $shiftColor = substr($holiday['color_code'], 1);
+            $bgClass = '';
+            $eventTitle = $holiday['holiday_name'] . ' (Paid Holiday)';
+            $displayText = $holiday['short_name'] ?? substr($holiday['holiday_name'], 0, 3);
+            $mobileText = $holiday['short_code'] ?? substr($holiday['holiday_name'], 0, 1);
+        } elseif($shift_id){
+            $shiftCode = strtoupper($shiftsArray[$shift_id]['shift_code']);
+            $shiftTime = $shiftsArray[$shift_id]['start_time'].' - '.$shiftsArray[$shift_id]['end_time'];
+            $shiftColor = $shiftColors[$shiftCode] ?? 'gray-300';
+            $bgClass = "bg-$shiftColor";
+            $eventTitle = "Shift: $shiftCode";
+            $displayText = $shiftCode;
+            $mobileText = $shiftCode;
+        } else {
+            $shiftCode = 'Off';
+            $shiftTime = '';
+            $shiftColor = $shiftColors['Off'];
+            $bgClass = "bg-$shiftColor";
+            $eventTitle = 'Day Off';
+            $displayText = 'Off';
+            $mobileText = 'O';
         }
 
-        foreach($days as $day):
-            $shift_id = $schedules[$employee['employee_id']][$day] ?? '';
-            $note_text = $notes[$employee['employee_id']][$day] ?? '';
-            $isLeave = isset($leaves[$employee['employee_id']][$day]);
-            $isHoliday = isset($holidays_by_date[$day]);
-            $holiday = $isHoliday ? $holidays_by_date[$day] : null;
-
-            if($isLeave){
-                $shiftCode = 'Leave';
-                $shiftTime = '';
-                $shiftColor = 'red-400';
-                $bgClass = 'bg-red-400';
-                $eventTitle = 'On Leave';
-            } elseif($isHoliday && !$holiday['is_paid']) {
-                $shiftCode = 'Holiday';
-                $shiftTime = '(Unpaid)';
-                $shiftColor = 'gray-400';
-                $bgClass = 'bg-gray-400';
-                $eventTitle = $holiday['holiday_name'] . ' (Unpaid Holiday)';
-            } elseif($isHoliday) {
-                $shiftCode = $holiday['holiday_name'];
-                $shiftTime = '(Paid)';
-                $shiftColor = substr($holiday['color_code'], 1);
-                $bgClass = '';
-                $eventTitle = $holiday['holiday_name'] . ' (Paid Holiday)';
-            } elseif($shift_id){
-                $shiftCode = strtoupper($shiftsArray[$shift_id]['shift_code']);
-                $shiftTime = $shiftsArray[$shift_id]['start_time'].' - '.$shiftsArray[$shift_id]['end_time'];
-                $shiftColor = $shiftColors[$shiftCode] ?? 'gray-300';
-                $bgClass = "bg-$shiftColor";
-                $eventTitle = "Shift: $shiftCode";
-            } else {
-                $shiftCode = 'Off';
-                $shiftTime = '';
-                $shiftColor = $shiftColors['Off'];
-                $bgClass = "bg-$shiftColor";
-                $eventTitle = 'Day Off';
-            }
-
-            $isWeekend = in_array(date('N', strtotime($day)), [6,7]);
-            
-            // Cell background for holidays
-            $cellBgStyle = '';
-            if ($isHoliday && !$isLeave) {
-                $cellBgStyle = 'style="background-color: ' . $holiday['color_code'] . '10;"';
-            }
-            
-            // Add data attributes for calendar export
-            $calendarData = htmlspecialchars(json_encode([
-                'date' => $day,
-                'title' => $eventTitle,
-                'shift' => $shiftCode,
-                'time' => $shiftTime,
-                'notes' => $note_text,
-                'is_holiday' => $isHoliday,
-                'is_leave' => $isLeave
-            ]));
-        ?>
-        <div class="border rounded-lg p-2 flex flex-col items-center justify-between min-h-[80px] <?= $isWeekend?'bg-gray-50':'' ?>" 
-             <?= $cellBgStyle ?>
-             data-calendar-event="<?= $calendarData ?>">
-            <div class="text-xs text-gray-500 mb-1"><?= date('d', strtotime($day)) ?></div>
-            
+        $isWeekend = in_array(date('N', strtotime($day)), [6,7]);
+        
+        // Cell background for holidays
+        $cellBgStyle = '';
+        if ($isHoliday && !$isLeave) {
+            $cellBgStyle = 'style="background-color: ' . $holiday['color_code'] . '10;"';
+        }
+        
+        // Add data attributes for calendar export
+        $calendarData = htmlspecialchars(json_encode([
+            'date' => $day,
+            'title' => $eventTitle,
+            'shift' => $shiftCode,
+            'time' => $shiftTime,
+            'notes' => $note_text,
+            'is_holiday' => $isHoliday,
+            'is_leave' => $isLeave
+        ]));
+    ?>
+    
+    <div class="border rounded-lg p-1 sm:p-2 flex flex-col items-center <?= $isWeekend?'bg-gray-50':'' ?>" 
+         <?= $cellBgStyle ?>
+         data-calendar-event="<?= $calendarData ?>">
+        
+        <!-- Date display -->
+        <div class="text-xs text-gray-500 mb-0.5 sm:mb-1"><?= date('j', strtotime($day)) ?></div>
+        
+        <!-- Desktop view (hidden on mobile) -->
+        <div class="hidden sm:flex sm:flex-col w-full">
             <?php if ($isHoliday && !$isLeave): ?>
             <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center cursor-pointer hover:opacity-90 transition" 
                  style="background-color: <?= $holiday['color_code'] ?>"
                  onclick="showEventDetails(<?= $calendarData ?>)">
-                <div><?= htmlspecialchars($holiday['holiday_name']) ?></div>
+                <div class="truncate"><?= htmlspecialchars($displayText) ?></div>
                 <?php if($holiday['is_paid']): ?>
-                <div class="text-xs mt-1 opacity-90">(Paid)</div>
+                <div class="text-xs mt-1 opacity-90">Paid</div>
                 <?php endif; ?>
             </div>
             <?php elseif($isLeave): ?>
-            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center bg-red-400 cursor-pointer hover:opacity-90 transition"
+            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center <?= $bgClass ?> cursor-pointer hover:opacity-90 transition"
                  onclick="showEventDetails(<?= $calendarData ?>)">
-                <div>On Leave</div>
+                <div>Leave</div>
             </div>
             <?php elseif($shift_id): ?>
             <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center <?= $bgClass ?> cursor-pointer hover:opacity-90 transition"
                  onclick="showEventDetails(<?= $calendarData ?>)">
-                <div><?= $shiftCode ?></div>
+                <div class="truncate"><?= $displayText ?></div>
                 <?php if($shiftTime): ?>
-                <div class="text-xs mt-1"><?= $shiftTime ?></div>
+                <div class="text-xs mt-1 truncate hidden md:block"><?= $shiftTime ?></div>
                 <?php endif; ?>
             </div>
             <?php else: ?>
-            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center bg-red-400 cursor-pointer hover:opacity-90 transition"
+            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center <?= $bgClass ?> cursor-pointer hover:opacity-90 transition"
                  onclick="showEventDetails(<?= $calendarData ?>)">
                 <div>Off</div>
             </div>
             <?php endif; ?>
             
             <?php if($note_text): ?>
-            <button type="button" class="mt-1 text-blue-500 hover:text-blue-700 text-lg"
+            <button type="button" class="mt-1 text-blue-500 hover:text-blue-700 text-xs"
                 onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')">
                 📝
             </button>
             <?php endif; ?>
         </div>
-        <?php endforeach; ?>
+        
+        <!-- Mobile view (visible only on mobile) -->
+        <div class="sm:hidden flex flex-col items-center w-full">
+            <?php if ($isHoliday && !$isLeave): ?>
+            <div class="text-xs font-medium text-white px-1 py-0.5 rounded w-full text-center cursor-pointer hover:opacity-90 transition" 
+                 style="background-color: <?= $holiday['color_code'] ?>"
+                 onclick="showEventDetails(<?= $calendarData ?>)"
+                 title="<?= htmlspecialchars($holiday['holiday_name']) ?>">
+                <?= htmlspecialchars($mobileText) ?>
+            </div>
+            <?php elseif($isLeave): ?>
+            <div class="text-xs font-medium text-white px-1 py-0.5 rounded w-full text-center bg-red-400 cursor-pointer hover:opacity-90 transition"
+                 onclick="showEventDetails(<?= $calendarData ?>)"
+                 title="On Leave">
+                L
+            </div>
+            <?php elseif($shift_id): ?>
+            <div class="text-xs font-medium text-white px-1 py-0.5 rounded w-full text-center <?= $bgClass ?> cursor-pointer hover:opacity-90 transition"
+                 onclick="showEventDetails(<?= $calendarData ?>)"
+                 title="<?= $shiftCode ?> <?= $shiftTime ?>">
+                <?= htmlspecialchars($mobileText) ?>
+            </div>
+            <?php else: ?>
+            <div class="text-xs font-medium text-white px-1 py-0.5 rounded w-full text-center bg-red-400 cursor-pointer hover:opacity-90 transition"
+                 onclick="showEventDetails(<?= $calendarData ?>)"
+                 title="Day Off">
+                O
+            </div>
+            <?php endif; ?>
+            
+            <?php if($note_text): ?>
+            <button type="button" class="mt-0.5 text-blue-500 hover:text-blue-700 text-xs"
+                onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')"
+                title="View note">
+                📝
+            </button>
+            <?php endif; ?>
+        </div>
     </div>
+    <?php endforeach; ?>
+</div>
+
+<!-- Add this CSS to your stylesheet -->
+<style>
+/* Ensure touch targets are at least 44px for mobile */
+@media (max-width: 640px) {
+    .grid > div {
+        touch-action: manipulation;
+    }
+    
+    .grid > div [onclick] {
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    /* Prevent text overflow on mobile */
+    .grid > div {
+        word-break: break-word;
+        overflow-wrap: break-word;
+    }
+}
+</style>
+
+<!-- Add this JavaScript for better mobile handling -->
+<script>
+// Enhance touch events for mobile
+document.addEventListener('DOMContentLoaded', function() {
+    if ('ontouchstart' in window) {
+        // Add active state for touch feedback
+        const touchElements = document.querySelectorAll('[onclick]');
+        touchElements.forEach(el => {
+            el.addEventListener('touchstart', function() {
+                this.style.opacity = '0.7';
+            });
+            el.addEventListener('touchend', function() {
+                this.style.opacity = '1';
+            });
+        });
+    }
+});
+
+// Make sure modal is mobile-friendly
+function showEventDetails(eventData) {
+    // Parse event data
+    const data = typeof eventData === 'string' ? JSON.parse(eventData) : eventData;
+    
+    // Format date for display
+    const date = new Date(data.date);
+    const formattedDate = date.toLocaleDateString('en-US', { 
+        weekday: 'short', 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric' 
+    });
+    
+    // Create modal content
+    let content = `
+        <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50" onclick="closeModal(event)">
+            <div class="bg-white rounded-lg p-6 max-w-sm w-full mx-auto">
+                <h3 class="text-lg font-bold mb-2">${formattedDate}</h3>
+    `;
+    
+    if (data.is_holiday) {
+        content += `
+            <div class="mb-2">
+                <span class="font-semibold">Holiday:</span> ${data.title}
+            </div>
+        `;
+    } else if (data.is_leave) {
+        content += `
+            <div class="mb-2">
+                <span class="font-semibold">Leave:</span> ${data.title}
+            </div>
+        `;
+    } else {
+        content += `
+            <div class="mb-2">
+                <span class="font-semibold">Shift:</span> ${data.shift}
+            </div>
+            ${data.time ? `<div class="mb-2"><span class="font-semibold">Time:</span> ${data.time}</div>` : ''}
+        `;
+    }
+    
+    if (data.notes) {
+        content += `
+            <div class="mb-4">
+                <span class="font-semibold">Notes:</span>
+                <p class="mt-1 p-2 bg-gray-100 rounded">${data.notes}</p>
+            </div>
+        `;
+    }
+    
+    content += `
+                <button class="mt-4 w-full bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600" onclick="closeModal()">
+                    Close
+                </button>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal if any
+    const existingModal = document.querySelector('.fixed.inset-0.bg-black');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add modal to body
+    document.body.insertAdjacentHTML('beforeend', content);
+}
+
+function closeModal(event) {
+    if (event && event.target !== event.currentTarget) return;
+    const modal = document.querySelector('.fixed.inset-0.bg-black');
+    if (modal) {
+        modal.remove();
+    }
+}
+</script>
 
     <!-- Shift Legend -->
     <div class="mt-4 border-t pt-4">
