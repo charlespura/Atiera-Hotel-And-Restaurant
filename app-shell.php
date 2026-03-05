@@ -46,6 +46,22 @@ if (
 
 /*
 |--------------------------------------------------------------------------
+| BYPASS SHELL FOR SPECIFIC PAGES (e.g., clock-in)
+|--------------------------------------------------------------------------
+*/
+$bypassPages = [
+    '/public_html/timeCheck/clockin.php',
+    '/timeCheck/clockin.php',
+    '/timeCheck/clockin'
+];
+
+if (in_array($requestedPage, $bypassPages, true)) {
+    header("Location: /public_html/timeCheck/clockin.php");
+    exit;
+}
+
+/*
+|--------------------------------------------------------------------------
 | RESOLVE FILE
 |--------------------------------------------------------------------------
 */
@@ -156,6 +172,11 @@ const loader = document.getElementById('spa-loader');
 const navLinks = document.querySelectorAll('#sidebar a.sidebar-link, .bottom-nav a');
 
 const defaultTarget = "<?= addslashes($requestedPage) ?>";
+const bypassPages = [
+    '/public_html/timeCheck/clockin.php',
+    '/timeCheck/clockin.php',
+    '/timeCheck/clockin'
+];
 
 /* normalize url */
 
@@ -209,6 +230,13 @@ link.classList.add('active');
 const loadTarget = (url,pushHistory=true)=>{
 
 const normalized = normalizeUrl(url);
+
+/* Open bypass pages in a new tab instead of the shell */
+if(bypassPages.includes(normalized)){
+    loader?.classList.add('hidden');
+    window.open(normalized,'_blank');
+    return;
+}
 
 loader?.classList.remove('hidden');
 
