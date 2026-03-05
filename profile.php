@@ -701,20 +701,24 @@ body.dropdown-open {
 </style>
 
 <script>
+// Disable the non-fullscreen page loading overlay (keep fullscreen loaders intact)
 const pageLoadingOverlay = document.getElementById('pageLoadingOverlay');
+const pageLoaderEnabled = false;
 
 function showPageLoader() {
-  if (!pageLoadingOverlay || document.fullscreenElement) return;
+  if (!pageLoaderEnabled || !pageLoadingOverlay || document.fullscreenElement) return;
   pageLoadingOverlay.classList.remove('hidden');
 }
 
 function hidePageLoader() {
-  if (!pageLoadingOverlay) return;
+  if (!pageLoaderEnabled || !pageLoadingOverlay) return;
   pageLoadingOverlay.classList.add('hidden');
 }
 
-window.addEventListener('pageshow', hidePageLoader);
-window.addEventListener('beforeunload', showPageLoader);
+if (pageLoaderEnabled) {
+  window.addEventListener('pageshow', hidePageLoader);
+  window.addEventListener('beforeunload', showPageLoader);
+}
 
 // Update clock function
 function updateClock() {
