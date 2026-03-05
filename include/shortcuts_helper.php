@@ -7,20 +7,42 @@
 // Include the shortcuts definition
 require_once __DIR__ . '/shortCut.php'; // Adjust path as needed
 
-// Function to render shortcuts modal
+// Get current user role (you need to implement this based on your auth system)
+function getCurrentUserRole() {
+    // This should be implemented based on your authentication system
+    // For now, returning a default - you'll need to modify this
+
+    if (isset($_SESSION['user_role'])) {
+        return $_SESSION['user_role'];
+    }
+    return 'Employee'; // Default role
+}
+
+// Function to render shortcuts modal with role-based filtering
 function renderShortcutsModal() {
     global $KEYBOARD_SHORTCUTS;
+    
+    // Get current user role
+    $userRole = getCurrentUserRole();
+    
+    // Filter shortcuts by user role
+    $filteredShortcuts = array_filter($KEYBOARD_SHORTCUTS, function($shortcut) use ($userRole) {
+        return in_array($userRole, $shortcut['roles']);
+    });
     
     // Detect platform (simplified - you might want better detection)
     $platform = (strpos($_SERVER['HTTP_USER_AGENT'], 'Mac') !== false) ? 'mac' : 'windows';
     
-    $groupedShortcuts = getShortcutsByCategory();
+    $groupedShortcuts = [];
+    foreach ($filteredShortcuts as $shortcut) {
+        $groupedShortcuts[$shortcut['category']][] = $shortcut;
+    }
     ?>
     <!-- Keyboard Shortcuts Modal -->
     <div id="shortcutsModal" class="shortcuts-modal" style="display: none;">
         <div class="shortcuts-modal-content">
             <div class="shortcuts-modal-header">
-                <h2>Keyboard Shortcuts</h2>
+                <h2>Keyboard Shortcuts <span class="role-badge"><?php echo htmlspecialchars($userRole); ?></span></h2>
                 <button class="close-btn" onclick="closeShortcutsModal()">&times;</button>
             </div>
             <div class="shortcuts-modal-body">
@@ -30,38 +52,44 @@ function renderShortcutsModal() {
                     </span>
                 </div>
                 
-                <?php foreach ($groupedShortcuts as $category => $shortcuts): ?>
-                    <?php if (!empty($shortcuts)): ?>
-                        <div class="shortcut-category">
-                            <h3><?php echo htmlspecialchars($category); ?></h3>
-                            <table class="shortcuts-table">
-                                <thead>
-                                    <tr>
-                                        <th>Action</th>
-                                        <th>Shortcut</th>
-                                        <th>Description</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ($shortcuts as $shortcut): ?>
-                                        <?php if (!isset($shortcut['disabled']) || !$shortcut['disabled']): ?>
-                                            <tr onclick="executeShortcut('<?php echo htmlspecialchars($shortcut['url']); ?>')" 
-                                                class="shortcut-row <?php echo hasNavigationUrl($shortcut) ? 'clickable' : ''; ?>">
-                                                <td>
-                                                    <strong><?php echo htmlspecialchars($shortcut['title']); ?></strong>
-                                                </td>
-                                                <td class="shortcut-keys">
-                                                    <kbd><?php echo formatShortcutKeys($shortcut['keys'][$platform], $platform); ?></kbd>
-                                                </td>
-                                                <td><?php echo htmlspecialchars($shortcut['description']); ?></td>
-                                            </tr>
-                                        <?php endif; ?>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                        </div>
-                    <?php endif; ?>
-                <?php endforeach; ?>
+                <?php if (empty($groupedShortcuts)): ?>
+                    <div class="no-shortcuts">
+                        <p>No shortcuts available for your role.</p>
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($groupedShortcuts as $category => $shortcuts): ?>
+                        <?php if (!empty($shortcuts)): ?>
+                            <div class="shortcut-category">
+                                <h3><?php echo htmlspecialchars($category); ?></h3>
+                                <table class="shortcuts-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Action</th>
+                                            <th>Shortcut</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($shortcuts as $shortcut): ?>
+                                            <?php if (!isset($shortcut['disabled']) || !$shortcut['disabled']): ?>
+                                                <tr onclick="executeShortcut('<?php echo htmlspecialchars($shortcut['url']); ?>')" 
+                                                    class="shortcut-row <?php echo hasNavigationUrl($shortcut) ? 'clickable' : ''; ?>">
+                                                    <td>
+                                                        <strong><?php echo htmlspecialchars($shortcut['title']); ?></strong>
+                                                    </td>
+                                                    <td class="shortcut-keys">
+                                                        <kbd><?php echo formatShortcutKeys($shortcut['keys'][$platform], $platform); ?></kbd>
+                                                    </td>
+                                                    <td><?php echo htmlspecialchars($shortcut['description']); ?></td>
+                                                </tr>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </div>
             <div class="shortcuts-modal-footer">
                 <p>Press <kbd><?php echo $platform === 'mac' ? '⇧ ?' : 'Shift + ?'; ?></kbd> to open this dialog anytime</p>
@@ -118,6 +146,18 @@ function renderShortcutsModal() {
     .shortcuts-modal-header h2 {
         margin: 0;
         color: #333;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .role-badge {
+        font-size: 14px;
+        padding: 4px 8px;
+        background-color: #0078d4;
+        color: white;
+        border-radius: 4px;
+        text-transform: capitalize;
     }
 
     .close-btn {
@@ -222,6 +262,13 @@ function renderShortcutsModal() {
         border-radius: 3px;
     }
 
+    .no-shortcuts {
+        text-align: center;
+        padding: 40px;
+        color: #666;
+        font-style: italic;
+    }
+
     /* Search highlight */
     .shortcut-highlight {
         background-color: #fff3cd;
@@ -262,44 +309,47 @@ function renderShortcutsModal() {
 
         // Handle other shortcuts
         var platform = '<?php echo $platform; ?>';
-        var key = e.key;
+        var key = e.key.toLowerCase();
         var ctrlPressed = platform === 'windows' ? e.ctrlKey : e.metaKey;
         var altPressed = e.altKey;
         var shiftPressed = e.shiftKey;
 
-        <?php foreach ($KEYBOARD_SHORTCUTS as $shortcut): ?>
-            <?php if (hasNavigationUrl($shortcut) && !isset($shortcut['disabled'])): ?>
-                <?php 
-                $keys = $shortcut['keys'][$platform];
-                $keyCount = count($keys);
-                $key1 = isset($keys[0]) ? $keys[0] : '';
-                $key2 = isset($keys[1]) ? $keys[1] : '';
-                $key3 = isset($keys[2]) ? $keys[2] : '';
-                
-                // Handle modifier keys
-                $hasCmd = in_array('⌘', $keys) || in_array('Ctrl', $keys);
-                $hasShift = in_array('⇧', $keys) || in_array('Shift', $keys);
-                $hasAlt = in_array('⌥', $keys) || in_array('Alt', $keys);
-                
-                // Get the actual key (non-modifier)
-                $actualKey = '';
-                foreach ($keys as $k) {
-                    if (!in_array($k, ['⌘', 'Ctrl', '⇧', 'Shift', '⌥', 'Alt', '+'])) {
-                        $actualKey = strtolower($k);
-                        break;
-                    }
+        <?php 
+        // Only include shortcuts that are navigational and not disabled
+        $navigationalShortcuts = array_filter($filteredShortcuts, function($shortcut) {
+            return hasNavigationUrl($shortcut) && !isset($shortcut['disabled']);
+        });
+        
+        foreach ($navigationalShortcuts as $shortcut): 
+            $keys = $shortcut['keys'][$platform];
+            
+            // Handle modifier keys
+            $hasCmd = in_array('⌘', $keys) || in_array('Ctrl', $keys);
+            $hasShift = in_array('⇧', $keys) || in_array('Shift', $keys);
+            $hasAlt = in_array('⌥', $keys) || in_array('Alt', $keys);
+            
+            // Get the actual key (non-modifier)
+            $actualKey = '';
+            foreach ($keys as $k) {
+                if (!in_array($k, ['⌘', 'Ctrl', '⇧', 'Shift', '⌥', 'Alt', '+'])) {
+                    $actualKey = strtolower($k);
+                    break;
                 }
-                ?>
-                
-                // Check for this shortcut
-                if (<?php echo $hasCmd ? 'ctrlPressed' : '!ctrlPressed'; ?> &&
-                    <?php echo $hasAlt ? 'altPressed' : '!altPressed'; ?> &&
-                    <?php echo $hasShift ? 'shiftPressed' : '!shiftPressed'; ?> &&
-                    key.toLowerCase() === '<?php echo $actualKey; ?>') {
-                    e.preventDefault();
-                    window.location.href = '<?php echo $shortcut['url']; ?>';
-                }
-            <?php endif; ?>
+            }
+            
+            // Skip if no actual key found
+            if (empty($actualKey)) continue;
+            ?>
+            
+            // Check for this shortcut
+            if (<?php echo $hasCmd ? 'ctrlPressed' : '!ctrlPressed'; ?> &&
+                <?php echo $hasAlt ? 'altPressed' : '!altPressed'; ?> &&
+                <?php echo $hasShift ? 'shiftPressed' : '!shiftPressed'; ?> &&
+                key === '<?php echo $actualKey; ?>') {
+                e.preventDefault();
+                window.location.href = '<?php echo $shortcut['url']; ?>';
+                return;
+            }
         <?php endforeach; ?>
     });
 
@@ -413,6 +463,18 @@ function renderShortcutSearch() {
             }
         });
     }
+    </script>
+    <?php
+}
+
+// Function to initialize shortcuts on a page
+function initializeShortcuts() {
+    ?>
+    <script>
+    // Make sure modal functions are available globally
+    window.openShortcutsModal = openShortcutsModal;
+    window.closeShortcutsModal = closeShortcutsModal;
+    window.executeShortcut = executeShortcut;
     </script>
     <?php
 }

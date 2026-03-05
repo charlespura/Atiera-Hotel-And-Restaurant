@@ -154,7 +154,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/employee/employee.php",
         "context" => "employee",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Employees shouldn't see all employees
     ],
     [
         "category" => "Employee Management",
@@ -166,7 +166,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/employee/addemployee.php",
         "context" => "employee",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can add employees
     ],
     [
         "category" => "Employee Management",
@@ -178,22 +178,22 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/user/userProfile.php",
         "context" => "employee",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "roles" => ["Admin", "Manager", "Employee"] // All users can view their own profile
     ],
 
     /* ================= TIME & ATTENDANCE ================= */
-  [
-    "category" => "Time & Attendance",
-    "title" => "Attendance Log",
-    "description" => "View attendance records",
-    "keys" => [
-        "mac" => ["⌘", "Shift", "A"],
-        "windows" => ["Ctrl", "Shift", "A"]
+    [
+        "category" => "Time & Attendance",
+        "title" => "Attendance Log",
+        "description" => "View attendance records",
+        "keys" => [
+            "mac" => ["⌘", "Shift", "A"],
+            "windows" => ["Ctrl", "Shift", "A"]
+        ],
+        "url" => "/public_html/timeAndattendance/time.php",
+        "context" => "attendance",
+        "roles" => ["Admin", "Manager", "Employee"] // Employees can view their own attendance
     ],
-    "url" => "/public_html/timeAndattendance/time.php",
-    "context" => "attendance",
-    "roles" => ["Admin", "Manager", "Employee"]
-],
     [
         "category" => "Time & Attendance",
         "title" => "Clock In/Out",
@@ -204,7 +204,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/timeCheck/clockin.php",
         "context" => "attendance",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "roles" => ["Admin", "Manager", "Employee"] // All employees can clock in/out
     ],
     [
         "category" => "Time & Attendance",
@@ -216,7 +216,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/timeCheck/clockin.php",
         "context" => "attendance",
-        "roles" => ["Admin"]
+        "roles" => ["Admin", "Manager", "Employee"] // All employees can use face recognition
     ],
     [
         "category" => "Time & Attendance",
@@ -228,7 +228,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/timeAndattendance/timeAnomaly.php",
         "context" => "attendance",
-        "roles" => ["Admin"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can view anomalies
     ],
     [
         "category" => "Time & Attendance",
@@ -240,7 +240,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/timeCheck/setOfficeLocation.php",
         "context" => "attendance",
-        "roles" => ["Admin"]
+        "roles" => ["Admin"] // Only admins can manage locations
     ],
 
     /* ================= SHIFT MANAGEMENT ================= */
@@ -252,7 +252,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "S"],
             "windows" => ["Ctrl", "S"]
         ],
-        "url" => "/public_html/shift/assignShift.php",
+        "url" => "/public_html/shift/viewShift.php?my_shift=1",
         "context" => "shift",
         "roles" => ["Admin", "Manager", "Employee"]
     ],
@@ -266,19 +266,19 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/shift/assignShift.php",
         "context" => "shift",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can assign shifts
     ],
     [
         "category" => "Shift Management",
         "title" => "Request Shift",
         "description" => "Create shift request",
         "keys" => [
-                "mac" => ["⌘", "Shift", "R"],
-             "windows" => ["Ctrl", "Shift", "R"]
+            "mac" => ["⌘", "Shift", "R"],
+            "windows" => ["Ctrl", "Shift", "R"]
         ],
         "url" => "/public_html/shift/reqShift.php",
         "context" => "shift",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "roles" => ["Admin", "Manager", "Employee"] // All employees can request shifts
     ],
     [
         "category" => "Shift Management",
@@ -290,7 +290,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/shift/viewShift.php",
         "context" => "shift",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager", "Employee"] // Employees can view available shifts
     ],
     [
         "category" => "Shift Management",
@@ -302,7 +302,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/shift/addShift.php",
         "context" => "shift",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can add shifts
     ],
     [
         "category" => "Shift Management",
@@ -314,7 +314,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/shift/noShift.php",
         "context" => "shift",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can view this
     ],
     [
         "category" => "Shift Management",
@@ -326,7 +326,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/shift/shiftAutoBalance.php",
         "context" => "shift",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can balance shifts
     ],
 
     /* ================= TIMESHEET ================= */
@@ -340,7 +340,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/timesheet/timesheet.php",
         "context" => "timesheet",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "roles" => ["Admin", "Manager", "Employee"] // All users can view timesheet
     ],
     [
         "category" => "Timesheet",
@@ -352,7 +352,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/timesheet/timesheetReport.php",
         "context" => "timesheet",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager", "Employee"] // All users can generate their own reports
     ],
     [
         "category" => "Timesheet",
@@ -364,20 +364,8 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/timesheet/timesheet15day.php",
         "context" => "timesheet",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager", "Employee"] // All users can view 15-day view
     ],
-    // [
-    //     "category" => "Timesheet",
-    //     "title" => "Export Timesheet",
-    //     "description" => "Export current timesheet",
-    //     "keys" => [
-    //         "mac" => ["⌘", "E", "T"],
-    //         "windows" => ["Ctrl", "E", "T"]
-    //     ],
-    //     "url" => "/public_html/timesheet/exportTimesheet.php",
-    //     "context" => "timesheet",
-    //     "roles" => ["Admin", "Manager", "Employee"]
-    // ],
 
     /* ================= LEAVE MANAGEMENT ================= */
     [
@@ -390,7 +378,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/leave/leaveBalance.php",
         "context" => "leave",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "roles" => ["Admin", "Manager", "Employee"] // All users can check their balance
     ],
     [
         "category" => "Leave Management",
@@ -400,9 +388,9 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⇧", "L"],
             "windows" => ["Ctrl", "Shift", "L"]
         ],
-        "url" => "/public_html/leave/assignLeave.php",
+        "url" => "/public_html/leave/requestLeave.php",
         "context" => "leave",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "roles" => ["Admin", "Manager", "Employee"] // All users can request leave
     ],
     [
         "category" => "Leave Management",
@@ -414,7 +402,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/leave/assignLeave.php",
         "context" => "leave",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can assign leave
     ],
     [
         "category" => "Leave Management",
@@ -426,7 +414,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/leave/employeeLeaveBalance.php",
         "context" => "leave",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can view all balances
     ],
     [
         "category" => "Leave Management",
@@ -438,22 +426,22 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/leave/leaveType.php",
         "context" => "leave",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can manage leave types
     ],
 
     /* ================= CLAIMS MANAGEMENT ================= */
-[
-    "category" => "Claims Management",
-    "title" => "My Claims",
-    "description" => "View my claims",
-    "keys" => [
-        "mac" => ["⌘", "Shift", "C"],
-        "windows" => ["Ctrl", "Shift", "C"]
+    [
+        "category" => "Claims Management",
+        "title" => "My Claims",
+        "description" => "View my claims",
+        "keys" => [
+            "mac" => ["⌘", "Shift", "C"],
+            "windows" => ["Ctrl", "Shift", "C"]
+        ],
+        "url" => "/public_html/claims/myClaims.php",
+        "context" => "claims",
+        "roles" => ["Admin", "Manager", "Employee"]
     ],
-    "url" => "/public_html/claims/viewAssignClaim.php",
-    "context" => "claims",
-    "roles" => ["Admin", "Manager", "Employee"]
-],
     [
         "category" => "Claims Management",
         "title" => "Employee Claims",
@@ -464,7 +452,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/claims/viewAssignClaim.php",
         "context" => "claims",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can view all claims
     ],
     [
         "category" => "Claims Management",
@@ -476,7 +464,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/claims/claims.php",
         "context" => "claims",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "roles" => ["Admin", "Manager", "Employee"] // All users can submit claims
     ],
     [
         "category" => "Claims Management",
@@ -488,7 +476,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/claims/claims.php",
         "context" => "claims",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can assign claims
     ],
     [
         "category" => "Claims Management",
@@ -500,7 +488,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/claims/claimsView.php",
         "context" => "claims",
-        "roles" => ["Admin"]
+        "roles" => ["Admin", "Manager"]
     ],
     [
         "category" => "Claims Management",
@@ -562,7 +550,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "javascript:void(0);", // JavaScript action
         "context" => "lists",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can delete items
     ],
     [
         "category" => "Actions",
@@ -574,7 +562,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "javascript:void(0);", // JavaScript action
         "context" => "approvals",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can approve
     ],
     [
         "category" => "Actions",
@@ -586,7 +574,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "javascript:void(0);", // JavaScript action
         "context" => "approvals",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager"] // Only admins/managers can reject
     ],
 
     /* ================= SETTINGS ================= */
@@ -600,7 +588,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/user/pdfReportPassword.php",
         "context" => "settings",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager", "Employee"]
     ],
     [
         "category" => "Settings",
@@ -612,7 +600,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/settings/notificationManagement.php",
         "context" => "settings",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager", "Employee"]
     ],
     [
         "category" => "Settings",
@@ -624,7 +612,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/settings/syncToCloud.php",
         "context" => "settings",
-        "roles" => ["Admin", "Manager"]
+        "roles" => ["Admin", "Manager", "Employee"]
     ],
     [
         "category" => "Settings",
@@ -662,7 +650,7 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "/public_html/user/userLog.php",
         "context" => "users",
-        "roles" => ["Admin"]
+        "roles" => ["Admin", "Manager"]
     ],
 
     /* ================= HELP & SUPPORT ================= */
@@ -784,5 +772,4 @@ function hasNavigationUrl($shortcut) {
            $shortcut['url'] !== 'javascript:void(0);' &&
            strpos($shortcut['url'], 'javascript:') !== 0;
 }
-
 ?>
