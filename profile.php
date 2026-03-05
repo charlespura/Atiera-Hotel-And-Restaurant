@@ -224,99 +224,99 @@ require_once __DIR__ . '/include/shortcuts_helper.php';
         <i data-lucide="chevron-down" class="hidden md:block w-4 h-4 text-gray-500 group-hover:text-indigo-600 transition-colors"></i>
       </button>
 
-      <!-- Dropdown Menu - Mobile Optimized -->
-      <div id="userDropdown" class="absolute right-0 top-full mt-2 w-56 sm:w-64 z-50 hidden">
-        <div class="bg-white rounded-lg sm:rounded-xl shadow-2xl border border-gray-200 py-1 sm:py-2 transform transition-all duration-200">
-          
-          <!-- User header in dropdown (visible on all devices) -->
-          <div class="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-100">
-            <div class="flex items-center gap-2 sm:gap-3">
-              <img src="/public_html/<?php echo htmlspecialchars($profileImage); ?>" 
-                   alt="profile" 
-                   class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg border-2 border-gray-200 object-cover" />
-              <div class="min-w-0">
-                <div class="font-medium text-gray-800 text-sm sm:text-base truncate"><?php echo htmlspecialchars($fullName); ?></div>
-                <div class="text-[10px] sm:text-xs text-gray-500 truncate"><?php echo htmlspecialchars($roleName); ?> • <?php echo htmlspecialchars($departmentName); ?></div>
-              </div>
-            </div>
-          </div>
-          
-          <!-- Menu Items -->
-          <div class="py-1">
-            <a href="/public_html/user/userProfile.php" 
-               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
-              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
-                <i data-lucide="user" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
-              </div>
-              <div class="min-w-0">
-                <span class="font-medium">My Profile</span>
-                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">View and edit profile</p>
-              </div>
-            </a>
-            
-            <a href="/public_html/user/changePassword.php" 
-               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
-              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
-                <i data-lucide="lock" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
-              </div>
-              <div class="min-w-0">
-                <span class="font-medium">Change Password</span>
-                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Update your password</p>
-              </div>
-            </a>
-            
-            <a href="/public_html/user/quick_signin.php" 
-               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
-              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
-                <i data-lucide="log-in" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
-              </div>
-              <div class="min-w-0">
-                <span class="font-medium">Quick Sign In</span>
-                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Quiz Sign In account</p>
-              </div>
-            </a>
-            
-            <a href="/public_html/settings/notificationPreferences.php" 
-               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
-              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
-                <i data-lucide="bell" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
-              </div>
-              <div class="min-w-0">
-                <span class="font-medium">Notification Pref.</span>
-                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Manage notifications</p>
-              </div>
-            </a>
-            
-            <a href="/public_html/user/setting.php" 
-               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
-              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
-                <i data-lucide="settings" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
-              </div>
-              <div class="min-w-0">
-                <span class="font-medium">Settings</span>
-                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Account preferences</p>
-              </div>
-            </a>
-            
-            <?php include 'include/googleTranslate.php'; ?>
-          </div>
-          
-          <!-- Divider -->
-          <div class="border-t border-gray-100 my-1"></div>
-          
-          <!-- Logout -->
-          <a href="/public_html/logout.php" 
-             class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-red-600 hover:bg-red-50 transition-colors group">
-            <div class="w-6 h-6 sm:w-8 sm:h-8 bg-red-50 rounded-lg flex items-center justify-center group-hover:bg-red-100 flex-shrink-0">
-              <i data-lucide="log-out" class="w-3 h-3 sm:w-4 sm:h-4 text-red-500"></i>
-            </div>
-            <div class="min-w-0">
-              <span class="font-medium">Logout</span>
-              <p class="text-[10px] sm:text-xs text-red-400 truncate hidden sm:block">Sign out of your account</p>
-            </div>
-          </a>
+     <!-- Dropdown Menu - Mobile Optimized -->
+<div id="userDropdown" class="fixed right-4 mt-2 w-56 sm:w-64 z-50 hidden" style="top: 60px;">
+  <div class="bg-white rounded-lg sm:rounded-xl shadow-2xl border border-gray-200 py-1 sm:py-2 transform transition-all duration-200">
+    
+    <!-- User header in dropdown (visible on all devices) -->
+    <div class="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-100">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <img src="/public_html/<?php echo htmlspecialchars($profileImage); ?>" 
+             alt="profile" 
+             class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg border-2 border-gray-200 object-cover" />
+        <div class="min-w-0">
+          <div class="font-medium text-gray-800 text-sm sm:text-base truncate"><?php echo htmlspecialchars($fullName); ?></div>
+          <div class="text-[10px] sm:text-xs text-gray-500 truncate"><?php echo htmlspecialchars($roleName); ?> • <?php echo htmlspecialchars($departmentName); ?></div>
         </div>
       </div>
+    </div>
+    
+    <!-- Menu Items -->
+    <div class="py-1">
+      <a href="/public_html/user/profile.php" 
+         class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+          <i data-lucide="user" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="font-medium">My Profile</span>
+          <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">View and edit profile</p>
+        </div>
+      </a>
+      
+      <a href="/public_html/user/changePassword.php" 
+         class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+          <i data-lucide="lock" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="font-medium">Change Password</span>
+          <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Update your password</p>
+        </div>
+      </a>
+      
+      <a href="/public_html/user/quick_signin.php" 
+         class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+          <i data-lucide="log-in" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="font-medium">Quick Sign In</span>
+          <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Quiz Sign In account</p>
+        </div>
+      </a>
+      
+      <a href="/public_html/settings/notificationPreferences.php" 
+         class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+          <i data-lucide="bell" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="font-medium">Notification Pref.</span>
+          <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Manage notifications</p>
+        </div>
+      </a>
+      
+      <a href="/public_html/user/setting.php" 
+         class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+          <i data-lucide="settings" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="font-medium">Settings</span>
+          <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Account preferences</p>
+        </div>
+      </a>
+      
+      <?php include 'include/googleTranslate.php'; ?>
+    </div>
+    
+    <!-- Divider -->
+    <div class="border-t border-gray-100 my-1"></div>
+    
+    <!-- Logout -->
+    <a href="/public_html/logout.php" 
+       class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-red-600 hover:bg-red-50 transition-colors group">
+      <div class="w-6 h-6 sm:w-8 sm:h-8 bg-red-50 rounded-lg flex items-center justify-center group-hover:bg-red-100 flex-shrink-0">
+        <i data-lucide="log-out" class="w-3 h-3 sm:w-4 sm:h-4 text-red-500"></i>
+      </div>
+      <div class="min-w-0">
+        <span class="font-medium">Logout</span>
+        <p class="text-[10px] sm:text-xs text-red-400 truncate hidden sm:block">Sign out of your account</p>
+      </div>
+    </a>
+  </div>
+</div>
     </div>
   </div>
 </div>
