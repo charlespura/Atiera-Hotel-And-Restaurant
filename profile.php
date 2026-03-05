@@ -29,20 +29,24 @@ if (!empty($_SESSION['user_id'])) {
         WHERE u.user_id = ?
         LIMIT 1
     ");
-    $stmt->bind_param("s", $userId);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    if ($result && $result->num_rows > 0) {
-        $userRow = $result->fetch_assoc();
-        $fullName = trim(($userRow['first_name'] ?? '') . ' ' . ($userRow['last_name'] ?? ''));
-        if ($fullName === "") $fullName = $userRow['username'];
-        $roleName = $userRow['role_name'] ?? 'Employee';
-        if (!empty($userRow['reference_image'])) {
-            $profileImage = "/" . $userRow['reference_image'];
+    if ($stmt) {
+        $stmt->bind_param("s", $userId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        if ($result && $result->num_rows > 0) {
+            $userRow = $result->fetch_assoc();
+            $fullName = trim(($userRow['first_name'] ?? '') . ' ' . ($userRow['last_name'] ?? ''));
+            if ($fullName === "") $fullName = $userRow['username'];
+            $roleName = $userRow['role_name'] ?? 'Employee';
+            if (!empty($userRow['reference_image'])) {
+                $profileImage = "/" . $userRow['reference_image'];
+            }
+            $prefersFullscreenFromDb = ($userRow['fullscreen_mode'] ?? 0) == 1;
         }
-        $prefersFullscreenFromDb = ($userRow['fullscreen_mode'] ?? 0) == 1;
+        $stmt->close();
+    } else {
+        error_log("profile.php: Failed to prepare main user query: " . $mainConn->error);
     }
-    $stmt->close();
 
     // --- Get department from EMPLOYEE DB ---
     if (!empty($employeeId)) {
@@ -53,13 +57,17 @@ if (!empty($_SESSION['user_id'])) {
             WHERE e.employee_id = ?
             LIMIT 1
         ");
-        $deptStmt->bind_param("s", $employeeId);
-        $deptStmt->execute();
-        $deptResult = $deptStmt->get_result();
-        if ($deptRow = $deptResult->fetch_assoc()) {
-            $departmentName = $deptRow['department_name'] ?? "N/A";
+        if ($deptStmt) {
+            $deptStmt->bind_param("s", $employeeId);
+            $deptStmt->execute();
+            $deptResult = $deptStmt->get_result();
+            if ($deptRow = $deptResult->fetch_assoc()) {
+                $departmentName = $deptRow['department_name'] ?? "N/A";
+            }
+            $deptStmt->close();
+        } else {
+            error_log("profile.php: Failed to prepare department query: " . $empConn->error);
         }
-        $deptStmt->close();
     }
 }
 ?>
