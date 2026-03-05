@@ -337,14 +337,135 @@ require_once __DIR__ . '/include/shortcuts_helper.php';
     <p class="text-gray-500 text-xs sm:text-sm mt-2 sm:mt-4">Press ESC to exit</p>
   </div>
 </div>
-
 <!-- Fullscreen iframe container for SPA-style navigation -->
 <div id="fullscreenFrameContainer" class="fixed inset-0 z-40 hidden bg-white">
-  <div id="fullscreenFrameLoader" class="absolute inset-0 flex items-center justify-center bg-white/80 text-gray-700 text-sm font-medium">
-    Loading...
+  <div id="fullscreenFrameLoader" class="absolute inset-0 flex items-center justify-center">
+    <div class="bg-gray-800 px-6 py-5 flex flex-col items-center gap-3 text-sm font-medium text-white rounded-lg relative shadow-xl animate-fade-in">
+      <!-- Company Logo with pulse animation -->
+      <div class="relative">
+        <img src="../picture/logo2.png" 
+             alt="Company Logo" 
+             class="h-12 w-auto object-contain animate-pulse-slow">
+        
+        <!-- Optional: Glow effect behind logo -->
+        <div class="absolute inset-0 bg-white/20 blur-xl rounded-full -z-10 animate-pulse"></div>
+      </div>
+      
+      <!-- Loading spinner and text -->
+      <div class="flex items-center gap-2 mt-1">
+        <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <span>Loading...</span>
+      </div>
+    </div>
   </div>
   <iframe id="fullscreenFrame" class="w-full h-full border-0" src=""></iframe>
 </div>
+
+<!-- Alternative minimalist version with just logo (no spinner) -->
+<div id="fullscreenFrameContainer2" class="fixed inset-0 z-40 hidden bg-white">
+  <div id="fullscreenFrameLoader2" class="absolute inset-0 flex items-center justify-center">
+    <div class="bg-gray-800 px-8 py-6 flex flex-col items-center gap-3 text-white rounded-xl relative shadow-2xl animate-fade-in">
+      <!-- Logo with rotating animation -->
+      <div class="relative">
+        <img src="../picture/logo2.png" 
+             alt="Company Logo" 
+             class="h-16 w-auto object-contain animate-spin-slow">
+        
+        <!-- Pulsing rings effect -->
+        <div class="absolute inset-0 rounded-full border-2 border-white/30 animate-ping"></div>
+        <div class="absolute inset-0 rounded-full border-2 border-white/20 animate-ping animation-delay-300"></div>
+      </div>
+      
+      <!-- Loading text with dots animation -->
+      <div class="text-sm font-medium mt-2">
+        <span class="inline-flex">
+          Loading
+          <span class="animate-ellipsis">.</span>
+          <span class="animate-ellipsis animation-delay-150">.</span>
+          <span class="animate-ellipsis animation-delay-300">.</span>
+        </span>
+      </div>
+    </div>
+  </div>
+  <iframe id="fullscreenFrame2" class="w-full h-full border-0" src=""></iframe>
+</div>
+
+<!-- Add these animation classes to your global CSS or style tag -->
+<style>
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  
+  .animate-fade-in {
+    animation: fade-in 0.3s ease-out forwards;
+  }
+  
+  @keyframes pulse-slow {
+    0%, 100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.8;
+      transform: scale(1.05);
+    }
+  }
+  
+  .animate-pulse-slow {
+    animation: pulse-slow 2s ease-in-out infinite;
+  }
+  
+  @keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  
+  .animate-spin-slow {
+    animation: spin-slow 8s linear infinite;
+  }
+  
+  @keyframes ellipsis {
+    0%, 20% { opacity: 0; transform: translateY(0); }
+    50% { opacity: 1; transform: translateY(-2px); }
+    80%, 100% { opacity: 0; transform: translateY(0); }
+  }
+  
+  .animate-ellipsis {
+    animation: ellipsis 1.4s infinite;
+    display: inline-block;
+    width: 4px;
+    margin-left: 2px;
+  }
+  
+  .animation-delay-150 {
+    animation-delay: 150ms;
+  }
+  
+  .animation-delay-300 {
+    animation-delay: 300ms;
+  }
+  
+  @keyframes ping {
+    75%, 100% {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+  
+  .animate-ping {
+    animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+</style>
 
 <!-- Render the shortcuts modal -->
 <?php renderShortcutsModal(); ?>
@@ -695,6 +816,19 @@ function closeFullscreenFrame() {
   }
 }
 
+function hideFullscreenUI() {
+  // Ensure overlays and iframe containers are hidden even if the browser exits fullscreen unexpectedly (e.g., ESC).
+  if (overlayTimeout) {
+    clearTimeout(overlayTimeout);
+    overlayTimeout = null;
+  }
+  if (fullscreenEntryOverlay) {
+    fullscreenEntryOverlay.classList.add('hidden');
+    fullscreenEntryOverlay.classList.remove('flex', 'animate-fade-out');
+  }
+  closeFullscreenFrame();
+}
+
 if (fullscreenFrame) {
   fullscreenFrame.addEventListener('load', () => {
     if (fullscreenFrameLoader) {
@@ -736,14 +870,9 @@ function toggleFullscreen() {
     // Exit fullscreen
     userInitiatedExit = true;
     setFullscreenPreference(false);
+    hideFullscreenUI();
     document.exitFullscreen();
     isFullscreen = false;
-    
-    // Hide overlay immediately
-    if (fullscreenEntryOverlay) {
-      fullscreenEntryOverlay.classList.add('hidden');
-      fullscreenEntryOverlay.classList.remove('flex', 'animate-fade-out');
-    }
   }
 }
 
@@ -754,18 +883,12 @@ if (fullscreenBtn) {
 document.addEventListener('fullscreenchange', () => {
   isFullscreen = !!document.fullscreenElement;
   if (!isFullscreen) {
-    if (fullscreenEntryOverlay) {
-      // Hide overlay when exiting fullscreen
-      fullscreenEntryOverlay.classList.add('hidden');
-      fullscreenEntryOverlay.classList.remove('flex', 'animate-fade-out');
-    }
-    closeFullscreenFrame();
-    // Only clear preference if the user intentionally exited (button/ESC). Navigation exits should keep it.
-    if (userInitiatedExit) {
+    hideFullscreenUI();
+    // Treat any exit as intentional so the page doesn't bounce back into fullscreen on the next click
+    if (prefersFullscreen) {
       setFullscreenPreference(false);
-    } else {
-      armGestureRestore();
     }
+    restoreArmed = false;
     userInitiatedExit = false;
   }
 });
