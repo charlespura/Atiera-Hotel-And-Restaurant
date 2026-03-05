@@ -13,6 +13,7 @@ $fullName = "Guest";
 $roleName = "";
 $departmentName = "N/A";
 $profileImage = "/default-avatar.png"; // fallback
+$prefersFullscreenFromDb = false;
 
 if (!empty($_SESSION['user_id'])) {
     $userId = $_SESSION['user_id'];
@@ -20,7 +21,7 @@ if (!empty($_SESSION['user_id'])) {
 
     // --- Get user name and role from MAIN DB ---
     $stmt = $mainConn->prepare("
-        SELECT u.username, u.reference_image, r.name AS role_name, p.first_name, p.last_name
+        SELECT u.username, u.reference_image, u.fullscreen_mode, r.name AS role_name, p.first_name, p.last_name
         FROM users u
         LEFT JOIN user_roles ur ON u.user_id = ur.user_id
         LEFT JOIN roles r ON ur.role_id = r.role_id
@@ -39,6 +40,7 @@ if (!empty($_SESSION['user_id'])) {
         if (!empty($userRow['reference_image'])) {
             $profileImage = "/" . $userRow['reference_image'];
         }
+        $prefersFullscreenFromDb = ($userRow['fullscreen_mode'] ?? 0) == 1;
     }
     $stmt->close();
 
@@ -336,6 +338,14 @@ require_once __DIR__ . '/include/shortcuts_helper.php';
   </div>
 </div>
 
+<!-- Fullscreen iframe container for SPA-style navigation -->
+<div id="fullscreenFrameContainer" class="fixed inset-0 z-40 hidden bg-white">
+  <div id="fullscreenFrameLoader" class="absolute inset-0 flex items-center justify-center bg-white/80 text-gray-700 text-sm font-medium">
+    Loading...
+  </div>
+  <iframe id="fullscreenFrame" class="w-full h-full border-0" src=""></iframe>
+</div>
+
 <!-- Render the shortcuts modal -->
 <?php renderShortcutsModal(); ?>
 
@@ -527,6 +537,11 @@ body.dropdown-open {
   overflow: hidden;
 }
 
+/* Fullscreen iframe container styles */
+#fullscreenFrameContainer iframe {
+  background: white;
+}
+
 /* Safe area insets for modern mobile devices */
 @supports (padding: max(0px)) {
   #notifDropdown {
@@ -586,14 +601,114 @@ window.addEventListener('resize', updateClock);
 // Fullscreen functionality
 const fullscreenBtn = document.getElementById('fullscreenBtn');
 const fullscreenEntryOverlay = document.getElementById('fullscreenEntryOverlay');
+const fullscreenFrameContainer = document.getElementById('fullscreenFrameContainer');
+const fullscreenFrame = document.getElementById('fullscreenFrame');
+const fullscreenFrameLoader = document.getElementById('fullscreenFrameLoader');
+const FULLSCREEN_PREF_KEY = 'hr_prefersFullscreen';
+const prefersFullscreenServer = <?php echo $prefersFullscreenFromDb ? 'true' : 'false'; ?>;
 let isFullscreen = false;
 let overlayTimeout;
+let userInitiatedExit = false;
+const storedFullscreen = localStorage.getItem(FULLSCREEN_PREF_KEY);
+let prefersFullscreen = storedFullscreen === null ? prefersFullscreenServer : storedFullscreen === 'true';
+if (storedFullscreen === null && prefersFullscreenServer) {
+  localStorage.setItem(FULLSCREEN_PREF_KEY, 'true');
+}
+let restoreArmed = false;
+
+function setFullscreenPreference(value) {
+  prefersFullscreen = value;
+  localStorage.setItem(FULLSCREEN_PREF_KEY, value ? 'true' : 'false');
+  updateFullscreenPreferenceOnServer(value);
+}
+
+async function updateFullscreenPreferenceOnServer(value) {
+  try {
+    await fetch('/public_html/include/updateFullscreenPref.php', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ fullscreen: value ? 1 : 0 })
+    });
+  } catch (err) {
+    console.error('Unable to update fullscreen preference on server', err);
+  }
+}
+
+function armGestureRestore() {
+  // Requesting fullscreen must follow a gesture; listen for the next one.
+  if (restoreArmed) return;
+  restoreArmed = true;
+  const gestureRestore = () => {
+    restoreArmed = false;
+    attemptRestoreFullscreen(true);
+  };
+  document.addEventListener('pointerdown', gestureRestore, { once: true });
+  document.addEventListener('keydown', gestureRestore, { once: true });
+}
+
+function attemptRestoreFullscreen(fromGesture = false) {
+  if (!prefersFullscreen || document.fullscreenElement) {
+    return;
+  }
+  // Skip automatic calls without a gesture to avoid browser warnings.
+  if (!fromGesture) {
+    armGestureRestore();
+    return;
+  }
+  document.documentElement.requestFullscreen().then(() => {
+    isFullscreen = true;
+  }).catch(() => {
+    // If the gesture failed (unlikely), arm the next gesture automatically.
+    armGestureRestore();
+  });
+}
+
+function shouldHandleLink(anchor) {
+  if (!anchor || !anchor.href) return false;
+  const href = anchor.getAttribute('href');
+  if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:')) return false;
+  if (anchor.target && anchor.target !== '_self') return false;
+  if (anchor.hasAttribute('download') || anchor.getAttribute('rel') === 'external') return false;
+  const url = new URL(href, window.location.href);
+  if (url.origin !== window.location.origin) return false;
+  // Skip logout so it can tear down fullscreen cleanly
+  if (url.pathname.includes('logout.php')) return false;
+  return url.pathname.endsWith('.php') || url.pathname.endsWith('/');
+}
+
+function openFullscreenFrame(url) {
+  if (!fullscreenFrameContainer || !fullscreenFrame) return;
+  if (!prefersFullscreen && !document.fullscreenElement) return;
+  fullscreenFrameLoader.classList.remove('hidden');
+  fullscreenFrameContainer.classList.remove('hidden');
+  fullscreenFrame.src = url;
+}
+
+function closeFullscreenFrame() {
+  if (fullscreenFrameContainer) {
+    fullscreenFrameContainer.classList.add('hidden');
+  }
+  if (fullscreenFrame) {
+    fullscreenFrame.src = '';
+  }
+}
+
+if (fullscreenFrame) {
+  fullscreenFrame.addEventListener('load', () => {
+    if (fullscreenFrameLoader) {
+      fullscreenFrameLoader.classList.add('hidden');
+    }
+  });
+}
 
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
     // Enter fullscreen
     document.documentElement.requestFullscreen().then(() => {
       isFullscreen = true;
+      setFullscreenPreference(true);
       
       // Show entry overlay
       if (fullscreenEntryOverlay) {
@@ -619,6 +734,8 @@ function toggleFullscreen() {
     });
   } else {
     // Exit fullscreen
+    userInitiatedExit = true;
+    setFullscreenPreference(false);
     document.exitFullscreen();
     isFullscreen = false;
     
@@ -636,15 +753,26 @@ if (fullscreenBtn) {
 
 document.addEventListener('fullscreenchange', () => {
   isFullscreen = !!document.fullscreenElement;
-  if (!isFullscreen && fullscreenEntryOverlay) {
-    // Hide overlay when exiting fullscreen
-    fullscreenEntryOverlay.classList.add('hidden');
-    fullscreenEntryOverlay.classList.remove('flex', 'animate-fade-out');
+  if (!isFullscreen) {
+    if (fullscreenEntryOverlay) {
+      // Hide overlay when exiting fullscreen
+      fullscreenEntryOverlay.classList.add('hidden');
+      fullscreenEntryOverlay.classList.remove('flex', 'animate-fade-out');
+    }
+    closeFullscreenFrame();
+    // Only clear preference if the user intentionally exited (button/ESC). Navigation exits should keep it.
+    if (userInitiatedExit) {
+      setFullscreenPreference(false);
+    } else {
+      armGestureRestore();
+    }
+    userInitiatedExit = false;
   }
 });
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && isFullscreen) {
+    userInitiatedExit = true;
     document.exitFullscreen();
   }
 });
@@ -687,7 +815,24 @@ document.addEventListener("DOMContentLoaded", function() {
   window.addEventListener('orientationchange', function() {
     updateClock();
   });
+  
+  // Try to restore fullscreen automatically if previously preferred
+  if (prefersFullscreen && !document.fullscreenElement) {
+    armGestureRestore();
+  }
 });
+
+// Intercept link clicks to keep fullscreen alive by loading target into iframe
+function handleFullscreenNavigation(e) {
+  if (!document.fullscreenElement) return;
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const anchor = e.target.closest ? e.target.closest('a') : null;
+  if (!anchor || !shouldHandleLink(anchor)) return;
+  e.preventDefault();
+  openFullscreenFrame(anchor.href);
+}
+
+document.addEventListener('click', handleFullscreenNavigation, true);
 
 // Notification functions
 const notifBell = document.getElementById('notifBell');
