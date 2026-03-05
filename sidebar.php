@@ -41,6 +41,26 @@ if (!$loggedInUserId) {
     header("Location: ../index.php"); 
     exit;
 }
+
+// Detect embed and shell contexts
+$fetchDest = strtolower($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '');
+$isIframeRequest = $fetchDest === 'iframe';
+$isEmbedRequest = (isset($_GET['embed']) && $_GET['embed'] !== '0') || $isIframeRequest;
+$currentScript = basename($_SERVER['SCRIPT_NAME'] ?? '');
+$insideShell = $currentScript === 'app-shell.php';
+
+// If not in shell and not an embed request, redirect page into the app shell so the sidebar stays persistent
+if (!$isEmbedRequest && !$insideShell) {
+    $fullPath = $_SERVER['REQUEST_URI'] ?? '';
+    $target = '/public_html/app-shell.php?page=' . urlencode($fullPath);
+    echo "<script>window.location.replace(" . json_encode($target) . ");</script>";
+    exit;
+}
+
+// When loading content inside an SPA/iframe, skip rendering the sidebar markup
+if ($isEmbedRequest) {
+    return;
+}
 ?>
 <!-- Add JavaScript idle detection for better UX -->
 <script>
@@ -394,10 +414,10 @@ if (!$loggedInUserId) {
   <!-- Logo + header -->
   <div class="flex items-center justify-between border-b border-gray-700 py-2">
     <a href="/public_html/timesheet/dashboard.php">
-      <img src="../picture/logo.png" alt="Logo" class="ml-10 h-20 sidebar-logo-expanded" />
+      <img src="/public_html/picture/logo.png" alt="Logo" class="ml-10 h-20 sidebar-logo-expanded" />
     </a>
     <a href="/public_html/timesheet/dashboard.php">
-      <img src="../picture/logo2.png" alt="Logo" class="h-20 sidebar-logo-collapsed hidden" />
+      <img src="/public_html/picture/logo2.png" alt="Logo" class="h-20 sidebar-logo-collapsed hidden" />
     </a>
   </div>
 
@@ -503,10 +523,10 @@ if (!$loggedInUserId) {
 <!-- Bottom logo with transparency -->
 <div class="flex items-center justify-between py-2 mt-2 opacity-10">
   <a href="/public_html/timesheet/dashboard.php">
-    <img src="../picture/logo.png" alt="Logo" class="ml-10 h-20 sidebar-logo-expanded" />
+    <img src="/public_html/picture/logo.png" alt="Logo" class="ml-10 h-20 sidebar-logo-expanded" />
   </a>
   <a href="/public_html/timesheet/dashboard.php">
-    <img src="../picture/logo2.png" alt="Logo" class="h-20 sidebar-logo-collapsed hidden" />
+    <img src="/public_html/picture/logo2.png" alt="Logo" class="h-20 sidebar-logo-collapsed hidden" />
   </a>
 </div>
 </div>
