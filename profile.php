@@ -323,6 +323,27 @@ require_once __DIR__ . '/include/shortcuts_helper.php';
   </div>
 </div>
 
+<!-- Page-level Loading Overlay (used when not in fullscreen) -->
+<div id="pageLoadingOverlay" class="fixed inset-0 z-40 hidden bg-white/90">
+  <div class="absolute inset-0 flex items-center justify-center">
+    <div class="bg-gray-800 px-6 py-5 flex flex-col items-center gap-3 text-sm font-medium text-white rounded-lg relative shadow-xl animate-fade-in">
+      <div class="relative">
+        <img src="../picture/logo2.png" 
+             alt="Company Logo" 
+             class="h-12 w-auto object-contain animate-pulse-slow">
+        <div class="absolute inset-0 bg-white/20 blur-xl rounded-full -z-10 animate-pulse"></div>
+      </div>
+      <div class="flex items-center gap-2 mt-1">
+        <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <span>Loading...</span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Fullscreen Entry Overlay (Shows briefly when entering fullscreen) - Mobile Optimized -->
 <div id="fullscreenEntryOverlay" class="fixed inset-0 bg-gradient-to-br from-gray-900 to-gray-800 z-50 hidden flex-col items-center justify-center transition-all duration-500 px-4">
   <div class="text-center animate-bounce-in">
@@ -672,6 +693,21 @@ body.dropdown-open {
 </style>
 
 <script>
+const pageLoadingOverlay = document.getElementById('pageLoadingOverlay');
+
+function showPageLoader() {
+  if (!pageLoadingOverlay || document.fullscreenElement) return;
+  pageLoadingOverlay.classList.remove('hidden');
+}
+
+function hidePageLoader() {
+  if (!pageLoadingOverlay) return;
+  pageLoadingOverlay.classList.add('hidden');
+}
+
+window.addEventListener('pageshow', hidePageLoader);
+window.addEventListener('beforeunload', showPageLoader);
+
 // Update clock function
 function updateClock() {
   const now = new Date();
@@ -796,6 +832,17 @@ function shouldHandleLink(anchor) {
   if (url.origin !== window.location.origin) return false;
   // Skip logout so it can tear down fullscreen cleanly
   if (url.pathname.includes('logout.php')) return false;
+  return url.pathname.endsWith('.php') || url.pathname.endsWith('/');
+}
+
+function shouldHandlePageLink(anchor) {
+  if (!anchor || !anchor.href) return false;
+  const href = anchor.getAttribute('href');
+  if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:')) return false;
+  if (anchor.target && anchor.target !== '_self') return false;
+  if (anchor.hasAttribute('download') || anchor.getAttribute('rel') === 'external') return false;
+  const url = new URL(href, window.location.href);
+  if (url.origin !== window.location.origin) return false;
   return url.pathname.endsWith('.php') || url.pathname.endsWith('/');
 }
 
@@ -956,6 +1003,19 @@ function handleFullscreenNavigation(e) {
 }
 
 document.addEventListener('click', handleFullscreenNavigation, true);
+
+function handlePageNavigationLoader(e) {
+  if (document.fullscreenElement) return;
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const anchor = e.target.closest ? e.target.closest('a') : null;
+  if (!anchor || !shouldHandlePageLink(anchor)) return;
+  showPageLoader();
+}
+
+document.addEventListener('click', handlePageNavigationLoader, true);
+document.addEventListener('submit', () => {
+  if (!document.fullscreenElement) showPageLoader();
+}, true);
 
 // Notification functions
 const notifBell = document.getElementById('notifBell');
@@ -1134,6 +1194,7 @@ async function loadNotifications() {
                 return;
             }
             
+            showPageLoader();
             window.location.href = redirectUrl;
           }
         };
