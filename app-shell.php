@@ -126,7 +126,7 @@ $initialSrc = $requestedPage . '?embed=1';
 
 <div class="flex h-full">
 
-<?php include __DIR__.'/sidebar.php'; ?>
+<?php include __DIR__.'/public_html/sidebar.php'; ?>
 
 <div class="flex-1 relative bg-gray-100">
 
