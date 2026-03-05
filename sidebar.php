@@ -48,9 +48,21 @@ $isIframeRequest = $fetchDest === 'iframe';
 $isEmbedRequest = (isset($_GET['embed']) && $_GET['embed'] !== '0') || $isIframeRequest;
 $currentScript = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $insideShell = $currentScript === 'app-shell.php';
+$currentUri = $_SERVER['REQUEST_URI'] ?? '';
+
+// Pages that should NOT be forced into the shell (e.g., clock-in standalone)
+$shellBypass = [
+    '/public_html/timeCheck/clockin.php',
+    '/timeCheck/clockin.php',
+    '/timeCheck/clockin'
+];
 
 // If not in shell and not an embed request, redirect page into the app shell so the sidebar stays persistent
-if (!$isEmbedRequest && !$insideShell) {
+if (
+    !$isEmbedRequest &&
+    !$insideShell &&
+    !in_array(parse_url($currentUri, PHP_URL_PATH), $shellBypass, true)
+) {
     $fullPath = $_SERVER['REQUEST_URI'] ?? '';
     $target = '/public_html/app-shell.php?page=' . urlencode($fullPath);
     echo "<script>window.location.replace(" . json_encode($target) . ");</script>";
