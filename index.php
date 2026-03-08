@@ -1178,6 +1178,13 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 })();
 </script>
 <head>
+<script>
+  // If the login page ever loads inside an iframe (e.g., after a timeout),
+  // break out to the top window so the sidebar/shell is removed.
+  if (window.top !== window.self) {
+    window.top.location = window.location.href;
+  }
+</script>
   
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
