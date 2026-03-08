@@ -200,3 +200,5 @@ if (configMenu) {
 .bg-gray-700 i.text-slate-400 { color: #94a3b8; }
 .bg-gray-700 i.text-indigo-400 { color: #818cf8; }
 </style>
+<!-- Add this to your settings pages if not already present -->
+<script src="https://unpkg.com/lucide@latest"></script>
