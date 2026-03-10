@@ -187,6 +187,8 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 // DASHBOARD METRICS (Only for Admin/Manager)
 $roles = $_SESSION['roles'] ?? 'Employee';
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
+$dashboardAllowedRoles = ['Admin', 'Manager'];
+$showDashboardCards = in_array($roles, $dashboardAllowedRoles);
 
 // DB Connections
 include __DIR__ . '/../dbconnection/dbEmployee.php';
@@ -1511,8 +1513,9 @@ function goBack() {
           </div>
           <?php include 'claimsnavbar.php'; ?>
 
+    <?php if ($showDashboardCards): ?>
     <!-- DASHBOARD CARDS -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
     <!-- Total Employees with Claims -->
     <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
         <div>
@@ -1647,7 +1650,14 @@ function goBack() {
         </div>
         <i data-lucide="calendar" class="w-10 h-10 text-orange-500"></i>
     </div>
-</div>
+    </div>
+    <?php else: ?>
+    <div class="mt-6 rounded-2xl bg-white shadow-md p-6 border border-gray-100">
+        <p class="text-sm text-gray-600">
+            Dashboard summaries are reserved for Admin and Manager roles. Contact an administrator if you believe you should see this data.
+        </p>
+    </div>
+    <?php endif; ?>
 <!-- ENHANCED FILTER FORM -->
 <form id="filterForm" class="bg-white shadow-md rounded-2xl p-6 mt-6 space-y-4">
     <!-- Main Filter Row 1 - Employee and Reference -->
