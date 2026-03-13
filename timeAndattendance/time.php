@@ -1075,66 +1075,66 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             </div>
           </div>
 
-          <!-- Predictions Section with Enhanced UI -->
-          <?php if (!empty($predictions)): ?>
-            <div class="mt-6 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-4 border border-purple-200">
-              <div class="flex items-center gap-2 mb-3">
-                <i data-lucide="sparkles" class="w-5 h-5 text-purple-600"></i>
-                <h4 class="font-semibold text-gray-800">AI Predictive Alerts</h4>
-                <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">ML-based</span>
-              </div>
-              
-              <div class="space-y-2">
-                <?php foreach ($predictions as $prediction): ?>
-                  <?php if (isset($prediction['type']) && $prediction['type'] == 'employee'): ?>
+  <!-- Predictions Section with Enhanced UI -->
+<?php if (!empty($predictions)): ?>
+    <div class="mt-6 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-4 border border-purple-200">
+        <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="sparkles" class="w-5 h-5 text-purple-600"></i>
+            <h4 class="font-semibold text-gray-800">AI Predictive Alerts</h4>
+            <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">ML-based</span>
+        </div>
+        
+        <div class="space-y-2">
+            <?php foreach ($predictions as $prediction): ?>
+                <?php if (isset($prediction['type']) && $prediction['type'] == 'employee'): ?>
                     <div class="prediction-badge flex items-center justify-between bg-white bg-opacity-70 p-3 rounded-lg border-l-4 
-                      <?= intval($prediction['confidence']) > 70 ? 'border-red-500' : 
-                         (intval($prediction['confidence']) > 50 ? 'border-yellow-500' : 'border-green-500') ?>">
-                      <div class="flex-1">
-                        <div class="flex items-center gap-2">
-                          <span class="font-medium text-gray-800"><?= htmlspecialchars($prediction['employee']) ?></span>
-                          <span class="text-xs bg-gray-100 px-2 py-0.5 rounded"><?= htmlspecialchars($prediction['department']) ?></span>
+                        <?= intval($prediction['confidence'] ?? 0) > 70 ? 'border-red-500' : 
+                           (intval($prediction['confidence'] ?? 0) > 50 ? 'border-yellow-500' : 'border-green-500') ?>">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-medium text-gray-800"><?= htmlspecialchars($prediction['employee'] ?? 'Unknown Employee') ?></span>
+                                <span class="text-xs bg-gray-100 px-2 py-0.5 rounded"><?= htmlspecialchars($prediction['department'] ?? 'N/A') ?></span>
+                            </div>
+                            <div class="text-sm text-gray-600 mt-1"><?= htmlspecialchars($prediction['prediction'] ?? 'No prediction available') ?></div>
+                            <?php if (isset($prediction['reason'])): ?>
+                                <div class="text-xs text-gray-500 mt-1">🔍 <?= htmlspecialchars($prediction['reason'] ?? '') ?></div>
+                            <?php endif; ?>
                         </div>
-                        <div class="text-sm text-gray-600 mt-1"><?= htmlspecialchars($prediction['prediction']) ?></div>
-                        <?php if (isset($prediction['reason'])): ?>
-                          <div class="text-xs text-gray-500 mt-1">🔍 <?= htmlspecialchars($prediction['reason']) ?></div>
-                        <?php endif; ?>
-                      </div>
-                      <div class="flex flex-col items-end ml-4">
-                        <span class="text-xs font-medium px-2 py-1 
-                          <?= intval($prediction['confidence']) > 70 ? 'bg-red-100 text-red-700' : 
-                             (intval($prediction['confidence']) > 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700') ?> 
-                          rounded-full">
-                          Risk: <?= htmlspecialchars($prediction['confidence']) ?>
-                        </span>
-                      </div>
+                        <div class="flex flex-col items-end ml-4">
+                            <span class="text-xs font-medium px-2 py-1 
+                                <?= intval($prediction['confidence'] ?? 0) > 70 ? 'bg-red-100 text-red-700' : 
+                                   (intval($prediction['confidence'] ?? 0) > 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700') ?> 
+                                rounded-full">
+                                Risk: <?= htmlspecialchars($prediction['confidence'] ?? 'N/A') ?>
+                            </span>
+                        </div>
                     </div>
-                  <?php elseif (isset($prediction['type']) && $prediction['type'] == 'department'): ?>
+                <?php elseif (isset($prediction['type']) && $prediction['type'] == 'department'): ?>
                     <div class="bg-orange-50 p-3 rounded-lg border-l-4 border-orange-500">
-                      <div class="flex items-center gap-2">
-                        <i data-lucide="users" class="w-4 h-4 text-orange-600"></i>
-                        <span class="font-medium text-gray-800"><?= htmlspecialchars($prediction['department']) ?> Department</span>
-                      </div>
-                      <div class="text-sm text-gray-600 mt-1"><?= htmlspecialchars($prediction['prediction']) ?></div>
-                      <?php if (isset($prediction['recommendation'])): ?>
-                        <div class="text-xs bg-white bg-opacity-60 p-2 mt-2 rounded">
-                          💡 Recommendation: <?= htmlspecialchars($prediction['recommendation']) ?>
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="users" class="w-4 h-4 text-orange-600"></i>
+                            <span class="font-medium text-gray-800"><?= htmlspecialchars($prediction['department'] ?? 'Unknown Department') ?> Department</span>
                         </div>
-                      <?php endif; ?>
+                        <div class="text-sm text-gray-600 mt-1"><?= htmlspecialchars($prediction['prediction'] ?? 'No prediction available') ?></div>
+                        <?php if (isset($prediction['recommendation'])): ?>
+                            <div class="text-xs bg-white bg-opacity-60 p-2 mt-2 rounded">
+                                💡 Recommendation: <?= htmlspecialchars($prediction['recommendation'] ?? '') ?>
+                            </div>
+                        <?php endif; ?>
                     </div>
-                  <?php elseif (isset($prediction['type']) && $prediction['type'] == 'peak'): ?>
+                <?php elseif (isset($prediction['type']) && $prediction['type'] == 'peak'): ?>
                     <div class="bg-blue-50 p-3 rounded-lg border-l-4 border-blue-500">
-                      <div class="flex items-center gap-2">
-                        <i data-lucide="clock" class="w-4 h-4 text-blue-600"></i>
-                        <span class="font-medium text-gray-800">Peak Hour Alert</span>
-                      </div>
-                      <div class="text-sm text-gray-600 mt-1"><?= htmlspecialchars($prediction['message']) ?></div>
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="clock" class="w-4 h-4 text-blue-600"></i>
+                            <span class="font-medium text-gray-800">Peak Hour Alert</span>
+                        </div>
+                        <div class="text-sm text-gray-600 mt-1"><?= htmlspecialchars($prediction['message'] ?? 'No message available') ?></div>
                     </div>
-                  <?php endif; ?>
-                <?php endforeach; ?>
-              </div>
-            </div>
-          <?php endif; ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+    </div>
+<?php endif; ?>
         </div>
 
         <!-- Dashboard Cards -->
