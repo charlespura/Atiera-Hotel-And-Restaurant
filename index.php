@@ -1191,7 +1191,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 <title>ATIERA — Secure Login</title>
 <link rel="icon" href="picture/logo2.png">
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="src/output.css">
+
 <link rel="stylesheet" href="src/output.css">
 <style>
   :root{
