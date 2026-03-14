@@ -63,6 +63,7 @@ if (isset($_GET['edit'])) {
 $result = $conn->query("SELECT * FROM office_locations ORDER BY id DESC");
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html>
 <head>

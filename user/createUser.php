@@ -200,6 +200,7 @@ if (!isset($_SESSION['roles'])) {
 ?>
 
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

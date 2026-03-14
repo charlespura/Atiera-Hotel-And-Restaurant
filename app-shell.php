@@ -115,6 +115,7 @@ $requestedPage = '/public_html' . $resolvedInternal;
 $initialSrc = $requestedPage . '?embed=1';
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -134,13 +135,77 @@ $initialSrc = $requestedPage . '?embed=1';
     background:rgba(17,24,39,.1);
     backdrop-filter:blur(2px);
 }
+
+:root {
+    --shell-bg: #f1f5f9;
+    --shell-panel: #ffffff;
+    --shell-text: #0f172a;
+    --shell-muted: #475569;
+    --shell-border: rgba(15,23,42,0.1);
+    --shell-toggle-bg: #ffffff;
+    --shell-toggle-text: #0f172a;
+    --shell-toggle-shadow: 0 8px 30px rgba(15,23,42,0.15);
+    color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+    --shell-bg: #020817;
+    --shell-panel: #0f172a;
+    --shell-text: #f8fafc;
+    --shell-muted: #cbd5f5;
+    --shell-border: rgba(248,250,252,0.08);
+    --shell-toggle-bg: #1f2937;
+    --shell-toggle-text: #f8fafc;
+    --shell-toggle-shadow: 0 8px 25px rgba(2,6,23,0.7);
+    color-scheme: dark;
+}
+
+body {
+    background-color: var(--shell-bg);
+    color: var(--shell-text);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+#spa-frame {
+    background-color: var(--shell-panel);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.theme-toggle-btn {
+    border: 1px solid var(--shell-border);
+    color: var(--shell-toggle-text);
+    background-color: var(--shell-toggle-bg);
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    box-shadow: var(--shell-toggle-shadow);
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+    transform: translateY(-1px);
+}
+
+.theme-toggle-btn:focus-visible {
+    outline: 2px solid rgba(96,165,250,0.8);
+    outline-offset: 2px;
+}
 </style>
 
 </head>
 
-<body class="h-screen overflow-hidden bg-gray-50">
+<body class="h-screen overflow-hidden">
 
-<div class="flex h-full">
+<div class="flex h-full relative">
+  <!-- <div class="absolute top-4 right-4 z-30">
+    <button id="themeToggleBtn" type="button" class="theme-toggle-btn" aria-label="Toggle dark mode">
+      🌙 Dark
+    </button>
+  </div> -->
 
 <?php include __DIR__.'/sidebar.php'; ?>
 
@@ -154,7 +219,8 @@ $initialSrc = $requestedPage . '?embed=1';
 id="spa-frame"
 name="spa-frame"
 src="<?= htmlspecialchars($initialSrc, ENT_QUOTES) ?>"
-class="w-full h-full border-0 bg-white"
+class="w-full h-full border-0"
+style="background: var(--shell-panel);"
 allowfullscreen
 title="Content"
 ></iframe>
@@ -184,6 +250,89 @@ const normalizeUrl = (url)=>{
     const u = new URL(url, window.location.origin);
     return u.pathname + u.search;
 };
+
+const themeStorageKey = 'app-shell-theme';
+const themeToggleBtn = document.getElementById('themeToggleBtn');
+const rootElement = document.documentElement;
+let activeTheme = 'light';
+
+const normalizeTheme = (value)=>{
+    return value === 'dark' ? 'dark' : 'light';
+};
+
+const updateThemeButton = (theme)=>{
+    if(!themeToggleBtn) return;
+    const next = theme === 'dark' ? 'light' : 'dark';
+    const icon = next === 'dark' ? '🌙' : '☀️';
+    const label = next === 'dark' ? 'Dark mode' : 'Light mode';
+    themeToggleBtn.innerHTML = `${icon} ${label}`;
+    themeToggleBtn.setAttribute('aria-label', `Switch to ${next} theme`);
+};
+
+const applyTheme = (value, persist=false)=>{
+    const normalized = normalizeTheme(value);
+    activeTheme = normalized;
+    rootElement.dataset.theme = normalized;
+    rootElement.classList.remove('theme-light','theme-dark');
+    rootElement.classList.add(`theme-${normalized}`);
+    document.body.dataset.theme = normalized;
+    updateThemeButton(normalized);
+    if(persist){
+        try {
+            localStorage.setItem(themeStorageKey, normalized);
+        } catch (err) {
+            console.error('Unable to persist theme preference', err);
+        }
+    }
+};
+
+const sendThemeToFrame = ()=>{
+    if(!frame?.contentWindow) return;
+    frame.contentWindow.postMessage({ type:'theme', value: activeTheme }, window.location.origin);
+};
+
+const initTheme = ()=>{
+    const storedTheme = (()=>{
+        try {
+            return localStorage.getItem(themeStorageKey);
+        } catch {
+            return null;
+        }
+    })();
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const initial = storedTheme || (prefersDark ? 'dark' : 'light');
+    applyTheme(initial);
+    sendThemeToFrame();
+};
+
+if(themeToggleBtn){
+    themeToggleBtn.addEventListener('click', ()=>{
+        const nextTheme = activeTheme === 'dark' ? 'light' : 'dark';
+        applyTheme(nextTheme, true);
+        sendThemeToFrame();
+    });
+}
+
+window.addEventListener('storage',(event)=>{
+    if(event.key === themeStorageKey && event.newValue){
+        applyTheme(event.newValue);
+        sendThemeToFrame();
+    }
+});
+
+window.addEventListener('message',(event)=>{
+    if(event.data?.type === 'request-theme'){
+        sendThemeToFrame();
+    }
+
+    if(event.data?.type === 'toggle-theme'){
+        const next = activeTheme === 'dark' ? 'light' : 'dark';
+        applyTheme(next, true);
+        sendThemeToFrame();
+    }
+});
+
+initTheme();
 
 /* embed parameter */
 
@@ -364,6 +513,7 @@ loader?.classList.add('hidden');
 attachFrameInterceptors();
 
 syncShellTitle();
+sendThemeToFrame();
 
 });
 

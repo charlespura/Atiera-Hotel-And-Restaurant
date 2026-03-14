@@ -275,6 +275,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 }
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

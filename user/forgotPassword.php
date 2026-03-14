@@ -165,7 +165,8 @@ function sendResetEmail($email, $token) {
         $mail->Subject = 'Password Reset Request - ATIERA';
         
         $htmlBody = "
-        <!DOCTYPE html>
+        <?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<!DOCTYPE html>
         <html>
         <head>
             <style>
@@ -397,6 +398,7 @@ if (isset($_COOKIE['theme'])) {
     $theme = $_COOKIE['theme'];
 }
 ?>
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth <?php echo $theme === 'dark' ? 'dark' : ''; ?>">
 <head>

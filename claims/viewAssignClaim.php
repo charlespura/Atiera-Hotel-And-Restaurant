@@ -777,6 +777,7 @@ $eventTypesRes = $shiftConn->query(
 $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

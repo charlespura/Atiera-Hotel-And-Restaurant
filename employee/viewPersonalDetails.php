@@ -118,6 +118,7 @@ $contracts   = $conn->query("SELECT contract_type_id, name FROM contract_types O
 $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY status_id");
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

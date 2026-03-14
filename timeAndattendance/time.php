@@ -856,7 +856,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 }
 
 ?>
-
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

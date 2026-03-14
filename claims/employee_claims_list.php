@@ -72,6 +72,7 @@ $employees = $result->fetch_all(MYSQLI_ASSOC);
 $stmt->close();
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html>
 <head>

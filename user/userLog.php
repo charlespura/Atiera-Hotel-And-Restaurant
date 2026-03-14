@@ -12,6 +12,7 @@ include '../dbconnection/mainDb.php';
 $mainConn = $conn;
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

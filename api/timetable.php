@@ -27,6 +27,7 @@ function imageUrl($fullPath) {
 }
 ?>
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>

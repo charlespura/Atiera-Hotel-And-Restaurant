@@ -172,6 +172,7 @@ $upcoming_sql = "SELECT h.*, ht.type_name, ht.color_code,
 $upcoming_result = $mainConn->query($upcoming_sql);
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

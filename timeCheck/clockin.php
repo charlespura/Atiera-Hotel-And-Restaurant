@@ -9,6 +9,7 @@ session_start();
 // ... (IP restriction code remains commented)
 
 ?>
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

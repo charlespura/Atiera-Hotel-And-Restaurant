@@ -280,6 +280,7 @@ $statuses = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY
 
 // Don't close connection yet - we need it for the dropdowns in HTML
 ?>
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

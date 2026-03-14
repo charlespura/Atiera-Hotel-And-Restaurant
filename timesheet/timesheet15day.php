@@ -324,6 +324,7 @@ $periodsQuery = $mainConn->query("
     ORDER BY period_start_15 DESC
 ");
 ?>
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

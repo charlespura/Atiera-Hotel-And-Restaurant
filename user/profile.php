@@ -202,6 +202,7 @@ $verificationLabel = $profile['is_verified'] ? 'Verified' : 'Pending verificatio
 $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700' : 'bg-yellow-100 text-amber-700';
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
