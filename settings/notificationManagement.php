@@ -155,6 +155,7 @@ foreach ($notifications as &$notif) {
 unset($notif);
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

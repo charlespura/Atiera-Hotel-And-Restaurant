@@ -55,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $departments = $conn->query("SELECT * FROM department_secrets ORDER BY id ASC");
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html>
 <head>

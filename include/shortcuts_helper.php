@@ -116,10 +116,10 @@ function renderShortcutsModal() {
     }
 
     .shortcuts-modal-content {
-        background-color: #fefefe;
+        background-color: var(--ps-page-panel, #fefefe);
         margin: 5% auto;
         padding: 20px;
-        border: 1px solid #888;
+        border: 1px solid var(--ps-page-border, #888);
         width: 80%;
         max-width: 900px;
         max-height: 80vh;
@@ -145,7 +145,7 @@ function renderShortcutsModal() {
 
     .shortcuts-modal-header h2 {
         margin: 0;
-        color: #333;
+        color: var(--ps-page-text, #333);
         display: flex;
         align-items: center;
         gap: 10px;
@@ -165,11 +165,11 @@ function renderShortcutsModal() {
         border: none;
         font-size: 28px;
         cursor: pointer;
-        color: #666;
+        color: var(--ps-page-text, #666);
     }
 
     .close-btn:hover {
-        color: #000;
+        color: var(--ps-page-text, #000);
     }
 
     .platform-indicator {
@@ -213,13 +213,15 @@ function renderShortcutsModal() {
     .shortcuts-table th {
         text-align: left;
         padding: 10px;
-        background-color: #f5f5f5;
+        background-color: var(--ps-page-panel, #f5f5f5);
         font-weight: bold;
+        color: var(--ps-page-text, #111);
     }
 
     .shortcuts-table td {
         padding: 8px 10px;
-        border-bottom: 1px solid #eee;
+        border-bottom: 1px solid var(--ps-page-border, #eee);
+        color: var(--ps-page-text, #111);
     }
 
     .shortcut-row.clickable {
@@ -228,15 +230,15 @@ function renderShortcutsModal() {
     }
 
     .shortcut-row.clickable:hover {
-        background-color: #f0f7ff;
+        background-color: rgba(255,255,255,0.08);
     }
 
     .shortcut-keys kbd {
-        background-color: #f7f7f7;
-        border: 1px solid #ccc;
+        background-color: rgba(255,255,255,0.08);
+        border: 1px solid var(--ps-page-border, #ccc);
         border-radius: 3px;
         box-shadow: 0 1px 0 rgba(0,0,0,0.2);
-        color: #333;
+        color: var(--ps-page-text, #333);
         display: inline-block;
         font-size: 12px;
         font-weight: bold;
@@ -247,17 +249,17 @@ function renderShortcutsModal() {
     }
 
     .shortcuts-modal-footer {
-        border-top: 2px solid #eee;
+        border-top: 2px solid var(--ps-page-border, #eee);
         padding-top: 15px;
         margin-top: 20px;
         text-align: center;
-        color: #666;
+        color: var(--ps-page-text, #666);
     }
 
     .shortcuts-modal-footer kbd {
-        background-color: #333;
-        border: 1px solid #666;
-        color: white;
+        background-color: var(--ps-page-text, #333);
+        border: 1px solid var(--ps-page-border, #666);
+        color: #f8fafc;
         padding: 2px 5px;
         border-radius: 3px;
     }
@@ -265,7 +267,7 @@ function renderShortcutsModal() {
     .no-shortcuts {
         text-align: center;
         padding: 40px;
-        color: #666;
+        color: var(--ps-page-text, #666);
         font-style: italic;
     }
 

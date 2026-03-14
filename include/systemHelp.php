@@ -8,6 +8,7 @@ $role = $_SESSION['roles'] ?? 'Employee';
 $isAdmin = $role === 'Admin';
 $isManager = $role === 'Manager';
 ?>
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

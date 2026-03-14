@@ -53,6 +53,7 @@ while($d = $departments_res->fetch_assoc()) {
 }
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html>
 <head>

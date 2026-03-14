@@ -31,6 +31,7 @@ if(isset($_POST['login'])){
 }
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html>
 <head>

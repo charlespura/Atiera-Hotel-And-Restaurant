@@ -52,6 +52,7 @@ if (isset($_GET['delete'])) {
 $events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at DESC");
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

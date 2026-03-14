@@ -26,6 +26,7 @@ if (isset($_GET['delete'])) {
 $result = $conn->query("SELECT * FROM module_heartbeat ORDER BY module_name ASC");
 if (!$result) die("Query failed: " . $conn->error);
 ?>
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

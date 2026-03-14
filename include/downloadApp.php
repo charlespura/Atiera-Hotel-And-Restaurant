@@ -140,6 +140,7 @@ __________    _____    __________________
 
 Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth antialiased <?php echo $theme === 'dark' ? 'dark' : ''; ?>">
 <head>

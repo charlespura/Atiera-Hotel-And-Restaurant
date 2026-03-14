@@ -120,6 +120,7 @@ $chartLabels = array_column($chartData, 'd');
 $chartCounts = array_column($chartData, 'c');
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

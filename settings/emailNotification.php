@@ -514,7 +514,8 @@ function prepareEmailContent($recipient, $notification) {
     
     // HTML Email Template
     $htmlBody = '
-    <!DOCTYPE html>
+    <?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<!DOCTYPE html>
     <html>
     <head>
         <meta charset="UTF-8">
@@ -982,6 +983,7 @@ if (isset($_GET['stats'])) {
  */
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

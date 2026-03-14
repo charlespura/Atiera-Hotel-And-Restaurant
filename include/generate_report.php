@@ -161,7 +161,8 @@ if ($format === 'pdf') {
 
         // Build HTML content
         $html = '
-        <!DOCTYPE html>
+        <?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<!DOCTYPE html>
         <html>
         <head>
             <meta charset="UTF-8">

@@ -184,6 +184,7 @@ $activeDepartments = $activeDepartmentsRes->fetch_assoc()['active'] ?? 0;
 $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepartments) * 100) : 0;
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

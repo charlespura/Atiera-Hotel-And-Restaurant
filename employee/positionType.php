@@ -53,6 +53,7 @@ if(isset($_GET['delete'])){
 }
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

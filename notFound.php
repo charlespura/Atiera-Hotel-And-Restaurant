@@ -49,6 +49,7 @@ if (!$loggedInUserId) {
 // --- Send correct 404 header ---
 http_response_code(404);
 ?>
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

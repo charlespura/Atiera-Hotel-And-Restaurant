@@ -5,6 +5,7 @@ ini_set('display_errors', 1);
 require_once '../config/heartbeat.php';
 updateModuleHeartbeat('Sync To Cloud');
 ?>
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

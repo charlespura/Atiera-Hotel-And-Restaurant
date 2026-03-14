@@ -5,6 +5,7 @@ ini_set('display_errors', 1);
 ?>
 
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

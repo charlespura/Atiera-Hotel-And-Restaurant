@@ -71,6 +71,7 @@ if (!empty($_SESSION['user_id'])) {
     }
 }
 ?>
+<?php include __DIR__ . '/include/theme-sync.php'; ?>
 
 <?php include '../loader.php'; ?>
 
@@ -118,6 +119,14 @@ require_once __DIR__ . '/include/shortcuts_helper.php';
   
   <!-- Spacer -->
   <div class="flex-1"></div>
+  
+  <!-- Inline theme toggle (mirrors shell toggle) -->
+  <div class="hidden sm:flex items-center">
+    <button id="pageThemeToggle" class="flex items-center gap-1 px-3 py-1.5 rounded-full border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-indigo-400">
+      <span class="text-xs font-semibold">Theme</span>
+      <span id="pageThemeToggleLabel" class="text-[10px] uppercase tracking-wide">Dark</span>
+    </button>
+  </div>
   
   <!-- Mobile Shortcut Button (visible on mobile only) -->
   <div class="relative group sm:hidden">
@@ -1312,4 +1321,55 @@ document.addEventListener('DOMContentLoaded', function() {
     lucide.createIcons();
   }
 });
+</script>
+
+<script>
+(function(){
+  const BUTTON_ID = 'pageThemeToggle';
+  const LABEL_ID = 'pageThemeToggleLabel';
+  const STORAGE_KEY = 'app-shell-theme';
+  const toggleBtn = document.getElementById(BUTTON_ID);
+  const label = document.getElementById(LABEL_ID);
+
+  const normalize = (value)=> value === 'dark' ? 'dark' : 'light';
+  const refreshLabel = (theme)=>{
+    if(!label) return;
+    label.textContent = theme === 'dark' ? 'Light' : 'Dark';
+  };
+
+  const postToggle = ()=>{
+    if(window.parent && window.parent !== window){
+      window.parent.postMessage({ type:'toggle-theme' }, window.location.origin);
+    }
+  };
+
+  const stored = ()=>{
+    try {
+      return localStorage.getItem(STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  };
+
+  const apply = (theme)=>{
+    refreshLabel(theme);
+  };
+
+  if(toggleBtn){
+    toggleBtn.addEventListener('click', postToggle);
+    apply(normalize(stored() || 'light'));
+  }
+
+  window.addEventListener('message',(event)=>{
+    if(event.data?.type === 'theme' && typeof event.data.value === 'string'){
+      apply(normalize(event.data.value));
+    }
+  });
+
+  window.addEventListener('storage',(event)=>{
+    if(event.key === STORAGE_KEY && event.newValue){
+      apply(normalize(event.newValue));
+    }
+  });
+})();
 </script>

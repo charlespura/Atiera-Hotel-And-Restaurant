@@ -1373,7 +1373,8 @@ if(isset($_GET['export'])) {
 
 // Remove old PDF generation code and replace with new export handling
 ?>
-
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<!DOCTYPE html>
 <!DOCTYPE html>
 <html lang="en">
 <head>

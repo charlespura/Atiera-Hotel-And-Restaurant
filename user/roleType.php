@@ -100,6 +100,7 @@ if (isset($_GET['delete'])) {
 $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

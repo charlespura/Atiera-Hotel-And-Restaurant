@@ -197,6 +197,7 @@ $num_rows = count($budget_rows);
 mysqli_free_result($result);
 ?>
 
+<?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
