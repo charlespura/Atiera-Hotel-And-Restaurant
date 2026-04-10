@@ -1,0 +1,529 @@
+# HR3 Feature Inventory
+
+This document summarizes the features implemented in the PHP code inside `public_html`, starting from `index.php` and following the actual application flow.
+
+## 1. Entry Flow
+
+### `index.php`
+- Main login page for the HR3 system.
+- Starts session handling and timezone setup.
+- Supports username or email login.
+- Uses Google reCAPTCHA on login.
+- Tracks failed login attempts in `login_attempts`.
+- Locks accounts, usernames, or IPs after repeated failed attempts.
+- Supports trusted-device recognition with expiry.
+- Sends device verification codes by email for untrusted devices.
+- Supports 2FA using Google Authenticator.
+- Supports 2FA recovery codes.
+- Stores remember-me tokens.
+- Logs login activity into `user_logins`.
+- Forces email verification before full access.
+- Can resend verification email.
+- Redirects successful login to `timesheet/dashboard.php`.
+
+### `logout.php`
+- Ends the session.
+- Clears remember-me tokens.
+- Updates active login log records with logout time.
+
+## 2. App Shell And Global Layout
+
+### `app-shell.php`
+- Wraps module pages inside a persistent shell layout.
+- Resolves requested internal pages safely.
+- Blocks path traversal and external URL injection.
+- Loads pages inside an iframe with `embed=1`.
+- Bypasses shell for standalone pages like face-recognition clock-in.
+
+### `sidebar.php`
+- Enforces authenticated access.
+- Adds inactivity timeout logout.
+- Redirects normal requests into the shell so the sidebar remains persistent.
+- Provides desktop sidebar and mobile bottom navigation.
+- Routes users to:
+  - Employee
+  - Dashboard
+  - Time and Attendance
+  - Shift and Schedule
+  - Timesheet
+  - Leave Management
+  - Claims and Reimbursement
+
+### `profile.php`
+- Shows current user profile summary in the header.
+- Displays department, role, profile image, clock, fullscreen toggle, theme toggle, and notification UI.
+- Loads keyboard shortcuts support.
+
+## 3. Dashboard
+
+### `timesheet/dashboard.php`
+- Central HR dashboard.
+- Role-aware summary for Admin, Manager, and Employee views.
+- Displays employee counts, status counts, claim counts, leave counts, attendance counts, and anomaly counts.
+- Shows attendance trend charts.
+- Shows claims trend data.
+- Filters data by manager department where applicable.
+
+### `timesheet/dashboard2.php`, `timesheet/employee_dashboard.php`
+- Additional dashboard variants for other user views.
+
+## 4. Employee Management
+
+### Main files
+- `employee/employee.php`
+- `employee/addemployee.php`
+- `employee/updateEmployee.php`
+- `employee/deleteEmployee.php`
+- `employee/viewPersonalDetails.php`
+- `employee/employeeNewhired.php`
+- `employee/syncEmployee.php`
+- `employee/departmentType.php`
+- `employee/positionType.php`
+
+### Features
+- Employee master list with search and filtering.
+- Department-based access restrictions for managers.
+- Add employee records.
+- Update employee records.
+- Delete employee records.
+- View employee personal details.
+- Manage department types.
+- Manage position types.
+- Sync employees from external source/API.
+- Auto-sync countdown in the employee navbar.
+- New-hire related employee view/page.
+
+## 5. Time And Attendance
+
+### Main files
+- `timeAndattendance/time.php`
+- `timeAndattendance/timeAnomaly.php`
+- `timeAndattendance/absenceManagement.php`
+- `timeAndattendance/employeeAttendanceReport.php`
+- `timeAndattendance/attendance_report_pdf.php`
+- `timeAndattendance/attendance_anomaly_report_pdf.php`
+- `timeAndattendance/attendance_anomaly_report_excel.php`
+- `timeAndattendance/attendance_anomaly_report_csv.php`
+- `timeAndattendance/anomaly_checker.php`
+- `timeAndattendance/cronjobAbsence.php`
+- `timeAndattendance/cctvMonitoring.php`
+- `timeCheck/clockin.php`
+- `timeCheck/verify.php`
+- `timeCheck/geoLocation.php`
+- `timeCheck/addGeolocation.php`
+- `timeCheck/setOfficeLocation.php`
+- `timeCheck/clock.php`
+
+### Features
+- Attendance log viewing.
+- Schedule-aware attendance lookup.
+- Hours-worked formatting and summaries.
+- AI-like attendance insight analysis in `time.php`.
+- Attendance anomaly monitoring.
+- Absence management.
+- Employee attendance reporting.
+- Export attendance reports to PDF.
+- Export anomaly reports to PDF, Excel, and CSV.
+- Face-recognition clock-in page.
+- Geolocation / allowed-location enforcement for clocking.
+- Office location setup for allowed clock-in areas.
+- CCTV monitoring link/page.
+- Background absence checking via cron-style script.
+
+## 6. Shift And Schedule Management
+
+### Main files
+- `shift/assignShift.php`
+- `shift/viewShift.php`
+- `shift/noShift.php`
+- `shift/reqShift.php`
+- `shift/shiftAutoBalance.php`
+- `shift/addShift.php`
+- `shift/reqType.php`
+- `shift/statusType.php`
+- `shift/holiday.php`
+- `shift/save_schedule.php`
+- `shift/save_note.php`
+- `shift/schedule_table_content.php`
+- `shift/getEmployees.php`
+- `shift/getPositions.php`
+- `shift/get_shifts.php`
+- `shift/get_request_types.php`
+- `shift/get_calendar_events.php`
+- `shift/download_calendar.php`
+- `shift/pdfreport.php`
+- `shift/exportpdf.php`
+- `shift/discord_callback.php`
+
+### Features
+- Assign shifts by employee, department, role, and week.
+- Manager department filtering for schedule actions.
+- View employee schedules with filters.
+- Track employees with no assigned shifts.
+- Employee shift request submission.
+- Admin/manager request approval and rejection.
+- Request deletion and bulk deletion.
+- Request types configuration.
+- Request status configuration.
+- Shift template/type creation.
+- Holiday configuration.
+- Schedule note saving.
+- Calendar event loading.
+- Calendar download/export.
+- PDF schedule export/reporting.
+- Shift auto-balancing across employees.
+- Discord DM notifications during shift balancing.
+- Discord OAuth connection callback for employees.
+
+## 7. Timesheet Management
+
+### Main files
+- `timesheet/timesheet.php`
+- `timesheet/timesheetReport.php`
+- `timesheet/timesheet15day.php`
+- `timesheet/fetch_timesheet_details.php`
+- `timesheet/timesheet_action.php`
+- `timesheet/timesheetSync.php`
+- `timesheet/timesheetSyncOnline.php`
+- `timesheet/timesheet_sync_api.php`
+- `timesheet/manageAllowedLocation.php`
+
+### Features
+- View all timesheets with filtering.
+- Timesheet generation from attendance and schedule data.
+- Individual timesheet approval and rejection.
+- Bulk timesheet approval and rejection.
+- Remarks on approval/rejection actions.
+- 15-day period timesheet view.
+- Timesheet report generation by employee and date range.
+- PDF/HTML/Excel export support inside report generation logic.
+- Password-protected report generation using saved report passwords.
+- Detailed timesheet modal/detail fetch.
+- Sync support between local and online timesheet sources.
+- Allowed-location management page exists for timesheet/location-related control.
+
+## 8. Leave Management
+
+### Main files
+- `leave/assignLeave.php`
+- `leave/leave.php`
+- `leave/leaveBalance.php`
+- `leave/employeeLeaveBalance.php`
+- `leave/leaveType.php`
+- `leave/get_leave_balance.php`
+
+### Features
+- Assign leave on behalf of employees.
+- Employee leave request submission.
+- Leave request approval, rejection, and cancellation.
+- Leave request deletion.
+- Leave-type configuration.
+- Gender-aware leave-type filtering.
+- Leave balance assignment.
+- Leave balance editing and deletion.
+- View employee leave balances.
+- View personal leave balances.
+- Attachment upload for leave requests.
+- Remaining-balance validation before submission.
+- Upcoming leave counters and summary cards.
+
+## 9. Claims And Reimbursement
+
+### Main files
+- `claims/viewAssignClaim.php`
+- `claims/claims.php`
+- `claims/claimsView.php`
+- `claims/claimsSummary.php`
+- `claims/employee_claims_list.php`
+- `claims/employee_claims_detail.php`
+- `claims/ajax_filter_claims.php`
+- `claims/ajax_filter_employee_summary.php`
+- `claims/search_employee.php`
+- `claims/eventType.php`
+- `claims/expensesType.php`
+- `claims/verify_money_password.php`
+- `claims/hide_all_amounts.php`
+- `claims/reveal_all_amounts.php`
+
+### Features
+- Employee claims list and detail views.
+- Create claim drafts.
+- Submit claims.
+- Cancel claims.
+- Approve claims.
+- Reject claims.
+- Add claim expense lines.
+- Add claim attachments.
+- Event-type configuration.
+- Expense-type configuration.
+- Claims budget summary page.
+- Department budget summary create, update, and delete in `claimsSummary.php`.
+- AJAX claim filtering and employee-summary filtering.
+- Employee lookup/search for claims workflows.
+- Extra security for viewing amounts:
+  - password verification
+  - NFC verification
+  - hide/reveal all amounts
+
+## 10. User Management And Account Security
+
+### Main files
+- `user/userProfile.php`
+- `user/userLog.php`
+- `user/createUser.php`
+- `user/roleType.php`
+- `user/changePassword.php`
+- `user/forgotPassword.php`
+- `user/resetPassword.php`
+- `user/verify-email.php`
+- `user/quick_signin.php`
+- `user/generate_quick_code.php`
+- `user/pdfReportPassword.php`
+- `user/setting.php`
+- `user/profile.php`
+- `user/privacyPolicy.php`
+- `user/terms.php`
+- `user/check_code_status.php`
+- `user/quick_login_redirect.php`
+
+### Features
+- User profile management.
+- User login activity logs.
+- Create user accounts linked to employees.
+- Assign roles to users.
+- Capture or upload reference/profile image during user creation.
+- Face token support during account creation.
+- Email verification flow.
+- Forgot-password flow with reset token email.
+- Password reset page.
+- Change-password page for logged-in users.
+- Quick sign-in code generation.
+- Quick sign-in approval page.
+- PDF report password management.
+- Terms and privacy pages.
+- Code status checking for quick login workflows.
+
+### `user/setting.php`
+- Google Authenticator 2FA enable/disable.
+- QR-code setup for 2FA.
+- Recovery code generation and storage.
+- Discord account connect/disconnect controls.
+- Bot invite and OAuth setup links.
+
+## 11. Notification, Settings, And Monitoring
+
+### Main files
+- `settings/notificationManagement.php`
+- `settings/notificationPreferences.php`
+- `settings/viewNotification.php`
+- `settings/emailNotification.php`
+- `settings/email_dashboard.php`
+- `settings/discord_management_notification.php`
+- `settings/send_discord_notification.php`
+- `settings/cron_email_notifications.php`
+- `settings/cron_send_discord_notifications.php`
+- `settings/process_discord_notifications_cron.php`
+- `settings/system_health.php`
+- `settings/module_name.php`
+- `settings/syncToCloud.php`
+
+### Features
+- Admin notification management table.
+- Enable/disable notifications by role.
+- Enable/disable individual notifications.
+- User global notification preferences for:
+  - email
+  - in-app
+  - Discord
+- Notification inbox view.
+- Mark single notification as read.
+- Mark all notifications as read.
+- Email notification processing and logging.
+- Email notification diagnostics and stats.
+- Discord notification sending, test sending, and logging.
+- System health dashboard:
+  - disk usage
+  - PHP memory usage
+  - main DB status
+  - employee DB status
+  - module heartbeat status
+  - API heartbeat status
+  - mobile API heartbeat status
+  - alerts
+  - DB backup actions
+- Module heartbeat listing and cleanup.
+- Cloud sync settings page exists.
+
+## 12. Search, Help, Chatbot, And Utilities
+
+### Main files
+- `include/searchGlobal.php`
+- `include/search.php`
+- `include/search_index.php`
+- `include/systemHelp.php`
+- `chatbot.php`
+- `api/chatbotApi.php`
+- `get_chat_history.php`
+- `save_chat_history.php`
+- `include/getNotifications.php`
+- `include/markAsRead.php`
+- `include/markAllAsRead.php`
+- `include/theme-sync.php`
+- `include/updateFullscreenPref.php`
+- `include/shortCut.php`
+- `include/shortcuts_helper.php`
+- `include/googleTranslate.php`
+- `include/downloadApp.php`
+- `include/cookiesNotice.php`
+- `include/nfc.php`
+- `include/check_nfc_status.php`
+- `include/verify_device.php`
+- `include/generate_report.php`
+
+### Features
+- Global search UI in sidebar.
+- Search API returning JSON results.
+- System help/manual page.
+- Embedded chatbot UI.
+- Chat history save/load.
+- Chatbot API can answer or act on:
+  - shift info
+  - leave info
+  - timesheet info
+  - claims info
+  - attendance info
+  - anomaly info
+  - holiday info
+  - profile info
+  - employee and admin summary questions
+  - leave actions
+- Notification dropdown in the header.
+- Theme synchronization between shell and pages.
+- Fullscreen preference persistence.
+- Keyboard shortcuts modal/helper.
+- Google Translate helper file exists.
+- Download-app helper file exists.
+- Cookie notice component exists.
+- NFC helper/status support.
+- Device verification helper for trusted-device logic.
+- System report generation with PDF/Excel/CSV output paths in `include/generate_report.php`.
+
+## 13. Mobile APIs
+
+### Main files
+- `mobileAppApi/mobile_auth.php`
+- `mobileAppApi/mobile_dashboardApi.php`
+- `mobileAppApi/mobile_timesheetApi.php`
+- `mobileAppApi/mobile_shiftApi.php`
+- `mobileAppApi/mobile_leaveApi.php`
+- `mobileAppApi/mobile_claimsApi.php`
+- `mobileAppApi/mobile_profileApi.php`
+- `mobileAppApi/mobile_notificationApi.php`
+- `mobileAppApi/mobile_geoLocation.php`
+- `mobileAppApi/mobile_addShiftApi.php`
+- `mobileAppApi/mobile_getServerTimeApi.php`
+- `mobileAppApi/verifyMobile.php`
+- `mobileAppApi/get_departments.php`
+- `mobileAppApi/get_positions.php`
+
+### Features
+- Mobile authentication.
+- Mobile 2FA verification support.
+- Mobile dashboard metrics.
+- Mobile timesheet listing and approval/rejection.
+- Mobile shift viewing and shift request actions.
+- Mobile leave balances, leave requests, approvals, balance management, and filtering.
+- Mobile claims listing, claim detail, approval/rejection/payment/cancellation, and bulk actions.
+- Mobile profile support.
+- Mobile notifications list and unread count.
+- Mobile geolocation support.
+- Mobile add-shift support.
+- Mobile server-time endpoint.
+- Mobile department and position lookup endpoints.
+
+## 14. Public/Integration APIs
+
+### Main files
+- `api/employeesApi.php`
+- `api/timesheetApi.php`
+- `api/scheduleApi.php`
+- `api/leaveApi.php`
+- `api/claimsApi.php`
+- `api/claimsApprove.php`
+- `api/TimeandAttendance.php`
+- `api/core1ApiShift.php`
+- `api/core2ApiShift.php`
+- `api/fullApi.php`
+- `api/hr4ApiLeave.php`
+- `api/leaveApihr2.php`
+- `api/leaveReqApi.php`
+- `api/leavereqSample.php`
+- `api/scheduleManagerApi.php`
+- `api/timetable.php`
+
+### Features
+- JSON employee listing API.
+- JSON timesheet CRUD/reporting API.
+- JSON schedule CRUD API.
+- JSON leave data API.
+- JSON claims listing/creation/payment API.
+- Additional cross-system integration endpoints for other HR/Core modules.
+
+## 15. Super Admin / Department Gateway
+
+### Main files
+- `HRSuperadmin/login.php`
+- `HRSuperadmin/dashboard.php`
+- `HRSuperadmin/manage_departments.php`
+- `HRSuperadmin/go_department.php`
+- `HRSuperadmin/audit_logs.php`
+- `HRSuperadmin/register.php`
+- `HRSuperadmin/logout.php`
+- `hr3/sso-login.php`
+- `hr3/dashboard.php`
+
+### Features
+- Super admin login and session control.
+- Department secret-key management.
+- Add, edit, activate/deactivate, regenerate, and delete department keys.
+- Audit log viewing with filters.
+- Gateway/dashboard for HR1, HR2, HR3, HR4, and Financials.
+- Basic HR3 SSO entry/dashboard.
+
+## 16. Sync And Sample Utilities
+
+### Main files
+- `syncOnlineToLocal/timesheetOnlineToLocal.php`
+- `sampleSync/localTOcloud.php`
+- `sampleSync/sync_to_cloud.php`
+- `sampleSync/sampleSync.php`
+- `sampleSync/todoCrud.php`
+- `sampleSync/todos_api.php`
+
+### Features
+- Sync timesheets from cloud to local database.
+- Example cloud/local sync utilities.
+- Sample todo CRUD and todo JSON API used for sync experiments.
+
+## 17. Cross-Cutting Technical Features
+
+- Role-aware access across Admin, Manager, Employee, and Super Admin flows.
+- Manager department scoping in multiple modules.
+- Separate employee DB and main DB usage.
+- Heartbeat tracking for modules and APIs.
+- Responsive layout with mobile navigation.
+- Theme synchronization support.
+- Notification system with in-app, email, and Discord delivery paths.
+- Report export support across multiple modules.
+- File upload support for leave and claims attachments.
+- Session timeout protection.
+- Trusted-device and 2FA security model.
+
+## 18. Main User Journey Summary
+
+1. User enters through `index.php`.
+2. Login is validated with reCAPTCHA, lockout checks, email verification, device verification, and optional 2FA.
+3. Successful login lands on the dashboard.
+4. `app-shell.php` and `sidebar.php` provide persistent navigation.
+5. User moves into Employee, Attendance, Shift, Timesheet, Leave, Claims, User, and Settings modules.
+6. Notifications, chatbot, search, and reporting are available globally.
