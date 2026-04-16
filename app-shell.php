@@ -115,7 +115,18 @@ $requestedPage = '/public_html' . $resolvedInternal;
 $initialSrc = $requestedPage . '?embed=1';
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php 
+$themeSyncPath = dirname(__DIR__) . '/include/theme-sync.php';
+if (file_exists($themeSyncPath)) {
+    include $themeSyncPath;
+} else {
+    // Fallback for different server structures
+    $themeSyncPath = __DIR__ . '/../include/theme-sync.php';
+    if (file_exists($themeSyncPath)) {
+        include $themeSyncPath;
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
