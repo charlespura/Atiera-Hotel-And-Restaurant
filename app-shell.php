@@ -182,6 +182,7 @@ body {
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+
 .theme-toggle-btn {
     border: 1px solid var(--shell-border);
     color: var(--shell-toggle-text);
