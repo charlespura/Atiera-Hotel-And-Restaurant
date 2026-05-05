@@ -2349,7 +2349,6 @@ modal.addEventListener('click', (e) => {
   </div>
 </div>
 
-<script src="/public_html/js/qrcode.min.js"></script>
 <script>
 const qrBtn = document.getElementById('qrSignInBtn');
 const qrModal = document.getElementById('qrSignModal');
@@ -2360,7 +2359,6 @@ const qrBox = document.getElementById('qrCodeBox');
 
 let qrPollTimer = null;
 let qrCountdownTimer = null;
-let qrCodeRenderer = null;
 
 function openQrModal() {
   qrModal.classList.remove('hidden');
@@ -2388,20 +2386,21 @@ function closeQrModal() {
 
 function renderQr(payload) {
   qrBox.innerHTML = '';
-  qrCodeRenderer = new QRCode(qrBox, {
-    text: payload,
-    width: 220,
-    height: 220,
-    colorDark: "#111827",
-    colorLight: "#ffffff",
-    correctLevel: QRCode.CorrectLevel ? QRCode.CorrectLevel.M : undefined
-  });
+  const img = document.createElement('img');
+  img.alt = 'QR Code';
+  img.width = 220;
+  img.height = 220;
+  // Use remote image QR generator to avoid JS library issues
+  img.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(payload)}`;
+  qrBox.appendChild(img);
 }
 
 qrBtn.addEventListener('click', async () => {
   try {
     const res = await fetch('user/generate_qr_login.php', { method: 'POST' });
-    const data = await res.json();
+    const text = await res.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch { data = { success: false, message: text || 'Invalid server response' }; }
 
     if (!data.success) {
       alert('❌ Could not generate QR: ' + (data.message || 'Unknown error'));

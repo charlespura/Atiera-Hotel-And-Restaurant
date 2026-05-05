@@ -1,9 +1,8 @@
 <?php
 session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+require __DIR__ . '/../helpers/main_db_json.php';
 
 date_default_timezone_set('Asia/Manila');
-$conn->query("SET time_zone = '+08:00'");
 
 header('Content-Type: application/json');
 
@@ -37,6 +36,14 @@ if ($token === '' || !preg_match('/^[a-f0-9]{32}$/', $token)) {
 }
 
 $token_hash = hash('sha256', $token);
+
+try {
+    $conn = hr3_main_db_connect();
+    $conn->query("SET time_zone = '+08:00'");
+} catch (Throwable $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    exit;
+}
 
 // Find most recent active unused token (hash is unique)
 $stmt = $conn->prepare("
@@ -80,4 +87,3 @@ if (!$ok) {
 }
 
 echo json_encode(['success' => true, 'message' => 'Approved']);
-

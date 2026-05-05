@@ -2,11 +2,12 @@
 session_start();
 date_default_timezone_set('Asia/Manila');
 
-include __DIR__ . '/../dbconnection/mainDb.php';
-if (!$conn) {
-    die("❌ Main database connection failed.");
+require __DIR__ . '/../helpers/main_db_json.php';
+try {
+    $mainConn = hr3_main_db_connect();
+} catch (Throwable $e) {
+    die("❌ Main database connection failed: " . $e->getMessage());
 }
-$mainConn = $conn;
 
 include __DIR__ . '/../dbconnection/dbEmployee.php';
 if (!$conn) {
@@ -63,4 +64,3 @@ if (!$user) {
 
 // Finalize login (no extra consent/remember handling here)
 finalizeLogin($user, $mainConn, false, false);
-

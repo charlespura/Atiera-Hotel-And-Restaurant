@@ -1,13 +1,15 @@
 <?php
 session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+require __DIR__ . '/../helpers/main_db_json.php';
 
 date_default_timezone_set('Asia/Manila');
-$conn->query("SET time_zone = '+08:00'");
 
 header('Content-Type: application/json');
 
 try {
+    $conn = hr3_main_db_connect();
+    $conn->query("SET time_zone = '+08:00'");
+
     // Cleanup expired/used tokens
     $cleanup = $conn->prepare("
         DELETE FROM qr_login_tokens
@@ -57,4 +59,3 @@ try {
 } catch (Throwable $e) {
     echo json_encode(['success' => false, 'message' => $e->getMessage()]);
 }
-
