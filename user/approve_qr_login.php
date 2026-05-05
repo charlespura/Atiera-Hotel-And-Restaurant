@@ -34,7 +34,12 @@ if ($payload === '') {
     echo json_encode([
         'success' => false,
         'message' => 'Missing payload',
-        'hint' => 'Expected JSON {"payload":"HR3QRLOGIN:<token>"} or POST/GET payload=HR3QRLOGIN:<token>'
+        'hint' => 'Expected JSON {"payload":"HR3QRLOGIN:<token>"} or POST/GET payload=HR3QRLOGIN:<token>',
+        'debug' => [
+            'method' => $_SERVER['REQUEST_METHOD'] ?? null,
+            'content_type' => $_SERVER['CONTENT_TYPE'] ?? ($_SERVER['HTTP_CONTENT_TYPE'] ?? null),
+            'raw_len' => is_string($raw) ? strlen($raw) : null
+        ]
     ]);
     exit;
 }

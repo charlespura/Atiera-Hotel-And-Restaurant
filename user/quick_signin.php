@@ -278,7 +278,7 @@ async function scanFrame() {
 async function approveQrPayload(payload) {
   stopQrCamera();
   try {
-    const res = await fetch('/public_html/user/approve_qr_login.php', {
+    const res = await fetch('approve_qr_login.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ payload })
