@@ -1,0 +1,83 @@
+<?php
+session_start();
+include __DIR__ . '/../dbconnection/mainDb.php';
+
+date_default_timezone_set('Asia/Manila');
+$conn->query("SET time_zone = '+08:00'");
+
+header('Content-Type: application/json');
+
+$approver_id = $_SESSION['user_id'] ?? null;
+if (!$approver_id) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'message' => 'Not logged in']);
+    exit;
+}
+
+$raw = file_get_contents('php://input');
+$data = json_decode($raw, true);
+$payload = is_array($data) ? ($data['payload'] ?? '') : '';
+
+$payload = trim((string)$payload);
+if ($payload === '') {
+    echo json_encode(['success' => false, 'message' => 'Missing payload']);
+    exit;
+}
+
+// Accept either full payload "HR3QRLOGIN:<token>" or raw "<token>"
+$token = $payload;
+if (str_starts_with($payload, 'HR3QRLOGIN:')) {
+    $token = substr($payload, strlen('HR3QRLOGIN:'));
+}
+$token = trim($token);
+
+if ($token === '' || !preg_match('/^[a-f0-9]{32}$/', $token)) {
+    echo json_encode(['success' => false, 'message' => 'Invalid QR token']);
+    exit;
+}
+
+$token_hash = hash('sha256', $token);
+
+// Find most recent active unused token (hash is unique)
+$stmt = $conn->prepare("
+    SELECT id, used, expires_at
+    FROM qr_login_tokens
+    WHERE qr_token_hash = ?
+    LIMIT 1
+");
+$stmt->bind_param("s", $token_hash);
+$stmt->execute();
+$row = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+
+if (!$row) {
+    echo json_encode(['success' => false, 'message' => 'Token not found']);
+    exit;
+}
+
+if ((int)$row['used'] === 1) {
+    echo json_encode(['success' => false, 'message' => 'Token already used']);
+    exit;
+}
+
+if (strtotime($row['expires_at']) < time()) {
+    echo json_encode(['success' => false, 'message' => 'Token expired']);
+    exit;
+}
+
+$upd = $conn->prepare("
+    UPDATE qr_login_tokens
+    SET used = 1, user_id = ?, approved_at = NOW()
+    WHERE id = ? AND used = 0
+");
+$upd->bind_param("ss", $approver_id, $row['id']);
+$ok = $upd->execute();
+$upd->close();
+
+if (!$ok) {
+    echo json_encode(['success' => false, 'message' => 'Approval failed']);
+    exit;
+}
+
+echo json_encode(['success' => true, 'message' => 'Approved']);
+
