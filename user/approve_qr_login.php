@@ -13,13 +13,29 @@ if (!$approver_id) {
     exit;
 }
 
-$raw = file_get_contents('php://input');
-$data = json_decode($raw, true);
-$payload = is_array($data) ? ($data['payload'] ?? '') : '';
+$payload = '';
 
-$payload = trim((string)$payload);
+// Accept JSON payload
+$raw = file_get_contents('php://input');
+if (is_string($raw) && trim($raw) !== '') {
+    $data = json_decode($raw, true);
+    if (is_array($data) && isset($data['payload'])) {
+        $payload = (string)$data['payload'];
+    }
+}
+
+// Accept regular POST/GET payload (fallback for clients that can't send JSON)
 if ($payload === '') {
-    echo json_encode(['success' => false, 'message' => 'Missing payload']);
+    $payload = (string)($_POST['payload'] ?? $_GET['payload'] ?? '');
+}
+
+$payload = trim($payload);
+if ($payload === '') {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Missing payload',
+        'hint' => 'Expected JSON {"payload":"HR3QRLOGIN:<token>"} or POST/GET payload=HR3QRLOGIN:<token>'
+    ]);
     exit;
 }
 

@@ -283,7 +283,9 @@ async function approveQrPayload(payload) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ payload })
     });
-    const data = await res.json();
+    const text = await res.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch { data = { success: false, message: text || 'Invalid server response' }; }
     if (!data.success) {
       qrScanStatus.textContent = '❌ ' + (data.message || 'Approval failed');
       return;
