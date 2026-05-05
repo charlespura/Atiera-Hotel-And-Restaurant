@@ -1593,6 +1593,11 @@ document.querySelector("form").addEventListener("submit", function () {
   Quick Sign In
 </button>
 
+<!-- QR Sign-In Button -->
+<button id="qrSignInBtn" type="button" class="btn btn-outline mt-2">
+  QR Sign In
+</button>
+
 <p class="text-xs text-center text-slate-500 dark:text-slate-400">
     © 2025 ATIERA BSIT 4101 CLUSTER 1 |
     <a href="/public_html/include/downloadApp.php" class="hover:underline">Download App </a>  <br>
@@ -2313,6 +2318,134 @@ modal.addEventListener('click', (e) => {
     if (e.target === modal) {
         closeModal();
     }
+});
+</script>
+
+<!-- QR Sign-In Modal -->
+<div id="qrSignModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div id="qrSignModalContent"
+       class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg w-96 text-center relative
+              transform transition-all duration-300 scale-95 opacity-0">
+    <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+      QR Sign-In
+    </h2>
+
+    <div class="flex items-center justify-center">
+      <div id="qrCodeBox" class="bg-white rounded-xl p-3 shadow-inner border border-slate-200"></div>
+    </div>
+
+    <p class="text-sm text-gray-500 dark:text-gray-400 mt-3">
+      Open <span class="font-medium">Profile → Quick Sign In</span> on your trusted device, then scan this QR.
+    </p>
+
+    <p id="qrSignCountdown" class="text-sm font-medium text-gray-700 dark:text-gray-300 mt-2">--s</p>
+
+    <div class="flex justify-center pt-4">
+      <button id="closeQrModalBtn"
+              class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium shadow transition">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="/public_html/js/qrcode.min.js"></script>
+<script>
+const qrBtn = document.getElementById('qrSignInBtn');
+const qrModal = document.getElementById('qrSignModal');
+const qrModalContent = document.getElementById('qrSignModalContent');
+const qrCountdownEl = document.getElementById('qrSignCountdown');
+const qrCloseBtn = document.getElementById('closeQrModalBtn');
+const qrBox = document.getElementById('qrCodeBox');
+
+let qrPollTimer = null;
+let qrCountdownTimer = null;
+let qrCodeRenderer = null;
+
+function openQrModal() {
+  qrModal.classList.remove('hidden');
+  qrModal.classList.add('flex');
+  setTimeout(() => {
+    qrModalContent.classList.remove('scale-95', 'opacity-0');
+    qrModalContent.classList.add('scale-100', 'opacity-100');
+  }, 10);
+}
+
+function closeQrModal() {
+  qrModalContent.classList.remove('scale-100', 'opacity-100');
+  qrModalContent.classList.add('scale-95', 'opacity-0');
+
+  setTimeout(() => {
+    qrModal.classList.add('hidden');
+    qrModal.classList.remove('flex');
+  }, 300);
+
+  if (qrPollTimer) clearInterval(qrPollTimer);
+  if (qrCountdownTimer) clearInterval(qrCountdownTimer);
+  qrPollTimer = null;
+  qrCountdownTimer = null;
+}
+
+function renderQr(payload) {
+  qrBox.innerHTML = '';
+  qrCodeRenderer = new QRCode(qrBox, {
+    text: payload,
+    width: 220,
+    height: 220,
+    colorDark: "#111827",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel ? QRCode.CorrectLevel.M : undefined
+  });
+}
+
+qrBtn.addEventListener('click', async () => {
+  try {
+    const res = await fetch('user/generate_qr_login.php', { method: 'POST' });
+    const data = await res.json();
+
+    if (!data.success) {
+      alert('❌ Could not generate QR: ' + (data.message || 'Unknown error'));
+      return;
+    }
+
+    renderQr(data.payload);
+    openQrModal();
+
+    // Countdown
+    const expiresAt = new Date(data.expires_at).getTime();
+    if (qrCountdownTimer) clearInterval(qrCountdownTimer);
+    qrCountdownTimer = setInterval(() => {
+      const remaining = Math.floor((expiresAt - Date.now()) / 1000);
+      if (remaining <= 0) {
+        qrCountdownEl.textContent = "Expired";
+        clearInterval(qrCountdownTimer);
+        if (qrPollTimer) clearInterval(qrPollTimer);
+      } else {
+        qrCountdownEl.textContent = `${remaining}s`;
+      }
+    }, 1000);
+
+    // Poll approval
+    if (qrPollTimer) clearInterval(qrPollTimer);
+    qrPollTimer = setInterval(async () => {
+      const check = await fetch(`user/check_qr_login_status.php?id=${encodeURIComponent(data.id)}`);
+      const status = await check.json();
+      if (status && status.approved && status.token) {
+        clearInterval(qrCountdownTimer);
+        clearInterval(qrPollTimer);
+        window.location.href = `/public_html/user/qr_login_redirect.php?token=${encodeURIComponent(status.token)}`;
+      }
+    }, 2000);
+
+  } catch (err) {
+    console.error(err);
+    alert('❌ Error generating QR Sign-In token.');
+  }
+});
+
+qrCloseBtn.addEventListener('click', closeQrModal);
+qrModal.addEventListener('click', (e) => {
+  if (e.target === qrModal) closeQrModal();
 });
 </script>
 
