@@ -1,12 +1,20 @@
 <?php
 header('Content-Type: application/json');
-include __DIR__ . '/../dbconnection/mainDb.php';
+require __DIR__ . '/../helpers/main_db_json.php';
 
 date_default_timezone_set('Asia/Manila');
 
 $id = $_GET['id'] ?? null;
 if (!$id) {
     echo json_encode(['success' => false, 'message' => 'Missing id']);
+    exit;
+}
+
+$conn = null;
+try {
+    $conn = hr3_main_db_connect();
+} catch (Throwable $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     exit;
 }
 
@@ -41,4 +49,3 @@ if ((int)$row['used'] === 1 && !empty($row['user_id']) && !empty($row['login_tok
 }
 
 echo json_encode(['success' => true, 'approved' => false]);
-
