@@ -385,6 +385,176 @@ $upcomingLeave = $shiftConn->query("
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="icon" type="image/png" href="/public_html/picture/logo2.png" />
+<style>
+    /* Dashboard card reveal animation (scroll + hover) */
+    .dash-reveal {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+        transition:
+            opacity 520ms cubic-bezier(0.21, 1, 0.32, 1),
+            transform 520ms cubic-bezier(0.21, 1, 0.32, 1);
+        will-change: opacity, transform;
+    }
+
+    .dash-reveal.dash-reveal--in {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    /* Subtle lift on hover (only after reveal) */
+    .dash-reveal.dash-reveal--in.dash-reveal--card:hover {
+        transform: translateY(-3px) scale(1.01);
+    }
+
+    /* Stat card shine on reveal / hover */
+    .dash-stat-card {
+        position: relative;
+        overflow: hidden;
+    }
+    .dash-stat-card::after {
+        content: "";
+        position: absolute;
+        top: -20%;
+        left: -60%;
+        width: 45%;
+        height: 140%;
+        transform: skewX(-18deg) translateX(-120%);
+        background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.45) 50%,
+            rgba(255, 255, 255, 0) 100%
+        );
+        pointer-events: none;
+        opacity: 0;
+    }
+    .dash-stat-card.dash-reveal--in::after {
+        opacity: 0.55;
+        animation: dashShine 900ms cubic-bezier(0.21, 1, 0.32, 1) 1;
+    }
+    .dash-stat-card:hover::after {
+        opacity: 0.65;
+        animation: dashShine 900ms cubic-bezier(0.21, 1, 0.32, 1) 1;
+    }
+    @keyframes dashShine {
+        0% { transform: skewX(-18deg) translateX(-120%); }
+        100% { transform: skewX(-18deg) translateX(360%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .dash-reveal,
+        .dash-reveal.dash-reveal--in {
+            opacity: 1 !important;
+            transform: none !important;
+            transition: none !important;
+        }
+        .dash-stat-card::after {
+            display: none !important;
+            animation: none !important;
+        }
+    }
+</style>
+<script>
+    // Shared (Admin/Manager + Employee) dashboard reveal
+    window.__hr3DashboardRevealInit = false;
+    window.initHr3DashboardReveal = function initHr3DashboardReveal() {
+        if (window.__hr3DashboardRevealInit) return;
+        window.__hr3DashboardRevealInit = true;
+
+        const main = document.querySelector('main');
+        if (!main) return;
+
+        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const selectors = [
+            // Top stat cards (anchors)
+            'a.bg-white.shadow-lg.rounded-2xl.p-6',
+            // Standard cards
+            'div.bg-white.rounded-2xl.shadow.p-6',
+            'div.bg-white.shadow-lg.rounded-2xl.p-6',
+            // Gradient welcome card (employee view)
+            'div.bg-gradient-to-r.rounded-2xl.p-8'
+        ];
+
+        const targets = Array.from(main.querySelectorAll(selectors.join(',')));
+        if (targets.length === 0) return;
+
+        targets.forEach((el, idx) => {
+            el.classList.add('dash-reveal');
+            if (el.tagName === 'A' || el.classList.contains('shadow-lg')) {
+                el.classList.add('dash-reveal--card');
+            }
+            const delay = Math.min(idx * 35, 220);
+            el.style.transitionDelay = `${delay}ms`;
+        });
+
+        function formatCount(value, el) {
+            const prefix = el.getAttribute('data-countup-prefix') || '';
+            const suffix = el.getAttribute('data-countup-suffix') || '';
+            const decimalsAttr = el.getAttribute('data-countup-decimals');
+            const decimals = decimalsAttr !== null ? Math.max(0, Math.min(6, parseInt(decimalsAttr, 10) || 0)) : 0;
+            const format = el.getAttribute('data-countup-format') || '';
+
+            let out = '';
+            if (format === 'currency0') {
+                out = Math.round(value).toLocaleString('en-US');
+            } else if (decimals > 0) {
+                out = value.toFixed(decimals);
+            } else {
+                out = Math.round(value).toLocaleString('en-US');
+            }
+            return `${prefix}${out}${suffix}`;
+        }
+
+        function animateCountupWithin(container) {
+            const nodes = Array.from(container.querySelectorAll('[data-countup][data-countup-to]'));
+            if (nodes.length === 0) return;
+
+            for (const el of nodes) {
+                if (el.__countedUp) continue;
+                el.__countedUp = true;
+
+                const to = parseFloat(el.getAttribute('data-countup-to') || '0');
+                const isNumber = Number.isFinite(to);
+                if (!isNumber) continue;
+
+                const duration = 650;
+                const start = performance.now();
+                const from = 0;
+
+                const tick = (now) => {
+                    const t = Math.min(1, (now - start) / duration);
+                    // easeOutCubic
+                    const eased = 1 - Math.pow(1 - t, 3);
+                    const current = from + (to - from) * eased;
+                    el.textContent = formatCount(current, el);
+                    if (t < 1) requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            }
+        }
+
+        if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+            targets.forEach((el) => {
+                el.classList.add('dash-reveal--in');
+                animateCountupWithin(el);
+            });
+            return;
+        }
+
+        const io = new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('dash-reveal--in');
+                    animateCountupWithin(entry.target);
+                    io.unobserve(entry.target);
+                }
+            }
+        }, { threshold: 0.12, rootMargin: '0px 0px -10% 0px' });
+
+        targets.forEach((el) => io.observe(el));
+    };
+</script>
 </head>
 <body class="h-screen overflow-hidden bg-gray-100">
 <div class="flex h-full">
@@ -413,72 +583,72 @@ $upcomingLeave = $shiftConn->query("
 
     <!-- Card: Total Employees -->
     <a href="/public_html/employee/employee.php" 
-       class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
               hover:bg-blue-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Total Employees</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1"><?= $totalEmployees ?></p>
-            <p class="text-xs text-green-600 mt-1"><?= $activeEmployees ?> active</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (int)$totalEmployees ?>"><?= $totalEmployees ?></p>
+            <p class="text-xs text-green-600 mt-1" data-countup data-countup-to="<?= (int)$activeEmployees ?>" data-countup-suffix=" active"><?= $activeEmployees ?> active</p>
         </div>
         <i data-lucide="users" class="w-10 h-10 text-blue-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
     <!-- Card: Attendance Today -->
     <a href="/public_html/timeAndattendance/time.php"
-       class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
               hover:bg-green-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Attendance Today</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1"><?= $attendanceToday ?></p>
-            <p class="text-xs text-gray-500 mt-1">Avg: <?= number_format($avgHoursToday, 1) ?> hrs</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (int)$attendanceToday ?>"><?= $attendanceToday ?></p>
+            <p class="text-xs text-gray-500 mt-1" data-countup data-countup-to="<?= (float)number_format((float)$avgHoursToday, 1, '.', '') ?>" data-countup-decimals="1" data-countup-prefix="Avg: " data-countup-suffix=" hrs">Avg: <?= number_format($avgHoursToday, 1) ?> hrs</p>
         </div>
         <i data-lucide="check-circle" class="w-10 h-10 text-green-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
     <!-- Card: Active Claims -->
     <a href="/public_html/claims/viewAssignClaim.php"
-       class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
               hover:bg-amber-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Active Claims</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1"><?= $activeClaims ?></p>
-            <p class="text-xs text-amber-600 mt-1">₱<?= number_format($totalClaimsAmount, 0) ?> total</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (int)$activeClaims ?>"><?= $activeClaims ?></p>
+            <p class="text-xs text-amber-600 mt-1" data-countup data-countup-to="<?= (float)$totalClaimsAmount ?>" data-countup-prefix="₱" data-countup-suffix=" total" data-countup-format="currency0">₱<?= number_format($totalClaimsAmount, 0) ?> total</p>
         </div>
         <i data-lucide="file-text" class="w-10 h-10 text-amber-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
     <!-- Card: Leave Requests -->
     <a href="/public_html/leave/assignLeave.php"
-       class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
               hover:bg-purple-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Leave Requests</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1"><?= $totalLeave ?></p>
-            <p class="text-xs text-purple-600 mt-1"><?= $pendingLeave ?> pending</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (int)$totalLeave ?>"><?= $totalLeave ?></p>
+            <p class="text-xs text-purple-600 mt-1" data-countup data-countup-to="<?= (int)$pendingLeave ?>" data-countup-suffix=" pending"><?= $pendingLeave ?> pending</p>
         </div>
         <i data-lucide="calendar" class="w-10 h-10 text-purple-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
     <!-- Card: Anomalies -->
     <a href="/public_html/timeAndattendance/timeAnomaly.php"
-       class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
               hover:bg-red-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Anomalies</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1"><?= $totalAnomalies ?></p>
-            <p class="text-xs text-red-600 mt-1"><?= $criticalAnomalies ?> critical</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (int)$totalAnomalies ?>"><?= $totalAnomalies ?></p>
+            <p class="text-xs text-red-600 mt-1" data-countup data-countup-to="<?= (int)$criticalAnomalies ?>" data-countup-suffix=" critical"><?= $criticalAnomalies ?> critical</p>
         </div>
         <i data-lucide="alert-triangle" class="w-10 h-10 text-red-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
     <!-- Card: Total Salary -->
     <a href="/public_html/employee/employee.php"
-       class="group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
+       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
               hover:bg-indigo-50 transition duration-200 border-l-4 border-transparent">
         <div>
             <h3 class="text-gray-500 text-xs uppercase tracking-wider">Total Salary</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1">₱<?= number_format($totalSalary/1000000, 1) ?>M</p>
-            <p class="text-xs text-gray-500 mt-1">Avg: ₱<?= number_format($avgSalary/1000, 0) ?>k</p>
+            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (float)number_format(((float)$totalSalary/1000000), 1, '.', '') ?>" data-countup-decimals="1" data-countup-prefix="₱" data-countup-suffix="M">₱<?= number_format($totalSalary/1000000, 1) ?>M</p>
+            <p class="text-xs text-gray-500 mt-1" data-countup data-countup-to="<?= (float)number_format(((float)$avgSalary/1000), 0, '.', '') ?>" data-countup-decimals="0" data-countup-prefix="Avg: ₱" data-countup-suffix="k">Avg: ₱<?= number_format($avgSalary/1000, 0) ?>k</p>
         </div>
         <i data-lucide="wallet" class="w-10 h-10 text-indigo-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
@@ -751,6 +921,10 @@ $upcomingLeave = $shiftConn->query("
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     lucide.createIcons();
+
+    if (typeof window.initHr3DashboardReveal === 'function') {
+        window.initHr3DashboardReveal();
+    }
 
     // Live Clock
   
@@ -1289,6 +1463,9 @@ $recentLeave = $shiftConn->query("
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     lucide.createIcons();
+    if (typeof window.initHr3DashboardReveal === 'function') {
+        window.initHr3DashboardReveal();
+    }
 
     // Personal Attendance Chart
     <?php if (!empty($personalChartLabels) && !empty($personalChartCounts)): ?>
