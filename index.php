@@ -1072,7 +1072,7 @@ if (isset($_GET['resend']) && $_GET['resend'] === '1' && isset($_SESSION['verifi
 
 <!-- 
 
-*** © 2025 ATIERA BSIT 4101 CLUSTER 1  ***
+*** © 2026 ATIERA BSIT 4101 CLUSTER 1  ***
 
     ________________.________________________    _____   
   /  _  \__    ___/|   \_   _____/\______   \  /  _  \  
@@ -1600,7 +1600,7 @@ document.querySelector("form").addEventListener("submit", function () {
 </button>
 
 <p class="text-xs text-center text-slate-500 dark:text-slate-400">
-    © 2025 ATIERA BSIT 4101 CLUSTER 1 |
+    © 2026 ATIERA BSIT 4101 CLUSTER 1 |
     <a href="/public_html/include/downloadApp.php" class="hover:underline">Download App </a>  <br>
     <a href="/public_html/timeCheck/clockin.php" class="hover:underline">Face Recognition</a>
 </p>

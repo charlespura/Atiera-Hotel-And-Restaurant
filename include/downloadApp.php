@@ -68,7 +68,7 @@ $decorativeImages = [
 ?>
 <!-- 
 
-*** © 2025 ATIERA BSIT 4101 CLUSTER 1 ***
+*** © 2026 ATIERA BSIT 4101 CLUSTER 1 ***
 
     ________________.________________________    _____   
   /  _  \__    ___/|   \_   _____/\______   \  /  _  \  
@@ -1248,7 +1248,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 
         <!-- Footer -->
         <footer class="text-center text-xs md:text-sm py-6 md:py-8 reveal reveal-delay-4" style="border-top: 1px solid var(--footer-border);">
-            <p class="font-medium" style="color: var(--text-tertiary);">© 2025 ATIERA BSIT 4201 CLUSTER 1. All rights reserved.</p>
+            <p class="font-medium" style="color: var(--text-tertiary);">© 2026 ATIERA BSIT 4201 CLUSTER 1. All rights reserved.</p>
           <p class="mt-2 flex items-center justify-center gap-2" style="color: var(--text-tertiary);">
     <span>4201</span>
     <span class="text-red-500 text-lg">Hr3</span>
