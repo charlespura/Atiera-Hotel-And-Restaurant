@@ -1423,6 +1423,7 @@ html.dark .code-input.filled {
 </head>
 
 <body class="grid md:grid-cols-2 gap-0 place-items-center p-6 md:p-10">
+<?php include_once __DIR__ . '/include/accessibilityMenu.php'; ?>
 <?php include_once __DIR__ . '/include/cookiesNotice.php'; ?>
 
   <!-- Watermark -->
