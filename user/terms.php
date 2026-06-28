@@ -177,7 +177,7 @@ ini_set('display_errors', 1);
     <p>For any questions regarding these Terms & Conditions, please contact the system administrator or HR representative.</p>
 
     <p class="mt-8 text-sm text-center">
-      © 2025 ATIERA BSIT 4101 CLUSTER 1
+      © 2026 ATIERA BSIT 4101 CLUSTER 1
     </p>
   </main>
 </section>
