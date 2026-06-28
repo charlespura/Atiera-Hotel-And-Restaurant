@@ -211,6 +211,7 @@ body {
 </head>
 
 <body class="h-screen overflow-hidden">
+<?php include_once __DIR__ . '/include/accessibilityMenu.php'; ?>
 
 <div class="flex h-full relative">
   <!-- <div class="absolute top-4 right-4 z-30">
