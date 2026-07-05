@@ -121,13 +121,16 @@ require_once __DIR__ . '/include/shortcuts_helper.php';
   <div class="flex-1"></div>
   
   <!-- Inline theme toggle (mirrors shell toggle) -->
-  <div class="hidden sm:flex items-center">
-    <button id="pageThemeToggle" class="flex items-center gap-1 px-3 py-1.5 rounded-full border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-indigo-400">
-      <span class="text-xs font-semibold">Theme</span>
-      <span id="pageThemeToggleLabel" class="text-[10px] uppercase tracking-wide">Dark</span>
-    </button>
-  </div>
-  
+<!-- Inline theme toggle - Minimal mobile version -->
+<div class="flex items-center">
+  <button id="pageThemeToggle" class="flex items-center gap-1 px-2 py-1.5 rounded-full border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-indigo-400">
+    <!-- Sun/Moon icon -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+    </svg>
+    <span id="pageThemeToggleLabel" class="text-[10px] uppercase tracking-wide hidden sm:inline">Dark</span>
+  </button>
+</div>
   <!-- Mobile Shortcut Button (visible on mobile only) -->
   <div class="relative group sm:hidden">
     <button onclick="openShortcutsModal()" class="p-1.5 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300" title="Keyboard Shortcuts">
