@@ -28,20 +28,288 @@ if (!$userId || !$employeeId) {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Chatbot</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="/public_html/src/output.css">
 <style>
-.chat-bubble{max-width:75%;padding:8px 12px;border-radius:12px;font-size:14px;line-height:1.4;word-break:break-word;}
-.chat-bot{background:#374151;align-self:flex-start;border-bottom-left-radius:.4rem;}
-.chat-user{background:#2563eb;align-self:flex-end;border-bottom-right-radius:.4rem;}
-.typing{display:flex;gap:4px;align-items:center;padding:12px 16px;}
-.dot{width:8px;height:8px;background:#9ca3af;border-radius:50%;animation:wave 1.1s infinite ease-in-out;}
-.dot:nth-child(2){animation-delay:0.2s;}
-.dot:nth-child(3){animation-delay:0.4s;}
-@keyframes wave{0%,60%,100%{transform:initial;}30%{transform:translateY(-8px);background:#d1d5db;}}
-.fullscreen{width:100vw!important;height:97vh!important;bottom:0!important;right:0!important;border-radius:0!important;
-display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
+/* ===== CHATBOT RESPONSIVE STYLES - BEST SOLUTION ===== */
+
+/* Base styles - Mobile First */
+#chatbotBox {
+    /* Start with mobile full-screen */
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100vh !important;
+    background: #1f2937;
+    z-index: 9999;
+    border-radius: 0 !important;
+    border: none !important;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(20px);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+/* When open on mobile */
+#chatbotBox.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+/* Desktop/Tablet override */
+@media (min-width: 768px) {
+    #chatbotBox {
+        position: fixed;
+        top: auto;
+        left: auto;
+        width: 420px !important;
+        height: 600px !important;
+        max-height: 80vh !important;
+        right: 24px;
+        bottom: 90px;
+        border-radius: 16px !important;
+        border: 1px solid #374151 !important;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        transform: scale(0.95) translateY(10px);
+    }
+    
+    #chatbotBox.open {
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* Mobile Optimizations */
+@media (max-width: 767px) {
+    /* Full screen header */
+    #chatbotBox .p-4 {
+        padding: 16px 20px;
+        background: #111827;
+        border-bottom: 1px solid #374151;
+        flex-shrink: 0;
+    }
+    
+    /* Scrollable content */
+    #chatContent {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 20px;
+        gap: 10px;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    /* Larger chat bubbles */
+    .chat-bubble {
+        max-width: 88%;
+        padding: 12px 16px;
+        font-size: 15px;
+        line-height: 1.5;
+        border-radius: 16px;
+    }
+    
+    /* Touch-optimized input area */
+    #chatbotBox .p-3 {
+        padding: 12px 16px;
+        background: #1f2937;
+        border-top: 1px solid #374151;
+        flex-shrink: 0;
+        gap: 10px;
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    
+    /* Input field - prevents iOS zoom */
+    #userInput {
+        padding: 12px 16px;
+        font-size: 16px !important;
+        min-height: 48px;
+        border-radius: 12px;
+        background: #374151;
+        color: white;
+        border: 1px solid #4b5563;
+        flex: 1;
+    }
+    
+    #userInput:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
+    }
+    
+    /* Large touch targets */
+    #voiceBtn,
+    #sendBtn {
+        min-height: 48px;
+        min-width: 48px;
+        padding: 0 16px;
+        font-size: 18px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    /* Close button for mobile */
+    .mobile-close-btn {
+        display: flex !important;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px;
+        background: #374151;
+        border-radius: 50%;
+        color: white;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        cursor: pointer;
+    }
+    
+    .desktop-close-btn {
+        display: none !important;
+    }
+    
+    /* Shift form mobile */
+    #shiftRequestForm {
+        padding: 16px;
+        gap: 12px;
+        background: #111827;
+        border-top: 1px solid #374151;
+        flex-shrink: 0;
+    }
+    
+    #shiftRequestForm input,
+    #shiftRequestForm select {
+        padding: 12px 14px;
+        font-size: 16px;
+        min-height: 48px;
+        background: #374151;
+        color: white;
+        border: 1px solid #4b5563;
+        border-radius: 8px;
+        width: 100%;
+    }
+    
+    #shiftRequestForm label {
+        font-size: 13px;
+        color: #e5e7eb;
+        font-weight: 500;
+    }
+    
+    /* Chat toggle button - adjusted for mobile */
+    .chat-toggle-container {
+        bottom: 80px !important;
+        right: 20px !important;
+    }
+}
+
+/* Tablet adjustments */
+@media (min-width: 768px) and (max-width: 1024px) {
+    #chatbotBox {
+        width: 380px !important;
+        height: 550px !important;
+        right: 24px;
+        bottom: 90px;
+    }
+    
+    .mobile-close-btn {
+        display: none !important;
+    }
+    
+    .desktop-close-btn {
+        display: flex !important;
+    }
+}
+
+/* Desktop shows both close buttons */
+@media (min-width: 1025px) {
+    .mobile-close-btn {
+        display: none !important;
+    }
+    
+    .desktop-close-btn {
+        display: flex !important;
+    }
+}
+
+/* Safe area support for notched phones */
+@supports (padding: max(0px)) {
+    #chatbotBox {
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+}
+
+/* Prevent body scroll when chat is open on mobile */
+body.chat-open {
+    overflow: hidden;
+    position: fixed;
+    width: 100%;
+}
+
+/* Chat bubble styles */
+.chat-bubble {
+    max-width: 75%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    word-break: break-word;
+}
+.chat-bot {
+    background: #374151;
+    align-self: flex-start;
+    border-bottom-left-radius: .4rem;
+}
+.chat-user {
+    background: #2563eb;
+    align-self: flex-end;
+    border-bottom-right-radius: .4rem;
+}
+.typing {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 12px 16px;
+}
+.dot {
+    width: 8px;
+    height: 8px;
+    background: #9ca3af;
+    border-radius: 50%;
+    animation: wave 1.1s infinite ease-in-out;
+}
+.dot:nth-child(2) {
+    animation-delay: 0.2s;
+}
+.dot:nth-child(3) {
+    animation-delay: 0.4s;
+}
+@keyframes wave {
+    0%,60%,100% {
+        transform: initial;
+    }
+    30% {
+        transform: translateY(-8px);
+        background: #d1d5db;
+    }
+}
+.fullscreen {
+    width: 100vw !important;
+    height: 100vh !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    right: 0 !important;
+    border-radius: 0 !important;
+    z-index: 99999 !important;
+}
 
 /* Custom loading spinner */
 .loading-spinner {
@@ -55,7 +323,9 @@ display:flex;flex-direction:column;z-index:9999;background:#1f2937;}
     margin-right: 8px;
 }
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 .loading-text {
     display: flex;
@@ -69,10 +339,10 @@ button:disabled {
     cursor: not-allowed;
 }
 
-/* Wake word indicator - positioned above chat toggle */
+/* Wake word indicator - responsive */
 .wake-word-indicator {
     position: fixed;
-    bottom: 160px; /* Higher position above the chat toggle */
+    bottom: 160px;
     right: 30px;
     background: #0e0918;
     color: white;
@@ -89,10 +359,9 @@ button:disabled {
     white-space: nowrap;
 }
 
-/* Mobile adjustment */
 @media (max-width: 768px) {
     .wake-word-indicator {
-        bottom: 190px; /* Even higher on mobile to avoid chat toggle and settings */
+        bottom: 190px;
         right: 20px;
         font-size: 12px;
         padding: 8px 16px;
@@ -114,9 +383,15 @@ button:disabled {
     background: #dc2626;
 }
 @keyframes pulse-green {
-    0% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.7); }
-    70% { box-shadow: 0 0 0 10px rgba(5, 150, 105, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+    0% {
+        box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(5, 150, 105, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(5, 150, 105, 0);
+    }
 }
 
 /* Voice wave animation for mic button */
@@ -125,12 +400,21 @@ button:disabled {
     background-color: #dc2626 !important;
 }
 @keyframes pulse-red {
-    0% { transform: scale(1); background-color: #dc2626; }
-    50% { transform: scale(1.1); background-color: #ef4444; }
-    100% { transform: scale(1); background-color: #dc2626; }
+    0% {
+        transform: scale(1);
+        background-color: #dc2626;
+    }
+    50% {
+        transform: scale(1.1);
+        background-color: #ef4444;
+    }
+    100% {
+        transform: scale(1);
+        background-color: #dc2626;
+    }
 }
 
-/* Wake word settings panel */
+/* Wake word settings panel - Mobile friendly */
 .wake-settings {
     position: absolute;
     bottom: 100%;
@@ -138,41 +422,53 @@ button:disabled {
     background: #1f2937;
     border: 1px solid #374151;
     border-radius: 8px;
-    padding: 10px;
+    padding: 12px;
     margin-bottom: 10px;
     display: none;
-    z-index: 10001; /* Higher than indicator */
+    z-index: 10001;
     min-width: 200px;
 }
+
+@media (max-width: 767px) {
+    .wake-settings {
+        right: -10px;
+        min-width: 180px;
+        padding: 10px;
+    }
+}
+
 .wake-settings.show {
     display: block;
 }
 
-/* Mobile adjustment for settings */
-@media (max-width: 768px) {
-    .wake-settings {
-        right: -10px;
-        min-width: 180px;
-    }
-}
-
 /* Chat box base styles */
 #chatbotBox {
-    transition: opacity 0.3s, scale 0.3s;
+    transition:
+        opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
 }
 
 /* Listening animation for input */
 @keyframes listening-pulse {
-    0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); }
-    70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    0% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(37, 99, 235, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+    }
 }
 .input-listening {
     animation: listening-pulse 1.5s infinite;
     border-color: #2563eb !important;
 }
 
-/* Chat toggle container */
+/* Chat toggle container - Responsive */
 .chat-toggle-container {
     position: fixed;
     bottom: 24px;
@@ -182,10 +478,22 @@ button:disabled {
     align-items: center;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .chat-toggle-container {
-        bottom: 20px;
-        right: 20px;
+        bottom: 80px !important;
+        right: 20px !important;
+    }
+    
+    /* Hide hover text on mobile */
+    .hover-text {
+        display: none !important;
+    }
+}
+
+@media (min-width: 768px) {
+    .chat-toggle-container {
+        bottom: 24px;
+        right: 24px;
     }
 }
 
@@ -221,10 +529,8 @@ button:disabled {
 </div>
 
 <!-- Chat Toggle -->
-<div class="fixed bottom-6 right-6 flex items-center z-[9999] group md:bottom-6 bottom-24">
-  <span class="opacity-0 max-w-0 overflow-hidden whitespace-nowrap bg-[#0e0918] text-white text-base rounded-full 
-        px-0 py-2.5 mr-3 shadow-lg transition-all duration-700 ease-in-out
-        group-hover:max-w-[160px] group-hover:px-5 group-hover:opacity-100">Chat with us</span>
+<div class="chat-toggle-container">
+  <span class="hover-text hidden md:inline-block">Chat with us</span>
   <button id="chatbotToggle" class="bg-[#0e0918] rounded-full p-2.5 shadow-lg hover:bg-[#1a1230] transition-colors relative">
     <img src="/picture/logo2.png" alt="Chatbot" class="w-10 h-10 object-contain">
     
@@ -235,10 +541,10 @@ button:disabled {
   <!-- Wake word settings panel -->
   <div id="wakeSettingsPanel" class="wake-settings">
     <div class="text-white text-sm mb-2">Voice Settings</div>
-   <label class="flex items-center gap-2 text-white text-sm mb-2">
-  <input type="checkbox" id="wakeWordEnabled" class="rounded">
-  <span>Enable "Hey Chatbot"</span>
-</label>
+    <label class="flex items-center gap-2 text-white text-sm mb-2">
+      <input type="checkbox" id="wakeWordEnabled" class="rounded">
+      <span>Enable "Hey Chatbot"</span>
+    </label>
     <div class="text-xs text-gray-400 mb-2">Wake word: "Hey Chatbot"</div>
     <button id="testWakeWord" class="w-full bg-blue-600 text-white text-xs py-1 rounded hover:bg-blue-700 mb-1">
       Test Microphone
@@ -247,40 +553,51 @@ button:disabled {
   </div>
 </div>
 
-
 <!-- Chat Window -->
-<div id="chatbotBox" class="fixed bottom-20 right-6 w-96 h-[30rem] bg-gray-800 border border-gray-700 z-[9999]
-  rounded-xl shadow-lg scale-95 opacity-0 pointer-events-none transition-all duration-300 overflow-hidden flex flex-col">
+<div id="chatbotBox" class="fixed bottom-20 right-6 w-96 h-[30rem] bg-gray-800 border border-gray-700 z-[9999] rounded-xl shadow-lg scale-95 opacity-0 pointer-events-none transition-all duration-300 overflow-hidden flex flex-col">
 
   <!-- Header -->
-  <div class="flex items-center justify-between p-4 bg-gray-900 border-b border-gray-700 text-white">
+  <div class="flex items-center justify-between p-4 bg-gray-900 border-b border-gray-700 text-white flex-shrink-0">
     <div class="flex items-center gap-3">
       <img src="/picture/logo2.png" class="w-8 h-8 rounded-full">
-      <span>ATIERAbot | HR3</span>
+      <span class="text-sm font-medium">ATIERAbot | HR3</span>
     </div>
     <div class="flex gap-2">
-      <a href="<?php echo $helpPath; ?>" class="bg-gray-700 p-2 rounded-full" title="Help" target="_blank" rel="noopener noreferrer">?</a>
-      <button id="zoomBtn" class="bg-gray-700 p-2 rounded-full">⛶</button>
-      <button id="closeBtn" class="bg-gray-700 p-2 rounded-full">✖</button>
+      <a href="<?php echo $helpPath; ?>" class="bg-gray-700 p-2 rounded-full hover:bg-gray-600 transition-colors" title="Help" target="_blank" rel="noopener noreferrer">
+        <span class="text-sm">?</span>
+      </a>
+      <button id="zoomBtn" class="bg-gray-700 p-2 rounded-full hover:bg-gray-600 transition-colors">
+        <span class="text-sm">⛶</span>
+      </button>
+      <!-- Mobile close button (visible on mobile) -->
+      <button id="closeBtnMobile" class="mobile-close-btn bg-gray-700 rounded-full hover:bg-gray-600 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+      <!-- Desktop close button -->
+      <button id="closeBtn" class="desktop-close-btn bg-gray-700 p-2 rounded-full hover:bg-gray-600 transition-colors">
+        <span class="text-sm">✖</span>
+      </button>
     </div>
   </div>
 
   <!-- Chat Content -->
   <div id="chatContent" class="p-4 text-white flex flex-col gap-2 overflow-y-auto flex-1"></div>
   
-<!-- SHIFT REQUEST FORM (hidden by default) -->
-<div id="shiftRequestForm" class="p-3 bg-gray-900 border-t border-gray-700 flex flex-col gap-2 hidden">
+  <!-- SHIFT REQUEST FORM (hidden by default) -->
+  <div id="shiftRequestForm" class="p-3 bg-gray-900 border-t border-gray-700 flex flex-col gap-2 hidden">
     <label class="text-white">Select Date:</label>
     <input type="text" id="requestDate" placeholder="mm/dd/yyyy" class="rounded px-2 py-1 text-white">
 
     <label class="text-white">Request Type:</label>
     <select id="requestType" class="rounded px-2 py-1 text-white">
-        <option value="">Select Request Type</option>
+      <option value="">Select Request Type</option>
     </select>
 
     <label class="text-white">Select Shift (optional):</label>
     <select id="shiftId" class="rounded px-2 py-1 text-white">
-        <option value="">None</option>
+      <option value="">None</option>
     </select>
 
     <label class="text-white">Notes (optional):</label>
@@ -288,27 +605,27 @@ button:disabled {
 
     <!-- Buttons row -->
     <div class="flex gap-2 mt-2">
-        <button id="submitShiftRequest" class="flex-1 bg-green-600 hover:bg-green-700 px-3 py-2 text-white rounded-lg transition-colors">
-            Submit Request
-        </button>
-        <button id="closeShiftForm" class="flex-1 bg-red-600 hover:bg-red-700 px-3 py-2 text-white rounded-lg transition-colors">
-            Close Form
-        </button>
+      <button id="submitShiftRequest" class="flex-1 bg-green-600 hover:bg-green-700 px-3 py-2 text-white rounded-lg transition-colors">
+        Submit Request
+      </button>
+      <button id="closeShiftForm" class="flex-1 bg-red-600 hover:bg-red-700 px-3 py-2 text-white rounded-lg transition-colors">
+        Close Form
+      </button>
     </div>
-</div>
-<!-- Chat Input -->
-<div class="p-3 bg-gray-900 border-t border-gray-700 flex gap-2 items-center relative">
+  </div>
+  
+  <!-- Chat Input -->
+  <div class="p-3 bg-gray-900 border-t border-gray-700 flex gap-2 items-center relative">
     <input id="userInput" type="text" placeholder="Type a message or say 'Hey Chatbot'..." class="flex-1 rounded-lg px-3 py-2 text-white text-sm">
     <button id="voiceBtn" class="bg-green-600 px-3 py-2 text-white rounded-lg hover:bg-green-700 transition-colors relative" title="Click to talk">
-        🎤
-        <span class="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full" id="voiceActiveDot"></span>
+      🎤
+      <span class="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full" id="voiceActiveDot"></span>
     </button>
     <button id="sendBtn" class="bg-blue-600 px-3 py-2 text-white rounded-lg">Send</button>
 
     <!-- Autocomplete Dropdown -->
     <ul id="commandList" class="absolute bottom-full left-0 mb-1 w-full bg-gray-800 text-white rounded-lg overflow-hidden hidden z-10"></ul>
-</div>
-
+  </div>
 </div>
 
 <script>
@@ -328,6 +645,7 @@ const testWakeWord = document.getElementById("testWakeWord");
 const micTestResult = document.getElementById("micTestResult");
 const toggleBtn = document.getElementById("chatbotToggle");
 const closeBtnX = document.getElementById("closeBtn");
+const closeBtnMobile = document.getElementById("closeBtnMobile");
 
 // User and API info
 const userId = "<?php echo htmlspecialchars($userId, ENT_QUOTES); ?>";
@@ -346,6 +664,60 @@ let wakeWordRestartTimeout = null;
 let manualVoiceActive = false;
 let manualRecognition = null;
 let pauseWakeWord = false;
+
+// ===== IMPROVED CHAT TOGGLE FUNCTIONS =====
+
+// Open chat with animation
+function openChat() {
+    box.classList.add('open');
+    document.body.classList.add('chat-open');
+    loadChatHistory();
+    
+    setTimeout(() => {
+        userInput.focus();
+    }, 300);
+    
+    // Hide wake word indicator
+    updateWakeWordVisibility();
+}
+
+// Close chat with animation
+function closeChat() {
+    box.classList.remove('open');
+    document.body.classList.remove('chat-open');
+    stopManualVoice();
+    
+    // Show wake word indicator again after closing
+    setTimeout(() => {
+        updateWakeWordVisibility();
+    }, 300);
+    
+    // Restart wake word detection
+    if (wakeWordEnabled.checked && !pauseWakeWord) {
+        setTimeout(() => {
+            startWakeWordDetection();
+        }, 500);
+    }
+}
+
+// Toggle chat
+function toggleChat() {
+    if (box.classList.contains('open')) {
+        closeChat();
+    } else {
+        openChat();
+    }
+}
+
+// Check if chat is open
+function isChatOpen() {
+    return box.classList.contains('open');
+}
+
+// Force open chat (alias)
+function forceOpenChat() {
+    openChat();
+}
 
 // ==================== PERSISTENCE ====================
 
@@ -734,70 +1106,6 @@ function stopManualVoice() {
     }
 }
 
-// ==================== CHAT FUNCTIONS ====================
-
-// Check if chat is open
-function isChatOpen() {
-    return box.style.opacity === "1" || box.style.opacity === 1;
-}
-
-// Force open chat
-function forceOpenChat() {
-    console.log("Opening chat...");
-    
-    // Direct style manipulation
-    box.style.opacity = "1";
-    box.style.scale = "1";
-    box.style.pointerEvents = "auto";
-    box.style.visibility = "visible";
-    box.style.display = "flex";
-    
-    // Hide wake word indicator
-    updateWakeWordVisibility();
-    
-    // Load chat history
-    loadChatHistory();
-    
-    // Focus input
-    setTimeout(() => {
-        userInput.focus();
-    }, 300);
-}
-
-// Toggle chat
-function toggleChat() {
-    if (isChatOpen()) {
-        closeChat();
-    } else {
-        forceOpenChat();
-    }
-}
-
-// Close chat
-function closeChat() {
-    box.style.opacity = "0";
-    box.style.scale = "0.95";
-    box.style.pointerEvents = "none";
-    stopManualVoice();
-    
-    // Show wake word indicator again after closing
-    setTimeout(() => {
-        updateWakeWordVisibility();
-    }, 300);
-    
-    // Restart wake word detection
-    if (wakeWordEnabled.checked && !pauseWakeWord) {
-        setTimeout(() => {
-            startWakeWordDetection();
-        }, 500);
-    }
-}
-
-// Open chat (alias for forceOpenChat)
-function openChat() {
-    forceOpenChat();
-}
-
 // ==================== UI HELPER FUNCTIONS ====================
 
 // Show wake word message
@@ -865,11 +1173,19 @@ toggleBtn.addEventListener("click", (e) => {
     toggleChat();
 });
 
-// Close button
+// Desktop close button
 closeBtnX.addEventListener("click", (e) => {
     e.stopPropagation();
     closeChat();
 });
+
+// Mobile close button
+if (closeBtnMobile) {
+    closeBtnMobile.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeChat();
+    });
+}
 
 // ESC key
 document.addEventListener("keydown", (e) => {
@@ -878,9 +1194,11 @@ document.addEventListener("keydown", (e) => {
     }
 });
 
-// Click outside
+// Click outside (desktop only)
 document.addEventListener("click", (e) => {
-    if (isChatOpen() && !box.contains(e.target) && !toggleBtn.contains(e.target) && !wakeSettingsBtn.contains(e.target) && !wakeSettingsPanel.contains(e.target)) {
+    if (window.innerWidth >= 768 && isChatOpen() && 
+        !box.contains(e.target) && !toggleBtn.contains(e.target) && 
+        !wakeSettingsBtn.contains(e.target) && !wakeSettingsPanel.contains(e.target)) {
         closeChat();
         updateWakeWordVisibility();
     }
