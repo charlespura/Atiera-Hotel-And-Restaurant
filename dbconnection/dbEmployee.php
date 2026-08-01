@@ -17,24 +17,34 @@ if (file_exists($localAutoload)) {
     die('vendor/autoload.php not found.');
 }
 
-$dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__));
+$envPath = dirname(__DIR__);
+
+echo "<pre>";
+echo "HTTP_HOST: " . ($_SERVER['HTTP_HOST'] ?? 'NOT SET') . "\n";
+echo "ENV PATH: " . $envPath . "\n\n";
+
+$dotenv = Dotenv\Dotenv::createImmutable($envPath);
 $dotenv->safeLoad();
 
 $localHosts = ['localhost', '127.0.0.1', '192.168.100.3'];
 
 $isLocal = in_array($_SERVER['HTTP_HOST'] ?? '', $localHosts);
 
+echo "IS LOCAL: " . ($isLocal ? 'YES' : 'NO') . "\n";
+
 $prefix = $isLocal ? 'LOCAL' : 'PROD';
 
-$conn = new mysqli(
-    $_ENV["{$prefix}_EMP_DB_HOST"],
-    $_ENV["{$prefix}_EMP_DB_USER"],
-    $_ENV["{$prefix}_EMP_DB_PASS"],
-    $_ENV["{$prefix}_EMP_DB_NAME"]
-);
+echo "PREFIX: {$prefix}\n\n";
 
-if ($conn->connect_error) {
-    die("Database connection failed: " . $conn->connect_error);
-}
+echo "{$prefix}_EMP_DB_HOST = ";
+var_dump($_ENV["{$prefix}_EMP_DB_HOST"] ?? null);
 
-$conn->set_charset('utf8mb4');
+echo "{$prefix}_EMP_DB_USER = ";
+var_dump($_ENV["{$prefix}_EMP_DB_USER"] ?? null);
+
+echo "{$prefix}_EMP_DB_NAME = ";
+var_dump($_ENV["{$prefix}_EMP_DB_NAME"] ?? null);
+
+echo "</pre>";
+
+exit;
