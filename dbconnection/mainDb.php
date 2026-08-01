@@ -3,9 +3,11 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-// Autoload path detection
+// Local XAMPP
 $localAutoload = __DIR__ . '/../vendor/autoload.php';
-$prodAutoload  = __DIR__ . '/../../vendor/autoload.php';
+
+// Production Hosting
+$prodAutoload = __DIR__ . '/../../vendor/autoload.php';
 
 if (file_exists($localAutoload)) {
     require_once $localAutoload;
@@ -15,27 +17,23 @@ if (file_exists($localAutoload)) {
     die('vendor/autoload.php not found.');
 }
 
-// .env path detection
-$envPath = file_exists(dirname(__DIR__) . '/.env')
-    ? dirname(__DIR__)
-    : dirname(__DIR__, 2);
-
-$dotenv = Dotenv\Dotenv::createImmutable($envPath);
+// Load .env
+$dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__, 2));
 $dotenv->safeLoad();
 
-// Environment detection
+// Detect environment
 $localHosts = ['localhost', '127.0.0.1', '192.168.100.3'];
 
 $isLocal = in_array($_SERVER['HTTP_HOST'] ?? '', $localHosts);
 
 $prefix = $isLocal ? 'LOCAL' : 'PROD';
 
-// Database connection
+// Connect
 $conn = new mysqli(
-    $_ENV["{$prefix}_MAIN_DB_HOST"],
-    $_ENV["{$prefix}_MAIN_DB_USER"],
-    $_ENV["{$prefix}_MAIN_DB_PASS"],
-    $_ENV["{$prefix}_MAIN_DB_NAME"]
+    $_ENV["{$prefix}_MAIN_DB_HOST"] ?? '',
+    $_ENV["{$prefix}_MAIN_DB_USER"] ?? '',
+    $_ENV["{$prefix}_MAIN_DB_PASS"] ?? '',
+    $_ENV["{$prefix}_MAIN_DB_NAME"] ?? ''
 );
 
 if ($conn->connect_error) {
