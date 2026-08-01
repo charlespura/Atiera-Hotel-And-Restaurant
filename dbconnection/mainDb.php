@@ -1,45 +1,34 @@
 <?php
-
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-// Autoload path detection
-$localAutoload = __DIR__ . '/../vendor/autoload.php';
-$prodAutoload  = __DIR__ . '/../../vendor/autoload.php';
-
-if (file_exists($localAutoload)) {
-    require_once $localAutoload;
-} elseif (file_exists($prodAutoload)) {
-    require_once $prodAutoload;
+// Detect local environment (localhost + LAN IP)
+if (
+    strpos($_SERVER['SERVER_NAME'], 'localhost') !== false ||
+    strpos($_SERVER['SERVER_NAME'], '127.0.0.1') !== false ||
+    strpos($_SERVER['SERVER_NAME'], '192.168.100.3') !== false
+) {
+    // Local / LAN settings
+    $host = "localhost";
+    $user = "root";
+    $pass = "";
+    $db   = "hr3_maindbhr3";
 } else {
-    die('vendor/autoload.php not found.');
+    // Live server settings
+    $host = "localhost";
+    $user = "hratier2";
+    $pass = "REMOVED_DB_PASSWORD";
+    $db   = "hr3_maindbhr3";
 }
 
-// .env path detection
-$envPath = file_exists(dirname(__DIR__) . '/.env')
-    ? dirname(__DIR__)
-    : dirname(__DIR__, 2);
+// Create connection
+$conn = new mysqli($host, $user, $pass, $db);
 
-$dotenv = Dotenv\Dotenv::createImmutable($envPath);
-$dotenv->safeLoad();
-
-// Environment detection
-$localHosts = ['localhost', '127.0.0.1', '192.168.100.3'];
-
-$isLocal = in_array($_SERVER['HTTP_HOST'] ?? '', $localHosts);
-
-$prefix = $isLocal ? 'LOCAL' : 'PROD';
-
-// Database connection
-$conn = new mysqli(
-    $_ENV["{$prefix}_MAIN_DB_HOST"],
-    $_ENV["{$prefix}_MAIN_DB_USER"],
-    $_ENV["{$prefix}_MAIN_DB_PASS"],
-    $_ENV["{$prefix}_MAIN_DB_NAME"]
-);
-
+// Check connection
 if ($conn->connect_error) {
     die("Database connection failed: " . $conn->connect_error);
 }
 
-$conn->set_charset('utf8mb4');
+// Charset
+$conn->set_charset("utf8mb4");
+?>
