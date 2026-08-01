@@ -1,34 +1,28 @@
 <?php
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-// Detect local environment (localhost + LAN IP)
-if (
-    strpos($_SERVER['SERVER_NAME'], 'localhost') !== false ||
-    strpos($_SERVER['SERVER_NAME'], '127.0.0.1') !== false ||
-    strpos($_SERVER['SERVER_NAME'], '192.168.100.3') !== false
-) {
-    // Local / LAN settings
-    $host = "localhost";
-    $user = "root";
-    $pass = "";
-    $db   = "hr3_maindbhr3";
-} else {
-    // Live server settings
-    $host = "localhost";
-    $user = "hratier2";
-    $pass = "REMOVED_DB_PASSWORD";
-    $db   = "hr3_maindbhr3";
-}
+require_once __DIR__ . '/../vendor/autoload.php';
 
-// Create connection
-$conn = new mysqli($host, $user, $pass, $db);
+$dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__));
+$dotenv->load();
 
-// Check connection
+$localHosts = ['localhost', '127.0.0.1', '192.168.100.3'];
+
+$isLocal = in_array($_SERVER['HTTP_HOST'] ?? '', $localHosts);
+
+$prefix = $isLocal ? 'LOCAL' : 'PROD';
+
+$conn = new mysqli(
+    $_ENV["{$prefix}_MAIN_DB_HOST"],
+    $_ENV["{$prefix}_MAIN_DB_USER"],
+    $_ENV["{$prefix}_MAIN_DB_PASS"],
+    $_ENV["{$prefix}_MAIN_DB_NAME"]
+);
+
 if ($conn->connect_error) {
     die("Database connection failed: " . $conn->connect_error);
 }
 
-// Charset
-$conn->set_charset("utf8mb4");
-?>
+$conn->set_charset('utf8mb4');
