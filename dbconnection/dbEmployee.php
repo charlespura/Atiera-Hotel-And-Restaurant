@@ -3,10 +3,22 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-require_once __DIR__ . '/../vendor/autoload.php';
+// Local
+$localAutoload = __DIR__ . '/../vendor/autoload.php';
+
+// Production
+$prodAutoload = __DIR__ . '/../../vendor/autoload.php';
+
+if (file_exists($localAutoload)) {
+    require_once $localAutoload;
+} elseif (file_exists($prodAutoload)) {
+    require_once $prodAutoload;
+} else {
+    die('vendor/autoload.php not found.');
+}
 
 $dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__));
-$dotenv->load();
+$dotenv->safeLoad();
 
 $localHosts = ['localhost', '127.0.0.1', '192.168.100.3'];
 

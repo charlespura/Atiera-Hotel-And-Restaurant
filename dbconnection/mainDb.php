@@ -3,17 +3,34 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-require_once __DIR__ . '/../vendor/autoload.php';
+// Autoload path detection
+$localAutoload = __DIR__ . '/../vendor/autoload.php';
+$prodAutoload  = __DIR__ . '/../../vendor/autoload.php';
 
-$dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__));
-$dotenv->load();
+if (file_exists($localAutoload)) {
+    require_once $localAutoload;
+} elseif (file_exists($prodAutoload)) {
+    require_once $prodAutoload;
+} else {
+    die('vendor/autoload.php not found.');
+}
 
+// .env path detection
+$envPath = file_exists(dirname(__DIR__) . '/.env')
+    ? dirname(__DIR__)
+    : dirname(__DIR__, 2);
+
+$dotenv = Dotenv\Dotenv::createImmutable($envPath);
+$dotenv->safeLoad();
+
+// Environment detection
 $localHosts = ['localhost', '127.0.0.1', '192.168.100.3'];
 
 $isLocal = in_array($_SERVER['HTTP_HOST'] ?? '', $localHosts);
 
 $prefix = $isLocal ? 'LOCAL' : 'PROD';
 
+// Database connection
 $conn = new mysqli(
     $_ENV["{$prefix}_MAIN_DB_HOST"],
     $_ENV["{$prefix}_MAIN_DB_USER"],
