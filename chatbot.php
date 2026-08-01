@@ -149,7 +149,7 @@ if (!$userId || !$employeeId) {
         min-width: 48px;
         padding: 0 16px;
         font-size: 18px;
-        border-radius: 12px;
+        border-radius: 1px;
         display: flex;
         align-items: center;
         justify-content: center;
