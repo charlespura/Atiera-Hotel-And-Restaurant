@@ -1,8 +1,12 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+include __DIR__ . '/../config/database/main.php';
 
 // Manila timezone
 date_default_timezone_set('Asia/Manila');
@@ -46,9 +50,9 @@ if (isset($_POST['approve_code'])) {
 
                 // Fetch user info for Device B login
                 $stmtUser = $conn->prepare("
-                    SELECT user_id, username, is_verified 
-                    FROM users 
-                    WHERE user_id = ? 
+                    SELECT user_id, username, is_verified
+                    FROM users
+                    WHERE user_id = ?
                     LIMIT 1
                 ");
                 $stmtUser->bind_param("s", $user_id_to_login);
@@ -82,20 +86,20 @@ if (isset($_POST['approve_code'])) {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>User Management | Quick Sign-In</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
 <div class="flex h-full">
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <div class="flex-1 flex flex-col overflow-y-auto">
          <!-- Main Top Header (inside content) -->
@@ -105,11 +109,11 @@ if (isset($_POST['approve_code'])) {
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Quick Sign-In</h2>
             <!-- Right: Profile menu -->
-                <?php include '../profile.php'; ?>
+                <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
             </div>
-<div class="bg-white shadow-md rounded-2xl 
-            p-4 sm:p-6 md:p-10 
-            w-full max-w-4xl mx-auto 
+<div class="bg-white shadow-md rounded-2xl
+            p-4 sm:p-6 md:p-10
+            w-full max-w-4xl mx-auto
             mt-4 sm:mt-6 mb-4 sm:mb-6">
 
     <!-- Title -->
@@ -123,7 +127,7 @@ if (isset($_POST['approve_code'])) {
     </p>
 
     <?php if (!empty($message)): ?>
-        <p class="mb-4 font-medium text-center sm:text-left 
+        <p class="mb-4 font-medium text-center sm:text-left
            <?= $success ? 'text-green-700' : 'text-red-600' ?>">
             <?= htmlspecialchars($message) ?>
         </p>
@@ -151,10 +155,10 @@ if (isset($_POST['approve_code'])) {
     type="text"
     name="code"
     maxlength="6"
-    class="border rounded-lg w-full 
+    class="border rounded-lg w-full
            px-3 py-3 sm:py-2.5
-           text-center font-mono 
-           text-xl sm:text-lg md:text-xl 
+           text-center font-mono
+           text-xl sm:text-lg md:text-xl
            tracking-[0.4em]
            focus:ring-2 focus:ring-green-500 focus:outline-none"
     placeholder="123456"
@@ -167,9 +171,9 @@ if (isset($_POST['approve_code'])) {
             <button
                 type="submit"
                 name="approve_code"
-                class="bg-blue-600 hover:bg-blue-700 active:bg-green-800 
-                       transition text-white 
-                       px-4 py-3 sm:py-2.5 
+                class="bg-blue-600 hover:bg-blue-700 active:bg-green-800
+                       transition text-white
+                       px-4 py-3 sm:py-2.5
                        rounded-lg w-full
                        text-base sm:text-sm md:text-base
                        font-semibold"
@@ -182,11 +186,11 @@ if (isset($_POST['approve_code'])) {
 </div>
 
 <!-- QR Camera Modal -->
-<div id="qrCamModal" class="hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
-  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+<div id="qrCamModal" class="ui-modal hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4" data-ui-modal aria-labelledby="qrCamModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div class="ui-modal-panel bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
     <div class="flex items-center justify-between px-4 py-3 border-b">
-      <div class="font-semibold text-gray-800">Scan QR Sign-In</div>
-      <button id="closeQrCamBtn" type="button" class="text-gray-500 hover:text-gray-800">✕</button>
+      <h2 id="qrCamModalTitle" class="ui-modal-header font-semibold text-gray-800">Scan QR Sign-In</h2>
+      <button id="closeQrCamBtn" type="button" class="ui-button ui-button-secondary text-gray-500 hover:text-gray-800" data-ui-modal-close aria-label="Close dialog" title="Close dialog"><i data-lucide="x" aria-hidden="true"></i></button>
     </div>
     <div class="p-4 space-y-3">
       <video id="qrVideo" class="w-full rounded-xl bg-black" playsinline muted></video>
@@ -195,7 +199,7 @@ if (isset($_POST['approve_code'])) {
       <div class="pt-1">
         <label class="block text-xs text-gray-500 mb-1">Fallback (paste QR payload)</label>
         <input id="qrPayloadInput" type="text" class="border rounded-lg w-full px-3 py-2 text-sm font-mono" placeholder="HR3QRLOGIN:..." />
-        <button id="approvePayloadBtn" type="button" class="mt-2 bg-green-600 hover:bg-green-700 transition text-white px-4 py-2 rounded-lg w-full text-sm font-semibold">
+        <button id="approvePayloadBtn" type="button" class="ui-button ui-button-primary mt-2 bg-green-600 hover:bg-green-700 transition text-white px-4 py-2 rounded-lg w-full text-sm font-semibold">
           Approve Payload
         </button>
       </div>

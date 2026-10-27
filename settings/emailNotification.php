@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 /**
  * emailNotification.php
  * Handles sending email notifications for all unprocessed notifications
@@ -15,10 +17,10 @@ use PHPMailer\PHPMailer\Exception;
 use Dotenv\Dotenv;
 
 // Database connections
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $Main = $conn;  // Main database (hr3_maindbhr3)
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;  // Employee database (hr3_employeedbhr3)
 
 // Load environment variables
@@ -514,7 +516,6 @@ function prepareEmailContent($recipient, $notification) {
     
     // HTML Email Template
     $htmlBody = '
-    <?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
     <html>
     <head>
@@ -983,29 +984,29 @@ if (isset($_GET['stats'])) {
  */
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>Settings | Email Notification</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-50">
 
 <div class="flex h-full">
-  <?php include '../sidebar.php'; ?>
+  <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
   <div class="flex-1 flex flex-col overflow-y-auto">
     <main class="p-6 space-y-6">
 
       <div class="flex items-center justify-between border-b ">
         <h2 class="text-xl font-semibold text-gray-800">Settings | Email Notification</h2>
-        <?php include '../profile.php'; ?>
+        <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
       </div>
 
       <?php include '../user/settingNavbar.php'; ?>

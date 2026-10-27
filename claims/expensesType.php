@@ -1,5 +1,9 @@
 <?php
-session_start();
+require_once __DIR__ . '/../bootstrap/app.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
@@ -8,7 +12,7 @@ if (!isset($_SESSION['user_id'])) {
   exit;
 }
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 $message = '';
@@ -52,21 +56,21 @@ if (isset($_GET['delete'])) {
 $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY created_at DESC");
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Claims | Expense Types</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
   <script>document.addEventListener("DOMContentLoaded",()=>{lucide.createIcons();});</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-100">
 <div class="flex h-full">
-  <?php include '../sidebar.php'; ?>
+  <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
   <div class="flex-1 flex flex-col overflow-y-auto">
       <main class="p-6 space-y-4">
@@ -75,7 +79,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Claims | Expense Types</h2>
 
-        <?php include '../profile.php'; ?>
+        <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
       </div>
 
       <!-- ✅ Include Claims Navbar -->
@@ -119,7 +123,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
   </div> -->
 
   <div class="overflow-x-auto overflow-y-hidden">
-    <table class="min-w-[850px] w-full border text-sm whitespace-nowrap">
+    <table class="ui-table min-w-[850px] w-full border text-sm whitespace-nowrap">
       <thead class="bg-gray-50 text-sm">
         <tr class="border-b">
           <th class="px-4 py-2 text-left">Expense Name</th>
@@ -137,10 +141,10 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
             <td class="px-4 py-2 text-center"><?= $r['is_active'] ? '✅' : '❌' ?></td>
             <td class="px-4 py-2 text-center"><?= htmlspecialchars($r['created_at']) ?></td>
             <td class="px-4 py-2 text-center">
-              <div class="flex items-center justify-center space-x-2">
+              <div class="ui-actions flex items-center justify-center space-x-2">
                 <!-- Edit Button -->
                 <button type="button"
-                  class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center"
+                  class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center"
                   onclick="editExpense(
                     '<?= $r['expense_type_id'] ?>', 
                     '<?= htmlspecialchars(addslashes($r['expense_name'])) ?>', 
@@ -148,39 +152,17 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
                     <?= $r['is_active'] ?>
                   )"
                   title="Edit"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" 
-                       class="h-5 w-5" 
-                       fill="none" 
-                       viewBox="0 0 24 24" 
-                       stroke="currentColor" 
-                       stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" 
-                          d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
-                             8.486-8.486a1.5 1.5 0 012.121 0z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" 
-                          d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
-                  </svg>
+                 data-ui-action="edit" aria-label="Edit expense type">
+                  <i data-lucide="pencil" aria-hidden="true"></i>
                 </button>
 
                 <!-- Delete Button -->
                 <button type="button"
                   onclick="openDeleteModal('<?= $r['expense_type_id'] ?>', '<?= htmlspecialchars(addslashes($r['expense_name'])) ?>', 'expense')"
-                  class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center"
+                  class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center"
                   title="Delete"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" 
-                       class="h-5 w-5" 
-                       fill="none" 
-                       viewBox="0 0 24 24" 
-                       stroke="currentColor" 
-                       stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" 
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
-                             01-1.995-1.858L5 7m5-4h4m-4 
-                             0a1 1 0 00-1 1v1h6V4a1 1 0 
-                             00-1-1m-4 0h4" />
-                  </svg>
+                 data-ui-action="delete" aria-label="Delete expense type">
+                  <i data-lucide="trash-2" aria-hidden="true"></i>
                 </button>
               </div>
             </td>
@@ -196,21 +178,21 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
 </div>
 <!-- Delete Confirmation Modal -->
 <div id="deleteModal" 
-     class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
+     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="expensesType-deleteModal-title">
   <div id="deleteModalContent" 
-       class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="text-lg font-bold mb-4 text-gray-800">Are you sure?</h2>
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="ui-modal-title text-lg font-bold mb-4 text-gray-800" id="expensesType-deleteModal-title">Are you sure?</h2>
     <p id="deleteMessage" class="mb-6 text-gray-600">
       The selected record will be permanently deleted. Are you sure you want to continue?
     </p>
 
-    <div class="flex justify-end space-x-3">
+    <div class="ui-modal-footer flex justify-end space-x-3">
       <button onclick="closeDeleteModal()" 
-              class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
+              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="No, Cancel" type="button">
         No, Cancel
       </button>
       <a id="confirmDeleteBtn" href="#" 
-         class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
+         class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
         Yes, Delete
       </a>
     </div>

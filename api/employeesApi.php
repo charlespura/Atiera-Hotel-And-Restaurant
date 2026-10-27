@@ -5,7 +5,7 @@ header('Access-Control-Allow-Origin: *'); // Allow all domains for testing
 header('Access-Control-Allow-Methods: GET');
 
 // Include employee DB connection
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
 // Fetch all active employees

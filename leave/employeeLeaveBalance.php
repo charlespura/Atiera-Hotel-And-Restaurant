@@ -1,5 +1,9 @@
 <?php
-session_start();
+require_once __DIR__ . '/../bootstrap/app.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
@@ -14,9 +18,9 @@ $userId = $_SESSION['user_id'] ?? null;    // Logged-in user ID
 $message = '';
 $messageType = '';
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // ==========================
@@ -95,14 +99,12 @@ $balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
 ?>
 
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Leave | Employee Leave Balances</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
   <script>
@@ -115,13 +117,15 @@ $balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
       document.getElementById("deleteModal").classList.add("hidden");
     }
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 
 <body class="h-screen overflow-hidden">
 
 <div class="flex h-full">
   <!-- Sidebar -->
-  <?php include '../sidebar.php'; ?>
+  <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
   <!-- Main -->
 
@@ -129,7 +133,7 @@ $balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
     <main class="p-6 space-y-4">
       <div class="flex items-center justify-between border-b">
         <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Leave Management | Employee Leave Balances</h2>
-        <?php include '../profile.php'; ?>
+        <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
       </div>
       <?php include 'leavenavbar.php'; ?>
 
@@ -167,7 +171,7 @@ $balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
   </div> -->
 
 <div class="overflow-x-auto overflow-y-hidden">
-    <table class="min-w-[800px] w-full border-collapse border text-sm whitespace-nowrap" id="balanceTable">
+    <table class="ui-table min-w-[800px] w-full border-collapse border text-sm whitespace-nowrap" id="balanceTable">
         <thead class="bg-gray-200 text-sm">
             <tr>
                 <th class="border px-3 py-2">Employee</th>
@@ -194,7 +198,7 @@ $balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
                     <form method="POST" class="flex items-center gap-2">
                         <input type="number" name="total_days" value="<?= $b['total_days'] ?>" class="w-20 border p-1 rounded" required>
                         <input type="hidden" name="balance_id" value="<?= $b['balance_id'] ?>">
-                        <button type="submit" name="update_balance" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded">Update</button>
+                        <button type="submit" name="update_balance" class="ui-action ui-action-edit bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded" data-ui-action="edit" title="Update leave balance" aria-label="Update leave balance"><i data-lucide="pencil" aria-hidden="true"></i> Update</button>
                     </form>
                 <?php else: ?>
                     <?= $b['total_days'] ?>
@@ -205,8 +209,8 @@ $balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
             <td class="border px-3 py-2">
                 <?php if (in_array($roles, ['Admin','Manager'])): ?>
                     <button onclick="openDeleteModal(<?= $b['balance_id'] ?>)" 
-                            class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">
-                        Delete
+                            class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" title="Delete leave balance" aria-label="Delete leave balance" type="button"><i data-lucide="trash-2" aria-hidden="true"></i>
+                        <span class="sr-only">Delete leave balance</span>
                     </button>
                 <?php endif; ?>
             </td>
@@ -268,13 +272,13 @@ $(document).ready(function() {
 
 
 <!-- Delete Modal -->
-<div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300 opacity-0">
-  <div class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
-    <h2 class="text-lg font-bold mb-4">Are you sure?</h2>
+<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300 opacity-0" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="employeeLeaveBalance-deleteModal-title">
+  <div class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
+    <h2 class="ui-modal-title text-lg font-bold mb-4" id="employeeLeaveBalance-deleteModal-title">Are you sure?</h2>
     <p class="mb-6 text-gray-600">The selected leave request will be permanently deleted. Continue?</p>
-    <div class="flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400">Cancel</button>
-      <a id="confirmDeleteBtn" href="#" class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
+    <div class="ui-modal-footer flex justify-end space-x-3">
+      <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
+      <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
     </div>
   </div>
 </div>

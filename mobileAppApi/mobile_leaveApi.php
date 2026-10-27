@@ -21,13 +21,13 @@ require_once '../config/mobile_heartbeat.php';
 updateMobileApiHeartbeat('Mobile Leave API', 'success', null, 'mobile_leaveApi.php');
 
 // Include databases
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 if (!isset($conn)) {
     sendJsonResponse(['success' => false, 'error' => 'Employee database connection failed']);
 }
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 if (!isset($conn)) {
     sendJsonResponse(['success' => false, 'error' => 'Main database connection failed']);
 }

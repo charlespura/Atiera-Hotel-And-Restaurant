@@ -1,12 +1,16 @@
 <?php
-session_start();
+require_once __DIR__ . '/../bootstrap/app.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once '../config/heartbeat.php';
 
 // Update heartbeat for Time & Attendance module
 updateModuleHeartbeat('Settings');
 
-include __DIR__ . '/../dbconnection/mainDb.php';
-require __DIR__ . '/../config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
+include __DIR__ . '/../config/database/main.php';
+require __DIR__ . '/../lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
 
 $ga = new PHPGangsta_GoogleAuthenticator();
 
@@ -108,8 +112,8 @@ if (isset($_POST['verify_2fa'])) {
 
 // Step 3: Disable 2FA
 if (isset($_POST['disable_2fa'])) {
-    $stmt = $conn->prepare("UPDATE users 
-        SET two_factor_enabled = 0, two_factor_secret = NULL 
+    $stmt = $conn->prepare("UPDATE users
+        SET two_factor_enabled = 0, two_factor_secret = NULL
         WHERE user_id = ?");
     $stmt->bind_param("s", $user_id);
     $stmt->execute();
@@ -155,7 +159,7 @@ if (!$loggedInUserId) {
         if (session_status() === PHP_SESSION_NONE) session_start();
         $employee_id = $_SESSION['employee_id'] ?? null;
         if (!$employee_id) die("Error: employee_id not found in session.");
-        include __DIR__ . '/../dbconnection/mainDb.php';
+        include __DIR__ . '/../config/database/main.php';
 
         // Handle disconnect action
         if (isset($_GET['disconnect']) && $_GET['disconnect'] == $employee_id) {
@@ -204,34 +208,34 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
                  . '&scope=bot'
                  . '&permissions=' . $permissions;
         ?>
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>Settings | 2FA</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <div class="flex-1 flex flex-col overflow-y-auto">
              <main class="p-6 space-y-4">
             <div class="flex items-center justify-between border-b">
                 <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings</h2>
-                <?php include '../profile.php'; ?>
+                <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
             </div>
 
-                 <?php include 'settingNavbar.php'; ?>  
-                 
+                 <?php include 'settingNavbar.php'; ?>
+
 <?php if (isset($_SESSION['recovery_codes'])): ?>
     <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-center">
         <p class="font-medium text-lg">Save Your Recovery Codes</p>
         <p class="text-sm mt-1">
-            These codes can be used if you lose access to your authenticator app. 
+            These codes can be used if you lose access to your authenticator app.
             Each code can only be used once.
         </p>
         <ul class="mt-3 font-mono text-sm space-y-1" id="recoveryCodesList">
@@ -244,15 +248,15 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
         <!-- Buttons -->
         <div class="mt-4 flex justify-center gap-3">
             <button id="copyBtn"
-                onclick="copyCodes()" 
+                onclick="copyCodes()"
                 class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm shadow">
                 Copy Codes
             </button>
-            <button onclick="downloadCodes()" 
+            <button onclick="downloadCodes()"
                 class="px-3 py-1 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm shadow">
                 Download Codes
             </button>
-            <button onclick="printCodes()" 
+            <button onclick="printCodes()"
                 class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm shadow">
                 Print Codes
             </button>
@@ -307,39 +311,39 @@ function printCodes() {
         <head>
             <title>Recovery Codes</title>
             <style>
-                body { 
-                    font-family: Arial, sans-serif; 
-                    padding: 40px; 
-                    color: #1e293b; 
-                    text-align: center; 
+                body {
+                    font-family: Arial, sans-serif;
+                    padding: 40px;
+                    color: #1e293b;
+                    text-align: center;
                 }
                 .logo { max-width: 160px; margin-bottom: 20px; }
                 h2 { color: #111827; margin-bottom: 10px; }
-                .warning { 
-                    background: #fef3c7; 
-                    color: #92400e; 
-                    padding: 10px; 
-                    border-radius: 6px; 
-                    margin: 20px auto; 
+                .warning {
+                    background: #fef3c7;
+                    color: #92400e;
+                    padding: 10px;
+                    border-radius: 6px;
+                    margin: 20px auto;
                     display: inline-block;
                     max-width: 500px;
                     text-align: center;
                 }
-                .codes { 
-                    font-family: monospace; 
-                    font-size: 14px; 
-                    background: #f9fafb; 
-                    border: 1px solid #d1d5db; 
-                    padding: 15px; 
-                    border-radius: 8px; 
-                    margin: 20px auto; 
+                .codes {
+                    font-family: monospace;
+                    font-size: 14px;
+                    background: #f9fafb;
+                    border: 1px solid #d1d5db;
+                    padding: 15px;
+                    border-radius: 8px;
+                    margin: 20px auto;
                     display: inline-block;
                     text-align: left;
                 }
-                .timestamp { 
-                    margin-top: 20px; 
-                    font-size: 12px; 
-                    color: #6b7280; 
+                .timestamp {
+                    margin-top: 20px;
+                    font-size: 12px;
+                    color: #6b7280;
                 }
             </style>
         </head>
@@ -364,9 +368,9 @@ function printCodes() {
 
 
 <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10 space-y-6">
-     
+
    <h2 class="text-2xl font-bold text-gray-800 text-center">Two-Factor Authentication (2FA)</h2>
- 
+
     <?php if (!empty($message)): ?>
         <div class="p-4 mb-4 rounded-lg <?= $messageType === 'success' ? 'bg-green-100 text-green-700 border border-green-300' : 'bg-red-100 text-red-700 border border-red-300' ?>">
             <?= htmlspecialchars($message) ?>
@@ -380,9 +384,9 @@ function printCodes() {
 
         <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg text-blue-800">
 
-        
+
             <p class="font-medium">What is 2FA?</p>
-            <p class="text-sm mt-1">Two-factor authentication adds an extra layer of security. 
+            <p class="text-sm mt-1">Two-factor authentication adds an extra layer of security.
                 You will need your password <strong>and</strong> a code from Google Authenticator.</p>
         </div>
 
@@ -391,7 +395,7 @@ function printCodes() {
             <p class="font-medium">Step 1: Enable 2FA</p>
             <p class="text-sm">Click the button below to generate your QR code.</p>
             <form method="POST">
-                <button type="submit" name="enable_2fa" 
+                <button type="submit" name="enable_2fa"
                     class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow">
                     Generate QR Code
                 </button>
@@ -413,9 +417,9 @@ function printCodes() {
             <p class="font-medium">Step 3: Verify Code</p>
             <p class="text-sm">Enter the 6-digit code shown in your authenticator app.</p>
             <form method="POST" class="space-y-2">
-                <input type="text" name="2fa_code" placeholder="Enter 6-digit code" 
+                <input type="text" name="2fa_code" placeholder="Enter 6-digit code"
                        class="border rounded-lg w-full px-3 py-2 focus:ring focus:ring-blue-300" required>
-                <button type="submit" name="verify_2fa" 
+                <button type="submit" name="verify_2fa"
                     class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow">
                     Verify & Enable 2FA
                 </button>
@@ -433,7 +437,7 @@ function printCodes() {
             <p class="font-medium text-red-600">Disable 2FA</p>
             <p class="text-sm">If you disable 2FA, your account will only be protected by your password.</p>
           <form id="disable-2fa-form" method="POST">
-    <button type="button" 
+    <button type="button"
         onclick="openDisableModal()"
         class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg shadow">
         Disable 2FA
@@ -446,10 +450,10 @@ function printCodes() {
 </div>
 
 <!-- Disable 2FA Confirmation Modal -->
-<div id="disable-2fa-modal" 
-     class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden transition-opacity duration-300 ease-out opacity-0">
-  <div class="bg-white rounded-2xl shadow-lg p-6 w-96 transform scale-95 transition-all duration-300 ease-out">
-    <h2 class="text-lg font-semibold text-gray-800">Disable 2FA?</h2>
+<div id="disable-2fa-modal"
+     class="ui-modal fixed inset-0 bg-black/50 flex items-center justify-center hidden transition-opacity duration-300 ease-out opacity-0" data-ui-modal aria-labelledby="disable-2fa-modalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div class="ui-modal-panel bg-white rounded-2xl shadow-lg p-6 w-96 transform scale-95 transition-all duration-300 ease-out">
+    <h2 class="ui-modal-header text-lg font-semibold text-gray-800" id="disable-2fa-modalTitle">Disable 2FA?</h2>
     <p class="text-sm text-gray-600 mt-2">
       If you disable 2FA, your recovery codes will be deleted and your account will only be protected by your password.
     </p>
@@ -459,18 +463,18 @@ function printCodes() {
       <label for="disable-confirm-input" class="text-sm font-medium text-gray-700">
         Type <span class="font-mono font-bold">DISABLE</span> to confirm:
       </label>
-      <input id="disable-confirm-input" type="text" 
+      <input id="disable-confirm-input" type="text"
              class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring focus:ring-red-300">
     </div>
 
-    <div class="mt-6 flex justify-end space-x-3">
-      <button type="button" onclick="closeDisableModal()" 
-              class="px-4 py-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 active:scale-95 transition-transform duration-150">
+    <div class="ui-modal-footer mt-6 flex justify-end space-x-3">
+      <button type="button" onclick="closeDisableModal()"
+              class="ui-button ui-button-secondary px-4 py-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 active:scale-95 transition-transform duration-150" data-ui-modal-close>
         Cancel
       </button>
       <button id="confirm-disable-btn" type="button" disabled
-              onclick="confirmDisable()" 
-              class="px-4 py-2 rounded-lg bg-red-600 text-white opacity-50 cursor-not-allowed transition-all duration-150 active:scale-95">
+              onclick="confirmDisable()"
+              class="ui-button ui-button-danger px-4 py-2 rounded-lg bg-red-600 text-white opacity-50 cursor-not-allowed transition-all duration-150 active:scale-95">
         Yes, Disable
       </button>
     </div>
@@ -481,7 +485,7 @@ function printCodes() {
 function openDisableModal() {
   const modal = document.getElementById('disable-2fa-modal');
   const content = modal.querySelector('div.bg-white');
-  
+
   modal.classList.remove('hidden');
   setTimeout(() => {
     modal.classList.remove('opacity-0');
@@ -521,23 +525,23 @@ document.getElementById('disable-confirm-input')
   .addEventListener('input', updateDisableButton);
 </script>
 <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10 space-y-6">
-   
+
         <h2 class="text-2xl font-bold text-gray-800 text-center">Connect Your Discord</h2>
         <p class="text-gray-500 text-center">
             Register your Discord account to receive your shift updates directly in Discord.
         </p>
 
-        
+
 
         <?php if (!$connected): ?>
             <!-- Connect Button -->
-        <a 
-  href="<?= htmlspecialchars($discord_link) ?>" 
-  target="_blank" 
+        <a
+  href="<?= htmlspecialchars($discord_link) ?>"
+  target="_blank"
   class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition hover:bg-indigo-700 shadow-md bg-[#5865F2]"
 >
-  <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
-       alt="Discord Logo" 
+  <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg"
+       alt="Discord Logo"
        class="w-6 h-6 invert" />
   Connect with Discord
 </a>
@@ -545,12 +549,12 @@ document.getElementById('disable-confirm-input')
             <!-- Connected State -->
             <div class="flex flex-col items-center space-y-4">
                 <div class="flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl">
-                    <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
+                    <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg"
                          alt="Discord Logo" class="w-6 h-6">
                     <span class="font-semibold"><?= htmlspecialchars($discord_username) ?> Connected ✅</span>
                 </div>
-                <button onclick="openDeleteModal('<?= $employee_id ?>', '<?= htmlspecialchars($discord_username) ?>')" 
-                        class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold transition">
+                <button onclick="openDeleteModal('<?= $employee_id ?>', '<?= htmlspecialchars($discord_username) ?>')"
+                        class="ui-button ui-button-danger px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold transition" type="button">
                     Disconnect
                 </button>
             </div>
@@ -563,23 +567,23 @@ document.getElementById('disable-confirm-input')
 </div>
 
 <!-- ✅ Disconnect Confirmation Modal -->
-<div id="deleteModal" 
-     class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-  <div id="deleteModalContent" 
-       class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="text-xl font-bold mb-4 text-gray-800 text-center">Disconnect Discord Account?</h2>
+<div id="deleteModal"
+     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div id="deleteModalContent"
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="ui-modal-header text-xl font-bold mb-4 text-gray-800 text-center" id="deleteModalTitle">Disconnect Discord Account?</h2>
     <p id="deleteMessage" class="mb-6 text-gray-600 text-center leading-relaxed">
       You’re about to disconnect your Discord account from Atiera HR.<br>
       Once disconnected, you will <strong>no longer receive shift updates or notifications</strong> on Discord.
     </p>
 
-    <div class="flex justify-center space-x-4">
-      <button onclick="closeDeleteModal()" 
-              class="px-5 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold transition">
+    <div class="ui-modal-footer flex justify-center space-x-4">
+      <button onclick="closeDeleteModal()"
+              class="ui-button ui-button-secondary px-5 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold transition" data-ui-modal-close type="button">
         No, Keep Connected
       </button>
-      <a id="confirmDeleteBtn" href="#" 
-         class="px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold transition">
+      <a id="confirmDeleteBtn" href="#"
+         class="ui-button ui-button-danger px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold transition">
         Yes, Disconnect
       </a>
     </div>
@@ -587,7 +591,7 @@ document.getElementById('disable-confirm-input')
 </div>
 
 <!-- ✅ Toast Notification -->
-<div id="toast" 
+<div id="toast"
      class="fixed bottom-6 right-6 bg-green-600 text-white font-semibold px-5 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transform translate-y-4 transition-all duration-300 z-50">
   ✅ Discord disconnected successfully
 </div>

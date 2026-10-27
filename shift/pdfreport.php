@@ -1,15 +1,14 @@
 
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Shift Report</title>
-<!-- Tailwind CSS CDN -->
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
+<!-- Compiled utilities are loaded with the shared theme assets. -->
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="bg-gray-100">
 <style>
@@ -42,9 +41,9 @@
 
 
 <?php
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 $selected_department = $_GET['department'] ?? '';

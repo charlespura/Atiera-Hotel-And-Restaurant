@@ -1,6 +1,6 @@
 # HR3 Feature Inventory
 
-This document summarizes the features implemented in the PHP code inside `public_html`, starting from `index.php` and following the actual application flow.
+This document summarizes the features implemented in the PHP code inside `public_html`, starting from `index.php` and following the actual application flow. Existing feature URLs remain in place; shared implementation files now live in `app/`, `bootstrap/`, `config/`, and `resources/`. See [project architecture](architecture.md) for their responsibilities.
 
 ## 1. Entry Flow
 
@@ -26,20 +26,25 @@ This document summarizes the features implemented in the PHP code inside `public
 - Clears remember-me tokens.
 - Updates active login log records with logout time.
 
-## 2. App Shell And Global Layout
+## 2. Persistent Workspace And PHP Pages
 
 ### `app-shell.php`
-- Wraps module pages inside a persistent shell layout.
-- Resolves requested internal pages safely.
-- Blocks path traversal and external URL injection.
-- Loads pages inside an iframe with `embed=1`.
-- Bypasses shell for standalone pages like face-recognition clock-in.
+- Preserves old shell bookmarks with an HTTP 302 redirect to the native module URL.
+- Resolves existing UI pages through an explicit allowlist in `app/Support/navigation.php`.
+- Blocks external URLs, traversal, header injection, non-PHP files, and API or mutation-only endpoints.
+- Preserves module filters and anchors while removing obsolete `embed` parameters.
+- Defaults invalid bookmarks to `timesheet/dashboard.php`.
+- Sends clock-in bookmarks directly to the standalone clock-in page.
+- Rejects legacy POST requests with HTTP 405 so submitted data is never silently discarded.
+- Does not render an iframe or an additional document.
 
-### `sidebar.php`
-- Enforces authenticated access.
-- Adds inactivity timeout logout.
-- Redirects normal requests into the shell so the sidebar remains persistent.
+### `resources/views/layouts/sidebar.php` and `navigation.php`
+- Uses `bootstrap/app.php` for authenticated access and inactivity timeout checks before page output.
+- Renders shared navigation on the initial PHP document and keeps it in place during eligible content navigation.
+- Links use existing PHP URLs; Back/Forward update page content and restore scroll position, while Reload opens the current URL normally.
+- Keeps the sidebar collapse state, global search and chatbot instance during content swaps; native document loads restore saved preferences.
 - Provides desktop sidebar and mobile bottom navigation.
+- Owns the single Light/Dark mode control for authenticated pages.
 - Routes users to:
   - Employee
   - Dashboard
@@ -49,9 +54,19 @@ This document summarizes the features implemented in the PHP code inside `public
   - Leave Management
   - Claims and Reimbursement
 
-### `profile.php`
+### `assets/js/navigation.js`, `page-runtime.js` and `app/Support/page_response.php`
+- Loads same-origin allowlisted UI GET destinations and filter forms without an iframe.
+- Replaces the content column, page dialogs and styles while preserving the shared navigation/search/chatbot region.
+- Updates the URL, document title, active navigation, heading focus and loading announcement.
+- Initializes page scripts in order inside a disposable scope, including existing inline handlers and DOM-ready callbacks.
+- Cleans up page listeners, timers, requests, observers, registered plugins and tracked media/resources when leaving.
+- Retains native navigation for POST forms, uploads, destructive actions, downloads, token/authentication and standalone flows.
+- Falls back to normal navigation when a response cannot be displayed as workspace content.
+
+### `resources/views/layouts/header.php`
 - Shows current user profile summary in the header.
-- Displays department, role, profile image, clock, fullscreen toggle, theme toggle, and notification UI.
+- Displays department, role, profile image, clock, fullscreen toggle, and notification UI.
+- Account and notification menus close on outside click or Escape, with keyboard focus restored to the trigger.
 - Loads keyboard shortcuts support.
 
 ## 3. Dashboard
@@ -357,24 +372,24 @@ This document summarizes the features implemented in the PHP code inside `public
 ## 12. Search, Help, Chatbot, And Utilities
 
 ### Main files
-- `include/searchGlobal.php`
+- `resources/views/partials/global-search.php`
 - `include/search.php`
 - `include/search_index.php`
 - `include/systemHelp.php`
-- `chatbot.php`
+- `chatbot.php` (public adapter for `resources/views/components/chatbot.php`)
 - `api/chatbotApi.php`
-- `get_chat_history.php`
-- `save_chat_history.php`
+- `get_chat_history.php` (adapter for `app/Http/Controllers/Chat/GetHistoryController.php`)
+- `save_chat_history.php` (adapter for `app/Http/Controllers/Chat/SaveHistoryController.php`)
 - `include/getNotifications.php`
 - `include/markAsRead.php`
 - `include/markAllAsRead.php`
-- `include/theme-sync.php`
+- `resources/views/partials/assets.php`
 - `include/updateFullscreenPref.php`
-- `include/shortCut.php`
-- `include/shortcuts_helper.php`
-- `include/googleTranslate.php`
+- `config/keyboard-shortcuts.php`
+- `resources/views/partials/keyboard-shortcuts.php`
+- `resources/views/partials/google-translate.php`
 - `include/downloadApp.php`
-- `include/cookiesNotice.php`
+- `resources/views/partials/cookie-notice.php`
 - `include/nfc.php`
 - `include/check_nfc_status.php`
 - `include/verify_device.php`
@@ -384,8 +399,9 @@ This document summarizes the features implemented in the PHP code inside `public
 - Global search UI in sidebar.
 - Search API returning JSON results.
 - System help/manual page.
-- Embedded chatbot UI.
+- Shared chatbot UI persists beside the workspace content during partial navigation.
 - Chat history save/load.
+- Open chatbot conversation and settings remain in place during content swaps; native document loads initialize a new instance and reload stored history.
 - Chatbot API can answer or act on:
   - shift info
   - leave info
@@ -398,8 +414,8 @@ This document summarizes the features implemented in the PHP code inside `public
   - employee and admin summary questions
   - leave actions
 - Notification dropdown in the header.
-- Theme synchronization between shell and pages.
-- Fullscreen preference persistence.
+- Saved theme restoration across PHP page navigation and synchronization across tabs.
+- Fullscreen can stay active during same-document content swaps; entering it requires a user gesture, and native document loads follow browser fullscreen behavior.
 - Keyboard shortcuts modal/helper.
 - Google Translate helper file exists.
 - Download-app helper file exists.
@@ -512,7 +528,11 @@ This document summarizes the features implemented in the PHP code inside `public
 - Separate employee DB and main DB usage.
 - Heartbeat tracking for modules and APIs.
 - Responsive layout with mobile navigation.
-- Theme synchronization support.
+- Persistent-sidebar navigation with existing PHP URLs, browser history, disposable page scripts and native fallback.
+- Theme synchronization through `assets/js/theme.js` and the shared asset manifest.
+- Application support code under `app/Support/` and connection configuration under `config/database/`.
+- Shared views under `resources/views/`; source CSS under `resources/css/` and browser assets under `assets/`.
+- Schema snapshot at `database/schema/hr3.sql`; runtime caches and exports under `storage/`.
 - Notification system with in-app, email, and Discord delivery paths.
 - Report export support across multiple modules.
 - File upload support for leave and claims attachments.
@@ -524,6 +544,6 @@ This document summarizes the features implemented in the PHP code inside `public
 1. User enters through `index.php`.
 2. Login is validated with reCAPTCHA, lockout checks, email verification, device verification, and optional 2FA.
 3. Successful login lands on the dashboard.
-4. `app-shell.php` and `sidebar.php` provide persistent navigation.
-5. User moves into Employee, Attendance, Shift, Timesheet, Leave, Claims, User, and Settings modules.
+4. The initial module page includes the shared `resources/views/layouts/sidebar.php` navigation; old `app-shell.php` bookmarks redirect to that page.
+5. Eligible Employee, Attendance, Shift, Timesheet, Leave, Claims, User and Settings navigation replaces page content while keeping the sidebar, search and chatbot. Submissions and other excluded destinations use native navigation.
 6. Notifications, chatbot, search, and reporting are available globally.

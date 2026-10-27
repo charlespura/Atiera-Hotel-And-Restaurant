@@ -1,9 +1,13 @@
 <?php
-session_start();
+require_once __DIR__ . '/../bootstrap/app.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 // Get user role and department from session
 $user_role = $_SESSION['roles'] ?? 'Employee';
@@ -88,15 +92,13 @@ while ($row = $result->fetch_assoc()) {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>Time and Attendance | Anomalies</title>
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -219,13 +221,15 @@ while ($row = $result->fetch_assoc()) {
     color: #6b7280;
   }
 </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
 <div class="flex h-full">
 
 <!-- Sidebar -->
-<?php include '../sidebar.php'; ?>
+<?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
 <!-- Main -->
 <div class="flex-1 flex flex-col overflow-y-auto">
@@ -234,7 +238,7 @@ while ($row = $result->fetch_assoc()) {
 <!-- Header -->
 <div class="flex items-center justify-between border-b">
     <h2 class="text-xl font-semibold text-gray-800 mt-4">Time and Attendance | Attendance Anomalies</h2>
-    <?php include '../profile.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
 </div>
 
 <?php include 'timenavbar.php'; ?>
@@ -311,7 +315,7 @@ while ($row = $result->fetch_assoc()) {
 
 <!-- TABLE -->
 <div class="overflow-x-auto">
-    <table id="anomaliesTable" class="min-w-full border border-gray-200 text-sm">
+    <table id="anomaliesTable" class="ui-table min-w-full border border-gray-200 text-sm">
         <thead class="bg-gray-100">
             <tr>
                 <th class="px-4 py-2 text-left">Employee</th>

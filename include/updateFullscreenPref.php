@@ -16,7 +16,7 @@ $rawInput = file_get_contents('php://input');
 $payload = json_decode($rawInput, true);
 $fullscreen = isset($payload['fullscreen']) && (int)$payload['fullscreen'] === 1 ? 1 : 0;
 
-require_once __DIR__ . '/../dbconnection/mainDb.php';
+require_once __DIR__ . '/../config/database/main.php';
 
 $stmt = $conn->prepare("UPDATE users SET fullscreen_mode = ? WHERE user_id = ? LIMIT 1");
 $stmt->bind_param("is", $fullscreen, $_SESSION['user_id']);

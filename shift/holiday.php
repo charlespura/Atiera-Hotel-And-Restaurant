@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
@@ -10,7 +12,7 @@ if (session_status() === PHP_SESSION_NONE) {
 date_default_timezone_set('Asia/Manila');
 
 // DB CONNECTIONS
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 // Helper: set flash message
@@ -172,14 +174,12 @@ $upcoming_sql = "SELECT h.*, ht.type_name, ht.color_code,
 $upcoming_result = $mainConn->query($upcoming_sql);
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Shift and Schedule | Holiday</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/public_html/src/output.css">
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="icon" type="image/png" href="../picture/logo2.png" />
     <!-- Include jQuery and Select2 CSS/JS -->
@@ -242,11 +242,13 @@ $upcoming_result = $mainConn->query($upcoming_sql);
             });
         });
     </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-50">
     <div class="flex h-full">
         <!-- Sidebar -->
-        <?php include '../sidebar.php'; ?>
+        <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
         <!-- Main Content -->
         <div class="flex-1 flex flex-col overflow-y-auto">
@@ -255,7 +257,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                     <h2 class="text-2xl font-semibold text-gray-800" id="main-content-title">
                         Shift and Schedule | Holiday 
                     </h2>
-                    <?php include '../profile.php'; ?>
+                    <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
                 </div>
                 
                 <!-- Navigation Tabs -->
@@ -379,7 +381,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 <div class="bg-white shadow-md rounded-2xl p-6">
                     <h3 class="text-lg font-semibold mb-4">Holidays List</h3>
                     <div class="overflow-x-auto">
-                        <table id="holidaysTable" class="min-w-full divide-y divide-gray-300">
+                        <table id="holidaysTable" class="ui-table min-w-full divide-y divide-gray-300">
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Holiday Name</th>
@@ -437,24 +439,19 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                             <?php endif; ?>
                                         </td>
                                         <td class="px-4 py-3">
-                                            <div class="flex items-center space-x-2">
+                                            <div class="ui-actions flex items-center space-x-2">
                                                 <!-- Edit Button with Animation -->
                                                 <button onclick="openEditModal('<?= $holiday['holiday_id'] ?>', '<?= $holiday['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($holiday['holiday_name'])) ?>', '<?= $holiday['holiday_date'] ?>', '<?= htmlspecialchars(addslashes($holiday['description'])) ?>', '<?= $holiday['is_recurring_yearly'] ?>', '<?= $holiday['status'] ?>')" 
-                                                        class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg flex items-center justify-center transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
-                                                        title="Edit Holiday">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 8.486-8.486a1.5 1.5 0 012.121 0z" />
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
-                                                    </svg>
+                                                        class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg flex items-center justify-center transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
+                                                        title="Edit Holiday" data-ui-action="edit" aria-label="Edit holiday" type="button">
+                                                    <i data-lucide="pencil" aria-hidden="true"></i>
                                                 </button>
 
                                                 <!-- Delete Button with Animation -->
                                                 <button onclick="openDeleteModal('<?= $holiday['holiday_id'] ?>', '<?= htmlspecialchars(addslashes($holiday['holiday_name'])) ?>')" 
-                                                        class="p-2 bg-red-500 hover:bg-red-700 text-white rounded-lg flex items-center justify-center transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
-                                                        title="Delete Holiday">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
-                                                    </svg>
+                                                        class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-700 text-white rounded-lg flex items-center justify-center transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
+                                                        title="Delete Holiday" data-ui-action="delete" aria-label="Delete holiday" type="button">
+                                                    <i data-lucide="trash-2" aria-hidden="true"></i>
                                                 </button>
                                             </div>
                                         </td>
@@ -495,21 +492,16 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                     </div>
                                 </div>
                             </div>
-                            <div class="flex space-x-2">
+                            <div class="ui-actions flex space-x-2">
                                 <button onclick="editTypeModal('<?= $type['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($type['type_name'])) ?>', '<?= htmlspecialchars(addslashes($type['description'])) ?>', '<?= $type['color_code'] ?>', '<?= $type['is_paid'] ?>')" 
-                                        class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
-                                        title="Edit Type">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 8.486-8.486a1.5 1.5 0 012.121 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
-                                    </svg>
+                                        class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
+                                        title="Edit Type" data-ui-action="edit" aria-label="Edit holiday type" type="button">
+                                    <i data-lucide="pencil" aria-hidden="true"></i>
                                 </button>
                                 <button onclick="openDeleteTypeModal('<?= $type['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($type['type_name'])) ?>')" 
-                                        class="p-2 bg-red-500 hover:bg-red-700 text-white rounded-lg transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
-                                        title="Delete Type">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
-                                    </svg>
+                                        class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-700 text-white rounded-lg transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
+                                        title="Delete Type" data-ui-action="delete" aria-label="Delete holiday type" type="button">
+                                    <i data-lucide="trash-2" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
@@ -521,11 +513,11 @@ $upcoming_result = $mainConn->query($upcoming_sql);
     </div>
 
     <!-- Add/Edit Holiday Modal -->
-    <div id="addHolidayModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-        <div class="bg-white rounded-lg p-6 max-w-md w-full transform transition-all duration-300 scale-95 opacity-0">
-            <div class="flex justify-between items-center mb-4">
-                <h3 id="modalTitle" class="text-xl font-semibold">Add Holiday</h3>
-                <button onclick="closeModal('addHolidayModal')" class="text-gray-500 hover:text-gray-700">
+    <div id="addHolidayModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="ui-modal-panel bg-white rounded-lg p-6 max-w-md w-full transform transition-all duration-300 scale-95 opacity-0">
+            <div class="ui-modal-header flex justify-between items-center mb-4">
+                <h3 id="modalTitle" class="ui-modal-title text-xl font-semibold">Add Holiday</h3>
+                <button onclick="closeModal('addHolidayModal')" class="ui-button ui-button-secondary text-gray-500 hover:text-gray-700" data-ui-modal-close="" aria-label="Close dialog" type="button">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -586,13 +578,13 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                         </label>
                     </div>
                     
-                    <div class="flex justify-end space-x-2 pt-4">
+                    <div class="ui-modal-footer flex justify-end space-x-2 pt-4">
                         <button type="button" onclick="closeModal('addHolidayModal')" 
-                                class="px-4 py-2 border rounded-lg hover:bg-gray-50 transition-all duration-300">
+                                class="ui-button ui-button-secondary px-4 py-2 border rounded-lg hover:bg-gray-50 transition-all duration-300" data-ui-modal-close="" aria-label="Cancel">
                             Cancel
                         </button>
                         <button type="submit" 
-                                class="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900 transition-all duration-300 transform hover:scale-105">
+                                class="ui-button ui-button-primary px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900 transition-all duration-300 transform hover:scale-105">
                             Save Holiday
                         </button>
                     </div>
@@ -602,11 +594,11 @@ $upcoming_result = $mainConn->query($upcoming_sql);
     </div>
 
     <!-- Add/Edit Holiday Type Modal -->
-    <div id="addTypeModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-        <div class="bg-white rounded-lg p-6 max-w-md w-full transform transition-all duration-300 scale-95 opacity-0">
-            <div class="flex justify-between items-center mb-4">
-                <h3 id="typeModalTitle" class="text-xl font-semibold">Add Holiday Type</h3>
-                <button onclick="closeModal('addTypeModal')" class="text-gray-500 hover:text-gray-700">
+    <div id="addTypeModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="typeModalTitle">
+        <div class="ui-modal-panel bg-white rounded-lg p-6 max-w-md w-full transform transition-all duration-300 scale-95 opacity-0">
+            <div class="ui-modal-header flex justify-between items-center mb-4">
+                <h3 id="typeModalTitle" class="ui-modal-title text-xl font-semibold">Add Holiday Type</h3>
+                <button onclick="closeModal('addTypeModal')" class="ui-button ui-button-secondary text-gray-500 hover:text-gray-700" data-ui-modal-close="" aria-label="Close dialog" type="button">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -648,13 +640,13 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                         </label>
                     </div>
                     
-                    <div class="flex justify-end space-x-2 pt-4">
+                    <div class="ui-modal-footer flex justify-end space-x-2 pt-4">
                         <button type="button" onclick="closeModal('addTypeModal')" 
-                                class="px-4 py-2 border rounded-lg hover:bg-gray-50 transition-all duration-300">
+                                class="ui-button ui-button-secondary px-4 py-2 border rounded-lg hover:bg-gray-50 transition-all duration-300" data-ui-modal-close="" aria-label="Cancel">
                             Cancel
                         </button>
                         <button type="submit" 
-                                class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-300 transform hover:scale-105">
+                                class="ui-button ui-button-primary px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-300 transform hover:scale-105">
                             Save Type
                         </button>
                     </div>
@@ -664,8 +656,8 @@ $upcoming_result = $mainConn->query($upcoming_sql);
     </div>
 
     <!-- Delete Confirmation Modal for Holidays -->
-    <div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-        <div id="deleteModalContent" class="bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
+    <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="holiday-deleteModal-title">
+        <div id="deleteModalContent" class="ui-modal-panel bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
             <div class="flex items-center justify-center mb-4">
                 <div class="bg-red-100 rounded-full p-3">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -673,7 +665,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                     </svg>
                 </div>
             </div>
-            <h2 class="text-xl font-bold text-center mb-2">Confirm Delete</h2>
+            <h2 class="ui-modal-title text-xl font-bold text-center mb-2" id="holiday-deleteModal-title">Confirm Delete</h2>
             <p id="deleteMessage" class="text-center text-gray-600 mb-6">
                 Are you sure you want to delete "<span id="holidayNameDisplay" class="font-semibold"></span>"?<br>
                 This action cannot be undone.
@@ -684,11 +676,11 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 <input type="hidden" name="delete_holiday" value="1">
                 
                 <button type="button" onclick="closeDeleteModal()" 
-                        class="px-6 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium transition-all duration-300 transform hover:scale-105">
+                        class="ui-button ui-button-secondary px-6 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium transition-all duration-300 transform hover:scale-105" data-ui-modal-close="" aria-label="Cancel">
                     Cancel
                 </button>
                 <button type="submit" 
-                        class="px-6 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-lg">
+                        class="ui-button ui-button-danger px-6 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-lg">
                     Yes, Delete
                 </button>
             </form>
@@ -696,8 +688,8 @@ $upcoming_result = $mainConn->query($upcoming_sql);
     </div>
 
     <!-- Delete Confirmation Modal for Holiday Types -->
-    <div id="deleteTypeModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-        <div id="deleteTypeModalContent" class="bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
+    <div id="deleteTypeModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="holiday-deleteTypeModal-title">
+        <div id="deleteTypeModalContent" class="ui-modal-panel bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
             <div class="flex items-center justify-center mb-4">
                 <div class="bg-red-100 rounded-full p-3">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -705,7 +697,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                     </svg>
                 </div>
             </div>
-            <h2 class="text-xl font-bold text-center mb-2">Confirm Delete</h2>
+            <h2 class="ui-modal-title text-xl font-bold text-center mb-2" id="holiday-deleteTypeModal-title">Confirm Delete</h2>
             <p id="deleteTypeMessage" class="text-center text-gray-600 mb-6">
                 Are you sure you want to delete "<span id="typeNameDisplay" class="font-semibold"></span>"?<br>
                 This action cannot be undone.
@@ -716,11 +708,11 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 <input type="hidden" name="delete_holiday_type" value="1">
                 
                 <button type="button" onclick="closeDeleteTypeModal()" 
-                        class="px-6 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium transition-all duration-300 transform hover:scale-105">
+                        class="ui-button ui-button-secondary px-6 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium transition-all duration-300 transform hover:scale-105" data-ui-modal-close="" aria-label="Cancel">
                     Cancel
                 </button>
                 <button type="submit" 
-                        class="px-6 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-lg">
+                        class="ui-button ui-button-danger px-6 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-lg">
                     Yes, Delete
                 </button>
             </form>

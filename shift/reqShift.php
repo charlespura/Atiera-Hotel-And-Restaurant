@@ -1,13 +1,15 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ?>
 
 <?php
 // Include DB connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn; // Employee DB
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn; // Shift DB
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -438,14 +440,12 @@ if (in_array($roles, ['Admin', 'Manager'])) {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Shift and Schedule | Request Shift</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 
@@ -455,11 +455,28 @@ if (in_array($roles, ['Admin', 'Manager'])) {
     });
   </script>
   <style>
-    .request-highlight {
-      outline: 2px solid #f59e0b;
-      background-color: #fffbeb;
+    .shift-request-panel, .shift-request-records { min-width: 0; }
+    .shift-request-records { width: 100%; max-width: 100%; }
+    .shift-request-table { min-width: 1080px; }
+    .shift-request-table .request-employee { min-width: 170px; white-space: normal; overflow-wrap: anywhere; }
+    .shift-request-table :is(.request-employee, .request-employee-heading) { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
+    .shift-request-table .request-employee-heading { z-index: 2; background: var(--surface-muted); }
+    .shift-request-table .request-shift { min-width: 190px; max-width: 240px; white-space: normal; }
+    .shift-request-table .request-notes { min-width: 120px; max-width: 200px; white-space: normal; overflow-wrap: anywhere; }
+    .shift-request-table .request-type { white-space: normal; }
+    .shift-request-table .request-actions { min-width: 300px; }
+    .shift-request-table .ui-actions > form { display: inline-flex; margin: 0; }
+    .shift-request-records .ui-table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .request-scroll-hint { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+    .shift-request-table .request-highlight > td { background: var(--warning-bg) !important; }
+    .request-highlight { outline: 2px solid var(--warning-text); outline-offset: -2px; }
+    @media (max-width: 640px) {
+      .shift-request-panel { padding: 18px; }
+      .shift-request-records { padding: 0; box-shadow: none; }
     }
   </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -467,7 +484,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -480,7 +497,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Shift and Schedule | Request Shift</h2>
 
           <!-- Profile -->
-          <?php include '../profile.php'; ?>
+          <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
         </div>
 
         <?php include 'shiftnavbar.php'; ?>
@@ -493,7 +510,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
             <?php unset($_SESSION['flash_message']); ?>
         <?php endif; ?>
 
-        <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
+        <div class="shift-request-panel bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
 
             <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
                 <!-- Admin/Manager Dashboard -->
@@ -602,7 +619,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
 
                 <!-- Bulk Delete Button (Admin/Manager only) -->
                 <button id="bulkDeleteBtn" onclick="showDeleteModal()" 
-                        class="bg-red-600 text-white px-4 py-2 rounded mb-4 hidden mt-10">
+                        class="ui-action ui-action-delete bg-red-600 text-white px-4 py-2 rounded mb-4 hidden mt-10" data-ui-action="delete" data-ui-action-variant="label" title="Delete selected shift requests" aria-label="Delete selected shift requests" type="button"><i data-lucide="trash-2" aria-hidden="true"></i>
                     Delete Selected
                 </button>
 
@@ -682,21 +699,22 @@ if (in_array($roles, ['Admin', 'Manager'])) {
             <?php endif; ?>
 
             <!-- Requests Table (for all roles) -->
-            <div class="relative max-w-6xl mx-auto bg-white shadow-md rounded-2xl p-4 sm:p-6 mt-10">
-                <h2 class="text-xl font-bold mb-4">
+            <div class="shift-request-records relative mx-auto bg-white shadow-md rounded-2xl p-4 sm:p-6 mt-10">
+                <h2 id="shift-requests-title" class="text-xl font-bold mb-4">
                     <?= $roles === 'Employee' ? 'My Shift Requests' : 'Submitted Requests' ?>
                 </h2>
 
-                <div class="overflow-x-auto overflow-y-hidden">
-                    <table class="w-full border border-gray-200 rounded-lg whitespace-nowrap table-auto text-sm">
+                <p id="shift-requests-scroll-hint" class="request-scroll-hint">Scroll horizontally to view all request details and actions.</p>
+                <div class="ui-table-scroll" role="region" aria-labelledby="shift-requests-title" aria-describedby="shift-requests-scroll-hint" tabindex="0">
+                    <table class="shift-request-table ui-table w-full whitespace-nowrap text-sm">
                         <thead>
                             <tr class="bg-gray-100 text-left">
                                 <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
                                     <th class="px-2 py-1 border">
-                                        <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)">
+                                        <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)" aria-label="Select all shift requests">
                                     </th>
                                 <?php endif; ?>
-                                <th class="px-2 py-1 border">Employee</th>
+                                <th class="request-employee-heading px-2 py-1 border">Employee</th>
                                 <th class="px-2 py-1 border">Request Date</th>
                                 <th class="px-2 py-1 border">Type</th>
                                 <th class="px-2 py-1 border">Shift</th>
@@ -715,18 +733,18 @@ if (in_array($roles, ['Admin', 'Manager'])) {
                                     <tr class="hover:bg-gray-50<?= $isHighlighted ? ' request-highlight' : '' ?>">
                                         <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
                                             <td class="px-2 py-1 border text-center">
-                                                <input type="checkbox" class="request_checkbox" value="<?= htmlspecialchars($row['request_id']) ?>" onchange="toggleBulkButton()">
+                                                <input type="checkbox" class="request_checkbox" value="<?= htmlspecialchars($row['request_id']) ?>" onchange="toggleBulkButton()" aria-label="Select request from <?= htmlspecialchars($employeeLookup[$row['employee_id']] ?? 'Unknown employee') ?> for <?= htmlspecialchars($row['request_date']) ?>">
                                             </td>
                                         <?php endif; ?>
-                                        <td class="px-2 py-1 border truncate max-w-[120px]" title="<?= htmlspecialchars($employeeLookup[$row['employee_id']] ?? "Unknown") ?>">
+                                        <td class="request-employee px-2 py-1 border" title="<?= htmlspecialchars($employeeLookup[$row['employee_id']] ?? "Unknown") ?>">
                                             <?= htmlspecialchars($employeeLookup[$row['employee_id']] ?? "Unknown") ?>
                                         </td>
                                         <td class="px-2 py-1 border"><?= htmlspecialchars($row['request_date']) ?></td>
-                                        <td class="px-2 py-1 border capitalize"><?= htmlspecialchars($row['request_type']) ?></td>
-                                        <td class="px-2 py-1 border truncate max-w-[140px]" title="<?= $row['shift_id'] ? htmlspecialchars($row['shift_code'] . " - " . $row['shift_name'] . " (" . substr($row['start_time'],0,5) . " - " . substr($row['end_time'],0,5) . ")") : "-" ?>">
+                                        <td class="request-type px-2 py-1 border"><?= htmlspecialchars(ucwords(str_replace('_', ' ', $row['request_type']))) ?></td>
+                                        <td class="request-shift px-2 py-1 border" title="<?= $row['shift_id'] ? htmlspecialchars($row['shift_code'] . " - " . $row['shift_name'] . " (" . substr($row['start_time'],0,5) . " - " . substr($row['end_time'],0,5) . ")") : "-" ?>">
                                             <?= $row['shift_id'] ? htmlspecialchars($row['shift_code'] . " - " . $row['shift_name'] . " (" . substr($row['start_time'],0,5) . " - " . substr($row['end_time'],0,5) . ")") : "-" ?>
                                         </td>
-                                        <td class="px-2 py-1 border truncate max-w-[120px]" title="<?= htmlspecialchars($row['notes'] ?? "") ?>">
+                                        <td class="request-notes px-2 py-1 border" title="<?= htmlspecialchars($row['notes'] ?? "") ?>">
                                             <?= htmlspecialchars($row['notes'] ?? "") ?>
                                         </td>
                                         <td class="px-2 py-1 border">
@@ -742,28 +760,30 @@ if (in_array($roles, ['Admin', 'Manager'])) {
                                         </td>
                                         <td class="px-2 py-1 border text-gray-600 text-xs"><?= htmlspecialchars($row['created_at']) ?></td>
                                         <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
-                                            <td class="px-2 py-1 border text-center">
-                                                <div class="flex items-center justify-center gap-2">
+                                            <td class="request-actions px-2 py-1 border text-center">
+                                                <div class="ui-actions flex items-center justify-center gap-2">
                                                     <?php if ($row['status'] === 'pending'): ?>
                                                         <form method="POST" class="inline">
                                                             <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
                                                             <button type="submit" name="approve_request"
-                                                                    class="px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-xs">
+                                                                    class="ui-action ui-action-approve" title="Approve shift request">
+                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
                                                                 Approve
                                                             </button>
                                                         </form>
                                                         <form method="POST" class="inline">
                                                             <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
                                                             <button type="submit" name="reject_request"
-                                                                    class="px-2 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 text-xs">
+                                                                    class="ui-action ui-action-reject" title="Reject shift request">
+                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
                                                                 Reject
                                                             </button>
                                                         </form>
                                                     <?php endif; ?>
                                                     <button type="button" 
-                                                            class="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-xs"
-                                                            onclick="showDeleteModalSingle('<?= htmlspecialchars($row['request_id']) ?>')">
-                                                        Delete
+                                                            class="ui-action ui-action-delete ui-action-icon"
+                                                            onclick="showDeleteModalSingle('<?= htmlspecialchars($row['request_id']) ?>')" data-ui-action="delete" title="Delete shift request" aria-label="Delete shift request"><i data-lucide="trash-2" aria-hidden="true"></i>
+                                                        <span class="sr-only">Delete shift request</span>
                                                     </button>
                                                 </div>
                                             </td>
@@ -772,7 +792,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
                                 <?php endwhile; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="<?= in_array($roles, ['Admin', 'Manager']) ? 9 : 8 ?>" class="text-center py-4 text-gray-500">
+                                    <td colspan="<?= in_array($roles, ['Admin', 'Manager']) ? 9 : 7 ?>" class="text-center py-4 text-gray-500">
                                         No requests submitted yet.
                                     </td>
                                 </tr>
@@ -787,23 +807,23 @@ if (in_array($roles, ['Admin', 'Manager'])) {
   </div>
 
 <!-- Delete Confirmation Modal -->
-<div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
+<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="reqShift-deleteModal-title">
   <div id="deleteModalContent" 
-       class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="text-lg font-bold mb-4">Are you Sure?</h2>
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="ui-modal-title text-lg font-bold mb-4" id="reqShift-deleteModal-title">Are you Sure?</h2>
     <p id="deleteMessage" class="mb-6 text-gray-600">
       The selected record(s) will be permanently deleted. Are you sure you want to continue?
     </p>
     
-    <div class="flex justify-end space-x-3">
+    <div class="ui-modal-footer flex justify-end space-x-3">
       <button onclick="closeDeleteModal()" 
-              class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
+              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="No, Cancel" type="button">
         No, Cancel
       </button>
       <form method="POST" id="bulkDeleteForm">
         <div id="bulkInputs"></div>
         <button type="submit" name="delete_request" 
-                class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
+                class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
           Yes, Delete
         </button>
       </form>
@@ -828,7 +848,7 @@ function toggleSelectAll(source) {
 
 function toggleBulkButton() {
     const selected = document.querySelectorAll('.request_checkbox:checked').length;
-    document.getElementById('bulkDeleteBtn').style.display = selected > 0 ? 'inline-block' : 'none';
+    document.getElementById('bulkDeleteBtn').classList.toggle('hidden', selected === 0);
 }
 
 // Show modal for bulk delete

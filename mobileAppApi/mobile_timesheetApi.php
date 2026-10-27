@@ -7,10 +7,10 @@ ini_set('display_errors', 1);
 require_once '../config/mobile_heartbeat.php';
 updateMobileApiHeartbeat('Mobile Timesheet API', 'success', null, 'mobile_timesheetApi.php');
 
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // Employee DB
+include __DIR__ . '/../config/database/employee.php'; // Employee DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php'; // Timesheet DB
+include __DIR__ . '/../config/database/main.php'; // Timesheet DB
 $mainConn = $conn;
 
 // --------------------

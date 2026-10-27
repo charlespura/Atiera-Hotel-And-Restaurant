@@ -3,7 +3,7 @@
 if(session_status() == PHP_SESSION_NONE) session_start();
 
 // Include DB connection
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $Main = $conn;
 
 // Ensure user is logged in
@@ -35,7 +35,7 @@ $employeeId = null;
 $departmentId = null;
 
 if($roleName !== 'admin') {
-    include __DIR__ . '/../dbconnection/dbEmployee.php';
+    include __DIR__ . '/../config/database/employee.php';
     $empConn = $conn;
 
     $empSql = "

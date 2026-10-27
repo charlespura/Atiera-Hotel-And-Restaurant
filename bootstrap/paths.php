@@ -1,0 +1,28 @@
+<?php
+/** Filesystem paths only: safe to load from views, commands, APIs and exports. */
+if (!defined('HR3_ROOT')) {
+    define('HR3_ROOT', dirname(__DIR__));
+}
+
+function hr3_path($relative = '')
+{
+    return HR3_ROOT . ($relative === '' ? '' : '/' . ltrim($relative, '/\\'));
+}
+
+function hr3_storage_path($relative = '')
+{
+    return hr3_path('storage' . ($relative === '' ? '' : '/' . ltrim($relative, '/\\')));
+}
+
+/** Keep PDF caches in storage, with a writable fallback for read-only deployments. */
+function hr3_mpdf_temp_dir()
+{
+    $identity = function_exists('posix_geteuid') ? (string) posix_geteuid() : PHP_SAPI;
+    $fallback = rtrim(sys_get_temp_dir(), '/\\') . '/hr3-mpdf-' . substr(sha1(HR3_ROOT . ':' . $identity), 0, 12);
+    foreach ([hr3_storage_path('cache/mpdf'), $fallback] as $directory) {
+        if ((is_dir($directory) || @mkdir($directory, 0770, true)) && is_writable($directory)) {
+            return $directory;
+        }
+    }
+    throw new RuntimeException('No writable PDF cache directory is available.');
+}

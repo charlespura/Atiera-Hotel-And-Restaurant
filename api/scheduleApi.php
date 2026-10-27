@@ -12,10 +12,10 @@ require_once __DIR__ . '/../config/heartbeatApi.php';
 updateApiHeartbeat('scheduleApi.php.php');
 
 // --- DB Connections ---
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // --- Request method and optional schedule ID ---

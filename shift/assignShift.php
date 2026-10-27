@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 // Include heartbeat file
@@ -27,9 +29,9 @@ if (isset($_GET['ajax_filter'])) {
         $selected_department = $user_department_id;
     }
     
-    include __DIR__ . '/../dbconnection/dbEmployee.php';
+    include __DIR__ . '/../config/database/employee.php';
     $empConn = $conn;
-    include __DIR__ . '/../dbconnection/mainDb.php';
+    include __DIR__ . '/../config/database/main.php';
     $shiftConn = $conn;
     
     // Prepare response
@@ -177,9 +179,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     $roles = $_SESSION['roles'] ?? 'Employee';
     $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
-    include __DIR__ . '/../dbconnection/dbEmployee.php';
+    include __DIR__ . '/../config/database/employee.php';
     $empConn = $conn;
-    include __DIR__ . '/../dbconnection/mainDb.php';
+    include __DIR__ . '/../config/database/main.php';
     $shiftConn = $conn;
 
     $today = date("Y-m-d");
@@ -275,14 +277,12 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Shift and Schedule | Assign Shift</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 
@@ -320,7 +320,58 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
         outline: 2px solid #f59e0b;
         background-color: #fffbeb;
     }
+    .shift-connection {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        border: 1px solid var(--success-border);
+        border-radius: 10px;
+        background: var(--success-bg);
+        color: var(--success-text);
+    }
+    .shift-connection > :is(i, svg) { flex-shrink: 0; width: 22px; height: 22px; }
+    .shift-connection p { margin: 2px 0 0; font-size: 13px; }
+    .shift-connect-action {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 16px;
+        border: 1px solid #414cc2;
+        border-radius: 8px;
+        background: #4e5ad1;
+        color: #fff;
+        font-weight: 600;
+    }
+    .shift-connect-action:hover { background: #414cc2; }
+    .shift-connect-help { margin-top: 8px; color: var(--muted); font-size: 13px; }
+    .shift-holidays {
+        background: var(--warning-bg);
+        border: 1px solid var(--warning-border);
+        color: var(--text);
+    }
+    #filterFormContainer > div { min-width: 0; }
+    .schedule-table-scroll { width: 100%; max-width: 100%; min-width: 0; }
+    #scheduleTable { min-width: 1040px; }
+    #scheduleTable :is(th, td) { border-color: var(--border); }
+    #scheduleTable :is(th, td):first-child { text-align: left; }
+    #scheduleTable tbody td:first-child { white-space: normal; overflow-wrap: anywhere; }
+    #scheduleTable thead th { background: var(--surface-muted); color: var(--text); }
+    #scheduleTable thead th .text-gray-500 { color: var(--muted); }
+    #zoomModal > .schedule-zoom-panel {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        max-height: 100%;
+        overflow: hidden;
+    }
+    #zoomModal .ui-modal-header { flex: 0 0 auto; margin-bottom: 0; }
+    #zoomContent { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; }
+    #zoomContent > .schedule-table-scroll { flex: 1 1 auto; overflow: auto !important; overscroll-behavior: contain; }
   </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -328,7 +379,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -341,13 +392,13 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Shift and Schedule  | Assign Shift </h2>
 
           <!-- Profile -->
-          <?php include '../profile.php'; ?>
+          <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
         </div>
         
         <!-- Second Header: Submodules -->
         <?php include 'shiftnavbar.php'; ?>
 
-        <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
+        <div class="page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-6 mb-6">
           <?php
           if (session_status() === PHP_SESSION_NONE) {
               session_start();
@@ -358,7 +409,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               die("Error: employee_id not found in session.");
           }
 
-          include __DIR__ . '/../dbconnection/mainDb.php';
+          include __DIR__ . '/../config/database/main.php';
 
           // Check if employee is already connected to Discord
           $stmt = $conn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id=?");
@@ -386,37 +437,27 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
           ?>
 
           <?php if ($connected): ?>
-            <!-- Connected button -->
-            <button 
-              disabled
-              class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition shadow-md bg-[#5865F2] cursor-not-allowed opacity-80"
-            >
-              <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
-                   alt="Discord Logo" 
-                   class="w-6 h-6 invert" />
-              Connected ✅
-            </button>
+            <div class="shift-connection" role="status">
+              <i data-lucide="check-circle" aria-hidden="true"></i>
+              <div>
+                <strong>Discord connected</strong>
+                <p>You will receive automatic shift notifications.</p>
+              </div>
+            </div>
           <?php else: ?>
             <!-- Connect with Discord -->
             <a 
               href="<?= htmlspecialchars($discord_link) ?>" 
-              target="_blank" 
-              class="discord-btn w-full flex justify-center items-center gap-3 py-3 rounded-xl text-white font-semibold text-lg transition hover:bg-indigo-700 shadow-md bg-[#5865F2]"
+              target="_blank" rel="noopener noreferrer"
+              class="discord-btn shift-connect-action"
             >
-              <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/discord.svg" 
-                   alt="Discord Logo" 
-                   class="w-6 h-6 invert" />
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
+              </svg>
               Connect with Discord
 
-              <!-- Info tooltip -->
-              <span class="relative flex items-center justify-center w-5 h-5 rounded-full border border-gray-200 font-bold text-xs bg-amber-50 text-amber-700 cursor-pointer group ml-1">
-                !
-                <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block whitespace-nowrap px-2 py-1 rounded bg-gray-900 text-white text-xs shadow-lg">
-                  Get automatic shift notifications via our Discord bot.
-                  <span class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900"></span>
-                </span>
-              </span>
             </a>
+            <p class="shift-connect-help">Get automatic shift notifications through Discord.</p>
           <?php endif; ?>
 
           <?php
@@ -428,9 +469,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             // --- INITIAL DASHBOARD METRICS (for first page load) ---
             $today = date("Y-m-d");
 
-            include __DIR__ . '/../dbconnection/dbEmployee.php';
+            include __DIR__ . '/../config/database/employee.php';
             $empConn = $conn;
-            include __DIR__ . '/../dbconnection/mainDb.php';
+            include __DIR__ . '/../config/database/main.php';
             $shiftConn = $conn;
 
             $empCountRes = $empConn->query("SELECT COUNT(*) AS total FROM employees");
@@ -453,7 +494,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
             
             <!-- Card: Employees -->
-            <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
               <div>
                 <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
                 <p id="empCount" class="text-2xl font-bold text-gray-800"><?= $empCount ?></p>
@@ -462,7 +503,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             </div>
 
             <!-- Card: Scheduled Today -->
-            <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
               <div>
                 <h3 class="text-gray-500 text-sm font-medium">Scheduled Today</h3>
                 <p id="totalSchedToday" class="text-2xl font-bold text-gray-800"><?= $totalSchedToday ?></p>
@@ -471,7 +512,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             </div>
 
             <!-- Card: No Shift Today -->
-            <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
               <div>
                 <h3 class="text-gray-500 text-sm font-medium">No Shift Today</h3>
                 <p id="noShiftToday" class="text-2xl font-bold text-gray-800"><?= $noShiftToday ?></p>
@@ -652,17 +693,17 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             }
           ?>
 
-          <h2 class="text-2xl font-bold mt-12 mb-4">Role-Based Shift Scheduling</h2>
+          <h2 class="page-heading text-2xl font-bold mt-6 mb-4">Role-Based Shift Scheduling</h2>
 
           <!-- Filter Form with AJAX -->
-          <div id="filterFormContainer" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end mb-6">
+          <div id="filterFormContainer" class="filter-panel grid grid-cols-1 md:grid-cols-4 gap-4 items-end mb-6">
             <!-- Department -->
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
+              <label for="departmentSelect" class="block text-sm font-medium text-gray-700 mb-1">Department</label>
               <select name="department" id="departmentSelect"
                       class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
                       <?= $user_role == 'Manager' ? 'disabled' : '' ?>>
-                <option value="">--Select Department--</option>
+                <option value="">Select department</option>
                 <?php 
                 $departments->data_seek(0); // Reset pointer
                 while ($d = $departments->fetch_assoc()): 
@@ -680,10 +721,10 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 
             <!-- Position -->
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Position</label>
+              <label for="positionSelect" class="block text-sm font-medium text-gray-700 mb-1">Position</label>
               <select name="role" id="positionSelect"
                       class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
-                <option value="">--Select Position--</option>
+                <option value="">Select position</option>
                 <?php 
                 if (isset($roles_result) && $roles_result->num_rows > 0):
                     $roles_result->data_seek(0); // Reset pointer
@@ -700,7 +741,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 
             <!-- Week Start -->
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Week Start</label>
+              <label for="weekStart" class="block text-sm font-medium text-gray-700 mb-1">Week Start</label>
               <input type="date" name="week_start" id="weekStart"
                      value="<?= htmlspecialchars($week_start) ?>"
                      class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
@@ -748,27 +789,26 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
           <?php endif; ?>
 
           <!-- Zoom Modal -->
-          <div id="zoomModal" class="fixed inset-0 bg-white z-50 hidden overflow-auto p-2 sm:p-4">
-            <div class="flex flex-col gap-3 sm:gap-4">
-              <!-- Header -->
-              <div class="flex justify-between items-center mb-2 sm:mb-4 sticky top-0 bg-white py-2 border-b">
-                <h2 class="font-semibold text-base sm:text-xl">Zoomed Schedule</h2>
-                <button onclick="closeZoom()" class="bg-red-500 text-white px-2 py-1 sm:px-3 sm:py-1 rounded text-xs sm:text-base hover:bg-red-600">
+          <div id="zoomModal" class="ui-modal ui-modal-fullscreen fixed inset-0 hidden" data-ui-modal role="dialog" aria-modal="true" aria-labelledby="zoomScheduleTitle">
+            <div class="ui-modal-panel schedule-zoom-panel gap-3 sm:gap-4">
+              <div class="ui-modal-header">
+                <h2 id="zoomScheduleTitle" class="ui-modal-title">Expanded schedule</h2>
+                <button type="button" onclick="closeZoom()" data-ui-modal-close data-ui-modal-initial-focus class="ui-button ui-button-secondary">
                   Close
                 </button>
               </div>
-              <!-- Schedule table content will go here -->
+              <div id="zoomContent"></div>
             </div>
           </div>
 
           <!-- Note Modal -->
-          <div id="noteModal" class="modal">
-            <div class="modal-content">
-              <h4>Notes</h4>
+          <div id="noteModal" class="ui-modal modal" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="assignShift-noteModal-title">
+            <div class="ui-modal-panel modal-content">
+              <h4 id="assignShift-noteModal-title" class="ui-modal-title">Notes</h4>
               <textarea id="noteText" style="width:100%;height:100px"></textarea>
               <br><br>
-              <button onclick="saveNote()" class="bg-blue-500 text-white px-4 py-2 rounded">Save</button>
-              <button onclick="closeNoteModal()" class="bg-gray-300 px-4 py-2 rounded">Cancel</button>
+              <button onclick="saveNote()" type="button" class="ui-button ui-button-primary bg-blue-500 text-white px-4 py-2 rounded">Save</button>
+              <button onclick="closeNoteModal()" class="ui-button ui-button-secondary bg-gray-300 px-4 py-2 rounded" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
             </div>
           </div>
 
@@ -802,9 +842,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               $nextMonth = date('Y-m', strtotime("$month_start +1 month"));
 
               // DB connections
-              include __DIR__ . '/../dbconnection/dbEmployee.php';
+              include __DIR__ . '/../config/database/employee.php';
               $empConn = $conn;
-              include __DIR__ . '/../dbconnection/mainDb.php';
+              include __DIR__ . '/../config/database/main.php';
               $shiftConn = $conn;
 
               // Fetch shifts
@@ -909,7 +949,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     
     <!-- Holiday Banner for the Month -->
     <?php if (!empty($holidays_by_date)): ?>
-    <div class="mb-4 p-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-lg">
+    <div class="shift-holidays mb-4 p-3 rounded-lg">
         <h3 class="text-sm font-semibold text-gray-700 flex items-center mb-2">
             <i data-lucide="calendar-check" class="w-4 h-4 mr-1 text-red-500"></i>
             Holidays This Month:
@@ -920,7 +960,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                  style="background-color: <?= $holiday['color_code'] ?>">
                 <span><?= date('M d', strtotime($date)) ?>: <?= htmlspecialchars($holiday['holiday_name']) ?></span>
                 <?php if ($holiday['is_paid']): ?>
-                    <span class="ml-2 px-1.5 py-0.5 bg-white bg-opacity-30 rounded-full text-[10px]">Paid</span>
+                    <span class="ml-2 px-1.5 py-0.5 bg-white/30 rounded-full text-[10px]">Paid</span>
                 <?php endif; ?>
             </div>
             <?php endforeach; ?>
@@ -1051,9 +1091,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             <?php endif; ?>
             
             <?php if($note_text): ?>
-            <button type="button" class="mt-1 text-blue-500 hover:text-blue-700 text-xs"
-                onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')">
-                📝
+            <button type="button" class="ui-action-icon ui-action ui-action-view mt-1 text-blue-500 hover:text-blue-700 text-xs"
+                onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')" data-ui-action="view" title="View shift note" aria-label="View shift note">
+                <i data-lucide="file-text" aria-hidden="true"></i>
             </button>
             <?php endif; ?>
         </div>
@@ -1088,10 +1128,10 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             <?php endif; ?>
             
             <?php if($note_text): ?>
-            <button type="button" class="mt-0.5 text-blue-500 hover:text-blue-700 text-xs"
+            <button type="button" class="ui-action-icon ui-action ui-action-view mt-0.5 text-blue-500 hover:text-blue-700 text-xs"
                 onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')"
-                title="View note">
-                📝
+                title="View shift note" data-ui-action="view" aria-label="View shift note">
+                <i data-lucide="file-text" aria-hidden="true"></i>
             </button>
             <?php endif; ?>
         </div>
@@ -1156,7 +1196,7 @@ function showEventDetails(eventData) {
     
     // Create modal content
     let content = `
-        <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50" onclick="closeModal(event)">
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onclick="closeModal(event)">
             <div class="bg-white rounded-lg p-6 max-w-sm w-full mx-auto">
                 <h3 class="text-lg font-bold mb-2">${formattedDate}</h3>
     `;
@@ -1253,11 +1293,11 @@ function closeModal(event) {
 </div>
 
 <!-- Event Details Modal -->
-<div id="eventDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
-    <div class="bg-white rounded-lg p-6 max-w-md w-full">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-xl font-semibold" id="eventTitle"></h3>
-            <button onclick="closeEventModal()" class="text-gray-500 hover:text-gray-700">
+<div id="eventDetailsModal" class="ui-modal fixed inset-0 bg-black/50 hidden items-center justify-center z-50" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
+    <div class="ui-modal-panel bg-white rounded-lg p-6 max-w-md w-full">
+        <div class="ui-modal-header flex justify-between items-center mb-4">
+            <h3 class="ui-modal-title text-xl font-semibold" id="eventTitle"></h3>
+            <button onclick="closeEventModal()" class="ui-button ui-button-secondary text-gray-500 hover:text-gray-700" data-ui-modal-close="" aria-label="Close dialog" type="button">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                 </svg>
@@ -1275,7 +1315,7 @@ function closeModal(event) {
                 Add to Google Calendar
             </button>
             <button onclick="closeEventModal()" 
-                    class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition">
+                    class="ui-button ui-button-secondary px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition" data-ui-modal-close="" aria-label="Close" type="button">
                 Close
             </button>
         </div>
@@ -1286,11 +1326,11 @@ function closeModal(event) {
 <div id="toastContainer" class="fixed bottom-4 right-4 z-50"></div>
 
 <!-- Note Modal for Employee View -->
-<div id="employeeNoteModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
-    <div class="bg-white rounded-lg p-4 w-11/12 max-w-md">
-        <h2 class="text-lg font-semibold mb-2">Shift Note</h2>
+<div id="employeeNoteModal" class="ui-modal fixed inset-0 bg-black/50 hidden items-center justify-center z-50" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="assignShift-employeeNoteModal-title">
+    <div class="ui-modal-panel bg-white rounded-lg p-4 w-11/12 max-w-md">
+        <h2 class="ui-modal-title text-lg font-semibold mb-2" id="assignShift-employeeNoteModal-title">Shift Note</h2>
         <p id="employeeNoteContent" class="text-gray-700 whitespace-pre-wrap"></p>
-        <button onclick="closeEmployeeNoteModal()" class="mt-4 px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600">Close</button>
+        <button onclick="closeEmployeeNoteModal()" class="ui-button ui-button-secondary mt-4 px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600" data-ui-modal-close="" aria-label="Close" type="button">Close</button>
     </div>
 </div>
 
@@ -1416,6 +1456,49 @@ function closeModal(event) {
       const pdfButtonContainer = document.getElementById('pdfButtonContainer');
       const zoomModal = document.getElementById('zoomModal');
 
+      // Schedule expansion keeps the live controls and their exact return position.
+      function initializeScheduleZoom() {
+          const content = document.getElementById('zoomContent');
+          let expanded = null;
+          // A transformed content panel must not become the fixed dialog's viewport.
+          document.body.appendChild(zoomModal);
+          // Notes remain above the expanded schedule in the same stacking context.
+          const noteModal = document.getElementById('noteModal');
+          if (noteModal) document.body.appendChild(noteModal);
+
+          window.openZoom = function (trigger) {
+              if (expanded) return;
+              const table = scheduleContainer.querySelector('#scheduleTable');
+              if (!table) return;
+              const scroller = table.closest('.schedule-table-scroll');
+              if (!scroller) return;
+              const placeholder = document.createComment('Schedule return position');
+              scroller.before(placeholder);
+              expanded = { scroller, placeholder, trigger, left: scroller.scrollLeft, top: scroller.scrollTop };
+              content.appendChild(scroller);
+              if (trigger) trigger.setAttribute('aria-expanded', 'true');
+              zoomModal.classList.remove('hidden');
+          };
+
+          window.closeZoom = function () {
+              zoomModal.classList.add('hidden');
+              if (!expanded) return;
+              const { scroller, placeholder, trigger, left, top } = expanded;
+              if (placeholder.isConnected) placeholder.replaceWith(scroller);
+              else scroller.remove();
+              scroller.scrollLeft = left;
+              scroller.scrollTop = top;
+              if (trigger && trigger.isConnected) trigger.setAttribute('aria-expanded', 'false');
+              expanded = null;
+          };
+      }
+      initializeScheduleZoom();
+
+      function clearSchedule() {
+          window.closeZoom();
+          scheduleContainer.innerHTML = '';
+      }
+
       // Event listeners for filter changes
       if (departmentSelect) {
           departmentSelect.addEventListener('change', function() {
@@ -1435,7 +1518,7 @@ function closeModal(event) {
       function loadPositions(departmentId, preserveSchedule = false) {
           if (!departmentId) {
               positionSelect.innerHTML = '<option value="">--Select Position--</option>';
-              scheduleContainer.innerHTML = '';
+              clearSchedule();
               pdfButtonContainer.innerHTML = '';
               return;
           }
@@ -1443,7 +1526,7 @@ function closeModal(event) {
           // Show loading
           loading.classList.remove('hidden');
           if (!preserveSchedule) {
-              scheduleContainer.innerHTML = '';
+              clearSchedule();
           }
 
           // Fetch positions via AJAX
@@ -1487,14 +1570,14 @@ function closeModal(event) {
           const week = weekStart.value;
 
           if (!department || !position || !week) {
-              scheduleContainer.innerHTML = '';
+              clearSchedule();
               pdfButtonContainer.innerHTML = '';
               return;
           }
 
           // Show loading
           loading.classList.remove('hidden');
-          scheduleContainer.innerHTML = '';
+          clearSchedule();
 
           // Fetch schedule via AJAX
           fetch(`?ajax_filter=1&department=${encodeURIComponent(department)}&role=${encodeURIComponent(position)}&week_start=${encodeURIComponent(week)}`)
@@ -1507,7 +1590,7 @@ function closeModal(event) {
                       // Add holiday banner if there are holidays
                       if (data.holidays && Object.keys(data.holidays).length > 0) {
                           html += `
-                          <div class="mb-4 p-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-lg">
+                          <div class="shift-holidays mb-4 p-3 rounded-lg">
                               <h3 class="text-sm font-semibold text-gray-700 flex items-center mb-2">
                                   <i data-lucide="calendar-check" class="w-4 h-4 mr-1 text-red-500"></i>
                                   Holidays This Week:
@@ -1520,7 +1603,7 @@ function closeModal(event) {
                                   <div class="holiday-badge flex items-center px-3 py-1.5 rounded-full text-xs font-medium text-white shadow-sm" 
                                        style="background-color: ${holiday.color_code}">
                                       <span>${formattedDate}: ${holiday.holiday_name}</span>
-                                      ${holiday.is_paid ? '<span class="ml-2 px-1.5 py-0.5 bg-white bg-opacity-30 rounded-full text-[10px]">Paid</span>' : ''}
+                                      ${holiday.is_paid ? '<span class="ml-2 px-1.5 py-0.5 bg-white/30 rounded-full text-[10px]">Paid</span>' : ''}
                                   </div>`;
                           });
                           
@@ -1531,19 +1614,19 @@ function closeModal(event) {
                       html += `
                       <div class="flex justify-between items-center mb-2">
                           <h2 class="font-semibold text-lg">Schedule</h2>
-                          <button onclick="openZoom()" class="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded flex items-center justify-center">
+                          <button type="button" onclick="openZoom(this)" aria-label="Expand schedule" aria-haspopup="dialog" aria-controls="zoomModal" aria-expanded="false" class="ui-action ui-action-view ui-action-icon">
                               <div class="relative group">
                                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-6 h-6 cursor-pointer">
                                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
                                   </svg>
                                   <span class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                                      Toggle Fullscreen
+                                      Expand schedule
                                   </span>
                               </div>
                           </button>
                       </div>
-                      <div class="bg-white shadow rounded-lg overflow-x-auto overflow-y-hidden p-2">
-                      <table id="scheduleTable" class="table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
+                      <div class="schedule-table-scroll bg-white shadow rounded-lg overflow-x-auto overflow-y-hidden p-2" tabindex="0" role="region" aria-label="Weekly schedule, scroll to see all days">
+                      <table id="scheduleTable" class="ui-table table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
                           <thead>
                               <tr class="bg-gray-100">
                                   <th class="px-2 py-2 text-left font-semibold w-32">Employee</th>`;
@@ -1635,9 +1718,9 @@ function closeModal(event) {
                               }
 
                               html += `</select>
-                                      <button type="button" class="text-blue-500 hover:text-blue-700 text-lg sm:text-base"
-                                          onclick="openNoteModal('${emp.employee_id}','${day}','${escapedNote}')">
-                                          📝
+                                      <button type="button" class="ui-action-icon ui-action ui-action-edit text-blue-500 hover:text-blue-700 text-lg sm:text-base"
+                                          onclick="openNoteModal('${emp.employee_id}','${day}','${escapedNote}')" data-ui-action="edit" title="Edit shift note" aria-label="Edit shift note">
+                                          <i data-lucide="pencil" aria-hidden="true"></i>
                                       </button>
                                   </div>
                               </td>`;
@@ -1686,6 +1769,7 @@ function closeModal(event) {
                       pdfButtonContainer.innerHTML = '';
                   }
 
+                  window.closeZoom();
                   scheduleContainer.innerHTML = html;
                   loading.classList.add('hidden');
                   
@@ -1694,33 +1778,13 @@ function closeModal(event) {
                       lucide.createIcons();
                   }
                   
-                  // Re-initialize zoom functionality
-                  initializeZoom();
               })
               .catch(error => {
                   console.error('Error loading schedule:', error);
+                  window.closeZoom();
                   scheduleContainer.innerHTML = '<p class="text-red-600">Error loading schedule. Please try again.</p>';
                   loading.classList.add('hidden');
               });
-      }
-
-      // Initialize zoom functionality
-      function initializeZoom() {
-          const scheduleTable = document.getElementById('scheduleTable');
-          if (scheduleTable) {
-              window.openZoom = function () {
-                  zoomModal.appendChild(scheduleTable);
-                  zoomModal.classList.remove('hidden');
-              }
-
-              window.closeZoom = function () {
-                  const originalParent = document.querySelector('#scheduleContainer > div:last-child');
-                  if (originalParent) {
-                      originalParent.appendChild(scheduleTable);
-                  }
-                  zoomModal.classList.add('hidden');
-              }
-          }
       }
 
       // Load positions on page load if department is selected
@@ -1728,8 +1792,6 @@ function closeModal(event) {
           loadPositions(departmentSelect.value, true);
       }
       
-      // Initialize zoom
-      initializeZoom();
   });
 
   // Save shift function

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
@@ -9,9 +11,9 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../config/heartbeat.php';
 updateModuleHeartbeat('User Management');
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 if (!function_exists('formatDateDisplay')) {
@@ -202,14 +204,12 @@ $verificationLabel = $profile['is_verified'] ? 'Verified' : 'Pending verificatio
 $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700' : 'bg-yellow-100 text-amber-700';
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>User Management | Profile</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 
@@ -221,33 +221,62 @@ $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700'
     });
   </script>
   <style>
-    /* Text styling matching userlog.php */
-    .text-default {
-      color: #1e293b; /* slate-800 */
+    /* Solid semantic surfaces keep profile fields readable in either theme. */
+    .profile-page .profile-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 24px;
     }
-    .text-muted {
-      color: #64748b; /* slate-500 */
+    .profile-page .profile-summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
     }
-    .text-label {
-      color: #475569; /* slate-600 */
+    .profile-page .profile-overview {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
     }
-    .bg-card {
-      background-color: #ffffff;
+    .profile-page .profile-info {
+      min-width: 0;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
     }
-    .border-card {
-      border-color: #e2e8f0; /* slate-200 */
+    .profile-page .profile-avatar-placeholder { background: var(--accent-soft); color: var(--accent); }
+    .profile-page .profile-value { color: var(--text); }
+    .profile-page .profile-label { color: var(--muted); }
+    .profile-page .profile-info dl > div {
+      display: grid;
+      grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr);
+      gap: 8px 16px;
+      align-items: baseline;
+    }
+    .profile-page .profile-info dd {
+      min-width: 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    @media (min-width: 1024px) {
+      .profile-page .profile-overview {
+        grid-template-columns: 240px minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 479px) {
+      .profile-page .profile-info dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+      .profile-page .profile-info dd { text-align: left; }
     }
   </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 
 
-<body class="h-screen overflow-hidden">
+<body class="profile-page h-screen overflow-hidden">
 
   <!-- FLEX LAYOUT: Sidebar + Main -->
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -260,84 +289,84 @@ $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700'
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Management | Profile</h2>
 
           <!-- Profile -->
-          <?php include '../profile.php'; ?>
+          <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
         </div>
         <!-- Second Header: Submodules -->
         <?php include 'userNavbar.php'; ?>
       </main>
 
-      <div class="bg-white shadow-sm rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 w-full mx-auto mb-10">
-        
+      <div class="profile-panel rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 w-full mx-auto">
+
         <!-- Profile Section -->
-        <section class="bg-white border border-slate-200 rounded-2xl p-6">
-          <div class="grid grid-cols-1 gap-6 lg:grid-cols-[260px,1fr]">
+        <section class="profile-summary rounded-2xl p-6">
+          <div class="profile-overview gap-6">
             <!-- Left Column - Profile Image & Basic Info -->
             <div class="flex flex-col items-center text-center gap-4">
               <div class="relative w-40 h-40 rounded-full overflow-hidden bg-slate-100 border border-slate-200 shadow-sm">
                 <?php if ($referenceImage): ?>
                   <img src="<?= htmlspecialchars($profileImageUrl) ?>" alt="Profile" class="w-full h-full object-cover cursor-pointer preview-img" data-src="<?= htmlspecialchars($profileImageUrl) ?>" />
                 <?php else: ?>
-                  <div class="flex w-full h-full items-center justify-center bg-gradient-to-br from-slate-200 to-slate-300 text-3xl font-semibold text-slate-700">
+                  <div class="flex w-full h-full items-center justify-center profile-avatar-placeholder text-3xl font-semibold">
                     <?= htmlspecialchars($initials ?: 'U') ?>
                   </div>
                 <?php endif; ?>
                 <span class="absolute bottom-2 right-3 w-3 h-3 rounded-full border-2 border-white bg-emerald-500"></span>
               </div>
               <div>
-                <p class="text-xl font-semibold text-slate-800"><?= htmlspecialchars($fullName) ?></p>
-                <p class="text-sm text-slate-600"><?= htmlspecialchars($profile['role']) ?> • <?= htmlspecialchars($profile['department']) ?></p>
+                <p class="text-xl font-semibold profile-value"><?= htmlspecialchars($fullName) ?></p>
+                <p class="text-sm profile-label"><?= htmlspecialchars($profile['role']) ?> • <?= htmlspecialchars($profile['department']) ?></p>
                 <span class="inline-flex items-center gap-1 px-3 py-1 mt-1 rounded-full text-xs font-medium <?= $verificationClass ?>">
                   <i data-lucide="check-circle" class="w-3 h-3"></i>
                   <?= htmlspecialchars($verificationLabel) ?>
                 </span>
               </div>
-              <p class="text-xs text-slate-500">Joined <?= htmlspecialchars($joinedLabel) ?></p>
+              <p class="text-xs profile-label">Joined <?= htmlspecialchars($joinedLabel) ?></p>
             </div>
 
             <!-- Right Column - Account & Contact Details -->
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
               <!-- Account Information -->
-              <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
-                <h2 class="text-sm font-semibold text-slate-600 uppercase tracking-wide">Account</h2>
+              <div class="profile-info rounded-2xl p-4">
+                <h2 class="text-sm font-semibold profile-label uppercase tracking-wide">Account</h2>
                 <dl class="mt-3 space-y-3 text-sm">
                   <div class="flex justify-between text-sm">
-                    <dt class="text-slate-500">Username</dt>
-                    <dd class="font-medium text-slate-800"><?= htmlspecialchars($profile['username']) ?></dd>
+                    <dt class="profile-label">Username</dt>
+                    <dd class="font-medium profile-value"><?= htmlspecialchars($profile['username']) ?></dd>
                   </div>
                   <div class="flex justify-between text-sm">
-                    <dt class="text-slate-500">Email</dt>
-                    <dd class="font-medium text-slate-800"><?= htmlspecialchars($profile['email']) ?></dd>
+                    <dt class="profile-label">Email</dt>
+                    <dd class="font-medium profile-value"><?= htmlspecialchars($profile['email']) ?></dd>
                   </div>
                   <div class="flex justify-between text-sm">
-                    <dt class="text-slate-500">Timezone</dt>
-                    <dd class="font-medium text-slate-800"><?= htmlspecialchars($profile['timezone']) ?></dd>
+                    <dt class="profile-label">Timezone</dt>
+                    <dd class="font-medium profile-value"><?= htmlspecialchars($profile['timezone']) ?></dd>
                   </div>
                   <div class="flex justify-between text-sm">
-                    <dt class="text-slate-500">Locale</dt>
-                    <dd class="font-medium text-slate-800"><?= htmlspecialchars($profile['locale']) ?></dd>
+                    <dt class="profile-label">Locale</dt>
+                    <dd class="font-medium profile-value"><?= htmlspecialchars($profile['locale']) ?></dd>
                   </div>
                 </dl>
               </div>
 
               <!-- Contact Information -->
-              <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
-                <h2 class="text-sm font-semibold text-slate-600 uppercase tracking-wide">Contact</h2>
+              <div class="profile-info rounded-2xl p-4">
+                <h2 class="text-sm font-semibold profile-label uppercase tracking-wide">Contact</h2>
                 <dl class="mt-3 space-y-3 text-sm">
                   <div class="flex justify-between text-sm">
-                    <dt class="text-slate-500">Phone</dt>
-                    <dd class="font-medium text-slate-800"><?= htmlspecialchars($profile['phone']) ?></dd>
+                    <dt class="profile-label">Phone</dt>
+                    <dd class="font-medium profile-value"><?= htmlspecialchars($profile['phone']) ?></dd>
                   </div>
                   <div class="flex justify-between text-sm">
-                    <dt class="text-slate-500">Address</dt>
-                    <dd class="font-medium text-slate-800"><?= htmlspecialchars($profile['address']) ?></dd>
+                    <dt class="profile-label">Address</dt>
+                    <dd class="font-medium profile-value"><?= htmlspecialchars($profile['address']) ?></dd>
                   </div>
                   <div class="flex justify-between text-sm">
-                    <dt class="text-slate-500">Department</dt>
-                    <dd class="font-medium text-slate-800"><?= htmlspecialchars($profile['department']) ?></dd>
+                    <dt class="profile-label">Department</dt>
+                    <dd class="font-medium profile-value"><?= htmlspecialchars($profile['department']) ?></dd>
                   </div>
                   <div class="flex justify-between text-sm">
-                    <dt class="text-slate-500">Role</dt>
-                    <dd class="font-medium text-slate-800"><?= htmlspecialchars($profile['role']) ?></dd>
+                    <dt class="profile-label">Role</dt>
+                    <dd class="font-medium profile-value"><?= htmlspecialchars($profile['role']) ?></dd>
                   </div>
                 </dl>
               </div>
@@ -346,100 +375,100 @@ $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700'
         </section>
       </div>
 
-      <div class="bg-white shadow-sm rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 w-full mx-auto mb-10">
+      <div class="profile-panel rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 w-full mx-auto">
         <section class="space-y-6">
           <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
-              <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Employee Record</p>
-              <h2 class="text-2xl font-semibold text-slate-800">Personal & Employment Data</h2>
-            
+              <p class="text-xs uppercase tracking-[0.3em] profile-label">Employee Record</p>
+              <h2 class="text-2xl font-semibold profile-value">Personal & Employment Data</h2>
+
             </div>
-     
+
           </div>
 
           <div class="grid gap-4 lg:grid-cols-3">
-            <article class="rounded-2xl border border-slate-200 bg-slate-50/60 p-5">
-              <h3 class="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">Personal Info</h3>
+            <article class="profile-info rounded-2xl p-5">
+              <h3 class="text-xs font-semibold uppercase tracking-[0.3em] profile-label">Personal Info</h3>
               <dl class="mt-5 space-y-3 text-sm">
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Employee Code</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['employee_code']) ?></dd>
+                  <dt class="profile-label">Employee Code</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['employee_code']) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">First Name</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['first_name']) ?></dd>
+                  <dt class="profile-label">First Name</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['first_name']) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Middle Name</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['middle_name']) ?></dd>
+                  <dt class="profile-label">Middle Name</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['middle_name']) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Last Name</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['last_name']) ?></dd>
+                  <dt class="profile-label">Last Name</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['last_name']) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Preferred Name</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['preferred_name']) ?></dd>
+                  <dt class="profile-label">Preferred Name</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['preferred_name']) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Date of Birth</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars(formatDateDisplay($employeeDetails['dob'])) ?></dd>
+                  <dt class="profile-label">Date of Birth</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars(formatDateDisplay($employeeDetails['dob'])) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Gender</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['gender']) ?></dd>
+                  <dt class="profile-label">Gender</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['gender']) ?></dd>
                 </div>
               </dl>
             </article>
 
-            <article class="rounded-2xl border border-slate-200 bg-slate-50/60 p-5">
-              <h3 class="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">Contact</h3>
+            <article class="profile-info rounded-2xl p-5">
+              <h3 class="text-xs font-semibold uppercase tracking-[0.3em] profile-label">Contact</h3>
               <dl class="mt-5 space-y-3 text-sm">
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Personal Email</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['personal_email']) ?></dd>
+                  <dt class="profile-label">Personal Email</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['personal_email']) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Phone Number</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['phone']) ?></dd>
+                  <dt class="profile-label">Phone Number</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['phone']) ?></dd>
                 </div>
               </dl>
             </article>
 
-            <article class="rounded-2xl border border-slate-200 bg-slate-50/60 p-5">
-              <h3 class="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">Employment</h3>
+            <article class="profile-info rounded-2xl p-5">
+              <h3 class="text-xs font-semibold uppercase tracking-[0.3em] profile-label">Employment</h3>
               <dl class="mt-5 space-y-3 text-sm">
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Hire Date</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars(formatDateDisplay($employeeDetails['hire_date'])) ?></dd>
+                  <dt class="profile-label">Hire Date</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars(formatDateDisplay($employeeDetails['hire_date'])) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">End Date</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars(formatDateDisplay($employeeDetails['end_date'])) ?></dd>
+                  <dt class="profile-label">End Date</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars(formatDateDisplay($employeeDetails['end_date'])) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Department</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['department']) ?></dd>
+                  <dt class="profile-label">Department</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['department']) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Position</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['position']) ?></dd>
+                  <dt class="profile-label">Position</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['position']) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Contract Type</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['contract_type']) ?></dd>
+                  <dt class="profile-label">Contract Type</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['contract_type']) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Status</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['status']) ?></dd>
+                  <dt class="profile-label">Status</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['status']) ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Currency</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($employeeDetails['salary_currency'] ?? 'PHP') ?></dd>
+                  <dt class="profile-label">Currency</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($employeeDetails['salary_currency'] ?? 'PHP') ?></dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-slate-500">Salary Amount</dt>
-                  <dd class="font-medium text-slate-800"><?= htmlspecialchars($formattedSalaryAmount) ?></dd>
+                  <dt class="profile-label">Salary Amount</dt>
+                  <dd class="font-medium profile-value"><?= htmlspecialchars($formattedSalaryAmount) ?></dd>
                 </div>
               </dl>
             </article>
@@ -450,10 +479,10 @@ $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700'
   </div>
 
   <!-- Image Preview Modal -->
-  <div id="imagePreviewModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-end md:items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 z-50">
-    <div id="modalContent" class="relative transform translate-y-10 md:translate-y-0 md:scale-90 opacity-0 transition-all duration-300">
-      <button id="closeImagePreview" class="absolute top-2 right-2 text-white bg-red-600 hover:bg-red-700 rounded-full w-8 h-8 flex items-center justify-center text-2xl">&times;</button>
-      <img id="imagePreview" src="" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg mx-auto" alt="Preview">
+  <div id="imagePreviewModal" class="ui-modal hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 z-50" data-ui-modal aria-label="Image preview" role="dialog" aria-modal="true" tabindex="-1">
+    <div id="modalContent" class="ui-modal-panel ui-modal-panel-image relative transform translate-y-10 md:translate-y-0 md:scale-90 opacity-0 transition-all duration-300">
+      <button id="closeImagePreview" class="ui-button ui-button-secondary absolute top-2 right-2 text-white bg-red-600 hover:bg-red-700 rounded-full w-8 h-8 flex items-center justify-center text-2xl" data-ui-modal-close type="button" aria-label="Close dialog" title="Close dialog"><i data-lucide="x" aria-hidden="true"></i></button>
+      <img id="imagePreview" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg mx-auto" alt="Preview">
     </div>
   </div>
 

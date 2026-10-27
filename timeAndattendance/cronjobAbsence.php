@@ -6,10 +6,10 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ini_set('log_errors', 1);
 
-require_once __DIR__ . '/../dbconnection/mainDb.php';
+require_once __DIR__ . '/../config/database/main.php';
 $mainConn = $conn; // Save main connection
 
-require_once __DIR__ . '/../dbconnection/dbEmployee.php';
+require_once __DIR__ . '/../config/database/employee.php';
 $empConn = $conn; // Save employee connection
 
 class AbsenceCronJob {

@@ -10,10 +10,10 @@ updateMobileApiHeartbeat('Mobile Departments API', 'success', null, 'get_departm
 // --------------------
 // Include databases
 // --------------------
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // Employee DB
+include __DIR__ . '/../config/database/employee.php'; // Employee DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';     // Shifts DB
+include __DIR__ . '/../config/database/main.php';     // Shifts DB
 $shiftConn = $conn;
 
 // --------------------

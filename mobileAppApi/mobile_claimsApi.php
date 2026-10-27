@@ -10,10 +10,10 @@ updateMobileApiHeartbeat('Mobile Claims API', 'success', null, 'mobile_claimsApi
 // --------------------
 // Include databases
 // --------------------
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // Employee DB
+include __DIR__ . '/../config/database/employee.php'; // Employee DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';   // Claims DB (also has user roles)
+include __DIR__ . '/../config/database/main.php';   // Claims DB (also has user roles)
 $claimsConn = $conn;
 
 // --------------------

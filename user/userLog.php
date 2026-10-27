@@ -1,25 +1,27 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: index.php");
     exit;
 }
 
-include '../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>User Management | Login Logs</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 
@@ -28,6 +30,8 @@ $mainConn = $conn;
       lucide.createIcons();
     });
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -35,7 +39,7 @@ $mainConn = $conn;
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -44,19 +48,19 @@ $mainConn = $conn;
       <main class="p-6 space-y-4">
         <!-- Header -->
         <div class="flex items-center justify-between border-b">
-            
+
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Management | Login Logs</h2>
 
 
           <!-- ito yung profile ng may login wag kalimutan lagyan ng session yung profile.php para madetect nya if may login or wala -->
-<?php include '../profile.php'; ?>
+<?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
 
         </div>
 <!-- Second Header: Submodules -->
 
 
-<?php 
+<?php
 include 'userNavbar.php'; ?>
 </main>
 <!-- Include jQuery and DataTables CSS/JS in the <head> or before </body> -->
@@ -75,7 +79,7 @@ for ($i = 0; $i < $days; $i++) {
 }
 
 $query = "
-    SELECT DATE(login_time) AS login_date, 
+    SELECT DATE(login_time) AS login_date,
            SUM(login_status = 'SUCCESS') AS success_count,
            SUM(login_status = 'FAILED') AS failed_count
     FROM user_logins
@@ -107,21 +111,21 @@ $totalFailed = array_sum($failedCounts);
 $totalAttempts = $totalSuccess + $totalFailed;
 
 // Success Rate Calculation
-$successRate = $totalAttempts > 0 
-    ? number_format(($totalSuccess / $totalAttempts) * 100, 2) 
-    : "100.00"; 
+$successRate = $totalAttempts > 0
+    ? number_format(($totalSuccess / $totalAttempts) * 100, 2)
+    : "100.00";
 
 // Failure Rate Calculation (Optional, used for the center of the failed chart)
-$failureRate = $totalAttempts > 0 
-    ? number_format(($totalFailed / $totalAttempts) * 100, 2) 
+$failureRate = $totalAttempts > 0
+    ? number_format(($totalFailed / $totalAttempts) * 100, 2)
     : "0.00";
 ?>
 
 <div class="bg-white shadow-md rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 w-full mx-auto mb-10">
- 
+
 <div class="p-6 mb-16 bg-white rounded-lg shadow-sm border border-gray-100 flex flex-col font-sans ">
     <div class="flex justify-between items-center mb-6 ">
-        
+
         <div>
             <h3 class="text-lg font-semibold text-gray-800 leading-tight">Login Activity</h3>
             <p class="text-sm text-gray-500">Over the past 30 days</p>
@@ -137,7 +141,7 @@ $failureRate = $totalAttempts > 0
             $success = $loginCounts[$i];
             $dateLabel = date('d M Y', strtotime("-$i days"));
             $height = $maxLogins > 0 ? max(4, ($success / $maxLogins) * 40) : 4;
-            $barColor = $success > 0 ? '#10b981' : '#f3f4f6'; 
+            $barColor = $success > 0 ? '#10b981' : '#f3f4f6';
             ?>
             <div class="relative flex-1 group h-full flex flex-col justify-end">
                 <div style="height:<?= $height ?>px; background-color:<?= $barColor ?>;" class="w-full rounded-sm transition-all duration-200 group-hover:opacity-75"></div>
@@ -151,7 +155,7 @@ $failureRate = $totalAttempts > 0
             </div>
         <?php } ?>
     </div>
-    
+
     <div class="flex justify-between items-center text-xs text-gray-400 mt-4 pt-2 border-t border-gray-50">
         <span>30 days ago</span>
         <div class="h-px bg-gray-200 flex-grow mx-4"></div>
@@ -171,7 +175,7 @@ $failureRate = $totalAttempts > 0
             <p class="text-sm text-gray-500">Security Monitoring</p>
         </div>
         <div class="text-red-500 font-medium text-sm px-3 py-1 bg-red-50 rounded-full">
-            <?= $totalFailed ?> Failures Login 
+            <?= $totalFailed ?> Failures Login
         </div>
     </div>
 
@@ -181,7 +185,7 @@ $failureRate = $totalAttempts > 0
             $failed = $failedCounts[$i];
             $dateLabel = date('d M Y', strtotime("-$i days"));
             $height = $maxFailed > 0 ? max(4, ($failed / $maxFailed) * 40) : 4;
-            $barColor = $failed > 0 ? '#ef4444' : '#f3f4f6'; 
+            $barColor = $failed > 0 ? '#ef4444' : '#f3f4f6';
             ?>
             <div class="relative flex-1 group h-full flex flex-col justify-end">
                 <div style="height:<?= $height ?>px; background-color:<?= $barColor ?>;" class="w-full rounded-sm transition-all duration-200 group-hover:opacity-75"></div>
@@ -210,7 +214,7 @@ $failureRate = $totalAttempts > 0
 
 
 <div class="overflow-x mt-6 p-0 sm:p-6 md:p-8 lg:p-10">
-    <table id="userLogsTable" class="min-w-full text-sm border border-gray-200 divide-y divide-gray-200">
+    <table id="userLogsTable" class="ui-table min-w-full text-sm border border-gray-200 divide-y divide-gray-200">
         <thead class="bg-gray-100">
             <tr>
                 <th class="px-2 py-1 text-left font-medium text-gray-600 uppercase">User Info</th>

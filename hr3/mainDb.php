@@ -16,7 +16,7 @@ $hr3Conn = $conn;                // ✅ PRESERVE HR3 DB CONNECTION
  * MAIN AUTH DB (users, roles, logins)
  * =====================================================
  */
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 /**
@@ -24,7 +24,7 @@ $mainConn = $conn;
  * EMPLOYEE DB
  * =====================================================
  */
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
 /**

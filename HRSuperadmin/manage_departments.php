@@ -3,7 +3,7 @@ require "config.php";
 
 
 /* ===== SESSION TIMEOUT (5 MINUTES) ===== */
-$timeout = 300; 
+$timeout = 300;
 if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY']) > $timeout) {
     session_unset();
     session_destroy();
@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $departments = $conn->query("SELECT * FROM department_secrets ORDER BY id ASC");
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html>
 <head>
@@ -73,6 +73,8 @@ input[type=text]{ width:100%; padding:5px;}
 .btn.red{ background:#dc3545; color:#fff;}
 form{ margin:0;}
 </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body>
 
@@ -83,12 +85,12 @@ form{ margin:0;}
 <h3>Add New Department</h3>
 <form method="POST">
     <input type="text" name="department_name" placeholder="Department Name" required>
-    <button type="submit" name="add_department" class="btn add">Add</button>
+    <button type="submit" name="add_department" class="ui-button ui-button-primary btn add">Add</button>
 </form>
 
 <!-- Existing Departments -->
 <h3>Existing Departments</h3>
-<table>
+<div class="ui-table-scroll overflow-x-auto"><table class="ui-table">
     <tr>
         <th>ID</th>
         <th>Department</th>
@@ -103,15 +105,15 @@ form{ margin:0;}
             <td><input type="text" name="department_name" value="<?= htmlspecialchars($row['department']) ?>" required></td>
             <td style="font-size:12px;"><?= $row['secret_key'] ?></td>
             <td><input type="checkbox" name="is_active" <?= $row['is_active'] ? 'checked' : '' ?>></td>
-            <td>
+            <td><div class="ui-actions">
                 <input type="hidden" name="dep_id" value="<?= $row['id'] ?>">
-                <button type="submit" name="update_department" class="btn update">Update</button>
-                <button type="submit" name="regenerate_key" class="btn add">Regenerate Key</button>
-            </td>
+                <button type="submit" name="update_department" class="ui-action ui-action-edit btn update" data-ui-action="edit" aria-label="Edit department" title="Edit department"><i data-lucide="pencil" aria-hidden="true"></i> Update</button>
+                <button type="submit" name="regenerate_key" class="ui-button ui-button-secondary btn add">Regenerate Key</button>
+            </div></td>
         </form>
     </tr>
     <?php endwhile; ?>
-</table>
+</table></div>
 
 </body>
 </html>

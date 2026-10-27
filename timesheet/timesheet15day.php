@@ -1,9 +1,14 @@
 <?php
+require_once dirname(__DIR__) . '/bootstrap/paths.php';
+require_once __DIR__ . '/../bootstrap/app.php';
+
 
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 use Mpdf\Mpdf;
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -26,9 +31,9 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 date_default_timezone_set('Asia/Manila');
 
 // DB connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 // Auto-sync daily timesheet
@@ -55,30 +60,6 @@ ON DUPLICATE KEY UPDATE
     updated_at = NOW()
 ";
 $mainConn->query($syncSql);
-
-// Handle single Approve/Reject
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'], $_POST['timesheet_id'])) {
-    $timesheet_id = $_POST['timesheet_id'];
-    $action = $_POST['timesheet_action'];
-
-    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ? WHERE timesheet_id = ?");
-    $stmt->bind_param('ss', $action, $timesheet_id);
-    $stmt->execute();
-}
-
-// Handle bulk Approve/Reject
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['bulk_action'], $_POST['timesheet_ids'])) {
-    $bulk_action = $_POST['bulk_action'];
-    $ids = $_POST['timesheet_ids'];
-
-    if (!empty($ids) && in_array($bulk_action, ['Approved', 'Rejected'])) {
-        $escaped_ids = array_map(function($id) use ($mainConn) {
-            return "'" . $mainConn->real_escape_string($id) . "'";
-        }, $ids);
-        $ids_list = implode(',', $escaped_ids);
-        $mainConn->query("UPDATE timesheet SET status='$bulk_action' WHERE timesheet_id IN ($ids_list)");
-    }
-}
 
 // --- FILTERS ---
 $filters = [];
@@ -233,7 +214,7 @@ if(isset($_GET['view_pdf'])){
         <a href="timesheet15day.php?download_pdf=1" style="padding:8px 15px; background:#38c172; color:#fff; text-decoration:none; border-radius:4px;">Download PDF</a>
     </div>';
 
-    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>__DIR__.'/../tmp']);
+    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>hr3_mpdf_temp_dir()]);
     $mpdf->WriteHTML($html);
     $mpdf->Output('timesheet_report.pdf','I');
     exit;
@@ -243,7 +224,7 @@ if(isset($_GET['view_pdf'])){
 if(isset($_GET['download_pdf'])){
     $html = generateTimesheetHTML($res); // <-- generate HTML again for download
 
-    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>__DIR__.'/../tmp']);
+    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>hr3_mpdf_temp_dir()]);
     $mpdf->WriteHTML($html);
     $mpdf->Output('timesheet_report.pdf','D'); // Force download
     exit;
@@ -268,9 +249,9 @@ $canEdit = ($role === 'Admin' || $role === 'HR'); // Adjust roles that can appro
 date_default_timezone_set('Asia/Manila');
 
 // DB connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 // === GROUP APPROVE/REJECT HANDLER ===
@@ -279,7 +260,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
     $periodStart = $_POST['period_start_15'] ?? null;
     $periodEnd = $_POST['period_end_15'] ?? null;
 
-    if (!empty($periodStart) && !empty($periodEnd)) {
+    if (!in_array($role, ['Manager', 'Admin'], true)) {
+        http_response_code(403);
+        exit('You are not authorized to review timesheets.');
+    }
+
+    if (in_array($action, ['Approved', 'Rejected'], true) && !empty($periodStart) && !empty($periodEnd)) {
         $stmt = $mainConn->prepare("
             UPDATE hr3_maindbhr3.timesheet
             SET status = ?, updated_at = NOW()
@@ -296,7 +282,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
 
         $stmt->close();
     } else {
-        $_SESSION['message'] = "Missing period range.";
+        $_SESSION['message'] = "Invalid action or missing period range.";
     }
 
     header("Location: timesheet15day.php");
@@ -306,7 +292,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
 
 
 // === FETCH GROUPED 15-DAY PERIODS ===
-$periodsQuery = $mainConn->query("
+$periodScope = $role === 'Employee' ? 'WHERE user_id = ?' : '';
+$periodSql = "
     SELECT
         CASE 
             WHEN DAY(period_start) <= 15 
@@ -320,312 +307,209 @@ $periodsQuery = $mainConn->query("
         END AS period_end_15,
         GROUP_CONCAT(DISTINCT status) AS statuses
     FROM hr3_maindbhr3.timesheet
+    $periodScope
     GROUP BY period_start_15, period_end_15
     ORDER BY period_start_15 DESC
-");
+";
+if ($role === 'Employee') {
+    $periodsStatement = $mainConn->prepare($periodSql);
+    $periodsStatement->bind_param('s', $userId);
+    $periodsStatement->execute();
+    $periodsQuery = $periodsStatement->get_result();
+} else {
+    $periodsQuery = $mainConn->query($periodSql);
+}
 ?>
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Timesheet | 15-Day Periods</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
+<link rel="icon" type="image/png" href="../picture/logo2.png">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 <script src="https://unpkg.com/lucide@latest"></script>
-<link rel="icon" type="image/png" href="../picture/logo2.png" />
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    lucide.createIcons();
-});
-</script>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
     <div class="flex-1 flex flex-col overflow-y-auto">
         <main class="p-6 space-y-4">
             <div class="flex items-center justify-between border-b">
                 <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Timesheet | 15-Day Periods</h2>
-                <?php include '../profile.php'; ?>
+                <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
             </div>
-
             <?php include 'timesheetnavbar.php'; ?>
 
-         <div class="bg-white shadow-md rounded-2xl p-6 md:p-10 w-full mx-auto mt-6 mb-10">
-    <div class="max-w-7xl mx-auto">
-        <h1 class="text-2xl font-bold mb-4 flex items-center gap-2">
-            <i data-lucide="clock"></i>
-            Timesheet Management (<?= htmlspecialchars($role) ?>)
-        </h1>
+            <?php $canEdit = in_array($role, ['Manager', 'Admin']); ?>
+            <section class="timesheet-periods-workspace" aria-labelledby="periodsHeading">
+                <header class="timesheet-periods-heading">
+                    <div>
+                        <h1 id="periodsHeading">Timesheet review</h1>
+                        <p>Review approval status and employee hours for each pay period.</p>
+                    </div>
+                    <span class="timesheet-periods-role"><?= htmlspecialchars($role) ?></span>
+                </header>
 
-        <?php $canEdit = in_array($role, ['Manager', 'Admin']); ?>
-<?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
+                <?php if (!empty($_SESSION['message'])): ?>
+                    <p class="timesheet-periods-notice" role="status"><?php echo htmlspecialchars($_SESSION['message']); unset($_SESSION['message']); ?></p>
+                <?php endif; ?>
 
-if (in_array($roles, ['Admin', 'Manager'])): 
-?>
+                <section class="timesheet-periods-panel" aria-labelledby="periodsTableHeading">
+                    <div class="timesheet-periods-panel-heading">
+                        <h2 id="periodsTableHeading">Pay periods</h2>
+                        <span class="timesheet-periods-count"><?php $periodCount = $periodsQuery ? $periodsQuery->num_rows : 0; ?><?= $periodCount ?> <?= $periodCount === 1 ? 'period' : 'periods' ?></span>
+                    </div>
+                    <div class="ui-table-scroll timesheet-periods-scroll" role="region" aria-labelledby="periodsTableHeading" tabindex="0">
+                        <table class="ui-table timesheet-periods-table" id="periodsTable" aria-labelledby="periodsTableHeading">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Period</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col" class="ui-table-actions-heading">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            <?php if ($periodCount > 0): ?>
+                                <?php while ($period = $periodsQuery->fetch_assoc()): ?>
+                                    <?php
+                                    $uniqueStatuses = array_unique(array_map('trim', explode(',', $period['statuses'])));
+                                    $statusLabel = count($uniqueStatuses) === 1 ? reset($uniqueStatuses) : 'Mixed';
+                                    $periodStart = $period['period_start_15'];
+                                    $periodEnd = $period['period_end_15'];
+                                    $startDateObject = DateTimeImmutable::createFromFormat('!Y-m-d', $periodStart);
+                                    $endDateObject = DateTimeImmutable::createFromFormat('!Y-m-d', $periodEnd);
+                                    $periodLabel = $periodStart . ' – ' . $periodEnd;
+                                    $periodDays = null;
+                                    if ($startDateObject && $endDateObject) {
+                                        $sameYear = $startDateObject->format('Y') === $endDateObject->format('Y');
+                                        $sameMonth = $startDateObject->format('Y-m') === $endDateObject->format('Y-m');
+                                        $periodLabel = $startDateObject->format($sameYear ? 'M j' : 'M j, Y') . ' – ' . $endDateObject->format($sameMonth ? 'j, Y' : 'M j, Y');
+                                        $periodDays = (int) $startDateObject->diff($endDateObject)->format('%r%a') + 1;
+                                    }
+                                    ?>
+                                    <tr>
+                                        <td>
+                                            <span class="timesheet-period-date"><?= htmlspecialchars($periodLabel) ?></span>
+                                            <?php if ($periodDays > 0): ?><span class="timesheet-period-duration"><?= $periodDays ?> calendar days</span><?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <span class="timesheet-period-status" data-status="<?= htmlspecialchars($statusLabel) ?>"<?= $statusLabel === 'Mixed' ? ' title="This period contains more than one approval status"' : '' ?>><?= htmlspecialchars($statusLabel) ?></span>
+                                        </td>
+                                        <td>
+                                            <div class="ui-actions timesheet-period-actions">
+                                                <?php if ($canEdit): ?>
+                                                    <form method="POST">
+                                                        <input type="hidden" name="period_start_15" value="<?= htmlspecialchars($periodStart) ?>">
+                                                        <input type="hidden" name="period_end_15" value="<?= htmlspecialchars($periodEnd) ?>">
+                                                        <input type="hidden" name="timesheet_action" value="Approved">
+                                                        <button type="submit" class="ui-action ui-action-approve ui-action-icon" title="Approve period" aria-label="Approve all timesheets for <?= htmlspecialchars($periodLabel) ?>">
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                                                        </button>
+                                                    </form>
+                                                    <form method="POST">
+                                                        <input type="hidden" name="period_start_15" value="<?= htmlspecialchars($periodStart) ?>">
+                                                        <input type="hidden" name="period_end_15" value="<?= htmlspecialchars($periodEnd) ?>">
+                                                        <input type="hidden" name="timesheet_action" value="Rejected">
+                                                        <button type="submit" class="ui-action ui-action-reject ui-action-icon" title="Reject period" aria-label="Reject all timesheets for <?= htmlspecialchars($periodLabel) ?>">
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
+                                                <button type="button" class="ui-action ui-action-view" data-ui-action="view" aria-label="View details for <?= htmlspecialchars($periodLabel) ?>" onclick="openViewModal('<?= htmlspecialchars($periodStart) ?>', '<?= htmlspecialchars($periodEnd) ?>', <?= htmlspecialchars(json_encode($periodLabel), ENT_QUOTES, 'UTF-8') ?>)">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                                    View details
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endwhile; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="3" class="timesheet-periods-empty">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h3"/></svg>
+                                        <strong>No timesheet periods yet</strong>
+                                        <p>Periods will appear here when timesheet records are available.</p>
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <?php if ($canEdit && $periodCount > 0): ?><p class="timesheet-periods-footnote">Approving or rejecting a period applies to all its timesheets. View details to review employee records first.</p><?php endif; ?>
+                </section>
+            </section>
+        </main>
+    </div>
+</div>
 
-    
-<!-- 
-<form method="GET" class="mb-6 flex flex-wrap gap-2 items-end" id="filterForm">
-    <div class="flex flex-col">
-        <label class="text-sm">Employee</label>
-        <input 
-            type="text" 
-            name="employee_name" 
-            class="border rounded px-2 py-1 w-full md:w-48" 
-            placeholder="Type employee..." 
-            value="<?= htmlspecialchars($_GET['employee_name'] ?? '') ?>"
-            id="employeeInput"
-        >
-    </div>
-    <div class="flex flex-col">
-        <label class="text-sm">Department</label>
-        <select name="department" class="border rounded px-2 py-1 w-full md:w-48" onchange="this.form.submit()">
-            <option value="">All</option>
-            <?php $deptRes->data_seek(0); while($dept = $deptRes->fetch_assoc()): ?>
-                <option value="<?= $dept['department_id'] ?>" <?= $selectedDept==$dept['department_id']?'selected':'' ?>>
-                    <?= htmlspecialchars($dept['name']) ?>
-                </option>
-            <?php endwhile; ?>
-        </select>
-    </div>
-    <div class="flex flex-col">
-        <label class="text-sm">Position</label>
-        <select name="position" class="border rounded px-2 py-1 w-full md:w-48" onchange="this.form.submit()">
-            <option value="">All</option>
-            <?php $posRes->data_seek(0); while($pos = $posRes->fetch_assoc()): ?>
-                <option value="<?= $pos['position_id'] ?>" <?= $selectedPos==$pos['position_id']?'selected':'' ?>>
-                    <?= htmlspecialchars($pos['title']) ?>
-                </option>
-            <?php endwhile; ?>
-        </select>
-    </div>
-    <div class="flex flex-col">
-        <label class="text-sm">Status</label>
-        <select name="status" class="border rounded px-2 py-1 w-full md:w-36" onchange="this.form.submit()">
-            <option value="">All</option>
-            <option value="Pending" <?= $selectedStatus=='Pending'?'selected':'' ?>>Pending</option>
-            <option value="Approved" <?= $selectedStatus=='Approved'?'selected':'' ?>>Approved</option>
-            <option value="Rejected" <?= $selectedStatus=='Rejected'?'selected':'' ?>>Rejected</option>
-        </select>
-    </div>
-    <div class="flex flex-col">
-        <label class="text-sm">Start Date</label>
-        <input type="date" name="start_date" class="border rounded px-2 py-1 w-full md:w-40" 
-               value="<?= htmlspecialchars($startDate) ?>" onchange="this.form.submit()">
-    </div>
-    <div class="flex flex-col">
-        <label class="text-sm">End Date</label>
-        <input type="date" name="end_date" class="border rounded px-2 py-1 w-full md:w-40" 
-               value="<?= htmlspecialchars($endDate) ?>" onchange="this.form.submit()">
-    </div>
-    <div class="flex flex-col gap-1">
-        <button type="submit" name="view_pdf" value="1" class="bg-green-500 text-white px-3 py-1 rounded w-full md:w-auto">View PDF</button>
-        <a href="<?= strtok($_SERVER['REQUEST_URI'], '?') ?>" 
-           class="bg-gray-500 text-white px-3 py-1 rounded w-full md:w-auto text-center">
-           Clear Filters
-        </a>
-    </div>
-</form> -->
-
-        <?php 
-else: 
-  
-endif; 
-?>
-
-<script>
-// Auto-submit employee text field after typing (debounce 500ms)
-let typingTimer;
-document.getElementById("employeeInput").addEventListener("keyup", function() {
-    clearTimeout(typingTimer);
-    typingTimer = setTimeout(() => {
-        document.getElementById("filterForm").submit();
-    }, 500);
-});
-</script>
-
-
-        <!-- BULK ACTION
-        <?php if ($canEdit): ?>
-        <form method="POST">
-            <div class="mb-4 flex flex-wrap gap-2 items-center">
-                <select name="bulk_action" class="border rounded px-2 py-1">
-                    <option value="">Bulk Action</option>
-                    <option value="Approved">Approve Selected</option>
-                    <option value="Rejected">Reject Selected</option>
-                </select>
-                <button type="submit" class="bg-blue-500 text-white px-3 py-1 rounded">Apply</button>
+<div id="viewModal" class="ui-modal timesheet-periods-modal hidden" data-ui-modal role="dialog" aria-modal="true" aria-labelledby="timesheetDetailsTitle" aria-describedby="timesheetDetailsPeriod" tabindex="-1">
+    <div class="ui-modal-panel timesheet-period-dialog">
+        <div class="ui-modal-header">
+            <div>
+                <h2 id="timesheetDetailsTitle">Timesheet details</h2>
+                <p id="timesheetDetailsPeriod" class="timesheet-details-period"></p>
             </div>
-            
-            ----->
-
-        <?php endif; ?>
-
-<!-- ================= MODAL ================= -->
-<div id="viewModal" class="fixed inset-0 bg-black bg-opacity-40 hidden items-center justify-center z-50">
-  <div class="bg-white rounded-lg shadow-lg w-11/12 md:w-4/5 lg:w-3/4 max-h-[90vh] overflow-hidden flex flex-col relative">
-    <!-- Close Button -->
-    <button 
-      type="button" 
-      id="closeModal" 
-      class="absolute top-3 right-3 text-gray-600 hover:text-black text-2xl font-bold z-10">
-      &times;
-    </button>
-
-    <!-- Scrollable Content Wrapper -->
-    <div 
-      id="modalScrollContainer" 
-      class="overflow-x-auto overflow-y-auto flex-grow p-6"
-      style="max-height: calc(90vh - 3rem);">
-      <div id="modalContent" class="min-w-[600px]">
-        <p class="text-center text-gray-500">Loading...</p>
-      </div>
+            <button type="button" id="closeModal" class="ui-modal-close" data-ui-modal-close aria-label="Close timesheet details">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+        <div id="modalScrollContainer" class="timesheet-details-scroll">
+            <div id="modalContent" class="timesheet-details-content" aria-live="polite"></div>
+        </div>
     </div>
-  </div>
 </div>
 
 <script>
-// === Modal Handling ===
-function openViewModal(start, end) {
-  const modal = document.getElementById('viewModal');
-  const content = document.getElementById('modalContent');
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-  content.innerHTML = '<p class="text-center text-gray-500">Loading...</p>';
+let timesheetDetailsRequest = null;
 
-  // Load details via AJAX
-  fetch('fetch_timesheet_details.php?view_period_start=' + start + '&view_period_end=' + end)
-    .then(res => res.text())
-    .then(html => { content.innerHTML = html; })
-    .catch(() => { content.innerHTML = '<p class="text-center text-red-500">Failed to load data.</p>'; });
+function closeViewModal() {
+    if (timesheetDetailsRequest) timesheetDetailsRequest.abort();
+    timesheetDetailsRequest = null;
+    document.getElementById('viewModal').classList.add('hidden');
+    document.getElementById('modalContent').setAttribute('aria-busy', 'false');
 }
 
-// === Close Modal Without Refresh ===
-document.getElementById('closeModal').addEventListener('click', function(e) {
-  e.preventDefault();
-  const modal = document.getElementById('viewModal');
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
+async function openViewModal(start, end, label) {
+    if (timesheetDetailsRequest) timesheetDetailsRequest.abort();
+    const request = new AbortController();
+    timesheetDetailsRequest = request;
+    const modal = document.getElementById('viewModal');
+    const content = document.getElementById('modalContent');
+    document.getElementById('timesheetDetailsPeriod').textContent = label || start + ' – ' + end;
+    modal.classList.remove('hidden');
+    content.setAttribute('aria-busy', 'true');
+    content.innerHTML = '<p class="timesheet-details-feedback" role="status">Loading employee timesheets…</p>';
+    try {
+        const query = new URLSearchParams({ view_period_start: start, view_period_end: end });
+        const response = await fetch('fetch_timesheet_details.php?' + query, { signal: request.signal });
+        if (!response.ok) throw new Error('Timesheet details could not be loaded.');
+        const html = await response.text();
+        if (request.signal.aborted || timesheetDetailsRequest !== request) return;
+        content.innerHTML = html;
+        if (window.HRUI) window.HRUI.refresh(content);
+    } catch (error) {
+        if (error.name === 'AbortError' || timesheetDetailsRequest !== request) return;
+        content.innerHTML = '<div class="timesheet-details-feedback" role="alert"><p>Unable to load employee timesheets. Please try again.</p></div>';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'ui-button ui-button-secondary';
+        retry.textContent = 'Try again';
+        retry.addEventListener('click', () => openViewModal(start, end, label));
+        content.firstElementChild.appendChild(retry);
+    } finally {
+        if (timesheetDetailsRequest === request) content.setAttribute('aria-busy', 'false');
+    }
+}
+
+document.getElementById('closeModal').addEventListener('click', closeViewModal);
+document.querySelectorAll('.timesheet-period-actions form').forEach(form => {
+    form.addEventListener('submit', () => {
+        form.querySelectorAll('button[type="submit"]').forEach(button => { button.disabled = true; });
+    });
 });
+if (window.lucide) window.lucide.createIcons();
 </script>
-
-<style>
-/* Optional: enhance responsiveness for small screens */
-@media (max-width: 640px) {
-  #modalContent {
-    min-width: 100%; /* Allow full width on small screens */
-    font-size: 14px;
-  }
-
-  #closeModal {
-    top: 8px;
-    right: 10px;
-  }
-}
-</style>
-
-
-<!-- ================= MAIN TABLE ================= -->
-<div class="bg-white shadow rounded-lg overflow-x-auto p-4">
-  <h2 class="text-lg font-semibold mb-3">Timesheet Periods</h2>
-  <table class="w-full text-sm text-left text-gray-700 min-w-[600px] border">
-    <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
-      <tr>
-        <th class="px-4 py-3">Period</th>
-        <th class="px-4 py-3">Status</th>
-        <th class="px-4 py-3 text-center">Action</th>
-      </tr>
-    </thead>
-    <tbody>
-      <?php if ($periodsQuery && $periodsQuery->num_rows > 0): ?>
-        <?php while ($period = $periodsQuery->fetch_assoc()): ?>
-          <?php
-            $statuses = explode(',', $period['statuses']);
-            $uniqueStatuses = array_unique($statuses);
-            $statusLabel = (count($uniqueStatuses) == 1) ? $uniqueStatuses[0] : 'Mixed';
-          ?>
-          <tr class="border-b hover:bg-gray-50">
-            <td class="px-4 py-3 font-medium">
-              <?= htmlspecialchars($period['period_start_15']) ?> → <?= htmlspecialchars($period['period_end_15']) ?>
-            </td>
-            <td class="px-4 py-3">
-              <span class="px-2 py-1 rounded-full text-xs font-medium
-                <?= $statusLabel=='Approved' ? 'bg-green-100 text-green-700' : 
-                   ($statusLabel=='Rejected' ? 'bg-red-100 text-red-700' : 
-                   ($statusLabel=='Mixed' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700')) ?>">
-                <?= htmlspecialchars($statusLabel) ?>
-              </span>
-            </td>
-          <td class="px-4 py-3 text-center flex gap-2 justify-center">
-  <?php if ($canEdit): ?>
-    <form method="POST" class="inline">
-      <input type="hidden" name="period_start_15" value="<?= htmlspecialchars($period['period_start_15'] ?? '') ?>">
-      <input type="hidden" name="period_end_15" value="<?= htmlspecialchars($period['period_end_15'] ?? '') ?>">
-      <input type="hidden" name="timesheet_action" value="Approved">
-      <button type="submit" class="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700" title="Approve">✅</button>
-    </form>
-
-    <form method="POST" class="inline">
-      <input type="hidden" name="period_start_15" value="<?= htmlspecialchars($period['period_start_15'] ?? '') ?>">
-      <input type="hidden" name="period_end_15" value="<?= htmlspecialchars($period['period_end_15'] ?? '') ?>">
-      <input type="hidden" name="timesheet_action" value="Rejected">
-      <button type="submit" class="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700" title="Reject">❌</button>
-    </form>
-  <?php endif; ?>
-
-  <button 
-    type="button"
-    class="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
-    title="View Employees"
-    onclick="openViewModal('<?= htmlspecialchars($period['period_start_15']) ?>', '<?= htmlspecialchars($period['period_end_15']) ?>')">
-    View
-  </button>
-</td>
-
-          </tr>
-        <?php endwhile; ?>
-      <?php else: ?>
-        <tr>
-          <td colspan="3" class="px-4 py-6 text-center text-gray-500">No timesheet periods found.</td>
-        </tr>
-      <?php endif; ?>
-    </tbody>
-  </table>
-</div>
-
-<script>
-// Prevent double submission
-document.querySelectorAll('form[method="POST"]').forEach(form => {
-  form.addEventListener('submit', () => {
-    form.querySelectorAll('button').forEach(btn => btn.disabled = true);
-  });
-});
-
-// === Modal Handling ===
-function openViewModal(start, end) {
-  const modal = document.getElementById('viewModal');
-  const content = document.getElementById('modalContent');
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-  content.innerHTML = '<p class="text-center text-gray-500">Loading...</p>';
-
-  // Load details via AJAX
-  fetch('fetch_timesheet_details.php?view_period_start=' + start + '&view_period_end=' + end)
-    .then(res => res.text())
-    .then(html => { content.innerHTML = html; })
-    .catch(() => { content.innerHTML = '<p class="text-center text-red-500">Failed to load data.</p>'; });
-}
-
-document.getElementById('closeModal').addEventListener('click', () => {
-  const modal = document.getElementById('viewModal');
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
-});
-</script>
-
 </body>
 </html>

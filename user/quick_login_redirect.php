@@ -3,21 +3,21 @@ session_start();
 date_default_timezone_set('Asia/Manila');
 
 // ✅ Include main DB connection
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 if (!$conn) {
     die("❌ Main database connection failed.");
 }
 $mainConn = $conn;
 
 // ✅ Include employee DB connection
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 if (!$conn) {
     die("❌ Employee database connection failed.");
 }
 $empConn = $conn;
 
 // ✅ Include auth helper (finalizeLogin)
-require __DIR__ . '/../helpers/auth_helpers.php';
+require __DIR__ . '/../app/Support/auth_helpers.php';
 
 // Get token from query string
 $token = $_GET['token'] ?? null;

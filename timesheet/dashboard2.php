@@ -1,5 +1,6 @@
-
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ?>
@@ -7,7 +8,7 @@ ini_set('display_errors', 1);
 
 
 <?php
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 // Get today's date
 $today = date("Y-m-d");
@@ -24,7 +25,7 @@ $todayEmployees = $result['total'] ?? 0;
 ?>
 
 <?php
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 $today = date("Y-m-d");
 
@@ -41,14 +42,12 @@ $todayAttendance = $result['total'] ?? 0;
 ?>
 
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="/public_html/picture/logo2.png" />
 
@@ -57,6 +56,8 @@ $todayAttendance = $result['total'] ?? 0;
       lucide.createIcons();
     });
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -64,7 +65,7 @@ $todayAttendance = $result['total'] ?? 0;
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -75,7 +76,7 @@ $todayAttendance = $result['total'] ?? 0;
         <div class="flex items-center justify-between border-b">
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">HR3 Dashboard</h2>
-<?php include '../profile.php'; ?>
+<?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
 
         </div>
 
@@ -103,9 +104,9 @@ $roles = $_SESSION['roles'] ?? 'Employee';
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
 // DB Connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // ==========================
@@ -143,9 +144,9 @@ $totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
 
 <?php
 // Assume database connections are already established
-// include __DIR__ . '/../dbconnection/dbEmployee.php';
+// include __DIR__ . '/../config/database/employee.php';
 // $empConn = $conn;
-// include __DIR__ . '/../dbconnection/mainDb.php';
+// include __DIR__ . '/../config/database/main.php';
 // $shiftConn = $conn;
 
 // ==========================
@@ -225,7 +226,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
 </div>
  
 <?php
-include __DIR__ . '/../dbconnection/mainDb.php'; // shift/leave DB
+include __DIR__ . '/../config/database/main.php'; // shift/leave DB
 $today = date("Y-m-d");
 
 // query employees who are on leave today (and leave is approved)

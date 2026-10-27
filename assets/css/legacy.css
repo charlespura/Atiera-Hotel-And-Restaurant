@@ -1,0 +1,3 @@
+/* Optional legacy style imports. New pages use the shared asset partial. */
+@import url("theme.css");
+@import url("app.css");

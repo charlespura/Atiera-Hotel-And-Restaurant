@@ -1,15 +1,19 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 // absenceManagement.php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 // Include main DB connection (for absences, attendance, schedules, leave_requests)
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 // Include employee DB connection (for employees, departments, positions)
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
 // Get user role and department from session
@@ -251,66 +255,66 @@ while ($empRow = $empResult->fetch_assoc()) {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Time and Attendance | Absence Management</title>
     <link rel="icon" type="image/png" href="../picture/logo2.png" />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/public_html/src/output.css">
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-50">
 
 <div class="flex h-full">
 
 <!-- Sidebar -->
-<?php include '../sidebar.php'; ?>
+<?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
 <!-- Main -->
-<div class="flex-1 flex flex-col overflow-y-auto">
+<div class="attendance-workspace flex-1 flex flex-col overflow-y-auto min-w-0">
     <main class="p-6 space-y-4">
 
         <!-- Header -->
         <div class="flex items-center justify-between border-b ">
-            <div>
-                <h2 class="text-2xl font-bold text-gray-800">Time and Attendance | Absence Management</h2>
+            <div class="min-w-0">
+                <h2 class="text-2xl font-bold text-gray-800" id="main-content-title">Time and Attendance | Absence Management</h2>
           
             </div>
-            <?php include '../profile.php'; ?>
+            <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
         </div>
 
         <?php include 'timenavbar.php'; ?>
 
         <!-- Statistics Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+        <div class="attendance-stat-grid grid gap-4 mb-6">
+            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
                 <div>
                     <h3 class="text-gray-500 text-sm">Total Employees</h3>
                     <p class="text-2xl font-bold text-gray-800"><?= $employeeCount ?></p>
                 </div>
                 <i data-lucide="users" class="w-8 h-8 text-blue-500"></i>
             </div>
-            <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
                 <div>
                     <h3 class="text-gray-500 text-sm">Scheduled Today</h3>
                     <p class="text-2xl font-bold text-gray-800"><?= $scheduledToday ?></p>
                 </div>
                 <i data-lucide="calendar" class="w-8 h-8 text-green-500"></i>
             </div>
-            <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
                 <div>
                     <h3 class="text-gray-500 text-sm">Attendance Today</h3>
                     <p class="text-2xl font-bold text-gray-800"><?= $attendanceToday ?></p>
                 </div>
                 <i data-lucide="clock" class="w-8 h-8 text-purple-500"></i>
             </div>
-            <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
                 <div>
                     <h3 class="text-gray-500 text-sm">Hours Worked Today</h3>
                     <p class="text-2xl font-bold text-gray-800"><?= number_format($hoursWorkedToday, 2) ?></p>
@@ -319,7 +323,7 @@ while ($empRow = $empResult->fetch_assoc()) {
             </div>
         </div>
 
-        <div class="bg-white shadow-md rounded-2xl p-6">
+        <div class="page-panel bg-white shadow-md rounded-2xl p-6">
 
             <?php if (!empty($_SESSION['flash_message']) || $inlineFlash): ?>
             <div class="mb-4 p-3 rounded-lg 
@@ -329,9 +333,9 @@ while ($empRow = $empResult->fetch_assoc()) {
             <?php endif; ?>
 
             <!-- Action Buttons -->
-            <div class="flex justify-between items-center mb-6">
+            <div class="flex flex-wrap gap-4 justify-between items-center mb-6">
                 <h3 class="text-lg font-semibold">Absence Records</h3>
-                <div class="space-x-2">
+                <div class="flex flex-wrap gap-2">
                     <button onclick="openRunModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm inline-flex items-center">
                         <i data-lucide="search" class="w-4 h-4 mr-2"></i>
                         Run Absence Detection
@@ -345,18 +349,18 @@ while ($empRow = $empResult->fetch_assoc()) {
 
             <!-- Filter Section -->
             <form method="GET" class="bg-gray-50 p-4 rounded-lg mb-6">
-                <div class="grid grid-cols-1 md:grid-cols-7 gap-3">
-                    <input type="text" name="employee_id" placeholder="Employee Name or ID" 
+                <div class="attendance-filter-grid grid gap-3">
+                    <input type="text" name="employee_id" placeholder="Employee Name or ID" aria-label="Employee name or ID"
                            value="<?= htmlspecialchars($_GET['employee_id'] ?? '') ?>" 
                            class="border px-3 py-2 rounded text-sm">
                     
-                    <input type="date" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>" 
+                    <input type="date" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>" aria-label="Start date"
                            class="border px-3 py-2 rounded text-sm">
                     
-                    <input type="date" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>" 
+                    <input type="date" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>" aria-label="End date"
                            class="border px-3 py-2 rounded text-sm">
                     
-                    <select name="status" class="border px-3 py-2 rounded text-sm">
+                    <select name="status" aria-label="Absence status" class="border px-3 py-2 rounded text-sm">
                         <option value="">All Status</option>
                         <option value="Recorded" <?= ($_GET['status'] ?? '') == 'Recorded' ? 'selected' : '' ?>>Recorded</option>
                         <option value="Reviewed" <?= ($_GET['status'] ?? '') == 'Reviewed' ? 'selected' : '' ?>>Reviewed</option>
@@ -365,7 +369,7 @@ while ($empRow = $empResult->fetch_assoc()) {
                         <option value="Excused" <?= ($_GET['status'] ?? '') == 'Excused' ? 'selected' : '' ?>>Excused</option>
                     </select>
                     
-                    <select name="absence_type" class="border px-3 py-2 rounded text-sm">
+                    <select name="absence_type" aria-label="Absence type" class="border px-3 py-2 rounded text-sm">
                         <option value="">All Types</option>
                         <option value="Unexcused" <?= ($_GET['absence_type'] ?? '') == 'Unexcused' ? 'selected' : '' ?>>Unexcused</option>
                         <option value="Excused" <?= ($_GET['absence_type'] ?? '') == 'Excused' ? 'selected' : '' ?>>Excused</option>
@@ -382,7 +386,7 @@ while ($empRow = $empResult->fetch_assoc()) {
 
             <!-- TABLE -->
             <div class="overflow-x-auto">
-                <table id="absencesTable" class="min-w-full border border-gray-200 text-sm">
+                <table id="absencesTable" class="ui-table min-w-full border border-gray-200 text-sm">
                     <thead class="bg-gray-100">
                         <tr>
                             <th class="px-4 py-2">Date</th>
@@ -459,8 +463,8 @@ while ($empRow = $empResult->fetch_assoc()) {
                             <td class="px-4 py-3">₱<?= number_format($row['deducted_amount'], 2) ?></td>
                             <td class="px-4 py-3">
                                 <button onclick="openEditModal('<?= $row['absence_id'] ?>', '<?= $row['status'] ?>', '<?= $row['absence_type'] ?>', <?= $row['penalty_applied'] ?>, <?= $row['deducted_amount'] ?>)" 
-                                        class="text-blue-600 hover:text-blue-800 mr-2">
-                                    <i data-lucide="edit" class="w-4 h-4"></i>
+                                        class="ui-action-icon ui-action ui-action-edit text-blue-600 hover:text-blue-800 mr-2" data-ui-action="edit" title="Edit absence record" aria-label="Edit absence record" type="button">
+                                    <i data-lucide="pencil" aria-hidden="true"></i>
                                 </button>
                             </td>
                         </tr>
@@ -482,10 +486,10 @@ while ($empRow = $empResult->fetch_assoc()) {
 </div>
 
 <!-- Edit Modal -->
-<div id="editModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-    <div id="editModalContent" class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+<div id="editModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="absenceManagement-editModal-title">
+    <div id="editModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
         <div class="mt-3">
-            <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">Update Absence Record</h3>
+            <h3 class="ui-modal-title text-lg font-medium leading-6 text-gray-900 mb-4" id="absenceManagement-editModal-title">Update Absence Record</h3>
             <form method="POST">
                 <input type="hidden" name="action_update" value="1">
                 <input type="hidden" name="absence_id" id="edit_absence_id">
@@ -524,11 +528,11 @@ while ($empRow = $empResult->fetch_assoc()) {
                     <input type="number" step="0.01" name="deducted_amount" id="edit_deducted_amount" class="w-full border rounded px-3 py-2">
                 </div>
                 
-                <div class="flex justify-end space-x-2">
-                    <button type="button" onclick="closeEditModal()" class="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400">
+                <div class="ui-modal-footer flex justify-end space-x-2">
+                    <button type="button" onclick="closeEditModal()" class="ui-button ui-button-secondary bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel">
                         Cancel
                     </button>
-                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                    <button type="submit" class="ui-button ui-button-primary bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
                         Update
                     </button>
                 </div>
@@ -538,10 +542,10 @@ while ($empRow = $empResult->fetch_assoc()) {
 </div>
 
 <!-- Create Modal -->
-<div id="createModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-    <div id="createModalContent" class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+<div id="createModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="absenceManagement-createModal-title">
+    <div id="createModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
         <div class="mt-3">
-            <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">Add Manual Absence</h3>
+            <h3 class="ui-modal-title text-lg font-medium leading-6 text-gray-900 mb-4" id="absenceManagement-createModal-title">Add Manual Absence</h3>
             <form method="POST">
                 <input type="hidden" name="action_create" value="1">
                 
@@ -578,11 +582,11 @@ while ($empRow = $empResult->fetch_assoc()) {
                     <textarea name="reason" rows="3" class="w-full border rounded px-3 py-2"></textarea>
                 </div>
                 
-                <div class="flex justify-end space-x-2">
-                    <button type="button" onclick="closeCreateModal()" class="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400">
+                <div class="ui-modal-footer flex justify-end space-x-2">
+                    <button type="button" onclick="closeCreateModal()" class="ui-button ui-button-secondary bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel">
                         Cancel
                     </button>
-                    <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                    <button type="submit" class="ui-button ui-button-primary bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
                         Create
                     </button>
                 </div>
@@ -592,10 +596,10 @@ while ($empRow = $empResult->fetch_assoc()) {
 </div>
 
 <!-- Run Detection Modal -->
-<div id="runModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-    <div id="runModalContent" class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+<div id="runModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="absenceManagement-runModal-title">
+    <div id="runModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
         <div class="mt-3">
-            <h3 class="text-lg font-medium leading-6 text-gray-900 mb-2">Run Absence Detection</h3>
+            <h3 class="ui-modal-title text-lg font-medium leading-6 text-gray-900 mb-2" id="absenceManagement-runModal-title">Run Absence Detection</h3>
             <p class="text-sm text-gray-600 mb-4">Choose a date range to run detection.</p>
             <div class="grid grid-cols-1 gap-3 mb-6">
                 <div>
@@ -607,8 +611,8 @@ while ($empRow = $empResult->fetch_assoc()) {
                     <input type="date" id="run_end_date" class="w-full border rounded px-3 py-2">
                 </div>
             </div>
-            <div class="flex justify-end space-x-2">
-                <button type="button" onclick="closeRunModal()" class="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400">
+            <div class="ui-modal-footer flex justify-end space-x-2">
+                <button type="button" onclick="closeRunModal()" class="ui-button ui-button-secondary bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel">
                     Cancel
                 </button>
                 <button type="button" onclick="runAbsenceDetectionConfirm()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">

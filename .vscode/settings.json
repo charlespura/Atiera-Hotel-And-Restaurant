@@ -1,0 +1,15 @@
+{
+  "files.exclude": {
+    "**/.DS_Store": true,
+    "node_modules": true,
+    "vendor": true,
+    "shift/vendor": true,
+    "storage/cache": true
+  },
+  "search.exclude": {
+    "**/node_modules/**": true,
+    "**/vendor/**": true,
+    "storage/cache/**": true,
+    "assets/css/tailwind.css": true
+  }
+}

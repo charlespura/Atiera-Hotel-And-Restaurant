@@ -3,7 +3,7 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-include __DIR__ . '/../dbconnection/mainDb.php'; // local DB connection
+include __DIR__ . '/../config/database/main.php'; // local DB connection
 $cloudApiUrl = "https://hr3.atierahotelandrestaurant.com/sampleSync/todos_sync_api.php";
 
 // -------------------- Handle Add --------------------
@@ -100,7 +100,7 @@ if (isset($_POST['sync_online'])) {
 // -------------------- AJAX Handlers --------------------
 if (isset($_GET['fetch_table'])) {
     $todos = mysqli_query($conn, "SELECT * FROM todos ORDER BY created_at DESC");
-    echo "<table>
+    echo "<div class='ui-table-scroll overflow-x-auto'><table class='ui-table'>
         <tr>
             <th>Todo Code</th>
             <th>Employee ID</th>
@@ -122,13 +122,13 @@ if (isset($_GET['fetch_table'])) {
             <td>".htmlspecialchars($row['priority'] ?? '')."</td>
             <td>".htmlspecialchars($row['due_date'] ?? '')."</td>
             <td>".($row['sync_status']=='1'?'Synced':'Not Synced')."</td>
-            <td>
-                <a href='?edit=".$row['todo_id']."'>Edit</a> | 
-                <a href='?delete=".$row['todo_id']."' onclick=\"return confirm('Delete this todo?')\">Delete</a>
-            </td>
+            <td><div class='ui-actions'>
+                <a href='?edit=".$row['todo_id']."' class='ui-action ui-action-edit' data-ui-action='edit' aria-label='Edit todo' title='Edit todo'><i data-lucide='pencil' aria-hidden='true'></i> Edit</a>
+                <a href='?delete=".$row['todo_id']."' data-ui-confirm='Delete this todo?' class='ui-action ui-action-delete ui-action-icon' data-ui-action='delete' aria-label='Delete todo' title='Delete todo'><i data-lucide='trash-2' aria-hidden='true'></i> <span class='sr-only'>Delete todo</span></a>
+            </div></td>
         </tr>";
     }
-    echo "</table>";
+    echo "</table></div>";
     exit;
 }
 
@@ -163,7 +163,7 @@ if (isset($_GET['auto_sync'])) {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -175,6 +175,8 @@ table, th, td { border: 1px solid #ccc; padding: 8px; text-align: left;}
 form { margin-top: 20px; }
 input, select, button { padding: 5px; margin: 5px;}
 </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body>
 <h2>Todo CRUD</h2>
@@ -200,13 +202,13 @@ input, select, button { padding: 5px; margin: 5px;}
         </select>
     </label>
     <label>Due Date: <input type="date" name="due_date" value="<?= htmlspecialchars($edit['due_date'] ?? '') ?>"></label>
-    <button type="submit" name="<?= $edit ? 'update' : 'add' ?>"><?= $edit ? 'Update' : 'Add' ?></button>
-    <?php if($edit): ?><a href="todocrud.php">Cancel</a><?php endif; ?>
+    <button type="submit" class="ui-button ui-button-primary" name="<?= $edit ? 'update' : 'add' ?>"><?= $edit ? 'Update' : 'Add' ?></button>
+    <?php if($edit): ?><a href="todocrud.php" class="ui-button ui-button-secondary">Cancel</a><?php endif; ?>
 </form>
 
 <!-- Manual Sync Button -->
 <form method="post">
-    <button type="submit" name="sync_online">Sync Online</button>
+    <button type="submit" name="sync_online" class="ui-button ui-button-secondary">Sync Online</button>
 </form>
 
 <!-- Todos Table (loaded via AJAX) -->

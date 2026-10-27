@@ -3,7 +3,7 @@ require "config.php";
 session_start();
 
 /* ===== SESSION TIMEOUT (5 MINUTES) ===== */
-$timeout = 300; 
+$timeout = 300;
 if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY']) > $timeout) {
     session_unset();
     session_destroy();
@@ -53,7 +53,7 @@ while($d = $departments_res->fetch_assoc()) {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -70,6 +70,8 @@ input, select{ padding:5px; margin-right:5px;}
 .btn.red{ background:#dc3545; color:#fff;}
 form{ margin:0;}
 </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body>
 
@@ -89,7 +91,7 @@ form{ margin:0;}
 </form>
 
 <!-- Audit Logs Table -->
-<table>
+<div class="ui-table-scroll overflow-x-auto"><table class="ui-table">
     <tr>
         <th>ID</th>
         <th>Admin Email</th>
@@ -106,7 +108,7 @@ form{ margin:0;}
         <td><?= $row['accessed_at'] ?></td>
     </tr>
     <?php endwhile; ?>
-</table>
+</table></div>
 
 </body>
 </html>

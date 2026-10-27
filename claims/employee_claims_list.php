@@ -8,8 +8,8 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/employee.php';
+include __DIR__ . '/../config/database/main.php';
 
 $userId = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
@@ -72,12 +72,14 @@ $employees = $result->fetch_all(MYSQLI_ASSOC);
 $stmt->close();
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html>
 <head>
     <title>Employee Claims List</title>
     <!-- Include your CSS and JS here -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body>
     <div class="p-6">

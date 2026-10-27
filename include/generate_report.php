@@ -1,11 +1,12 @@
 <?php
+require_once dirname(__DIR__) . '/bootstrap/paths.php';
 /**
  * Report Generator - Supports mPDF and PhpSpreadsheet
  * Location: /Applications/XAMPP/xamppfiles/htdocs/public_html/include/generate_report.php
  */
 
 session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 // Must be logged in and verified
 if (!isset($_SESSION['user_id'])) {
@@ -43,32 +44,8 @@ unset($_SESSION['report_data'], $_SESSION['report_format'], $_SESSION['report_pa
 set_time_limit(300);
 ini_set('memory_limit', '1024M');
 
-// Try multiple temp directory locations
-$tempDirs = [
-    sys_get_temp_dir() . '/mpdf_' . uniqid(),
-    __DIR__ . '/../temp/mpdf',
-    __DIR__ . '/../../temp/mpdf',
-    '/tmp/mpdf_' . uniqid()
-];
-
-$tempDir = null;
-foreach ($tempDirs as $dir) {
-    if (!is_dir($dir)) {
-        if (@mkdir($dir, 0777, true)) {
-            $tempDir = $dir;
-            break;
-        }
-    } else if (is_writable($dir)) {
-        $tempDir = $dir;
-        break;
-    }
-}
-
-// If no temp directory works, use system temp
-if (!$tempDir) {
-    $tempDir = sys_get_temp_dir() . '/mpdf_' . uniqid();
-    @mkdir($tempDir, 0777, true);
-}
+// Keep report caches in the shared runtime directory.
+$tempDir = hr3_mpdf_temp_dir();
 
 // Load required libraries
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -161,7 +138,6 @@ if ($format === 'pdf') {
 
         // Build HTML content
         $html = '
-        <?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
         <html>
         <head>

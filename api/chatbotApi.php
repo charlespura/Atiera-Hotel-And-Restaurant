@@ -114,13 +114,13 @@ function getRequestData() {
 // ==================== DATABASE CONNECTIONS ====================
 
 // Include database connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 if (!isset($conn)) {
     sendJsonResponse(['success' => false, 'error' => 'Employee database connection failed']);
 }
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 if (!isset($conn)) {
     sendJsonResponse(['success' => false, 'error' => 'Main database connection failed']);
 }

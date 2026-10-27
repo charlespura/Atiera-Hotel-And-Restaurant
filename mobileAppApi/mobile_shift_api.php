@@ -10,10 +10,10 @@ updateMobileApiHeartbeat('Mobile Shift & Schedule API', 'success', null, 'mobile
 // --------------------
 // Include databases
 // --------------------
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn; // hr3_employeedbhr3
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn; // hr3_maindbhr3
 // --------------------
 // Helper Functions

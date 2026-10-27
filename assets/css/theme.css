@@ -1,0 +1,218 @@
+/* Shared palette. Add new UI with these tokens; legacy utility adapters follow. */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --app-bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface-muted: #eef2f7;
+  --surface-hover: #e7edf6;
+  --text: #17243b;
+  --muted: #5c6c82;
+  --subtle: #5c6c82;
+  --border: #dce3ed;
+  --accent: #244b85;
+  --accent-soft: #eaf0fa;
+  --accent-strong: #183867;
+  --focus-ring: rgba(60, 110, 190, .28);
+  --shadow-sm: 0 1px 3px rgba(20, 39, 68, .05);
+  --shadow-panel: 0 4px 24px rgba(20, 39, 68, .05);
+  --overlay: rgba(10, 19, 35, .55);
+  --success-bg: #eaf7ef;
+  --success-text: #20653d;
+  --success-border: #b8dec7;
+  --warning-bg: #fff5dc;
+  --warning-text: #805b10;
+  --warning-border: #eed6a2;
+  --danger-bg: #fdf0f0;
+  --danger-text: #ac363e;
+  --danger-border: #efc7cb;
+  --info-bg: #edf3ff;
+  --info-text: #315b9f;
+  --info-border: #c9d9f5;
+  --purple-bg: #f3eefc;
+  --purple-text: #7040a6;
+  --purple-border: #ddceef;
+
+  /* Compatibility for the existing modules. */
+  --ps-page-bg: var(--app-bg);
+  --ps-page-panel: var(--surface);
+  --ps-page-text: var(--text);
+  --ps-page-muted: var(--muted);
+  --ps-page-border: var(--border);
+  --shell-bg: var(--app-bg);
+  --shell-panel: var(--surface);
+  --shell-text: var(--text);
+  --shell-muted: var(--muted);
+  --shell-border: var(--border);
+  --bg-primary: var(--app-bg);
+  --bg-secondary: var(--surface);
+  --text-primary: var(--text);
+  --text-secondary: var(--muted);
+  --border-color: var(--border);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #0c1220;
+  --surface: #151e2f;
+  --surface-muted: #1c283b;
+  --surface-hover: #26344b;
+  --text: #e6edf7;
+  --muted: #a6b4c8;
+  --subtle: #92a3bb;
+  --border: #2a384d;
+  --accent: #94b9f4;
+  --accent-soft: #223656;
+  --accent-strong: #bad3ff;
+  --focus-ring: rgba(148, 185, 244, .35);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, .12);
+  --shadow-panel: 0 4px 24px rgba(0, 0, 0, .12);
+  --overlay: rgba(2, 7, 18, .75);
+  --success-bg: #16372d;
+  --success-text: #94dbb1;
+  --success-border: #2d604a;
+  --warning-bg: #3b3020;
+  --warning-text: #edcc81;
+  --warning-border: #6b5330;
+  --danger-bg: #3d232e;
+  --danger-text: #f3a4b1;
+  --danger-border: #6b3947;
+  --info-bg: #203350;
+  --info-text: #a5c6ff;
+  --info-border: #37547c;
+  --purple-bg: #302641;
+  --purple-text: #d0b4f0;
+  --purple-border: #58426f;
+}
+
+html { background-color: var(--app-bg); }
+body {
+  background-color: var(--app-bg);
+  color: var(--text);
+  accent-color: var(--accent);
+}
+
+/* Adapt neutral Tailwind utilities without changing solid action colors. */
+:root[data-theme="dark"] :is(.bg-white, .bg-white\/60, .bg-white\/70, .bg-white\/80,
+    .bg-white\/90, .bg-slate-50, .bg-zinc-50) {
+  background-color: var(--surface) !important;
+}
+:root[data-theme="dark"] :is(.bg-gray-50, .bg-gray-50\/50, .bg-gray-50\/60,
+    .bg-gray-100, .bg-slate-50\/50, .bg-slate-50\/60, .bg-slate-100, .bg-zinc-100) {
+  background-color: var(--surface-muted) !important;
+}
+:root[data-theme="dark"] :is(.bg-gray-200, .bg-gray-300, .bg-slate-200, .bg-slate-300) {
+  background-color: var(--surface-hover) !important;
+}
+:root[data-theme="dark"] :is(.text-black, .text-gray-950, .text-gray-900, .text-gray-800, .text-gray-700,
+    .text-slate-950, .text-slate-900, .text-slate-800, .text-slate-700,
+    .text-zinc-900, .text-zinc-800, .text-zinc-700) {
+  color: var(--text) !important;
+}
+:root[data-theme="dark"] :is(.text-gray-600, .text-gray-500, .text-gray-400,
+    .text-slate-600, .text-slate-500, .text-slate-400, .text-zinc-600, .text-zinc-500) {
+  color: var(--muted) !important;
+}
+:root[data-theme="dark"] :is(.border-gray-100, .border-gray-200, .border-gray-300,
+    .border-gray-400, .border-gray-600, .border-gray-700,
+    .border-slate-100, .border-slate-200, .border-slate-300, .border-zinc-200) {
+  border-color: var(--border) !important;
+}
+:root[data-theme="dark"] :is(.divide-gray-100, .divide-gray-200, .divide-slate-200) > :not([hidden]) {
+  border-color: var(--border) !important;
+}
+:root[data-theme="dark"] :is(.hover\:bg-white, .hover\:bg-gray-50, .hover\:bg-gray-100,
+    .hover\:bg-gray-200, .hover\:bg-gray-300, .hover\:bg-slate-50, .hover\:bg-slate-100):hover {
+  background-color: var(--surface-hover) !important;
+}
+:root[data-theme="dark"] :is(.hover\:text-gray-700, .hover\:text-gray-800, .hover\:text-gray-900):hover {
+  color: var(--text) !important;
+}
+
+/* Status meaning remains visible in both themes. */
+:root[data-theme="dark"] :is(.bg-green-50, .bg-green-100, .bg-emerald-50, .bg-emerald-100) { background-color: var(--success-bg) !important; }
+:root[data-theme="dark"] :is(.text-green-600, .text-green-700, .text-green-800, .text-green-900,
+    .text-emerald-600, .text-emerald-700, .text-emerald-800) { color: var(--success-text) !important; }
+:root[data-theme="dark"] :is(.bg-yellow-50, .bg-yellow-100, .bg-amber-50, .bg-amber-100, .bg-orange-50, .bg-orange-100) { background-color: var(--warning-bg) !important; }
+:root[data-theme="dark"] :is(.text-yellow-600, .text-yellow-700, .text-yellow-800, .text-yellow-900,
+    .text-amber-600, .text-amber-700, .text-amber-800, .text-orange-600, .text-orange-700, .text-orange-800) { color: var(--warning-text) !important; }
+:root[data-theme="dark"] :is(.bg-red-50, .bg-red-100, .bg-rose-50, .bg-rose-100) { background-color: var(--danger-bg) !important; }
+:root[data-theme="dark"] :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900,
+    .text-rose-600, .text-rose-700, .text-rose-800) { color: var(--danger-text) !important; }
+:root[data-theme="dark"] :is(.bg-blue-50, .bg-blue-100, .bg-indigo-50, .bg-indigo-100, .bg-sky-50, .bg-sky-100) { background-color: var(--info-bg) !important; }
+:root[data-theme="dark"] :is(.text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900,
+    .text-indigo-600, .text-indigo-700, .text-indigo-800, .text-sky-600, .text-sky-700, .text-sky-800) { color: var(--info-text) !important; }
+:root[data-theme="dark"] :is(.bg-purple-50, .bg-purple-100, .bg-violet-50, .bg-violet-100) { background-color: var(--purple-bg) !important; }
+:root[data-theme="dark"] :is(.text-purple-600, .text-purple-700, .text-purple-800, .text-violet-600, .text-violet-700, .text-violet-800) { color: var(--purple-text) !important; }
+:root[data-theme="dark"] :is(.hover\:bg-blue-50, .hover\:bg-indigo-50):hover { background-color: var(--info-bg) !important; }
+:root[data-theme="dark"] :is(.hover\:bg-green-50, .hover\:bg-emerald-50):hover { background-color: var(--success-bg) !important; }
+:root[data-theme="dark"] :is(.hover\:bg-red-50, .hover\:bg-rose-50):hover { background-color: var(--danger-bg) !important; }
+:root[data-theme="dark"] :is(.hover\:bg-amber-50, .hover\:bg-yellow-50):hover { background-color: var(--warning-bg) !important; }
+
+:root[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="range"]):not([type="color"]), select, textarea) {
+  color: var(--text);
+  background-color: var(--surface);
+  border-color: var(--border);
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color: var(--subtle); opacity: 1; }
+:root[data-theme="dark"] input::-webkit-calendar-picker-indicator { opacity: .8; }
+input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+}
+
+:is(#notifDropdown, #userDropdown, .shortcuts-modal-content) {
+  background-color: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+.shortcuts-modal { background-color: var(--overlay) !important; }
+.shortcuts-modal-content :is(table, th, td, .close-btn) { color: var(--text); }
+.shortcuts-modal-content .shortcut-category { border-color: var(--border); }
+
+:root[data-theme="dark"] :is(.a11y-panel, .a11y-step-value, .a11y-select) {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+:root[data-theme="dark"] :is(.a11y-content, .a11y-group-title) { color: var(--text); }
+:root[data-theme="dark"] .a11y-control {
+  background: var(--surface-muted);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Library surfaces use the same palette as native module controls. */
+.dataTables_wrapper :is(.dataTables_length, .dataTables_filter, .dataTables_info, .dataTables_processing, .dataTables_paginate) { color: var(--muted) !important; }
+.dataTables_wrapper :is(input, select) { background-color: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
+:root[data-theme="dark"] table.dataTable :is(thead, tbody, tfoot, tr, th, td) { background-color: var(--surface); color: var(--text); border-color: var(--border); }
+:root[data-theme="dark"] table.dataTable tbody tr:hover > * { background-color: var(--surface-hover) !important; }
+.dataTables_wrapper .dataTables_paginate .paginate_button { color: var(--text) !important; border-radius: 6px !important; }
+.dataTables_wrapper .dataTables_paginate .paginate_button.current { background: var(--accent-soft) !important; border-color: var(--border) !important; color: var(--accent) !important; }
+.dataTables_wrapper .dataTables_paginate .paginate_button.disabled { color: var(--subtle) !important; }
+.fc {
+  --fc-page-bg-color: var(--surface);
+  --fc-neutral-bg-color: var(--surface-muted);
+  --fc-neutral-text-color: var(--muted);
+  --fc-border-color: var(--border);
+  --fc-today-bg-color: var(--accent-soft);
+  --fc-list-event-hover-bg-color: var(--surface-hover);
+}
+
+@media print {
+  html, body { color-scheme: light !important; }
+  :root[data-theme] {
+    color-scheme: light;
+    --app-bg: #fff; --surface: #fff; --surface-muted: #f1f3f5;
+    --surface-hover: #e9ecef; --text: #111827; --muted: #475569;
+    --subtle: #475569; --border: #cbd5e1; --accent: #244b85;
+    --success-bg: #eaf7ef; --success-text: #20653d;
+    --warning-bg: #fff5dc; --warning-text: #805b10;
+    --danger-bg: #fdf0f0; --danger-text: #ac363e;
+    --info-bg: #edf3ff; --info-text: #315b9f;
+    --purple-bg: #f3eefc; --purple-text: #7040a6;
+  }
+  [data-theme-toggle] { display: none !important; }
+}

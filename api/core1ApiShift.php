@@ -7,10 +7,10 @@ require_once __DIR__ . '/../config/heartbeatApi.php';
 updateApiHeartbeat('core1ApiShift.php');
 
 // Database connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn; // employee DB
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn; // shift DB
 
 function respondError($message) {

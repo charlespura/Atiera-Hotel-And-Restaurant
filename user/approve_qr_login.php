@@ -1,6 +1,6 @@
 <?php
 session_start();
-require __DIR__ . '/../helpers/main_db_json.php';
+require __DIR__ . '/../app/Support/main_db_json.php';
 
 date_default_timezone_set('Asia/Manila');
 

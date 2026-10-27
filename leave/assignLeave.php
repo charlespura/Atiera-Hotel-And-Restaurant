@@ -1,6 +1,6 @@
-
-
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 // Include heartbeat file
@@ -14,14 +14,12 @@ updateModuleHeartbeat('Leave Management');
 
 
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title> Leave | Assign Leave</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
   <script>
@@ -34,20 +32,22 @@ updateModuleHeartbeat('Leave Management');
       document.getElementById("deleteModal").classList.add("hidden");
     }
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 
 <body class="h-screen overflow-hidden">
 
 <div class="flex h-full">
   <!-- Sidebar -->
-  <?php include '../sidebar.php'; ?>
+  <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
   <!-- Main -->
   <div class="flex-1 flex flex-col overflow-y-auto">
     <main class="p-6 space-y-4">
       <div class="flex items-center justify-between border-b">
             <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Leave Management | Assign Leave</h2>
-        <?php include '../profile.php'; ?>
+        <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
       </div>
 
       <?php include 'leavenavbar.php'; ?>
@@ -81,9 +81,9 @@ $roles = $_SESSION['roles'] ?? 'Employee';
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
 // DB Connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // ==========================
@@ -261,9 +261,9 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 // DB Connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // ==========================
@@ -543,7 +543,7 @@ $requests = $shiftConn->query("
 
 ?>
 <?php
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 $userId    = $_SESSION['user_id'] ?? null;
@@ -619,7 +619,7 @@ if($res && $res->num_rows>0){
 ?>
 
 <?php
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 $employees = [];
@@ -907,7 +907,7 @@ if(isset($empRes)){
 
     <div class="overflow-x-auto -mx-4 md:mx-0">
       <div class="min-w-max md:min-w-full inline-block align-middle">
-        <table id="leaveTable" class="display w-full border-collapse border">
+        <table id="leaveTable" class="ui-table display w-full border-collapse border">
           <thead class="bg-gray-200">
             <tr>
               <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Leave Id</th>
@@ -966,7 +966,7 @@ if(isset($empRes)){
                 <?php endif; ?>
               </td>
               <td class="border px-3 py-2">
-                <div class="flex gap-1 md:gap-2 justify-start">
+                <div class="ui-actions flex gap-1 md:gap-2 justify-start">
                   <?php if ($r['status']=='Pending'): ?>
                     <div class="flex gap-1">
                       <a href="?action=Approved&id=<?= $r['leave_request_id'] ?>" 
@@ -988,17 +988,8 @@ if(isset($empRes)){
 
                   <!-- Trash Icon Button -->
                   <button onclick="openDeleteModal('<?= $r['leave_request_id'] ?>')" 
-                          class="p-1 md:p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center min-w-[32px] h-full">
-                    <svg xmlns="http://www.w3.org/2000/svg" 
-                         class="h-4 w-4" 
-                         fill="none" 
-                         viewBox="0 0 24 24" 
-                         stroke="currentColor" 
-                         stroke-width="2">
-                      <path stroke-linecap="round" stroke-linejoin="round" 
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 
-                               0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
-                    </svg>
+                          class="ui-action-icon ui-action ui-action-delete p-1 md:p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center min-w-[32px] h-full" data-ui-action="delete" title="Delete leave request" aria-label="Delete leave request" type="button">
+                    <i data-lucide="trash-2" aria-hidden="true"></i>
                   </button>
                 </div>
               </td>
@@ -1144,13 +1135,13 @@ if(isset($empRes)){
 </script>
 
 <!-- Delete Modal -->
-<div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300 opacity-0">
-  <div class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
-    <h2 class="text-lg font-bold mb-4">Are you sure?</h2>
+<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300 opacity-0" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="assignLeave-deleteModal-title">
+  <div class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
+    <h2 class="ui-modal-title text-lg font-bold mb-4" id="assignLeave-deleteModal-title">Are you sure?</h2>
     <p class="mb-6 text-gray-600">The selected leave request will be permanently deleted. Continue?</p>
-    <div class="flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400">Cancel</button>
-      <a id="confirmDeleteBtn" href="#" class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
+    <div class="ui-modal-footer flex justify-end space-x-3">
+      <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
+      <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
     </div>
   </div>
 </div>
@@ -1222,7 +1213,7 @@ $roles = $_SESSION['roles'] ?? 'Employee';
 $employeeId = $_SESSION['employee_id'] ?? null;
 
 // DB Connections
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // Message feedback
@@ -1372,7 +1363,8 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
         <!-- Leave Balance Info -->
         <div id="leaveBalanceContainer" class="mt-4 hidden">
             <h3 class="text-lg font-semibold mb-2">Your Leave Balance</h3>
-            <table class="w-full border-collapse border">
+            <div class="ui-table-scroll w-full overflow-x-auto">
+<table class="ui-table w-full border-collapse border">
                 <thead>
                     <tr class="bg-gray-100">
                         <th class="border p-2 text-left">Leave Type</th>
@@ -1383,6 +1375,7 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
                 </thead>
                 <tbody id="leaveBalanceTableBody"></tbody>
             </table>
+</div>
         </div>
         <div id="leaveWarning" class="mt-2 text-red-600 font-semibold hidden"></div>
 
@@ -1524,8 +1517,8 @@ leaveSelect.addEventListener('change', () => {
 
 <div class="max-w-4xl mx-auto p-4">
   <h2 class="text-xl font-bold mb-4 text-gray-800">My Leave Requests</h2>
-<div class="hidden md:block bg-white rounded shadow overflow-hidden">
-    <table class="w-full border-collapse">
+<div class="ui-table-scroll hidden md:block bg-white rounded shadow overflow-x-auto">
+    <table class="ui-table w-full border-collapse">
       <thead class="bg-gray-200">
         <tr>
           <th class="border px-3 py-2 text-left">#</th>

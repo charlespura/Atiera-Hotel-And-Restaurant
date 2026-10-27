@@ -1,13 +1,14 @@
 <?php
+require_once dirname(__DIR__) . '/bootstrap/paths.php';
 use Mpdf\Mpdf;
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
 /* ---------------- DB CONNECTIONS ---------------- */
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 /* ---------------- HELPER FUNCTIONS ---------------- */
@@ -149,7 +150,7 @@ $html .= '</tbody></table>';
 
 /* ---------------- GENERATE PDF ---------------- */
 $mpdf = new Mpdf([
-    'tempDir' => __DIR__ . '/../tmp',
+    'tempDir' => hr3_mpdf_temp_dir(),
     'margin_top' => 15,
     'margin_left' => 10,
     'margin_right' => 10,

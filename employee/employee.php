@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 require_once '../config/heartbeat.php';
@@ -11,14 +13,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 ?>
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Employee | View Employees</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- jQuery -->
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -26,24 +26,9 @@ if (session_status() === PHP_SESSION_NONE) {
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
-  
-  <script>
-    function openFullscreen() {
-      let elem = document.documentElement;
-      if (elem.requestFullscreen) {
-        elem.requestFullscreen();
-      } else if (elem.mozRequestFullScreen) { // Firefox
-        elem.mozRequestFullScreen();
-      } else if (elem.webkitRequestFullscreen) { // Chrome, Safari, Opera
-        elem.webkitRequestFullscreen();
-      } else if (elem.msRequestFullscreen) { // IE/Edge
-        elem.msRequestFullscreen();
-      }
-    }
 
-    // Try to launch fullscreen as soon as page loads
-    window.onload = openFullscreen;
-  </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -51,7 +36,7 @@ if (session_status() === PHP_SESSION_NONE) {
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -62,7 +47,7 @@ if (session_status() === PHP_SESSION_NONE) {
         <div class="flex items-center justify-between border-b">
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Employee</h2>
-          <?php include '../profile.php'; ?>
+          <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
         </div>
 
         <!-- Second Header: Submodules -->
@@ -72,7 +57,7 @@ if (session_status() === PHP_SESSION_NONE) {
         <p class="text-gray-600"></p>
       </main>
 
-      <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto">
+      <div class="page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto">
 
         <?php
         // ==========================
@@ -88,7 +73,7 @@ if (session_status() === PHP_SESSION_NONE) {
         // ==========================
         // DB CONNECTION
         // ==========================
-        include __DIR__ . '/../dbconnection/dbEmployee.php';
+        include __DIR__ . '/../config/database/employee.php';
 
         // ==========================
         // GET MANAGER DEPARTMENT
@@ -97,9 +82,9 @@ if (session_status() === PHP_SESSION_NONE) {
 
         if ($roles === 'Manager' && !empty($employeeId)) {
             $stmt = $conn->prepare(
-                "SELECT department_id 
-                 FROM employees 
-                 WHERE employee_id = ? 
+                "SELECT department_id
+                 FROM employees
+                 WHERE employee_id = ?
                  LIMIT 1"
             );
             $stmt->bind_param("s", $employeeId);
@@ -159,7 +144,7 @@ if (session_status() === PHP_SESSION_NONE) {
         // MAIN QUERY
         // ==========================
         $sql = "
-            SELECT 
+            SELECT
                 e.employee_id,
                 e.employee_code,
                 e.first_name,
@@ -217,7 +202,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
         <!-- Message Display -->
         <?php if ($message): ?>
-            <div class="mb-6 p-4 rounded-lg flex items-center space-x-2 
+            <div class="mb-6 p-4 rounded-lg flex items-center space-x-2
                 <?= $messageType == 'success' ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-red-100 text-red-800 border border-red-200' ?>">
                 <i data-lucide="<?= $messageType == 'success' ? 'check-circle' : 'alert-circle' ?>" class="w-5 h-5"></i>
                 <span><?= htmlspecialchars($message) ?></span>
@@ -228,13 +213,13 @@ if (session_status() === PHP_SESSION_NONE) {
         <?php endif; ?>
 
         <!-- Search Form -->
-        <div class="bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-6 mb-6">
+        <div class="filter-panel bg-white rounded-xl p-6 w-full mx-auto mb-6">
             <h2 class="text-xl font-bold mb-4">Search Employees</h2>
-            <form method="get" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+            <form method="get" class="employee-filter-fields grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
                     <label class="block mb-1 text-sm font-medium">Employee Name</label>
-                    <input type="text" name="search_name" 
-                           value="<?php echo htmlspecialchars($_GET['search_name'] ?? '', ENT_QUOTES); ?>" 
+                    <input type="text" name="search_name"
+                           value="<?php echo htmlspecialchars($_GET['search_name'] ?? '', ENT_QUOTES); ?>"
                            class="border rounded w-full p-2" placeholder="Enter name...">
                 </div>
                 <div>
@@ -244,7 +229,7 @@ if (session_status() === PHP_SESSION_NONE) {
                         <?php
                         $departments = $conn->query("SELECT department_id, name FROM departments ORDER BY name");
                         while ($d = $departments->fetch_assoc()): ?>
-                            <option value="<?php echo $d['department_id']; ?>" 
+                            <option value="<?php echo $d['department_id']; ?>"
                                 <?php if(($_GET['department_id'] ?? '') == $d['department_id']) echo 'selected'; ?>>
                                 <?php echo htmlspecialchars($d['name'] ?? ''); ?>
                             </option>
@@ -258,7 +243,7 @@ if (session_status() === PHP_SESSION_NONE) {
                         <?php
                         $positions = $conn->query("SELECT position_id, title FROM positions ORDER BY title");
                         while ($p = $positions->fetch_assoc()): ?>
-                            <option value="<?php echo $p['position_id']; ?>" 
+                            <option value="<?php echo $p['position_id']; ?>"
                                 <?php if(($_GET['position_id'] ?? '') == $p['position_id']) echo 'selected'; ?>>
                                 <?php echo htmlspecialchars($p['title'] ?? ''); ?>
                             </option>
@@ -275,16 +260,14 @@ if (session_status() === PHP_SESSION_NONE) {
 
         <div class="flex justify-between items-center mb-4">
             <h2 class="text-xl font-bold">
-                Employee MasterList 
+                Employee MasterList
                 <span id="recordCount" class="text-gray-600 font-normal ml-2"></span>
             </h2>
             <!-- Delete Selected Button (hidden by default) -->
             <div id="deleteSelectedBtnContainer" class="hidden">
-                <button onclick="openDeleteModalSelected()" 
-                        class="bg-red-500 hover:bg-red-700 text-white px-4 py-2 rounded flex items-center space-x-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
+                <button onclick="openDeleteModalSelected()"
+                        class="ui-action ui-action-delete bg-red-500 hover:bg-red-700 text-white px-4 py-2 rounded flex items-center space-x-2" data-ui-action="delete" data-ui-action-variant="label" aria-label="Delete selected employees" title="Delete selected employees" type="button">
+                    <i data-lucide="trash-2" aria-hidden="true"></i>
                     <span>Delete Selected (<span id="selectedCount">0</span>)</span>
                 </button>
             </div>
@@ -292,7 +275,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
         <!-- Employee Table -->
         <div class="overflow-x-auto">
-            <table id="employeeTable" class="table-auto w-full border border-gray-300 text-sm sm:text-base">
+            <table id="employeeTable" class="ui-table table-auto w-full border border-gray-300 text-sm sm:text-base">
                 <thead>
                     <tr class="bg-gray-200">
                         <th class="border px-4 py-2 text-center w-12">
@@ -317,23 +300,18 @@ if (session_status() === PHP_SESSION_NONE) {
                                 <td class="border px-4 py-2"><?php echo htmlspecialchars($row['department'] ?? ''); ?></td>
                                 <td class="border px-4 py-2"><?php echo htmlspecialchars($row['position'] ?? ''); ?></td>
                                 <td class="border px-4 py-2 text-center">
-                                    <div class="flex items-center justify-center space-x-2">
+                                    <div class="ui-actions flex items-center justify-center space-x-2">
                                         <!-- Edit Button -->
-                                        <a href="viewPersonalDetails.php?id=<?php echo urlencode($row['employee_id']); ?>" 
-                                           class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 8.486-8.486a1.5 1.5 0 012.121 0z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
-                                            </svg>
+                                        <a href="viewPersonalDetails.php?id=<?php echo urlencode($row['employee_id']); ?>"
+                                           class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit employee" title="Edit employee">
+                                            <i data-lucide="pencil" aria-hidden="true"></i>
                                         </a>
 
                                         <!-- Delete Button -->
-                                        <a href="javascript:void(0);" 
-                                           onclick="openDeleteModal('<?php echo htmlspecialchars($row['employee_id']); ?>')" 
-                                           class="p-2 bg-red-500 hover:bg-red-700 text-white rounded flex items-center justify-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                            </svg>
+                                        <a href="javascript:void(0);"
+                                           onclick="openDeleteModal('<?php echo htmlspecialchars($row['employee_id']); ?>')"
+                                           class="ui-action ui-action-delete ui-action-icon p-2 bg-red-500 hover:bg-red-700 text-white rounded flex items-center justify-center" data-ui-action="delete" aria-label="Delete employee" title="Delete employee">
+                                            <i data-lucide="trash-2" aria-hidden="true"></i>
                                         </a>
                                     </div>
                                 </td>
@@ -356,19 +334,19 @@ if (session_status() === PHP_SESSION_NONE) {
         ?>
 
         <!-- Delete Confirmation Modal -->
-        <div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-            <div id="deleteModalContent" class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-                <h2 class="text-lg font-bold mb-4">Are you Sure?</h2>
+        <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+            <div id="deleteModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+                <h2 class="ui-modal-header text-lg font-bold mb-4" id="deleteModalTitle">Delete employee?</h2>
                 <p id="deleteMessage" class="mb-6 text-gray-600">
                     The selected record will be permanently deleted. Are you sure you want to continue?
                 </p>
-                
-                <div class="flex justify-end space-x-3">
-                    <button onclick="closeDeleteModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
-                        No, Cancel
+
+                <div class="ui-modal-footer flex justify-end space-x-3">
+                    <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close type="button">
+                        Cancel
                     </button>
-                    <a id="confirmDeleteBtn" href="#" class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
-                        Yes, Delete
+                    <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
+                        Delete
                     </a>
                 </div>
             </div>
@@ -385,15 +363,15 @@ if (session_status() === PHP_SESSION_NONE) {
             if ($.fn.DataTable.isDataTable('#employeeTable')) {
                 $('#employeeTable').DataTable().destroy();
             }
-            
+
             // Initialize DataTable
             $('#employeeTable').DataTable({
                 "order": [[1, "asc"]], // Sort by Code column by default
                 "pageLength": 10,
                 "lengthMenu": [[10, 20, 25, 50, -1], [10, 20, 25, 50, "All"]],
                 "columnDefs": [
-                    { 
-                        "orderable": false, 
+                    {
+                        "orderable": false,
                         "targets": [0, 5] // Disable sorting on checkbox and action columns
                     }
                 ],
@@ -410,7 +388,7 @@ if (session_status() === PHP_SESSION_NONE) {
                 "drawCallback": function(settings) {
                     // Update UI after each table redraw
                     setTimeout(updateSelectionUI, 50);
-                    
+
                     // Reattach event listeners to checkboxes
                     $('.rowCheckbox').off('click').on('click', function() {
                         updateSelectionUI();
@@ -442,7 +420,7 @@ if (session_status() === PHP_SESSION_NONE) {
             const checkboxes = document.querySelectorAll(".rowCheckbox");
             const selected = Array.from(checkboxes).filter(cb => cb.checked).length;
             const total = checkboxes.length;
-            
+
             // Update record count span
             const recordCountSpan = document.getElementById("recordCount");
             if (recordCountSpan) {
@@ -462,7 +440,7 @@ if (session_status() === PHP_SESSION_NONE) {
             // Show/hide delete selected button
             const deleteBtnContainer = document.getElementById("deleteSelectedBtnContainer");
             const selectedCountSpan = document.getElementById("selectedCount");
-            
+
             if (deleteBtnContainer && selectedCountSpan) {
                 if (selected > 0) {
                     deleteBtnContainer.classList.remove("hidden");
@@ -477,7 +455,7 @@ if (session_status() === PHP_SESSION_NONE) {
         function openDeleteModal(employeeId) {
             multipleDelete = false;
             deleteEmployeeId = employeeId;
-            document.getElementById("deleteMessage").innerText = 
+            document.getElementById("deleteMessage").innerText =
                 "The selected record will be permanently deleted. Are you sure you want to continue?";
             showModal();
         }
@@ -485,7 +463,7 @@ if (session_status() === PHP_SESSION_NONE) {
         // Multiple delete modal
         function openDeleteModalSelected() {
             multipleDelete = true;
-            document.getElementById("deleteMessage").innerText = 
+            document.getElementById("deleteMessage").innerText =
                 "The selected records will be permanently deleted. Are you sure you want to continue?";
             showModal();
         }

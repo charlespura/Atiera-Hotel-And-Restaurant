@@ -12,11 +12,11 @@ require_once '../config/mobile_heartbeat.php';
 updateMobileApiHeartbeat('Mobile Login API', 'success', null, 'mobile_loginApi.php');
 
 
-require __DIR__ . '/../config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
-include __DIR__ . '/../dbconnection/mainDb.php';
+require __DIR__ . '/../lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
 function loadEnv($path) {

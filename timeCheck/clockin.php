@@ -9,15 +9,12 @@ session_start();
 // ... (IP restriction code remains commented)
 
 ?>
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Clock In / Clock Out</title>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.3.2/dist/tailwind.min.css" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/public_html/src/output.css">
     <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
     <link rel="icon" type="image/png" href="../picture/logo2.png" />
     <style>
@@ -59,6 +56,8 @@ session_start();
         }
         .flash-message { transition: opacity 0.5s ease-out; }
     </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="bg-gray-100 m-0 h-screen overflow-hidden flex items-center justify-center">
 

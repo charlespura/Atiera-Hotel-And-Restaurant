@@ -1,0 +1,11 @@
+*
+!.gitignore
+!cache/
+cache/*
+!cache/.gitkeep
+!cache/mpdf/
+cache/mpdf/*
+!cache/mpdf/.gitkeep
+!reports/
+reports/*
+!reports/.gitkeep
