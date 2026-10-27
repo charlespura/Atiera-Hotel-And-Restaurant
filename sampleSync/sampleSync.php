@@ -4,7 +4,7 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 $apiUrl = "https://hr3.atierahotelandrestaurant.com/sampleSync/todos_api.php";
-include __DIR__ .'/../dbconnection/dbEmployee.php';
+include __DIR__ .'/../config/database/employee.php';
 
 // Fetch API data
 $todosJson = file_get_contents($apiUrl);

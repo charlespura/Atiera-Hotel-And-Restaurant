@@ -6,10 +6,10 @@ error_reporting(E_ALL);
 header("Content-Type: application/json");
 
 // === DB CONNECTIONS ===
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // Employee DB
+include __DIR__ . '/../config/database/employee.php'; // Employee DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php'; // Main DB (leave)
+include __DIR__ . '/../config/database/main.php'; // Main DB (leave)
 $leaveConn = $conn;
 
 // === REQUEST METHOD HANDLER ===

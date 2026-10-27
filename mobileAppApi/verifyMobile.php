@@ -30,10 +30,10 @@ foreach ([$baseUploadDir, $clockInDir, $clockOutDir, $tempDir] as $dir) {
 // ---------------------
 // DATABASE
 // ---------------------
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 $mainConn->query("SET time_zone = '+08:00'");

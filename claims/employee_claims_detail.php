@@ -1,6 +1,10 @@
 <?php
-session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+require_once __DIR__ . '/../bootstrap/app.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+include __DIR__ . '/../config/database/main.php';
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -165,9 +169,9 @@ $userId = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
 $roles = $_SESSION['roles'] ?? 'Employee';
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // Get employee details
@@ -236,15 +240,13 @@ foreach ($claims as $claim) {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Employee Claims Details</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/public_html/src/output.css">
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -347,34 +349,6 @@ foreach ($claims as $claim) {
         
         .toggle-password:hover {
             background-color: rgba(0, 0, 0, 0.05);
-        }
-        
-        .method-tabs {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 12px;
-        }
-        
-        .method-tab {
-            flex: 1;
-            padding: 10px;
-            border-radius: 8px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: all 0.2s;
-            background: #f1f5f9;
-            border: 2px solid transparent;
-        }
-        
-        .method-tab.active {
-            background: #3b82f6;
-            color: white;
-            border-color: #2563eb;
         }
         
         .main-content-wrapper {
@@ -576,43 +550,43 @@ foreach ($claims as $claim) {
             color: #854d0e;
         }
     </style>
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden <?php echo ($show_password_modal || $show_nfc_modal) ? 'modal-open' : ''; ?>">
 
 <?php if ($show_password_modal && !$show_content): ?>
 <!-- Password Verification Modal - Hybrid with NFC Option -->
-<div id="passwordModal" class="verification-modal fixed inset-0 z-[9999] overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-    <div class="fixed inset-0 bg-gray-900 bg-opacity-75 backdrop-blur-sm transition-opacity" aria-hidden="true"></div>
+<div id="passwordModal" class="ui-modal verification-modal fixed inset-0 z-[9999] overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true" data-ui-modal="" data-ui-modal-static="">
+    <div class="fixed inset-0 bg-gray-900/75 backdrop-blur-sm transition-opacity" aria-hidden="true"></div>
     
-    <div class="flex min-h-screen items-center justify-center p-4 text-center sm:p-0">
-        <div class="relative w-full max-w-md transform overflow-hidden rounded-2xl bg-white text-left shadow-xl transition-all sm:my-8 animate-fade-in-up">
+    <div class="ui-verification-frame">
+        <div class="ui-modal-panel ui-verification-panel relative w-full max-w-md transform overflow-hidden rounded-2xl bg-white text-left shadow-xl transition-all sm:my-8 animate-fade-in-up">
             
-            <div class="px-5 py-6 sm:p-8">
-                <div class="sm:flex sm:items-start">
-                    <div class="mx-auto flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-50 to-indigo-100 sm:mx-0 sm:h-12 sm:w-12">
+            <div class="ui-verification-content">
+                <div class="ui-verification-layout">
+                    <div class="ui-verification-icon" aria-hidden="true">
                         <i data-lucide="shield" class="h-7 w-7 text-blue-600 sm:h-6 sm:w-6"></i>
                     </div>
                     
-                    <div class="mt-4 text-center sm:mt-0 sm:ml-5 sm:text-left w-full">
-                        <h3 class="text-xl font-semibold leading-6 text-gray-900 sm:text-lg" id="modal-title">
-                            Verification Required
-                        </h3>
+                    <h3 class="ui-modal-title ui-verification-title" id="modal-title">Verification Required</h3>
+                </div>
+                <div class="ui-verification-body">
                         
-                        <div class="method-tabs mt-4">
-                            <button type="button" onclick="switchMethod('password')" id="tabPassword" class="method-tab active">
+                        <div class="method-tabs ui-verification-tabs" role="group" aria-label="Verification method">
+                            <button type="button" onclick="switchMethod('password')" id="tabPassword" class="method-tab ui-verification-tab active" aria-pressed="true" aria-controls="passwordMethod">
                                 <i data-lucide="key"></i>
                                 Password
                             </button>
-                            <button type="button" onclick="switchMethod('nfc')" id="tabNfc" class="method-tab">
+                            <button type="button" onclick="switchMethod('nfc')" id="tabNfc" class="method-tab ui-verification-tab" aria-pressed="false" aria-controls="nfcMethod">
                                 <i data-lucide="fingerprint"></i>
                                 NFC Tag
                             </button>
                         </div>
                         
-                        <div id="passwordMethod" class="mt-4">
-                            <div class="rounded-lg bg-blue-50 p-3 mb-4">
+                        <div id="passwordMethod" class="ui-verification-method" role="region" aria-labelledby="tabPassword" aria-hidden="false">
+                            <div class="ui-verification-notice rounded-lg bg-blue-50 p-3 mb-4">
                                 <p class="text-sm text-blue-700 flex items-center gap-2">
-                                    <i data-lucide="info" class="h-4 w-4 flex-shrink-0"></i>
+                                    <i data-lucide="info" class="h-4 w-4 shrink-0"></i>
                                     Enter your account password to access this page.
                                 </p>
                             </div>
@@ -620,26 +594,27 @@ foreach ($claims as $claim) {
                             <?php if ($password_error): ?>
                                 <div class="mb-4 rounded-lg bg-red-50 p-3">
                                     <p class="text-sm text-red-700 break-words flex items-center gap-2">
-                                        <i data-lucide="alert-circle" class="h-4 w-4 flex-shrink-0"></i>
+                                        <i data-lucide="alert-circle" class="h-4 w-4 shrink-0"></i>
                                         <?= htmlspecialchars($password_error) ?>
                                     </p>
                                 </div>
                             <?php endif; ?>
                             
-                            <form method="POST" action="" id="passwordForm">
+                            <form method="POST" action="" id="passwordForm" aria-label="Verify your account">
+                                <input type="text" name="username" autocomplete="username" value="<?= htmlspecialchars((string) ($_SESSION['username'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="sr-only" tabindex="-1" aria-hidden="true" readonly>
+                                <label for="userPassword" class="sr-only">Account password</label>
                                 <input type="hidden" name="verify_password" value="1">
                                 
-                                <div class="password-input-wrapper">
+                                <div class="password-input-wrapper ui-field ui-field-has-action">
                                     <input type="password" 
                                            name="user_password" 
                                            id="userPassword" 
-                                           class="password-input" 
+                                           class="password-input ui-input"
                                            placeholder="Enter your password"
                                            autocomplete="current-password"
-                                           autofocus
                                            required>
                                     <button type="button" 
-                                            class="toggle-password" 
+                                            class="ui-field-action"
                                             onclick="togglePasswordVisibility()"
                                             aria-label="Toggle password visibility">
                                         <i data-lucide="eye" id="passwordEye" class="h-5 w-5"></i>
@@ -660,17 +635,17 @@ foreach ($claims as $claim) {
                                 
                                 <button type="submit" 
                                         id="verifyPasswordBtn"
-                                        class="mt-4 w-full inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors min-h-[44px]">
+                                        class="ui-button ui-button-primary mt-4 w-full inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors min-h-[44px]">
                                     <i data-lucide="log-in" class="mr-2 h-4 w-4"></i>
                                     Verify & Access
                                 </button>
                             </form>
                         </div>
                         
-                        <div id="nfcMethod" class="mt-4 hidden">
-                            <div class="rounded-lg bg-purple-50 p-3 mb-4">
+                        <div id="nfcMethod" class="ui-verification-method hidden" role="region" aria-labelledby="tabNfc" aria-hidden="true">
+                            <div class="ui-verification-notice rounded-lg bg-purple-50 p-3 mb-4">
                                 <p class="text-sm text-purple-700 flex items-center gap-2">
-                                    <i data-lucide="info" class="h-4 w-4 flex-shrink-0"></i>
+                                    <i data-lucide="info" class="h-4 w-4 shrink-0"></i>
                                     Tap your NFC tag to verify and access this page.
                                 </p>
                             </div>
@@ -695,7 +670,7 @@ foreach ($claims as $claim) {
                                 </div>
                             </div>
                             
-                            <div class="mt-6 rounded-lg bg-gray-50 p-4">
+                            <div class="ui-verification-instructions mt-6 rounded-lg bg-gray-50 p-4">
                                 <p class="text-sm font-semibold text-gray-800 flex items-center gap-2">
                                     <i data-lucide="info" class="h-4 w-4 text-blue-600"></i>
                                     Steps to verify:
@@ -725,17 +700,16 @@ foreach ($claims as $claim) {
                         </div>
                         
                     </div>
-                </div>
                 
-                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                    <button onclick="goBack()" 
-                            class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
+                <div class="ui-modal-footer ui-verification-footer">
+                    <button type="button" onclick="goBack()"
+                            class="ui-button ui-button-secondary">
                         <i data-lucide="arrow-left" class="mr-2 h-4 w-4"></i>
                         Cancel
                     </button>
                     
                     <a href="../timesheet/dashboard.php" 
-                       class="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:px-4 sm:py-2.5 transition-colors min-h-[44px]">
+                       class="ui-button ui-button-secondary">
                         <i data-lucide="home" class="mr-2 h-4 w-4"></i>
                         Go to Dashboard
                     </a>
@@ -756,14 +730,16 @@ function goBack() {
 <?php endif; ?>
 
 <!-- Money Verification Modal -->
-<div id="moneyVerifyModal" class="money-verify-modal">
+<div id="moneyVerifyModal" class="ui-modal money-verify-modal" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="moneyModalTitle" data-ui-modal-static="">
     <div class="modal-backdrop"></div>
-    <div class="modal-content">
+    <form id="moneyPasswordForm" class="ui-modal-panel modal-content" method="POST" aria-label="Verify access to claim amounts">
+        <input type="text" name="username" autocomplete="username" value="<?= htmlspecialchars((string) ($_SESSION['username'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="sr-only" tabindex="-1" aria-hidden="true" readonly>
+        <label for="moneyPassword" class="sr-only">Account password</label>
         <div class="text-center mb-6">
             <div class="mx-auto w-16 h-16 bg-gradient-to-br from-purple-100 to-indigo-100 rounded-full flex items-center justify-center mb-4">
                 <i data-lucide="lock" class="w-8 h-8 text-purple-600"></i>
             </div>
-            <h3 class="text-xl font-bold text-gray-900" id="moneyModalTitle">Verify to View Amount</h3>
+            <h3 class="ui-modal-title text-xl font-bold text-gray-900" id="moneyModalTitle">Verify to View Amount</h3>
             <p class="text-sm text-gray-600 mt-2" id="moneyModalDescription">Enter your password to reveal this amount</p>
         </div>
         
@@ -771,7 +747,7 @@ function goBack() {
         
         <div class="password-input-wrapper">
             <input type="password" 
-                   id="moneyPassword" 
+                   id="moneyPassword" name="money_password"
                    class="money-password-input" 
                    placeholder="Enter your password"
                    autocomplete="current-password">
@@ -788,7 +764,7 @@ function goBack() {
             Caps Lock is on
         </div>
         
-        <button type="button" id="verifyMoneyBtn" class="money-verify-btn">
+        <button type="submit" id="verifyMoneyBtn" class="ui-button ui-button-primary money-verify-btn">
             <i data-lucide="unlock" class="inline-block mr-2 h-4 w-4"></i>
             Verify & Reveal Amount
         </button>
@@ -800,16 +776,16 @@ function goBack() {
         </button>
         <?php endif; ?>
         
-        <button type="button" onclick="hideMoneyModal()" class="w-full mt-3 text-sm text-gray-500 hover:text-gray-700">
+        <button type="button" onclick="hideMoneyModal()" class="ui-button ui-button-secondary w-full mt-3 text-sm text-gray-500 hover:text-gray-700" data-ui-modal-close="" aria-label="Cancel">
             Cancel
         </button>
-    </div>
+    </form>
 </div>
 
 <!-- Main Content - Blurred until verification -->
 <div class="main-content-wrapper <?php echo $show_content ? 'clear-content' : 'blur-content'; ?>">
     <div class="flex h-full">
-        <?php include '../sidebar.php'; ?>
+        <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
         
         <div class="flex-1 flex flex-col overflow-y-auto">
             <main class="p-6 space-y-4">
@@ -842,7 +818,7 @@ function goBack() {
                             <?php endif; ?>
                         </div>
                     </div>
-                    <?php include '../profile.php'; ?>
+                    <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
                 </div>
                 
                 <?php include 'claimsnavbar.php'; ?>
@@ -904,7 +880,7 @@ function goBack() {
                     <h3 class="text-lg font-semibold mb-4">Claim History</h3>
                     
                     <div class="overflow-x-auto">
-                        <table id="claimsTable" class="min-w-full border border-gray-300 rounded-lg overflow-hidden">
+                        <table id="claimsTable" class="ui-table min-w-full border border-gray-300 rounded-lg overflow-hidden">
                             <thead class="bg-gray-100 text-gray-700 uppercase text-xs md:text-sm">
                                 <tr>
                                     <th class="px-3 py-2 text-left">Reference ID</th>
@@ -987,6 +963,11 @@ function switchMethod(method) {
     const nfcMethod = document.getElementById('nfcMethod');
     const tabPassword = document.getElementById('tabPassword');
     const tabNfc = document.getElementById('tabNfc');
+    const passwordSelected = method === 'password';
+    tabPassword.setAttribute('aria-pressed', String(passwordSelected));
+    tabNfc.setAttribute('aria-pressed', String(!passwordSelected));
+    passwordMethod.setAttribute('aria-hidden', String(!passwordSelected));
+    nfcMethod.setAttribute('aria-hidden', String(passwordSelected));
     
     if (method === 'password') {
         passwordMethod.classList.remove('hidden');
@@ -1160,6 +1141,7 @@ async function verifyMoneyPassword() {
     const password = document.getElementById('moneyPassword').value;
     const errorMsg = document.getElementById('moneyErrorMsg');
     const verifyBtn = document.getElementById('verifyMoneyBtn');
+    if (verifyBtn.disabled) return;
     
     if (!password) {
         errorMsg.textContent = 'Please enter your password';
@@ -1312,13 +1294,9 @@ document.addEventListener('DOMContentLoaded', function() {
     
     attachMoneyClickHandlers();
     
-    document.getElementById('verifyMoneyBtn').addEventListener('click', verifyMoneyPassword);
-    
-    document.getElementById('moneyPassword').addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            verifyMoneyPassword();
-        }
+    document.getElementById('moneyPasswordForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        verifyMoneyPassword();
     });
     
     const backdrop = document.querySelector('.money-verify-modal .modal-backdrop');

@@ -1,5 +1,5 @@
 <?php
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 header('Content-Type: application/json');
 
 $res = $conn->query("SELECT shift_id, shift_code, name, start_time, end_time FROM shifts ORDER BY start_time ASC");

@@ -40,7 +40,7 @@ if (isset($_POST['register'])) {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -59,6 +59,8 @@ if (isset($_POST['register'])) {
         .success { color:green; margin-top:10px; }
         a { display:block; margin-top:15px; text-align:center; }
     </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body>
 

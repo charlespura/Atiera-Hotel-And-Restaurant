@@ -3,7 +3,7 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-include __DIR__ . '/../dbconnection/mainDb.php'; // cloud DB
+include __DIR__ . '/../config/database/main.php'; // cloud DB
 
 // Get JSON POST data
 $data = json_decode(file_get_contents('php://input'), true);

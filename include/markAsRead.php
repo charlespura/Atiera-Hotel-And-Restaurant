@@ -3,7 +3,7 @@
 session_start();
 
 // Include your main DB connection
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 // Ensure $conn exists
 if (!isset($conn)) {

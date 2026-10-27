@@ -1,9 +1,10 @@
 <?php
+require_once dirname(__DIR__) . '/bootstrap/paths.php';
 
 use Mpdf\Mpdf;
 
 require_once __DIR__ . '/../vendor/autoload.php';
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 $where = [];
 $params = [];
@@ -108,7 +109,7 @@ $stmtPass->close();
 
 /* ---------------- MPDF ---------------- */
 $mpdfConfig = [
-    'tempDir' => __DIR__ . '/../tmp', // make sure this folder is writable
+    'tempDir' => hr3_mpdf_temp_dir(),
     'margin_top' => 15
 ];
 

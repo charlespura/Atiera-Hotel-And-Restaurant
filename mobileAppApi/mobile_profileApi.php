@@ -23,10 +23,10 @@ $uploadBasePath = dirname(dirname(__FILE__)) . "/";
 // --------------------
 // Include database connections
 // --------------------
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // Employee DB
+include __DIR__ . '/../config/database/employee.php'; // Employee DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';     // Users DB
+include __DIR__ . '/../config/database/main.php';     // Users DB
 $userConn = $conn;
 
 // --------------------

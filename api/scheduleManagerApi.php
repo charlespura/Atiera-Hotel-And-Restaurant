@@ -18,10 +18,10 @@ updateApiHeartbeat('scheduleManagerApi.php');
 
 
 // --- DB Connections ---
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // employee info
+include __DIR__ . '/../config/database/employee.php'; // employee info
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php'; // shifts and schedules
+include __DIR__ . '/../config/database/main.php'; // shifts and schedules
 $shiftConn = $conn;
 
 // --- Load shifts helper ---

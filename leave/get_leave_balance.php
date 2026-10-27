@@ -1,6 +1,6 @@
 <?php
 session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 if (!isset($_SESSION['employee_id']) || !isset($_GET['leave_type_id'])) {
     echo json_encode([]);

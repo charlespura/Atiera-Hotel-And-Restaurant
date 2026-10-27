@@ -12,10 +12,10 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 $roles      = $_SESSION['roles'] ?? 'Employee';
 
 // Include database connections properly
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;  // Save employee DB connection
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $claimConn = $conn;  // Save main DB connection
 
 $employeeDB = 'hr3_employeedbhr3';

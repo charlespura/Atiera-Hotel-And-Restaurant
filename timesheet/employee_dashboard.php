@@ -1,5 +1,9 @@
 <?php
-session_start();
+require_once __DIR__ . '/../bootstrap/app.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -13,10 +17,10 @@ if (!isset($_SESSION['employee_id'])) {
 $employeeId = $_SESSION['employee_id'];
 
 // ✅ Connect to both databases
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // employees DB
+include __DIR__ . '/../config/database/employee.php'; // employees DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php'; // attendance, claims, leave
+include __DIR__ . '/../config/database/main.php'; // attendance, claims, leave
 $shiftConn = $conn;
 
 // ================== FETCH EMPLOYEE INFO ================== //
@@ -120,36 +124,36 @@ $chartLabels = array_column($chartData, 'd');
 $chartCounts = array_column($chartData, 'c');
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>My Dashboard | HR3</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="icon" type="image/png" href="/public_html/picture/logo2.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-100">
 <div class="flex h-full">
     <!-- SIDEBAR -->
-   <?php include '../sidebar.php'; ?>
+   <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- MAIN CONTENT -->
     <div class="flex-1 flex flex-col overflow-y-auto">
         <main class="p-6 space-y-8">
             <!-- Header -->
             <div class="flex items-center justify-between border-b ">
-                <h2 class="text-2xl font-semibold text-gray-800">
+                <h2 id="main-content-title" class="text-2xl font-semibold text-gray-800">
                     Welcome, <?= htmlspecialchars($employee['first_name']) ?>!
                 </h2>
-                <?php include '../profile.php'; ?>
+                <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
             </div>
 
             <!-- Personal Info -->
-            <div class="bg-white shadow rounded-2xl p-6">
+            <div class="page-panel bg-white shadow rounded-2xl p-6">
                 <h3 class="text-lg font-semibold text-gray-700 mb-4">My Profile</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-gray-700">
                     <p><strong>Employee Code:</strong> <?= htmlspecialchars($employee['employee_code']) ?></p>
@@ -162,8 +166,8 @@ $chartCounts = array_column($chartData, 'c');
             </div>
 
             <!-- Dashboard Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between">
                     <div>
                         <h3 class="text-gray-500 text-sm font-medium">Total Attendance</h3>
                         <p class="text-2xl font-bold text-gray-800"><?= $totalAttendance ?></p>
@@ -171,7 +175,7 @@ $chartCounts = array_column($chartData, 'c');
                     <i data-lucide="calendar" class="w-10 h-10 text-blue-500"></i>
                 </div>
 
-                <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between">
                     <div>
                         <h3 class="text-gray-500 text-sm font-medium">This Month (Present)</h3>
                         <p class="text-2xl font-bold text-gray-800"><?= $presentThisMonth ?></p>
@@ -179,7 +183,7 @@ $chartCounts = array_column($chartData, 'c');
                     <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
                 </div>
 
-                <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between">
                     <div>
                         <h3 class="text-gray-500 text-sm font-medium">My Leave Requests</h3>
                         <p class="text-2xl font-bold text-gray-800"><?= $totalLeave ?></p>
@@ -187,7 +191,7 @@ $chartCounts = array_column($chartData, 'c');
                     <i data-lucide="file-text" class="w-10 h-10 text-orange-500"></i>
                 </div>
 
-                <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between">
                     <div>
                         <h3 class="text-gray-500 text-sm font-medium">Total Claims</h3>
                         <p class="text-2xl font-bold text-gray-800"><?= $totalClaims ?></p>

@@ -2,20 +2,20 @@
 session_start();
 date_default_timezone_set('Asia/Manila');
 
-require __DIR__ . '/../helpers/main_db_json.php';
+require __DIR__ . '/../app/Support/main_db_json.php';
 try {
     $mainConn = hr3_main_db_connect();
 } catch (Throwable $e) {
     die("❌ Main database connection failed: " . $e->getMessage());
 }
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 if (!$conn) {
     die("❌ Employee database connection failed.");
 }
 $empConn = $conn;
 
-require __DIR__ . '/../helpers/auth_helpers.php';
+require __DIR__ . '/../app/Support/auth_helpers.php';
 
 $token = $_GET['token'] ?? null;
 if (!$token) {

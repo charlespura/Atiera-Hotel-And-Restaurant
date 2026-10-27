@@ -1,18 +1,17 @@
-
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ?>
 
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Shift and Schedule | Add Shift</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 
@@ -21,6 +20,8 @@ ini_set('display_errors', 1);
       lucide.createIcons();
     });
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -28,7 +29,7 @@ ini_set('display_errors', 1);
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -43,7 +44,7 @@ ini_set('display_errors', 1);
 
           <!-- ito yung profile ng may login wag kalimutan lagyan ng session yung profile.php para madetect nya if may login or wala -->
 <?php 
-include '../profile.php'; 
+include __DIR__ . '/../resources/views/layouts/header.php';
 ?>
 
         </div>
@@ -57,7 +58,7 @@ include 'shiftnavbar.php';
     <h2 class="text-2xl font-bold mb-6">Manage Shifts</h2>
 
 <?php
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // --- HANDLE ADD/EDIT/DELETE ---
@@ -196,7 +197,7 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
 
     <div class="overflow-x-auto overflow-y-hidden">
         <table id="shiftsTable"
-               class="min-w-[950px] w-full bg-white border rounded shadow whitespace-nowrap">
+               class="ui-table min-w-[950px] w-full bg-white border rounded shadow whitespace-nowrap">
             <thead class="bg-gray-100 text-sm">
                 <tr>
                     <th class="py-2 px-3 border text-left">Code</th>
@@ -226,7 +227,7 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
                         </td>
 
                         <td class="py-2 px-3 border">
-                            <div class="flex items-center justify-center gap-2">
+                            <div class="ui-actions flex items-center justify-center gap-2">
                                 <!-- Edit -->
                                 <button type="button"
                                     onclick="openEditModal(
@@ -238,16 +239,8 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
                                       '<?= $s['break_minutes'] ?>',
                                       '<?= $s['is_overnight'] ?>'
                                     )"
-                                    class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
-                                         fill="none" viewBox="0 0 24 24"
-                                         stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                              d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
-                                                 8.486-8.486a1.5 1.5 0 012.121 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                              d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
-                                    </svg>
+                                    class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded" data-ui-action="edit" title="Edit shift" aria-label="Edit shift">
+                                    <i data-lucide="pencil" aria-hidden="true"></i>
                                 </button>
 
                                 <!-- Delete -->
@@ -256,14 +249,8 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
                                       '<?= $s['shift_id'] ?>',
                                       '<?= htmlspecialchars($s['name'],ENT_QUOTES) ?>'
                                     )"
-                                    class="p-2 bg-red-500 hover:bg-red-600 text-white rounded">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
-                                         fill="none" viewBox="0 0 24 24"
-                                         stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
-                                                 01-1.995-1.858L5 7m5-4h4" />
-                                    </svg>
+                                    class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-600 text-white rounded" data-ui-action="delete" title="Delete shift" aria-label="Delete shift">
+                                    <i data-lucide="trash-2" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </td>
@@ -308,9 +295,9 @@ $(document).ready(function () {
 
 
 <!-- EDIT MODAL -->
-<div id="editModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-  <div class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="text-lg font-bold mb-4">Edit Shift</h2>
+<div id="editModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="addShift-editModal-title">
+  <div class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="ui-modal-title text-lg font-bold mb-4" id="addShift-editModal-title">Edit Shift</h2>
     <form id="editShiftForm" method="POST">
         <input type="hidden" name="action" value="edit">
         <input type="hidden" name="shift_id" id="editShiftId">
@@ -338,25 +325,25 @@ $(document).ready(function () {
             <input type="checkbox" name="is_overnight" id="editOvernight" class="mr-2">
             <label class="font-medium">Overnight Shift</label>
         </div>
-        <div class="flex justify-end space-x-2">
-            <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white">Save</button>
+        <div class="ui-modal-footer flex justify-end space-x-2">
+            <button type="button" onclick="closeEditModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="Cancel">Cancel</button>
+            <button type="submit" class="ui-button ui-button-primary px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white">Save</button>
         </div>
     </form>
   </div>
 </div>
 
 <!-- DELETE MODAL -->
-<div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-  <div class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="text-lg font-bold mb-4">Are you Sure?</h2>
+<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="addShift-deleteModal-title">
+  <div class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="ui-modal-title text-lg font-bold mb-4" id="addShift-deleteModal-title">Are you Sure?</h2>
     <p id="deleteMessage" class="mb-6 text-gray-600"></p>
     <form method="POST">
         <input type="hidden" name="action" value="delete">
         <input type="hidden" name="shift_id" id="deleteShiftId">
-        <div class="flex justify-end space-x-3">
-            <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">No, Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Yes, Delete</button>
+        <div class="ui-modal-footer flex justify-end space-x-3">
+            <button type="button" onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="No, Cancel">No, Cancel</button>
+            <button type="submit" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Yes, Delete</button>
         </div>
     </form>
   </div>

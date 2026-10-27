@@ -5,7 +5,7 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 // --- Include DB connection ---
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 // --- API URL ---
 $apiUrl = "https://hr3.atierahotelandrestaurant.com/api/timesheetApiSync.php";

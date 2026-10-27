@@ -1,9 +1,9 @@
 <?php
 // cron_send_discord_notifications.php - Run every minute
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $Main = $conn;
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
 // Build a fully-qualified employees table reference for cross-DB joins.

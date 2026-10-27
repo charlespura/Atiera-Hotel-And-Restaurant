@@ -3,7 +3,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 header('Content-Type: application/json');
 
-include __DIR__ . '/../../dbconnection/mainDb.php';
+include __DIR__ . '/../../config/database/main.php';
 
 // Start session if needed
 if (session_status() === PHP_SESSION_NONE) {

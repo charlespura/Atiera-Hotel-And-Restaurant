@@ -1,4 +1,7 @@
 <?php
+require_once dirname(__DIR__) . '/bootstrap/paths.php';
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 // Include heartbeat file
@@ -7,7 +10,9 @@ require_once '../config/heartbeat.php';
 // Update heartbeat for Time & Attendance module
 updateModuleHeartbeat('TimeSheet');
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 use Mpdf\Mpdf;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -42,9 +47,9 @@ $canEdit = in_array($role, ['Admin','Manager']);
 date_default_timezone_set('Asia/Manila');
 
 // DB connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 // Auto-sync daily timesheet
@@ -1174,7 +1179,7 @@ if(isset($_GET['export'])) {
             'margin_bottom' => 25,
             'margin_header' => 8,
             'margin_footer' => 8,
-            'tempDir' => __DIR__.'/../tmp'
+            'tempDir' => hr3_mpdf_temp_dir()
         ]);
         
         // Set PDF metadata
@@ -1206,7 +1211,7 @@ if(isset($_GET['export'])) {
 
         $xlsxName = 'Timesheet_Report_' . date('Y-m-d') . '.xlsx';
         if (!empty($password)) {
-            $tmpDir = __DIR__ . '/../tmp';
+            $tmpDir = hr3_storage_path('reports');
             if (!is_dir($tmpDir)) {
                 mkdir($tmpDir, 0775, true);
             }
@@ -1278,7 +1283,7 @@ if(isset($_GET['export'])) {
         // Generate CSV
         $csvName = 'Timesheet_Report_' . date('Y-m-d') . '.csv';
         if (!empty($password)) {
-            $tmpDir = __DIR__ . '/../tmp';
+            $tmpDir = hr3_storage_path('reports');
             if (!is_dir($tmpDir)) {
                 mkdir($tmpDir, 0775, true);
             }
@@ -1373,14 +1378,12 @@ if(isset($_GET['export'])) {
 
 // Remove old PDF generation code and replace with new export handling
 ?>
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
-<!DOCTYPE html>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>Timesheet | View Timesheet</title>
-<script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
 <style>
@@ -1428,21 +1431,46 @@ if(isset($_GET['export'])) {
     outline: 2px solid #f59e0b;
     background-color: #fffbeb;
 }
+/* Keep dates and durations readable when browser zoom reduces the viewport. */
+.timesheet-records { min-width: 0; width: 100%; max-width: 100%; }
+.timesheet-table-toolbar, .timesheet-table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.timesheet-table-viewport {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+#timesheetTable { min-width: 76rem; table-layout: auto; }
+#timesheetTable .timesheet-employee { min-width: 10rem; }
+#timesheetTable .timesheet-period { min-width: 13rem; white-space: nowrap; }
+#timesheetTable .timesheet-duration { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#timesheetTable .timesheet-remarks { min-width: 13rem; max-width: 24rem; overflow-wrap: anywhere; }
+#timesheetTable .timesheet-period-separator { padding-inline: 4px; color: var(--muted); }
 </style>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     lucide.createIcons();
 });
 </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
     <div class="flex-1 flex flex-col overflow-y-auto">
         <main class="p-6 space-y-4">
             <div class="flex items-center justify-between border-b">
                 <h2 class="text-xl font-semibold text-gray-800">Timesheet | View Timesheet</h2>
-                <?php include '../profile.php'; ?>
+                <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
             </div>
 
             <?php include 'timesheetnavbar.php'; ?>
@@ -1601,7 +1629,7 @@ $posRes = $posStmt->get_result();
 
     <!-- Buttons -->
     <div class="flex flex-col gap-1">
-        <button type="submit" name="clear_filters" value="1" class="bg-gray-500 text-white px-3 py-1 rounded w-full md:w-auto" onclick="window.location.href='<?= strtok($_SERVER['REQUEST_URI'], '?') ?>'; return false;">
+        <button type="submit" name="clear_filters" value="1" class="bg-gray-500 text-white px-3 py-1 rounded w-full md:w-auto" onclick="const url = '<?= strtok($_SERVER['REQUEST_URI'], '?') ?>'; if (window.HRNavigation) window.HRNavigation.navigate(url); else window.location.href = url; return false;">
             Clear Filters
         </button>
     </div>
@@ -1704,13 +1732,13 @@ if (employeeInput) {
 <!-- TIMESHEET TABLE -->
 <h2 class="text-2xl font-bold mb-4">All Timesheets</h2>
 
-<div class="overflow-x-auto">
-<table id="timesheetTable" class="min-w-full bg-white border rounded shadow">
+<div class="ui-table-scroll timesheet-records">
+<table id="timesheetTable" class="ui-table min-w-full bg-white border rounded shadow">
     <thead class="bg-gray-100">
         <tr>
             <?php if ($canEdit): ?>
                 <th class="py-2 px-3 border text-left text-sm md:text-base">
-                    <input type="checkbox" id="select_all">
+                    <input type="checkbox" id="select_all" aria-label="Select all timesheets">
                 </th>
             <?php endif; ?>
             <th class="py-2 px-3 border text-left text-sm md:text-base">Employee</th>
@@ -1742,7 +1770,7 @@ if (employeeInput) {
     <?php endif; ?>
 
     <!-- Employee -->
-    <td class="py-2 px-3 border text-sm md:text-base">
+    <td class="timesheet-employee py-2 px-3 border text-sm md:text-base">
         <div class="text-gray-800 font-medium"><?= htmlspecialchars($row['employee_name']) ?></div>
         <div class="text-xs text-gray-500">
             <?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> • <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?>
@@ -1750,12 +1778,14 @@ if (employeeInput) {
     </td>
 
     <!-- Period -->
-    <td class="py-2 px-3 border text-sm md:text-base">
-        <?= htmlspecialchars($row['period_start']) ?> → <?= htmlspecialchars($row['period_end']) ?>
+    <td class="timesheet-period py-2 px-3 border text-sm md:text-base">
+        <time datetime="<?= htmlspecialchars($row['period_start']) ?>"><?= htmlspecialchars($row['period_start']) ?></time>
+        <span class="timesheet-period-separator" aria-label="to">→</span>
+        <time datetime="<?= htmlspecialchars($row['period_end']) ?>"><?= htmlspecialchars($row['period_end']) ?></time>
     </td>
 
     <!-- Total Hours -->
-    <td class="py-2 px-3 border text-sm md:text-base">
+    <td class="timesheet-duration py-2 px-3 border text-sm md:text-base">
         <?php
             $totalHours = floatval($row['total_hours']);
             $hours = floor($totalHours);
@@ -1765,17 +1795,17 @@ if (employeeInput) {
     </td>
 
     <!-- Overtime -->
-    <td class="py-2 px-3 border text-green-600 text-sm md:text-base">
+    <td class="timesheet-duration py-2 px-3 border text-green-600 text-sm md:text-base">
         <?= $row['overtime_hours'] ?? 0 ?> hrs
     </td>
 
     <!-- Undertime -->
-    <td class="py-2 px-3 border text-red-600 text-sm md:text-base">
+    <td class="timesheet-duration py-2 px-3 border text-red-600 text-sm md:text-base">
         <?= $row['undertime_hours'] ?? 0 ?> hrs
     </td>
 
     <!-- Break -->
-    <td class="py-2 px-3 border text-sm md:text-base">
+    <td class="timesheet-duration py-2 px-3 border text-sm md:text-base">
         <?= $row['break_hours'] ?? 0 ?> hrs
     </td>
 
@@ -1790,7 +1820,7 @@ if (employeeInput) {
 
 
     <!-- Remarks -->
-    <td class="py-2 px-3 border text-sm md:text-base">
+    <td class="timesheet-remarks py-2 px-3 border text-sm md:text-base">
         <?= htmlspecialchars($row['remarks'] ?? '') ?>
     </td>
 <td class="py-2 px-3 border text-sm md:text-base">
@@ -1875,8 +1905,16 @@ $(document).ready(function () {
         lengthMenu: [5, 10, 25, 50, 100],
         ordering: true,
         searching: true,
+        autoWidth: false,
+        dom: '<"timesheet-table-toolbar"lf><"timesheet-table-viewport"t><"timesheet-table-footer"ip>',
+        initComplete: function () {
+            const viewport = this.api().table().container().querySelector('.timesheet-table-viewport');
+            viewport.setAttribute('tabindex', '0');
+            viewport.setAttribute('role', 'region');
+            viewport.setAttribute('aria-label', 'Scrollable timesheet records');
+        },
         columnDefs: [
-            { orderable: false, targets: [<?= $canEdit ? '0, 8' : '7' ?>] }
+            { orderable: false, targets: [<?= $canEdit ? '0, 9' : '8' ?>] }
         ]
     });
 
@@ -1916,21 +1954,21 @@ document.getElementById('select_all')?.addEventListener('change', function(e){
 </script>
 <!-- ✅ Approve/Reject Confirmation Modal -->
 <div id="actionModal"
-     class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
+     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="actionTitle">
   <div id="actionModalContent"
-       class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 id="actionTitle" class="text-lg font-bold mb-4 text-gray-800">Confirm Action</h2>
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 id="actionTitle" class="ui-modal-title text-lg font-bold mb-4 text-gray-800">Confirm Action</h2>
     <p id="actionMessage" class="mb-6 text-gray-600">
       Are you sure you want to approve this timesheet?
     </p>
 
-    <div class="flex justify-end space-x-3">
+    <div class="ui-modal-footer flex justify-end space-x-3">
       <button onclick="closeActionModal()"
-              class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
+              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="No, Cancel" type="button">
         No, Cancel
       </button>
       <button id="confirmActionBtn"
-              class="px-4 py-2 rounded text-white font-medium">
+              class="ui-button ui-button-primary px-4 py-2 rounded text-white font-medium" type="button">
         Yes, Confirm
       </button>
     </div>
@@ -1954,7 +1992,7 @@ function openActionModal(actionType, callback, extraData = {}) {
 
   // Set color scheme
   const isApprove = actionType.toLowerCase() === 'approve';
-  confirmBtn.className = `px-4 py-2 rounded text-white font-medium transition-colors duration-200 ${
+  confirmBtn.className = `ui-button ${isApprove ? 'ui-button-primary' : 'ui-button-danger'} px-4 py-2 rounded text-white font-medium transition-colors duration-200 ${
     isApprove ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'
   }`;
 

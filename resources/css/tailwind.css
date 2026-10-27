@@ -1,0 +1,53 @@
+@import "tailwindcss" source("../../");
+
+/* A saved preference must take precedence over the operating system theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* These folders contain third-party code and review material, not app views. */
+@source not "../../vendor";
+@source not "../../shift/vendor";
+@source not "../../docs";
+@source not "../../tests";
+@source not "../../storage";
+@source not "../../lib";
+
+/* These color names are assembled by PHP for the calendar and status badges. */
+@source inline("bg-{blue,green,orange,violet,pink,indigo,yellow,red,gray}-400 bg-gray-300");
+@source inline("bg-{gray,green,yellow,red}-100 text-{gray,green,yellow,red}-800");
+@source inline("bg-{green,red}-50 border-{green,red}-200");
+
+/* Preserve the existing v3 sizing and focus defaults with the installed v4 CLI. */
+@theme {
+  --default-ring-width: 3px;
+  --default-ring-color: rgb(59 130 246 / 0.5);
+  --radius-sm: 0.125rem;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --blur-sm: 4px;
+  --drop-shadow-sm: 0 1px 1px rgb(0 0 0 / 0.05);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--border, var(--color-gray-200));
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--subtle, var(--color-gray-400));
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Legacy fragments and their JavaScript still use these pre-v4 class names. */
+@utility flex-shrink { flex-shrink: 1; }
+@utility flex-shrink-0 { flex-shrink: 0; }
+@utility flex-grow { flex-grow: 1; }
+@utility flex-grow-0 { flex-grow: 0; }

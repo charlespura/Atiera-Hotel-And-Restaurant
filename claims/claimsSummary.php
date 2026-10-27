@@ -2,7 +2,7 @@
 // /api/budget/summaryClaims.php
 header('Content-Type: application/json');
 
-include __DIR__ . '/../dbconnection/mainDb.php'; // must define $conn (mysqli)
+include __DIR__ . '/../config/database/main.php'; // must define $conn (mysqli)
 
 $method = $_SERVER['REQUEST_METHOD'];
 

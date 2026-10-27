@@ -1,19 +1,17 @@
-
-
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ?>
 
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Shift and Schedule | View Shift</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 
@@ -22,6 +20,8 @@ ini_set('display_errors', 1);
       lucide.createIcons();
     });
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -29,7 +29,7 @@ ini_set('display_errors', 1);
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -43,7 +43,7 @@ ini_set('display_errors', 1);
 
 
           <!-- ito yung profile ng may login wag kalimutan lagyan ng session yung profile.php para madetect nya if may login or wala -->
-<?php include '../profile.php'; ?>
+<?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
 
         </div>
 <!-- Second Header: Submodules -->
@@ -60,11 +60,11 @@ if (in_array($roles, [ 'Admin'])):
 
 <?php
 // Include employee DB connection
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn; // Employee DB connection
 
 // Include shift DB connection
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn; // Shift DB connection
 
 // Capture filters
@@ -123,7 +123,7 @@ $result = $shiftConn->query($sql);
 
     <!-- Table Wrapper for horizontal scroll -->
     <div class="overflow-x-auto">
-        <table id="scheduleTable" class="w-full border text-sm whitespace-nowrap">
+        <table id="scheduleTable" class="ui-table w-full border text-sm whitespace-nowrap">
             <thead class="bg-gray-100">
               <tr>
                 <th class="p-2 border">Date</th>
@@ -254,11 +254,11 @@ if (in_array($roles, [ 'Manager'])):
 
 <?php
 // Include employee DB connection
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn; // Employee DB connection
 
 // Include shift DB connection
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn; // Shift DB connection
 
 // Capture filters
@@ -326,7 +326,7 @@ $result = $shiftConn->query($sql);
 
     <!-- Table Wrapper for horizontal scroll -->
     <div class="overflow-x-auto">
-        <table id="scheduleTable" class="w-full border text-sm whitespace-nowrap">
+        <table id="scheduleTable" class="ui-table w-full border text-sm whitespace-nowrap">
             <thead class="bg-gray-100">
               <tr>
                 <th class="p-2 border">Date</th>

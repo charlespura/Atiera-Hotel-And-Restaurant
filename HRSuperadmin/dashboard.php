@@ -171,7 +171,7 @@ $totalDepartmentsRes = $conn->query("SELECT COUNT(*) as total FROM department_se
 $totalDepartments = $totalDepartmentsRes->fetch_assoc()['total'] ?? 0;
 
 // Active Sessions (this assumes you have a table to track logins, else we can approximate)
-$activeSessionsRes = $conn->query("SELECT COUNT(*) as total FROM super_admins WHERE last_login >= NOW() - INTERVAL 5 MINUTE"); 
+$activeSessionsRes = $conn->query("SELECT COUNT(*) as total FROM super_admins WHERE last_login >= NOW() - INTERVAL 5 MINUTE");
 $activeSessions = $activeSessionsRes->fetch_assoc()['total'] ?? 0;
 
 // Today's Accesses
@@ -184,7 +184,7 @@ $activeDepartments = $activeDepartmentsRes->fetch_assoc()['active'] ?? 0;
 $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepartments) * 100) : 0;
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -192,8 +192,6 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Super Admin Panel | Department Management</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
     <style>
         :root {
             --primary: #3b82f6;
@@ -204,30 +202,30 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
             --dark: #1f2937;
             --light: #f9fafb;
         }
-        
+
         * {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
         }
-        
+
         body {
             background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
             min-height: 100vh;
         }
-        
+
         .glass-card {
             background: rgba(255, 255, 255, 0.9);
             backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.2);
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
         }
-        
+
         .department-card {
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             position: relative;
             overflow: hidden;
             cursor: pointer;
         }
-        
+
         .department-card::before {
             content: '';
             position: absolute;
@@ -237,16 +235,16 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
             height: 100%;
             transition: width 0.3s ease;
         }
-        
+
         .department-card:hover::before {
             width: 8px;
         }
-        
+
         .department-card:hover {
             transform: translateY(-5px);
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
         }
-        
+
         .module-tag {
             display: inline-block;
             background: rgba(255, 255, 255, 0.2);
@@ -257,18 +255,18 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
             backdrop-filter: blur(4px);
             transition: all 0.2s ease;
         }
-        
+
         .module-tag:hover {
             transform: scale(1.05);
             background: rgba(255, 255, 255, 0.3);
         }
-        
+
         .tab-btn {
             position: relative;
             overflow: hidden;
             transition: all 0.3s ease;
         }
-        
+
         .tab-btn::after {
             content: '';
             position: absolute;
@@ -280,11 +278,11 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
             transition: all 0.3s ease;
             transform: translateX(-50%);
         }
-        
+
         .tab-btn.active::after {
             width: 100%;
         }
-        
+
         .modal-overlay {
             position: fixed;
             top: 0;
@@ -300,46 +298,46 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
             visibility: hidden;
             transition: all 0.3s ease;
         }
-        
+
         .modal-overlay.active {
             opacity: 1;
             visibility: visible;
         }
-        
+
         .modal-content {
             transform: translateY(-20px);
             transition: transform 0.3s ease;
         }
-        
+
         .modal-overlay.active .modal-content {
             transform: translateY(0);
         }
-        
+
         .audit-row {
             transition: all 0.2s ease;
         }
-        
+
         .audit-row:hover {
             background: rgba(59, 130, 246, 0.05);
         }
-        
+
         .status-badge {
             padding: 2px 10px;
             border-radius: 20px;
             font-size: 0.75rem;
             font-weight: 600;
         }
-        
+
         .status-active {
             background: rgba(16, 185, 129, 0.1);
             color: #10b981;
         }
-        
+
         .status-inactive {
             background: rgba(239, 68, 68, 0.1);
             color: #ef4444;
         }
-        
+
         .secret-key {
             font-family: 'Courier New', monospace;
             background: rgba(0, 0, 0, 0.05);
@@ -349,6 +347,7 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
             letter-spacing: 0.5px;
         }
     </style>
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="text-gray-800">
     <!-- Header -->
@@ -452,8 +451,8 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
         <!-- Dashboard Tab -->
         <div id="dashboard" class="tab-content active">
             <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8">
-                <?php 
-                while($row = $departments->fetch_assoc()): 
+                <?php
+                while($row = $departments->fetch_assoc()):
                     $dept = $row['department'];
                     $details = $department_details[$dept] ?? [
                         'title' => $dept,
@@ -469,7 +468,7 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
                      data-department="<?= $dept ?>">
                     <div class="p-6">
                         <div class="flex items-start justify-between mb-4">
-                            <div class="h-14 w-14 rounded-xl flex items-center justify-center text-white shadow-lg" 
+                            <div class="h-14 w-14 rounded-xl flex items-center justify-center text-white shadow-lg"
                                  style="background: linear-gradient(135deg, <?= $details['color'] ?> 0%, <?= $details['color'] ?>99 100%);">
                                 <i class="fas <?= $details['icon'] ?> text-xl"></i>
                             </div>
@@ -480,10 +479,10 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
                                 <div class="text-sm text-gray-500 mt-1"><?= $row['access_count'] ?> accesses</div>
                             </div>
                         </div>
-                        
+
                         <h3 class="text-xl font-bold text-gray-900 mb-2"><?= htmlspecialchars($details['title']) ?></h3>
                         <p class="text-sm text-gray-600 mb-4"><?= htmlspecialchars($details['subtitle']) ?></p>
-                        
+
                         <div class="mb-6">
                             <div class="flex items-center text-sm text-gray-500 mb-2">
                                 <i class="fas fa-cube mr-2"></i>
@@ -502,9 +501,9 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
                                 <?php endif; ?>
                             </div>
                         </div>
-                        
+
                         <div class="flex justify-between items-center pt-4 border-t border-gray-100">
-                            <button onclick="event.stopPropagation(); showModulesModal('<?= $dept ?>')" 
+                            <button onclick="event.stopPropagation(); showModulesModal('<?= $dept ?>')"
                                     class="text-sm font-medium px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors flex items-center space-x-2">
                                 <i class="fas fa-eye"></i>
                                 <span>View All Modules</span>
@@ -537,7 +536,7 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
                     </div>
                     <div class="flex-1">
                         <label class="block text-sm font-medium text-gray-700 mb-2">Admin Email</label>
-                        <input type="text" name="admin" placeholder="Enter admin email" 
+                        <input type="text" name="admin" placeholder="Enter admin email"
                                value="<?= htmlspecialchars($filter_admin) ?>"
                                class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
                     </div>
@@ -551,7 +550,7 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
 
             <div class="glass-card rounded-2xl overflow-hidden">
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class="ui-table min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
                                 <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ID</th>
@@ -574,10 +573,10 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
                                     </div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <?php 
+                                    <?php
                                     $deptColor = $department_details[$row['department']]['color'] ?? '#6b7280';
                                     ?>
-                                    <span class="px-3 py-1 rounded-full text-xs font-semibold" 
+                                    <span class="px-3 py-1 rounded-full text-xs font-semibold"
                                           style="background: <?= $deptColor ?>20; color: <?= $deptColor ?>;">
                                         <?= htmlspecialchars($row['department']) ?>
                                     </span>
@@ -607,7 +606,7 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
                         <input type="text" name="department_name" placeholder="Enter department name" required
                                class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
                     </div>
-                    <button type="submit" name="add_department" 
+                    <button type="submit" name="add_department"
                             class="px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white rounded-xl font-medium transition-all duration-300 shadow-md hover:shadow-lg flex items-center">
                         <i class="fas fa-plus mr-2"></i>Add Department
                     </button>
@@ -620,7 +619,7 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
                     <h3 class="text-lg font-bold text-gray-900">Existing Departments</h3>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class="ui-table min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
                                 <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ID</th>
@@ -641,7 +640,7 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
                                         <?= $row['id'] ?>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap">
-                                        <input type="text" name="department_name" 
+                                        <input type="text" name="department_name"
                                                value="<?= htmlspecialchars($row['department']) ?>" required
                                                class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
                                     </td>
@@ -651,7 +650,7 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         <label class="inline-flex items-center cursor-pointer">
                                             <input type="hidden" name="is_active" value="0">
-                                            <input type="checkbox" name="is_active" value="1" 
+                                            <input type="checkbox" name="is_active" value="1"
                                                    <?= $row['is_active']?'checked':'' ?>
                                                    class="sr-only peer">
                                             <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
@@ -661,22 +660,22 @@ $systemHealth = $totalDepartments > 0 ? round(($activeDepartments / $totalDepart
                                         </label>
                                     </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-    <input type="hidden" name="dep_id" value="<?= $row['id'] ?>">
+    <div class="ui-actions"><input type="hidden" name="dep_id" value="<?= $row['id'] ?>">
 
-    <button type="submit" name="update_department" 
-            class="px-4 py-2 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-lg font-medium transition-colors">
-        <i class="fas fa-save mr-1"></i>Update
+    <button type="submit" name="update_department"
+            class="ui-action ui-action-edit px-4 py-2 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-lg font-medium transition-colors" data-ui-action="edit" aria-label="Edit department" title="Edit department">
+        <i data-lucide="pencil" aria-hidden="true"></i>Update
     </button>
 
-    <button type="submit" name="regenerate_key" 
+    <button type="submit" name="regenerate_key"
             class="px-4 py-2 bg-yellow-100 text-yellow-700 hover:bg-yellow-200 rounded-lg font-medium transition-colors">
         <i class="fas fa-key mr-1"></i>Regenerate Key
     </button>
 
  <button type="button" onclick="openDeleteModal(<?= $row['id'] ?>)"
-        class="px-4 py-2 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg font-medium transition-colors">
-    <i class="fas fa-trash mr-1"></i>Delete
-</button>
+        class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" aria-label="Delete department" title="Delete department">
+    <i data-lucide="trash-2" aria-hidden="true"></i><span class="sr-only">Delete department</span>
+</button></div>
 
 </td>
 
@@ -709,20 +708,20 @@ window.addEventListener('click', function(e) {
 </script>
 
 <!-- Delete Confirmation Modal -->
-<div id="deleteModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
-    <div class="bg-white rounded-xl shadow-lg w-96">
+<div id="deleteModal" class="ui-modal fixed inset-0 bg-black/50 flex items-center justify-center hidden z-50" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+    <div class="ui-modal-panel bg-white rounded-xl shadow-lg w-96">
         <div class="p-6 border-b">
-            <h3 class="text-lg font-semibold text-gray-900">Confirm Delete</h3>
+            <h3 class="ui-modal-header text-lg font-semibold text-gray-900" id="deleteModalTitle">Delete department?</h3>
         </div>
         <div class="p-6">
             <p class="text-gray-700 mb-4">Are you sure you want to delete this department? This action cannot be undone.</p>
             <form method="POST" id="deleteForm">
                 <input type="hidden" name="dep_id" id="deleteDepId">
-                <div class="flex justify-end space-x-2">
+                <div class="ui-modal-footer flex justify-end space-x-2">
                     <button type="button" onclick="closeModal()"
-                            class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">Cancel</button>
+                            class="ui-button ui-button-secondary px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200" data-ui-modal-close>Cancel</button>
                     <button type="submit" name="delete_department"
-                            class="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200">Delete</button>
+                            class="ui-button ui-button-danger px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200">Delete</button>
                 </div>
             </form>
         </div>
@@ -730,12 +729,12 @@ window.addEventListener('click', function(e) {
 </div>
 
     <!-- Modules Modal -->
-    <div id="modulesModal" class="modal-overlay">
-        <div class="modal-content w-full max-w-2xl mx-4">
+    <div id="modulesModal" class="ui-modal modal-overlay" data-ui-modal aria-labelledby="modalTitle" role="dialog" aria-modal="true" tabindex="-1">
+        <div class="ui-modal-panel modal-content w-full max-w-2xl mx-4">
             <div class="glass-card rounded-2xl overflow-hidden shadow-2xl">
                 <div class="p-6 border-b border-gray-200 flex justify-between items-center">
-                    <h3 id="modalTitle" class="text-xl font-bold text-gray-900"></h3>
-                    <button onclick="closeModulesModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <h3 id="modalTitle" class="ui-modal-header text-xl font-bold text-gray-900"></h3>
+                    <button onclick="closeModulesModal()" class="ui-button ui-button-secondary text-gray-400 hover:text-gray-600 transition-colors" data-ui-modal-close type="button" aria-label="Close dialog" title="Close dialog">
                         <i class="fas fa-times text-2xl"></i>
                     </button>
                 </div>
@@ -743,8 +742,8 @@ window.addEventListener('click', function(e) {
                     <p id="modalSubtitle" class="text-gray-600 mb-6"></p>
                     <div id="modulesList" class="space-y-3"></div>
                 </div>
-                <div class="p-6 border-t border-gray-200 flex justify-end">
-                    <button onclick="closeModulesModal()" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl font-medium transition-colors">
+                <div class="ui-modal-footer p-6 border-t border-gray-200 flex justify-end">
+                    <button onclick="closeModulesModal()" class="ui-button ui-button-secondary px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl font-medium transition-colors" data-ui-modal-close type="button">
                         Close
                     </button>
                 </div>
@@ -760,30 +759,30 @@ window.addEventListener('click', function(e) {
                 content.classList.add('hidden');
                 content.classList.remove('active');
             });
-            
+
             // Remove active class from all buttons
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.classList.remove('active');
                 btn.classList.remove('border-blue-500', 'text-blue-600');
                 btn.classList.add('text-gray-500');
             });
-            
+
             // Show selected tab
             const selectedTab = document.getElementById(tab);
             selectedTab.classList.remove('hidden');
             selectedTab.classList.add('active');
-            
+
             // Activate selected button
             const selectedBtn = document.getElementById('btn-' + tab);
             selectedBtn.classList.add('active', 'border-blue-500', 'text-blue-600');
             selectedBtn.classList.remove('text-gray-500');
         }
-        
+
         // Navigation function
         function go(dep) {
             window.location.href = "go_department.php?dep=" + dep;
         }
-        
+
         // Modules Modal functions
         function showModulesModal(department) {
             const details = <?= json_encode($department_details) ?>[department] || {
@@ -791,18 +790,18 @@ window.addEventListener('click', function(e) {
                 subtitle: 'Department',
                 modules: ['No modules information available']
             };
-            
+
             document.getElementById('modalTitle').textContent = details.title;
             document.getElementById('modalSubtitle').textContent = details.subtitle;
-            
+
             const modulesList = document.getElementById('modulesList');
             modulesList.innerHTML = '';
-            
+
             details.modules.forEach(module => {
                 const moduleItem = document.createElement('div');
                 moduleItem.className = 'flex items-start space-x-3';
                 moduleItem.innerHTML = `
-                    <div class="h-6 w-6 rounded-lg flex items-center justify-center mt-0.5" 
+                    <div class="h-6 w-6 rounded-lg flex items-center justify-center mt-0.5"
                          style="background: ${details.color}20; color: ${details.color};">
                         <i class="fas fa-check text-xs"></i>
                     </div>
@@ -812,28 +811,28 @@ window.addEventListener('click', function(e) {
                 `;
                 modulesList.appendChild(moduleItem);
             });
-            
+
             document.getElementById('modulesModal').classList.add('active');
         }
-        
+
         function closeModulesModal() {
             document.getElementById('modulesModal').classList.remove('active');
         }
-        
+
         // Close modal when clicking outside
         document.getElementById('modulesModal').addEventListener('click', function(e) {
             if (e.target === this) {
                 closeModulesModal();
             }
         });
-        
+
         // Close modal with Escape key
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 closeModulesModal();
             }
         });
-        
+
         // Initialize first tab as active
         document.addEventListener('DOMContentLoaded', function() {
             showTab('dashboard');

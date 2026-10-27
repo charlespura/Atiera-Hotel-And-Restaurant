@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -31,10 +33,10 @@ function imageUrl($fullPath) {
 date_default_timezone_set('Asia/Manila');
 
 // DB CONNECTIONS
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 // Helper: set flash message
@@ -856,49 +858,73 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 }
 
 ?>
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Time and Attendance | AI-Powered Analytics</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <style>
-    .ai-insight-card {
-        transition: all 0.3s ease;
+    /* Analytics use the same palette as the rest of the workspace. */
+    .attendance-panel {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px;
     }
-    .ai-insight-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    .attendance-section-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
     }
-    .prediction-badge {
-        animation: pulse 2s infinite;
+    .attendance-section-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        color: var(--text);
     }
-    @keyframes pulse {
-        0% { opacity: 1; }
-        50% { opacity: 0.8; }
-        100% { opacity: 1; }
+    .attendance-tone-info { --attendance-tone-bg: var(--info-bg); --attendance-tone-text: var(--info-text); --attendance-tone-border: var(--info-border); }
+    .attendance-tone-success { --attendance-tone-bg: var(--success-bg); --attendance-tone-text: var(--success-text); --attendance-tone-border: var(--success-border); }
+    .attendance-tone-warning { --attendance-tone-bg: var(--warning-bg); --attendance-tone-text: var(--warning-text); --attendance-tone-border: var(--warning-border); }
+    .attendance-tone-danger { --attendance-tone-bg: var(--danger-bg); --attendance-tone-text: var(--danger-text); --attendance-tone-border: var(--danger-border); }
+    .attendance-insight,
+    .attendance-prediction {
+        background: var(--attendance-tone-bg, var(--surface-muted));
+        color: var(--text);
+        border: 1px solid var(--attendance-tone-border, var(--border));
+        border-left: 3px solid var(--attendance-tone-text, var(--accent));
+        border-radius: 10px;
+        padding: 16px;
+        min-width: 0;
     }
+    .attendance-insight h4 { color: var(--text); }
+    .attendance-insight p,
+    .attendance-detail { color: var(--muted); }
+    .attendance-tone-icon,
+    .attendance-tone-value { color: var(--attendance-tone-text, var(--accent)); }
     .heatmap-cell {
-        transition: all 0.2s ease;
+        background: var(--surface-muted);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
     }
-    .heatmap-cell:hover {
-        transform: scale(1.02);
-        z-index: 10;
+    .attendance-progress { background: var(--border); }
+    .attendance-progress-fill { background: var(--accent); }
+    .attendance-recommendation { background: var(--surface); color: var(--text); }
+    @media (max-width: 767px) {
+        .attendance-panel { padding: 16px; }
+        .attendance-prediction { flex-wrap: wrap; gap: 12px; }
     }
-    .performance-indicator {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    }
-    .risk-high { background: linear-gradient(135deg, #f56565 0%, #ed64a6 100%); }
-    .risk-medium { background: linear-gradient(135deg, #ed8936 0%, #fbbf24 100%); }
-    .risk-low { background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); }
     .preview-img {
         cursor: pointer;
         transition: transform 0.2s;
@@ -958,24 +984,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
       lucide.createIcons();
     });
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
   <div class="flex h-full">
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
+    <div class="attendance-workspace flex-1 flex flex-col overflow-y-auto min-w-0">
       <main class="p-6 space-y-4">
         <div class="flex items-center justify-between border-b">
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Time and Attendance | AI Analytics</h2>
-          <?php include '../profile.php'; ?>
+          <h2 class="text-xl font-semibold text-gray-800" id="main-content-title">Time and Attendance | AI Analytics</h2>
+          <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
         </div>
         <?php include 'timenavbar.php'; ?>
       </main>
 
       <!-- Attendance Dashboard -->
-      <div class="bg-white shadow-md rounded-2xl p-6 w-full mx-auto mb-2">
+      <div class="attendance-dashboard page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto mb-2">
         <?php
         $userId = $_SESSION['user_id'] ?? null;
         $employeeId = $_SESSION['employee_id'] ?? null;
@@ -1006,8 +1034,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 
         <!-- AI Insights Section with Enhanced UI -->
         <div class="mb-8">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2">
+          <div class="attendance-section-header mb-4">
+            <div class="attendance-section-title">
               <i data-lucide="brain" class="w-6 h-6 text-purple-600"></i>
               <h3 class="text-lg font-semibold text-gray-800">AI-Powered Attendance Intelligence</h3>
               <span class="bg-purple-100 text-purple-800 text-xs font-medium px-2.5 py-0.5 rounded">Live Analysis</span>
@@ -1020,24 +1048,23 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           <!-- Insights Grid -->
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
             <?php foreach ($insights as $index => $insight): ?>
-              <div class="ai-insight-card bg-gradient-to-br <?php 
-                  echo $insight['type'] == 'warning' ? 'from-orange-50 to-red-50 border-l-4 border-red-500' : 
-                       ($insight['type'] == 'success' ? 'from-green-50 to-emerald-50 border-l-4 border-green-500' : 
-                       'from-blue-50 to-indigo-50 border-l-4 border-blue-500'); 
-              ?> p-4 rounded-lg shadow-sm">
+              <div class="ai-insight-card attendance-insight <?php
+                  echo $insight['type'] == 'warning' ? 'attendance-tone-warning' :
+                       ($insight['type'] == 'success' ? 'attendance-tone-success' : 'attendance-tone-info');
+              ?>">
                 <div class="flex items-start gap-3">
                   <div class="mt-1">
                     <?php if ($insight['type'] == 'warning'): ?>
-                      <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>
+                      <i data-lucide="alert-triangle" class="attendance-tone-icon w-5 h-5"></i>
                     <?php elseif ($insight['type'] == 'success'): ?>
-                      <i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i>
+                      <i data-lucide="check-circle" class="attendance-tone-icon w-5 h-5"></i>
                     <?php else: ?>
-                      <i data-lucide="info" class="w-5 h-5 text-blue-600"></i>
+                      <i data-lucide="info" class="attendance-tone-icon w-5 h-5"></i>
                     <?php endif; ?>
                   </div>
                   <div>
-                    <h4 class="font-semibold text-gray-800 text-sm"><?= $insight['title'] ?></h4>
-                    <p class="text-sm text-gray-600 mt-1"><?= $insight['message'] ?></p>
+                    <h4 class="font-semibold text-sm"><?= $insight['title'] ?></h4>
+                    <p class="text-sm mt-1"><?= $insight['message'] ?></p>
                   </div>
                 </div>
               </div>
@@ -1045,8 +1072,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           </div>
 
           <!-- Real-Time Attendance Heatmap -->
-          <div class="mt-6 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg p-4 border border-indigo-200">
-            <div class="flex items-center gap-2 mb-3">
+          <div class="attendance-panel attendance-presence mt-6">
+            <div class="attendance-section-title mb-3">
               <i data-lucide="activity" class="w-5 h-5 text-indigo-600"></i>
               <h4 class="font-semibold text-gray-800">Real-Time Workforce Presence</h4>
               <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">Live</span>
@@ -1056,16 +1083,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
               <?php foreach ($heatmap_data['data'] as $dept): ?>
                 <?php
                   $intensity = $heatmap_data['max'] > 0 ? ($dept['present'] / $heatmap_data['max']) * 100 : 0;
-                  $bg_color = $intensity > 70 ? 'bg-red-100' : ($intensity > 40 ? 'bg-yellow-100' : 'bg-green-100');
-                  $text_color = $intensity > 70 ? 'text-red-800' : ($intensity > 40 ? 'text-yellow-800' : 'text-green-800');
+                  $presence_tone = $intensity > 70 ? 'attendance-tone-danger' : ($intensity > 40 ? 'attendance-tone-warning' : 'attendance-tone-success');
                 ?>
-                <div class="heatmap-cell <?= $bg_color ?> p-3 rounded-lg border border-gray-200">
+                <div class="heatmap-cell <?= $presence_tone ?> p-3">
                   <div class="flex justify-between items-center mb-2">
                     <span class="font-medium text-gray-700"><?= htmlspecialchars($dept['department']) ?></span>
-                    <span class="text-sm <?= $text_color ?> font-semibold"><?= $dept['percentage'] ?>%</span>
+                    <span class="attendance-tone-value text-sm font-semibold"><?= $dept['percentage'] ?>%</span>
                   </div>
-                  <div class="w-full bg-gray-200 rounded-full h-2.5">
-                    <div class="bg-indigo-600 h-2.5 rounded-full" style="width: <?= $dept['percentage'] ?>%"></div>
+                  <div class="attendance-progress w-full rounded-full h-2.5" role="progressbar" aria-label="<?= htmlspecialchars($dept['department']) ?> attendance" aria-valuenow="<?= $dept['percentage'] ?>" aria-valuemin="0" aria-valuemax="100">
+                    <div class="attendance-progress-fill h-2.5 rounded-full" style="width: <?= $dept['percentage'] ?>%"></div>
                   </div>
                   <div class="flex justify-between mt-2 text-xs text-gray-600">
                     <span>Present: <?= $dept['present'] ?>/<?= $dept['total'] ?></span>
@@ -1078,8 +1104,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 
   <!-- Predictions Section with Enhanced UI -->
 <?php if (!empty($predictions)): ?>
-    <div class="mt-6 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-4 border border-purple-200">
-        <div class="flex items-center gap-2 mb-3">
+    <div class="attendance-panel attendance-predictions mt-6">
+        <div class="attendance-section-title mb-3">
             <i data-lucide="sparkles" class="w-5 h-5 text-purple-600"></i>
             <h4 class="font-semibold text-gray-800">AI Predictive Alerts</h4>
             <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">ML-based</span>
@@ -1088,9 +1114,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         <div class="space-y-2">
             <?php foreach ($predictions as $prediction): ?>
                 <?php if (isset($prediction['type']) && $prediction['type'] == 'employee'): ?>
-                    <div class="prediction-badge flex items-center justify-between bg-white bg-opacity-70 p-3 rounded-lg border-l-4 
-                        <?= intval($prediction['confidence'] ?? 0) > 70 ? 'border-red-500' : 
-                           (intval($prediction['confidence'] ?? 0) > 50 ? 'border-yellow-500' : 'border-green-500') ?>">
+                    <div class="prediction-badge attendance-prediction flex items-center justify-between
+                        <?= intval($prediction['confidence'] ?? 0) > 70 ? 'attendance-tone-danger' :
+                           (intval($prediction['confidence'] ?? 0) > 50 ? 'attendance-tone-warning' : 'attendance-tone-success') ?>">
                         <div class="flex-1">
                             <div class="flex items-center gap-2">
                                 <span class="font-medium text-gray-800"><?= htmlspecialchars($prediction['employee'] ?? 'Unknown Employee') ?></span>
@@ -1111,20 +1137,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                         </div>
                     </div>
                 <?php elseif (isset($prediction['type']) && $prediction['type'] == 'department'): ?>
-                    <div class="bg-orange-50 p-3 rounded-lg border-l-4 border-orange-500">
+                    <div class="attendance-prediction attendance-tone-warning">
                         <div class="flex items-center gap-2">
                             <i data-lucide="users" class="w-4 h-4 text-orange-600"></i>
                             <span class="font-medium text-gray-800"><?= htmlspecialchars($prediction['department'] ?? 'Unknown Department') ?> Department</span>
                         </div>
                         <div class="text-sm text-gray-600 mt-1"><?= htmlspecialchars($prediction['prediction'] ?? 'No prediction available') ?></div>
                         <?php if (isset($prediction['recommendation'])): ?>
-                            <div class="text-xs bg-white bg-opacity-60 p-2 mt-2 rounded">
+                            <div class="attendance-recommendation text-xs p-2 mt-2 rounded">
                                 💡 Recommendation: <?= htmlspecialchars($prediction['recommendation'] ?? '') ?>
                             </div>
                         <?php endif; ?>
                     </div>
                 <?php elseif (isset($prediction['type']) && $prediction['type'] == 'peak'): ?>
-                    <div class="bg-blue-50 p-3 rounded-lg border-l-4 border-blue-500">
+                    <div class="attendance-prediction attendance-tone-info">
                         <div class="flex items-center gap-2">
                             <i data-lucide="clock" class="w-4 h-4 text-blue-600"></i>
                             <span class="font-medium text-gray-800">Peak Hour Alert</span>
@@ -1139,7 +1165,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         </div>
 
         <!-- Dashboard Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
+        <div class="attendance-stat-grid grid gap-4 mt-6">
           <?php
           // Department filter for metrics
           $deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
@@ -1197,7 +1223,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           ?>
 
           <!-- Card 1: Employees -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
             <div>
               <h3 class="text-gray-500 text-sm">Total Employees</h3>
               <p class="text-2xl font-bold text-gray-800"><?= $empCount ?></p>
@@ -1206,7 +1232,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           </div>
 
           <!-- Card 2: Scheduled Today -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
             <div>
               <h3 class="text-gray-500 text-sm">Scheduled Today</h3>
               <p class="text-2xl font-bold text-gray-800"><?= $totalSched ?></p>
@@ -1215,7 +1241,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           </div>
 
           <!-- Card 3: Attendance Today -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
             <div>
               <h3 class="text-gray-500 text-sm">Attendance Today</h3>
               <p class="text-2xl font-bold text-gray-800"><?= $totalAtt ?></p>
@@ -1224,7 +1250,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           </div>
 
           <!-- Card 4: Hours Worked -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
             <div>
               <h3 class="text-gray-500 text-sm">Hours Worked Today</h3>
               <p class="text-2xl font-bold text-gray-800"><?= $totalHours ?></p>
@@ -1234,7 +1260,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         </div>
 
         <!-- Manual Clock In/Out Form -->
-        <div class="bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-10">
+        <div class="filter-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-6">
           <h2 class="text-xl font-bold mb-4">Manual Clock In/Out</h2>
           
           <?php if (!empty($_SESSION['flash_message'])): ?>
@@ -1245,9 +1271,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             <?php unset($_SESSION['flash_message']); ?>
           <?php endif; ?>
 
-          <form method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700">Employee</label>
+          <form method="POST" class="attendance-form-grid grid gap-4">
+            <div class="min-w-0">
+              <label for="employee-select" class="block text-sm font-medium text-gray-700 mb-2">Employee</label>
               <select id="employee-select" name="employee_id" class="w-full border rounded-lg p-2" required>
                 <option value="">Select Employee</option>
                 <?php
@@ -1265,26 +1291,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700">Work Date</label>
-              <input type="date" name="work_date" class="w-full border rounded-lg p-2" required>
+              <label for="manual-work-date" class="block text-sm font-medium text-gray-700 mb-2">Work Date</label>
+              <input type="date" id="manual-work-date" name="work_date" class="w-full border rounded-lg p-2" required>
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700">Clock In</label>
-              <input type="time" name="clock_in" class="w-full border rounded-lg p-2">
+              <label for="manual-clock-in" class="block text-sm font-medium text-gray-700 mb-2">Clock In</label>
+              <input type="time" id="manual-clock-in" name="clock_in" class="w-full border rounded-lg p-2">
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700">Clock Out</label>
-              <input type="time" name="clock_out" class="w-full border rounded-lg p-2">
+              <label for="manual-clock-out" class="block text-sm font-medium text-gray-700 mb-2">Clock Out</label>
+              <input type="time" id="manual-clock-out" name="clock_out" class="w-full border rounded-lg p-2">
             </div>
 
-            <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700">Remarks</label>
-              <textarea name="remarks" class="w-full border rounded-lg p-2" rows="2"></textarea>
+            <div class="attendance-form-wide">
+              <label for="manual-remarks" class="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
+              <textarea id="manual-remarks" name="remarks" class="w-full border rounded-lg p-2" rows="2"></textarea>
             </div>
 
-            <div class="md:col-span-2 text-right">
+            <div class="attendance-form-wide text-right">
               <button type="submit" name="manual_submit" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
                 Save Attendance
               </button>
@@ -1329,13 +1355,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         ?>
 
         <!-- Filter + Export Section -->
-        <div class="flex flex-wrap items-center justify-between mb-4 space-y-2 mt-6">
-          <div class="flex items-center space-x-2">
+        <div class="flex flex-wrap gap-4 items-end justify-between mb-4 mt-6">
+          <div class="flex flex-wrap gap-2 items-center min-w-0">
             <label for="employeeFilter" class="font-semibold text-gray-700">Employee:</label>
             <input type="text" id="employeeFilter" class="border rounded px-2 py-1 text-sm" placeholder="Enter employee name">
           </div>
 
-          <div class="flex items-center space-x-2">
+          <div class="flex flex-wrap gap-2 items-center min-w-0">
             <label for="startDate" class="font-semibold text-gray-700">From:</label>
             <input type="date" id="startDate" class="border rounded px-2 py-1 text-sm">
 
@@ -1351,7 +1377,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 
         <!-- Attendance Table -->
 <div class="overflow-x-auto bg-white rounded-lg shadow mb-16"> <!-- Added mb-16 for bottom margin -->
-  <table id="attendanceTable" class="min-w-full divide-y divide-gray-200">
+  <table id="attendanceTable" class="ui-table min-w-full divide-y divide-gray-200">
     <thead class="bg-gray-50">
       <tr>
         <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
@@ -1635,22 +1661,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             <h2 class="text-2xl font-bold mb-4 text-gray-800">My Attendance Dashboard</h2>
 
             <!-- Personal AI Insights for Employee -->
-            <div class="mb-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg border border-purple-200">
-              <div class="flex items-center gap-2 mb-3">
+            <div class="attendance-panel mb-6">
+              <div class="attendance-section-title mb-3">
                 <i data-lucide="brain" class="w-5 h-5 text-purple-600"></i>
                 <h3 class="font-semibold text-gray-800">Your Personal AI Insights</h3>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <?php foreach ($personalInsights as $insight): ?>
-                  <div class="bg-white bg-opacity-70 p-3 rounded-lg text-sm">
+                  <div class="attendance-insight attendance-tone-info text-sm">
                     <span class="font-medium text-gray-700"><?= $insight['title'] ?>:</span>
                     <span class="text-gray-600 ml-1"><?= $insight['message'] ?></span>
                   </div>
                 <?php endforeach; ?>
                 
                 <?php if (!empty($personalPredictions)): ?>
-                  <div class="bg-purple-100 p-3 rounded-lg col-span-2">
-                    <div class="flex items-center gap-2">
+                  <div class="attendance-insight attendance-tone-info md:col-span-2">
+                    <div class="attendance-section-title">
                       <i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i>
                       <span class="font-medium text-gray-800">AI Suggestion:</span>
                       <span class="text-gray-700"><?= htmlspecialchars($personalPredictions[0]['prediction'] ?? '') ?></span>
@@ -1724,7 +1750,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             <!-- Attendance History Table -->
             <form method="POST" class="bg-white shadow rounded-lg border border-gray-200 overflow-hidden">
               <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
+                <table class="ui-table min-w-full divide-y divide-gray-200">
                   <thead class="bg-gray-100">
                     <tr>
                       <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Work Date</th>
@@ -1774,10 +1800,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
   </div>
 
   <!-- Image Preview Modal -->
-  <div id="imagePreviewModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50">
-    <div class="relative">
-      <button id="closeImagePreview" class="absolute top-2 right-2 text-white text-3xl font-bold">&times;</button>
-      <img id="imagePreview" src="" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg" alt="Preview">
+  <div id="imagePreviewModal" class="ui-modal ui-modal-preview fixed inset-0 bg-black/70 flex items-center justify-center hidden z-50" data-ui-modal role="dialog" aria-modal="true" aria-label="Attendance image preview">
+    <div class="ui-modal-panel relative">
+      <button id="closeImagePreview" type="button" data-ui-modal-close aria-label="Close image preview" class="ui-button ui-button-secondary absolute top-2 right-2 text-white text-3xl font-bold">&times;</button>
+      <img id="imagePreview" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg" alt="Preview">
     </div>
   </div>
 

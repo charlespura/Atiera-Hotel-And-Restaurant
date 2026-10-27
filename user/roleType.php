@@ -1,9 +1,11 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 // DB connection
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 $message = "";
 $messageType = "";
@@ -100,14 +102,12 @@ if (isset($_GET['delete'])) {
 $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>User Management | Role Types</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 
@@ -116,6 +116,8 @@ $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
       lucide.createIcons();
     });
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -123,7 +125,7 @@ $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -135,7 +137,7 @@ $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Management | Role Types</h2>
 
-  <?php include '../profile.php'; ?>
+  <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
 
 
         </div>
@@ -144,8 +146,8 @@ $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
 
 
 <!-- Second Header: Submodules -->
-        
-<?php 
+
+<?php
 include 'userNavbar.php'; ?>
 
 
@@ -159,7 +161,7 @@ include 'userNavbar.php'; ?>
 
 <!-- Alert Message -->
 <?php if($message): ?>
-<div class="mb-4 px-4 py-3 rounded 
+<div class="mb-4 px-4 py-3 rounded
             <?php echo $messageType === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
     <?php echo htmlspecialchars($message); ?>
 </div>
@@ -186,7 +188,7 @@ include 'userNavbar.php'; ?>
 
   <!-- Responsive scroll wrapper -->
   <div class="w-full overflow-x-auto">
-    <table class="min-w-full border border-gray-300 rounded-lg overflow-hidden">
+    <table class="ui-table min-w-full border border-gray-300 rounded-lg overflow-hidden">
       <thead class="bg-gray-200">
         <tr>
           <th class="p-2 text-left">Role ID</th>
@@ -207,44 +209,21 @@ include 'userNavbar.php'; ?>
             </td>
             <td class="p-2"><?= htmlspecialchars($row['created_at']) ?></td>
 
-            <td class="p-2 flex justify-center space-x-2">
+            <td class="p-2"><div class="ui-actions justify-center">
 
               <!-- Edit button -->
               <button onclick='openEditModal(<?= json_encode($row) ?>)'
-                      class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg"
-                     class="h-5 w-5"
-                     fill="none"
-                     viewBox="0 0 24 24"
-                     stroke="currentColor"
-                     stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
-                           8.486-8.486a1.5 1.5 0 012.121 0z" />
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M19 13v6a2 2 0 01-2 2H7a2 2 0 
-                           01-2-2V7a2 2 0 012-2h6" />
-                </svg>
+                      class="ui-action ui-action-edit ui-action-icon p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center" data-ui-action="edit" aria-label="Edit role" title="Edit role" type="button">
+                <i data-lucide="pencil" aria-hidden="true"></i>
               </button>
 
               <!-- Delete button -->
               <button onclick="openDeleteModal('<?= $row['role_id'] ?>')"
-                      class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg"
-                     class="h-5 w-5"
-                     fill="none"
-                     viewBox="0 0 24 24"
-                     stroke="currentColor"
-                     stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
-                           01-1.995-1.858L5 7m5-4h4m-4 
-                           0a1 1 0 00-1 1v1h6V4a1 1 0 
-                           00-1-1m-4 0h4" />
-                </svg>
+                      class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" aria-label="Delete role" title="Delete role" type="button">
+                <i data-lucide="trash-2" aria-hidden="true"></i>
               </button>
 
-            </td>
+            </div></td>
           </tr>
         <?php endwhile; ?>
       </tbody>
@@ -255,45 +234,45 @@ include 'userNavbar.php'; ?>
 </div>
 
 <!-- Edit Modal -->
-<div id="editModal" 
-     class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 opacity-0 transition-opacity duration-300">
+<div id="editModal"
+     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 opacity-0 transition-opacity duration-300" data-ui-modal aria-labelledby="editModalTitle" role="dialog" aria-modal="true" tabindex="-1">
   <div id="editModalContent"
-       class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-all duration-300">
-    <h2 class="text-lg font-bold mb-4">Edit Role</h2>
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-all duration-300">
+    <h2 class="ui-modal-header text-lg font-bold mb-4" id="editModalTitle">Edit Role</h2>
     <form method="POST" class="space-y-3">
       <input type="hidden" name="role_id" id="edit_role_id">
       <div>
-        <label class="block">Name</label>
+        <label for="edit_name" class="block">Name</label>
         <input type="text" name="name" id="edit_name" class="w-full border p-2 rounded" required>
       </div>
       <div>
-        <label class="block">Description</label>
+        <label for="edit_description" class="block">Description</label>
         <textarea name="description" id="edit_description" class="w-full border p-2 rounded"></textarea>
       </div>
-      <div class="flex justify-end space-x-2 pt-3">
-        <button type="button" onclick="closeEditModal()" 
-                class="px-3 py-1 rounded bg-gray-300 hover:bg-gray-400">Cancel</button>
-        <button type="submit" name="update_role" 
-                class="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600">Save</button>
+      <div class="ui-modal-footer flex justify-end space-x-2 pt-3">
+        <button type="button" onclick="closeEditModal()"
+                class="ui-button ui-button-secondary px-3 py-1 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close>Cancel</button>
+        <button type="submit" name="update_role"
+                class="ui-button ui-button-primary px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600">Save</button>
       </div>
     </form>
   </div>
 </div>
 
 <!-- Delete Modal -->
-<div id="deleteModal" 
-     class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 opacity-0 transition-opacity duration-300">
+<div id="deleteModal"
+     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 opacity-0 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
   <div id="deleteModalContent"
-       class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-all duration-300">
-    <h2 class="text-lg font-bold mb-4">Are you Sure?</h2>
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-all duration-300">
+    <h2 class="ui-modal-header text-lg font-bold mb-4" id="deleteModalTitle">Delete role?</h2>
     <p class="mb-6 text-gray-600">
       The selected role will be permanently deleted. Continue?
     </p>
-    <div class="flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()" 
-              class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">Cancel</button>
-      <a id="confirmDeleteBtn" href="#" 
-         class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
+    <div class="ui-modal-footer flex justify-end space-x-3">
+      <button onclick="closeDeleteModal()"
+              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close type="button">Cancel</button>
+      <a id="confirmDeleteBtn" href="#"
+         class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
     </div>
   </div>
 </div>

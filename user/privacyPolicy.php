@@ -8,7 +8,7 @@ ini_set('display_errors', 1);
 
 
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
@@ -17,8 +17,6 @@ ini_set('display_errors', 1);
 
   <title>ATIERA — Privacy Policy</title>
 <link rel="icon" href="/public_html/picture/logo2.png">
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
 
 <style>
   :root{
@@ -126,6 +124,7 @@ ini_set('display_errors', 1);
   .typing::after{ content:'|'; margin-left:2px; opacity:.6; animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50%{opacity:0} }
 </style>
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="grid md:grid-cols-2 gap-0 place-items-center p-6 md:p-10">
 

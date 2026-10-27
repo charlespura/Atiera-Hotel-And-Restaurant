@@ -24,7 +24,7 @@ function checkStreamAccess($url) {
     return $httpCode < 400;
 }
 ?>
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -222,6 +222,7 @@ function checkStreamAccess($url) {
             100% { transform: rotate(360deg); }
         }
     </style>
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body>
     <div class="container">

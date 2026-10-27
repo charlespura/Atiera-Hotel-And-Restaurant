@@ -3,10 +3,10 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ini_set('max_execution_time', 300); // 5 minutes max
 
-require_once __DIR__ . '/../dbconnection/mainDb.php';
+require_once __DIR__ . '/../config/database/main.php';
 $Main = $conn;
 
-require_once __DIR__ . '/../dbconnection/dbEmployee.php';
+require_once __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
 // Build a fully-qualified employees table reference for cross-DB joins.

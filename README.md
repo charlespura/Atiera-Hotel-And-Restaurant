@@ -2,9 +2,11 @@
 
 A complete **HR3 Management System** with 7 integrated modules, designed for attendance tracking, shift scheduling, timesheets, leave, claims, user management, and a centralized HR dashboard.
 
----
+See [project architecture](docs/architecture.md) for folder responsibilities and request flow, [UI architecture](docs/ui-architecture.md) for shared controls and themes, and the [feature inventory](docs/features.md) for implemented pages.
 
-commit no 365
+Workspace navigation keeps the sidebar, global search and chatbot in place while loading the next PHP page's content, without an iframe. URLs and browser Back/Forward remain usable. POST forms, uploads, destructive actions, downloads and authentication flows retain native navigation; unsuitable responses fall back to opening the page normally.
+
+---
 
 ## Table of Contents
 1. [Module 1: Time & Attendance](#module-1-time-and-attendance)  
@@ -15,6 +17,7 @@ commit no 365
 6. [Module 6: User Management](#module-6-user-management)  
 7. [Module 7: HR Dashboard](#module-7-hr-dashboard)  
 8. [Technologies & Deployment](#technologies--deployment)  
+9. [Local development](#local-development)
 
 ---
 
@@ -132,3 +135,24 @@ This suite provides a **complete HR management solution** for HR3 Atiera Hotel &
 - Centralized HR analytics for informed decision-making  
 
 
+
+## Local development
+
+Run the project through PHP/Apache, such as XAMPP. Existing module URLs remain in their feature folders. Root files such as `index.php`, `logout.php`, and `app-shell.php` are small URL adapters; edit their implementations in `app/Http/Controllers/` and their markup in `resources/views/`.
+
+```sh
+composer install
+npm ci
+npm run build:css
+npm test
+```
+
+Configure the existing main and employee database connections in `config/database/` and the integrations' existing environment settings. The schema snapshot is `database/schema/hr3.sql`; review it before any manual import. Dependency installation does not create or migrate the database. Keep environment files and service account keys out of source control.
+
+Tailwind source lives in `resources/css/tailwind.css`; the build writes `assets/css/tailwind.css`. Deploy the generated stylesheet with the application. `config/assets.php` declares shared CSS and JavaScript in load order; page-specific assets stay with their feature.
+
+`app/Support/page_response.php` prepares workspace responses for `assets/js/navigation.js` and `page-runtime.js`. The runtime initializes each page's scripts and disposes their resources when leaving. Keep shared assets in manifest order, keep new UI destinations in the existing navigation allowlist, and use `data-native-navigation` when a link or form requires a full document load. See the architecture guides for the lifecycle and fallback rules.
+
+The PHP process needs write access to `storage/cache/mpdf/` and `storage/reports/`. Existing cache/report files have been preserved there and are ignored by Git. PDF rendering can fall back to a per-application, per-user system temporary directory when its project cache is unavailable. Uploads and profile pictures retain their existing locations.
+
+Use the application through its public URLs. Internal source folders and `tools/` are not public routes; Apache must apply the supplied access rules. Diagnostics can contact external services or send mail and should only be run deliberately in a development environment. Read [project architecture](docs/architecture.md) before adding another root-level file or moving a feature endpoint.

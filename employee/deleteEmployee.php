@@ -24,7 +24,7 @@ if ($roles !== 'Admin') {
 // ==========================
 // DB CONNECTION
 // ==========================
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 
 // Check if it's AJAX request
 $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && 

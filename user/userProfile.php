@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 require_once '../config/heartbeat.php';
@@ -10,9 +12,9 @@ updateModuleHeartbeat('User Management');
 
 <?php
 // ================== DB Connections ==================
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // ================== Handle Delete ==================
@@ -86,8 +88,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
 
     // Update user profile details
     $stmt = $shiftConn->prepare("
-        UPDATE user_profiles 
-        SET first_name=?, last_name=?, phone=?, address=?, timezone=?, locale=? 
+        UPDATE user_profiles
+        SET first_name=?, last_name=?, phone=?, address=?, timezone=?, locale=?
         WHERE user_id=?
     ");
     $stmt->bind_param("sssssss", $first_name, $last_name, $phone, $address, $timezone, $locale, $user_id);
@@ -108,14 +110,12 @@ $res = $shiftConn->query("
 ");
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>User Management | Profile</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 
@@ -124,6 +124,8 @@ $res = $shiftConn->query("
       lucide.createIcons();
     });
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -131,7 +133,7 @@ $res = $shiftConn->query("
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -144,7 +146,7 @@ $res = $shiftConn->query("
           <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Management | Profile</h2>
 
           <!-- Profile -->
-          <?php include '../profile.php'; ?>
+          <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
         </div>
         <!-- Second Header: Submodules -->
         <?php include 'userNavbar.php'; ?>
@@ -163,34 +165,34 @@ $res = $shiftConn->query("
 
       // 3. Recently Added Users (last 30 days)
       $recentUsersRes = $shiftConn->query("
-          SELECT COUNT(*) AS total 
-          FROM users 
+          SELECT COUNT(*) AS total
+          FROM users
           WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
       ");
       $recentUsers = $recentUsersRes->fetch_assoc()['total'] ?? 0;
 
       // 4. Total Active Users (last login in past 30 days)
       $activeUsersRes = $shiftConn->query("
-          SELECT COUNT(*) AS total 
-          FROM users 
+          SELECT COUNT(*) AS total
+          FROM users
           WHERE last_login >= DATE_SUB(NOW(), INTERVAL 30 DAY)
       ");
       $activeUsers = $activeUsersRes->fetch_assoc()['total'] ?? 0;
 
       // 5. Email Verified Users
       $verifiedUsersRes = $shiftConn->query("
-          SELECT COUNT(*) AS total 
-          FROM users 
+          SELECT COUNT(*) AS total
+          FROM users
           WHERE is_verified = 1
       ");
       $verifiedUsers = $verifiedUsersRes->fetch_assoc()['total'] ?? 0;
 
       // 6. Pending Email Verification Users
       $pendingVerificationRes = $shiftConn->query("
-          SELECT COUNT(*) AS total 
-          FROM users 
-          WHERE is_verified = 0 
-          AND verification_token IS NOT NULL 
+          SELECT COUNT(*) AS total
+          FROM users
+          WHERE is_verified = 0
+          AND verification_token IS NOT NULL
           AND verification_expires > NOW()
       ");
       $pendingVerification = $pendingVerificationRes->fetch_assoc()['total'] ?? 0;
@@ -199,13 +201,13 @@ $res = $shiftConn->query("
       $unverifiedUsers = $totalUsers - $verifiedUsers;
       ?>
 
-     <div class="bg-white shadow-md rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 w-full mx-auto mb-10">
- 
+     <div class="page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto">
+
       <!-- Dashboard Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
 
           <!-- Total Employees -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between">
               <div>
                   <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
                   <p class="text-2xl font-bold text-gray-800"><?= $totalEmployees ?></p>
@@ -214,7 +216,7 @@ $res = $shiftConn->query("
           </div>
 
           <!-- Total Users -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between">
               <div>
                   <h3 class="text-gray-500 text-sm font-medium">Total Users</h3>
                   <p class="text-2xl font-bold text-gray-800"><?= $totalUsers ?></p>
@@ -223,7 +225,7 @@ $res = $shiftConn->query("
           </div>
 
           <!-- Email Verified Users -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between">
               <div>
                   <h3 class="text-gray-500 text-sm font-medium">Email Verified</h3>
                   <p class="text-2xl font-bold text-gray-800"><?= $verifiedUsers ?></p>
@@ -233,7 +235,7 @@ $res = $shiftConn->query("
           </div>
 
           <!-- Pending Verification -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between">
               <div>
                   <h3 class="text-gray-500 text-sm font-medium">Pending Verification</h3>
                   <p class="text-2xl font-bold text-gray-800"><?= $pendingVerification ?></p>
@@ -242,7 +244,7 @@ $res = $shiftConn->query("
           </div>
 
           <!-- Active Users -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between">
               <div>
                   <h3 class="text-gray-500 text-sm font-medium">Active Users (30d)</h3>
                   <p class="text-2xl font-bold text-gray-800"><?= $activeUsers ?></p>
@@ -251,7 +253,7 @@ $res = $shiftConn->query("
           </div>
 
           <!-- Recently Added Users -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between">
               <div>
                   <h3 class="text-gray-500 text-sm font-medium">Recently Added (30d)</h3>
                   <p class="text-2xl font-bold text-gray-800"><?= $recentUsers ?></p>
@@ -260,7 +262,7 @@ $res = $shiftConn->query("
           </div>
 
           <!-- Active vs Inactive Users Card -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between relative">
+          <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between relative">
               <div>
                   <h3 class="text-gray-500 text-sm font-medium">Active vs Inactive (30d)</h3>
                   <p class="text-2xl font-bold text-gray-800"><?= $activeUsers ?> / <?= $inactiveUsers ?></p>
@@ -270,7 +272,7 @@ $res = $shiftConn->query("
           </div>
 
           <!-- Email Verification Status Card -->
-          <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between relative">
+          <div class="stat-card bg-white rounded-xl p-6 flex items-center justify-between relative">
               <div>
                   <h3 class="text-gray-500 text-sm font-medium">Email Verification Status</h3>
                   <p class="text-2xl font-bold text-gray-800"><?= $verifiedUsers ?> / <?= $unverifiedUsers ?></p>
@@ -283,11 +285,7 @@ $res = $shiftConn->query("
 
       <h2 class="text-2xl font-bold mb-6 mt-6">Employee Account</h2>
 
-      <a href="createUser.php" class="inline-block mb-6">
-          <button class="px-6 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition">
-              Create Account
-          </button>
-      </a>
+      <a href="createUser.php" class="button-primary inline-flex items-center justify-center px-4 py-2 text-white font-medium rounded-lg mb-6">Create Account</a>
 
       <!-- jQuery (required) -->
       <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -302,7 +300,7 @@ $res = $shiftConn->query("
 
       <!-- Responsive Table Wrapper -->
 <div class="overflow-x-auto">
-    <table id="usersTable" class="min-w-full border border-gray-300 rounded-lg overflow-hidden">
+    <table id="usersTable" class="ui-table min-w-full border border-gray-300 rounded-lg overflow-hidden">
               <thead class="bg-gray-200">
                   <tr>
                       <th class="p-2 text-left">User ID</th>
@@ -340,8 +338,8 @@ $res = $shiftConn->query("
                       <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['last_name']) ?></td>
                       <td class="p-2">
                           <?php if (!empty($row['reference_image'])): ?>
-                          <img src="/public_html/<?= htmlspecialchars($row['reference_image']) ?>" 
-                               alt="Profile Image" 
+                          <img src="/public_html/<?= htmlspecialchars($row['reference_image']) ?>"
+                               alt="Profile Image"
                                class="w-12 h-12 rounded-full object-cover cursor-pointer preview-img"
                                data-src="/public_html/<?= htmlspecialchars($row['reference_image']) ?>" />
                           <?php else: ?>
@@ -352,32 +350,30 @@ $res = $shiftConn->query("
                       <td class="p-2 whitespace-nowrap"><?= !empty($row['address']) ? htmlspecialchars($row['address']) : '-' ?></td>
                       <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['timezone']) ?></td>
                       <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['locale']) ?></td>
-                      <td class="p-2 flex flex-col sm:flex-row sm:space-x-2 gap-2 justify-center">
+                      <td class="p-2"><div class="ui-actions justify-center">
                           <!-- Edit button -->
-                          <button 
-                            onclick='openEditModal(<?= json_encode($row) ?>)' 
-                            class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center w-full sm:w-auto"
-                            title="Edit User"
-                          >
-                            <i data-lucide="edit" class="w-5 h-5"></i>
+                          <button
+                            onclick='openEditModal(<?= json_encode($row) ?>)'
+                            class="ui-action ui-action-edit ui-action-icon p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center w-full sm:w-auto"
+                           data-ui-action="edit" aria-label="Edit user" title="Edit user" type="button">
+                            <i data-lucide="pencil" aria-hidden="true"></i>
                           </button>
 
                           <!-- Delete button -->
-                          <button 
-                            onclick="openDeleteModal('<?= $row['user_id'] ?>')" 
-                            class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center w-full sm:w-auto"
-                            title="Delete User"
-                          >
-                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                          <button
+                            onclick="openDeleteModal('<?= $row['user_id'] ?>')"
+                            class="ui-action ui-action-delete ui-action-icon"
+                           data-ui-action="delete" aria-label="Delete user" title="Delete user" type="button">
+                            <i data-lucide="trash-2" aria-hidden="true"></i>
                           </button>
-                      </td>
+                      </div></td>
                   </tr>
                   <?php endwhile; ?>
               </tbody>
           </table>
       </div>
     </div>
-    
+
 <script>
 $(document).ready(function() {
     $('#usersTable').DataTable({
@@ -406,10 +402,10 @@ $(document).ready(function() {
 </script>
 
    <!-- Image Preview Modal -->
-   <div id="imagePreviewModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-end md:items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 z-50">
-       <div id="modalContent" class="relative transform translate-y-10 md:translate-y-0 md:scale-90 opacity-0 transition-all duration-300">
-           <button id="closeImagePreview" class="absolute top-2 right-2 text-red-600 text-2xl">&times;</button>
-           <img id="imagePreview" src="" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg mx-auto" alt="Preview">
+   <div id="imagePreviewModal" class="ui-modal hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 z-50" data-ui-modal aria-label="Image preview" role="dialog" aria-modal="true" tabindex="-1">
+       <div id="modalContent" class="ui-modal-panel ui-modal-panel-image relative transform translate-y-10 md:translate-y-0 md:scale-90 opacity-0 transition-all duration-300">
+           <button id="closeImagePreview" class="ui-button ui-button-secondary absolute top-2 right-2 text-red-600 text-2xl" data-ui-modal-close type="button" aria-label="Close dialog" title="Close dialog"><i data-lucide="x" aria-hidden="true"></i></button>
+           <img id="imagePreview" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg mx-auto" alt="Preview">
        </div>
    </div>
 
@@ -463,31 +459,31 @@ $(document).ready(function() {
 </div>
 
   <!-- Edit Modal -->
-  <div id="editModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 opacity-0 transition-opacity duration-300">
-    <div class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
+  <div id="editModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 opacity-0 transition-opacity duration-300" data-ui-modal aria-labelledby="editModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+    <div class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
       <form method="POST" enctype="multipart/form-data" class="space-y-3">
-        <h2 class="text-lg font-bold mb-4">Edit User Profile</h2>
-        
+        <h2 class="ui-modal-header text-lg font-bold mb-4" id="editModalTitle">Edit User Profile</h2>
+
         <input type="hidden" name="user_id" id="edit_user_id">
 
         <div>
-          <label class="block">First Name</label>
+          <label for="edit_first_name" class="block">First Name</label>
           <input type="text" name="first_name" id="edit_first_name" class="w-full border p-2 rounded">
         </div>
 
         <div>
-          <label class="block">Last Name</label>
+          <label for="edit_last_name" class="block">Last Name</label>
           <input type="text" name="last_name" id="edit_last_name" class="w-full border p-2 rounded">
         </div>
 
         <div>
           <label class="block mb-1">Profile Image</label>
-          <img id="edit_reference_image_preview" src="" class="w-24 h-24 rounded-full mb-2 object-cover" alt="Profile Image Preview">
+          <img id="edit_reference_image_preview" src="/public_html/picture/placeholder.jpg" class="w-24 h-24 rounded-full mb-2 object-cover" alt="Profile Image Preview">
           <input type="file" name="reference_image" id="edit_reference_image" accept="image/*" class="w-full border p-2 rounded">
         </div>
 
         <div>
-          <label class="block">Phone</label>
+          <label for="edit_phone" class="block">Phone</label>
           <input type="tel" name="phone" id="edit_phone" class="w-full border p-2 rounded" maxlength="11" placeholder="09XXXXXXXXX">
         </div>
 
@@ -498,36 +494,36 @@ $(document).ready(function() {
         </script>
 
         <div>
-          <label class="block">Address</label>
+          <label for="edit_address" class="block">Address</label>
           <textarea name="address" id="edit_address" class="w-full border p-2 rounded"></textarea>
         </div>
 
         <div>
-          <label class="block">Timezone</label>
+          <label for="edit_timezone" class="block">Timezone</label>
           <input type="text" name="timezone" id="edit_timezone" class="w-full border p-2 rounded">
         </div>
 
         <div>
-          <label class="block">Locale</label>
+          <label for="edit_locale" class="block">Locale</label>
           <input type="text" name="locale" id="edit_locale" class="w-full border p-2 rounded">
         </div>
 
-        <div class="flex justify-end space-x-2 pt-3">
-          <button type="button" onclick="closeEditModal()" class="px-3 py-1 rounded bg-gray-300 hover:bg-gray-400">Cancel</button>
-          <button type="submit" name="update_user" class="px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600">Save</button>
+        <div class="ui-modal-footer flex justify-end space-x-2 pt-3">
+          <button type="button" onclick="closeEditModal()" class="ui-button ui-button-secondary px-3 py-1 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close>Cancel</button>
+          <button type="submit" name="update_user" class="ui-button ui-button-primary px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600">Save</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Delete Modal -->
-  <div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300 opacity-0">
-    <div class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
-      <h2 class="text-lg font-bold mb-4">Are you Sure?</h2>
+  <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300 opacity-0" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+    <div class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
+      <h2 class="ui-modal-header text-lg font-bold mb-4" id="deleteModalTitle">Delete user account?</h2>
       <p class="mb-6 text-gray-600">The selected record will be permanently deleted.</p>
-      <div class="flex justify-end space-x-3">
-        <button onclick="closeDeleteModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400">Cancel</button>
-        <a id="confirmDeleteBtn" href="#" class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
+      <div class="ui-modal-footer flex justify-end space-x-3">
+        <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close type="button">Cancel</button>
+        <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
       </div>
     </div>
   </div>
@@ -570,7 +566,7 @@ $(document).ready(function() {
       if (data.reference_image) {
           preview.src = "/public_html/" + data.reference_image;
       } else {
-          preview.src = "https://via.placeholder.com/150?text=No+Image";
+          preview.src = "/public_html/picture/placeholder.jpg";
       }
 
       const fileInput = document.getElementById("edit_reference_image");
@@ -636,7 +632,7 @@ $(document).ready(function() {
       // User Status Chart (Active vs Inactive)
       const ctx1 = document.getElementById('userStatusChart').getContext('2d');
       const tooltipEl1 = document.getElementById('chartjs-tooltip');
-      
+
       new Chart(ctx1, {
           type: 'doughnut',
           data: {
@@ -688,7 +684,7 @@ $(document).ready(function() {
       // Email Verification Chart
       const ctx2 = document.getElementById('emailVerificationChart').getContext('2d');
       const tooltipEl2 = document.getElementById('chartjs-tooltip2');
-      
+
       new Chart(ctx2, {
           type: 'doughnut',
           data: {

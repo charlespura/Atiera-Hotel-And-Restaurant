@@ -1,15 +1,19 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
 }
 
-include __DIR__ . '/../dbconnection/dbEmployee.php'; // employee DB
+include __DIR__ . '/../config/database/employee.php'; // employee DB
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php'; // shift DB
+include __DIR__ . '/../config/database/main.php'; // shift DB
 $shiftConn = $conn;
 
 // Capture filters from AJAX or GET
@@ -233,18 +237,42 @@ if ($start_date && $end_date) {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Shift and Schedule | No Shift Assignment</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/public_html/src/output.css">
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="icon" type="image/png" href="../picture/logo2.png" />
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
+        .missing-shifts { min-width: 0; }
+        .missing-shifts-heading { flex-wrap: wrap; gap: 12px; }
+        .missing-shifts-heading h2 { flex-wrap: wrap; }
+        .missing-shifts-filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+            gap: 16px;
+        }
+        .missing-shifts-filters > * { min-width: 0; }
+        .missing-shifts-filter-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+        .missing-shifts-filter-actions .ui-button-primary { flex: 1; }
+        .missing-shifts-state {
+            padding: clamp(28px, 5vw, 64px) 20px;
+            text-align: center;
+            background: var(--surface-muted);
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+            color: var(--text);
+        }
+        .missing-shifts-state h3 { color: var(--text); }
+        .missing-shifts-state p, .missing-shifts-legend { color: var(--muted); }
+        .missing-shifts-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px 24px; }
+        .missing-shifts-stat { background: var(--surface-muted); }
+        .missing-shifts-results-heading { flex-wrap: wrap; gap: 12px; }
+        .missing-shifts .ui-table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        .missing-shifts .ui-table { min-width: 800px; }
         .stat-card {
             transition: all 0.3s ease;
         }
@@ -260,8 +288,8 @@ if ($start_date && $end_date) {
             to { opacity: 1; transform: translateY(0); }
         }
         .loading-spinner {
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #3b82f6;
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--accent);
             border-radius: 50%;
             width: 40px;
             height: 40px;
@@ -299,6 +327,8 @@ if ($start_date && $end_date) {
             lucide.createIcons();
         });
     </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-50">
 
@@ -306,7 +336,7 @@ if ($start_date && $end_date) {
     <div class="flex h-full">
 
         <!-- Sidebar -->
-        <?php include '../sidebar.php'; ?>
+        <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
         <!-- Main Content -->
         <div class="flex-1 flex flex-col overflow-y-auto">
@@ -320,26 +350,22 @@ if ($start_date && $end_date) {
                    
                         Shift and Schedule | No Shift Assignment
                     </h2>
-                    <?php include '../profile.php'; ?>
+                    <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
                 </div>
 
                 <!-- Sub Navigation -->
                 <?php include 'shiftnavbar.php'; ?>
 
                 <!-- Main Content Area -->
-                <div class="bg-white shadow-xl rounded-2xl p-8 w-full mx-auto mt-6 fade-in">
+                <div class="missing-shifts bg-white shadow-xl rounded-2xl p-8 w-full mx-auto mt-6 fade-in">
                     
                     <!-- Header with Stats Summary -->
-                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+                    <div class="missing-shifts-heading flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
                         <div>
                             <h2 class="text-2xl font-bold text-gray-800 flex items-center">
                                 <i data-lucide="users" class="w-7 h-7 mr-2 text-red-500"></i>
                                 Employees Missing Shifts
-                                <?php if ($start_date && $end_date): ?>
-                                    <span class="ml-3 text-sm font-normal text-gray-500" id="dateRangeText">
-                                        <?php echo $dateRangeText; ?>
-                                    </span>
-                                <?php endif; ?>
+                                <span class="text-sm font-normal text-gray-500" id="dateRangeText"><?php echo $dateRangeText; ?></span>
                             </h2>
                             <p class="text-gray-600 mt-1">
                                 Track employees who haven't been assigned shifts for the selected period
@@ -362,23 +388,23 @@ if ($start_date && $end_date) {
                     </div>
 
                     <!-- Filter Form (AJAX - No Page Refresh) -->
-                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div id="missing-shifts-filters" class="missing-shifts-filters mb-8 bg-gray-50 p-4 rounded-xl border border-gray-200">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                            <label for="start_date" class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
                             <input type="date" id="start_date" name="start_date" value="<?php echo htmlspecialchars($start_date); ?>" 
-                                   class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 filter-input">
+                                   class="ui-input w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 filter-input">
                         </div>
                         
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                            <label for="end_date" class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
                             <input type="date" id="end_date" name="end_date" value="<?php echo htmlspecialchars($end_date); ?>" 
-                                   class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 filter-input">
+                                   class="ui-input w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 filter-input">
                         </div>
 
                         <!-- Department Filter -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
-                            <select id="department_id" name="department_id" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 filter-input">
+                            <label for="department_id" class="block text-sm font-medium text-gray-700 mb-1">Department</label>
+                            <select id="department_id" name="department_id" class="ui-input w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 filter-input">
                                 <option value="">All Departments</option>
                                 <?php foreach ($departments as $dept): ?>
                                     <option value="<?php echo $dept['department_id']; ?>" 
@@ -391,8 +417,8 @@ if ($start_date && $end_date) {
 
                         <!-- Employee Autocomplete -->
                         <div class="relative">
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Employee</label>
-                            <input type="text" id="employeeInput" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                            <label for="employeeInput" class="block text-sm font-medium text-gray-700 mb-1">Employee</label>
+                            <input type="text" id="employeeInput" class="ui-input w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                    placeholder="Type employee name..." autocomplete="off"
                                    value="<?php
                                        if ($employee_id) {
@@ -407,12 +433,12 @@ if ($start_date && $end_date) {
                             <div id="suggestions" class="absolute z-20 w-full bg-white border border-gray-300 rounded-lg mt-1 max-h-60 overflow-auto hidden shadow-lg"></div>
                         </div>
 
-                        <div class="flex items-end space-x-2">
-                            <button onclick="applyFilters()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg flex items-center justify-center space-x-2 transition duration-200">
+                        <div class="missing-shifts-filter-actions">
+                            <button type="button" onclick="applyFilters()" class="ui-button ui-button-primary">
                                 <i data-lucide="search" class="w-4 h-4"></i>
                                 <span>Apply Filters</span>
                             </button>
-                            <button onclick="resetFilters()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2.5 rounded-lg flex items-center justify-center transition duration-200">
+                            <button type="button" onclick="resetFilters()" class="ui-button ui-button-secondary" title="Reset filters" aria-label="Reset filters">
                                 <i data-lucide="x" class="w-4 h-4"></i>
                             </button>
                         </div>
@@ -435,7 +461,7 @@ if ($start_date && $end_date) {
                             <?php if (count($departmentStats) > 1 && empty($department_id)): ?>
                                 <div id="departmentStats" class="mb-6 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
                                     <?php foreach ($departmentStats as $deptName => $count): ?>
-                                        <div class="bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200 rounded-lg p-3 text-center stat-card">
+                                        <div class="missing-shifts-stat border border-gray-200 rounded-lg p-3 text-center stat-card">
                                             <span class="block text-lg font-bold text-gray-800"><?php echo $count; ?></span>
                                             <span class="block text-xs text-gray-600 truncate" title="<?php echo htmlspecialchars($deptName); ?>">
                                                 <?php echo htmlspecialchars(strlen($deptName) > 20 ? substr($deptName, 0, 20) . '...' : $deptName); ?>
@@ -446,7 +472,7 @@ if ($start_date && $end_date) {
                             <?php endif; ?>
 
                             <!-- Results Count -->
-                            <div class="flex justify-between items-center mb-4">
+                            <div class="missing-shifts-results-heading flex justify-between items-center mb-4">
                                 <h3 class="text-lg font-semibold text-gray-800">
                                     Results 
                                     <span class="ml-2 text-sm font-normal text-gray-500" id="resultCount">
@@ -455,7 +481,7 @@ if ($start_date && $end_date) {
                                 </h3>
                                 
                                 <?php if (!empty($noShiftEmployees)): ?>
-                                    <button onclick="exportToCSV()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 text-sm transition duration-200">
+                                    <button type="button" onclick="exportToCSV()" class="ui-button ui-button-secondary">
                                         <i data-lucide="download" class="w-4 h-4"></i>
                                         <span>Export to CSV</span>
                                     </button>
@@ -465,8 +491,8 @@ if ($start_date && $end_date) {
                             <!-- Employees Table -->
                             <div id="employeesTable">
                                 <?php if (!empty($noShiftEmployees)): ?>
-                                    <div class="overflow-x-auto border border-gray-200 rounded-lg">
-                                        <table class="min-w-full divide-y divide-gray-200">
+                                    <div class="ui-table-scroll" role="region" aria-label="Employees missing shifts" tabindex="0">
+                                        <table class="ui-table min-w-full divide-y divide-gray-200">
                                             <thead class="bg-gray-50">
                                                 <tr>
                                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
@@ -509,7 +535,7 @@ if ($start_date && $end_date) {
                                                         </td>
                                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                                             <a href="assignShift.php?employee_id=<?php echo urlencode($emp['employee_id']); ?>&start_date=<?php echo urlencode($start_date); ?>&end_date=<?php echo urlencode($end_date); ?>" 
-                                                               class="text-blue-600 hover:text-blue-900 mr-3 flex items-center space-x-1 inline-flex">
+                                                               class="ui-action ui-action-view">
                                                                 <i data-lucide="clock" class="w-4 h-4"></i>
                                                                 <span>Assign Shift</span>
                                                             </a>
@@ -546,7 +572,7 @@ if ($start_date && $end_date) {
                                     <?php endif; ?>
                                 <?php else: ?>
                                     <!-- No Results State -->
-                                    <div class="text-center py-16 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300">
+                                    <div class="missing-shifts-state">
                                         <div class="flex justify-center mb-4">
                                             <div class="bg-green-100 p-4 rounded-full">
                                                 <i data-lucide="check-circle" class="w-12 h-12 text-green-600"></i>
@@ -565,7 +591,7 @@ if ($start_date && $end_date) {
 
                         <?php else: ?>
                             <!-- Initial State - No Date Selected -->
-                            <div class="text-center py-16 bg-gradient-to-b from-gray-50 to-white rounded-xl border-2 border-dashed border-gray-300">
+                            <div class="missing-shifts-state">
                                 <div class="flex justify-center mb-4">
                                     <div class="bg-blue-100 p-4 rounded-full">
                                         <i data-lucide="calendar" class="w-12 h-12 text-blue-600"></i>
@@ -575,7 +601,7 @@ if ($start_date && $end_date) {
                                 <p class="text-gray-500 max-w-md mx-auto">
                                     Please select a start and end date above to check which employees don't have shifts assigned.
                                 </p>
-                                <div class="mt-8 flex justify-center space-x-4 text-sm text-gray-500">
+                                <div class="missing-shifts-legend mt-8 text-sm">
                                     <div class="flex items-center space-x-2">
                                         <div class="w-3 h-3 bg-red-500 rounded-full"></div>
                                         <span>Employees without shifts</span>
@@ -623,7 +649,7 @@ if ($start_date && $end_date) {
 
             matches.forEach(emp => {
                 const div = document.createElement('div');
-                div.classList.add('p-3', 'cursor-pointer', 'hover:bg-gray-100', 'border-b', 'border-gray-100', 'last:border-0');
+                div.classList.add('ui-combobox-option', 'border-b', 'border-gray-100', 'last:border-0');
                 div.textContent = emp.first_name + ' ' + emp.last_name;
                 div.addEventListener('click', () => {
                     employeeInputEl.value = emp.first_name + ' ' + emp.last_name;
@@ -697,14 +723,15 @@ if ($start_date && $end_date) {
                 // Create hint element
                 const hintDiv = document.createElement('div');
                 hintDiv.id = 'dateHint';
-                hintDiv.className = 'col-span-2 text-sm text-blue-600 mt-1 flex items-center date-hint';
+                hintDiv.className = 'text-sm text-blue-600 mt-1 flex items-center date-hint';
+                hintDiv.style.gridColumn = '1 / -1';
                 hintDiv.innerHTML = `
                     <i data-lucide="info" class="w-4 h-4 mr-1"></i>
                     <span>${message}</span>
                 `;
                 
                 // Add after the date inputs
-                const dateInputsContainer = document.querySelector('.grid.grid-cols-1.md\\:grid-cols-5');
+                const dateInputsContainer = document.getElementById('missing-shifts-filters');
                 dateInputsContainer.appendChild(hintDiv);
                 
                 // Reinitialize Lucide icons
@@ -869,7 +896,7 @@ if ($start_date && $end_date) {
                 for (const [deptName, count] of Object.entries(data.departmentStats)) {
                     const shortName = deptName.length > 20 ? deptName.substring(0, 20) + '...' : deptName;
                     deptStatsHtml += `
-                        <div class="bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200 rounded-lg p-3 text-center stat-card">
+                        <div class="missing-shifts-stat border border-gray-200 rounded-lg p-3 text-center stat-card">
                             <span class="block text-lg font-bold text-gray-800">${count}</span>
                             <span class="block text-xs text-gray-600 truncate" title="${deptName}">${shortName}</span>
                         </div>
@@ -882,20 +909,20 @@ if ($start_date && $end_date) {
             let tableHtml = '';
             if (data.employees.length > 0) {
                 tableHtml = `
-                    <div class="flex justify-between items-center mb-4">
+                    <div class="missing-shifts-results-heading flex justify-between items-center mb-4">
                         <h3 class="text-lg font-semibold text-gray-800">
                             Results 
                             <span class="ml-2 text-sm font-normal text-gray-500">
                                 (${data.total} employee${data.total !== 1 ? 's' : ''} found)
                             </span>
                         </h3>
-                        <button onclick="exportToCSV()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 text-sm transition duration-200">
+                        <button type="button" onclick="exportToCSV()" class="ui-button ui-button-secondary">
                             <i data-lucide="download" class="w-4 h-4"></i>
                             <span>Export to CSV</span>
                         </button>
                     </div>
-                    <div class="overflow-x-auto border border-gray-200 rounded-lg">
-                        <table class="min-w-full divide-y divide-gray-200">
+                    <div class="ui-table-scroll" role="region" aria-label="Employees missing shifts" tabindex="0">
+                        <table class="ui-table min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
@@ -941,7 +968,7 @@ if ($start_date && $end_date) {
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                 <a href="assignShift.php?employee_id=${encodeURIComponent(emp.employee_id)}&start_date=${encodeURIComponent(data.dateRange.start)}&end_date=${encodeURIComponent(data.dateRange.end)}" 
-                                   class="text-blue-600 hover:text-blue-900 mr-3 flex items-center space-x-1 inline-flex">
+                                   class="ui-action ui-action-view">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                                     <span>Assign Shift</span>
                                 </a>
@@ -957,7 +984,7 @@ if ($start_date && $end_date) {
                 `;
             } else {
                 tableHtml = `
-                    <div class="text-center py-16 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300">
+                    <div class="missing-shifts-state">
                         <div class="flex justify-center mb-4">
                             <div class="bg-green-100 p-4 rounded-full">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-600"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
@@ -1021,8 +1048,9 @@ if ($start_date && $end_date) {
             // Clear validation messages
             removeValidationMessages();
             
-            // Reload page to reset to initial state
-            window.location.href = 'noShift.php';
+            // Open the initial state through workspace navigation when available.
+            if (window.HRNavigation) window.HRNavigation.navigate('noShift.php');
+            else window.location.href = 'noShift.php';
         }
 
         // Export to CSV function

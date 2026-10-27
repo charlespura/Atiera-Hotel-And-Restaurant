@@ -23,10 +23,10 @@ require_once __DIR__ . '/../config/heartbeatApi.php';
 updateApiHeartbeat('claimsApi.php');
 
 // --- Include DB connections ---
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $claimConn = $conn;
 
 

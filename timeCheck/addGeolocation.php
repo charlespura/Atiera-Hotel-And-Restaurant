@@ -1,6 +1,6 @@
 <?php
 session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 if (!isset($conn)) {
     die("Database connection not found.");

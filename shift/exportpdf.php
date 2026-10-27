@@ -1,14 +1,15 @@
 <?php
+require_once dirname(__DIR__) . '/bootstrap/paths.php';
 require_once __DIR__ . '/vendor/autoload.php';
 $mpdf = new \Mpdf\Mpdf([
-    'tempDir'=>__DIR__.'/tmp',
+    'tempDir'=>hr3_mpdf_temp_dir(),
     'format'=>'A4',
     'orientation'=>'P'
 ]);
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // Read POST data

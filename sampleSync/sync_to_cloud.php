@@ -3,7 +3,7 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 $cloudApiUrl = "https://hr3.atierahotelandrestaurant.com/sampleSync/todos_sync_api.php";
 

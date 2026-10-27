@@ -1,8 +1,12 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+include __DIR__ . '/../config/database/main.php';
 
 date_default_timezone_set('Asia/Manila');
 $conn->query("SET time_zone = '+08:00'");
@@ -65,28 +69,28 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
 
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>Settings | PDF Report Passwords</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <div class="flex-1 flex flex-col overflow-y-auto">
             <main class="p-6 space-y-4">
             <div class="flex items-center justify-between border-b">
                 <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings | PDF Report Passwords</h2>
-                <?php include '../profile.php'; ?>
+                <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
             </div>
 
-                 <?php include 'settingNavbar.php'; ?>  
+                 <?php include 'settingNavbar.php'; ?>
     <div class="flex justify-between items-center mb-6">
 
         <h1 class="text-2xl font-bold pt-12">Report Passwords</h1>
@@ -105,15 +109,17 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
         <form method="POST" class="space-y-3">
             <input type="hidden" name="id" id="report_id">
             <input type="hidden" name="action" id="form_action" value="add">
+            <label for="report_name" class="block text-sm font-medium">Report name</label>
             <input type="text" name="report_name" id="report_name" placeholder="Report Name" class="border rounded px-3 py-2 w-full" required>
+            <label for="password" class="block text-sm font-medium">Report password</label>
             <input type="text" name="password" id="password" placeholder="Password (leave blank to disable)" class="border rounded px-3 py-2 w-full">
             <label class="inline-flex items-center space-x-2">
                 <input type="checkbox" name="is_protected" id="is_protected" class="form-checkbox">
                 <span>Enable Password Protection</span>
             </label>
             <div class="flex space-x-2">
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">Save</button>
-                <button type="button" id="cancel_edit" class="bg-gray-300 hover:bg-gray-400 px-4 py-2 rounded">Cancel</button>
+                <button type="submit" class="ui-button ui-button-primary bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">Save</button>
+                <button type="button" id="cancel_edit" class="ui-button ui-button-secondary bg-gray-300 hover:bg-gray-400 px-4 py-2 rounded">Cancel</button>
             </div>
         </form>
     </div>
@@ -121,7 +127,7 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
 
 <!-- Table of report passwords -->
 <div class="bg-white shadow rounded p-6 overflow-x-auto">
-    <table class="w-full table-auto">
+    <table class="ui-table w-full table-auto">
         <thead>
             <tr class="bg-gray-100">
                 <th class="px-3 py-2 text-left">Report Name</th>
@@ -140,21 +146,21 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
                     <td class="px-3 py-2 text-center"><?= $r['is_protected'] ? '✅' : '❌' ?></td>
                     <td class="px-3 py-2"><?= htmlspecialchars($r['updated_by']) ?></td>
                     <td class="px-3 py-2"><?= htmlspecialchars($r['updated_at']) ?></td>
-                    <td class="px-3 py-2 text-center space-x-1">
+                    <td class="px-3 py-2 text-center"><div class="ui-actions justify-center">
                         <!-- Edit Button -->
-                        <button onclick="editReport(<?= $r['id'] ?>, '<?= htmlspecialchars($r['report_name']) ?>', '<?= htmlspecialchars($r['password']) ?>', <?= $r['is_protected'] ?>)" 
-                                class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded text-sm">Edit</button>
-                        
+                        <button onclick="editReport(<?= $r['id'] ?>, '<?= htmlspecialchars($r['report_name']) ?>', '<?= htmlspecialchars($r['password']) ?>', <?= $r['is_protected'] ?>)"
+                                class="ui-action ui-action-edit bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded text-sm" data-ui-action="edit" aria-label="Edit report password" title="Edit report password" type="button"><i data-lucide="pencil" aria-hidden="true"></i> Edit</button>
+
                         <!-- Delete Button -->
-                        <button onclick="openDeleteModal(<?= $r['id'] ?>, '<?= htmlspecialchars($r['report_name']) ?>')" 
-                                class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-sm">Delete</button>
+                        <button onclick="openDeleteModal(<?= $r['id'] ?>, '<?= htmlspecialchars($r['report_name']) ?>')"
+                                class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" aria-label="Delete report password" title="Delete report password" type="button"><i data-lucide="trash-2" aria-hidden="true"></i><span class="sr-only">Delete report password</span></button>
 
                         <!-- Enable/Disable triggers modal -->
-                        <button onclick="openToggleModal(<?= $r['id'] ?>, '<?= htmlspecialchars($r['report_name']) ?>', <?= $r['is_protected'] ?>)" 
-                                class="bg-gray-500 hover:bg-gray-600 text-white px-2 py-1 rounded text-sm">
+                        <button onclick="openToggleModal(<?= $r['id'] ?>, '<?= htmlspecialchars($r['report_name']) ?>', <?= $r['is_protected'] ?>)"
+                                class="ui-button ui-button-secondary bg-gray-500 hover:bg-gray-600 text-white px-2 py-1 rounded text-sm">
                             <?= $r['is_protected'] ? 'Disable' : 'Enable' ?>
                         </button>
-                    </td>
+                    </div></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>
@@ -162,22 +168,22 @@ $reports = $result->fetch_all(MYSQLI_ASSOC);
 </div>
 </main>
 <!-- Disable/Enable Confirmation Modal -->
-<div id="toggleModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
-  <div id="toggleModalContent" class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="text-lg font-bold mb-4 text-gray-800">Confirm Action</h2>
+<div id="toggleModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50" data-ui-modal aria-labelledby="toggleModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div id="toggleModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="ui-modal-header text-lg font-bold mb-4 text-gray-800" id="toggleModalTitle">Confirm Action</h2>
     <p id="toggleMessage" class="mb-4 text-gray-600"></p>
 
-    <input type="text" id="toggleInput" placeholder="" 
+    <input type="text" id="toggleInput" aria-label="Type the report name to confirm" placeholder=""
            class="border rounded w-full px-3 py-2 mb-4" />
 
-    <div class="flex justify-end space-x-3">
-      <button onclick="closeToggleModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
+    <div class="ui-modal-footer flex justify-end space-x-3">
+      <button onclick="closeToggleModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close type="button">
         Cancel
       </button>
       <form method="POST" id="toggleForm">
         <input type="hidden" name="action" id="toggleAction">
         <input type="hidden" name="id" id="toggleId">
-        <button type="submit" id="toggleConfirmBtn" class="px-4 py-2 rounded bg-gray-600 hover:bg-gray-700 text-white" disabled>
+        <button type="submit" id="toggleConfirmBtn" class="ui-button ui-button-primary px-4 py-2 rounded bg-gray-600 hover:bg-gray-700 text-white" disabled>
           Confirm
         </button>
       </form>
@@ -237,22 +243,22 @@ document.getElementById('toggleModal').addEventListener('click', function(e) {
 
 
 <!-- Delete Confirmation Modal -->
-<div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50">
-  <div id="deleteModalContent" class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="text-lg font-bold mb-4 text-gray-800">Are you sure?</h2>
+<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div id="deleteModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="ui-modal-header text-lg font-bold mb-4 text-gray-800" id="deleteModalTitle">Delete report password?</h2>
     <p id="deleteMessage" class="mb-6 text-gray-600">
       The selected record will be permanently deleted. Are you sure you want to continue?
     </p>
 
-    <div class="flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()" class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
+    <div class="ui-modal-footer flex justify-end space-x-3">
+      <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close type="button">
         Cancel
       </button>
       <form method="POST" id="confirmDeleteForm">
         <input type="hidden" name="action" value="delete">
         <input type="hidden" name="id" id="deleteId">
-        <button type="submit" class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
-          Yes, Delete
+        <button type="submit" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
+          Delete
         </button>
       </form>
     </div>

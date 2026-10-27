@@ -31,11 +31,13 @@ if(isset($_POST['login'])){
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html>
 <head>
     <title>Super Admin Login</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body>
 <h2>Super Admin Login</h2>

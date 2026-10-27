@@ -1,7 +1,9 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
 // --- Add Department ---
@@ -51,14 +53,12 @@ if(isset($_GET['delete'])){
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Employee | Department Types</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
   <script>
@@ -79,11 +79,13 @@ if(isset($_GET['delete'])){
       document.getElementById(modalId).classList.add('hidden');
     }
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-100">
 
   <div class="flex h-full">
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <div class="flex-1 flex flex-col overflow-y-auto">
       <main class="p-6 space-y-4">
@@ -91,7 +93,7 @@ if(isset($_GET['delete'])){
         <!-- Header -->
         <div class="flex items-center justify-between border-b">
                 <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Department Types</h2>
-          <?php include '../profile.php'; ?>
+          <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
         </div>
 
         <?php include 'employeeNavbar.php'; ?>
@@ -104,7 +106,7 @@ if(isset($_GET['delete'])){
           </div>
 <!-- Responsive Wrapper -->
 <div class="overflow-x-auto w-full">
-  <table class="min-w-full divide-y divide-gray-200">
+  <table class="ui-table min-w-full divide-y divide-gray-200">
     <thead class="bg-gray-50">
       <tr>
         <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Code</th>
@@ -135,22 +137,17 @@ if(isset($_GET['delete'])){
 
               // Actions column
               echo "<td class='px-4 py-3 text-center whitespace-nowrap'>
-                      <div class='flex items-center justify-center space-x-2'>
-                        <button 
-                          onclick=\"editDepartment('{$id}','{$code}','{$name}','{$description}')\" 
-                          class='p-2 bg-blue-500 hover:bg-blue-600 text-white rounded transition'>
-                          <svg xmlns='http://www.w3.org/2000/svg' class='h-4 w-4 sm:h-5 sm:w-5' fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'>
-                            <path stroke-linecap='round' stroke-linejoin='round' d='M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 8.486-8.486a1.5 1.5 0 012.121 0z' />
-                            <path stroke-linecap='round' stroke-linejoin='round' d='M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6' />
-                          </svg>
+                      <div class='ui-actions flex items-center justify-center space-x-2'>
+                        <button
+                          onclick=\"editDepartment('{$id}','{$code}','{$name}','{$description}')\"
+                          class='ui-action ui-action-edit ui-action-icon p-2 bg-blue-500 hover:bg-blue-600 text-white rounded transition' data-ui-action='edit' aria-label='Edit department' title='Edit department' type='button'>
+                          <i data-lucide='pencil' aria-hidden='true'></i>
                         </button>
-                        
-                        <button 
-                          onclick=\"openDeleteModal('{$id}')\" 
-                          class='p-2 bg-red-500 hover:bg-red-700 text-white rounded transition'>
-                          <svg xmlns='http://www.w3.org/2000/svg' class='h-4 w-4 sm:h-5 sm:w-5' fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'>
-                            <path stroke-linecap='round' stroke-linejoin='round' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4' />
-                          </svg>
+
+                        <button
+                          onclick=\"openDeleteModal('{$id}')\"
+                          class='ui-action ui-action-delete ui-action-icon p-2 bg-red-500 hover:bg-red-700 text-white rounded transition' data-ui-action='delete' aria-label='Delete department' title='Delete department' type='button'>
+                          <i data-lucide='trash-2' aria-hidden='true'></i>
                         </button>
                       </div>
                     </td>";
@@ -169,22 +166,22 @@ if(isset($_GET['delete'])){
     </div>
   </div>
 <!-- Delete Confirmation Modal -->
-<div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
-  <div id="deleteModalContent" 
-       class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="text-lg font-bold mb-4">Are you Sure?</h2>
+<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div id="deleteModalContent"
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="ui-modal-header text-lg font-bold mb-4" id="deleteModalTitle">Delete department?</h2>
     <p id="deleteMessage" class="mb-6 text-gray-600">
       The selected record will be permanently deleted. Are you sure you want to continue?
     </p>
-    
-    <div class="flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()" 
-              class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
-        No, Cancel
+
+    <div class="ui-modal-footer flex justify-end space-x-3">
+      <button onclick="closeDeleteModal()"
+              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close type="button">
+        Cancel
       </button>
-      <a id="confirmDeleteBtn" href="#" 
-         class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
-        Yes, Delete
+      <a id="confirmDeleteBtn" href="#"
+         class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
+        Delete
       </a>
     </div>
   </div>
@@ -217,39 +214,42 @@ function closeDeleteModal(){
 </script>
 
   <!-- Add Modal -->
-  <div id="addModal" class="fixed inset-0 bg-black bg-opacity-40 hidden flex items-center justify-center z-50">
-    <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-md mx-2">
-      <h3 class="text-lg font-semibold mb-4">Add Department</h3>
+  <div id="addModal" class="ui-modal fixed inset-0 bg-black/40 hidden flex items-center justify-center z-50" data-ui-modal aria-labelledby="addModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+    <div class="ui-modal-panel bg-white rounded-lg shadow-lg p-6 w-full max-w-md mx-2">
+      <h3 class="ui-modal-header text-lg font-semibold mb-4" id="addModalTitle">Add Department</h3>
       <form method="POST">
-        <input type="text" name="code" placeholder="Code" class="w-full mb-3 p-2 border rounded" required>
-        <input type="text" name="name" placeholder="Name" class="w-full mb-3 p-2 border rounded" required>
-        <textarea name="description" placeholder="Description" class="w-full mb-3 p-2 border rounded"></textarea>
-        <div class="flex justify-end space-x-2">
-          <button type="button" onclick="closeModal('addModal')" class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">Cancel</button>
-          <button type="submit" name="add_department" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Add</button>
+        <label for="addModal_code" class="block text-sm font-medium mb-1">Code</label>
+        <input type="text" name="code" placeholder="Code" class="w-full mb-3 p-2 border rounded" required id="addModal_code">
+        <label for="addModal_name" class="block text-sm font-medium mb-1">Department name</label>
+        <input type="text" name="name" placeholder="Name" class="w-full mb-3 p-2 border rounded" required id="addModal_name">
+        <label for="addModal_description" class="block text-sm font-medium mb-1">Description</label>
+        <textarea name="description" placeholder="Description" class="w-full mb-3 p-2 border rounded" id="addModal_description"></textarea>
+        <div class="ui-modal-footer flex justify-end space-x-2">
+          <button type="button" onclick="closeModal('addModal')" class="ui-button ui-button-secondary px-4 py-2 bg-gray-300 rounded hover:bg-gray-400" data-ui-modal-close>Cancel</button>
+          <button type="submit" name="add_department" class="ui-button ui-button-primary px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Add</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Edit Modal -->
-  <div id="editModal" class="fixed inset-0 bg-black bg-opacity-40 hidden flex items-center justify-center z-50">
-    <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-md mx-2">
-      <h3 class="text-lg font-semibold mb-4">Edit Department</h3>
+  <div id="editModal" class="ui-modal fixed inset-0 bg-black/40 hidden flex items-center justify-center z-50" data-ui-modal aria-labelledby="editModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+    <div class="ui-modal-panel bg-white rounded-lg shadow-lg p-6 w-full max-w-md mx-2">
+      <h3 class="ui-modal-header text-lg font-semibold mb-4" id="editModalTitle">Edit Department</h3>
       <form method="POST">
         <input type="hidden" name="id" id="edit_id">
-        <label class="block text-sm font-medium text-gray-700 mb-1">Code</label>
+        <label for="edit_code" class="block text-sm font-medium mb-1">Code</label>
         <input type="text" name="code" id="edit_code" placeholder="Code" class="w-full mb-3 p-2 border rounded" required>
 
-        <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+        <label for="edit_name" class="block text-sm font-medium mb-1">Department name</label>
         <input type="text" name="name" id="edit_name" placeholder="Name" class="w-full mb-3 p-2 border rounded" required>
 
-        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+        <label for="edit_description" class="block text-sm font-medium mb-1">Description</label>
         <textarea name="description" id="edit_description" placeholder="Description" class="w-full mb-3 p-2 border rounded"></textarea>
 
-        <div class="flex justify-end space-x-2">
-          <button type="button" onclick="closeModal('editModal')" class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">Cancel</button>
-          <button type="submit" name="edit_department" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save</button>
+        <div class="ui-modal-footer flex justify-end space-x-2">
+          <button type="button" onclick="closeModal('editModal')" class="ui-button ui-button-secondary px-4 py-2 bg-gray-300 rounded hover:bg-gray-400" data-ui-modal-close>Cancel</button>
+          <button type="submit" name="edit_department" class="ui-button ui-button-primary px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save</button>
         </div>
       </form>
     </div>

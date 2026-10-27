@@ -1,9 +1,14 @@
 <?php
+require_once dirname(__DIR__) . '/bootstrap/paths.php';
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 // DB connections
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 use Mpdf\Mpdf;
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -192,7 +197,7 @@ if(isset($_GET['download_pdf']) && $selectedUserId){
         'margin_right' => 15,
         'margin_top' => 20,
         'margin_bottom' => 20,
-        'tempDir' => __DIR__ . '/../tmp'
+        'tempDir' => hr3_mpdf_temp_dir()
     ]);
 
     // GET PDF PASSWORD
@@ -228,8 +233,7 @@ if(isset($_GET['download_pdf']) && $selectedUserId){
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Timesheet Report | ATIÉRA</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/public_html/src/output.css">
+    <?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="icon" type="image/png" href="../picture/logo2.png" />
     <style>
@@ -244,7 +248,7 @@ if(isset($_GET['download_pdf']) && $selectedUserId){
     <div class="flex h-full">
 
         <!-- Sidebar -->
-        <?php include '../sidebar.php'; ?>
+        <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
         <!-- Main Content -->
         <div class="flex-1 flex flex-col overflow-y-auto">
@@ -261,7 +265,7 @@ if(isset($_GET['download_pdf']) && $selectedUserId){
                     </div>
 
                     <!-- Right: Profile -->
-                    <?php include '../profile.php'; ?>
+                    <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
                 </div>
 
                 <!-- Navigation Tabs -->
@@ -365,7 +369,7 @@ if(isset($_GET['download_pdf']) && $selectedUserId){
 
                                 <!-- Table Container -->
                                 <div class="overflow-x-auto border border-gray-200 rounded-lg">
-                                    <table class="min-w-full divide-y divide-gray-200">
+                                    <table class="ui-table min-w-full divide-y divide-gray-200">
                                         <thead class="bg-gray-50">
                                             <tr>
                                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Period</th>

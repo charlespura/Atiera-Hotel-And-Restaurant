@@ -1,6 +1,6 @@
 <?php
 // Include the database connection file
-include __DIR__ .'/../dbconnection/dbEmployee.php';
+include __DIR__ .'/../config/database/employee.php';
 
 function safe($value) {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');

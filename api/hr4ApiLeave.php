@@ -1,8 +1,8 @@
 <?php
 // DB Connections
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn; // Employee DB
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn; // Leave DB
 
 $response = [];

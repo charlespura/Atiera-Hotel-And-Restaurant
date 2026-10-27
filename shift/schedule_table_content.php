@@ -4,14 +4,14 @@
 if($selected_role && isset($employees) && $employees->num_rows > 0): ?>
 <div class="flex justify-between items-center mb-2">
   <h2 class="font-semibold text-lg">Schedule</h2>
-  <button onclick="openZoom()" class="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded flex items-center justify-center">
+  <button type="button" onclick="openZoom(this)" aria-label="Expand schedule" aria-haspopup="dialog" aria-controls="zoomModal" aria-expanded="false" class="ui-action ui-action-view ui-action-icon">
     <div class="relative group">
       <svg id="zoom" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-6 h-6 cursor-pointer">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
               d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
       </svg>
       <span class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-        Toggle Fullscreen
+        Expand schedule
       </span>
     </div>
   </button>
@@ -30,7 +30,7 @@ if($selected_role && isset($employees) && $employees->num_rows > 0): ?>
          style="background-color: <?= $holiday['color_code'] ?>">
       <span><?= date('M d', strtotime($date)) ?>: <?= htmlspecialchars($holiday['holiday_name']) ?></span>
       <?php if ($holiday['is_paid']): ?>
-        <span class="ml-2 px-1.5 py-0.5 bg-white bg-opacity-30 rounded-full text-[10px]">Paid</span>
+        <span class="ml-2 px-1.5 py-0.5 bg-white/30 rounded-full text-[10px]">Paid</span>
       <?php endif; ?>
     </div>
     <?php endforeach; ?>
@@ -38,8 +38,8 @@ if($selected_role && isset($employees) && $employees->num_rows > 0): ?>
 </div>
 <?php endif; ?>
 
-<div class="bg-white shadow rounded-lg overflow-x-auto overflow-y-hidden p-2">
-<table id="scheduleTable" class="table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
+<div class="schedule-table-scroll bg-white shadow rounded-lg overflow-x-auto overflow-y-hidden p-2" tabindex="0" role="region" aria-label="Weekly schedule, scroll to see all days">
+<table id="scheduleTable" class="ui-table table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
     <thead>
       <tr class="bg-gray-100">
         <th class="px-2 py-2 text-left font-semibold w-32">Employee</th>
@@ -117,9 +117,9 @@ if($selected_role && isset($employees) && $employees->num_rows > 0): ?>
               </select>
               
               <?php if (!$isLeave): ?>
-              <button type="button" class="text-blue-500 hover:text-blue-700 text-lg sm:text-base"
-                onclick="openNoteModal('<?= $emp['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')">
-                📝
+              <button type="button" class="ui-action-icon ui-action ui-action-edit text-blue-500 hover:text-blue-700 text-lg sm:text-base"
+                onclick="openNoteModal('<?= $emp['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')" data-ui-action="edit" title="Edit shift note" aria-label="Edit shift note">
+                <i data-lucide="pencil" aria-hidden="true"></i>
               </button>
               <?php endif; ?>
             </div>

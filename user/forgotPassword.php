@@ -6,7 +6,7 @@ ini_set('display_errors', 1);
 date_default_timezone_set('Asia/Manila');
 
 session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 // Load PHPMailer
 require __DIR__ . '/../vendor/autoload.php';
@@ -20,7 +20,7 @@ function loadEnv($path) {
     foreach ($lines as $line) {
         $line = trim($line);
         if (!$line || strpos($line, '#') === 0) continue;
-        
+
         if (strpos($line, '=') !== false) {
             list($name, $value) = explode('=', $line, 2);
             $name = trim($name);
@@ -69,22 +69,22 @@ function generateToken($length = 32) {
 
 function savePasswordResetToken($conn, $email, $token) {
     $expires = date('Y-m-d H:i:s', time() + 3600);
-    
+
     // Clear any old tokens first
     $stmt = $conn->prepare("UPDATE users SET verification_token = NULL, verification_expires = NULL WHERE email = ?");
     $stmt->bind_param("s", $email);
     $stmt->execute();
     $stmt->close();
-    
+
     // Save new token
     $stmt = $conn->prepare("UPDATE users SET verification_token = ?, verification_expires = ? WHERE email = ?");
     $stmt->bind_param("sss", $token, $expires, $email);
-    
+
     if ($stmt->execute()) {
         $stmt->close();
         return $token;
     }
-    
+
     $stmt->close();
     return false;
 }
@@ -95,12 +95,12 @@ function validateResetToken($conn, $token) {
     $stmt->bind_param("s", $token);
     $stmt->execute();
     $result = $stmt->get_result();
-    
+
     if ($result->num_rows === 1) {
         $user = $result->fetch_assoc();
         $expires = strtotime($user['verification_expires']);
         $now = time();
-        
+
         if ($expires > $now) {
             $stmt->close();
             return $user['email'];
@@ -112,7 +112,7 @@ function validateResetToken($conn, $token) {
             $cleanupStmt->close();
         }
     }
-    
+
     $stmt->close();
     return false;
 }
@@ -120,19 +120,19 @@ function validateResetToken($conn, $token) {
 // ---- Send reset email function ----
 function sendResetEmail($email, $token) {
     global $mailHost, $mailUsername, $mailPassword, $mailPort, $mailFromName, $conn;
-    
+
     if (empty($mailHost) || empty($mailUsername) || empty($mailPassword)) {
         return ['success' => false, 'error' => 'Email configuration is incomplete'];
     }
-    
+
     // Get base URL
     $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http";
     $host = $_SERVER['HTTP_HOST'];
     $scriptPath = dirname($_SERVER['SCRIPT_NAME']);
     $baseUrl = $protocol . "://" . $host . rtrim($scriptPath, '/');
-    
+
     $resetLink = $baseUrl . "/forgotPassword.php?token=" . urlencode($token);
-    
+
     try {
         // Get user info
         $stmt = $conn->prepare("SELECT username FROM users WHERE email = ?");
@@ -142,10 +142,10 @@ function sendResetEmail($email, $token) {
         $user = $result->fetch_assoc();
         $username = $user['username'] ?? 'User';
         $stmt->close();
-        
+
         // Create PHPMailer instance
         $mail = new PHPMailer(true);
-        
+
         // SMTP configuration
         $mail->isSMTP();
         $mail->Host       = $mailHost;
@@ -155,17 +155,16 @@ function sendResetEmail($email, $token) {
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port       = (int)$mailPort;
         $mail->Timeout    = 30;
-        
+
         // Sender and recipient
         $mail->setFrom($mailUsername, $mailFromName);
         $mail->addAddress($email);
-        
+
         // Content
         $mail->isHTML(true);
         $mail->Subject = 'Password Reset Request - ATIERA';
-        
+
         $htmlBody = "
-        <?php include __DIR__ . '/../include/theme-sync.php'; ?>
 <!DOCTYPE html>
         <html>
         <head>
@@ -188,22 +187,22 @@ function sendResetEmail($email, $token) {
                 </div>
                 <div class='content'>
                     <p>Hello <strong>" . htmlspecialchars($username) . "</strong>,</p>
-                    
+
                     <p>We received a request to reset your password for your ATIERA account. If you didn't make this request, you can safely ignore this email.</p>
-                    
+
                     <div class='info'>
                         <strong>Click the button below to reset your password:</strong>
                     </div>
-                    
+
                     <div style='text-align: center; margin: 30px 0;'>
                         <a href='$resetLink' class='button'>Reset Your Password</a>
                     </div>
-                    
+
                     <p>Or copy and paste this link into your browser:</p>
                     <div class='code'>$resetLink</div>
-                    
+
                     <p class='warning'>⚠️ This reset link will expire in 1 hour for security reasons.</p>
-                    
+
                     <div class='info'>
                         <strong>Security Tips:</strong>
                         <ul>
@@ -212,7 +211,7 @@ function sendResetEmail($email, $token) {
                             <li>Enable two-factor authentication if available</li>
                         </ul>
                     </div>
-                    
+
                     <div class='footer'>
                         <p>This is an automated message from ATIERA Hotel & Restaurant System.</p>
                         <p>© " . date('Y') . " ATIERA BSIT 4101 CLUSTER 1. All rights reserved.</p>
@@ -222,22 +221,22 @@ function sendResetEmail($email, $token) {
         </body>
         </html>
         ";
-        
+
         $mail->Body = $htmlBody;
-        
+
         $plainBody = "Password Reset Request\n\n";
         $plainBody .= "Hello $username,\n\n";
         $plainBody .= "Click this link to reset your password:\n";
         $plainBody .= "$resetLink\n\n";
         $plainBody .= "This link expires in 1 hour.\n\n";
         $plainBody .= "If you didn't request this, please ignore this email.\n";
-        
+
         $mail->AltBody = $plainBody;
-        
+
         // Send email
         $mail->send();
         return ['success' => true];
-        
+
     } catch (Exception $e) {
         error_log("Email error: " . $e->getMessage());
         return ['success' => false, 'error' => 'Mailer Error: ' . $e->getMessage()];
@@ -284,8 +283,8 @@ if (isset($_POST['reset_password'])) {
             $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
 
             $stmt = $conn->prepare("
-                UPDATE users 
-                SET password_hash = ?, verification_token = NULL, verification_expires = NULL 
+                UPDATE users
+                SET password_hash = ?, verification_token = NULL, verification_expires = NULL
                 WHERE email = ?
             ");
             $stmt->bind_param("ss", $newHash, $email);
@@ -398,7 +397,7 @@ if (isset($_COOKIE['theme'])) {
     $theme = $_COOKIE['theme'];
 }
 ?>
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth <?php echo $theme === 'dark' ? 'dark' : ''; ?>">
 <head>
@@ -406,8 +405,6 @@ if (isset($_COOKIE['theme'])) {
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>ATIERA — Password Recovery</title>
 <link rel="icon" href="/public_html/picture/logo2.png">
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
 
 <style>
   :root{
@@ -450,7 +447,7 @@ if (isset($_COOKIE['theme'])) {
     border:1px solid var(--card-border); border-radius:18px; box-shadow:0 16px 48px rgba(2,6,23,.18);
   }
   html.dark .card{ background:rgba(17,24,39,.92); border-color:rgba(71,85,105,.55); box-shadow:0 16px 48px rgba(0,0,0,.5); }
-  
+
   /* Fix autofill colors in dark mode */
   html.dark input:-webkit-autofill,
   html.dark input:-webkit-autofill:hover,
@@ -470,7 +467,7 @@ if (isset($_COOKIE['theme'])) {
   }
   .btn:hover{ filter:saturate(1.08); box-shadow:0 12px 26px rgba(2,6,23,.26); }
   .btn:active{ transform:translateY(1px) scale(.99); }
-  
+
   /* Input styling for dark mode */
   html.dark input[type="text"],
   html.dark input[type="email"],
@@ -479,7 +476,7 @@ if (isset($_COOKIE['theme'])) {
     border-color: #243041;
     color: #e5e7eb;
   }
-  
+
   html.dark input[type="text"]:focus,
   html.dark input[type="email"]:focus,
   html.dark input[type="password"]:focus {
@@ -487,11 +484,12 @@ if (isset($_COOKIE['theme'])) {
     box-shadow: var(--ring);
     background: #0b1220;
   }
-  
+
   html.dark input::placeholder {
     color: #94a3b8;
   }
 </style>
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 
 <body class="grid md:grid-cols-2 gap-0 place-items-center p-6 md:p-10">
@@ -519,13 +517,13 @@ if (isset($_COOKIE['theme'])) {
   <!-- Add Dark Mode Toggle Button -->
   <div class="flex items-center justify-between mb-4">
     <h3 class="text-xl font-bold text-slate-600 dark:text-slate-400 mb-0">Password Recovery</h3>
-    <button id="modeBtn" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-sm hover:bg-white/60 dark:hover:bg-slate-800" aria-pressed="false" title="Toggle dark mode">🌓</button>
+    <button type="button" id="modeBtn" data-theme-toggle class="ui-button ui-button-secondary text-sm" aria-pressed="false" title="Toggle dark mode"><span data-theme-label>Dark mode</span></button>
   </div>
 
   <?php if ($message): ?>
     <div class="<?= $messageType === 'success'
                   ? 'bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-700 text-green-700 dark:text-green-300'
-                  : 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300' ?> 
+                  : 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300' ?>
                 p-3 rounded mb-4 border">
       <?= $message ?>
     </div>
@@ -538,7 +536,7 @@ if (isset($_COOKIE['theme'])) {
 
       <div class="mb-8">
         <div class="flex items-center justify-between mb-4">
-          <label class="block text-gray-900 dark:text-gray-300 font-semibold">
+          <label for="password" class="block text-gray-900 dark:text-gray-300 font-semibold">
             New Password <span class="text-red-500 ml-1">*</span>
           </label>
         </div>
@@ -546,21 +544,21 @@ if (isset($_COOKIE['theme'])) {
         <!-- New Password -->
         <div class="relative mb-4">
           <div class="relative">
-            <input type="password" id="password" name="new_password" required
-              class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black dark:text-white dark:bg-gray-900 placeholder:text-gray-500 dark:placeholder:text-gray-400"
+            <input type="password" id="password" name="new_password" autocomplete="new-password" aria-describedby="reset-password-requirements" required
+              class="ui-input w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black dark:text-white dark:bg-gray-900 placeholder:text-gray-500 dark:placeholder:text-gray-400"
               placeholder="Enter new password (min 8 characters)">
           </div>
         </div>
 
         <!-- Confirm Password -->
-        <label class="block text-gray-900 dark:text-gray-300 font-semibold mb-2">Confirm Password <span class="text-red-500 ml-1">*</span></label>
-        <input type="password" id="confirm_password" name="confirm_password" required
-          class="w-full border border-gray-300 dark:border-gray-600 p-3 rounded-xl mb-4 focus:ring-2 focus:ring-blue-500 text-black dark:text-white dark:bg-gray-900 placeholder:text-gray-500 dark:placeholder:text-gray-400"
+        <label for="confirm_password" class="block text-gray-900 dark:text-gray-300 font-semibold mb-2">Confirm Password <span class="text-red-500 ml-1">*</span></label>
+        <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required
+          class="ui-input w-full border border-gray-300 dark:border-gray-600 p-3 rounded-xl mb-4 focus:ring-2 focus:ring-blue-500 text-black dark:text-white dark:bg-gray-900 placeholder:text-gray-500 dark:placeholder:text-gray-400"
           placeholder="Re-enter password">
 
-        <div class="bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800 p-4 mt-4">
+        <div id="reset-password-requirements" class="ui-form-tip rounded-xl border p-4 mt-4">
           <p class="font-semibold text-black dark:text-white mb-2 flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600 dark:text-blue-400" viewBox="0 0 20 20" fill="currentColor">
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600 dark:text-blue-400" viewBox="0 0 20 20" fill="currentColor">
               <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
             </svg>
             Password Requirements
@@ -573,9 +571,9 @@ if (isset($_COOKIE['theme'])) {
         </div>
       </div>
 
-      <button type="submit" name="reset_password" class="w-full btn mt-4">Reset Password</button>
+      <button type="submit" name="reset_password" class="ui-button ui-button-primary w-full mt-4">Reset Password</button>
     </form>
-    
+
     <a href="/public_html/user/forgotPassword.php" class="block text-center mt-4 py-3 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium">
       Request New Link
     </a>
@@ -585,40 +583,38 @@ if (isset($_COOKIE['theme'])) {
     <form method="POST" class="space-y-6">
       <div class="mb-4">
         <p class="text-gray-600 dark:text-gray-400 mb-4">Enter your email address and we'll send you a password reset link.</p>
-        
-        <div class="relative">
-          <div class="absolute left-3 top-3 text-gray-400 dark:text-gray-500">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
-              <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
-            </svg>
+
+        <label for="email" class="block text-gray-900 dark:text-gray-300 font-semibold mb-2">Email address</label>
+        <div class="ui-field ui-field-has-icon relative">
+                <div class="ui-field-icon" aria-hidden="true">
+                  <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
           </div>
-          <input id="email" name="email" type="email" 
-            class="w-full pl-10 pr-4 py-3 
-                  border border-gray-300 dark:border-gray-600 
-                  rounded-xl 
-                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent 
-                  transition-all duration-200 
-                  text-black dark:text-white 
+          <input id="email" name="email" type="email" autocomplete="email" aria-describedby="recovery-email-help"
+            class="ui-input w-full pl-10 pr-4 py-3
+                  border border-gray-300 dark:border-gray-600
+                  rounded-xl
+                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
+                  transition-all duration-200
+                  text-black dark:text-white
                   bg-white dark:bg-gray-900
                   placeholder-gray-500 dark:placeholder-gray-400"
-            placeholder="Enter your registered email" 
+            placeholder="Enter your registered email"
             required>
         </div>
-        
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
+
+        <p id="recovery-email-help" class="text-xs text-gray-500 dark:text-gray-400 mt-2">
           Check your spam folder if you don't see the email
         </p>
       </div>
-      
-      <button type="submit" name="send_reset" class="w-full btn">Send Reset Link</button>
+
+      <button type="submit" name="send_reset" class="ui-button ui-button-primary w-full">Send Reset Link</button>
     </form>
   <?php endif; ?>
 
   <p class="text-xs text-center text-slate-500 dark:text-slate-400 mt-8">
     © <?= date('Y') ?> ATIERA BSIT 4101 CLUSTER 1
   </p>
-  
+
   <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
     <a href="/public_html/index.php" class="block w-full text-center py-3 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium">
       ← Back to Login
@@ -637,122 +633,20 @@ if (passwordInput && confirmInput) {
     confirmInput.addEventListener("input", function() {
         if (passwordInput.value !== confirmInput.value) {
             confirmInput.setCustomValidity("Passwords do not match");
+            confirmInput.setAttribute('aria-invalid', 'true');
         } else {
             confirmInput.setCustomValidity("");
+            confirmInput.removeAttribute('aria-invalid');
         }
     });
-    
+
     passwordInput.addEventListener("input", function() {
         confirmInput.setCustomValidity("");
+        confirmInput.removeAttribute('aria-invalid');
     });
 }
 
-// Dark Mode Toggle - SYNCED with index.php and downloadApp.php
-const modeBtn = document.getElementById('modeBtn');
-const wmImg = document.getElementById('wm');
-
-// Function to set theme
-function setTheme(isDark) {
-    const root = document.documentElement;
-    const theme = isDark ? 'dark' : 'light';
-    
-    if (isDark) {
-        root.classList.add('dark');
-    } else {
-        root.classList.remove('dark');
-    }
-    
-    // Save to localStorage (same key as index.php)
-    localStorage.setItem('theme', theme);
-    
-    // Save to cookie for PHP to read
-    document.cookie = `theme=${theme}; path=/; max-age=31536000`; // 1 year
-    
-    // Update button state
-    modeBtn.setAttribute('aria-pressed', String(isDark));
-    
-    // Visual feedback
-    if (wmImg) {
-        wmImg.style.transform = 'scale(1.01)';
-        setTimeout(() => wmImg.style.transform = '', 220);
-    }
-    
-    // Dispatch event for cross-tab sync
-    window.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme } }));
-}
-
-// Theme toggle click handler
-modeBtn.addEventListener('click', () => {
-    const isDark = !document.documentElement.classList.contains('dark');
-    setTheme(isDark);
-});
-
-// Apply theme on page load
-document.addEventListener('DOMContentLoaded', () => {
-    // Check localStorage first (this is the source of truth)
-    const savedTheme = localStorage.getItem('theme');
-    
-    if (savedTheme === 'dark') {
-        document.documentElement.classList.add('dark');
-        modeBtn.setAttribute('aria-pressed', 'true');
-    } else if (savedTheme === 'light') {
-        document.documentElement.classList.remove('dark');
-        modeBtn.setAttribute('aria-pressed', 'false');
-    } else {
-        // If no saved theme, check system preference
-        const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (systemPrefersDark) {
-            document.documentElement.classList.add('dark');
-            modeBtn.setAttribute('aria-pressed', 'true');
-            // Save to localStorage
-            localStorage.setItem('theme', 'dark');
-        }
-    }
-    
-    // Fallback: check cookie
-    const cookies = document.cookie.split(';').map(c => c.trim());
-    const themeCookie = cookies.find(c => c.startsWith('theme='));
-    if (themeCookie) {
-        const cookieTheme = themeCookie.split('=')[1];
-        if (cookieTheme === 'dark' && savedTheme !== 'dark') {
-            document.documentElement.classList.add('dark');
-            modeBtn.setAttribute('aria-pressed', 'true');
-        }
-    }
-});
-
-// Listen for theme changes from other tabs
-window.addEventListener('storage', (e) => {
-    if (e.key === 'theme') {
-        const isDark = e.newValue === 'dark';
-        if (isDark) {
-            document.documentElement.classList.add('dark');
-            modeBtn.setAttribute('aria-pressed', 'true');
-        } else {
-            document.documentElement.classList.remove('dark');
-            modeBtn.setAttribute('aria-pressed', 'false');
-        }
-    }
-});
-
-// Listen for custom theme change events
-window.addEventListener('themeChanged', (e) => {
-    const isDark = e.detail.theme === 'dark';
-    if (isDark) {
-        document.documentElement.classList.add('dark');
-        modeBtn.setAttribute('aria-pressed', 'true');
-    } else {
-        document.documentElement.classList.remove('dark');
-        modeBtn.setAttribute('aria-pressed', 'false');
-    }
-});
-
-// Listen for system preference changes
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-    if (!localStorage.getItem('theme')) {
-        setTheme(e.matches);
-    }
-});
+// Theme controls are managed by assets/js/theme.js.
 
 // Security warning
 console.clear();

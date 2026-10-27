@@ -1,11 +1,12 @@
 <?php
+require_once dirname(__DIR__) . '/bootstrap/paths.php';
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 use Mpdf\Mpdf;
 require_once __DIR__ . '/../vendor/autoload.php';
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // Capture filters
@@ -103,7 +104,7 @@ $mpdf = new Mpdf([
     'margin_right' => 10,
     'margin_top' => 15,
     'margin_bottom' => 15,
-    'tempDir' => __DIR__ . '/../tmp'
+    'tempDir' => hr3_mpdf_temp_dir()
 ]);
 
 // Apply password protection if available

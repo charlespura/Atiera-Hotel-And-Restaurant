@@ -10,8 +10,8 @@ $isLocal = in_array($host, ['localhost', '127.0.0.1', '::1']) ||
            strpos($host, '.local') !== false || 
            strpos($host, '192.168.') !== false;
 
-require __DIR__ . '/../config/GoogleAuthenticator-master/PHPGangsta/GoogleAuthenticator.php';
-include __DIR__ . '/../dbconnection/mainDb.php';
+require __DIR__ . '/../lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 $ga = new PHPGangsta_GoogleAuthenticator();
@@ -140,7 +140,7 @@ __________    _____    __________________
 
 Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth antialiased <?php echo $theme === 'dark' ? 'dark' : ''; ?>">
 <head>
@@ -148,8 +148,6 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes"/>
     <title>ATIERA — Download Mobile App</title>
     <link rel="icon" href="<?php echo $basePath; ?>logo2.png">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/public_html/src/output.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         /* Theme variables - smooth transitions */
@@ -878,6 +876,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
             color: var(--text-tertiary);
         }
     </style>
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="p-4 md:p-6 lg:p-10 page-transition">
 
@@ -919,7 +918,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
         <a href="/public_html/index.php" class="nav-link px-3 md:px-4 py-2 rounded-lg hover:bg-white/10 transition-all flex items-center gap-1 md:gap-2 text-sm md:text-base">
             <span>←</span> <span class="hidden sm:inline">Back to Login</span>
         </a>
-        <button id="modeBtn" class="w-10 h-10 rounded-lg border hover:bg-white/10 transition-all duration-300" style="border-color: rgba(255,255,255,0.2); color: var(--nav-text); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;" title="Toggle dark mode" aria-label="Toggle dark mode">
+        <button id="modeBtn" data-theme-toggle class="w-10 h-10 rounded-lg border hover:bg-white/10 transition-all duration-300" style="border-color: rgba(255,255,255,0.2); color: var(--nav-text); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;" title="Toggle dark mode" aria-label="Toggle dark mode">
             🌓
         </button>
     </div>
@@ -1270,40 +1269,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 
     <!-- JavaScript for Theme -->
     <script>
-        // Theme management with smooth transitions
-        (function() {
-            const savedTheme = localStorage.getItem('theme');
-            if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-            } else if (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('theme', 'dark');
-            }
-            
-            // Check cookie
-            const cookieTheme = document.cookie.replace(/(?:(?:^|.*;\s*)theme\s*\=\s*([^;]*).*$)|^.*$/, "$1");
-            if (cookieTheme === 'dark' && !document.documentElement.classList.contains('dark')) {
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('theme', 'dark');
-            }
-        })();
-
-        // Dark mode toggle
-        const modeBtn = document.getElementById('modeBtn');
-        if (modeBtn) {
-            modeBtn.addEventListener('click', () => {
-                const isDark = document.documentElement.classList.contains('dark');
-                if (isDark) {
-                    document.documentElement.classList.remove('dark');
-                    localStorage.setItem('theme', 'light');
-                    document.cookie = 'theme=light; path=/; max-age=31536000';
-                } else {
-                    document.documentElement.classList.add('dark');
-                    localStorage.setItem('theme', 'dark');
-                    document.cookie = 'theme=dark; path=/; max-age=31536000';
-                }
-            });
-        }
+        // Theme controls are managed by assets/js/theme.js.
 
         // Remove progress bar after load
         window.addEventListener('load', () => {

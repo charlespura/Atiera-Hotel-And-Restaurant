@@ -1,11 +1,12 @@
-
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ?>
 
 <?php
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $shiftConn = $conn;
 
 // Handle form submission
@@ -36,14 +37,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Shift and Schedule | Status Types</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/public_html/src/output.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
 
@@ -52,6 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       lucide.createIcons();
     });
   </script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
@@ -59,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <div class="flex h-full">
 
     <!-- Sidebar -->
-    <?php include '../sidebar.php'; ?>
+    <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col overflow-y-auto">
@@ -73,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
           <!-- ito yung profile ng may login wag kalimutan lagyan ng session yung profile.php para madetect nya if may login or wala -->
-<?php include '../profile.php'; ?>
+<?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
 
         </div>
 
@@ -113,7 +114,7 @@ $result = $shiftConn->query("SELECT * FROM request_statuses ORDER BY created_at 
 
     <!-- Status Table -->
     <div class="overflow-x-auto">
-        <table class="min-w-full border border-gray-200 rounded-lg">
+        <table class="ui-table min-w-full border border-gray-200 rounded-lg">
             <thead>
                 <tr class="bg-gray-100 text-left">
                     <th class="px-4 py-2 border">Status Name</th>
@@ -138,47 +139,25 @@ $result = $shiftConn->query("SELECT * FROM request_statuses ORDER BY created_at 
 </td>
 
                <td class="px-4 py-2 border">
-  <div class="flex items-center space-x-2">
+  <div class="ui-actions flex items-center space-x-2">
     <!-- Edit Button (Pencil-Square Icon) -->
     <button type="button"
-      class="p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center editBtn"
+      class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center editBtn"
       data-id="<?= $row['status_id'] ?>"
       data-name="<?= htmlspecialchars($row['status_name']) ?>"
       data-desc="<?= htmlspecialchars($row['description']) ?>"
       data-active="<?= $row['is_active'] ?>"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M16.862 4.487l1.651 1.65a1.5 1.5 0 010 2.121l-8.486 8.486-3.182.53.53-3.182 
-                 8.486-8.486a1.5 1.5 0 012.121 0z" />
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6" />
-      </svg>
+     data-ui-action="edit" title="Edit shift status" aria-label="Edit shift status">
+      <i data-lucide="pencil" aria-hidden="true"></i>
     </button>
 
     <!-- Delete Button (Trash Icon) -->
     <button type="button"
-      class="p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center deleteBtn"
+      class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center deleteBtn"
       data-id="<?= $row['status_id'] ?>"
       data-name="<?= htmlspecialchars($row['status_name']) ?>"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" 
-           class="h-5 w-5" 
-           fill="none" 
-           viewBox="0 0 24 24" 
-           stroke="currentColor" 
-           stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" 
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 
-                 01-1.995-1.858L5 7m5-4h4m-4 
-                 0a1 1 0 00-1 1v1h6V4a1 1 0 
-                 00-1-1m-4 0h4" />
-      </svg>
+     data-ui-action="delete" title="Delete shift status" aria-label="Delete shift status">
+      <i data-lucide="trash-2" aria-hidden="true"></i>
     </button>
   </div>
 </td>
@@ -191,24 +170,24 @@ $result = $shiftConn->query("SELECT * FROM request_statuses ORDER BY created_at 
 </div>
 
 <!-- Delete Confirmation Modal -->
-<div id="deleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 hidden z-50 transition-opacity duration-300">
+<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="statusType-deleteModal-title">
   <div id="deleteModalContent" 
-       class="bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="text-lg font-bold mb-4">Are you Sure?</h2>
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="ui-modal-title text-lg font-bold mb-4" id="statusType-deleteModal-title">Are you Sure?</h2>
     <p id="deleteMessage" class="mb-6 text-gray-600">
       The selected record will be permanently deleted. Are you sure you want to continue?
     </p>
     
-    <div class="flex justify-end space-x-3">
+    <div class="ui-modal-footer flex justify-end space-x-3">
       <button onclick="closeDeleteModal()" 
-              class="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700">
+              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="No, Cancel" type="button">
         No, Cancel
       </button>
       <form method="post" id="deleteForm">
         <input type="hidden" name="action" value="delete">
         <input type="hidden" name="status_id" id="delete_status_id">
         <button type="submit" 
-                class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
+                class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
           Yes, Delete
         </button>
       </form>

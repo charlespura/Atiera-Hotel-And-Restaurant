@@ -7,6 +7,22 @@
 # Enable URL rewriting
 RewriteEngine On
 
+# Application implementation, source views, libraries and runtime files are
+# loaded by PHP. Only public entrypoints and browser assets are served directly.
+RewriteRule ^(?:app|bootstrap|database|lib|resources|storage|tools|tests|node_modules|vendor|shift/vendor)(?:/|$) - [F,L,NC]
+RewriteRule ^config/(?:database(?:/|$)|(?:assets|keyboard-shortcuts)\.php$) - [F,L,NC]
+RewriteRule (^|/)\. - [F,L]
+
+# Keep bookmarked asset URLs working after the folder cleanup.
+# Capture the URL prefix explicitly so Alias deployments never expose a
+# filesystem path in Location. Each segment must be nonempty.
+RewriteCond %{REQUEST_URI} ^(/(?:[^/]+/)*)src/output\.css$ [NC]
+RewriteRule ^src/output\.css$ %1assets/css/tailwind.css [R=302,L,NE]
+RewriteCond %{REQUEST_URI} ^(/(?:[^/]+/)*)css/styles\.css$ [NC]
+RewriteRule ^css/styles\.css$ %1assets/css/legacy.css [R=302,L,NE]
+RewriteCond %{REQUEST_URI} ^(/(?:[^/]+/)*)js/qrcode\.min\.js$ [NC]
+RewriteRule ^js/qrcode\.min\.js$ %1assets/vendor/qrcode/qrcode.min.js [R=302,L,NE]
+
 # -------------------------------------------------------------------
 # 🚀 Redirect /public_html/ URLs to remove "public_html" from the path
 # Example: /public_html/timesheet/dashboard.php → /timesheet/dashboard.php
@@ -15,15 +31,9 @@ RewriteCond %{THE_REQUEST} \s/public_html/([^\s?]*) [NC]
 RewriteRule ^public_html/(.*)$ /$1 [R=301,L]
 
 # -------------------------------------------------------------------
-# 🧱 Prevent access to real filesystem when rewriting
-# -------------------------------------------------------------------
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-
-# -------------------------------------------------------------------
 # 🚫 Block public access to sensitive files
 # -------------------------------------------------------------------
-<FilesMatch "^(?:\.env|firebase-admin-key\.json|composer\.(json|lock)|package\.json|yarn\.lock)$">
+<FilesMatch "^(?:\.env|firebase-admin-key\.json|vision-api-sa\.json|composer\.(json|lock)|package(?:-lock)?\.json|yarn\.lock)$">
     Require all denied
 </FilesMatch>
 

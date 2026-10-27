@@ -1,0 +1,142 @@
+# Project architecture
+
+The system uses PHP pages with shared application code, views and assets. Workspace navigation keeps the sidebar, global search and chatbot in the current document while replacing page content, without an iframe. Feature URLs remain in their existing folders so bookmarks, forms, AJAX calls, scheduled jobs and integrations continue to use the same endpoints. Feature handlers retain their existing queries, permissions and form processing.
+
+## Folder responsibilities
+
+| Location | Responsibility |
+| --- | --- |
+| `app/Http/Controllers/` | Implementations behind the root login, logout, chat-history, configuration, help, error and legacy navigation URLs. |
+| `app/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
+| `app/Services/Mail/` | Account and device verification email helpers. |
+| `app/Support/` | Shared authentication, navigation, page-response preparation, JSON/database response and employee-sync helpers. |
+| `bootstrap/` | Filesystem paths and protected-page initialization. |
+| `config/` | Shared asset manifest, keyboard shortcuts, connection configuration and existing heartbeat handlers. |
+| `resources/views/` | Authentication, error and help templates; layout fragments; reusable components and partials. |
+| `resources/css/` | Editable Tailwind source. |
+| `assets/css/` | Browser stylesheets, including generated Tailwind and shared theme/component styles. |
+| `assets/js/` | Browser controllers for themes, navigation, components and employee sync. |
+| `assets/vendor/` | Bundled browser dependencies, including the QR-code script. |
+| `database/schema/` | Existing SQL schema snapshot, stored as `hr3.sql`. It is not an automatic migration runner. |
+| `storage/cache/mpdf/` | Generated PDF/font caches. |
+| `storage/reports/` | Temporary CSV, Excel, ZIP and report artifacts. |
+| `lib/` | Bundled PHP dependencies outside Composer, currently the Google Authenticator library. |
+| `vendor/` | Composer-installed PHP dependencies. The existing `shift/vendor/` installation is retained for its current exporter. |
+| `tests/` | Offline regression checks and isolated presentation fixtures. |
+| `tools/diagnostics/` | Developer diagnostics moved out of the public root. These may send email or contact external services. |
+| `tools/examples/` | Developer examples, including the former chatbot test page. |
+| `docs/` | Project and UI documentation. `docs/archive/` holds the old unreferenced PHP prototype as a text artifact. |
+
+`employee/`, `timeAndattendance/`, `timeCheck/`, `shift/`, `timesheet/`, `leave/`, `claims/`, `user/` and `settings/` retain their public feature pages and handlers. `api/`, `mobileAppApi/`, `HRSuperadmin/`, `hr3/`, `cron/`, `syncOnlineToLocal/` and `sampleSync/` also retain their existing integration or feature locations. These names are part of the current URL structure.
+
+`include/` now contains existing public endpoints and standalone pages, such as search, notifications, NFC checks, report downloads, system help and the download-app page. Shared presentation fragments belong in `resources/views/partials/`, rather than being added to `include/`.
+
+`uploads/`, `picture/` and feature-specific upload locations remain in place. They contain application or user files and are separate from generated cache storage.
+
+## Public URLs and internal implementations
+
+Root files that represent actual URLs are small adapters. They load their implementation with an anchored filesystem path and preserve the existing request method, parameters and response behavior.
+
+| Public URL file | Internal implementation |
+| --- | --- |
+| `index.php` | `app/Http/Controllers/Auth/LoginController.php` and `resources/views/auth/login.php` |
+| `logout.php` | `app/Http/Controllers/Auth/LogoutController.php` |
+| `get_chat_history.php` | `app/Http/Controllers/Chat/GetHistoryController.php` |
+| `save_chat_history.php` | `app/Http/Controllers/Chat/SaveHistoryController.php` |
+| `firebase-config.php` | `app/Http/Controllers/Config/FirebaseController.php` |
+| `notFound.php` | `app/Http/Controllers/Errors/NotFoundController.php` and `resources/views/errors/404.php` |
+| `skillAndTechnology.php` | `app/Http/Controllers/Help/TechnologyController.php` and `resources/views/help/technology.php` |
+| `app-shell.php` | `app/Http/Controllers/LegacyShellController.php` |
+| `fullscreen.php` | `app/Http/Controllers/LegacyFullscreenController.php` |
+| `chatbot.php` | `resources/views/components/chatbot.php` |
+
+The former shell redirects valid saved bookmarks to their native PHP page. It does not render an iframe. `app/Support/navigation.php` validates destinations against explicit UI-page lists, preserves filters and anchors, and removes obsolete `embed` parameters. Invalid destinations fall back to the dashboard; legacy POST requests receive HTTP 405 instead of silently discarding the submitted body.
+
+Feature handlers are still responsible for their existing queries, role checks, form processing and responses. Their shared layout includes now point directly to the canonical view files. Internal root helpers such as the former `sidebar.php`, `profile.php` and `loader.php` have been replaced by their shared view locations; they are not additional application pages.
+
+## Workspace navigation
+
+`bootstrap/app.php` starts the response preparation in `app/Support/page_response.php` after authentication checks. Complete workspace documents with the shared shell markers receive an allowlist of UI routes, inert page-script descriptors and markers for page-specific styles. The scripts inside the persistent shell and the shared assets stay outside that page lifecycle. Standalone documents and documents using module scripts keep their ordinary response behavior.
+
+`assets/js/navigation.js` intercepts ordinary same-origin links and GET filter forms only when their destination appears in `hr3_navigation_pages()`. It fetches the existing PHP URL with the current session; the destination still performs all server-side access checks. Once a complete eligible HTML response is available, it replaces the content column beside the sidebar and any page-owned body dialogs, updates page styles and title, and initializes the new page scripts. It does not replace the sidebar, mobile navigation, global search or chatbot. The content column includes panels outside `<main>` on older feature pages.
+
+URLs, filters and anchors remain visible in the address bar. History entries support Back/Forward and restore the content column's scroll position. New page navigation moves focus to its heading and announces loading/completion. Modified clicks and new-tab links retain browser behavior.
+
+POST forms, uploads, delete/approval actions, exports, downloads, logout and authentication/standalone flows retain native navigation. Mutation, token and export query parameters are excluded before fetching. Links or forms can explicitly opt out with `data-native-navigation`. An expired session, access gate, unsuitable response or failed initialization opens the destination as a normal document; the retry bypasses enhancement once when needed. The existing `app-shell.php` remains a bookmark redirect rather than a rendering container.
+
+Existing AJAX action handlers still own their requests and responses; partial navigation does not convert them into page visits or resubmit them.
+
+`assets/js/page-runtime.js` gives each displayed page a disposable JavaScript scope. It preserves classic-script ordering and variables across the page's script blocks, binds existing inline handlers, and queues DOM-ready callbacks. External libraries are shared; common jQuery, DataTables and Select2 loads are deduplicated across visits. Leaving a page disposes its timers, listeners, pending requests, observers, plugin instances and tracked media/resources. Page-specific globals and styles are removed; persistent shell behavior continues. Add cleanup for custom resources with the `hr:page-dispose` lifecycle described in [UI architecture](ui-architecture.md).
+
+## Bootstrap and filesystem paths
+
+`bootstrap/paths.php` can be loaded by a view, CLI command, API or report without starting a session or opening a database connection. It defines:
+
+- `HR3_ROOT`: the absolute project directory.
+- `hr3_path($relative)`: a project filesystem path.
+- `hr3_storage_path($relative)`: a path beneath `storage/`.
+- `hr3_mpdf_temp_dir()`: a writable PDF cache directory, creating it if needed and using a system temporary fallback when necessary.
+
+`hr3_path()` and `hr3_storage_path()` only construct filesystem paths. They do not create directories or generate browser URLs. Use the existing public URLs for links and fetch calls.
+
+Protected native feature pages require `bootstrap/app.php` before request handlers or HTML output. It loads paths and navigation support, starts the session, checks the user and employee identifiers, applies the existing 15-minute inactivity limit, and loads `app/Middleware/ensure-active-user.php`. Page-specific permissions remain in their feature handlers.
+
+For a feature file located one directory below the project root:
+
+```php
+<?php
+require_once dirname(__DIR__) . '/bootstrap/app.php';
+
+// Existing request handling and page-specific access checks follow.
+```
+
+Standalone exports and endpoints that only need filesystem paths load `bootstrap/paths.php` instead. Moving a helper does not require changing an endpoint's authentication flow.
+
+## Shared views and assets
+
+The shared views have specific responsibilities:
+
+- `resources/views/layouts/sidebar.php` isolates the navigation fragment's PHP variables from its caller; `navigation.php` marks the persistent navigation, global search and chatbot region.
+- `resources/views/layouts/header.php` renders the account, clock, notification and shortcut controls.
+- `resources/views/components/` contains the chatbot, connection-status indicator and fullscreen control.
+- `resources/views/partials/` contains the asset loader, accessibility menu, cookie notice, global search, translation and keyboard-shortcut UI.
+
+`config/keyboard-shortcuts.php` stores shortcut definitions and related helpers; the keyboard-shortcut view renders their dialog. Public notification and search endpoints remain under `include/`.
+
+`config/assets.php` is the ordered list of shared browser assets. `resources/views/partials/assets.php` reads it, chooses the installation's public prefix, adds modification-time versions and emits each shared asset once per request. Theme initialization runs before deferred UI scripts. Page-specific styles and dependencies can be loaded after the shared assets.
+
+Keep `page-runtime.js` before the other UI controllers and `navigation.js` after them in the manifest. Shared scripts initialize once per document; page-specific scripts belong to their feature response. Do not add page behavior to the persistent shell merely to make it survive navigation.
+
+```sh
+npm ci
+npm run build:css
+npm test
+```
+
+The build reads `resources/css/tailwind.css` and writes `assets/css/tailwind.css`. Commit/deploy the generated stylesheet with template changes that add utilities. The source excludes dependencies, storage, tests and documentation, and declares the finite classes assembled by PHP. Browsers use the compiled CSS; there is no runtime Tailwind CDN compiler.
+
+Legacy requests for `src/output.css`, `css/styles.css` and `js/qrcode.min.js` are redirected to their canonical assets by Apache. Application code uses the new paths directly. New assets belong in `assets/`, with editable Tailwind source under `resources/css/`.
+
+See [UI architecture](ui-architecture.md) for theme behavior, shared actions, icon fields, table styles, dialogs and navigation controls.
+
+## Runtime storage and dependencies
+
+The PHP process needs write access to `storage/cache/mpdf/` and `storage/reports/`. Match directory ownership and write permissions to the deployment's PHP user. Existing directory permissions and files were preserved during the move.
+
+mPDF uses `hr3_mpdf_temp_dir()` for its cache. If the project cache cannot be created or written, the helper chooses a stable, per-application and per-user directory beneath the operating system's temporary directory. It throws an exception if neither location can be written. PDF and email markup retain their own output styles.
+
+Old cache trees are retained under `storage/cache/mpdf/legacy/`; the existing saved report is under `storage/reports/`. `storage/.gitignore` keeps generated artifacts out of future commits while retaining directory placeholders. Uploads and pictures were not moved into this cache.
+
+Run `composer install` to install the dependencies declared by `composer.json` and its lockfile. Composer manages `vendor/`; do not place application code there. `lib/google-authenticator/` is the existing bundled library with its own license and is not managed by the root Composer installation. The existing `shift/vendor/` is retained because its exporter loads that autoloader. Consolidating dependency installations is a separate change that requires compatibility checks.
+
+The schema snapshot was relocated without executing it or changing database contents. Review and run any required database setup deliberately; building assets and running offline tests do not import the snapshot.
+
+## Serving and developer tools
+
+Apache must allow this project's `.htaccess` rules. They deny direct requests to internal source, runtime storage, dependencies, tests and tools, and protect internal configuration files while preserving existing public heartbeat endpoints. Directory listing is disabled. A different web server needs equivalent access and legacy-asset redirect rules before it serves this project directory.
+
+`tools/` contains developer scripts rather than public application routes. Inspect a diagnostic before running it: the mail test can send a message, and integration examples can contact external services. Do not include these scripts from the application or publish replacement test URLs.
+
+Keep environment files, service account keys and deployment credentials outside source control. This reorganization preserves their existing locations; it does not migrate integration configuration or rotate credentials. The editor hides installed dependency trees and generated PDF caches to keep the source tree readable; those files remain available on disk.
+
+When adding code, prefer an existing feature folder for a public handler, `app/` for shared server behavior, `resources/views/` for markup, `assets/` for browser files and `storage/` for generated runtime artifacts. Add another root file only when it represents a required public URL.

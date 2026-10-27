@@ -1,18 +1,33 @@
 
 
 <?php
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+if (session_status() === PHP_SESSION_NONE) {
+  session_start();
+}
+
+if (!isset($_SESSION['user_id'])) {
+  http_response_code(401);
+  echo "<p class='timesheet-details-feedback' role='alert'>Your session has expired. Sign in again to view timesheets.</p>";
+  exit;
+}
+
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
-$viewStart = $_GET['view_period_start'] ?? null;
-$viewEnd = $_GET['view_period_end'] ?? null;
+$viewStart = $_GET['view_period_start'] ?? '';
+$viewEnd = $_GET['view_period_end'] ?? '';
 
-if (!$viewStart || !$viewEnd) {
+ $startDate = DateTimeImmutable::createFromFormat('!Y-m-d', $viewStart);
+ $endDate = DateTimeImmutable::createFromFormat('!Y-m-d', $viewEnd);
+if (!$startDate || !$endDate || $startDate->format('Y-m-d') !== $viewStart || $endDate->format('Y-m-d') !== $viewEnd || $startDate > $endDate) {
+  http_response_code(400);
     echo "<p class='text-center text-gray-500'>Invalid period.</p>";
     exit;
 }
+$role = trim(explode(',', $_SESSION['roles'] ?? 'Employee')[0]);
+$employeeScope = $role === 'Employee' ? ' AND t.user_id = ?' : '';
 $detailsQuery = $mainConn->prepare("
     SELECT 
         CONCAT(e.first_name, ' ', e.last_name) AS employee_name, 
@@ -22,16 +37,25 @@ $detailsQuery = $mainConn->prepare("
         SUM(t.overtime_hours) AS overtime,
         SUM(t.undertime_hours) AS undertime,
         COUNT(DISTINCT DATE(t.period_start)) AS days_worked,
-        t.status
+        CASE
+          WHEN SUM(CASE WHEN t.status = 'Rejected' THEN 1 ELSE 0 END) > 0 THEN 'Rejected'
+          WHEN SUM(CASE WHEN t.status = 'Pending' THEN 1 ELSE 0 END) > 0 THEN 'Pending'
+          ELSE 'Approved'
+        END AS status
     FROM hr3_maindbhr3.timesheet t
     LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = t.user_id
     LEFT JOIN hr3_employeedbhr3.departments d ON d.department_id = e.department_id
     LEFT JOIN hr3_employeedbhr3.positions p ON p.position_id = e.position_id
-    WHERE DATE(t.period_start) BETWEEN ? AND ?
-    GROUP BY t.user_id, t.status
+    WHERE DATE(t.period_start) BETWEEN ? AND ?$employeeScope
+    GROUP BY t.user_id, e.first_name, e.last_name, d.name, p.title
     ORDER BY e.last_name ASC
 ");
-$detailsQuery->bind_param("ss", $viewStart, $viewEnd);
+  $userId = $_SESSION['user_id'];
+  if ($role === 'Employee') {
+    $detailsQuery->bind_param('sss', $viewStart, $viewEnd, $userId);
+  } else {
+    $detailsQuery->bind_param('ss', $viewStart, $viewEnd);
+  }
 $detailsQuery->execute();
 $details = $detailsQuery->get_result();
 
@@ -41,16 +65,18 @@ if ($details->num_rows === 0) {
 }
 ?>
 
-<table class="w-full text-sm text-left text-gray-700">
+<div class="ui-table-scroll w-full overflow-x-auto">
+<table class="ui-table timesheet-details-table w-full text-sm text-left text-gray-700">
+  <caption class="sr-only">Employee timesheets for the selected pay period</caption>
   <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
     <tr>
       <th class="px-4 py-3">Employee</th>
       <th class="px-4 py-3">Department</th>
       <th class="px-4 py-3">Position</th>
-      <th class="px-4 py-3">Days Worked</th>
-      <th class="px-4 py-3">Total Hours</th>
-      <th class="px-4 py-3">Overtime</th>
-      <th class="px-4 py-3">Undertime</th>
+      <th class="px-4 py-3 timesheet-details-number">Days worked</th>
+      <th class="px-4 py-3 timesheet-details-number">Total hours</th>
+      <th class="px-4 py-3 timesheet-details-number">Overtime</th>
+      <th class="px-4 py-3 timesheet-details-number">Undertime</th>
       <th class="px-4 py-3">Status</th>
     </tr>
   </thead>
@@ -60,12 +86,13 @@ if ($details->num_rows === 0) {
         <td class="px-4 py-3"><?= htmlspecialchars($emp['employee_name']) ?></td>
         <td class="px-4 py-3"><?= htmlspecialchars($emp['department_name'] ?? 'N/A') ?></td>
         <td class="px-4 py-3"><?= htmlspecialchars($emp['position_title'] ?? 'N/A') ?></td>
-        <td class="px-4 py-3 font-semibold text-gray-800"><?= $emp['days_worked'] ?> days</td>
-        <td class="px-4 py-3"><?= number_format($emp['total_hours'], 2) ?> hrs</td>
-        <td class="px-4 py-3 text-green-600"><?= number_format($emp['overtime'], 2) ?> hrs</td>
-        <td class="px-4 py-3 text-red-600"><?= number_format($emp['undertime'], 2) ?> hrs</td>
-        <td class="px-4 py-3"><?= htmlspecialchars($emp['status']) ?></td>
+        <td class="px-4 py-3 font-semibold text-gray-800 timesheet-details-number"><?= $emp['days_worked'] ?> days</td>
+        <td class="px-4 py-3 timesheet-details-number"><?= number_format($emp['total_hours'], 2) ?> hrs</td>
+        <td class="px-4 py-3 text-green-600 timesheet-details-number"><?= number_format($emp['overtime'], 2) ?> hrs</td>
+        <td class="px-4 py-3 text-red-600 timesheet-details-number"><?= number_format($emp['undertime'], 2) ?> hrs</td>
+        <td class="px-4 py-3"><span class="timesheet-period-status" data-status="<?= htmlspecialchars($emp['status']) ?>"><?= htmlspecialchars($emp['status']) ?></span></td>
       </tr>
     <?php endwhile; ?>
   </tbody>
 </table>
+</div>

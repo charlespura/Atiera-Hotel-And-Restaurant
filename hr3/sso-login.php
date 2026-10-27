@@ -25,7 +25,7 @@ $mainConn = $conn;
  * EMPLOYEE DB
  * =====================================================
  */
-require "condbEmployeefig.php";
+require __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
 /**

@@ -22,7 +22,7 @@ try {
     // --------------------
     
     // 1. Main DB connection for notifications table
-    $mainDbPath = __DIR__ . '/../dbconnection/mainDb.php';
+    $mainDbPath = __DIR__ . '/../config/database/main.php';
     if (!file_exists($mainDbPath)) {
         throw new Exception('Main database connection file not found');
     }
@@ -33,7 +33,7 @@ try {
     $mainConn = $conn; // Main DB connection
     
     // 2. Employee DB connection for employees table
-    $empDbPath = __DIR__ . '/../dbconnection/dbEmployee.php';
+    $empDbPath = __DIR__ . '/../config/database/employee.php';
     if (!file_exists($empDbPath)) {
         throw new Exception('Employee database connection file not found');
     }

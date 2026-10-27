@@ -26,7 +26,7 @@ updateMobileApiHeartbeat('Mobile GeoLocation API', 'success', null, 'mobile_geoL
 // --------------------
 // Include databases
 // --------------------
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn; // hr3_maindbhr3
 
 // --------------------

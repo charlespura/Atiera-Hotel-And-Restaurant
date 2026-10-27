@@ -9,7 +9,7 @@ if (!isset($_GET['department_id'])) {
     exit;
 }
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
 $department_id = $_GET['department_id'];

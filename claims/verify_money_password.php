@@ -2,7 +2,7 @@
 session_start();
 header('Content-Type: application/json');
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['valid' => false, 'error' => 'Not authenticated']);

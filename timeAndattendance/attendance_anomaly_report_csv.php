@@ -1,8 +1,9 @@
 <?php
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+require_once dirname(__DIR__) . '/bootstrap/paths.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $mainConn = $conn;
 
 /* ---------------- FILTERS ---------------- */
@@ -63,7 +64,7 @@ if ($rowPass = $resultPass->fetch_assoc()) {
 $stmtPass->close();
 
 /* ---------------- TMP FOLDER ---------------- */
-$tmpFolder = __DIR__ . "/../tmp";
+$tmpFolder = hr3_storage_path('reports');
 if (!is_dir($tmpFolder)) mkdir($tmpFolder, 0777, true);
 
 /* ---------------- CREATE TEMP CSV ---------------- */

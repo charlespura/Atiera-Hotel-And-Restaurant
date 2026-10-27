@@ -1,11 +1,13 @@
 <?php
+require_once __DIR__ . '/../bootstrap/app.php';
+
 // discord_management_notification.php - Discord Notification Management Console
 if(session_status() == PHP_SESSION_NONE) session_start();
 
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 $Main = $conn;
 
-include __DIR__ . '/../dbconnection/dbEmployee.php';
+include __DIR__ . '/../config/database/employee.php';
 $empConn = $conn;
 
 // Build a fully-qualified employees table reference for cross-DB joins.
@@ -34,7 +36,7 @@ $isManager = false;
 
 // Get user roles from user_roles table (in main database)
 $roleSql = "
-    SELECT r.name as role_name 
+    SELECT r.name as role_name
     FROM user_roles ur
     INNER JOIN roles r ON r.role_id = ur.role_id
     WHERE ur.user_id = ?
@@ -44,7 +46,7 @@ if ($roleStmt) {
     $roleStmt->bind_param("s", $userId);
     $roleStmt->execute();
     $roleResult = $roleStmt->get_result();
-    
+
     while ($roleRow = $roleResult->fetch_assoc()) {
         $roleName = strtolower($roleRow['role_name']);
         if ($roleName === 'admin') {
@@ -121,7 +123,7 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
     if (!$bot_token) {
         return ['success' => false, 'error' => 'Bot token not configured'];
     }
-    
+
     // Create DM channel
     $url = "https://discord.com/api/v10/users/@me/channels";
     $data = ['recipient_id' => $discord_id];
@@ -161,7 +163,7 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
         $msgRes = curl_exec($ch);
         $msgCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
-        
+
         return ['success' => ($msgCode === 200), 'error' => null, 'code' => $msgCode];
     }
     return ['success' => false, 'error' => 'No channel ID returned'];
@@ -225,29 +227,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $selectedNotifications = $_POST['selected_notifications'] ?? [];
         $successCount = 0;
         $failCount = 0;
-        
+
         foreach ($selectedNotifications as $notifId) {
             // Get notification details - using empConn for employee data
             $notifSql = "
                 SELECT n.*, ed.discord_id, ed.username, e.first_name, e.last_name
                 FROM " . $Main->real_escape_string('notifications') . " n
-                INNER JOIN " . $employeesTableRef . " e 
+                INNER JOIN " . $employeesTableRef . " e
                     ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
-                INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed 
+                INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed
                     ON ed.employee_id = e.employee_id
-                LEFT JOIN " . $Main->real_escape_string('notification_preferences') . " np 
+                LEFT JOIN " . $Main->real_escape_string('notification_preferences') . " np
                     ON np.employee_id = e.employee_id OR np.user_id = n.recipient_id OR np.user_id = e.user_id
-                WHERE n.notification_id = ? 
+                WHERE n.notification_id = ?
                 AND n.recipient_role = 'employee'
                 AND ed.discord_id IS NOT NULL
                 AND (np.is_discord_enabled = 1 OR np.is_discord_enabled IS NULL)
             ";
-            
+
             $notifStmt = $Main->prepare($notifSql);
             $notifStmt->bind_param("i", $notifId);
             $notifStmt->execute();
             $notifResult = $notifStmt->get_result();
-            
+
             if ($notifRow = $notifResult->fetch_assoc()) {
                 $message = formatNotificationMessage($notifRow);
                 $result = sendDiscordDM($bot_token, $notifRow['discord_id'], $message);
@@ -266,7 +268,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $notifRow['title'] ?? 'Notification',
                     $notifRow['message'] ?? null
                 );
-                
+
                 if ($result['success']) {
                     $successCount++;
                     // Log the send
@@ -282,21 +284,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $notifStmt->close();
             usleep(500000); // 0.5 second delay
         }
-        
+
         $actionType = 'success';
         $actionMessage = "Sent {$successCount} notifications successfully. Failed: {$failCount}";
     }
-    
+
     if (isset($_POST['send_all_pending'])) {
         // Get all pending notifications for employees with Discord
         $pendingSql = "
             SELECT n.notification_id
             FROM " . $Main->real_escape_string('notifications') . " n
-            INNER JOIN " . $employeesTableRef . " e 
+            INNER JOIN " . $employeesTableRef . " e
                 ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
-            INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed 
+            INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed
                 ON ed.employee_id = e.employee_id
-            LEFT JOIN " . $Main->real_escape_string('notification_preferences') . " np 
+            LEFT JOIN " . $Main->real_escape_string('notification_preferences') . " np
                 ON np.employee_id = e.employee_id OR np.user_id = n.recipient_id OR np.user_id = e.user_id
             WHERE n.recipient_role = 'employee'
             AND n.recipient_id IS NOT NULL
@@ -304,33 +306,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             AND ed.discord_id IS NOT NULL
             AND (np.is_discord_enabled = 1 OR np.is_discord_enabled IS NULL)
             AND NOT EXISTS (
-                SELECT 1 FROM discord_notification_log dnl 
+                SELECT 1 FROM discord_notification_log dnl
                 WHERE dnl.notification_id = n.notification_id
             )
             ORDER BY n.created_at ASC
         ";
-        
+
         $pendingResult = $Main->query($pendingSql);
         $successCount = 0;
         $failCount = 0;
-        
+
         while ($row = $pendingResult->fetch_assoc()) {
             // Process each notification
             $notifSql = "
                 SELECT n.*, ed.discord_id, ed.username, e.first_name, e.last_name
                 FROM " . $Main->real_escape_string('notifications') . " n
-                INNER JOIN " . $employeesTableRef . " e 
+                INNER JOIN " . $employeesTableRef . " e
                     ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
-                INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed 
+                INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed
                     ON ed.employee_id = e.employee_id
                 WHERE n.notification_id = ?
             ";
-            
+
             $notifStmt = $Main->prepare($notifSql);
             $notifStmt->bind_param("i", $row['notification_id']);
             $notifStmt->execute();
             $notifResult = $notifStmt->get_result();
-            
+
             if ($notifRow = $notifResult->fetch_assoc()) {
                 $message = formatNotificationMessage($notifRow);
                 $result = sendDiscordDM($bot_token, $notifRow['discord_id'], $message);
@@ -349,7 +351,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $notifRow['title'] ?? 'Notification',
                     $notifRow['message'] ?? null
                 );
-                
+
                 if ($result['success']) {
                     $successCount++;
                     $logSql = "INSERT INTO discord_notification_log (notification_id, sent_at, status) VALUES (?, NOW(), 'sent')";
@@ -364,15 +366,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $notifStmt->close();
             usleep(500000); // 0.5 second delay
         }
-        
+
         $actionType = 'success';
         $actionMessage = "Sent all pending: {$successCount} successful, {$failCount} failed";
     }
-    
+
     if (isset($_POST['send_test'])) {
         $testEmployeeId = $_POST['test_employee_id'] ?? '';
         $testMessage = $_POST['test_message'] ?? 'This is a test notification from the management console.';
-        
+
         if ($testEmployeeId) {
             // Get Discord ID for test employee - using empConn for employee data
             $testSql = "
@@ -385,11 +387,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $testStmt->bind_param("s", $testEmployeeId);
             $testStmt->execute();
             $testResult = $testStmt->get_result();
-            
+
             if ($testRow = $testResult->fetch_assoc()) {
                 $fullMessage = "🔧 **Test Notification**\n{$testMessage}\n🕒 Sent: " . date('Y-m-d H:i:s');
                 $result = sendDiscordDM($bot_token, $testRow['discord_id'], $fullMessage);
-                
+
                 if ($result['success']) {
                     $actionType = 'success';
                     $actionMessage = "Test message sent to {$testRow['first_name']} {$testRow['last_name']}";
@@ -408,7 +410,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Get all employees with Discord connected - USING empConn FOR employees
 $discordUsersSql = "
-    SELECT 
+    SELECT
         e.employee_id,
         e.first_name,
         e.last_name,
@@ -429,7 +431,7 @@ $discordUsers = $Main->query($discordUsersSql);
 
 // Get pending notifications for Discord users
 $pendingNotificationsSql = "
-    SELECT 
+    SELECT
         n.notification_id,
         n.title,
         n.message,
@@ -444,11 +446,11 @@ $pendingNotificationsSql = "
         ed.username,
         CASE WHEN dnl.notification_id IS NOT NULL THEN 1 ELSE 0 END as already_sent_to_discord
     FROM " . $Main->real_escape_string('notifications') . " n
-    INNER JOIN " . $employeesTableRef . " e 
+    INNER JOIN " . $employeesTableRef . " e
         ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
-    INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed 
+    INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed
         ON ed.employee_id = e.employee_id
-    LEFT JOIN " . $Main->real_escape_string('notification_preferences') . " np 
+    LEFT JOIN " . $Main->real_escape_string('notification_preferences') . " np
         ON np.employee_id = e.employee_id OR np.user_id = n.recipient_id OR np.user_id = e.user_id
     LEFT JOIN discord_notification_log dnl ON dnl.notification_id = n.notification_id
     WHERE n.recipient_role = 'employee'
@@ -464,7 +466,7 @@ $pendingNotifications = $Main->query($pendingNotificationsSql);
 
 // Get sent notification history
 $sentHistorySql = "
-    SELECT 
+    SELECT
         dnl.*,
         n.title,
         n.message,
@@ -472,7 +474,7 @@ $sentHistorySql = "
         e.last_name
     FROM discord_notification_log dnl
     INNER JOIN " . $Main->real_escape_string('notifications') . " n ON n.notification_id = dnl.notification_id
-    INNER JOIN " . $employeesTableRef . " e 
+    INNER JOIN " . $employeesTableRef . " e
         ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
     ORDER BY dnl.sent_at DESC
     LIMIT 50
@@ -506,24 +508,22 @@ function formatNotificationMessage($notification) {
     $message = $notification['message'];
     $created_at = date('Y-m-d H:i', strtotime($notification['created_at']));
     $employee_name = $notification['first_name'] . ' ' . $notification['last_name'];
-    
+
     $formatted = "📢 **Notification for {$employee_name}**\n";
     $formatted .= "**{$title}**\n";
     $formatted .= "{$message}\n";
     $formatted .= "🕒 Created: {$created_at}";
-    
+
     return $formatted;
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Setting | Discord Notification</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/public_html/src/output.css">
     <link rel="icon" type="image/png" href="../picture/logo2.png" />
     <style>
         .status-badge {
@@ -557,15 +557,17 @@ function formatNotificationMessage($notification) {
             box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
         }
     </style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-50">
     <div class="flex h-full">
-        <?php include '../sidebar.php'; ?>
+        <?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>
         <div class="flex-1 flex flex-col overflow-y-auto">
             <main class="p-6 space-y-6">
                 <div class="flex items-center justify-between border-b">
                     <h2 class="text-xl font-semibold text-gray-800">Setting | Discord Notification</h2>
-                    <?php include '../profile.php'; ?>
+                    <?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>
                 </div>
      <?php include '../user/settingNavbar.php'; ?>
 
@@ -641,18 +643,18 @@ function formatNotificationMessage($notification) {
                             <label class="block text-sm font-medium text-gray-700 mb-2">Select Employee</label>
                             <select name="test_employee_id" required class="w-full border rounded-lg px-3 py-2">
                                 <option value="">Choose employee...</option>
-                                <?php 
+                                <?php
                                 if ($discordUsers && $discordUsers->num_rows > 0) {
                                     $discordUsers->data_seek(0);
-                                    while ($user = $discordUsers->fetch_assoc()): 
+                                    while ($user = $discordUsers->fetch_assoc()):
                                 ?>
                                 <option value="<?= htmlspecialchars($user['employee_id']) ?>">
-                                    <?= htmlspecialchars($user['first_name'] . ' ' . $user['last_name']) ?> 
+                                    <?= htmlspecialchars($user['first_name'] . ' ' . $user['last_name']) ?>
                                     (<?= htmlspecialchars($user['discord_username']) ?>)
                                 </option>
-                                <?php 
+                                <?php
                                     endwhile;
-                                } 
+                                }
                                 ?>
                             </select>
                         </div>
@@ -672,7 +674,7 @@ function formatNotificationMessage($notification) {
                         <h3 class="text-lg font-semibold">Connected Employees (<?= $discordUsers ? $discordUsers->num_rows : 0 ?>)</h3>
                     </div>
                     <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
+                        <table class="ui-table min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
@@ -682,10 +684,10 @@ function formatNotificationMessage($notification) {
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
-                                <?php 
+                                <?php
                                 if ($discordUsers && $discordUsers->num_rows > 0) {
                                     $discordUsers->data_seek(0);
-                                    while ($user = $discordUsers->fetch_assoc()): 
+                                    while ($user = $discordUsers->fetch_assoc()):
                                 ?>
                                 <tr class="hover:bg-gray-50">
                                     <td class="px-6 py-4">
@@ -706,7 +708,7 @@ function formatNotificationMessage($notification) {
                                         </span>
                                     </td>
                                 </tr>
-                                <?php 
+                                <?php
                                     endwhile;
                                 } else {
                                 ?>
@@ -729,7 +731,7 @@ function formatNotificationMessage($notification) {
                             </button>
                         </form>
                     </div>
-                    
+
                     <?php if ($pendingCount > 0): ?>
                     <form method="POST" id="notificationForm">
                         <div class="p-4 bg-gray-50 border-b flex items-center">
@@ -738,10 +740,10 @@ function formatNotificationMessage($notification) {
                             </button>
                         </div>
                         <div class="divide-y divide-gray-200 max-h-96 overflow-y-auto">
-                            <?php 
+                            <?php
                             if ($pendingNotifications) {
                                 $pendingNotifications->data_seek(0);
-                                while ($notif = $pendingNotifications->fetch_assoc()): 
+                                while ($notif = $pendingNotifications->fetch_assoc()):
                                     if ($notif['already_sent_to_discord']) continue;
                             ?>
                             <div class="notification-card p-4 hover:bg-gray-50">
@@ -763,7 +765,7 @@ function formatNotificationMessage($notification) {
                                     </div>
                                 </div>
                             </div>
-                            <?php 
+                            <?php
                                 endwhile;
                             }
                             ?>

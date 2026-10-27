@@ -3,7 +3,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 session_start();
-include __DIR__ . '/../dbconnection/mainDb.php';
+include __DIR__ . '/../config/database/main.php';
 
 /**
  * Load .env file manually
@@ -153,7 +153,7 @@ if ($channel_id) {
 }
 ?>
 
-<?php include __DIR__ . '/../include/theme-sync.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -201,6 +201,7 @@ if ($channel_id) {
         window.location.href = "https://hr3.atierahotelandrestaurant.com/shift/assignShift.php";
     }, 2000);
 </script>
+<?php include __DIR__ . '/../resources/views/partials/assets.php'; ?>
 </head>
 <body>
     <div class="success-box">
