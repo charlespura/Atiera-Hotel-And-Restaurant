@@ -9,3 +9,6 @@ cache/mpdf/*
 !reports/
 reports/*
 !reports/.gitkeep
+!chatbot/
+chatbot/*
+!chatbot/.gitkeep

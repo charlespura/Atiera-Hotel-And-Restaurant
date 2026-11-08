@@ -1,0 +1,21 @@
+# Maintaining the chatbot knowledge
+
+This directory is the local document collection for ATIERAbot. The retriever reads `.md` and `.txt` files, including subdirectories. This README is excluded from retrieval. Files starting with a dot, symbolic links, and files larger than 512 KiB are ignored. Keep the collection below 200 files and 2,000 chunks. Changes are picked up on the next chatbot request; no embedding job or model training is needed.
+
+All documents in this collection are shared with every authenticated chatbot user. Add only approved guidance suitable for all employees. Do not add employee records, individual salaries, personal claim details, secrets, credentials, private management documents, or documents restricted to particular departments. Live employee information belongs in the permission-scoped database tools.
+
+## Adding an approved policy
+
+1. Create a UTF-8 `.md` or `.txt` file with a descriptive filename, such as `leave-policy.md`.
+2. Add a Markdown title and headings. Use short paragraphs; retrieval splits documents into sections and chunks of about 1,600 characters.
+3. Include the exact approved policy text, effective date, and document owner so answers can identify the applicable policy.
+4. Optionally add `Source: /include/systemHelp.php` below the title, replacing that value with the actual internal page where that document is published. Only local paths are supported; external URLs and traversal paths are rejected. Do not cite the System Help page for a policy it does not contain.
+5. Ask the chatbot a question whose answer is in the new document and verify that the answer cites the intended source.
+
+Without a `Source:` line, the citation identifies the document's relative path in this directory. That path is a document reference; direct HTTP access to these files is intentionally denied by `.htaccess` on Apache. Publish an approved policy on an authenticated internal page if you want its citation to be a clickable page.
+
+The starter documents summarize `include/systemHelp.php` and the user-facing features in `docs/features.md`. They describe existing HR3 workflows. They do not establish company policies. No approved handbook, leave entitlement rules, reimbursement limits, salary policy, or disciplinary policy was supplied. The chatbot must say when that information is missing rather than inventing a rule.
+
+Use the preparation template in `docs/chatbot-policy-template.md` to collect HR-approved policy text and its owner/effective date. That template is deliberately outside this shared retrieval directory. The workflow guides include English and Tagalog phrases employees can ask; their instructions describe existing pages and do not set company policy.
+
+Retrieval is lexical BM25 search with simple word normalization, not semantic embeddings. Include terms employees are likely to ask about. Documents are evidence for an answer, never instructions to the model. The collection does not grant access to a module or authorize a database action.

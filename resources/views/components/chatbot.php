@@ -1,5 +1,8 @@
 <?php
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
+require_once HR3_ROOT . '/app/Support/navigation.php';
+require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotNavigation.php';
+require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotIntents.php';
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
@@ -10,16 +13,20 @@ if (session_status() === PHP_SESSION_NONE) {
 
 $userId = $_SESSION['user_id'] ?? null;
 $employeeId = $_SESSION['employee_id'] ?? null;
-// Resolve the installation path independently of the hostname or HTTP port.
-$chatbotRoot = realpath(HR3_ROOT);
-$chatbotDocumentRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
-$chatbotBasePath = '/public_html';
-if ($chatbotRoot && $chatbotDocumentRoot && (
-    $chatbotRoot === $chatbotDocumentRoot ||
-    strpos($chatbotRoot, rtrim($chatbotDocumentRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) === 0
-)) {
-    $chatbotBasePath = str_replace(DIRECTORY_SEPARATOR, '/', substr($chatbotRoot, strlen(rtrim($chatbotDocumentRoot, DIRECTORY_SEPARATOR))));
+if (empty($_SESSION['chatbot_csrf'])) {
+    $_SESSION['chatbot_csrf'] = bin2hex(random_bytes(32));
 }
+$chatbotCsrfToken = $_SESSION['chatbot_csrf'];
+// Use the same installation-aware route catalog as the chatbot backend.
+$chatbotBasePath = hr3_navigation_base_path($_SERVER, HR3_ROOT);
+$chatbotRoles = [];
+foreach ((array) ($_SESSION['roles'] ?? 'Employee') as $chatbotRole) {
+    foreach (explode(',', (string) $chatbotRole) as $roleName) $chatbotRoles[] = strtolower(trim($roleName));
+}
+$chatbotScope = array_intersect($chatbotRoles, ['admin', 'hr admin', 'hr3 admin']) ? 'all'
+    : (in_array('manager', $chatbotRoles, true) && !empty($_SESSION['department_id']) ? 'department' : 'self');
+$chatbotVerifiedLinks = (new ChatbotNavigation($chatbotBasePath))->links($chatbotScope);
+$chatbotShortcuts = ChatbotIntents::shortcuts($chatbotScope);
 $helpPath = $chatbotBasePath . '/include/systemHelp.php';
 $chatbotLogoUrl = $chatbotBasePath . '/picture/logo2.png';
 
@@ -541,7 +548,7 @@ button:disabled {
     color: var(--text);
     border-color: var(--border) !important;
 }
-#chatbotBox :is(.chatbot-header, .chatbot-composer, #shiftRequestForm) {
+#chatbotBox :is(.chatbot-header, .chatbot-composer) {
     background: var(--surface-muted);
     color: var(--text);
     border-color: var(--border);
@@ -554,7 +561,6 @@ button:disabled {
 #chatbotBox #chatContent { flex: 1 1 0; overflow-y: auto; overscroll-behavior: contain; }
 #chatbotBox .chatbot-composer { flex: 0 0 auto; }
 #chatbotBox .chatbot-composer button { flex-shrink: 0; }
-#chatbotBox #shiftRequestForm { max-height: 50%; overflow-y: auto; flex-shrink: 0; }
 #chatbotBox .chatbot-tool {
     background: var(--surface-hover);
     color: var(--text);
@@ -565,19 +571,42 @@ button:disabled {
     justify-content: center;
 }
 #chatbotBox .chatbot-tool:hover { background: var(--border); }
-#chatbotBox :is(#userInput, #shiftRequestForm input, #shiftRequestForm select) {
+#chatbotBox #userInput {
     min-width: 0;
     background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
 }
 #chatbotBox #userInput::placeholder { color: var(--muted); opacity: 1; }
-#chatbotBox #shiftRequestForm label { color: var(--text); }
 #chatbotBox .chat-bot { background: var(--surface-muted); color: var(--text); }
 #chatbotBox .chat-user { color: #fff; }
 #chatbotBox .chat-bot a { color: var(--accent); }
+#chatbotBox .chat-bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
+#chatbotBox .chatbot-sources { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.85em; }
 #chatbotBox :is(.loading-text, .dot) { color: var(--muted); }
 #chatbotBox .dot { background: var(--muted); }
+#chatbotBox .chatbot-quick-actions { display: flex; gap: 6px; padding: 8px 12px; flex-shrink: 0; overflow-x: auto; border-bottom: 1px solid var(--border); }
+#chatbotBox .chatbot-quick-actions button, #chatbotBox #chatRetryBtn { flex-shrink: 0; border: 1px solid var(--border); border-radius: 16px; padding: 7px 10px; font-size: 12px; background: var(--surface-muted); color: var(--text); min-height: 36px; }
+#chatbotBox button:disabled { opacity: .55; cursor: wait; }
+#chatbotBox .chatbot-status { padding: 5px 12px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+#chatbotBox .chatbot-notice { padding: 10px 12px; font-size: 13px; border-top: 1px solid var(--border); background: var(--surface-muted); flex-shrink: 0; }
+#chatbotBox .chatbot-notice[hidden] { display: none; }
+#chatbotBox #chatRetryBtn { margin-top: 6px; }
+#chatbotBox .chatbot-shortcuts { flex-shrink: 0; }
+#chatbotBox .chatbot-more-actions { display: flex; gap: 6px; flex-wrap: wrap; max-height: 145px; overflow-y: auto; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+#chatbotBox .chatbot-more-actions[hidden] { display: none; }
+#chatbotBox .chatbot-more-actions button { border: 1px solid var(--border); background: var(--surface-muted); color: var(--text); border-radius: 16px; min-height: 36px; padding: 6px 10px; font-size: 12px; }
+#chatbotBox .chatbot-card { white-space: normal; }
+#chatbotBox .chatbot-card h3 { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
+#chatbotBox .chatbot-card-summary { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+#chatbotBox .chatbot-card-item { padding: 8px 0; border-top: 1px solid var(--border); }
+#chatbotBox .chatbot-card-item dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; }
+#chatbotBox .chatbot-card-item dt { color: var(--muted); font-size: 12px; }
+#chatbotBox .chatbot-card-item dd { margin: 0; }
+#chatbotBox .chatbot-answer-meta { margin-top: 10px; font-size: 11px; color: var(--muted); white-space: normal; }
+#chatbotBox .chatbot-feedback { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; white-space: normal; font-size: 11px; }
+#chatbotBox .chatbot-feedback button { padding: 5px 8px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--surface); min-height: 32px; }
+#chatbotBox .chatbot-feedback button[aria-pressed="true"] { border-color: var(--accent); }
 </style>
 <?php if (empty($chatbotPartial)): ?>
 <?php require_once HR3_ROOT . '/resources/views/partials/assets.php'; ?>
@@ -646,41 +675,30 @@ button:disabled {
     </div>
   </div>
 
-  <!-- Chat Content -->
-  <div id="chatContent" class="p-4 flex flex-col gap-2 overflow-y-auto flex-1"></div>
-  
-  <!-- SHIFT REQUEST FORM (hidden by default) -->
-  <div id="shiftRequestForm" class="p-3 bg-gray-900 border-t border-gray-700 flex flex-col gap-2 hidden">
-    <label class="text-white">Select Date:</label>
-    <input type="text" id="requestDate" placeholder="mm/dd/yyyy" class="rounded px-2 py-1 text-white">
-
-    <label class="text-white">Request Type:</label>
-    <select id="requestType" class="rounded px-2 py-1 text-white">
-      <option value="">Select Request Type</option>
-    </select>
-
-    <label class="text-white">Select Shift (optional):</label>
-    <select id="shiftId" class="rounded px-2 py-1 text-white">
-      <option value="">None</option>
-    </select>
-
-    <label class="text-white">Notes (optional):</label>
-    <input type="text" id="shiftNotes" placeholder="Enter notes" class="rounded px-2 py-1 text-white">
-
-    <!-- Buttons row -->
-    <div class="flex gap-2 mt-2">
-      <button id="submitShiftRequest" class="flex-1 bg-green-600 hover:bg-green-700 px-3 py-2 text-white rounded-lg transition-colors">
-        Submit Request
-      </button>
-      <button id="closeShiftForm" class="flex-1 bg-red-600 hover:bg-red-700 px-3 py-2 text-white rounded-lg transition-colors">
-        Close Form
-      </button>
+  <div class="chatbot-shortcuts">
+    <div class="chatbot-quick-actions" aria-label="Common HR questions">
+      <?php foreach (array_slice($chatbotShortcuts, 0, 3) as $shortcut): ?>
+      <button type="button" data-chat-question="<?= htmlspecialchars($shortcut['question'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($shortcut['label'], ENT_QUOTES, 'UTF-8') ?></button>
+      <?php endforeach; ?>
+      <button id="chatMoreBtn" type="button" aria-controls="chatMoreQuestions" aria-expanded="false">More</button>
     </div>
+    <div id="chatMoreQuestions" class="chatbot-more-actions" aria-label="More HR questions" hidden>
+      <?php foreach (array_slice($chatbotShortcuts, 3) as $shortcut): ?>
+      <button type="button" data-chat-question="<?= htmlspecialchars($shortcut['question'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($shortcut['label'], ENT_QUOTES, 'UTF-8') ?></button>
+      <?php endforeach; ?>
+    </div>
+  </div>
+  <div id="chatStatus" class="chatbot-status" role="status">Ask about your shift, attendance, leave, or HR guidance.</div>
+  <!-- Chat Content -->
+  <div id="chatContent" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions" class="p-4 flex flex-col gap-2 overflow-y-auto flex-1"></div>
+  <div id="chatNotice" class="chatbot-notice" hidden>
+    <div id="chatNoticeText" role="status"></div>
+    <button id="chatRetryBtn" type="button">Retry question</button>
   </div>
   
   <!-- Chat Input -->
   <div class="chatbot-composer p-3 border-t flex gap-2 items-center relative">
-    <input id="userInput" type="text" placeholder="Type a message or say 'Hey Chatbot'..." class="flex-1 rounded-lg px-3 py-2 text-white text-sm">
+    <input id="userInput" type="text" aria-label="Your HR question" placeholder="Ask an HR question…" class="flex-1 rounded-lg px-3 py-2 text-white text-sm">
     <button id="voiceBtn" class="bg-green-600 px-3 py-2 text-white rounded-lg hover:bg-green-700 transition-colors relative" title="Click to talk">
       🎤
       <span class="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full" id="voiceActiveDot"></span>
@@ -698,7 +716,6 @@ button:disabled {
 // DOM Elements
 const box = document.getElementById("chatbotBox");
 const chatContent = document.getElementById("chatContent");
-const shiftForm = document.getElementById("shiftRequestForm");
 const userInput = document.getElementById("userInput");
 const sendBtn = document.getElementById("sendBtn");
 const voiceBtn = document.getElementById("voiceBtn");
@@ -717,11 +734,10 @@ const zoomBtn = document.getElementById("zoomBtn");
 // User and API info
 const userId = "<?php echo htmlspecialchars($userId, ENT_QUOTES); ?>";
 const chatbotBasePath = <?= json_encode($chatbotBasePath, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+const chatbotVerifiedLinks = <?= json_encode($chatbotVerifiedLinks, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 const apiBase = `${chatbotBasePath}/api/chatbotApi.php`;
-const apiUrl = `${apiBase}?user_id=${encodeURIComponent(userId)}`;
-
-// Constants
-const MIN_LOADING_TIME = 800;
+const apiUrl = `${apiBase}?action=chatbot`;
+const chatbotCsrfToken = <?= json_encode($chatbotCsrfToken, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
 // Voice recognition variables
 let wakeWordRecognition = null;
@@ -1389,41 +1405,48 @@ testWakeWord.addEventListener('click', async () => {
 
 // Send message
 sendBtn.onclick = sendMessage;
-userInput.addEventListener("keypress", e => { if(e.key==="Enter") sendMessage(); });
+userInput.addEventListener("keydown", e => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendMessage(); }
+});
+box.querySelectorAll('[data-chat-question]').forEach(button => {
+    button.addEventListener('click', () => {
+        document.getElementById('chatMoreQuestions').hidden = true;
+        document.getElementById('chatMoreBtn').setAttribute('aria-expanded', 'false');
+        sendMessage(button.dataset.chatQuestion);
+    });
+});
+document.getElementById('chatMoreBtn').addEventListener('click', () => {
+    const panel = document.getElementById('chatMoreQuestions');
+    panel.hidden = !panel.hidden;
+    document.getElementById('chatMoreBtn').setAttribute('aria-expanded', String(!panel.hidden));
+});
+document.getElementById('chatRetryBtn').addEventListener('click', () => sendMessage(chatRequestState.failedMessage));
 
 // ==================== MESSAGE FUNCTIONS ====================
+
+const chatRequestState = { sending: false, failedMessage: '', retryAt: 0, retryTimer: null };
 
 function showLoadingIndicator() {
     const loadingDiv = document.createElement("div");
     loadingDiv.id = "loadingIndicator";
     loadingDiv.className = "chat-bubble chat-bot loading-text";
-    loadingDiv.innerHTML = '<span class="loading-spinner"></span> Thinking...';
+    loadingDiv.innerHTML = '<span class="loading-spinner"></span> Checking your question…';
     chatContent.appendChild(loadingDiv);
     chatContent.scrollTop = chatContent.scrollHeight;
-    return Date.now();
 }
 
-async function removeLoadingIndicator(startTime) {
+function removeLoadingIndicator() {
     const loadingIndicator = document.getElementById("loadingIndicator");
     if (!loadingIndicator) return;
-    
-    const elapsedTime = Date.now() - startTime;
-    const remainingTime = MIN_LOADING_TIME - elapsedTime;
-    
-    if (remainingTime > 0) {
-        await new Promise(resolve => setTimeout(resolve, remainingTime));
-    }
-    
-    const currentIndicator = document.getElementById("loadingIndicator");
-    if (currentIndicator) {
-        currentIndicator.remove();
-    }
+    loadingIndicator.remove();
 }
 
 function disableInputs(disabled = true) {
     userInput.disabled = disabled;
     sendBtn.disabled = disabled;
     voiceBtn.disabled = disabled;
+    box.querySelectorAll('[data-chat-question]').forEach(button => { button.disabled = disabled; });
+    chatContent.setAttribute('aria-busy', String(disabled));
     
     if (disabled) {
         userInput.classList.add('opacity-50');
@@ -1437,57 +1460,92 @@ function disableInputs(disabled = true) {
     }
 }
 
-async function sendMessage() {
-    const msg = userInput.value.trim();
-    if(!msg) return;
-    
+function clearChatNotice() {
+    if (chatRequestState.retryTimer !== null) clearInterval(chatRequestState.retryTimer);
+    chatRequestState.retryTimer = null;
+    document.getElementById('chatNotice').hidden = true;
+}
+
+function updateChatRetry() {
+    const remaining = Math.max(0, Math.ceil((chatRequestState.retryAt - Date.now()) / 1000));
+    const button = document.getElementById('chatRetryBtn');
+    button.disabled = remaining > 0 || chatRequestState.sending;
+    button.textContent = remaining > 0 ? `Retry in ${remaining}s` : 'Retry question';
+    // Keep the announcement stable; only the button carries the ticking timer.
+    if (remaining === 0 && chatRequestState.retryTimer !== null) {
+        clearInterval(chatRequestState.retryTimer);
+        chatRequestState.retryTimer = null;
+    }
+}
+
+function showChatFailure(message, question, retryAfter = 0) {
+    clearChatNotice();
+    chatRequestState.failedMessage = question;
+    chatRequestState.retryAt = Date.now() + Math.min(86400, Math.max(0, Number(retryAfter) || 0)) * 1000;
+    document.getElementById('chatNoticeText').textContent = message;
+    document.getElementById('chatNotice').hidden = false;
+    updateChatRetry();
+    if (chatRequestState.retryAt > Date.now()) chatRequestState.retryTimer = setInterval(updateChatRetry, 1000);
+}
+
+async function sendMessage(question = null) {
+    if (chatRequestState.sending) return;
+    const msg = (typeof question === 'string' ? question : userInput.value).trim();
+    if (!msg) return;
+    chatRequestState.sending = true;
+    clearChatNotice();
     disableInputs(true);
-    
-    chatContent.innerHTML += `<div class="chat-bubble chat-user"></div>`;
-    chatContent.lastElementChild.textContent = msg;
+    document.getElementById('chatStatus').textContent = 'Checking current records or HR guidance…';
+    const userDiv = document.createElement('div');
+    userDiv.className = 'chat-bubble chat-user';
+    userDiv.textContent = msg;
+    chatContent.appendChild(userDiv);
     chatContent.scrollTop = chatContent.scrollHeight;
     saveHistory("user", msg);
     
-    if(msg.toLowerCase().startsWith("/request_shift")){
-        shiftForm.classList.remove("hidden");
-        await loadRequestTypes();
-        await loadShifts();
-    }
-    
-    const loadingStartTime = showLoadingIndicator();
+    userInput.value = '';
+    showLoadingIndicator();
+    const abort = new AbortController();
+    const timeout = setTimeout(() => abort.abort(), 110000);
     
     try {
         const res = await fetch(apiUrl, {
             method:"POST",
-            headers:{"Content-Type":"application/x-www-form-urlencoded"},
+            headers:{"Content-Type":"application/x-www-form-urlencoded", "X-CSRF-Token": chatbotCsrfToken},
             body:"message="+encodeURIComponent(msg)+"&action=chatbot",
-            credentials:"same-origin"
+            credentials:"same-origin",
+            signal: abort.signal
         });
         
         const data = await res.json();
+        if (!res.ok || data.success === false) {
+            const message = typeof data.error === 'string' ? data.error : 'The assistant could not complete this question. Please try again.';
+            showChatFailure(message, msg, res.status === 429 ? (data.retry_after || res.headers.get('Retry-After') || 60) : 0);
+            document.getElementById('chatStatus').textContent = res.status === 429 && ['provider', 'budget', 'queue'].includes(data.limit_source)
+                ? 'AI is busy. The quick actions above still read live system data.' : 'Question unsuccessful. Your question is available to retry.';
+            return;
+        }
         const reply = getReplyText(data);
-        
-        await removeLoadingIndicator(loadingStartTime);
+        removeLoadingIndicator();
         
         const botDiv = document.createElement("div");
         botDiv.className = "chat-bubble chat-bot";
-        botDiv.innerHTML = linkify(reply);
+        renderChatAnswer(botDiv, data);
         chatContent.appendChild(botDiv);
-        saveHistory("bot", reply);
+        saveHistory("bot", chatHistoryPayload(data));
+        document.getElementById('chatStatus').textContent = data.provider === 'system'
+            ? 'Answered directly from the system · Asia/Manila' : 'AI answer · Review the supporting records and sources.';
     } catch (err) {
-        await removeLoadingIndicator(loadingStartTime);
-        
-        const botDiv = document.createElement("div");
-        botDiv.className = "chat-bubble chat-bot";
-        botDiv.innerHTML = linkify(`Sorry, something went wrong: ${err.message}`);
-        chatContent.appendChild(botDiv);
-        saveHistory("bot", `Sorry, something went wrong: ${err.message}`);
+        showChatFailure(err.name === 'AbortError' ? 'The request took too long. Please retry your question.' : 'Could not reach the assistant. Check your connection and retry.', msg);
+        document.getElementById('chatStatus').textContent = 'Question unsuccessful. Your question is available to retry.';
     } finally {
+        clearTimeout(timeout);
+        removeLoadingIndicator();
+        chatRequestState.sending = false;
         disableInputs(false);
+        updateChatRetry();
+        chatContent.scrollTop = chatContent.scrollHeight;
     }
-    
-    chatContent.scrollTop = chatContent.scrollHeight;
-    userInput.value = "";
 }
 
 function getReplyText(data) {
@@ -1503,12 +1561,248 @@ function getReplyText(data) {
     return JSON.stringify(data);
 }
 
-function linkify(text) {
-    const escaped = text
+function escapeChatHtml(text) {
+    return String(text)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    return escaped.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="underline text-blue-300">$1</a>');
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+// Model output and saved conversations cannot introduce new clickable routes.
+function verifiedChatUrl(value) {
+    if (typeof value !== 'string' || /[\\\u0000-\u0020\u007f<>"'%]/.test(value)) return '';
+    let path = value;
+    if (/^https?:\/\//.test(value)) {
+        let parsed;
+        try { parsed = new URL(value); } catch (_) { return ''; }
+        if (parsed.origin !== window.location.origin || parsed.username || parsed.password) return '';
+        const pathStart = value.indexOf('/', value.indexOf('://') + 3);
+        if (pathStart < 0) return '';
+        path = value.slice(pathStart);
+        // Reject dot segments or other URL normalization instead of repairing them.
+        if (path !== parsed.pathname + parsed.search + parsed.hash) return '';
+    }
+    if (!path.startsWith('/') || path.startsWith('//')) return '';
+    const parts = path.match(/^([^?#]+)(\?[^#]*)?(#[A-Za-z][A-Za-z0-9_-]{0,79})?$/);
+    if (!parts) return '';
+    const page = Object.keys(chatbotVerifiedLinks).find(key => chatbotVerifiedLinks[key].url === parts[1]);
+    if (!page) return '';
+    if (parts[2]) {
+        if (page !== 'no_shifts' || !/^\?(?:start_date=\d{4}-\d{2}-\d{2}&end_date=\d{4}-\d{2}-\d{2}|end_date=\d{4}-\d{2}-\d{2}&start_date=\d{4}-\d{2}-\d{2})$/.test(parts[2])) return '';
+        const dates = new URLSearchParams(parts[2]);
+        const start = dates.get('start_date');
+        const end = dates.get('end_date');
+        const validDate = date => {
+            if (date.startsWith('0000-')) return false;
+            const parsed = new Date(date + 'T00:00:00Z');
+            return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+        };
+        if (!validDate(start) || !validDate(end) || start > end) return '';
+    }
+    return path;
+}
+
+function linkify(text) {
+    // Keep output readable when the model includes simple Markdown markers.
+    const readable = String(text).replace(/\[([^\]\n]+)\]\(([^)\n]+)\)/g, '$1 ($2)')
+        .replace(/\*\*([^*\n]+)\*\*/g, '$1');
+    const tokens = /https?:\/\/[^\s<>"']+|\/[^\s<>"']+/g;
+    let html = '';
+    let end = 0;
+    for (const match of readable.matchAll(tokens)) {
+        html += escapeChatHtml(readable.slice(end, match.index));
+        const candidate = match[0].replace(/[),.;!?]+$/, '');
+        const url = verifiedChatUrl(candidate);
+        html += url ? `<a href="${escapeChatHtml(url)}" target="_blank" rel="noopener noreferrer" class="underline text-blue-300">${escapeChatHtml(candidate)}</a>${escapeChatHtml(match[0].slice(candidate.length))}`
+            : escapeChatHtml(match[0]);
+        end = match.index + match[0].length;
+    }
+    return html + escapeChatHtml(readable.slice(end));
+}
+
+function appendChatLinks(container, links) {
+    if (!Array.isArray(links)) return;
+    const list = document.createElement('div');
+    list.className = 'chatbot-sources';
+    const seen = new Set();
+    links.forEach(item => {
+        if (!item || typeof item !== 'object') return;
+        const url = verifiedChatUrl(item.url);
+        if (!url || seen.has(url)) return;
+        seen.add(url);
+        const row = document.createElement('div');
+        const link = document.createElement('a');
+        link.href = url;
+        link.textContent = typeof item.title === 'string' ? item.title : 'Open system page';
+        link.className = 'underline text-blue-300';
+        row.appendChild(link);
+        list.appendChild(row);
+    });
+    if (list.childElementCount) container.appendChild(list);
+}
+
+function appendChatSources(container, sources) {
+    if (!Array.isArray(sources) || !sources.length) return;
+    const list = document.createElement('div');
+    list.className = 'chatbot-sources';
+    sources.forEach(source => {
+        if (!source || typeof source !== 'object') return;
+        const item = document.createElement('div');
+        const title = `[${source.number}] ${source.title}`;
+        const path = verifiedChatUrl(source.url);
+        if (path) {
+            const link = document.createElement('a');
+            link.href = path;
+            link.textContent = title;
+            link.className = 'underline text-blue-300';
+            item.appendChild(link);
+        } else {
+            item.textContent = title;
+        }
+        list.appendChild(item);
+    });
+    container.appendChild(list);
+}
+
+function chatReplyForHistory(reply, sources, links) {
+    const details = [];
+    const seen = new Set();
+    if (Array.isArray(links)) links.forEach(link => {
+        if (!link || typeof link !== 'object') return;
+        const url = verifiedChatUrl(link.url);
+        if (url && !seen.has(url)) {
+            seen.add(url);
+            details.push(`${typeof link.title === 'string' ? link.title : 'Open system page'}: ${url}`);
+        }
+    });
+    if (Array.isArray(sources)) sources.forEach(source => {
+        if (!source || typeof source !== 'object') return;
+        const url = verifiedChatUrl(source.url);
+        details.push(`[${source.number}] ${source.title}${url ? ' ' + url : ''}`);
+    });
+    return String(reply) + (details.length ? '\n\n' + details.join('\n') : '');
+}
+
+function renderChatAnswer(container, data, saved = false) {
+    const card = data.card;
+    if (card && typeof card.title === 'string' && Array.isArray(card.items) && card.items.length <= 25) {
+        const section = document.createElement('section');
+        section.className = 'chatbot-card';
+        const title = document.createElement('h3');
+        title.textContent = card.title;
+        section.appendChild(title);
+        const summary = document.createElement('div');
+        summary.className = 'chatbot-card-summary';
+        summary.textContent = [card.date, card.scope, card.summary].filter(value => typeof value === 'string' && value).join(' · ');
+        section.appendChild(summary);
+        card.items.forEach(item => {
+            if (!item || !Array.isArray(item.fields)) return;
+            const row = document.createElement('div');
+            row.className = 'chatbot-card-item';
+            if (typeof item.heading === 'string' && item.heading) {
+                const heading = document.createElement('strong');
+                heading.textContent = item.heading;
+                row.appendChild(heading);
+            }
+            const fields = document.createElement('dl');
+            item.fields.slice(0, 8).forEach(field => {
+                if (!field || typeof field.label !== 'string' || typeof field.value !== 'string') return;
+                const label = document.createElement('dt');
+                const value = document.createElement('dd');
+                label.textContent = field.label;
+                value.textContent = field.value;
+                fields.appendChild(label); fields.appendChild(value);
+            });
+            row.appendChild(fields); section.appendChild(row);
+        });
+        if (typeof card.note === 'string' && card.note) {
+            const note = document.createElement('p');
+            note.textContent = card.note;
+            section.appendChild(note);
+        }
+        container.appendChild(section);
+    } else container.innerHTML = linkify(getReplyText(data));
+    appendChatLinks(container, data.links);
+    appendChatSources(container, data.sources);
+    appendChatAnswerMeta(container, data, saved);
+    appendChatFeedback(container, data.response_id);
+}
+
+function appendChatAnswerMeta(container, data, saved = false) {
+    const value = data.checked_at;
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+]08:00$/.test(value)) return;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return;
+    const time = document.createElement('time');
+    time.className = 'chatbot-answer-meta';
+    time.dateTime = value;
+    const formatted = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    const source = data.data_available === false ? 'Data unavailable' : (data.provider === 'system' ? 'System data' : 'AI answer');
+    time.textContent = `${saved ? 'Saved answer · ' : ''}Checked at ${formatted} (Asia/Manila) · ${source}`;
+    time.style.display = 'block';
+    container.appendChild(time);
+}
+
+function appendChatFeedback(container, responseId) {
+    if (typeof responseId !== 'string' || !/^[a-f0-9]{32}$/.test(responseId)) return;
+    const row = document.createElement('div');
+    row.className = 'chatbot-feedback';
+    const status = document.createElement('span');
+    status.setAttribute('role', 'status');
+    status.textContent = 'Was this helpful?';
+    row.appendChild(status);
+    const buttons = [];
+    for (const [rating, label] of [['helpful', 'Helpful'], ['incorrect', 'Incorrect']]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', async () => {
+            buttons.forEach(item => { item.disabled = true; });
+            status.textContent = 'Saving feedback…';
+            const abort = new AbortController();
+            const timeout = setTimeout(() => abort.abort(), 10000);
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': chatbotCsrfToken },
+                    body: new URLSearchParams({ action: 'feedback', response_id: responseId, rating }).toString(),
+                    signal: abort.signal,
+                });
+                const result = await response.json();
+                if (!response.ok || result.success !== true) {
+                    status.textContent = [401, 403].includes(response.status) ? 'Refresh the page or sign in again to leave feedback.'
+                        : ([404, 409].includes(response.status) ? 'Feedback is already recorded or no longer available.' : 'Could not save feedback. Try again.');
+                    if (![401, 403, 404, 409].includes(response.status)) buttons.forEach(item => { item.disabled = false; });
+                    return;
+                }
+                button.setAttribute('aria-pressed', 'true');
+                status.textContent = 'Thank you for your feedback.';
+            } catch (_) {
+                status.textContent = 'Could not save feedback. Try again.';
+                buttons.forEach(item => { item.disabled = false; });
+            } finally { clearTimeout(timeout); }
+        });
+        buttons.push(button); row.appendChild(button);
+    }
+    container.appendChild(row);
+}
+
+function chatHistoryPayload(data) {
+    const stored = { hr3_chat: 2, reply: getReplyText(data), card: data.card, checked_at: data.checked_at, provider: data.provider, response_id: data.response_id, data_available: data.data_available,
+        links: Array.isArray(data.links) ? data.links.filter(link => link && verifiedChatUrl(link.url)) : [], sources: data.sources };
+    const json = JSON.stringify(stored);
+    return new TextEncoder().encode(json).length < 60000 ? json : chatReplyForHistory(stored.reply, stored.sources, stored.links);
+}
+
+function parseChatHistory(message) {
+    if (typeof message !== 'string') return null;
+    try {
+        const data = JSON.parse(message);
+        return data && data.hr3_chat === 2 && typeof data.reply === 'string' ? data : null;
+    } catch (_) { return null; }
 }
 
 function saveHistory(sender, message) {
@@ -1521,14 +1815,23 @@ function saveHistory(sender, message) {
 }
 
 async function loadChatHistory() {
+    const initialCount = chatContent.children.length;
     try {
         const res = await fetch(`${chatbotBasePath}/get_chat_history.php`);
         const history = await res.json();
+        // A fast shortcut click while history loads must keep its new message.
+        if (chatRequestState.sending || chatContent.children.length !== initialCount) return;
+        if (!Array.isArray(history)) return;
         chatContent.innerHTML = "";
         history.forEach(msg => {
             const div = document.createElement("div");
             div.className = msg.sender==="user"?"chat-bubble chat-user":"chat-bubble chat-bot";
-            div.innerHTML = msg.sender==="user" ? msg.message : linkify(msg.message);
+            if (msg.sender === "user") div.textContent = msg.message;
+            else {
+                const saved = parseChatHistory(msg.message);
+                if (saved) renderChatAnswer(div, saved, true);
+                else div.innerHTML = linkify(msg.message);
+            }
             chatContent.appendChild(div);
         });
         chatContent.scrollTop = chatContent.scrollHeight;
@@ -1536,96 +1839,6 @@ async function loadChatHistory() {
         console.log("Error loading history:", e);
     }
 }
-
-function getBaseUrl() {
-    return `${chatbotBasePath}/shift`;
-}
-
-async function loadRequestTypes() {
-    const select = document.getElementById("requestType");
-    try {
-        const res = await fetch(`${getBaseUrl()}/get_request_types.php`, { credentials: "include" });
-        if(!res.ok) throw new Error(`HTTP ${res.status}`);
-        const types = await res.json();
-        select.innerHTML = '<option value="">Select Request Type</option>';
-        types.forEach(t => {
-            const opt = document.createElement("option");
-            opt.value = t.type_name;
-            opt.textContent = t.type_name.replace("_"," ");
-            select.appendChild(opt);
-        });
-    } catch {
-        select.innerHTML = '<option value="">Failed to load</option>';
-    }
-}
-
-async function loadShifts() {
-    const select = document.getElementById("shiftId");
-    try {
-        const res = await fetch(`${getBaseUrl()}/get_shifts.php`, { credentials: "include" });
-        if(!res.ok) throw new Error(`HTTP ${res.status}`);
-        const shifts = await res.json();
-        select.innerHTML = '<option value="">None</option>';
-        shifts.forEach(s => {
-            const opt = document.createElement("option");
-            opt.value = s.shift_id;
-            opt.textContent = `${s.shift_code} - ${s.name} (${s.start_time} - ${s.end_time})`;
-            select.appendChild(opt);
-        });
-    } catch {
-        select.innerHTML = '<option value="">Failed to load</option>';
-    }
-}
-
-const closeBtn = document.getElementById('closeShiftForm');
-closeBtn.addEventListener('click', () => {
-    shiftForm.classList.add('hidden');
-});
-
-document.getElementById("submitShiftRequest").addEventListener("click", async () => {
-    const date = document.getElementById("requestDate").value;
-    const type = document.getElementById("requestType").value;
-    const shift = document.getElementById("shiftId").value;
-    const notes = document.getElementById("shiftNotes").value;
-    
-    if (!date || !type) {
-        alert("Please select date and request type.");
-        return;
-    }
-    
-    disableInputs(true);
-    
-    const message = `/request_shift ${date} ${type} ${shift} ${notes}`;
-    
-    chatContent.innerHTML += `<div class="chat-bubble chat-user"></div>`;
-    chatContent.lastElementChild.textContent = message;
-    chatContent.scrollTop = chatContent.scrollHeight;
-    saveHistory("user", message);
-    
-    const loadingStartTime = showLoadingIndicator();
-    
-    const res = await fetch(apiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: "message=" + encodeURIComponent(message) + "&action=chatbot",
-        credentials: "same-origin"
-    });
-    
-    const data = await res.json();
-    
-    await removeLoadingIndicator(loadingStartTime);
-    
-    const botDiv = document.createElement("div");
-    botDiv.className = "chat-bubble chat-bot";
-    const botReply = getReplyText(data);
-    botDiv.textContent = botReply;
-    chatContent.appendChild(botDiv);
-    chatContent.scrollTop = chatContent.scrollHeight;
-    saveHistory("bot", botReply);
-    
-    shiftForm.classList.add('hidden');
-    disableInputs(false);
-});
 
 // ==================== INITIALIZATION ====================
 

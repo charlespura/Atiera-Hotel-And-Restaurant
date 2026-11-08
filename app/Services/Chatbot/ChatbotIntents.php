@@ -1,0 +1,87 @@
+<?php
+
+/** Whole-question matching keeps extra names, instructions and ranges on the AI path. */
+final class ChatbotIntents
+{
+    public static function shortcuts(string $scope): array
+    {
+        $items = [
+            ['label' => 'My shift', 'question' => 'My shift today'],
+            ['label' => 'My attendance', 'question' => 'My attendance today'],
+            ['label' => 'Leave balance', 'question' => 'My leave balance'],
+            ['label' => 'Pending leave', 'question' => 'My pending leave'],
+            ['label' => 'My claims', 'question' => 'My claims'],
+            ['label' => 'My timesheet', 'question' => 'My timesheet'],
+            ['label' => 'Request leave', 'question' => 'Request leave'],
+        ];
+        if ($scope === 'department') $items[] = ['label' => 'Department attendance', 'question' => 'Department attendance today'];
+        if ($scope === 'all') $items[] = ['label' => 'All attendance', 'question' => 'All attendance today'];
+        if (in_array($scope, ['all', 'department'], true)) $items[] = ['label' => 'Without shifts', 'question' => 'Employees without shifts today'];
+        $items[] = ['label' => 'Help', 'question' => 'System help'];
+        return $items;
+    }
+
+    public static function match(string $question, string $scope, string $today): ?array
+    {
+        $text = strtolower(trim(preg_replace('/\s+/u', ' ', $question) ?? $question));
+        $text = rtrim($text, '?.!');
+        for ($i = 0; $i < 2; $i++) $text = preg_replace('/^(?:please |show me |what is |what\x{2019}s |what\x{27}s |pakita |paki )/u', '', $text) ?? $text;
+        $aliases = [
+            'schedule ko ngayon' => 'my shift today', 'shift ko ngayon' => 'my shift today', 'may pasok ba ako ngayon' => 'my shift today',
+            'schedule ko bukas' => 'my shift tomorrow', 'shift ko bukas' => 'my shift tomorrow', 'may pasok ba ako bukas' => 'my shift tomorrow',
+            'schedule ko kahapon' => 'my shift yesterday', 'shift ko kahapon' => 'my shift yesterday',
+            'attendance ko ngayon' => 'my attendance today', 'attendance ko kahapon' => 'my attendance yesterday',
+            'remaining leave ko' => 'my leave balance', 'leave balance ko' => 'my leave balance', 'ilan pa leave ko' => 'my leave balance',
+            'pending leave ko' => 'my pending leave', 'leave requests ko' => 'my leave requests',
+            'claims ko' => 'my claims', 'pending claims ko' => 'my pending claims', 'timesheet ko' => 'my timesheet',
+            'paano mag request ng leave' => 'request leave', 'paano mag request ng shift' => 'request shift',
+        ];
+        $language = isset($aliases[$text]) ? 'tl' : 'en';
+        $text = $aliases[$text] ?? $text;
+        $plan = ['arguments' => ['self_only' => true], 'language' => $language, 'scope' => 'self'];
+        if (preg_match('/^my (shift|shifts|schedule|attendance)(?: (today|tomorrow|yesterday))?$/D', $text, $m)) {
+            $kind = $m[1] === 'attendance' ? 'attendance' : 'schedule';
+            $day = $m[2] ?? 'today';
+            $date = (new DateTimeImmutable($today, new DateTimeZone('Asia/Manila')))->modify($day === 'tomorrow' ? '+1 day' : ($day === 'yesterday' ? '-1 day' : '+0 days'))->format('Y-m-d');
+            $plan['arguments'] += ['start_date' => $date, 'end_date' => $date];
+            return $plan + ['kind' => $kind, 'tool' => $kind === 'schedule' ? 'get_schedules' : 'get_attendance', 'page' => $kind === 'schedule' ? ($scope === 'self' ? 'shift_requests' : 'shift_calendar') : 'attendance'];
+        }
+        $personal = [
+            'my leave balance' => ['balance', 'get_leave_balances', 'leave_balance'],
+            'my leave balances' => ['balance', 'get_leave_balances', 'leave_balance'],
+            'my remaining leave' => ['balance', 'get_leave_balances', 'leave_balance'],
+            'my pending leave' => ['leave', 'get_leave_requests', 'leave', 'Pending'],
+            'my pending leave requests' => ['leave', 'get_leave_requests', 'leave', 'Pending'],
+            'my leave requests' => ['leave', 'get_leave_requests', 'leave'],
+            'my claims' => ['claims', 'get_claims', 'claims'],
+            'my pending claims' => ['claims', 'get_claims', 'claims', 'Submitted'],
+            'my timesheet' => ['timesheets', 'get_timesheets', 'timesheet'],
+            'my timesheets' => ['timesheets', 'get_timesheets', 'timesheet'],
+        ];
+        if (isset($personal[$text])) {
+            [$kind, $tool, $page] = $personal[$text];
+            if (isset($personal[$text][3])) $plan['arguments']['status'] = $personal[$text][3];
+            return $plan + compact('kind', 'tool', 'page');
+        }
+        if (in_array($text, ['verified acc', 'verified accounts', 'verified account count', 'how many verified accounts'], true)) {
+            $plan['arguments'] = [];
+            $plan['scope'] = $scope;
+            return $plan + ['kind' => 'statistics', 'tool' => 'get_user_statistics', 'page' => ''];
+        }
+        if (in_array($text, ['department attendance today', 'team attendance today', 'all attendance today', 'employees without shifts today'], true)) {
+            $plan['scope'] = $scope;
+            $plan['arguments'] = ['start_date' => $today, 'end_date' => $today];
+            if ($scope === 'self') return $plan + ['kind' => 'clarification', 'reply' => 'You can view your own records. Try “My attendance today” or “My shift today”.'];
+            if ($scope === 'all' && in_array($text, ['department attendance today', 'team attendance today'], true)) return $plan + ['kind' => 'clarification', 'reply' => 'Which department do you mean? Use the Attendance page to choose a department; “All attendance today” shows all accessible employees.'];
+            if ($scope === 'department' && $text === 'all attendance today') return $plan + ['kind' => 'clarification', 'reply' => 'Your access covers your department. Try “Department attendance today”.'];
+            $noShift = $text === 'employees without shifts today';
+            return $plan + ['kind' => $noShift ? 'no_shifts' : 'attendance', 'tool' => $noShift ? 'get_employees_without_shifts' : 'get_attendance', 'page' => $noShift ? 'no_shifts' : 'attendance'];
+        }
+        $pages = ['help' => 'help', 'system help' => 'help', 'open help' => 'help', 'request leave' => 'assign_leave', 'request shift' => 'shift_requests', '/request_shift' => 'shift_requests'];
+        if (isset($pages[$text])) {
+            $plan['arguments'] = ['page' => $pages[$text]];
+            return $plan + ['kind' => 'navigation', 'tool' => 'get_navigation_link', 'page' => $pages[$text]];
+        }
+        return null;
+    }
+}
