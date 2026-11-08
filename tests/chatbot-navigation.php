@@ -1,0 +1,96 @@
+<?php
+require __DIR__ . '/../app/Services/Chatbot/ChatbotNavigation.php';
+
+$checks = 0;
+$check = static function (bool $condition, string $description) use (&$checks): void {
+    $checks++;
+    if (!$condition) {
+        throw new LogicException($description);
+    }
+};
+
+foreach (['', '/', '/public_html', '/nested/hr3'] as $base) {
+    $navigation = new ChatbotNavigation($base);
+    $prefix = rtrim($base, '/');
+    $report = $navigation->resolve('no_shifts', 'all');
+    $check($report['success'] && $report['url'] === $prefix . '/shift/noShift.php', 'No-shift links must use the actual report and deployment path.');
+    $check($report['title'] === 'No Shift Employees', 'Verified links need a human label.');
+    $check($navigation->resolve('shift_requests', 'all')['url'] === $prefix . '/shift/reqShift.php', 'Shift requests and no-shift reports have different destinations.');
+    $check(!$navigation->allows($prefix . '/shift_requests', 'all'), 'Invented aliases must not become links.');
+    $check($navigation->allows($report['url'], 'all'), 'Verified report destinations must be allowed.');
+    $check($navigation->allows($report['url'] . '?start_date=2026-11-08&end_date=2026-11-08', 'all'), 'The screenshot date must reach the report as supported GET filters.');
+    $check($navigation->allows($report['url'] . '?end_date=2026-11-08&start_date=2026-11-01#report', 'department'), 'Date query order and benign anchors do not change the report destination.');
+    $check($navigation->allows($prefix . '/include/systemHelp.php#chatbot', 'self'), 'Known help anchors remain usable.');
+    $check(!$navigation->resolve('no_shifts', 'self')['success'], 'Employees must not receive the management no-shift report.');
+    $check(!$navigation->allows($report['url'], 'self'), 'Role-restricted report URLs must fail validation.');
+    $check($navigation->resolve('claims', 'self')['url'] === $prefix . '/claims/employee_claims_list.php', 'Employee claims links use the employee list.');
+    $check($navigation->resolve('leave_balance', 'self')['url'] === $prefix . '/leave/leaveBalance.php', 'Employee leave balances use their own page.');
+    $check($navigation->resolve('assign_leave', 'self')['title'] === 'Request Leave', 'Employee leave form has a role-appropriate label.');
+    $check($navigation->resolve('shift_calendar', 'all')['url'] === $prefix . '/shift/viewShift.php', 'Seeded shift guide points to an existing verified staff page.');
+
+    foreach ($navigation->links('all') as $page => $link) {
+        $relative = substr($link['url'], strlen($prefix));
+        $check(is_file(dirname(__DIR__) . $relative) && $navigation->allows($link['url'], 'all'), 'Every advertised page must exist and validate: ' . $page);
+    }
+
+    foreach ([
+        'https://hr3.example.com/shift_requests',
+        'https://localhost' . $report['url'],
+        '//hr3.example.com' . $report['url'],
+        'javascript:alert(1)',
+        $prefix . '/api/chatbotApi.php',
+        $prefix . '/.env',
+        $prefix . '/shift/../shift/noShift.php',
+        $prefix . '/shift/%6eoShift.php',
+        $prefix . '//shift/noShift.php',
+        $report['url'] . '?redirect=https://example.com',
+        $report['url'] . '?start_date=2026-11-08',
+        $report['url'] . '?start_date=2026-11-08&end_date=2026-11-07',
+        $report['url'] . '?start_date=2026-02-30&end_date=2026-03-01',
+        $report['url'] . '?start_date=0000-01-01&end_date=2026-11-08',
+        $report['url'] . '?start_date=2026-11-08&end_date=2026-11-08&start_date=2026-11-07',
+        $report['url'] . '?start_date[]=2026-11-08&end_date=2026-11-08',
+        $report['url'] . '?start_date=2026-11-08&end_date=2026-11-08&employee_id=other',
+        $prefix . '/claims/claims.php?delete=1',
+        $report['url'] . '#<script>',
+        $report['url'] . "\n",
+    ] as $unverified) {
+        $check(!$navigation->allows($unverified, 'all'), 'Unverified addresses and unsupported filters must be rejected.');
+    }
+}
+
+$directory = sys_get_temp_dir() . '/hr3-navigation-' . bin2hex(random_bytes(6));
+mkdir($directory);
+mkdir($directory . '/timesheet');
+mkdir($directory . '/claims');
+file_put_contents($directory . '/timesheet/dashboard.php', '<?php');
+$outside = tempnam(sys_get_temp_dir(), 'hr3-outside-');
+file_put_contents($outside, '<?php');
+try {
+    symlink($outside, $directory . '/claims/claims.php');
+    $navigation = new ChatbotNavigation('/hr', $directory);
+    $check($navigation->resolve('dashboard', 'all')['success'], 'Known pages inside a configured installation remain available.');
+    $check(!$navigation->resolve('claims', 'all')['success'], 'A registered symlink outside the installation must not be advertised.');
+    $check(!$navigation->resolve('timesheet', 'all')['success'], 'Known but missing UI pages must not be advertised.');
+    $check(!$navigation->resolve('../timesheet/dashboard.php', 'all')['success'], 'Caller-supplied paths must never substitute for registered page names.');
+    unlink($directory . '/timesheet/dashboard.php');
+    clearstatcache();
+    $check(!$navigation->allows('/hr/timesheet/dashboard.php', 'all'), 'A removed page must no longer validate.');
+    foreach (['https://example.com/hr', '//example.com/hr', '/../hr', '/hr?redirect=other'] as $invalidBase) {
+        try {
+            new ChatbotNavigation($invalidBase, $directory);
+            $check(false, 'External or ambiguous installation prefixes must be rejected.');
+        } catch (InvalidArgumentException $error) {
+            $check(true, 'Invalid installation prefix rejected.');
+        }
+    }
+} finally {
+    if (is_file($directory . '/timesheet/dashboard.php')) unlink($directory . '/timesheet/dashboard.php');
+    unlink($directory . '/claims/claims.php');
+    unlink($outside);
+    rmdir($directory . '/claims');
+    rmdir($directory . '/timesheet');
+    rmdir($directory);
+}
+
+echo $checks . " chatbot navigation checks passed.\n";

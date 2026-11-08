@@ -1,0 +1,61 @@
+<?php
+require_once __DIR__ . '/../app/Services/Chatbot/KnowledgeRetriever.php';
+
+function knowledge_expect(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+$directory = sys_get_temp_dir() . '/hr3-knowledge-' . bin2hex(random_bytes(8));
+mkdir($directory, 0700);
+mkdir($directory . '/nested', 0700);
+try {
+    file_put_contents($directory . '/leave.md', "# Leave requests\nSource: /include/systemHelp.php\n\n## Submit leave\n\nCheck your leave balance before submitting a leave request. Attach documents if required.\n\n## Approvals\n\nView pending leave requests and their approval status.\n");
+    file_put_contents($directory . '/nested/claims.txt', "# Claims reimbursement\n\nCreate an expense claim and upload receipts before submitting the claim.\n");
+    file_put_contents($directory . '/README.md', "# Hidden maintenance\nNever retrieve hiddenmaintenancetoken.\n");
+    file_put_contents($directory . '/.hidden.md', "# Private\nNever retrieve hiddenprivatetoken.\n");
+    file_put_contents($directory . '/not-a-document.php', 'forbiddenexecutabletoken');
+    file_put_contents($directory . '/unsafe.md', "# Unsafe citation\nSource: https://external.invalid/policy\n\nCitationfixturetoken is documented locally.\n");
+    file_put_contents($directory . '/long.md', "# Long handbook\n\n" . str_repeat('longfixturetoken example content. ', 180));
+
+    $retriever = new KnowledgeRetriever($directory);
+    $leave = $retriever->search('How do I submit leave requests?', 1);
+    knowledge_expect(count($leave) === 1, 'A relevant leave section should be retrieved.');
+    knowledge_expect(strpos($leave[0]['title'], 'Submit leave') !== false, 'Title matching should rank submission guidance first.');
+    knowledge_expect($leave[0]['source'] === '/include/systemHelp.php', 'The internal source citation should be preserved.');
+    knowledge_expect(array_keys($leave[0]) === ['id', 'title', 'content', 'source'], 'Only public retrieval fields should be returned.');
+    knowledge_expect($leave === $retriever->search('How do I submit leave requests?', 1), 'IDs and search ordering should be deterministic.');
+
+    $claims = $retriever->search('reimbursements receipts', 1);
+    knowledge_expect(count($claims) === 1 && strpos($claims[0]['title'], 'Claims') !== false, 'Nested text files and domain word normalization should work.');
+    knowledge_expect($claims[0]['source'] === 'resources/chatbot/knowledge/nested/claims.txt', 'Unpublished documents should carry a local file reference.');
+    knowledge_expect($retriever->search('astronauts intergalactic') === [], 'No matching words should return no evidence.');
+    knowledge_expect($retriever->search('how do i') === [], 'Stopwords alone should return no evidence.');
+    knowledge_expect($retriever->search('hiddenmaintenancetoken') === [], 'Maintenance instructions should not enter the corpus.');
+    knowledge_expect($retriever->search('hiddenprivatetoken') === [], 'Hidden files should not enter the corpus.');
+    knowledge_expect($retriever->search('forbiddenexecutabletoken') === [], 'Executable files should not enter the corpus.');
+    knowledge_expect($retriever->search('leave', 0) === [], 'An empty result limit should be honored.');
+    knowledge_expect((new KnowledgeRetriever($directory . '/missing'))->search('leave') === [], 'A missing collection should degrade to no evidence.');
+
+    $unsafe = $retriever->search('citationfixturetoken', 1);
+    knowledge_expect($unsafe[0]['source'] === 'resources/chatbot/knowledge/unsafe.md', 'Documents cannot inject external citation links.');
+    $long = $retriever->search('longfixturetoken', 8);
+    knowledge_expect(count($long) > 1, 'Large documents should be split into multiple context chunks.');
+    foreach ($long as $chunk) {
+        knowledge_expect(strlen($chunk['content']) <= 1600, 'Context chunks should be bounded.');
+    }
+
+    $seed = new KnowledgeRetriever(__DIR__ . '/../resources/chatbot/knowledge');
+    $timesheet = $seed->search('How do I export a timesheet report?', 1);
+    knowledge_expect(count($timesheet) === 1 && strpos($timesheet[0]['title'], 'Timesheet') !== false, 'The shipped guidance should retrieve the relevant workflow.');
+    knowledge_expect(strpos($timesheet[0]['content'], 'Excel') !== false, 'The shipped answer evidence should contain the documented export formats.');
+    echo "Chatbot knowledge retrieval checks passed.\n";
+} finally {
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($files as $file) {
+        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+    }
+    rmdir($directory);
+}

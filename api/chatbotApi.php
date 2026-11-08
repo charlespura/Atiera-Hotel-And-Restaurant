@@ -1,4 +1,10 @@
 <?php
+// Route browser chat through the authenticated Groq/RAG controller before legacy setup.
+if (($_GET['action'] ?? $_POST['action'] ?? '') === 'chatbot') {
+    require dirname(__DIR__) . '/app/Http/Controllers/Chat/AssistantController.php';
+    exit;
+}
+
 /**
  * Unified Mobile API
  * Combined API for Leave, Shift, Claims, Timesheet, Profile

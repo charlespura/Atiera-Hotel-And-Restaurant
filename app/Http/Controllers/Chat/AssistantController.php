@@ -1,0 +1,167 @@
+<?php
+require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
+require_once HR3_ROOT . '/app/Support/navigation.php';
+
+ob_start();
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+ini_set('display_errors', '0');
+date_default_timezone_set('Asia/Manila');
+
+function hr3_chatbot_json(array $body, int $status = 200): void
+{
+    while (ob_get_level()) ob_end_clean();
+    http_response_code($status);
+    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    hr3_chatbot_json(['success' => false, 'error' => 'Use POST to send a chatbot message.'], 405);
+}
+if (session_status() === PHP_SESSION_NONE) session_start();
+if (empty($_SESSION['user_id']) || empty($_SESSION['employee_id'])) {
+    hr3_chatbot_json(['success' => false, 'error' => 'Please log in to use the chatbot.'], 401);
+}
+if (isset($_SESSION['last_activity']) && time() - (int) $_SESSION['last_activity'] > 900) {
+    unset($_SESSION['chatbot_turns'], $_SESSION['chatbot_csrf']);
+    hr3_chatbot_json(['success' => false, 'error' => 'Your session has expired. Please log in again.'], 401);
+}
+
+$input = $_POST;
+if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') === 0) {
+    $input = json_decode(file_get_contents('php://input'), true);
+    if (!is_array($input)) hr3_chatbot_json(['success' => false, 'error' => 'Invalid JSON request.'], 400);
+}
+$csrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? $input['csrf_token'] ?? '';
+if (!is_string($csrf) || empty($_SESSION['chatbot_csrf']) || !hash_equals($_SESSION['chatbot_csrf'], $csrf)) {
+    hr3_chatbot_json(['success' => false, 'error' => 'Please refresh the page before sending another message.'], 403);
+}
+if (($input['action'] ?? '') === 'feedback') {
+    require __DIR__ . '/FeedbackController.php';
+    exit;
+}
+$message = $input['message'] ?? '';
+if (!is_string($message) || trim($message) === '' || strlen($message) > 4000 || !preg_match('//u', $message)) {
+    hr3_chatbot_json(['success' => false, 'error' => 'Enter a message of up to 4,000 characters.'], 422);
+}
+$message = trim($message);
+$now = time();
+$requests = array_values(array_filter($_SESSION['chatbot_requests'] ?? [], static fn($stamp) => is_int($stamp) && $stamp > $now - 60));
+if (count($requests) >= 15) {
+    header('Retry-After: 60');
+    hr3_chatbot_json(['success' => false, 'error' => 'Please wait a minute before sending more messages.'], 429);
+}
+$requests[] = $now;
+$_SESSION['chatbot_requests'] = $requests;
+$_SESSION['last_activity'] = $now;
+$userId = (string) $_SESSION['user_id'];
+$employeeId = (string) $_SESSION['employee_id'];
+$history = $_SESSION['chatbot_turns'] ?? [];
+$groqRetryAt = (int) ($_SESSION['chatbot_groq_retry_at'] ?? 0);
+$started = microtime(true);
+$responseId = bin2hex(random_bytes(16));
+$telemetry = null;
+$client = null;
+// Release the session lock during database lookups and network requests.
+session_write_close();
+
+set_error_handler(static function ($severity, $message, $file, $line) {
+    if (!(error_reporting() & $severity)) return false;
+    throw new ErrorException('Chatbot service warning.', 0, $severity, $file, $line);
+});
+
+try {
+    require_once HR3_ROOT . '/vendor/autoload.php';
+    Dotenv\Dotenv::createImmutable(HR3_ROOT)->safeLoad();
+    $apiKey = trim((string) ($_ENV['GROQ_API_CHATBOT'] ?? getenv('GROQ_API_CHATBOT') ?: ''));
+    if ($apiKey === '') {
+        hr3_chatbot_json(['success' => false, 'error' => 'Groq is not configured. Add GROQ_API_CHATBOT to the system .env file.'], 503);
+    }
+    $model = trim((string) ($_ENV['GROQ_CHATBOT_MODEL'] ?? getenv('GROQ_CHATBOT_MODEL') ?: 'openai/gpt-oss-120b'));
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+    include HR3_ROOT . '/config/database/main.php';
+    $mainConn = $conn;
+    include HR3_ROOT . '/config/database/employee.php';
+    $empConn = $conn;
+    ini_set('display_errors', '0');
+
+    $stmt = $mainConn->prepare('SELECT is_active FROM users WHERE user_id = ? LIMIT 1');
+    $stmt->bind_param('s', $userId);
+    $stmt->execute();
+    $user = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$user || !(int) $user['is_active']) {
+        hr3_chatbot_json(['success' => false, 'error' => 'Your account is unavailable. Please log in again.'], 401);
+    }
+    $stmt = $empConn->prepare('SELECT e.employee_id, e.user_id, e.first_name, e.last_name, e.department_id, d.name AS department_name, p.title AS position_title FROM employees e LEFT JOIN departments d ON e.department_id = d.department_id LEFT JOIN positions p ON e.position_id = p.position_id WHERE e.user_id = ? AND e.employee_id = ? LIMIT 1');
+    $stmt->bind_param('ss', $userId, $employeeId);
+    $stmt->execute();
+    $employee = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$employee) {
+        hr3_chatbot_json(['success' => false, 'error' => 'Your employee profile could not be verified. Please log in again.'], 401);
+    }
+    $stmt = $mainConn->prepare('SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.role_id WHERE ur.user_id = ?');
+    $stmt->bind_param('s', $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $roles = [];
+    while ($row = $result->fetch_assoc()) $roles[] = $row['name'];
+    $stmt->close();
+    $role = 'Employee';
+    foreach (['Admin', 'HR Admin', 'HR3 Admin', 'Manager', 'Finance'] as $candidate) {
+        if (in_array($candidate, $roles, true)) { $role = $candidate; break; }
+    }
+    $identity = ['user_id' => $userId, 'employee_id' => $employeeId, 'role' => $role, 'department_id' => $employee['department_id'], 'employee' => $employee];
+    $basePath = hr3_navigation_base_path($_SERVER, HR3_ROOT);
+    require_once HR3_ROOT . '/app/Services/Chatbot/GroqClient.php';
+    require_once HR3_ROOT . '/app/Services/Chatbot/HrDataTools.php';
+    require_once HR3_ROOT . '/app/Services/Chatbot/KnowledgeRetriever.php';
+    require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotAssistant.php';
+    require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotTelemetry.php';
+    $telemetry = new ChatbotTelemetry();
+    $tools = new HrDataTools($mainConn, $empConn, $identity, $basePath);
+    $client = new GroqClient($apiKey, $model, null, $groqRetryAt, ChatbotProviderBudget::configured($model));
+    $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(HR3_ROOT . '/resources/chatbot/knowledge'), $tools->definitions(), [$tools, 'execute'], $basePath);
+    $response = $assistant->reply($message, is_array($history) ? $history : [], $identity);
+    $response['response_id'] = $responseId;
+
+    session_start();
+    // A logout or login in another tab must not put one user's chat in another session.
+    if ((string) ($_SESSION['user_id'] ?? '') !== $userId || (string) ($_SESSION['employee_id'] ?? '') !== $employeeId) {
+        hr3_chatbot_json(['success' => false, 'error' => 'Your login changed. Please refresh the page.'], 401);
+    }
+    $history[] = ['role' => 'user', 'content' => $message];
+    $history[] = ['role' => 'assistant', 'content' => $response['reply']];
+    $_SESSION['chatbot_turns'] = array_slice($history, -10);
+    $issued = array_filter($_SESSION['chatbot_responses'] ?? [], static fn($entry) => ($entry['expires'] ?? 0) >= time());
+    $issued[$responseId] = ['user_id' => $userId, 'employee_id' => $employeeId, 'expires' => time() + 3600];
+    $_SESSION['chatbot_responses'] = array_slice($issued, -50, null, true);
+    session_write_close();
+    $telemetry->record(['event' => 'response', 'response_id' => $responseId, 'status' => 200, 'provider' => $response['provider'], 'intent' => $response['intent'] ?? 'ai', 'outcome' => ($response['data_available'] ?? true) ? 'answered' : 'unavailable', 'latency_ms' => (int) round((microtime(true) - $started) * 1000)] + $client->metrics());
+    hr3_chatbot_json(['success' => true] + $response);
+} catch (Throwable $error) {
+    ini_set('display_errors', '0');
+    if ($error instanceof GroqRateLimitException) {
+        if ($telemetry !== null) $telemetry->record(['event' => 'response', 'response_id' => $responseId, 'status' => 429, 'limit_source' => $error->limitSource, 'latency_ms' => (int) round((microtime(true) - $started) * 1000)] + ($client !== null ? $client->metrics() : []));
+        session_start();
+        if ((string) ($_SESSION['user_id'] ?? '') === $userId && (string) ($_SESSION['employee_id'] ?? '') === $employeeId) {
+            $_SESSION['chatbot_groq_retry_at'] = time() + $error->retryAfter;
+        }
+        session_write_close();
+        header('Retry-After: ' . $error->retryAfter);
+        hr3_chatbot_json(['success' => false, 'error' => $error->getMessage(), 'retry_after' => $error->retryAfter, 'limit_source' => $error->limitSource], 429);
+    }
+    $status = 503;
+    $publicError = 'The chatbot service is temporarily unavailable. Please try again later.';
+    // Only provider/application errors deliberately carrying a public HTTP code are shown.
+    if (get_class($error) === RuntimeException::class && in_array($error->getCode(), [422, 429, 502, 503, 504], true)) {
+        $status = $error->getCode();
+        $publicError = $error->getMessage();
+    }
+    error_log('HR3 chatbot failure: ' . get_class($error) . ' code=' . $error->getCode());
+    if ($telemetry !== null) $telemetry->record(['event' => 'response', 'response_id' => $responseId, 'status' => $status, 'latency_ms' => (int) round((microtime(true) - $started) * 1000)] + ($client !== null ? $client->metrics() : []));
+    hr3_chatbot_json(['success' => false, 'error' => $publicError], $status);
+}
