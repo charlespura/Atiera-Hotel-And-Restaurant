@@ -32,6 +32,14 @@ $isManager = $role === 'Manager';
         </div>
 
         <div class="grid gap-6">
+          <section class="bg-white shadow-md rounded-2xl p-6" aria-labelledby="demo-help-heading">
+            <h3 id="demo-help-heading" class="text-lg font-semibold text-gray-800 mb-3">See HR3 in action</h3>
+            <p class="text-gray-600 mb-4">A narrated introduction to your workspace, from attendance and schedules to leave, claims, and ATIERAbot.</p>
+            <button type="button" class="demo-launch" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
+              <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
+              <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
+            </button>
+          </section>
           <section class="bg-white shadow-md rounded-2xl p-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-3">User Manual</h3>
             <p class="text-gray-600 mb-4">Quick guide to the main modules in the HR3 system.</p>
@@ -159,5 +167,6 @@ $isManager = $role === 'Manager';
       </main>
     </div>
   </div>
+<?php include HR3_ROOT . '/resources/views/components/system-demo.php'; ?>
 </body>
 </html>
