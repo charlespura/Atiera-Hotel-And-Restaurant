@@ -1,0 +1,93 @@
+[
+  {
+    "id": "opening",
+    "chapter": "Before the first guest",
+    "narration": "Before the first guest arrives, a whole team is already getting ready. Atiera helps you look after the people behind every welcome.",
+    "duration": 10.266666666666667,
+    "start": 0
+  },
+  {
+    "id": "login",
+    "chapter": "Start securely",
+    "narration": "It starts with one secure sign in. Your team enters a familiar workspace, with the tools and access their role needs.",
+    "duration": 9.7,
+    "start": 10.266666666666667
+  },
+  {
+    "id": "dashboard",
+    "chapter": "See what matters",
+    "narration": "Now, the day comes into focus. Attendance, requests, and team activity come together, so you can see what needs attention before things get busy.",
+    "duration": 10.733333333333333,
+    "start": 19.96666666666667
+  },
+  {
+    "id": "employee",
+    "chapter": "Know your people",
+    "narration": "Behind every number is a person. Keep employee details, departments, and positions organized, and bring new team members into the same connected workspace.",
+    "duration": 12.466666666666667,
+    "start": 30.700000000000003
+  },
+  {
+    "id": "attendance",
+    "chapter": "Follow the workday",
+    "narration": "As the day unfolds, attendance records tell the story. Review working hours and breaks. A missed clock out or an incomplete shift becomes a clear exception to follow up.",
+    "duration": 12.9,
+    "start": 43.16666666666667
+  },
+  {
+    "id": "schedule",
+    "chapter": "Keep the team in step",
+    "narration": "Then, plan what comes next. Choose the department, role, and week, and bring the schedule into view. It is easier to spot gaps when the whole team is in one place.",
+    "duration": 12.533333333333333,
+    "start": 56.06666666666667
+  },
+  {
+    "id": "timesheet",
+    "chapter": "Give the hours a review",
+    "narration": "When the hours are in, give them a proper review. Check the details, select the records, and use the available approval actions. Each status keeps the next step clear.",
+    "duration": 12.066666666666666,
+    "start": 68.60000000000001
+  },
+  {
+    "id": "leave",
+    "chapter": "Make room for time away",
+    "narration": "People need time away, too. Bring the dates, reason, and supporting details together. Check the available leave balance, then review the request with the information in front of you.",
+    "duration": 13.833333333333334,
+    "start": 80.66666666666667
+  },
+  {
+    "id": "claims",
+    "chapter": "Follow the expense through",
+    "narration": "And when an employee has an expense, the claim has a journey of its own. Gather the details, review the status, and follow it through to payment. One record, with a clear outcome.",
+    "duration": 13.833333333333334,
+    "start": 94.5
+  },
+  {
+    "id": "assistant",
+    "chapter": "A little help along the way",
+    "narration": "Need a little help along the way? Atiera bot stays beside the workspace, with shortcuts and questions for schedules, leave, attendance, and claims. Your next step is always close by.",
+    "duration": 13.966666666666667,
+    "start": 108.33333333333333
+  },
+  {
+    "id": "security",
+    "chapter": "A trusted workspace",
+    "narration": "Behind the everyday work are account roles, login activity, and extra verification options. The right access helps your team work with confidence.",
+    "duration": 11.333333333333334,
+    "start": 122.3
+  },
+  {
+    "id": "reports",
+    "chapter": "Bring the day together",
+    "narration": "Finally, turn the day's records into a clear report. Choose the employee and period, review the results, and prepare the export. The detail is there when you need it.",
+    "duration": 13.066666666666666,
+    "start": 133.63333333333333
+  },
+  {
+    "id": "closing",
+    "chapter": "People first. Always.",
+    "narration": "From the first sign in to the final review. Your people, your workplace, your day, connected. Atiera. People first. Always.",
+    "duration": 11.333333333333334,
+    "start": 146.7
+  }
+]

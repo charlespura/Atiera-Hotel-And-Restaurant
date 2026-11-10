@@ -95,7 +95,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 <link rel="icon" href="picture/logo2.png">
 
 <?php include_once HR3_ROOT . '/resources/views/partials/assets.php'; ?>
-<link rel="stylesheet" href="assets/css/auth.css">
+<link rel="stylesheet" href="assets/css/auth.css?v=<?= filemtime(hr3_path('assets/css/auth.css')) ?>">
 </head>
 
 <body class="auth-page">
@@ -112,6 +112,10 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
         <span class="auth-eyebrow">HUMAN RESOURCES · HR3</span>
         <h1 id="brandHeading">Great hospitality.<br><span>Exceptional people.</span></h1>
         <p>Your people, your workplace, and your day.<br>All connected in one secure space.</p>
+        <button type="button" class="demo-launch" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
+          <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
+          <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
+        </button>
         <div class="auth-brand-rule" aria-hidden="true"></div>
         <div class="auth-brand-note">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 8 9 8 9s8-4.5 8-9V6l-8-3Z"/><path d="m8.5 11.5 2.5 2.5 4.5-4.5"/></svg>
@@ -135,6 +139,10 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
           <span class="auth-eyebrow auth-card-eyebrow">WELCOME TO ATIERA</span>
           <h2>Sign in to your workspace</h2>
           <p class="auth-subtitle">Enter your administrator credentials to continue.</p>
+          <button type="button" class="demo-launch demo-launch-mobile" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
+            <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
+            <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
+          </button>
 
       <!-- Inline attempt + info banners -->
       <div id="alert" class="alert alert-error hidden mb-2" role="alert"></div>
@@ -1229,5 +1237,6 @@ localStorage.removeItem('chatHistory');
 
 
 
+<?php include HR3_ROOT . '/resources/views/components/system-demo.php'; ?>
 </body>
 </html>

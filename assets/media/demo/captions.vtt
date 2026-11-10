@@ -1,0 +1,196 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:03.375
+Begin at the Atiera sign in page. Enter your assigned
+
+00:00:03.375 --> 00:00:06.550
+email or username and password, complete the security check, and
+
+00:00:06.550 --> 00:00:09.725
+sign in. If your account uses two factor authentication, verify
+
+00:00:09.725 --> 00:00:12.900
+your code to continue. Your dashboard is the starting point
+
+00:00:12.900 --> 00:00:16.075
+for the workspace.
+
+00:00:17.075 --> 00:00:20.856
+The HR dashboard brings the day into view. See employee
+
+00:00:20.856 --> 00:00:24.638
+totals, attendance, claims, leave requests, and anomalies. Scroll down to
+
+00:00:24.638 --> 00:00:28.419
+review department distribution and activity charts. The sidebar keeps every
+
+00:00:28.419 --> 00:00:32.200
+main module within reach.
+
+00:00:33.200 --> 00:00:37.106
+Open Employee to find the employee master list. Search by
+
+00:00:37.106 --> 00:00:41.012
+name, department, or position, then review the matching records. The
+
+00:00:41.012 --> 00:00:44.919
+Add Employee page collects personal details and employment information. Complete
+
+00:00:44.919 --> 00:00:48.825
+the required fields before saving a new employee.
+
+00:00:49.825 --> 00:00:53.575
+Time and Attendance combines workforce analytics with attendance records. Review
+
+00:00:53.575 --> 00:00:57.325
+clock ins, clock outs, breaks, and hours worked. The attendance
+
+00:00:57.325 --> 00:01:01.075
+anomaly page highlights records that need follow up, including missing
+
+00:01:01.075 --> 00:01:04.825
+clock outs and incomplete shifts. Face recognition is available from
+
+00:01:04.825 --> 00:01:08.575
+this module's navigation.
+
+00:01:09.575 --> 00:01:13.125
+In Shift and Schedule, choose a department, a position, and
+
+00:01:13.125 --> 00:01:16.675
+the week you want to plan. The schedule displays the
+
+00:01:16.675 --> 00:01:20.225
+employees for that selection. Review the available shift choices for
+
+00:01:20.225 --> 00:01:23.775
+each day. Managers can also review shift requests, while the
+
+00:01:23.775 --> 00:01:27.325
+integration supports notifications to connected employees.
+
+00:01:28.325 --> 00:01:32.050
+Next, review the timesheets. Use the employee, department, status, and
+
+00:01:32.050 --> 00:01:35.775
+date filters to find the records you need. Check total
+
+00:01:35.775 --> 00:01:39.500
+hours, overtime, and undertime. Select records for a bulk decision
+
+00:01:39.500 --> 00:01:43.225
+or use their individual actions. Approved and rejected statuses make
+
+00:01:43.225 --> 00:01:46.950
+the review outcome visible.
+
+00:01:47.950 --> 00:01:51.475
+For leave, start with the employee and leave type, then
+
+00:01:51.475 --> 00:01:55.000
+enter the start date, end date, and reason. Add a
+
+00:01:55.000 --> 00:01:58.525
+supporting attachment when needed. Below the form, review requests and
+
+00:01:58.525 --> 00:02:02.050
+their current status. Pending requests provide approval and rejection actions,
+
+00:02:02.050 --> 00:02:05.575
+and completed decisions remain visible in the list.
+
+00:02:06.575 --> 00:02:09.731
+The leave balance pages help you check the remaining allowance
+
+00:02:09.731 --> 00:02:12.888
+for each employee and leave type. Use these records alongside
+
+00:02:12.888 --> 00:02:16.044
+the requested dates when reviewing time off. This keeps the
+
+00:02:16.044 --> 00:02:19.200
+decision connected to the employee's available balance.
+
+00:02:20.200 --> 00:02:23.550
+Claims and Reimbursement adds an extra verification step before protected
+
+00:02:23.550 --> 00:02:26.900
+information is shown. To begin a claim, select the employee,
+
+00:02:26.900 --> 00:02:30.250
+event, and currency, then enter the remarks. The claim workflow
+
+00:02:30.250 --> 00:02:33.600
+also supports expense lines and supporting attachments before submission for
+
+00:02:33.600 --> 00:02:36.950
+review.
+
+00:02:37.950 --> 00:02:41.850
+Return to Employee Claims to monitor the whole reimbursement process.
+
+00:02:41.850 --> 00:02:45.750
+The summary separates initiated, submitted, approved, paid, rejected, and cancelled
+
+00:02:45.750 --> 00:02:49.650
+claims. Open View Claims for an employee to inspect their
+
+00:02:49.650 --> 00:02:53.550
+records. Approved claims are ready for payment, while Paid records
+
+00:02:53.550 --> 00:02:57.450
+show the final reimbursement status.
+
+00:02:58.450 --> 00:03:01.550
+Atiera bot stays beside the workspace. Open the assistant to
+
+00:03:01.550 --> 00:03:04.650
+find quick questions about schedules, attendance, leave, and claims. You
+
+00:03:04.650 --> 00:03:07.750
+can type a question or use the available shortcuts. It
+
+00:03:07.750 --> 00:03:10.850
+helps you find information and the relevant module while you
+
+00:03:10.850 --> 00:03:13.950
+work.
+
+00:03:14.950 --> 00:03:19.106
+User Management brings account profiles and login activity together. Review
+
+00:03:19.106 --> 00:03:23.262
+employee accounts and their verification status here. In Settings, the
+
+00:03:23.262 --> 00:03:27.419
+two factor authentication controls provide an additional sign in check,
+
+00:03:27.419 --> 00:03:31.575
+and the Discord section manages the connected notification account.
+
+00:03:32.575 --> 00:03:35.500
+Finish the review by preparing the right report. The timesheet
+
+00:03:35.500 --> 00:03:38.425
+page provides export options and a dedicated Report page for
+
+00:03:38.425 --> 00:03:41.350
+the records you need. Choose the relevant period and filters
+
+00:03:41.350 --> 00:03:44.275
+before exporting. The result supports your HR review and record
+
+00:03:44.275 --> 00:03:47.200
+keeping.
+
+00:03:48.200 --> 00:03:50.919
+When your work is complete, use Sign out beside your
+
+00:03:50.919 --> 00:03:53.638
+account in the sidebar. Atiera returns to secure sign in,
+
+00:03:53.638 --> 00:03:56.356
+ready for the next session. Your people. Your workplace. Your
+
+00:03:56.356 --> 00:03:59.075
+day.

@@ -1,0 +1,100 @@
+[
+  {
+    "id": "login",
+    "chapter": "Sign in to Atiera",
+    "start": 0,
+    "duration": 16.875,
+    "narration": "Begin at the Atiera sign in page. Enter your assigned email or username and password, complete the security check, and sign in. If your account uses two factor authentication, verify your code to continue. Your dashboard is the starting point for the workspace."
+  },
+  {
+    "id": "dashboard",
+    "chapter": "Your HR dashboard",
+    "start": 16.875,
+    "duration": 16.125,
+    "narration": "The HR dashboard brings the day into view. See employee totals, attendance, claims, leave requests, and anomalies. Scroll down to review department distribution and activity charts. The sidebar keeps every main module within reach."
+  },
+  {
+    "id": "employee",
+    "chapter": "Employee records",
+    "start": 33.0,
+    "duration": 16.625,
+    "narration": "Open Employee to find the employee master list. Search by name, department, or position, then review the matching records. The Add Employee page collects personal details and employment information. Complete the required fields before saving a new employee."
+  },
+  {
+    "id": "attendance",
+    "chapter": "Attendance and exceptions",
+    "start": 49.625,
+    "duration": 19.75,
+    "narration": "Time and Attendance combines workforce analytics with attendance records. Review clock ins, clock outs, breaks, and hours worked. The attendance anomaly page highlights records that need follow up, including missing clock outs and incomplete shifts. Face recognition is available from this module's navigation."
+  },
+  {
+    "id": "schedule",
+    "chapter": "Plan a weekly schedule",
+    "start": 69.375,
+    "duration": 18.75,
+    "narration": "In Shift and Schedule, choose a department, a position, and the week you want to plan. The schedule displays the employees for that selection. Review the available shift choices for each day. Managers can also review shift requests, while the integration supports notifications to connected employees."
+  },
+  {
+    "id": "timesheet",
+    "chapter": "Review and approve timesheets",
+    "start": 88.125,
+    "duration": 19.625,
+    "narration": "Next, review the timesheets. Use the employee, department, status, and date filters to find the records you need. Check total hours, overtime, and undertime. Select records for a bulk decision or use their individual actions. Approved and rejected statuses make the review outcome visible."
+  },
+  {
+    "id": "leave",
+    "chapter": "Request and review leave",
+    "start": 107.75,
+    "duration": 18.625,
+    "narration": "For leave, start with the employee and leave type, then enter the start date, end date, and reason. Add a supporting attachment when needed. Below the form, review requests and their current status. Pending requests provide approval and rejection actions, and completed decisions remain visible in the list."
+  },
+  {
+    "id": "balances",
+    "chapter": "Check leave balances",
+    "start": 126.375,
+    "duration": 13.625,
+    "narration": "The leave balance pages help you check the remaining allowance for each employee and leave type. Use these records alongside the requested dates when reviewing time off. This keeps the decision connected to the employee's available balance."
+  },
+  {
+    "id": "claims",
+    "chapter": "Create an expense claim",
+    "start": 140.0,
+    "duration": 17.75,
+    "narration": "Claims and Reimbursement adds an extra verification step before protected information is shown. To begin a claim, select the employee, event, and currency, then enter the remarks. The claim workflow also supports expense lines and supporting attachments before submission for review."
+  },
+  {
+    "id": "claimreview",
+    "chapter": "Track claims through payment",
+    "start": 157.75,
+    "duration": 20.5,
+    "narration": "Return to Employee Claims to monitor the whole reimbursement process. The summary separates initiated, submitted, approved, paid, rejected, and cancelled claims. Open View Claims for an employee to inspect their records. Approved claims are ready for payment, while Paid records show the final reimbursement status."
+  },
+  {
+    "id": "assistant",
+    "chapter": "Help inside the workspace",
+    "start": 178.25,
+    "duration": 16.5,
+    "narration": "Atiera bot stays beside the workspace. Open the assistant to find quick questions about schedules, attendance, leave, and claims. You can type a question or use the available shortcuts. It helps you find information and the relevant module while you work."
+  },
+  {
+    "id": "security",
+    "chapter": "Accounts and security",
+    "start": 194.75,
+    "duration": 17.625,
+    "narration": "User Management brings account profiles and login activity together. Review employee accounts and their verification status here. In Settings, the two factor authentication controls provide an additional sign in check, and the Discord section manages the connected notification account."
+  },
+  {
+    "id": "reports",
+    "chapter": "Review and report",
+    "start": 212.375,
+    "duration": 15.625,
+    "narration": "Finish the review by preparing the right report. The timesheet page provides export options and a dedicated Report page for the records you need. Choose the relevant period and filters before exporting. The result supports your HR review and record keeping."
+  },
+  {
+    "id": "finish",
+    "chapter": "Finish your session",
+    "start": 228.0,
+    "duration": 11.875,
+    "narration": "When your work is complete, use Sign out beside your account in the sidebar. Atiera returns to secure sign in, ready for the next session. Your people. Your workplace. Your day."
+  }
+]
