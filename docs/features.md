@@ -1,6 +1,6 @@
 # HR3 Feature Inventory
 
-This document summarizes the features implemented in the PHP code inside `public_html`, starting from `index.php` and following the actual application flow. Existing feature URLs remain in place; shared implementation files now live in `app/`, `bootstrap/`, `config/`, and `resources/`. See [project architecture](architecture.md) for their responsibilities.
+This document summarizes the features implemented in the PHP code inside `AtieraHr3`, starting from `index.php` and following the actual application flow. Existing feature URLs remain in place; shared implementation files now live in `app/`, `bootstrap/`, `config/`, and `resources/`. See [project architecture](architecture.md) for their responsibilities.
 
 ## 1. Entry Flow
 
@@ -335,7 +335,7 @@ This document summarizes the features implemented in the PHP code inside `public
 - `settings/email_dashboard.php`
 - `settings/discord_management_notification.php`
 - `settings/send_discord_notification.php`
-- `settings/cron_email_notifications.php`
+- `tools/cron/email_notifications.php`
 - `settings/cron_send_discord_notifications.php`
 - `settings/process_discord_notifications_cron.php`
 - `settings/system_health.php`

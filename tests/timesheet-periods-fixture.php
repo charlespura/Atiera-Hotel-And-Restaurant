@@ -12,8 +12,8 @@ $vendorDirectory = getenv('HR3_REVIEW_VENDOR_DIR') ?: sys_get_temp_dir() . '/hr3
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 
-if (preg_match('~^/public_html/(assets/|picture/)~', $requestPath)) {
-    $file = realpath($projectRoot . substr($requestPath, strlen('/public_html')));
+if (preg_match('~^/AtieraHr3/(assets/|picture/)~', $requestPath)) {
+    $file = realpath($projectRoot . '/public' . substr($requestPath, strlen('/AtieraHr3')));
     if (!$file || strpos($file, $projectRoot . '/') !== 0 || !is_file($file)) { http_response_code(404); exit; }
     $types = ['css'=>'text/css', 'js'=>'text/javascript', 'png'=>'image/png', 'jpg'=>'image/jpeg', 'svg'=>'image/svg+xml'];
     header('Content-Type: ' . ($types[pathinfo($file, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
@@ -26,10 +26,10 @@ if (strpos($requestPath, '/review-vendor/') === 0) {
     readfile($file); exit;
 }
 if ($requestPath === '/favicon.ico') { http_response_code(204); exit; }
-if ($requestPath === '/public_html/get_chat_history.php') {
+if ($requestPath === '/AtieraHr3/get_chat_history.php') {
     header('Content-Type: application/json'); echo '[]'; exit;
 }
-if (strpos($requestPath, '/public_html/include/') === 0 || strpos($requestPath, '/public_html/api/') === 0 || $requestPath === '/public_html/save_chat_history.php') {
+if (strpos($requestPath, '/AtieraHr3/include/') === 0 || strpos($requestPath, '/AtieraHr3/api/') === 0 || $requestPath === '/AtieraHr3/save_chat_history.php') {
     header('Content-Type: application/json'); echo '[]'; exit;
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -78,7 +78,7 @@ if (basename($requestPath) === 'fetch_timesheet_details.php') {
     ];
     $details = new Hr3PartialReviewResult($detailsRows);
     // Evaluate only the response's real presentation section below its controller.
-    $source = file_get_contents(HR3_ROOT . '/timesheet/fetch_timesheet_details.php');
+    $source = file_get_contents(HR3_PUBLIC_ROOT . '/timesheet/fetch_timesheet_details.php');
     $templateStart = strpos($source, '<div class=');
     if ($templateStart === false) { http_response_code(500); echo 'Details presentation not found.'; exit; }
     $template = substr($source, $templateStart);
@@ -100,17 +100,17 @@ $periodsQuery = new Hr3PartialReviewResult($rows);
 // Legacy dormant filter markup still contains PHP; these values keep rendering inert.
 $deptRes = $posRes = new Hr3PartialReviewResult([]);
 $selectedDept = $selectedPos = $selectedStatus = $startDate = $endDate = '';
-$source = file_get_contents(HR3_ROOT . '/timesheet/timesheet15day.php');
+$source = file_get_contents(HR3_PUBLIC_ROOT . '/timesheet/timesheet15day.php');
 $template = substr($source, stripos($source, '<!doctype html>'));
 $template = str_replace([
-    "<?php include __DIR__ . '/../resources/views/layouts/sidebar.php'; ?>",
-    "<?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>",
+    "<?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>",
+    "<?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>",
     "<?php include 'timesheetnavbar.php'; ?>",
 ], [
     '<?php hr3_partial_review_sidebar(); ?>', '<?php hr3_partial_review_header(); ?>',
-    '<?php include HR3_ROOT . "/timesheet/timesheetnavbar.php"; ?>',
+    '<?php include HR3_PUBLIC_ROOT . "/timesheet/timesheetnavbar.php"; ?>',
 ], $template);
-$template = str_replace('__DIR__', var_export(HR3_ROOT . '/timesheet', true), $template);
+$template = str_replace('__DIR__', var_export(HR3_PUBLIC_ROOT . '/timesheet', true), $template);
 $template = hr3_partial_review_sanitize($template);
 $template = str_replace('<head>', '<head><script src="/review-vendor/lucide.min.js"></script>', $template);
 eval('?>' . $template);

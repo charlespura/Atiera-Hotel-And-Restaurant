@@ -57,8 +57,8 @@ register_shutdown_function(static function () {
                 ...process.env,
                 REDIRECT_STATUS: '200', GATEWAY_INTERFACE: 'CGI/1.1', SERVER_PROTOCOL: 'HTTP/1.1',
                 REQUEST_METHOD: method, QUERY_STRING: query,
-                SCRIPT_FILENAME: path.join(root, 'api/chatbotApi.php'), SCRIPT_NAME: '/public_html/api/chatbotApi.php',
-                REQUEST_URI: '/public_html/api/chatbotApi.php?' + query,
+                SCRIPT_FILENAME: path.join(root, 'public/api/chatbotApi.php'), SCRIPT_NAME: '/AtieraHr3/api/chatbotApi.php',
+                REQUEST_URI: '/AtieraHr3/api/chatbotApi.php?' + query,
                 DOCUMENT_ROOT: path.dirname(root), SERVER_NAME: 'localhost', HTTP_HOST: 'localhost',
                 HTTP_COOKIE: 'PHPSESSID=chatbotguardtest',
                 CONTENT_TYPE: json === undefined ? 'application/x-www-form-urlencoded' : 'application/json',
@@ -145,6 +145,16 @@ test('chatbot session rate limit stops provider and database work', t => {
     const response = request(t, { sessionData: session({ chatbot_requests: Array(15).fill(now) }) });
     expectStatus(response, 429);
     if (response) assert.match(response.headers, /^Retry-After: 60\r?$/m);
+});
+
+test('HR action confirmation requires login, CSRF and a valid preview token before database setup', t => {
+    const fields = { action: 'confirm_hr_action', action_token: 'a'.repeat(32), csrf_token: csrfToken };
+    expectStatus(request(t, { fields }), 401);
+    expectStatus(request(t, { sessionData: session(), fields: { ...fields, csrf_token: 'incorrect' } }), 403);
+    for (const token of ['', 'made-up', 'A'.repeat(32), ['unexpected']]) {
+        expectStatus(request(t, { sessionData: session(), json: { action: 'confirm_hr_action', action_token: token }, csrfHeader: csrfToken }), 422);
+    }
+    expectStatus(request(t, { query: '', sessionData: session(), fields: { action: 'confirm_hr_action', action_token: 'invalid', csrf_token: csrfToken } }), 422);
 });
 
 const responseId = 'a'.repeat(32);

@@ -8,13 +8,13 @@ $projectRoot = dirname(__DIR__);
 require_once $projectRoot . '/bootstrap/paths.php';
 $_SERVER['DOCUMENT_ROOT'] = dirname($projectRoot);
 $requestPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$fixturePrefix = '/public_html';
+$fixturePrefix = '/AtieraHr3';
 $vendorDirectory = getenv('HR3_REVIEW_VENDOR_DIR') ?: sys_get_temp_dir() . '/hr3-navigation-review/vendor';
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 
-if (preg_match('~^/public_html/(assets/|picture/)~', $requestPath)) {
-    $file = realpath($projectRoot . substr($requestPath, strlen($fixturePrefix)));
+if (preg_match('~^/AtieraHr3/(assets/|picture/)~', $requestPath)) {
+    $file = realpath(HR3_PUBLIC_ROOT . substr($requestPath, strlen($fixturePrefix)));
     if (!$file || strpos($file, $projectRoot . '/') !== 0 || !is_file($file)) { http_response_code(404); exit; }
     $types = ['css'=>'text/css', 'js'=>'text/javascript', 'png'=>'image/png', 'jpg'=>'image/jpeg', 'svg'=>'image/svg+xml'];
     header('Content-Type: ' . ($types[pathinfo($file, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
@@ -42,18 +42,18 @@ if (basename($requestPath) === 'review-relative.css') {
 if (basename($requestPath) === 'review-data.json') {
     header('Content-Type: application/json'); echo json_encode(['path'=>$requestPath]); exit;
 }
-if ($requestPath === '/public_html/get_chat_history.php') {
+if ($requestPath === '/AtieraHr3/get_chat_history.php') {
     header('Content-Type: application/json'); echo '[{"sender":"bot","message":"Your isolated review assistant is ready."}]'; exit;
 }
-if ($requestPath === '/public_html/save_chat_history.php' || strpos($requestPath, '/public_html/include/') === 0 || strpos($requestPath, '/public_html/api/') === 0 || basename($requestPath) === 'syncEmployee.php') {
+if ($requestPath === '/AtieraHr3/save_chat_history.php' || strpos($requestPath, '/AtieraHr3/include/') === 0 || strpos($requestPath, '/AtieraHr3/api/') === 0 || basename($requestPath) === 'syncEmployee.php') {
     header('Content-Type: application/json'); echo '[]'; exit;
 }
-if ($requestPath === '/public_html/shift/get_request_types.php' || $requestPath === '/public_html/shift/get_shifts.php') {
+if ($requestPath === '/AtieraHr3/shift/get_request_types.php' || $requestPath === '/AtieraHr3/shift/get_shifts.php') {
     header('Content-Type: application/json'); echo '[]'; exit;
 }
-if (isset($_GET['redirectLogin'])) { header('Location: /public_html/index.php?expired=1'); exit; }
+if (isset($_GET['redirectLogin'])) { header('Location: /AtieraHr3/index.php?expired=1'); exit; }
 if (isset($_GET['response404'])) { http_response_code(404); echo '<!doctype html><title>Review missing page</title><h1 id="review-404">Review missing page</h1>'; exit; }
-if (isset($_GET['standalone']) || in_array($requestPath, ['/public_html/index.php', '/public_html/logout.php', '/public_html/employee/deleteEmployee.php'], true)) {
+if (isset($_GET['standalone']) || in_array($requestPath, ['/AtieraHr3/index.php', '/AtieraHr3/logout.php', '/AtieraHr3/employee/deleteEmployee.php'], true)) {
     ?><!doctype html><title>Review standalone</title><h1 id="review-standalone">Standalone native document</h1><output id="review-method"><?= htmlspecialchars($_SERVER['REQUEST_METHOD']) ?></output><pre id="review-payload"><?= htmlspecialchars(json_encode(['get'=>$_GET, 'post'=>$_POST])) ?></pre><?php exit;
 }
 if (isset($_GET['download'])) {
@@ -104,8 +104,8 @@ $roles = 'Admin';
 <div class="flex items-center justify-between border-b"><h2 id="main-content-title"><?= htmlspecialchars($title) ?></h2><?php hr3_partial_review_header(); ?></div>
 <?php
 $nav = strpos($requestPath, '/employee/') !== false ? 'employee/employeeNavbar.php' : (strpos($requestPath, '/shift/') !== false ? 'shift/shiftnavbar.php' : 'timesheet/timesheetnavbar.php');
-$source = file_get_contents(HR3_ROOT . '/' . $nav);
-$source = str_replace('__DIR__', var_export(dirname(HR3_ROOT . '/' . $nav), true), $source);
+$source = file_get_contents(HR3_PUBLIC_ROOT . '/' . $nav);
+$source = str_replace('__DIR__', var_export(dirname(HR3_PUBLIC_ROOT . '/' . $nav), true), $source);
 eval('?>' . hr3_partial_review_sanitize($source));
 ?>
 <section class="page-panel" id="review-page" data-page="<?= htmlspecialchars($page) ?>" data-query="<?= htmlspecialchars($_SERVER['QUERY_STRING'] ?? '') ?>" data-method="<?= htmlspecialchars($_SERVER['REQUEST_METHOD']) ?>" data-post="<?= htmlspecialchars(json_encode($_POST)) ?>">
@@ -119,8 +119,8 @@ eval('?>' . hr3_partial_review_sanitize($source));
 <a id="review-login-link" href="?redirectLogin=1">Expired login</a>
 <a id="review-404-link" href="?response404=1">Missing page</a>
 <a id="review-download-link" href="?download=1" download>Download report</a>
-<a id="review-mutation-link" href="/public_html/employee/deleteEmployee.php?employee_id=review-only">Mutation endpoint</a>
-<a id="review-slow-link" href="/public_html/shift/noShift.php?slow=1">Slow page</a>
+<a id="review-mutation-link" href="/AtieraHr3/employee/deleteEmployee.php?employee_id=review-only">Mutation endpoint</a>
+<a id="review-slow-link" href="/AtieraHr3/shift/noShift.php?slow=1">Slow page</a>
 </nav>
 <form id="review-filter" method="get"><label for="review-filter-input">Filter</label><input id="review-filter-input" name="search" value="Alexandra &amp; Rivera"><input type="hidden" name="tag" value="one"><input type="hidden" name="tag" value="two"><button type="submit" name="apply" value="yes">Apply filter</button></form>
 <form id="review-post" method="post"><label>Record note<input name="note" value="Keep these exact fields"></label><button type="submit" name="save" value="record">Save record</button></form>

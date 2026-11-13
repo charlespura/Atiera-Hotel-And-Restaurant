@@ -21,6 +21,22 @@ final class ChatbotIntents
         return $items;
     }
 
+    /** Guided workflows need AI clarification rather than whole-question shortcuts. */
+    public static function workflowShortcuts(string $scope): array
+    {
+        $items = [];
+        $items[] = ['label' => 'Leave request', 'question' => 'Help me submit a leave request in chat'];
+        $items[] = ['label' => 'Attendance correction', 'question' => 'Help me request an attendance correction'];
+        $items[] = ['label' => 'Claim draft', 'question' => 'Help me create a reimbursement draft'];
+        $items[] = ['label' => 'My onboarding', 'question' => 'Show my onboarding checklist and task numbers'];
+        $items[] = ['label' => 'Export CSV', 'question' => 'Help me generate a CSV report'];
+        if (in_array($scope, ['all', 'department'], true)) {
+            $items[] = ['label' => 'Review corrections', 'question' => $scope === 'all' ? 'List attendance correction requests for all accessible employees' : 'List attendance correction requests for my department'];
+            $items[] = ['label' => 'Onboarding checklist', 'question' => 'Help me create an onboarding checklist'];
+        }
+        return $items;
+    }
+
     public static function match(string $question, string $scope, string $today): ?array
     {
         $text = strtolower(trim(preg_replace('/\s+/u', ' ', $question) ?? $question));
@@ -38,6 +54,11 @@ final class ChatbotIntents
         ];
         $language = isset($aliases[$text]) ? 'tl' : 'en';
         $text = $aliases[$text] ?? $text;
+        // Match complete personal questions so routine balance checks can read
+        // live records even while the shared AI provider budget is exhausted.
+        if (preg_match('/^(?:how (?:many|much) leave(?: days?| balances?)? (?:do )?i have(?: (?:left|remaining))?|(?:what (?:is|are) )?my (?:remaining )?leave balances?)$/D', $text)) {
+            $text = 'my leave balance';
+        }
         $plan = ['arguments' => ['self_only' => true], 'language' => $language, 'scope' => 'self'];
         if (preg_match('/^my (shift|shifts|schedule|attendance)(?: (today|tomorrow|yesterday))?$/D', $text, $m)) {
             $kind = $m[1] === 'attendance' ? 'attendance' : 'schedule';

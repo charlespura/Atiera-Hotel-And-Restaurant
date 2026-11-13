@@ -13,6 +13,9 @@ final class ChatbotNavigation
             throw new InvalidArgumentException('Invalid chatbot installation path.');
         }
         $resolved = realpath($root ?? dirname(__DIR__, 3));
+        if ($resolved !== false && is_dir($resolved . '/public')) {
+            $resolved = realpath($resolved . '/public');
+        }
         if ($resolved === false || !is_dir($resolved)) {
             throw new InvalidArgumentException('The chatbot installation is unavailable.');
         }

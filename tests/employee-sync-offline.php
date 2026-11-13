@@ -85,7 +85,7 @@ $sessionFile = session_save_path() . '/sess_' . session_id();
 stream_wrapper_unregister('https');
 stream_wrapper_register('https', HR3OfflineUnavailableStream::class);
 ob_start();
-require __DIR__ . '/../employee/syncEmployee.php';
+require __DIR__ . '/../public/employee/syncEmployee.php';
 $body = ob_get_clean();
 stream_wrapper_restore('https');
 unlink($sessionFile);

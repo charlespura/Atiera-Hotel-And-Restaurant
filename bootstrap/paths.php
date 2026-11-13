@@ -3,6 +3,9 @@
 if (!defined('HR3_ROOT')) {
     define('HR3_ROOT', dirname(__DIR__));
 }
+if (!defined('HR3_PUBLIC_ROOT')) {
+    define('HR3_PUBLIC_ROOT', HR3_ROOT . '/public');
+}
 
 function hr3_path($relative = '')
 {
@@ -12,6 +15,12 @@ function hr3_path($relative = '')
 function hr3_storage_path($relative = '')
 {
     return hr3_path('storage' . ($relative === '' ? '' : '/' . ltrim($relative, '/\\')));
+}
+
+/** Browser files have a separate filesystem root from private application code. */
+function hr3_public_path($relative = '')
+{
+    return HR3_PUBLIC_ROOT . ($relative === '' ? '' : '/' . ltrim($relative, '/\\'));
 }
 
 /** Keep PDF caches in storage, with a writable fallback for read-only deployments. */

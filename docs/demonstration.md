@@ -17,14 +17,14 @@ recording real credentials or logging the user's original tab out.
 
 The player offers two locally hosted videos:
 
-- **Story demo · 2:38** (default): `assets/media/demo-preview/atiera-hr3-story-preview.mp4`, with natural generated Andrew neural narration, animated headings, camera movement, and word-highlighted captions embedded in the video. Its 13 chapters and transcript are in the adjacent `chapters.json`.
-- **Full walkthrough · 4:00**: the original `assets/media/demo/atiera-hr3-demo.mp4`, preserved unchanged, with macOS Samantha narration, 14 chapters, and optional English WebVTT captions. These captions are approximately timed.
+- **Story demo · 2:38** (default): `public/assets/media/demo-preview/atiera-hr3-story-preview.mp4`, with natural generated Andrew neural narration, animated headings, camera movement, and word-highlighted captions embedded in the video. Its 13 chapters and transcript are in the adjacent `chapters.json`.
+- **Full walkthrough · 4:00**: the original `public/assets/media/demo/atiera-hr3-demo.mp4`, preserved unchanged, with macOS Samantha narration, 14 chapters, and optional English WebVTT captions. These captions are approximately timed.
 
 The reference recordings contained no audio tracks. The story narration is generated speech, not a human voice recording. Both versions use actual application footage.
 
 ## Files to deploy
 
-Deploy **both** `assets/media/demo/` and `assets/media/demo-preview/`, together with the component, CSS, JavaScript and the updated sign-in/System Help templates. Each version has its own poster, chapters, transcript and download. Video and poster URLs include the media build's modification time. Playback has no external speech or video service dependency.
+Deploy **both** `public/assets/media/demo/` and `public/assets/media/demo-preview/`, together with the component, CSS, JavaScript and the updated sign-in/System Help templates. Each version has its own poster, chapters, transcript and download. Video and poster URLs include the media build's modification time. Playback has no external speech or video service dependency.
 
 `resources/views/components/system-demo.php` reads both chapter files. Video preload is disabled until the player opens. Choosing another version pauses the previous audio and starts the selected video from the beginning. Only one video plays at a time. The story's captions are embedded, so a second caption track is not added to it.
 
@@ -46,7 +46,7 @@ not use the user's ordinary Chrome profile or read credentials.
 1. Open a separate Chrome profile and sign into the local app yourself:
 
    ```sh
-   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --remote-debugging-port=9238 --user-data-dir=/tmp/hr3-demo-browser http://localhost/public_html/index.php
+   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --remote-debugging-port=9238 --user-data-dir=/tmp/hr3-demo-browser http://localhost/AtieraHr3/index.php
    ```
 
 2. Complete the additional Claims verification in that browser if Claims is

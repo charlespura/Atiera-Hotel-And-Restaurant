@@ -20,7 +20,7 @@ foreach ($fixture['cases'] as $case) {
         $called++;
         if ($tool !== $case['tool'] || $arguments !== $case['arguments']) throw new LogicException('Reference tool or scope changed.');
         return ['success' => true, 'total' => 1, 'records' => [$record], 'statistics' => ['verified_linked_accounts' => 4, 'employee_linked_accounts' => 5]];
-    }, $definitions, new ChatbotNavigation('/public_html'));
+    }, $definitions, new ChatbotNavigation('/AtieraHr3'));
     $answer = $quick->reply($case['question'], $case['scope'], $clock);
     $check($answer['provider'] === 'system' && $answer['data_available'], 'Supported references must answer without AI.');
     $check($called === ($case['kind'] === 'clarification' ? 0 : 1), 'Clarification must not query a broader dataset.');
@@ -38,7 +38,7 @@ foreach (['self', 'department', 'all'] as $scope) {
 // Use real tool schemas to check that a normal AI question fits the default budget.
 $reflection = new ReflectionClass(HrDataTools::class);
 $hrTools = $reflection->newInstanceWithoutConstructor();
-foreach (['scope' => 'all', 'basePath' => '/public_html'] as $name => $value) {
+foreach (['scope' => 'all', 'basePath' => '/AtieraHr3'] as $name => $value) {
     $property = $reflection->getProperty($name); $property->setAccessible(true); $property->setValue($hrTools, $value);
 }
 $directory = sys_get_temp_dir() . '/hr3-quality-budget-' . bin2hex(random_bytes(6));
@@ -48,7 +48,7 @@ try {
         $body = ['usage' => ['prompt_tokens' => 1000, 'completion_tokens' => 50], 'choices' => [['message' => ['role' => 'assistant', 'content' => 'Use the existing leave form.']]]];
         return ['status' => 200, 'body' => json_encode($body)];
     }, 0, new ChatbotProviderBudget($directory, 'fixture'));
-    $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(__DIR__ . '/../resources/chatbot/knowledge'), $hrTools->definitions(), static fn() => [], '/public_html');
+    $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(__DIR__ . '/../resources/chatbot/knowledge'), $hrTools->definitions(), static fn() => [], '/AtieraHr3');
     $answer = $assistant->reply('How do I apply for leave?', [], ['role' => 'Admin']);
     $check($answer['provider'] === 'groq' && $client->metrics()['api_calls'] === 1, 'A normal question with real schemas must fit the configured budget.');
 } finally { foreach (glob($directory . '/*') as $file) unlink($file); rmdir($directory); }

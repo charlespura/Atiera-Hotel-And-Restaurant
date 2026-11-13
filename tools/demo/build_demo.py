@@ -13,7 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 STORY = json.loads(Path(__file__).with_name('storyboard.json').read_text())
-OUT = ROOT / 'assets/media/demo'
+OUT = ROOT / 'public/assets/media/demo'
 
 
 def probe(file):

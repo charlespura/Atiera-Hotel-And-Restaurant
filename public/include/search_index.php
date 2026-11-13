@@ -1,0 +1,270 @@
+<?php
+require_once __DIR__ . '/../../app/Support/navigation.php';
+
+/**
+ * Global Search Index
+ * Used by search.php
+ * DO NOT scan folders dynamically (security + performance)
+ */
+
+$SEARCH_PAGES = [
+
+    /* ================= DASHBOARD ================= */
+    [
+        "title" => "Dashboard",
+        "keywords" => ["dashboard", "home"],
+        "url" => hr3_url('/timesheet/dashboard.php'),
+        "roles" => ["Admin", "Manager", "Employee"]
+    ],
+
+    /* ================= EMPLOYEE ================= */
+    [
+        "title" => "Employee MasterList",
+        "keywords" => ["employee", "employees", "staff", "list"],
+        "url" => hr3_url('/employee/employee.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Add Employee",
+        "keywords" => ["add employee", "new employee", "create employee"],
+        "url" => hr3_url('/employee/addemployee.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+
+    /* ================= USER MANAGEMENT ================= */
+    [
+        "title" => "User Profile",
+        "keywords" => ["user", "profile", "account"],
+        "url" => hr3_url('/user/userProfile.php'),
+        "roles" => ["Admin"]
+    ],
+    [
+        "title" => "User Log",
+        "keywords" => ["user log", "activity log", "audit"],
+        "url" => hr3_url('/user/userLog.php'),
+        "roles" => ["Admin"]
+    ],
+
+    /* ================= TIME & ATTENDANCE ================= */
+    [
+        "title" => "Attendance Log",
+        "keywords" => ["attendance", "time log", "clock"],
+        "url" => hr3_url('/timeAndattendance/time.php'),
+        "roles" => ["Admin", "Manager", "Employee"]
+    ],
+    [
+        "title" => "Attendance Anomaly",
+        "keywords" => ["anomaly", "attendance anomaly"],
+        "url" => hr3_url('/timeAndattendance/timeAnomaly.php'),
+        "roles" => ["Admin"]
+    ],
+    [
+        "title" => "Face Recognition",
+        "keywords" => ["face", "camera", "clock in"],
+        "url" => hr3_url('/timeCheck/clockin.php'),
+        "roles" => ["Admin"]
+    ],
+    [
+        "title" => "Allowed Location",
+        "keywords" => ["location", "office location"],
+        "url" => hr3_url('/timeCheck/setOfficeLocation.php'),
+        "roles" => ["Admin"]
+    ],
+    [
+        "title" => "Manage Allowed Location",
+        "keywords" => ["manage location", "allowed location"],
+        // "url" => "/AtieraHr3/timeCheck/manageAllowedLocation.php",
+        "roles" => ["Admin"]
+    ],
+
+    /* ================= SHIFT & SCHEDULE ================= */
+    [
+        "title" => "Assign Shift",
+        "keywords" => ["assign shift", "shift"],
+        "url" => hr3_url('/shift/assignShift.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "My Shift",
+        "keywords" => ["my shift", "shift"],
+        "url" => hr3_url('/shift/assignShift.php'),
+        "roles" => ["Employee"]
+    ],
+    [
+        "title" => "View Shift",
+        "keywords" => ["view shift", "shift list"],
+        "url" => hr3_url('/shift/viewShift.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "No Shift Employee",
+        "keywords" => ["no shift", "unassigned"],
+        "url" => hr3_url('/shift/noShift.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Shift Auto Balance",
+        "keywords" => ["auto balance", "shift balance"],
+        "url" => hr3_url('/shift/shiftAutoBalance.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Request Shift",
+        "keywords" => ["request shift"],
+        "url" => hr3_url('/shift/reqShift.php'),
+        "roles" => ["Admin", "Manager", "Employee"]
+    ],
+    [
+        "title" => "Add Shift",
+        "keywords" => ["add shift"],
+        "url" => hr3_url('/shift/addShift.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Shift Request Type",
+        "keywords" => ["request type"],
+        "url" => hr3_url('/shift/reqType.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Shift Status Type",
+        "keywords" => ["status type"],
+        "url" => hr3_url('/shift/statusType.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+
+    /* ================= TIMESHEET ================= */
+    [
+        "title" => "Timesheet",
+        "keywords" => ["timesheet"],
+        "url" => hr3_url('/timesheet/timesheet.php'),
+        "roles" => ["Admin", "Manager", "Employee"]
+    ],
+    [
+        "title" => "Timesheet Report",
+        "keywords" => ["timesheet report"],
+        "url" => hr3_url('/timesheet/timesheetReport.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Timesheet 15 Days",
+        "keywords" => ["15 days", "half month"],
+        "url" => hr3_url('/timesheet/timesheet15day.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+
+    /* ================= LEAVE ================= */
+    [
+        "title" => "Assign Leave",
+        "keywords" => ["assign leave"],
+        "url" => hr3_url('/leave/assignLeave.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Request Leave",
+        "keywords" => ["request leave"],
+        "url" => hr3_url('/leave/assignLeave.php'),
+          "roles" => ["Admin", "Manager", "Employee"]
+    ],
+    [
+        "title" => "Leave Balance",
+        "keywords" => ["leave balance"],
+        "url" => hr3_url('/leave/leaveBalance.php'),
+        "roles" => ["Admin", "Manager", "Employee"]
+    ],
+    [
+        "title" => "Employee Leave Balance",
+        "keywords" => ["employee leave"],
+        "url" => hr3_url('/leave/employeeLeaveBalance.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Leave Type",
+        "keywords" => ["leave type"],
+        "url" => hr3_url('/leave/leaveType.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+
+    /* ================= CLAIMS ================= */
+    [
+        "title" => "Employee Claims",
+        "keywords" => ["claims", "employee claims"],
+        "url" => hr3_url('/claims/viewAssignClaim.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "My Claims",
+        "keywords" => ["my claims"],
+        "url" => hr3_url('/claims/viewAssignClaim.php'),
+          "roles" => ["Admin", "Manager", "Employee"]
+    ],
+    [
+        "title" => "Assign Claims",
+        "keywords" => ["assign claims"],
+        "url" => hr3_url('/claims/claims.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Submit Claims",
+        "keywords" => ["submit claims"],
+        "url" => hr3_url('/claims/claims.php'),
+         "roles" => ["Admin", "Manager", "Employee"]
+    ],
+    [
+        "title" => "Event Type",
+        "keywords" => ["event type"],
+        "url" => hr3_url('/claims/eventType.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Expenses Type",
+        "keywords" => ["expenses type"],
+        "url" => hr3_url('/claims/expensesType.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+     [
+        "title" => " Claims Budget Summary",
+        "keywords" => ["expenses type"],
+        "url" => hr3_url('/claims/claimsView.php'),
+        "roles" => ["Admin"]
+    ],
+
+
+    /* ================= SETTINGS ================= */
+    [
+        "title" => "PDF Password",
+        "keywords" => ["pdf password", "password"],
+        "url" => hr3_url('/user/pdfReportPassword.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Notification Management",
+        "keywords" => ["notification"],
+        "url" => hr3_url('/settings/notificationManagement.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Sync To Cloud",
+        "keywords" => ["sync", "cloud"],
+        "url" => hr3_url('/settings/syncToCloud.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "System Health",
+        "keywords" => ["system health", "monitoring"],
+        "url" => hr3_url('/settings/system_health.php'),
+        "roles" => ["Admin"]
+    ],
+    [
+        "title" => "Module Status Detected",
+        "keywords" => ["module", "status"],
+        "url" => hr3_url('/settings/module_name.php'),
+        "roles" => ["Admin"]
+    ],
+        [
+        "title" => " Quick Sign In ",
+        "keywords" => ["Quick ", "Approve"],
+        "url" => hr3_url('/user/quick_signin.php'),
+           "roles" => ["Admin", "Manager", "Employee"]
+    ],
+];

@@ -7,7 +7,7 @@ The system supports creating claim drafts, adding expense lines and attachments,
 
 ## Preparing and tracking a claim / claims ko
 
-Open the Claims page available to your role. Use its existing claim creation workflow to enter the event and expense details and attach supporting files where applicable. Review the draft and submit it on the page. Use the reference number to identify the claim when following up. Sending a chatbot message does not create, submit, approve, or pay a claim.
+Open the Claims page available to your role. Use its existing claim creation workflow to enter the event and expense details and attach supporting files where applicable. Review the draft and submit it on the page. Use the reference number to identify the claim when following up. The chatbot can prepare an Initiated reimbursement draft using an existing active event type, currency and user-provided purpose. Review the preview and use Confirm change to create the draft and receive its reference. Employees create their own drafts, managers their own or department drafts, and administrators any employee draft. Add expense amounts and attachments on Claims before submitting. Chat does not submit, approve or pay a claim.
 
 “My claims” or “claims ko” reads your own references, types, dates, and statuses. “My pending claims” or “pending claims ko” selects Submitted claims. The system's pending-claim counters use Submitted status. Initiated denotes the draft stage; Approved and Paid are separate stored statuses. Approved should not be described as Paid unless the record actually says Paid. The records can also show Rejected or Cancelled.
 

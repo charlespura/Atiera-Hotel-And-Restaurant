@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../../app/Support/navigation.php';
+
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require_once HR3_ROOT . '/bootstrap/app.php';
 
@@ -73,12 +75,12 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
 <a class="skip-link" href="#app-page-content">Skip to main content</a>
 <div class="mobile-page-bar">
     <button id="mobile-menu-button" class="mobile-menu-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><?= $sidebarIcon('menu') ?></button>
-    <a class="mobile-workspace-brand" href="/public_html<?= $escapeSidebar($dashboardPath) ?>"><strong>ATIERA</strong><span>People workspace</span></a>
+    <a class="mobile-workspace-brand" href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>"><strong>ATIERA</strong><span>People workspace</span></a>
 </div>
 <aside id="sidebar" class="app-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
-        <a href="/public_html<?= $escapeSidebar($dashboardPath) ?>" class="sidebar-brand-link" aria-label="HR workspace dashboard">
-            <span class="sidebar-brand-mark"><img src="/public_html/picture/logo2.png" alt="" width="36" height="36"></span>
+        <a href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>" class="sidebar-brand-link" aria-label="HR workspace dashboard">
+            <span class="sidebar-brand-mark"><img src="<?= hr3_url() ?>/picture/logo2.png" alt="" width="36" height="36"></span>
             <span class="sidebar-brand-copy"><strong>ATIERA</strong><span>People workspace</span></span>
         </a>
         <button id="sidebar-mobile-close" class="sidebar-mobile-close" type="button" aria-label="Close navigation"><?= $sidebarIcon('close') ?></button>
@@ -88,20 +90,27 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
         <?php require HR3_ROOT . '/resources/views/partials/global-search.php'; ?>
         <p class="sidebar-section-label">Workspace</p>
         <?php foreach ($sidebarLinks as $link): $active = $isSidebarActive($link[3]); ?>
-            <a href="/public_html<?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
+            <a href="<?= hr3_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
                 <?= $sidebarIcon($link[2]) ?><span class="sidebar-text"><?= $escapeSidebar($link[0]) ?></span><span class="sidebar-active-dot" aria-hidden="true"></span>
             </a>
         <?php endforeach; ?>
     </nav>
     <div class="sidebar-footer">
-        <button class="sidebar-utility-link sidebar-theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><?= $sidebarIcon('moon') ?><?= $sidebarIcon('sun') ?><span class="sidebar-text" data-theme-label>Theme</span></button>
-        <a class="sidebar-utility-link" href="/public_html/user/setting.php" title="Settings"><?= $sidebarIcon('settings') ?><span class="sidebar-text">Settings</span></a>
+        <div class="sidebar-utility-link sidebar-theme-setting" title="Appearance">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+            <select data-theme-select aria-label="Color theme">
+                <option value="light">Light mode</option>
+                <option value="dark">Dark mode</option>
+                <option value="system" selected>System</option>
+            </select>
+        </div>
+        <a class="sidebar-utility-link" href="<?= hr3_url() ?>/user/setting.php" title="Settings"><?= $sidebarIcon('settings') ?><span class="sidebar-text">Settings</span></a>
         <div class="sidebar-user">
-            <a href="/public_html/user/profile.php" class="sidebar-user-profile" title="Your profile">
+            <a href="<?= hr3_url() ?>/user/profile.php" class="sidebar-user-profile" title="Your profile">
                 <span class="sidebar-avatar" aria-hidden="true"><?= $escapeSidebar($initials) ?></span>
                 <span class="sidebar-user-copy"><strong><?= $escapeSidebar($loggedInUserName) ?></strong><span><?= $escapeSidebar($roles) ?></span></span>
             </a>
-            <a href="/public_html/logout.php" class="sidebar-logout" aria-label="Sign out" title="Sign out"><?= $sidebarIcon('logout') ?></a>
+            <a href="<?= hr3_url() ?>/logout.php" class="sidebar-logout" aria-label="Sign out" title="Sign out"><?= $sidebarIcon('logout') ?></a>
         </div>
     </div>
 </aside>
@@ -109,7 +118,7 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
 <nav class="bottom-nav" aria-label="Mobile shortcuts">
     <?php foreach (array_slice($sidebarLinks, $roles !== 'Employee' ? 2 : 1, 5) as $link): $active = $isSidebarActive($link[3]); ?>
         <?php $shortNames = ['clock' => 'Time', 'calendar' => 'Shift', 'file' => 'Timesheet', 'leave' => 'Leave', 'wallet' => 'Claims']; ?>
-        <a href="/public_html<?= $escapeSidebar($link[1]) ?>" class="bottom-nav-item<?= $active ? ' active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $sidebarIcon($link[2]) ?><span><?= $shortNames[$link[2]] ?? $escapeSidebar($link[0]) ?></span></a>
+        <a href="<?= hr3_url() ?><?= $escapeSidebar($link[1]) ?>" class="bottom-nav-item<?= $active ? ' active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $sidebarIcon($link[2]) ?><span><?= $shortNames[$link[2]] ?? $escapeSidebar($link[0]) ?></span></a>
     <?php endforeach; ?>
 </nav>
 <?php

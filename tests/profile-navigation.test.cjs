@@ -9,15 +9,15 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 
 // Render the real fragment with database/translation/shortcut dependencies stubbed.
-function renderProfile() {
+function renderProfile(prefix = '/AtieraHr3') {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-profile-navigation-'));
   try {
     for (const directory of [
-      'bootstrap', 'config/database', 'resources/views/layouts',
+      'bootstrap', 'app/Support', 'config/database', 'resources/views/layouts',
       'resources/views/components', 'resources/views/partials'
     ]) fs.mkdirSync(path.join(fixture, directory), { recursive: true });
     for (const file of [
-      'bootstrap/paths.php', 'resources/views/layouts/header.php',
+      'bootstrap/paths.php', 'app/Support/navigation.php', 'resources/views/layouts/header.php',
       'resources/views/components/connection-status.php'
     ]) fs.copyFileSync(path.join(root, file), path.join(fixture, file));
     const database = `<?php $conn = new class {
@@ -41,13 +41,20 @@ function renderProfile() {
       fs.writeFileSync(path.join(fixture, 'resources/views/partials', file), '<?php');
     }
     fs.writeFileSync(path.join(fixture, 'resources/views/partials/keyboard-shortcuts.php'), '<?php function renderShortcutsModal() {}');
-    return execFileSync('php', ['-r', `session_start(); $_SESSION = ['user_id' => 'test', 'employee_id' => 'test']; require $argv[1];`, path.join(fixture, 'resources/views/layouts/header.php')], { encoding: 'utf8' });
+    return execFileSync('php', ['-r', `$_SERVER['SCRIPT_NAME'] = $argv[2] . '/user/profile.php'; session_start(); $_SESSION = ['user_id' => 'test', 'employee_id' => 'test']; require $argv[1];`, path.join(fixture, 'resources/views/layouts/header.php'), prefix], { encoding: 'utf8' });
   } finally {
     fs.rmSync(fixture, { recursive: true, force: true });
   }
 }
 
 const html = renderProfile();
+
+test('account links and notification requests use the public document-root prefix', () => {
+  const rendered = renderProfile('');
+  assert.ok(rendered.includes('href="/user/profile.php"'));
+  assert.ok(rendered.includes("fetch('/include/getNotifications.php')"));
+  assert.ok(!rendered.includes('/AtieraHr3/'));
+});
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 
 function runProfile({ supported = true, denied = false, menus = false, notifications = [] } = {}) {
@@ -115,7 +122,7 @@ function runProfile({ supported = true, denied = false, menus = false, notificat
     elements.userDropdown.appendChild(elements.accountLink);
     elements.notifDropdown.appendChild(elements.notifList);
     elements.notifList.appendChild(elements.emptyState);
-    elements.accountLink.setAttribute('href', '/public_html/user/profile.php');
+    elements.accountLink.setAttribute('href', '/AtieraHr3/user/profile.php');
     const fullscreenElementById = document.getElementById;
     document.getElementById = id => elements[id] || fullscreenElementById(id);
     document.createElement = () => element();
@@ -137,7 +144,7 @@ function runProfile({ supported = true, denied = false, menus = false, notificat
     document,
     window: { innerWidth: 1024, addEventListener() {} },
     fetch: async (url, options) => {
-      if (url === '/public_html/include/getNotifications.php') {
+      if (url === '/AtieraHr3/include/getNotifications.php') {
         return { json: async () => notificationData };
       }
       saves.push({ url, options });
@@ -168,9 +175,9 @@ function runProfile({ supported = true, denied = false, menus = false, notificat
 }
 
 test('profile renders native module links and an includable connection indicator without frame documents', () => {
-  assert.match(html, /href="\/public_html\/user\/profile\.php"/);
-  assert.match(html, /href="\/public_html\/user\/changePassword\.php"/);
-  assert.match(html, /href="\/public_html\/logout\.php"/);
+  assert.match(html, /href="\/AtieraHr3\/user\/profile\.php"/);
+  assert.match(html, /href="\/AtieraHr3\/user\/changePassword\.php"/);
+  assert.match(html, /href="\/AtieraHr3\/logout\.php"/);
   assert.match(html, /Test Employee/);
   assert.doesNotMatch(html, /data-theme-toggle|pageThemeToggle/);
   assert.match(html, /id="connectionStatus" role="status"/);
@@ -253,7 +260,7 @@ test('account links retain native navigation while outside clicks close the open
   page.dispatch('click', userDropdownToggle);
   const linkClick = page.dispatch('click', accountLink, { metaKey: true });
   assert.equal(linkClick.defaultPrevented, false);
-  assert.equal(accountLink.getAttribute('href'), '/public_html/user/profile.php');
+  assert.equal(accountLink.getAttribute('href'), '/AtieraHr3/user/profile.php');
   assert.equal(userDropdown.hidden, false, 'clicking inside the account menu must not count as an outside click');
   page.dispatch('click', outside);
   assert.equal(userDropdownToggle.getAttribute('aria-expanded'), 'false');

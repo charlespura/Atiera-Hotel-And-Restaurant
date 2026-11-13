@@ -4,7 +4,7 @@ function hr3_partial_review_actual_attendance(string $page, callable $renderAtte
 {
     $root = HR3_ROOT;
     require_once $root . '/bootstrap/paths.php';
-    $source = file_get_contents($root . '/timeAndattendance/' . ($page === 'absence' ? 'absenceManagement.php' : 'time.php'));
+    $source = file_get_contents(HR3_PUBLIC_ROOT . '/timeAndattendance/' . ($page === 'absence' ? 'absenceManagement.php' : 'time.php'));
     $between = static function (string $text, string $start, string $end): string {
         $offset = strpos($text, $start);
         if ($offset === false) throw new RuntimeException('Missing attendance fixture marker: ' . $start);
@@ -15,8 +15,8 @@ function hr3_partial_review_actual_attendance(string $page, callable $renderAtte
     };
     $roles = 'Admin';
     $_SESSION['flash_message'] = null;
-    $headerInclude = "<?php include __DIR__ . '/../resources/views/layouts/header.php'; ?>";
-    $navbarInclude = "<?php include 'timenavbar.php'; ?>";
+    $headerInclude = "<?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>";
+    $navbarInclude = "<?php include __DIR__ . '/timenavbar.php'; ?>";
     if ($page === 'absence') {
         $fragment = $between($source, '<!-- Main -->', "</div>\n</div>\n\n<!-- Edit Modal -->");
         $employeeCount = 60; $scheduledToday = 42; $attendanceToday = 39; $hoursWorkedToday = 312.5;
@@ -38,7 +38,7 @@ function hr3_partial_review_actual_attendance(string $page, callable $renderAtte
         $fragment .= $stats . $manual . '</div>';
     }
     $fragment = str_replace($headerInclude, '<?php $renderAttendanceHeader(); ?>', $fragment);
-    $fragment = str_replace($navbarInclude, "<?php include HR3_ROOT . '/timeAndattendance/timenavbar.php'; ?>", $fragment);
+    $fragment = str_replace($navbarInclude, "<?php include HR3_PUBLIC_ROOT . '/timeAndattendance/timenavbar.php'; ?>", $fragment);
     eval('?>' . $fragment);
     if ($page !== 'absence') {
         preg_match('~\$\(\x27#employee-select\x27\)\.select2\(\{.*?\}\);~s', $source, $match);

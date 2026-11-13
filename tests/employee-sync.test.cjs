@@ -5,7 +5,7 @@ const { spawnSync } = require('node:child_process');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const script = fs.readFileSync(path.join(__dirname, '../assets/js/employee-sync.js'), 'utf8');
+const script = fs.readFileSync(path.join(__dirname, '../public/assets/js/employee-sync.js'), 'utf8');
 
 function browser(options = {}) {
     let now = 1700000000000;

@@ -9,7 +9,7 @@ $check = static function (bool $condition, string $description) use (&$checks): 
     }
 };
 
-foreach (['', '/', '/public_html', '/nested/hr3'] as $base) {
+foreach (['', '/', '/AtieraHr3', '/nested/hr3'] as $base) {
     $navigation = new ChatbotNavigation($base);
     $prefix = rtrim($base, '/');
     $report = $navigation->resolve('no_shifts', 'all');
@@ -30,7 +30,7 @@ foreach (['', '/', '/public_html', '/nested/hr3'] as $base) {
 
     foreach ($navigation->links('all') as $page => $link) {
         $relative = substr($link['url'], strlen($prefix));
-        $check(is_file(dirname(__DIR__) . $relative) && $navigation->allows($link['url'], 'all'), 'Every advertised page must exist and validate: ' . $page);
+        $check(is_file(dirname(__DIR__) . '/public' . $relative) && $navigation->allows($link['url'], 'all'), 'Every advertised page must exist and validate: ' . $page);
     }
 
     foreach ([

@@ -5,7 +5,6 @@
 
 /* These folders contain third-party code and review material, not app views. */
 @source not "../../vendor";
-@source not "../../shift/vendor";
 @source not "../../docs";
 @source not "../../tests";
 @source not "../../storage";

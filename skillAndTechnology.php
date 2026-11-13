@@ -1,3 +1,0 @@
-<?php
-// Public URL adapter; implementation lives in app/Http/Controllers.
-require __DIR__ . '/app/Http/Controllers/Help/TechnologyController.php';

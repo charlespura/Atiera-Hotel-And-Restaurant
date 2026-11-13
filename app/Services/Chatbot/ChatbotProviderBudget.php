@@ -15,7 +15,9 @@ final class ChatbotProviderBudget
         $this->file = rtrim($directory, '/') . '/budget-' . hash('sha256', $group) . '.json';
         $this->directory = $directory;
         $this->limits = $limits + ['rpm' => 20, 'tpm' => 6000, 'concurrent' => 2, 'queue' => 4, 'wait_ms' => 1500];
-        foreach ($this->limits as $value) if (!is_int($value) || $value < 1) throw new InvalidArgumentException('Invalid chatbot budget.');
+        foreach ($this->limits as $name => $value) {
+            if (!is_int($value) || $value < ($name === 'tpm' ? 0 : 1)) throw new InvalidArgumentException('Invalid chatbot budget.');
+        }
         $this->now = $now ?? static fn(): float => microtime(true);
     }
 
@@ -23,7 +25,9 @@ final class ChatbotProviderBudget
     {
         return new self(ChatbotStorage::path(), $model, [
             'rpm' => ChatbotStorage::integer('GROQ_CHATBOT_RPM', 20, 1, 10000),
-            'tpm' => ChatbotStorage::integer('GROQ_CHATBOT_TPM', 6000, 1000, 10000000),
+            // Account/model allowances differ. Use provider feedback by default;
+            // an explicit nonzero TPM remains a hard local spending ceiling.
+            'tpm' => ChatbotStorage::integer('GROQ_CHATBOT_TPM', 0, 0, 10000000),
             'concurrent' => ChatbotStorage::integer('GROQ_CHATBOT_CONCURRENT', 2, 1, 10),
             'queue' => ChatbotStorage::integer('GROQ_CHATBOT_QUEUE', 4, 1, 20),
             'wait_ms' => ChatbotStorage::integer('GROQ_CHATBOT_QUEUE_WAIT_MS', 1500, 50, 3000),
@@ -32,11 +36,25 @@ final class ChatbotProviderBudget
 
     public function acquire(int $tokens): string
     {
-        if ($tokens > $this->limits['tpm']) throw new RuntimeException('This question exceeds the configured AI token budget. Ask a shorter question or use a quick action.', 422);
+        return $this->reserve($tokens, $tokens)['lease'];
+    }
+
+    /** Keep enough room for an answer without reserving unused maximum output. */
+    public function acquireCompletion(int $inputTokens, int $maxOutputTokens): array
+    {
+        if ($inputTokens < 1 || $maxOutputTokens < 1) throw new InvalidArgumentException('Invalid chatbot token reservation.');
+        $reservation = $this->reserve($inputTokens + $maxOutputTokens, $inputTokens + min(256, $maxOutputTokens));
+        return ['lease' => $reservation['lease'], 'max_completion_tokens' => $reservation['tokens'] - $inputTokens];
+    }
+
+    private function reserve(int $tokens, int $minimumTokens): array
+    {
+        if ($minimumTokens < 1 || $tokens < $minimumTokens) throw new InvalidArgumentException('Invalid chatbot token reservation.');
+        if ($this->limits['tpm'] > 0 && $minimumTokens > $this->limits['tpm']) throw new RuntimeException('This question exceeds the configured AI token budget. Ask a shorter question or use a quick action.', 422);
         $ticket = bin2hex(random_bytes(16));
         $deadline = microtime(true) + $this->limits['wait_ms'] / 1000;
         do {
-            $decision = $this->mutate(function (array &$state) use ($ticket, $tokens): array {
+            $decision = $this->mutate(function (array &$state) use ($ticket, $tokens, $minimumTokens): array {
                 $now = ($this->now)();
                 $this->prune($state, $now);
                 if (($state['cooldown_until'] ?? 0) > $now) {
@@ -45,7 +63,8 @@ final class ChatbotProviderBudget
                 }
                 $requests = $state['requests'];
                 $used = array_sum(array_column($requests, 'tokens'));
-                if (count($requests) >= $this->limits['rpm'] || $used + $tokens > $this->limits['tpm']) {
+                $available = $this->limits['tpm'] > 0 ? $this->limits['tpm'] - $used : PHP_INT_MAX;
+                if (count($requests) >= $this->limits['rpm'] || $available < $minimumTokens) {
                     unset($state['waiting'][$ticket]);
                     return ['retry' => max(1, (int) ceil(($requests[0]['at'] ?? $now) + 60 - $now)), 'source' => 'budget'];
                 }
@@ -56,12 +75,13 @@ final class ChatbotProviderBudget
                 if (array_key_first($state['waiting']) === $ticket && count($state['active']) < $this->limits['concurrent']) {
                     unset($state['waiting'][$ticket]);
                     $state['active'][$ticket] = $now + 30;
-                    $state['requests'][] = ['id' => $ticket, 'at' => $now, 'tokens' => max(1, $tokens)];
-                    return ['lease' => $ticket];
+                    $reserved = max(1, min($tokens, $available));
+                    $state['requests'][] = ['id' => $ticket, 'at' => $now, 'tokens' => $reserved];
+                    return ['lease' => $ticket, 'tokens' => $reserved];
                 }
                 return [];
             });
-            if (isset($decision['lease'])) return $decision['lease'];
+            if (isset($decision['lease'])) return $decision;
             if (isset($decision['retry'])) throw new GroqRateLimitException($decision['retry'], $decision['source']);
             if (microtime(true) < $deadline) usleep(50000);
         } while (microtime(true) < $deadline);

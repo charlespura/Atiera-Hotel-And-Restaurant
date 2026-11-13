@@ -16,7 +16,9 @@ for (const [fixture, description] of [
     ['chatbot-navigation.php', 'chatbot routes exist and reject invented pages, traversal, and unsupported filters'],
     ['chatbot-reply-guard.php', 'chatbot removes invented reply links and replaces generated clock claims with verified time'],
     ['chatbot-quick-replies.php', 'common HR questions read fresh self-scoped records without Groq, including during cooldown'],
+    ['chatbot-actions.php', 'chatbot actions require role permissions, owned previews and a separate explicit confirmation'],
     ['chatbot-quality.php', 'English and Tagalog reference questions preserve dates, statuses, scopes and readable answer cards'],
+    ['chatbot-budget-workflow.php', 'a first directory question completes its tool round trip within the shared token budget'],
     ['chatbot-provider-budget.php', 'shared AI budgets coordinate sessions, bound queue waits, recover leases and exclude private data from metrics'],
 ]) {
     test(description, t => {

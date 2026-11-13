@@ -1,14 +1,22 @@
 <?php
 /** Native-page navigation and the former shell's bookmark compatibility. */
 
+/** A browser URL, separate from the project's private filesystem paths. */
+function hr3_url(string $path = ''): string
+{
+    $base = hr3_navigation_base_path($_SERVER);
+    return $base . ($path === '' ? '' : '/' . ltrim($path, '/'));
+}
+
 function hr3_navigation_base_path(array $server, ?string $siteRoot = null): string
 {
     $root = realpath($siteRoot ?? dirname(__DIR__, 2));
+    $publicRoot = $root && is_dir($root . '/public') ? realpath($root . '/public') : $root;
     $documentRoot = $server['DOCUMENT_ROOT'] ?? '';
     $documentRoot = is_string($documentRoot) && $documentRoot !== '' ? realpath($documentRoot) : false;
-    $fallback = $root && basename($root) === 'public_html' ? '/public_html' : '';
+    $fallback = $root && basename($root) === 'AtieraHr3' ? '/AtieraHr3' : '';
     if ($root && $documentRoot) {
-        if ($root === $documentRoot) {
+        if ($root === $documentRoot || $publicRoot === $documentRoot) {
             $fallback = '';
         } elseif (strpos($root, $documentRoot . DIRECTORY_SEPARATOR) === 0) {
             $fallback = str_replace(DIRECTORY_SEPARATOR, '/', substr($root, strlen($documentRoot)));
@@ -21,10 +29,18 @@ function hr3_navigation_base_path(array $server, ?string $siteRoot = null): stri
 
     $filename = $server['SCRIPT_FILENAME'] ?? '';
     $file = is_string($filename) ? realpath($filename) : false;
-    if ($root && $file && strpos($file, $root . DIRECTORY_SEPARATOR) === 0) {
-        $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($file, strlen($root)));
-        if (substr($script, -strlen($relative)) === $relative) {
-            return substr($script, 0, -strlen($relative));
+    if ($publicRoot && $file && strpos($file, $publicRoot . DIRECTORY_SEPARATOR) === 0) {
+        $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($file, strlen($publicRoot)));
+        // REQUEST_URI retains the browser URL after the root compatibility rewrite.
+        $requestPath = explode('?', $server['REQUEST_URI'] ?? '', 2)[0];
+        if ($relative === '/index.php' && substr($requestPath, -1) === '/') {
+            $requestPath .= 'index.php';
+        }
+        foreach ([$requestPath, $script] as $candidate) {
+            if (is_string($candidate) && preg_match('~^/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.php$~D', $candidate) &&
+                substr($candidate, -strlen($relative)) === $relative) {
+                return substr($candidate, 0, -strlen($relative));
+            }
         }
     }
 
@@ -102,7 +118,7 @@ function hr3_resolve_legacy_page($requested, string $siteRoot, string $basePath)
     }
 
     $path = '/' . ltrim($path, '/');
-    foreach (array_unique([$basePath, '/public_html']) as $prefix) {
+    foreach (array_unique([$basePath, '/AtieraHr3']) as $prefix) {
         if ($prefix !== '' && strpos($path, $prefix . '/') === 0) {
             $path = substr($path, strlen($prefix));
             break;
@@ -133,6 +149,9 @@ function hr3_resolve_legacy_page($requested, string $siteRoot, string $basePath)
     }
 
     $root = realpath($siteRoot);
+    if ($root && is_dir($root . '/public')) {
+        $root = realpath($root . '/public');
+    }
     $file = $root ? realpath($root . $path) : false;
     if (!$root || !$file || $file !== $root . $path || !is_file($file)) {
         return $fallback;

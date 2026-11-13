@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '../assets/js/page-runtime.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../public/assets/js/page-runtime.js'), 'utf8');
 
 function environment() {
     class Target extends EventTarget {}
@@ -42,7 +42,7 @@ function environment() {
         cancelAnimationFrame: clearTimeout,
         fetch: context.fetch,
         MutationObserver: Observer, ResizeObserver: Observer, IntersectionObserver: Observer,
-        location: { href: 'http://localhost/public_html/timesheet/dashboard.php' }
+        location: { href: 'http://localhost/AtieraHr3/timesheet/dashboard.php' }
     });
     vm.runInContext(source, context);
     return { window, context, document, child, observations, requests, create: options => window.HRPageRuntime.create({ root: child, ...options }) };

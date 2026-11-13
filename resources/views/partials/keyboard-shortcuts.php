@@ -311,10 +311,21 @@ function renderShortcutsModal() {
 
     // Keyboard shortcut handling
     document.addEventListener('keydown', function(e) {
+        // Text-entry keys belong to the editor, including the chatbot composer.
+        // Inspect the composed path as well as focus for nested/shadow editors.
+        if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.repeat) return;
+        function isEditing(node) {
+            return node && (node.isContentEditable || (node.closest &&
+                node.closest('input, textarea, select, [role="textbox"], [role="combobox"]')));
+        }
+        var path = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
+        if (path.some(isEditing) || isEditing(document.activeElement)) return;
+
         // Show shortcuts modal on Shift+? or F1
         if ((e.shiftKey && e.key === '?') || e.key === 'F1') {
             e.preventDefault();
             openShortcutsModal();
+            return;
         }
 
         // Handle other shortcuts

@@ -44,12 +44,12 @@ try {
         throw new RuntimeException('A local employee with a department is required.');
     }
     $identity = array_merge($employee, ['role' => 'Admin']);
-    $tools = new HrDataTools($main, $emp, $identity, '/public_html');
+    $tools = new HrDataTools($main, $emp, $identity, '/AtieraHr3');
     $dates = ['start_date' => '1900-01-01', 'end_date' => '9999-12-31'];
 
     foreach ([[], ['user_id' => $identity['user_id']], ['employee_id' => $identity['employee_id']], array_merge($identity, ['user_id' => '']), array_merge($identity, ['employee_id' => null])] as $index => $missing) {
         try {
-            new HrDataTools($main, $emp, $missing, '/public_html');
+            new HrDataTools($main, $emp, $missing, '/AtieraHr3');
             $check('missing identity rejected ' . ($index + 1), false);
         } catch (InvalidArgumentException $error) {
             $check('missing identity rejected ' . ($index + 1), true);
@@ -116,7 +116,7 @@ try {
         if ($definition['function']['name'] === 'get_navigation_link') {
             foreach ($definition['function']['parameters']['properties']['page']['enum'] as $pageName) {
                 $link = $tools->execute('get_navigation_link', ['page' => $pageName]);
-                $relative = substr($link['url'], strlen('/public_html'));
+                $relative = substr($link['url'], strlen('/AtieraHr3'));
                 $check('navigation target exists ' . $pageName, $link['success'] && is_file($root . $relative));
             }
         }
@@ -137,7 +137,7 @@ try {
     $selfNames = [$tools->execute('get_my_profile', [])['profile']['employee_name']];
 
     foreach (['Admin' => 'all', 'HR Admin' => 'all', 'HR3 Admin' => 'all', 'Manager' => 'department', 'Employee' => 'self', 'Finance' => 'self', 'Unknown role' => 'self'] as $role => $expectedScope) {
-        $scoped = new HrDataTools($main, $emp, array_merge($identity, ['role' => $role]), '/public_html');
+        $scoped = new HrDataTools($main, $emp, array_merge($identity, ['role' => $role]), '/AtieraHr3');
         $allowedNames = $expectedScope === 'department' ? $departmentNames : $selfNames;
         foreach ($definitions as $definition) {
             $name = $definition['function']['name'];
@@ -149,7 +149,7 @@ try {
             }
             if ($name === 'get_navigation_link') {
                 $result = $scoped->execute($name, ['page' => 'timesheet']);
-                $check($role . ' ' . $name . ' internal path', $result['success'] && $result['url'] === '/public_html/timesheet/timesheetReport.php');
+                $check($role . ' ' . $name . ' internal path', $result['success'] && $result['url'] === '/AtieraHr3/timesheet/timesheetReport.php');
                 continue;
             }
             $result = $scoped->execute($name, $arguments);
@@ -185,14 +185,14 @@ try {
         }
     }
 
-    $missingDepartment = new HrDataTools($main, $emp, array_merge($identity, ['role' => 'Manager', 'department_id' => null]), '/public_html');
+    $missingDepartment = new HrDataTools($main, $emp, array_merge($identity, ['role' => 'Manager', 'department_id' => null]), '/AtieraHr3');
     $result = $missingDepartment->execute('get_employee_directory', []);
     $check('manager missing department defaults to self', $result['success'] && $result['scope'] === 'self' && $result['total'] === 1);
-    $employeeTools = new HrDataTools($main, $emp, array_merge($identity, ['role' => 'Employee']), '/public_html');
+    $employeeTools = new HrDataTools($main, $emp, array_merge($identity, ['role' => 'Employee']), '/AtieraHr3');
     foreach (['Admin', 'Manager', 'Employee', 'Finance', 'Unknown role'] as $quickRole) {
-        $live = new HrDataTools($main, $emp, array_merge($identity, ['role' => $quickRole]), '/public_html');
+        $live = new HrDataTools($main, $emp, array_merge($identity, ['role' => $quickRole]), '/AtieraHr3');
         $scope = $quickRole === 'Admin' ? 'all' : ($quickRole === 'Manager' ? 'department' : 'self');
-        $quick = new ChatbotQuickReplies([$live, 'execute'], $live->definitions(), new ChatbotNavigation('/public_html'));
+        $quick = new ChatbotQuickReplies([$live, 'execute'], $live->definitions(), new ChatbotNavigation('/AtieraHr3'));
         $clock = (new ChatbotClock())->context();
         foreach (['schedule ko ngayon', 'attendance ko ngayon', 'remaining leave ko', 'pending leave ko', 'claims ko', 'timesheet ko'] as $index => $question) {
             $answer = $quick->reply($question, $scope, $clock);

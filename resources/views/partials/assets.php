@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
+require_once HR3_ROOT . '/app/Support/navigation.php';
 /**
  * Shared presentation assets. Include once inside <head>, before page styles.
  * The script runs immediately to apply the saved theme before the first paint.
@@ -13,17 +14,8 @@ if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
     session_start();
 }
 
-// Support both the existing /public_html installation and a document root
-// pointed directly at this project without changing any module URLs.
-$_hrThemeRoot = realpath(HR3_ROOT);
-$_hrThemeDocumentRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
-$_hrThemeBase = '/public_html';
-if ($_hrThemeRoot && $_hrThemeDocumentRoot && (
-    $_hrThemeRoot === $_hrThemeDocumentRoot ||
-    strpos($_hrThemeRoot, rtrim($_hrThemeDocumentRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) === 0
-)) {
-    $_hrThemeBase = str_replace(DIRECTORY_SEPARATOR, '/', substr($_hrThemeRoot, strlen(rtrim($_hrThemeDocumentRoot, DIRECTORY_SEPARATOR))));
-}
+$_hrThemeRoot = HR3_PUBLIC_ROOT;
+$_hrThemeBase = hr3_navigation_base_path($_SERVER, HR3_ROOT);
 
 foreach ((require HR3_ROOT . '/config/assets.php') as $_hrThemeAsset) {
     $_hrThemeFile = $_hrThemeRoot . '/' . $_hrThemeAsset;
@@ -38,4 +30,4 @@ foreach ((require HR3_ROOT . '/config/assets.php') as $_hrThemeAsset) {
         echo '<link rel="stylesheet" href="' . $_hrThemeUrl . '">' . "\n";
     }
 }
-unset($_hrThemeRoot, $_hrThemeDocumentRoot, $_hrThemeBase, $_hrThemeAsset, $_hrThemeFile, $_hrThemeUrl);
+unset($_hrThemeRoot, $_hrThemeBase, $_hrThemeAsset, $_hrThemeFile, $_hrThemeUrl);

@@ -1,59 +1,18 @@
-# Block access to .env
-<Files ".env">
-    Require all denied
-</Files>
-
-
-# Enable URL rewriting
+# Compatibility for XAMPP installations still serving the repository directory.
+# Production should set DocumentRoot directly to this project's public/ folder.
+Options -Indexes
+DirectoryIndex index.php
 RewriteEngine On
 
-# Application implementation, source views, libraries and runtime files are
-# loaded by PHP. Only public entrypoints and browser assets are served directly.
-RewriteRule ^(?:app|bootstrap|database|lib|resources|storage|tools|tests|node_modules|vendor|shift/vendor)(?:/|$) - [F,L,NC]
-RewriteRule ^config/(?:database(?:/|$)|(?:assets|keyboard-shortcuts)\.php$) - [F,L,NC]
 RewriteRule (^|/)\. - [F,L]
-
-# Keep bookmarked asset URLs working after the folder cleanup.
-# Capture the URL prefix explicitly so Alias deployments never expose a
-# filesystem path in Location. Each segment must be nonempty.
-RewriteCond %{REQUEST_URI} ^(/(?:[^/]+/)*)src/output\.css$ [NC]
-RewriteRule ^src/output\.css$ %1assets/css/tailwind.css [R=302,L,NE]
-RewriteCond %{REQUEST_URI} ^(/(?:[^/]+/)*)css/styles\.css$ [NC]
-RewriteRule ^css/styles\.css$ %1assets/css/legacy.css [R=302,L,NE]
-RewriteCond %{REQUEST_URI} ^(/(?:[^/]+/)*)js/qrcode\.min\.js$ [NC]
-RewriteRule ^js/qrcode\.min\.js$ %1assets/vendor/qrcode/qrcode.min.js [R=302,L,NE]
-
-# -------------------------------------------------------------------
-# 🚀 Redirect /public_html/ URLs to remove "public_html" from the path
-# Example: /public_html/timesheet/dashboard.php → /timesheet/dashboard.php
-# -------------------------------------------------------------------
-RewriteCond %{THE_REQUEST} \s/public_html/([^\s?]*) [NC]
-RewriteRule ^public_html/(.*)$ /$1 [R=301,L]
-
-# -------------------------------------------------------------------
-# 🚫 Block public access to sensitive files
-# -------------------------------------------------------------------
-<FilesMatch "^(?:\.env|firebase-admin-key\.json|vision-api-sa\.json|composer\.(json|lock)|package(?:-lock)?\.json|yarn\.lock)$">
+RewriteRule ^config/(?!heartbeat\.php$|heartbeatApi\.php$|mobile_heartbeat\.php$) - [F,L,NC]
+RewriteRule ^(?:app|bootstrap|database|docs|lib|resources|storage|tests|tools|node_modules|vendor)(?:/|$) - [F,L,NC]
+<FilesMatch "^(?:firebase-admin-key\.json|vision-api-sa\.json|composer\.(?:json|lock)|package(?:-lock)?\.json|yarn\.lock)$">
     Require all denied
 </FilesMatch>
 
-# -------------------------------------------------------------------
-# 🚫 Block access to hidden files and folders (.git, .htaccess, etc.)
-# -------------------------------------------------------------------
-<FilesMatch "^\.">
-    Require all denied
-</FilesMatch>
-
-# -------------------------------------------------------------------
-# 🧱 Security & usability tweaks
-# -------------------------------------------------------------------
-
-# Disable directory listing
-Options -Indexes
-
-# Custom 404 page
-ErrorDocument 404 /notFound.php
-# Prevent public access to .env and other sensitive files
-<FilesMatch "^\.env">
-    Require all denied
-</FilesMatch>
+# All browser requests must resolve inside public/, including missing paths.
+# Skip the internal rewrite on its second pass through this directory.
+RewriteRule ^public(?:/|$) - [L]
+RewriteRule ^$ public/index.php [L]
+RewriteRule ^(.+)$ public/$1 [L]

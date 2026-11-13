@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const page = fs.readFileSync(path.join(__dirname, '../shift/assignShift.php'), 'utf8');
+const page = fs.readFileSync(path.join(__dirname, '../public/shift/assignShift.php'), 'utf8');
 const expansion = page.slice(
     page.indexOf('      // Schedule expansion keeps'),
     page.indexOf('      // Event listeners for filter changes')

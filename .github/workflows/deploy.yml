@@ -21,4 +21,4 @@
 #           key: ${{ secrets.SERVER_SSH_KEY }}
 #           port: 22
 #           source: "."
-#           target: "/home/hr3.atierahotelrestaurant.com/public_html/public_html"
+#           target: "/home/hr3.atierahotelrestaurant.com/AtieraHr3/AtieraHr3"

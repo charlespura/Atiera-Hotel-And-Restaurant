@@ -16,16 +16,16 @@ test('native navigation preserves filters and rejects untrusted legacy destinati
     assert.match(result.stdout, /Offline navigation checks passed: \d+/);
 });
 
-function request(t, { method = 'GET', page, prefix = '/public_html' } = {}) {
+function request(t, { method = 'GET', page, prefix = '/AtieraHr3' } = {}) {
     const result = spawnSync(cgi, [], {
         encoding: 'utf8',
         input: method === 'POST' ? 'action=approve' : '',
         env: {
             ...process.env,
             REDIRECT_STATUS: '200', GATEWAY_INTERFACE: 'CGI/1.1', SERVER_PROTOCOL: 'HTTP/1.1',
-            REQUEST_METHOD: method, SCRIPT_FILENAME: path.join(root, 'app-shell.php'),
+            REQUEST_METHOD: method, SCRIPT_FILENAME: path.join(root, 'public/app-shell.php'),
             SCRIPT_NAME: prefix + '/app-shell.php',
-            DOCUMENT_ROOT: prefix ? path.dirname(root) : root,
+            DOCUMENT_ROOT: prefix ? path.dirname(root) : path.join(root, 'public'),
             QUERY_STRING: page === undefined ? '' : new URLSearchParams({ page }).toString(),
             CONTENT_TYPE: 'application/x-www-form-urlencoded', CONTENT_LENGTH: method === 'POST' ? '14' : '0'
         }
@@ -41,10 +41,10 @@ function request(t, { method = 'GET', page, prefix = '/public_html' } = {}) {
 }
 
 test('legacy shell sends an HTTP 302 to the native page without rendering a document', t => {
-    const response = request(t, { page: '/public_html/claims/claims.php?status=pending&embed=1#requests' });
+    const response = request(t, { page: '/AtieraHr3/claims/claims.php?status=pending&embed=1#requests' });
     if (!response) return;
     assert.match(response.headers, /^Status: 302/m);
-    assert.match(response.headers, /^Location: \/public_html\/claims\/claims.php\?status=pending#requests\r?$/m);
+    assert.match(response.headers, /^Location: \/AtieraHr3\/claims\/claims.php\?status=pending#requests\r?$/m);
     assert.equal(response.body, '');
 });
 
@@ -57,9 +57,9 @@ test('legacy shell defaults to the dashboard when hosted at the document root', 
 });
 
 test('legacy shell handles standalone clock-in bookmarks directly', t => {
-    const response = request(t, { page: '/public_html/timeCheck/clockin?embed=1&station=lobby' });
+    const response = request(t, { page: '/AtieraHr3/timeCheck/clockin?embed=1&station=lobby' });
     if (!response) return;
-    assert.match(response.headers, /^Location: \/public_html\/timeCheck\/clockin.php\?station=lobby\r?$/m);
+    assert.match(response.headers, /^Location: \/AtieraHr3\/timeCheck\/clockin.php\?station=lobby\r?$/m);
     assert.equal(response.body, '');
 });
 

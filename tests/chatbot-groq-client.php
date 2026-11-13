@@ -96,6 +96,16 @@ $deferred = new GroqClient('offline-placeholder-key', 'offline-model', static fu
     throw new LogicException('Session cooldown must never contact the provider.');
 }, time() + 30);
 groq_expect_failure(static fn() => $deferred->complete($messages), 429, 'countdown');
+$deferred = new GroqClient('offline-placeholder-key', 'offline-model', static function () {
+    throw new LogicException('A local cooldown must never contact Groq.');
+}, time() + 30, null, 'budget');
+try {
+    $deferred->complete($messages);
+    throw new LogicException('A local cooldown was ignored.');
+} catch (GroqRateLimitException $error) {
+    groq_check($error->limitSource === 'budget' && str_contains($error->getMessage(), 'local'), 'A local cooldown must retain its source.');
+    groq_check(!str_contains($error->getMessage(), 'Groq') && !str_contains($error->getMessage(), 'quota'), 'A local cooldown must not imply provider quota exhaustion.');
+}
 foreach (['private-provider-detail', "20\r\nInjected: secret", '-1', '99999999'] as $unsafeRetry) {
     $limited = new GroqClient('offline-placeholder-key', 'offline-model', static fn() => ['status' => 429, 'headers' => ['retry-after' => $unsafeRetry]]);
     try { $limited->complete($messages); } catch (GroqRateLimitException $error) {

@@ -12,6 +12,18 @@ $limited = static function (callable $action, string $source) use ($check): Groq
     catch (GroqRateLimitException $error) { $check($error->limitSource === $source, 'Wrong shared limit source.'); return $error; }
 };
 try {
+    // A fixed 6000-token ceiling could strand a normal AI tool round trip
+    // after its successful first call, even with provider capacity remaining.
+    $providerManaged = new ChatbotProviderBudget($directory, 'provider-managed', ['tpm' => 0], $clock);
+    foreach ([5592, 7000, 8000] as $tokens) {
+        $reservation = $providerManaged->acquireCompletion($tokens, 1200);
+        $check($reservation['max_completion_tokens'] === 1200, 'Provider-managed mode must allow complete AI requests beyond the old arbitrary cap.');
+        $providerManaged->release($reservation['lease'], ['status' => 200], $tokens + 100);
+    }
+    $lease = $providerManaged->acquire(100);
+    $providerManaged->release($lease, ['status' => 429, 'headers' => ['retry-after' => '12']]);
+    $check($limited(static fn() => $providerManaged->acquire(100), 'provider')->retryAfter === 12, 'Provider-managed tokens must still honor shared real provider cooldowns.');
+
     $one = new ChatbotProviderBudget($directory, 'rpm', ['rpm' => 1], $clock);
     $two = new ChatbotProviderBudget($directory, 'rpm', ['rpm' => 1], $clock);
     $lease = $one->acquire(1000);
@@ -28,6 +40,22 @@ try {
     $a->release($lease, [], 100);
     $lease = $b->acquire(1500); $b->release($lease, [], 100);
     $check(true, 'Reported usage releases unused reservations.');
+
+    $adaptive = new ChatbotProviderBudget($directory, 'adaptive', ['tpm' => 2000], $clock);
+    $lease = $adaptive->acquire(1000);
+    $reservation = $adaptive->acquireCompletion(600, 1200);
+    $check($reservation['max_completion_tokens'] === 400, 'Completion output must fit the remaining shared capacity.');
+    $limited(static fn() => $adaptive->acquire(1), 'budget');
+    $adaptive->release($reservation['lease'], [], 650);
+    $limited(static fn() => $adaptive->acquireCompletion(100, 300), 'budget');
+    $small = $adaptive->acquireCompletion(100, 100);
+    $check($small['max_completion_tokens'] === 100, 'A caller requesting fewer than 256 output tokens keeps its own smaller maximum.');
+    $adaptive->release($small['lease']);
+    $adaptive->release($lease);
+    foreach ([[0, 100], [100, 0], [-1, 100], [100, -1]] as [$input, $output]) {
+        try { $adaptive->acquireCompletion($input, $output); throw new LogicException('Invalid token reservation accepted.'); }
+        catch (InvalidArgumentException $error) { $check(true, 'Invalid token reservations are rejected.'); }
+    }
 
     $a = new ChatbotProviderBudget($directory, 'cooldown', [], $clock);
     $b = new ChatbotProviderBudget($directory, 'cooldown', [], $clock);

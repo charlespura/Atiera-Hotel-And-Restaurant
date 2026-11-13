@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const xamppCgi = '/Applications/XAMPP/xamppfiles/bin/php-cgi';
 const phpCgi = process.env.PHP_CGI_BINARY || (fs.existsSync(xamppCgi) ? xamppCgi : 'php-cgi');
 
-function request(t, page, { session = '', prefix = '/public_html', method = 'GET' } = {}) {
+function request(t, page, { session = '', prefix = '/AtieraHr3', method = 'GET' } = {}) {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-native-auth-'));
     try {
         fs.writeFileSync(path.join(directory, 'sess_nativeauthtest'), session);
@@ -19,8 +19,8 @@ function request(t, page, { session = '', prefix = '/public_html', method = 'GET
             env: {
                 ...process.env,
                 REDIRECT_STATUS: '200', GATEWAY_INTERFACE: 'CGI/1.1', SERVER_PROTOCOL: 'HTTP/1.1',
-                REQUEST_METHOD: method, SCRIPT_FILENAME: path.join(root, page), SCRIPT_NAME: prefix + '/' + page,
-                DOCUMENT_ROOT: prefix ? path.dirname(root) : root,
+                REQUEST_METHOD: method, SCRIPT_FILENAME: path.join(root, 'public', page), SCRIPT_NAME: prefix + '/' + page,
+                DOCUMENT_ROOT: prefix ? path.dirname(root) : path.join(root, 'public'),
                 HTTP_COOKIE: 'PHPSESSID=nativeauthtest',
                 CONTENT_TYPE: 'application/x-www-form-urlencoded', CONTENT_LENGTH: method === 'POST' ? '14' : '0'
             }
@@ -43,7 +43,7 @@ test('native module pages redirect guests before database code or document outpu
         const response = request(t, page);
         if (!response) return;
         assert.match(response.headers, /^Status: 302/m);
-        assert.match(response.headers, /^Location: \/public_html\/index\.php\r?$/m);
+        assert.match(response.headers, /^Location: \/AtieraHr3\/index\.php\r?$/m);
         assert.equal(response.body, '', page + ' must not render protected content or database errors');
     }
 });
@@ -51,7 +51,7 @@ test('native module pages redirect guests before database code or document outpu
 test('a missing employee identity is rejected before a native POST can run', t => {
     const response = request(t, 'claims/claims.php', { method: 'POST', session: 'user_id|s:4:"test";' });
     if (!response) return;
-    assert.match(response.headers, /^Location: \/public_html\/index\.php\r?$/m);
+    assert.match(response.headers, /^Location: \/AtieraHr3\/index\.php\r?$/m);
     assert.equal(response.body, '');
 });
 

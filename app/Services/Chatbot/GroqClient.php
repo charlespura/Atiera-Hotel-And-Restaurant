@@ -12,17 +12,20 @@ final class GroqClient
     private string $apiKey;
     private string $model;
     private int $retryAt;
+    private string $retrySource;
     private ?ChatbotProviderBudget $budget;
+    private ?array $promptSample = null;
     private array $metrics = ['api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0];
     /** @var callable|null Receives the request payload and returns status/body. */
     private $transport;
 
-    public function __construct(string $apiKey, string $model = 'openai/gpt-oss-120b', ?callable $transport = null, int $retryAt = 0, ?ChatbotProviderBudget $budget = null)
+    public function __construct(string $apiKey, string $model = 'openai/gpt-oss-120b', ?callable $transport = null, int $retryAt = 0, ?ChatbotProviderBudget $budget = null, string $retrySource = 'provider')
     {
         $this->apiKey = trim($apiKey);
         $this->model = trim($model);
         $this->transport = $transport;
         $this->retryAt = $retryAt;
+        $this->retrySource = in_array($retrySource, ['provider', 'budget', 'queue'], true) ? $retrySource : 'provider';
         $this->budget = $budget;
         if ($this->apiKey === '' || preg_match('/[\r\n]/', $this->apiKey)) {
             throw new RuntimeException('The chatbot Groq API key is missing or invalid. Ask an administrator to configure GROQ_API_CHATBOT.', 503);
@@ -43,7 +46,7 @@ final class GroqClient
             throw new RuntimeException('A chatbot message is required.', 400);
         }
         if ($this->retryAt > time()) {
-            throw new GroqRateLimitException($this->retryAt - time());
+            throw new GroqRateLimitException($this->retryAt - time(), $this->retrySource);
         }
         $payload = [
             'model' => $this->model,
@@ -60,8 +63,21 @@ final class GroqClient
             $payload['parallel_tool_calls'] = false;
         }
 
-        $estimate = (int) ceil(strlen(json_encode($payload, JSON_THROW_ON_ERROR)) / 3) + $payload['max_completion_tokens'] + 200;
-        $lease = $this->budget !== null ? $this->budget->acquire($estimate) : null;
+        $prompt = [
+            'bytes' => strlen(json_encode(['messages' => $payload['messages'], 'tools' => $tools], JSON_THROW_ON_ERROR)),
+            'messages' => array_map(static fn($message): string => hash('sha256', json_encode($message, JSON_THROW_ON_ERROR)), $payload['messages']),
+            'tools' => hash('sha256', json_encode($tools, JSON_THROW_ON_ERROR)),
+        ];
+        $inputEstimate = (int) ceil($prompt['bytes'] / 3) + 200;
+        if ($this->promptSample !== null && $prompt['tools'] === $this->promptSample['tools'] &&
+            array_slice($prompt['messages'], 0, count($this->promptSample['messages'])) === $this->promptSample['messages']) {
+            // Groq has already counted the unchanged prompt and tool schemas.
+            // Estimate only appended messages, with room for message framing.
+            $inputEstimate = $this->promptSample['tokens'] + max(0, $prompt['bytes'] - $this->promptSample['bytes']) + 200;
+        }
+        $reservation = $this->budget !== null ? $this->budget->acquireCompletion($inputEstimate, $payload['max_completion_tokens']) : null;
+        $lease = $reservation['lease'] ?? null;
+        if ($reservation !== null) $payload['max_completion_tokens'] = $reservation['max_completion_tokens'];
         $response = [];
         $actual = null;
         try {
@@ -75,6 +91,7 @@ final class GroqClient
                 $this->metrics['input_tokens'] += $usage['prompt_tokens'];
                 $this->metrics['output_tokens'] += $usage['completion_tokens'];
                 $actual = $usage['prompt_tokens'] + $usage['completion_tokens'];
+                if (($response['status'] ?? 0) === 200) $this->promptSample = $prompt + ['tokens' => $usage['prompt_tokens']];
             }
         } catch (Throwable $error) {
             // Provider/library exceptions may contain request data or credentials.
@@ -99,6 +116,7 @@ final class GroqClient
             $retry = $response['headers']['retry-after'] ?? '';
             $seconds = is_string($retry) && preg_match('/^\d{1,6}$/D', $retry) ? (int) $retry : 60;
             $this->retryAt = time() + max(1, min(86400, $seconds));
+            $this->retrySource = 'provider';
             throw new GroqRateLimitException($seconds);
         }
         if ($status === 408 || $status === 504) {

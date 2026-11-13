@@ -26,7 +26,7 @@ function ui(fetch) {
         document: { createElement: () => new Element(), getElementById: id => nodes.get(id) },
         box: { querySelectorAll: () => shortcuts },
         userInput: nodes.get('userInput'), sendBtn: nodes.get('sendBtn'), voiceBtn: nodes.get('voiceBtn'), chatContent: nodes.get('chatContent'),
-        fetch, apiUrl: '/public_html/api/chatbotApi.php?action=chatbot', chatbotCsrfToken: 'offline-token',
+        fetch, apiUrl: '/AtieraHr3/api/chatbotApi.php?action=chatbot', chatbotCsrfToken: 'offline-token',
         saveHistory: (sender, text) => saved.push({ sender, text }),
         linkify: text => text, appendChatLinks() {}, appendChatSources() {}, chatReplyForHistory: text => text,
         renderChatAnswer: (element, data) => { element.textContent = data.reply; }, chatHistoryPayload: data => data.reply,
@@ -98,4 +98,17 @@ test('local throttle uses Retry-After and network failures keep a retryable ques
     assert.equal(offline.chatRequestState.failedMessage, 'My shift today');
     assert.doesNotMatch(offline.nodes.get('chatNoticeText').textContent, /PRIVATE/);
     assert.deepEqual(offline.saved.map(row => row.sender), ['user']);
+});
+
+test('local token-budget failures are distinguished from Groq account limits', async () => {
+    const app = ui(async () => response(429, {
+        success: false, error: 'The chatbot is temporarily at its local processing limit.',
+        retry_after: 12, limit_source: 'budget'
+    }));
+    await app.sendMessage('Who is Sample Person?');
+    assert.match(app.nodes.get('chatStatus').textContent, /local token budget/);
+    assert.doesNotMatch(app.nodes.get('chatStatus').textContent, /Groq|account|quota/i);
+    assert.match(app.nodes.get('chatRetryBtn').textContent, /^Retry in 12s$/);
+    assert.ok(app.shortcuts.every(button => !button.disabled));
+    assert.deepEqual(app.saved.map(row => row.sender), ['user']);
 });
