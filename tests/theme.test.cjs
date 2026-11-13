@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const script = fs.readFileSync(path.join(__dirname, '../assets/js/theme.js'), 'utf8');
+const script = fs.readFileSync(path.join(__dirname, '../public/assets/js/theme.js'), 'utf8');
 
 class Events {
     constructor() { this.listeners = new Map(); }
@@ -47,6 +47,7 @@ function browser(options = {}) {
     const document = new Events();
     const storage = new Map(Object.entries(options.storage || {}));
     const controls = [];
+    const selections = [];
     const labels = [];
     const icons = [];
     const observers = [];
@@ -77,6 +78,7 @@ function browser(options = {}) {
     document.body = options.noBody ? null : new Element('body');
     document.readyState = options.noBody ? 'loading' : 'complete';
     document.querySelectorAll = selector => {
+        if (selector === '[data-theme-select]') return selections;
         if (selector === '[data-theme-label]') return labels;
         if (selector === '[data-theme-icon]') return icons;
         return controls;
@@ -88,8 +90,60 @@ function browser(options = {}) {
     const context = vm.createContext({ window, document });
     const run = () => vm.runInContext(script, context);
     run();
-    return { window, document, storage, controls, labels, icons, observers, media, run };
+    return { window, document, storage, controls, selections, labels, icons, observers, media, run };
 }
+
+test('the appearance selector saves Light, Dark and System and can resume following the device', () => {
+    const page = browser({ storage: { theme: 'dark' } });
+    const select = new Element('select', { 'data-theme-select': '' });
+    page.selections.push(select);
+    page.window.HRTheme.refresh();
+    assert.equal(select.value, 'dark');
+    for (const value of ['light', 'dark', 'system']) {
+        select.value = value;
+        page.document.dispatchEvent({ type: 'change', target: select });
+        assert.equal(page.window.HRTheme.preference(), value);
+        assert.equal(page.storage.get('theme'), value);
+        assert.equal(page.storage.get('app-shell-theme'), value);
+        assert.equal(page.document.cookie, 'theme=' + value);
+    }
+    assert.equal(page.window.HRTheme.get(), 'light');
+    page.media.matches = true;
+    page.media.dispatchEvent({ type: 'change', matches: true });
+    assert.equal(page.window.HRTheme.get(), 'dark');
+    assert.equal(select.value, 'system');
+    assert.equal(page.storage.get('theme'), 'system');
+    page.window.HRTheme.set('light');
+    page.media.dispatchEvent({ type: 'change', matches: true });
+    assert.equal(page.window.HRTheme.get(), 'light');
+});
+
+test('saved System mode resolves before paint and survives reloads and disabled local storage', () => {
+    for (const options of [
+        { storage: { theme: 'system' } },
+        { cookie: 'theme=system', blockedStorage: true },
+    ]) {
+        const page = browser({ ...options, prefersDark: true, noBody: true });
+        assert.equal(page.window.HRTheme.get(), 'dark');
+        assert.equal(page.document.documentElement.getAttribute('data-theme'), 'dark');
+        assert.equal(page.window.HRTheme.preference(), 'system');
+        page.media.matches = false;
+        page.media.dispatchEvent({ type: 'change', matches: false });
+        assert.equal(page.window.HRTheme.get(), 'light');
+        assert.equal(page.document.cookie, 'theme=system');
+    }
+});
+
+test('System selection synchronizes across tabs without being replaced by the resolved palette', () => {
+    const page = browser({ storage: { theme: 'light', 'app-shell-theme': 'light' }, prefersDark: true });
+    page.storage.set('theme', 'system');
+    page.storage.set('app-shell-theme', 'system');
+    page.window.dispatchEvent({ type: 'storage', key: 'theme', newValue: 'system' });
+    assert.equal(page.window.HRTheme.get(), 'dark');
+    assert.equal(page.window.HRTheme.preference(), 'system');
+    assert.equal(page.document.cookie, 'theme=system');
+    assert.equal(page.storage.get('theme'), 'system');
+});
 
 test('canonical preference wins; legacy and cookie preferences migrate safely', () => {
     const canonical = browser({ storage: { theme: 'light', 'app-shell-theme': 'dark' }, cookie: 'theme=dark' });
@@ -237,7 +291,7 @@ test('native navigation clicks remain untouched and disabled theme controls do n
     const click = target => page.document.dispatchEvent({
         type: 'click', target, preventDefault() { prevented++; }
     });
-    click(new Element('a', { href: '/public_html/user/profile.php' }));
+    click(new Element('a', { href: '/AtieraHr3/user/profile.php' }));
     assert.equal(prevented, 0);
     assert.equal(page.window.HRTheme.get(), 'light');
 

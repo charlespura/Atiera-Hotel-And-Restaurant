@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const script = fs.readFileSync(path.join(__dirname, '../assets/js/ui.js'), 'utf8');
+const script = fs.readFileSync(path.join(__dirname, '../public/assets/js/ui.js'), 'utf8');
 
 class Events {
     constructor() { this.listeners = new Map(); }
@@ -110,7 +110,7 @@ class Element extends Events {
     focus() { this.ownerDocument.activeElement = this; }
 }
 
-function browser(currentUrl = 'http://localhost/public_html/employee/employee.php', build) {
+function browser(currentUrl = 'http://localhost/AtieraHr3/employee/employee.php', build) {
     const document = new Events();
     const window = new Events();
     document.readyState = 'complete';
@@ -171,9 +171,9 @@ function singleNavigation(currentUrl, hrefs, configHref) {
 }
 
 test('module active links ignore filters and hashes without highlighting the sidebar or another origin', () => {
-    const page = singleNavigation('http://localhost/public_html/claims/claims.php?status=pending#results', [
+    const page = singleNavigation('http://localhost/AtieraHr3/claims/claims.php?status=pending#results', [
         'claims.php?reset=1', 'viewAssignClaim.php',
-        'https://other.example/public_html/claims/claims.php', '../other/claims.php', 'http://['
+        'https://other.example/AtieraHr3/claims/claims.php', '../other/claims.php', 'http://['
     ]);
     assert.equal(page.links[0].getAttribute('aria-current'), 'page');
     assert.ok(page.links[0].classList.contains('is-active'));
@@ -186,7 +186,7 @@ test('module active links ignore filters and hashes without highlighting the sid
 });
 
 test('a selected Configure page marks its parent active while leaving the dropdown closed', () => {
-    const page = singleNavigation('http://localhost/public_html/employee/departmentType.php?sort=name');
+    const page = singleNavigation('http://localhost/AtieraHr3/employee/departmentType.php?sort=name');
     assert.equal(page.configLink.getAttribute('aria-current'), 'page');
     assert.ok(page.button.classList.contains('is-active'));
     assert.equal(page.button.getAttribute('aria-expanded'), 'false');
@@ -263,7 +263,7 @@ test('partial navigation initializes replacement controls without accumulating d
     const next = navigation((tag, attributes) => new Element(page.document, tag, attributes),
         ['../shift/assignShift.php', '../shift/viewShift.php'], '../shift/holiday.php');
     parent.append(next.nav);
-    page.window.location = new URL('http://localhost/public_html/shift/holiday.php');
+    page.window.location = new URL('http://localhost/AtieraHr3/shift/holiday.php');
 
     page.send(page.document, 'hr:navigation:complete');
     page.window.HRModuleUI.refresh();

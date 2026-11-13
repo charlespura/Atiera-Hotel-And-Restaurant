@@ -66,7 +66,7 @@
         <section class="glass-card overflow-hidden rounded-3xl p-8 shadow-2xl shadow-slate-900/10">
             <div class="mb-10">
                 <p class="text-sm font-semibold uppercase tracking-[0.28em]" style="color: var(--text-muted);">
-                    public_html stack inventory
+                    AtieraHr3 stack inventory
                 </p>
                 <h1 class="hero-title mt-3 text-4xl font-black tracking-tight sm:text-5xl">
                     Skills and Technologies Used

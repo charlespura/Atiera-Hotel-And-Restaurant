@@ -7,7 +7,7 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const xampp = '/Applications/XAMPP/xamppfiles/bin/php';
 const php = fs.existsSync(xampp) ? xampp : 'php';
-function prepare(html, documentRoot = path.dirname(root), query = {}, requestPath = '/public_html/employee/employee.php') {
+function prepare(html, documentRoot = path.dirname(root), query = {}, requestPath = '/AtieraHr3/employee/employee.php') {
     return execFileSync(php, ['-r', `
         require getenv('HR_RESPONSE_ROOT') . '/bootstrap/paths.php';
         require HR3_ROOT . '/app/Support/navigation.php';
@@ -36,10 +36,10 @@ test('page response leaves persistent shell scripts and styles executable once',
 });
 
 test('page response retains shared scripts and styles while marking page-owned assets', () => {
-    const output = prepare(shell('<script src="/public_html/assets/js/theme.js?v=5"></script><script src="/public_html/assets/js/navigation.js?v=6" defer></script><link rel="stylesheet" href="/public_html/assets/css/app.css?v=3"><link rel="stylesheet" href="page.css"><style>.page {color:red}</style>', '<script defer src="local-controller.js"></script>'));
-    assert.ok(output.includes('<script src="/public_html/assets/js/theme.js?v=5"></script>'));
-    assert.ok(output.includes('<script src="/public_html/assets/js/navigation.js?v=6" defer></script>'));
-    assert.ok(output.includes('<link rel="stylesheet" href="/public_html/assets/css/app.css?v=3">'));
+    const output = prepare(shell('<script src="/AtieraHr3/assets/js/theme.js?v=5"></script><script src="/AtieraHr3/assets/js/navigation.js?v=6" defer></script><link rel="stylesheet" href="/AtieraHr3/assets/css/app.css?v=3"><link rel="stylesheet" href="page.css"><style>.page {color:red}</style>', '<script defer src="local-controller.js"></script>'));
+    assert.ok(output.includes('<script src="/AtieraHr3/assets/js/theme.js?v=5"></script>'));
+    assert.ok(output.includes('<script src="/AtieraHr3/assets/js/navigation.js?v=6" defer></script>'));
+    assert.ok(output.includes('<link rel="stylesheet" href="/AtieraHr3/assets/css/app.css?v=3">'));
     assert.match(output, /<link\b[^>]*\bdata-hr-page-style\b[^>]*href="page\.css"/);
     assert.ok(output.includes('<style data-hr-page-style>.page {color:red}</style>'));
     assert.match(output, /<script type="application\/x-hr-page"[^>]*defer[^>]*data-hr-src="local-controller\.js"/);
@@ -55,7 +55,7 @@ test('page response preserves JSON data and non-JavaScript script elements byte 
 });
 
 test('page response provides only approved page routes with the correct deployment prefix', () => {
-    for (const [documentRoot, prefix] of [[path.dirname(root), '/public_html'], [root, '']]) {
+    for (const [documentRoot, prefix] of [[path.dirname(root), '/AtieraHr3'], [path.join(root, 'public'), '']]) {
         const output = prepare(shell(), documentRoot);
         const match = output.match(/<script type="application\/json" id="hr-navigation-options">(.*?)<\/script>/s);
         assert.ok(match);
@@ -94,6 +94,6 @@ test('action and single-use token responses stay native on their first request',
 test('standalone clock and sign-in routes execute natively even if they include shared navigation', () => {
     const html = shell('<script>window.standaloneReady = true;</script>');
     for (const route of ['/timeCheck/clock.php', '/timeCheck/clockin.php', '/user/quick_signin.php', '/include/downloadApp.php']) {
-        assert.equal(prepare(html, path.dirname(root), {}, '/public_html' + route), html, route);
+        assert.equal(prepare(html, path.dirname(root), {}, '/AtieraHr3' + route), html, route);
     }
 });

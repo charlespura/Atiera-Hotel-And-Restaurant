@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../../app/Support/navigation.php';
+
 // This file only renders UI + JS
 // search logic handled by search.php
 ?><!-- GLOBAL SEARCH -->
@@ -294,7 +296,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             const res = await fetch(
-                `/public_html/include/search.php?q=${encodeURIComponent(query)}`,
+                `<?= hr3_url() ?>/include/search.php?q=${encodeURIComponent(query)}`,
                 { signal: controller.signal }
             );
 

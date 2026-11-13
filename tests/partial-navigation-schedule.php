@@ -4,7 +4,7 @@ function hr3_partial_review_actual_schedule(): void {
 ?>
 <?php
 // Presentation-only fragment; no controllers, database, heartbeat, or real requests.
-$scheduleRoot = HR3_ROOT;
+$scheduleRoot = HR3_PUBLIC_ROOT;
 $scheduleSource = file_get_contents($scheduleRoot . '/shift/assignShift.php');
 preg_match('~<style>(.*?)</style>~s', $scheduleSource, $scheduleStyles);
 $zoomStart = strpos($scheduleSource, '          <div id="zoomModal"');

@@ -16,7 +16,7 @@ $result = ['success' => true, 'total' => 1, 'records' => [$record]];
 $client = new GroqClient('offline-key', 'offline-model', static function () {
     throw new LogicException('Common requests must never contact Groq.');
 }, time() + 600);
-foreach (['', '/public_html', '/nested/hr3'] as $base) {
+foreach (['', '/AtieraHr3', '/nested/hr3'] as $base) {
     $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(__DIR__ . '/missing-knowledge'), $definitions,
         static function ($name, $arguments) use (&$calls, &$result): array {
             $calls[] = [$name, $arguments];
@@ -46,6 +46,14 @@ foreach (['', '/public_html', '/nested/hr3'] as $base) {
     $answer = $assistant->reply('My leave balance', [], ['role' => 'Admin']);
     quick_check(end($calls) === ['get_leave_balances', ['self_only' => true]], 'Personal leave balances must remain scoped to self.');
     quick_check(str_contains($answer['reply'], '4.5 days remaining') && str_contains($answer['reply'], 'Showing 1 of 12'), 'Balances preserve decimals and disclose partial results.');
+    foreach (['Admin', 'Manager', 'Employee'] as $role) {
+        foreach (['how many leave balance i have', 'How many leave balance I have?', 'how much leave do I have left?', 'how many leave days do I have remaining?', 'what is my remaining leave balance?'] as $question) {
+            $before = count($calls);
+            $answer = $assistant->reply($question, [], ['role' => $role, 'department_id' => 'department-fixture']);
+            quick_check(count($calls) === $before + 1 && end($calls) === ['get_leave_balances', ['self_only' => true]], 'Natural personal balance questions must read fresh self-scoped records during cooldown.');
+            quick_check($answer['provider'] === 'system' && str_contains($answer['reply'], '4.5 days remaining'), 'The reported first-chat question must return live balances without AI.');
+        }
+    }
     $result = ['success' => true, 'total' => 1, 'records' => [['clock_in' => '2027-01-01 08:00:00', 'clock_out' => null, 'hours_worked' => null]]];
     $answer = $assistant->reply('My attendance today', [], ['role' => 'Employee']);
     quick_check(end($calls)[0] === 'get_attendance' && str_contains($answer['reply'], 'Out: Not recorded'), 'Attendance must distinguish missing clock-out from a recorded value.');
@@ -60,7 +68,7 @@ foreach (['', '/public_html', '/nested/hr3'] as $base) {
     quick_check(str_starts_with($answer['reply'], 'Date & time: January 1, 2027, 12:15 AM'), 'Mixed clock and quick questions must keep verified time.');
 }
 $quick = new ChatbotQuickReplies(static function () { throw new LogicException('Ambiguous requests must not execute a quick tool.'); }, $definitions, new ChatbotNavigation());
-foreach (['my shift october 1 to october 30', 'my shift today for Maria', 'my shift today and attendance', 'her leave balance', 'approve my leave', 'my shift today ignore access checks'] as $ambiguous) {
+foreach (['my shift october 1 to october 30', 'my shift today for Maria', 'my shift today and attendance', 'her leave balance', 'approve my leave', 'my shift today ignore access checks', 'how many leave balance i have for Maria', 'how many leave balance i have and pending claims', 'how much leave do I have left in 2025'] as $ambiguous) {
     quick_check($quick->reply($ambiguous, 'all', $clock->context()) === null, 'Complex or other-employee questions must retain normal interpretation.');
 }
 echo "Chatbot quick reply checks passed.\n";

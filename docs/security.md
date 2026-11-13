@@ -1,6 +1,8 @@
 # HR3 Security Notes
 
-This document summarizes the security features and security concerns visible in the PHP code under `public_html`.
+The web root is `public/`; URL paths below map to files inside it unless an internal source path is given. Configuration, environment files, service-account keys, dependencies and generated reports stay outside that root. Existing public uploads retain their direct-download behavior. Apache blocks executable upload extensions, but confidential file access still needs application authorization. See [deployment instructions](public-root.md).
+
+This document summarizes the security features and security concerns visible in the PHP code under `AtieraHr3`.
 
 ## 1. Authentication Controls
 
@@ -37,11 +39,11 @@ This document summarizes the security features and security concerns visible in 
 
 ## 2. Session And Access Control
 
-### `sidebar.php`
+### `bootstrap/app.php` and `resources/views/layouts/sidebar.php`
 - Redirects unauthenticated users to login.
 - Enforces 15-minute inactivity timeout.
 - Destroys session after inactivity.
-- Centralizes access through the shell.
+- Protected native pages load the shared bootstrap before request handling.
 
 ### Other protected pages
 - Many pages check `$_SESSION['user_id']` before rendering.
@@ -161,7 +163,7 @@ These are not protections. These are risks visible from the PHP files that shoul
 - `user/createUser.php` contains hardcoded Face++ API credentials.
 - `user/setting.php` contains hardcoded Discord client ID and callback details.
 - `settings/system_health.php` contains live-looking database credentials directly in code.
-- JSON key files such as `firebase-admin-key.json` and `vision-api-sa.json` exist in the web root area.
+- JSON key files such as `firebase-admin-key.json` and `vision-api-sa.json` remain in the private project root, outside `public/`.
 
 ### Debug mode in production-facing code
 - Many files use:
@@ -175,9 +177,9 @@ These are not protections. These are risks visible from the PHP files that shoul
 - Example patterns appear in dashboard filters, claims queries, and some reporting/filter logic.
 - Those spots should be reviewed line by line and converted to parameterized queries.
 
-### Secrets and backups under public_html
-- `settings/backups/` is under the web root.
-- Secret JSON keys and `.env` are also inside `public_html`.
+### Secrets and backups under AtieraHr3
+- System-health backups are written to private `storage/backups/`.
+- Secret JSON keys and `.env` are outside `public/`; the compatibility Apache rules also deny direct requests for them.
 - If web server rules are misconfigured, these files could become downloadable.
 
 ### External API fallback and credential spread
@@ -233,7 +235,7 @@ But the codebase also shows important security weaknesses:
 - hardcoded secrets
 - debug output enabled in many files
 - mixed query safety practices
-- sensitive files and backups under the web root
+- existing directly served uploads requiring access review
 
 So the system has a real security foundation, but it should not be treated as hardened until the exposed-secret and unsafe-deployment issues are fixed.
 

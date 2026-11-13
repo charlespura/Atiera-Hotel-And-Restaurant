@@ -12,7 +12,7 @@ timesheet.php
 # Installed dependencies; lockfiles and compiled browser assets stay in source.
 /node_modules/
 /vendor/
-/shift/vendor/
+/lib/shift/vendor/
 
 # Local operating-system files and developer logs.
 .DS_Store

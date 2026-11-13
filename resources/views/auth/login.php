@@ -94,8 +94,10 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 <title>ATIERA — Secure Login</title>
 <link rel="icon" href="picture/logo2.png">
 
-<?php include_once HR3_ROOT . '/resources/views/partials/assets.php'; ?>
-<link rel="stylesheet" href="assets/css/auth.css?v=<?= filemtime(hr3_path('assets/css/auth.css')) ?>">
+<?php
+require_once __DIR__ . '/../../../app/Support/navigation.php';
+ include_once HR3_ROOT . '/resources/views/partials/assets.php'; ?>
+<link rel="stylesheet" href="assets/css/auth.css?v=<?= filemtime(hr3_public_path('assets/css/auth.css')) ?>">
 </head>
 
 <body class="auth-page">
@@ -199,7 +201,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
       </div>
     </div>
     <div class="w-full flex justify-end">
-  <a href="/public_html/user/forgotPassword.php" 
+  <a href="<?= hr3_url() ?>/user/forgotPassword.php"
      class="auth-text-link">
     Forgot password?
   </a>
@@ -214,9 +216,9 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
   <input type="checkbox" id="terms" name="terms" required checked>
   <label for="terms" class="text-sm text-slate-600 dark:text-slate-400">
     By Logging in you agree to the 
-    <a href="/public_html/user/privacyPolicy.php" target="_blank" class="text-blue-600 underline">Privacy Policy</a> 
+    <a href="<?= hr3_url() ?>/user/privacyPolicy.php" target="_blank" class="text-blue-600 underline">Privacy Policy</a>
     and 
-    <a href="/public_html/user/terms.php" target="_blank" class="text-blue-600 underline">Terms & Conditions</a>.
+    <a href="<?= hr3_url() ?>/user/terms.php" target="_blank" class="text-blue-600 underline">Terms & Conditions</a>.
   </label>
 </div>
 
@@ -263,7 +265,7 @@ document.querySelector("form").addEventListener("submit", function () {
 
 <p class="auth-footer">
     © 2026 ATIERA BSIT 4101 CLUSTER 1
-    <span class="auth-footer-links"><a href="/public_html/include/downloadApp.php">Download app</a><span aria-hidden="true">·</span><a href="/public_html/timeCheck/clockin.php">Face recognition</a></span>
+    <span class="auth-footer-links"><a href="<?= hr3_url() ?>/include/downloadApp.php">Download app</a><span aria-hidden="true">·</span><a href="<?= hr3_url() ?>/timeCheck/clockin.php">Face recognition</a></span>
 </p>
 
 </form>
@@ -649,7 +651,7 @@ btn.addEventListener('click', async () => {
                 clearInterval(pollTimer);
 
                 if (status.token) {
-                    window.location.href = `/public_html/user/quick_login_redirect.php?token=${status.token}`;
+                    window.location.href = `<?= hr3_url() ?>/user/quick_login_redirect.php?token=${status.token}`;
                 } else {
                     window.location.href = status.redirect.startsWith('/')
                         ? window.location.origin + status.redirect
@@ -786,7 +788,7 @@ qrBtn.addEventListener('click', async () => {
       if (status && status.approved && status.token) {
         clearInterval(qrCountdownTimer);
         clearInterval(qrPollTimer);
-        window.location.href = `/public_html/user/qr_login_redirect.php?token=${encodeURIComponent(status.token)}`;
+        window.location.href = `<?= hr3_url() ?>/user/qr_login_redirect.php?token=${encodeURIComponent(status.token)}`;
       }
     }, 2000);
 

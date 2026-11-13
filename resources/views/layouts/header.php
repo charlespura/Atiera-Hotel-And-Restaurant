@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../../app/Support/navigation.php';
+
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -41,8 +43,8 @@ if (!empty($_SESSION['user_id'])) {
             $roleName = $userRow['role_name'] ?? 'Employee';
             if (!empty($userRow['reference_image'])) {
                 $profileImage = ltrim($userRow['reference_image'], '/');
-                if (strpos($profileImage, 'public_html/') === 0) {
-                    $profileImage = substr($profileImage, strlen('public_html/'));
+                if (strpos($profileImage, 'AtieraHr3/') === 0) {
+                    $profileImage = substr($profileImage, strlen('AtieraHr3/'));
                 }
             }
             $prefersFullscreenFromDb = ($userRow['fullscreen_mode'] ?? 0) == 1;
@@ -163,23 +165,23 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
       </button>
 
       <!-- Notification Dropdown - Mobile Responsive -->
-      <div id="notifDropdown" class="account-menu absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-96 bg-gray-800 rounded-lg shadow-lg border border-gray-700 hidden z-50 transform origin-top-right transition-all duration-200 scale-95 opacity-0">
+      <div id="notifDropdown" class="account-menu absolute right-0 mt-2 border hidden z-50 transform origin-top-right transition-all duration-200 scale-95 opacity-0">
         
         <!-- Header with matching navbar style -->
-        <div class="px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between border-b border-gray-700">
+        <div class="notification-header">
           <div>
-            <h3 class="text-xs sm:text-sm font-medium text-white">Notifications</h3>
-            <p class="text-[10px] sm:text-xs text-gray-400 mt-0.5 hidden sm:block">Stay updated with latest activities</p>
+            <h3 class="notification-heading">Notifications</h3>
+            <p class="notification-subtitle">Your latest HR updates</p>
           </div>
-          <div class="bg-gray-700 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg">
-            <span id="notifDropdownCount" class="text-white text-xs sm:text-sm font-medium">0</span>
-            <span class="text-gray-400 text-[10px] sm:text-xs ml-1 hidden sm:inline">new</span>
+          <div class="notification-count">
+            <span id="notifDropdownCount" class="notification-count-number">0</span>
+            <span class="notification-count-label">new</span>
           </div>
         </div>
 
         <!-- Notification List with matching navbar style -->
-        <div class="max-h-80 sm:max-h-96 overflow-y-auto custom-scrollbar bg-gray-800" id="notifListContainer">
-          <div id="notifList" class="divide-y divide-gray-700">
+        <div class="custom-scrollbar" id="notifListContainer">
+          <div id="notifList">
             <!-- Empty State -->
             <div class="px-3 sm:px-4 py-4 sm:py-8 text-center" id="emptyState">
               <div class="mx-auto w-12 h-12 sm:w-16 sm:h-16 bg-gray-700 rounded-full flex items-center justify-center mb-2 sm:mb-4">
@@ -194,19 +196,19 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
         </div>
 
         <!-- Footer with actions - matching navbar style -->
-        <div class="px-3 sm:px-4 py-2 sm:py-3 border-t border-gray-700 bg-gray-800 rounded-b-lg">
+        <div class="notification-footer">
           <div class="flex items-center justify-between">
-            <button id="markAllReadBtn" onclick="markAllAsRead()" class="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded hover:bg-gray-700 text-gray-300 hover:text-white transition-colors text-xs sm:text-sm">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 sm:w-4 sm:h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <button id="markAllReadBtn" onclick="markAllAsRead()" class="notification-footer-action">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 sm:w-4 sm:h-4 notification-action-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
               </svg>
               <span class="hidden sm:inline">Mark all read</span>
               <span class="sm:hidden">Mark read</span>
             </button>
-            <a href="/public_html/settings/viewNotification.php" class="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded hover:bg-gray-700 text-gray-300 hover:text-white transition-colors text-xs sm:text-sm">
+            <a href="<?= hr3_url() ?>/settings/viewNotification.php" class="notification-footer-action">
               <span class="hidden sm:inline">View all</span>
               <span class="sm:hidden">All</span>
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 sm:w-4 sm:h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 sm:w-4 sm:h-4 notification-action-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
               </svg>
             </a>
@@ -220,7 +222,7 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
       <button id="userDropdownToggle" type="button" aria-label="Account menu" aria-controls="userDropdown" aria-expanded="false" class="account-profile-button flex items-center gap-1 sm:gap-3 focus:outline-none group">
         <!-- Profile Image with status indicator -->
         <div class="relative">
-          <img src="/public_html/<?php echo htmlspecialchars($profileImage); ?>" 
+          <img src="<?= hr3_url() ?>/<?php echo htmlspecialchars($profileImage); ?>"
                alt="profile picture" 
                class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl border-2 border-gray-200 object-cover group-hover:border-indigo-300 transition-all duration-200 shadow-sm" />
           <span class="absolute bottom-0 right-0 w-2 h-2 sm:w-3 sm:h-3 bg-green-500 border-2 border-white rounded-full"></span>
@@ -247,7 +249,7 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
           <!-- User header in dropdown (visible on all devices) -->
           <div class="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-100">
             <div class="flex items-center gap-2 sm:gap-3">
-              <img src="/public_html/<?php echo htmlspecialchars($profileImage); ?>" 
+              <img src="<?= hr3_url() ?>/<?php echo htmlspecialchars($profileImage); ?>"
                    alt="profile" 
                    class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg border-2 border-gray-200 object-cover" />
               <div class="min-w-0">
@@ -259,7 +261,7 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
           
           <!-- Menu Items -->
           <div class="py-1">
-            <a href="/public_html/user/profile.php" 
+            <a href="<?= hr3_url() ?>/user/profile.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="user" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -270,7 +272,7 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
               </div>
             </a>
             
-            <a href="/public_html/user/changePassword.php" 
+            <a href="<?= hr3_url() ?>/user/changePassword.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="lock" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -281,7 +283,7 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
               </div>
             </a>
             
-            <a href="/public_html/user/quick_signin.php" 
+            <a href="<?= hr3_url() ?>/user/quick_signin.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="log-in" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -292,7 +294,7 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
               </div>
             </a>
             
-            <a href="/public_html/settings/notificationPreferences.php" 
+            <a href="<?= hr3_url() ?>/settings/notificationPreferences.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="bell" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -303,7 +305,7 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
               </div>
             </a>
             
-            <a href="/public_html/user/setting.php" 
+            <a href="<?= hr3_url() ?>/user/setting.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="settings" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -321,7 +323,7 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
           <div class="border-t border-gray-100 my-1"></div>
           
           <!-- Logout -->
-          <a href="/public_html/logout.php" 
+          <a href="<?= hr3_url() ?>/logout.php"
              class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-red-600 hover:bg-red-50 transition-colors group">
             <div class="w-6 h-6 sm:w-8 sm:h-8 bg-red-50 rounded-lg flex items-center justify-center group-hover:bg-red-100 flex-shrink-0">
               <i data-lucide="log-out" class="w-3 h-3 sm:w-4 sm:h-4 text-red-500"></i>
@@ -342,37 +344,47 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
 
 <!-- Custom Scrollbar Styles -->
 <style>
-/* Notification item styling - matching navbar hover effect */
-.notification-item {
-  transition: all 0.2s ease;
-}
-
-.notification-item:hover {
-  background-color: var(--surface-muted);
-}
-
-/* Keep text colors consistent on hover */
-.notification-item:hover .text-gray-900,
-.notification-item:hover .text-gray-700,
-.notification-item:hover .text-gray-500,
-.notification-item:hover .text-gray-400 {
+/* Notification panel: palette tokens keep light surfaces and text consistent. */
+#notifDropdown {
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(640px, calc(100dvh - 150px));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
   color: var(--text);
+  box-shadow: 0 16px 48px rgba(23, 36, 59, .12), 0 4px 12px rgba(23, 36, 59, .04);
 }
-
-/* Icon container hover state */
-.notification-item:hover .w-8.h-8,
-.notification-item:hover .w-10.h-10 {
-  background-color: var(--surface-muted) !important;
+#notifDropdown .notification-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+#notifDropdown .notification-heading { margin: 0; color: var(--text); font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
+#notifDropdown .notification-subtitle { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+#notifDropdown .notification-count { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; padding: 5px 10px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+#notifDropdown .notification-count-number { font-weight: 700; font-variant-numeric: tabular-nums; }
+#notifListContainer { max-height: min(420px, calc(100dvh - 290px)); overflow-y: auto; overscroll-behavior: contain; background: var(--surface); scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+#notifDropdown .notification-item { padding: 16px 20px; background: var(--surface); transition: background-color .15s ease; cursor: pointer; }
+#notifDropdown .notification-item + .notification-item { border-top: 1px solid var(--border); }
+#notifDropdown .notification-item.is-unread { background: var(--info-bg); box-shadow: inset 3px 0 0 var(--info-text); }
+#notifDropdown .notification-item:hover { background: var(--surface-muted); }
+#notifDropdown .notification-item.is-unread:hover { background: var(--accent-soft); }
+#notifDropdown .notification-icon { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
+#notifDropdown .notification-icon :is(i, svg) { width: 18px; height: 18px; }
+#notifDropdown .notification-title { margin: 0; color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+#notifDropdown .notification-message { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+#notifDropdown .notification-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 9px; }
+#notifDropdown .notification-time { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+#notifDropdown .notification-unread-label { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; margin-left: 8px; color: var(--info-text); font-size: 10px; font-weight: 650; white-space: nowrap; }
+#notifDropdown .notification-unread-label::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+#notifDropdown .notification-read-action { color: var(--accent); background: transparent; font-size: 11px; font-weight: 600; padding: 5px 7px; margin: -5px -7px; border-radius: 6px; }
+#notifDropdown .notification-footer { padding: 10px 12px; background: var(--surface); border-top: 1px solid var(--border); }
+#notifDropdown .notification-footer-action { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 7px 10px; border-radius: 8px; color: var(--accent); font-size: 12px; font-weight: 600; transition: background-color .15s ease; }
+#notifDropdown .notification-action-icon { color: currentColor; }
+#notifDropdown :is(.notification-read-action, .notification-footer-action):hover { background: var(--accent-soft) !important; }
+#notifDropdown :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) {
+  #notifDropdown .notification-header { padding: 15px 16px; }
+  #notifDropdown .notification-item { padding: 14px 16px; }
+  #notifDropdown .notification-read-action { min-height: 32px; }
 }
-
-/* Icon colors on hover - maintain original colors but brighter */
-.notification-item:hover i.text-blue-600 { color: #60a5fa; } /* blue-400 */
-.notification-item:hover i.text-amber-600 { color: #fbbf24; } /* amber-400 */
-.notification-item:hover i.text-purple-600 { color: #c084fc; } /* purple-400 */
-.notification-item:hover i.text-red-600 { color: #f87171; } /* red-400 */
-.notification-item:hover i.text-green-600 { color: #4ade80; } /* green-400 */
-.notification-item:hover i.text-indigo-600 { color: #818cf8; } /* indigo-400 */
-.notification-item:hover i.text-teal-600 { color: #2dd4bf; } /* teal-400 */
 
 /* Animation for new notifications */
 @keyframes slideIn {
@@ -499,7 +511,7 @@ function updateFullscreenButton() {
 
 async function saveFullscreenPreference(active) {
   try {
-    await fetch('/public_html/include/updateFullscreenPref.php', {
+    await fetch('<?= hr3_url() ?>/include/updateFullscreenPref.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fullscreen: active ? 1 : 0 })
@@ -607,7 +619,7 @@ const emptyState = document.getElementById('emptyState');
 // Load notifications
 async function loadNotifications() {
   try {
-    const res = await fetch('/public_html/include/getNotifications.php');
+    const res = await fetch('<?= hr3_url() ?>/include/getNotifications.php');
     const data = await res.json();
     
     if (notifList) {
@@ -659,29 +671,29 @@ async function loadNotifications() {
         const iconMeta = getNotificationIcon(notif);
         
         const notifItem = document.createElement('div');
-        notifItem.className = `notification-item px-3 sm:px-4 py-2 sm:py-3 cursor-pointer transition-all duration-200 ${notif.is_read == 0 ? 'bg-gray-700/30' : ''}`;
+        notifItem.className = `notification-item${notif.is_read == 0 ? ' is-unread' : ''}`;
         
         notifItem.innerHTML = `
           <div class="flex items-start space-x-2 sm:space-x-3">
             <div class="flex-shrink-0">
-              <div class="w-8 h-8 sm:w-10 sm:h-10 ${iconMeta.bg} rounded-lg flex items-center justify-center">
+              <div class="notification-icon ${iconMeta.bg}">
                 <i data-lucide="${iconMeta.icon}" class="w-4 h-4 sm:w-5 sm:h-5 ${iconMeta.color}"></i>
               </div>
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-start justify-between">
                 <div>
-                  <p class="text-xs sm:text-sm font-semibold ${notif.is_read == 0 ? 'text-white' : 'text-gray-300'} truncate max-w-[150px] sm:max-w-full">${notif.title}</p>
-                  <p class="text-[10px] sm:text-xs text-gray-400 mt-0.5 sm:mt-1 line-clamp-2">${notif.message}</p>
+                  <p class="notification-title">${notif.title}</p>
+                  <p class="notification-message line-clamp-2">${notif.message}</p>
                 </div>
                 ${notif.is_read == 0 ? 
-                  '<span class="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs font-medium bg-blue-500/20 text-blue-400 ml-1 sm:ml-2">New</span>' : 
+                  '<span class="notification-unread-label">New</span>' :
                   ''
                 }
               </div>
-              <div class="flex items-center justify-between mt-1 sm:mt-2">
-                <span class="text-[10px] sm:text-xs text-gray-500">${timeAgo(notif.created_at)}</span>
-                <button onclick="event.stopPropagation(); markAsRead('${notif.notification_id}')" class="text-[10px] sm:text-xs text-blue-400 hover:text-blue-300 font-medium transition-colors">
+              <div class="notification-meta">
+                <span class="notification-time">${timeAgo(notif.created_at)}</span>
+                <button onclick="event.stopPropagation(); markAsRead('${notif.notification_id}')" class="notification-read-action">
                   Mark read
                 </button>
               </div>
@@ -700,27 +712,27 @@ async function loadNotifications() {
             let redirectUrl = '';
             switch(sourceTable) {
               case 'leave_requests':
-                redirectUrl = `/public_html/leave/assignLeave.php?id=${notif.source_id}`;
+                redirectUrl = `<?= hr3_url() ?>/leave/assignLeave.php?id=${notif.source_id}`;
                 break;
               case 'employee_shift_requests':
-                redirectUrl = `/public_html/shift/reqShift.php?id=${notif.source_id}`;
+                redirectUrl = `<?= hr3_url() ?>/shift/reqShift.php?id=${notif.source_id}`;
                 break;
               case 'claims':
-                redirectUrl = `/public_html/claims/claims.php?id=${notif.source_id}`;
+                redirectUrl = `<?= hr3_url() ?>/claims/claims.php?id=${notif.source_id}`;
                 break;
               case 'timesheet':
-                redirectUrl = `/public_html/timesheet/timesheet.php?id=${notif.source_id}`;
+                redirectUrl = `<?= hr3_url() ?>/timesheet/timesheet.php?id=${notif.source_id}`;
                 break;
               case 'employee_schedules':
-                redirectUrl = `/public_html/shift/assignShift.php?id=${notif.source_id}`;
+                redirectUrl = `<?= hr3_url() ?>/shift/assignShift.php?id=${notif.source_id}`;
                 break;
               case 'attendance_anomalies':
-                redirectUrl = `/public_html/timeAndattendance/timeAnomaly.php?id=${notif.source_id}`;
+                redirectUrl = `<?= hr3_url() ?>/timeAndattendance/timeAnomaly.php?id=${notif.source_id}`;
                 break;
               case 'employee_leave_balance':
                 redirectUrl = recipientRole === 'employee'
-                  ? `/public_html/leave/employeeLeaveBalance.php`
-                  : `/public_html/leave/leaveBalance.php`;
+                  ? `<?= hr3_url() ?>/leave/employeeLeaveBalance.php`
+                  : `<?= hr3_url() ?>/leave/leaveBalance.php`;
                 break;
               default:
                 return;
@@ -782,7 +794,7 @@ function updateNotificationBadge(count) {
 
 async function markAsRead(id) {
   try {
-    const res = await fetch('/public_html/include/markAsRead.php', {
+    const res = await fetch('<?= hr3_url() ?>/include/markAsRead.php', {
       method: 'POST',
       headers: {'Content-Type': 'application/x-www-form-urlencoded'},
       body: `id=${encodeURIComponent(id)}`
@@ -798,7 +810,7 @@ async function markAsRead(id) {
 
 window.markAllAsRead = async function() {
   try {
-    const res = await fetch('/public_html/include/markAllAsRead.php', {
+    const res = await fetch('<?= hr3_url() ?>/include/markAllAsRead.php', {
       method: 'POST',
       headers: {'Content-Type': 'application/x-www-form-urlencoded'}
     });

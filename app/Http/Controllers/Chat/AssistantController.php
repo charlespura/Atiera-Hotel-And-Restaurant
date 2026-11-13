@@ -42,7 +42,12 @@ if (($input['action'] ?? '') === 'feedback') {
     require __DIR__ . '/FeedbackController.php';
     exit;
 }
-$message = $input['message'] ?? '';
+$confirming = ($input['action'] ?? '') === 'confirm_hr_action';
+$actionToken = $input['action_token'] ?? '';
+if ($confirming && (!is_string($actionToken) || !preg_match('/^[a-f0-9]{32}$/D', $actionToken))) {
+    hr3_chatbot_json(['success' => false, 'error' => 'A valid action preview is required.'], 422);
+}
+$message = $confirming ? 'Confirm prepared HR action' : ($input['message'] ?? '');
 if (!is_string($message) || trim($message) === '' || strlen($message) > 4000 || !preg_match('//u', $message)) {
     hr3_chatbot_json(['success' => false, 'error' => 'Enter a message of up to 4,000 characters.'], 422);
 }
@@ -60,6 +65,10 @@ $userId = (string) $_SESSION['user_id'];
 $employeeId = (string) $_SESSION['employee_id'];
 $history = $_SESSION['chatbot_turns'] ?? [];
 $groqRetryAt = (int) ($_SESSION['chatbot_groq_retry_at'] ?? 0);
+$groqRetrySource = (string) ($_SESSION['chatbot_groq_retry_source'] ?? 'provider');
+// Local capacity changes as other workers finish or configuration changes.
+// Recheck the shared coordinator instead of replaying a stale session denial.
+if ($groqRetrySource !== 'provider') $groqRetryAt = 0;
 $started = microtime(true);
 $responseId = bin2hex(random_bytes(16));
 $telemetry = null;
@@ -76,7 +85,7 @@ try {
     require_once HR3_ROOT . '/vendor/autoload.php';
     Dotenv\Dotenv::createImmutable(HR3_ROOT)->safeLoad();
     $apiKey = trim((string) ($_ENV['GROQ_API_CHATBOT'] ?? getenv('GROQ_API_CHATBOT') ?: ''));
-    if ($apiKey === '') {
+    if ($apiKey === '' && !$confirming) {
         hr3_chatbot_json(['success' => false, 'error' => 'Groq is not configured. Add GROQ_API_CHATBOT to the system .env file.'], 503);
     }
     $model = trim((string) ($_ENV['GROQ_CHATBOT_MODEL'] ?? getenv('GROQ_CHATBOT_MODEL') ?: 'openai/gpt-oss-120b'));
@@ -116,6 +125,35 @@ try {
     }
     $identity = ['user_id' => $userId, 'employee_id' => $employeeId, 'role' => $role, 'department_id' => $employee['department_id'], 'employee' => $employee];
     $basePath = hr3_navigation_base_path($_SERVER, HR3_ROOT);
+    require_once HR3_ROOT . '/app/Services/Chatbot/HrActionTools.php';
+    require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotActionSession.php';
+    $actions = new HrActionTools(new MysqlHrActionStore($mainConn, $empConn), $identity);
+    if ($confirming) {
+        // Hold the session lock through confirmation, including concurrent
+        // clicks. Database audit IDs also protect retries after a lost response.
+        session_start();
+        if ((string) ($_SESSION['user_id'] ?? '') !== $userId || (string) ($_SESSION['employee_id'] ?? '') !== $employeeId) {
+            hr3_chatbot_json(['success' => false, 'error' => 'Your login changed. Please refresh the page.'], 401);
+        }
+        try {
+            $proposal = ChatbotActionSession::proposal($_SESSION, $identity, $actionToken);
+            $result = $actions->confirm($proposal, $actionToken);
+        } catch (InvalidArgumentException $error) {
+            session_write_close();
+            hr3_chatbot_json(['success' => false, 'error' => $error->getMessage()], 409);
+        } catch (Throwable $error) {
+            session_write_close();
+            hr3_chatbot_json(['success' => false, 'error' => 'The change could not be saved. Retry this confirmation or request a fresh preview.'], 503);
+        }
+        $checkedAt = (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->format(DateTimeInterface::ATOM);
+        $response = $result + ['sources' => [], 'links' => [], 'provider' => 'system', 'intent' => 'action_completed', 'checked_at' => $checkedAt];
+        $history = $_SESSION['chatbot_turns'] ?? [];
+        $history[] = ['role' => 'user', 'content' => 'Confirmed HR action.'];
+        $history[] = ['role' => 'assistant', 'content' => $response['reply']];
+        $_SESSION['chatbot_turns'] = array_slice($history, -10);
+        session_write_close();
+        hr3_chatbot_json(['success' => true] + $response);
+    }
     require_once HR3_ROOT . '/app/Services/Chatbot/GroqClient.php';
     require_once HR3_ROOT . '/app/Services/Chatbot/HrDataTools.php';
     require_once HR3_ROOT . '/app/Services/Chatbot/KnowledgeRetriever.php';
@@ -123,8 +161,13 @@ try {
     require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotTelemetry.php';
     $telemetry = new ChatbotTelemetry();
     $tools = new HrDataTools($mainConn, $empConn, $identity, $basePath);
-    $client = new GroqClient($apiKey, $model, null, $groqRetryAt, ChatbotProviderBudget::configured($model));
-    $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(HR3_ROOT . '/resources/chatbot/knowledge'), $tools->definitions(), [$tools, 'execute'], $basePath);
+    $client = new GroqClient($apiKey, $model, null, $groqRetryAt, ChatbotProviderBudget::configured($model), $groqRetrySource);
+    $actionDefinitions = $actions->definitions();
+    $actionNames = array_column(array_column($actionDefinitions, 'function'), 'name');
+    $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(HR3_ROOT . '/resources/chatbot/knowledge'), array_merge($tools->definitions(), $actionDefinitions),
+        static function ($name, $arguments) use ($actions, $actionNames, $tools): array {
+            return in_array($name, $actionNames, true) ? $actions->execute($name, $arguments) : $tools->execute($name, $arguments);
+        }, $basePath);
     $response = $assistant->reply($message, is_array($history) ? $history : [], $identity);
     $response['response_id'] = $responseId;
 
@@ -132,6 +175,9 @@ try {
     // A logout or login in another tab must not put one user's chat in another session.
     if ((string) ($_SESSION['user_id'] ?? '') !== $userId || (string) ($_SESSION['employee_id'] ?? '') !== $employeeId) {
         hr3_chatbot_json(['success' => false, 'error' => 'Your login changed. Please refresh the page.'], 401);
+    }
+    if ($actions->pending() !== null && ($response['intent'] ?? '') === 'action_preview') {
+        $response['pending_action'] = ChatbotActionSession::issue($_SESSION, $identity, $actions->pending());
     }
     $history[] = ['role' => 'user', 'content' => $message];
     $history[] = ['role' => 'assistant', 'content' => $response['reply']];
@@ -149,6 +195,7 @@ try {
         session_start();
         if ((string) ($_SESSION['user_id'] ?? '') === $userId && (string) ($_SESSION['employee_id'] ?? '') === $employeeId) {
             $_SESSION['chatbot_groq_retry_at'] = time() + $error->retryAfter;
+            $_SESSION['chatbot_groq_retry_source'] = $error->limitSource;
         }
         session_write_close();
         header('Retry-After: ' . $error->retryAfter);

@@ -1,0 +1,24 @@
+# This is the application's web root. Private source lives one directory above.
+Options -Indexes
+DirectoryIndex index.php
+RewriteEngine On
+
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^(?:app|bootstrap|database|docs|lib|resources|storage|tests|tools|node_modules|vendor)(?:/|$) - [F,L,NC]
+RewriteRule ^config/(?!heartbeat\.php$|heartbeatApi\.php$|mobile_heartbeat\.php$) - [F,L,NC]
+RewriteRule ^(?:HRSuperadmin/config\.php|hr3/(?:config|mainDb|dbEmployee)\.php|shift/vendor)(?:/|$) - [F,L,NC]
+
+# User-controlled media must never execute as server scripts.
+RewriteRule ^(?:uploads|picture|claims/uploads|leave/uploads|timeCheck/AtieraHr3/uploads|mobileAppApi/AtieraHr3/uploads)/.*\.(?:php[0-9]*|phtml|phar|cgi|pl|py|sh)(?:[./]|$) - [F,L,NC]
+
+# Keep the former browser-asset paths working without changing request methods.
+RewriteRule ^src/output\.css$ assets/css/tailwind.css [L]
+RewriteRule ^css/styles\.css$ assets/css/legacy.css [L]
+RewriteRule ^js/qrcode\.min\.js$ assets/vendor/qrcode/qrcode.min.js [L]
+
+<FilesMatch "^(?:\..*|firebase-admin-key\.json|vision-api-sa\.json|composer\.(?:json|lock)|package(?:-lock)?\.json|yarn\.lock)$">
+    Require all denied
+</FilesMatch>
+
+# Apache's standard 404 avoids a domain-root redirect in subdirectory installs.
+ErrorDocument 404 "The requested page was not found."

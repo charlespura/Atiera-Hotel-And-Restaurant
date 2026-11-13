@@ -17,7 +17,7 @@ function renderAssets(documentRoot) {
 }
 
 test('a direct document root loads local compiled utilities before theme adapters exactly once', () => {
-    const html = renderAssets(root);
+    const html = renderAssets(path.join(root, 'public'));
     const urls = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(match => match[1]);
     assert.equal(urls.length, 11);
     assert.match(urls[0], /^\/assets\/css\/tailwind\.css\?v=\d+$/);

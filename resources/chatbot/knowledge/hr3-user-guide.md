@@ -10,7 +10,7 @@ For personal records, start with the assistant's My shift, My attendance, and Le
 
 Use Time and Attendance for clock-in and clock-out records, attendance logs, and anomalies.
 
-“My attendance today” and “attendance ko ngayon” read your own current attendance records. Missing clock-out means no clock-out is recorded; it does not establish a completed shift. If a record appears incorrect, open Attendance and use your organization's existing correction process. The chatbot reads records and does not edit a clock-in or clock-out.
+“My attendance today” and “attendance ko ngayon” read your own current attendance records. Missing clock-out means no clock-out is recorded; it does not establish a completed shift. If a record appears incorrect, open Attendance and use your organization's existing correction process. The chatbot can prepare an attendance correction request with a workday, explicit clock times and reason. Confirm change submits it for another authorized manager/admin to review. Your attendance changes only after approval; employees cannot approve their own corrections.
 
 ## Shift and Schedule
 
@@ -28,7 +28,7 @@ Use Timesheet to review timesheets, approvals, and reports.
 
 Use Leave Management for leave balances, requests, approvals, and assignments. This guide describes system features; it does not specify company leave entitlements, eligibility rules, or approval deadlines.
 
-“My pending leave” or “pending leave ko” filters your leave requests to Pending. “Remaining leave ko” reads the stored balance. Use Request leave to open the form, select an available leave type and dates, and complete the form's validation. Request submission and approval happen on the leave pages.
+“My pending leave” or “pending leave ko” filters your leave requests to Pending. “Remaining leave ko” reads the stored balance. Use Request leave to open the form, select an available leave type and dates, and complete the form's validation. Requests can be submitted on the Leave page or through a confirmed chat preview with an existing leave type, dates and reason. Chat submissions always create Pending requests. Employees can cancel their own Pending request by its request number through a confirmed preview. Administrators and department managers can also ask the chatbot to prepare an approval of an existing Pending leave request, review the entire request and balance deduction, then use Confirm change. Managers can approve only within their department. Sending chat text alone does not approve a request.
 
 ## Claims and Reimbursement
 

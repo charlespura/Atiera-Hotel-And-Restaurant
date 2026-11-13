@@ -40,7 +40,7 @@ test('the asset manifest resolves every dependency and loads compiled styles bef
     assert.equal(new Set(assets).size, assets.length, 'shared assets must not be duplicated');
     for (const asset of assets) {
         assert.match(asset, /^assets\/(css|js)\/[a-z0-9.-]+\.(css|js)$/i);
-        assert.ok(fs.statSync(path.join(root, asset)).isFile(), asset);
+        assert.ok(fs.statSync(path.join(root, 'public', asset)).isFile(), asset);
     }
     assert.equal(assets[0], 'assets/css/tailwind.css');
     const before = (first, second) => {
@@ -92,7 +92,7 @@ test('existing public entrypoints remain thin adapters to the organized controll
         'fullscreen.php': 'LegacyFullscreenController.php'
     };
     for (const [entrypoint, controller] of Object.entries(routes)) {
-        const source = fs.readFileSync(path.join(root, entrypoint), 'utf8');
+        const source = fs.readFileSync(path.join(root, 'public', entrypoint), 'utf8');
         assert.ok(source.startsWith('<?php'), entrypoint);
         const target = `app/Http/Controllers/${controller}`;
         assert.ok(source.includes(target), `${entrypoint} must retain its public URL and dispatch to ${target}`);
@@ -109,11 +109,11 @@ test('module page URLs and legacy bookmark targets still point to existing publi
         echo json_encode(hr3_navigation_pages());
     `);
     for (const [module, names] of Object.entries(pages)) {
-        for (const name of names) assert.ok(fs.statSync(path.join(root, module, name + '.php')).isFile(), `${module}/${name}.php`);
+        for (const name of names) assert.ok(fs.statSync(path.join(root, 'public', module, name + '.php')).isFile(), `${module}/${name}.php`);
     }
     for (const endpoint of ['include/getNotifications.php', 'include/updateFullscreenPref.php',
         'employee/syncEmployee.php', 'api/employeesApi.php', 'config/heartbeat.php', 'config/heartbeatApi.php']) {
-        assert.ok(fs.statSync(path.join(root, endpoint)).isFile(), `existing endpoint ${endpoint}`);
+        assert.ok(fs.statSync(path.join(root, 'public', endpoint)).isFile(), `existing endpoint ${endpoint}`);
     }
 });
 

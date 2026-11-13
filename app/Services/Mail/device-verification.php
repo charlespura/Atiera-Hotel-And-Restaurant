@@ -16,7 +16,7 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
         $possiblePaths = [
             HR3_ROOT,                              // project root
             dirname(HR3_ROOT),                      // shared-host parent directory
-            '/Applications/XAMPP/xamppfiles/htdocs/public_html', // Full path
+            '/Applications/XAMPP/xamppfiles/htdocs/AtieraHr3', // Full path
         ];
         
         $envPath = null;
@@ -149,7 +149,7 @@ function sendLoginSuccessNotification($email, $deviceName, $ipAddress) {
         $possiblePaths = [
             HR3_ROOT,
             dirname(HR3_ROOT),
-            '/Applications/XAMPP/xamppfiles/htdocs/public_html',
+            '/Applications/XAMPP/xamppfiles/htdocs/AtieraHr3',
         ];
         
         $envPath = null;
@@ -261,7 +261,7 @@ function testEmailConfiguration() {
     $possiblePaths = [
         HR3_ROOT,
         dirname(HR3_ROOT),
-        '/Applications/XAMPP/xamppfiles/htdocs/public_html',
+        '/Applications/XAMPP/xamppfiles/htdocs/AtieraHr3',
     ];
     
     foreach ($possiblePaths as $path) {

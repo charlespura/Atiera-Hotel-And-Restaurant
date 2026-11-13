@@ -16,7 +16,7 @@ class Element {
     addEventListener(name, callback) { this.listeners[name] = callback; }
 }
 
-function renderer(base = '/public_html', scope = 'all', fetch = async () => ({ ok: true, json: async () => ({success: true}) })) {
+function renderer(base = '/AtieraHr3', scope = 'all', fetch = async () => ({ ok: true, json: async () => ({success: true}) }), environment = {}) {
     const routes = {
         help: ['Help', '/include/systemHelp.php'],
         timesheet: ['Timesheet', '/timesheet/timesheetReport.php'],
@@ -24,25 +24,131 @@ function renderer(base = '/public_html', scope = 'all', fetch = async () => ({ o
         ...(scope === 'self' ? {} : { no_shifts: ['Employees without shifts', '/shift/noShift.php'] }),
     };
     const chatbotVerifiedLinks = Object.fromEntries(Object.entries(routes).map(([page, [title, route]]) => [page, { title, url: base + route }]));
-    return vm.runInNewContext(helpers + '\n({linkify, verifiedChatUrl, appendChatLinks, appendChatSources, chatReplyForHistory, renderChatAnswer, appendChatAnswerMeta, appendChatFeedback, chatHistoryPayload, parseChatHistory})', {
+    return vm.runInNewContext(helpers + '\n({linkify, verifiedChatUrl, appendChatLinks, appendChatSources, chatReplyForHistory, renderChatAnswer, appendChatAnswerMeta, appendChatFeedback, appendChatAction, appendChatReport, chatHistoryPayload, parseChatHistory})', {
         URL, URLSearchParams, chatbotVerifiedLinks,
-        TextEncoder, AbortController, setTimeout, clearTimeout, fetch, apiUrl: '/public_html/api/chatbotApi.php?action=chatbot', chatbotCsrfToken: 'offline-csrf', getReplyText: data => data.reply,
+        TextEncoder, AbortController, setTimeout, clearTimeout, fetch, apiUrl: '/AtieraHr3/api/chatbotApi.php?action=chatbot', chatbotCsrfToken: 'offline-csrf', getReplyText: data => data.reply,
         window: { location: { origin: 'http://localhost' } },
         document: { createElement: tag => new Element(tag) },
+        saveHistory() {},
+        ...environment,
     });
 }
 
 test('chatbot makes verified current-installation routes clickable at root and subfolder deployments', () => {
-    for (const base of ['', '/public_html', '/nested/hr3']) {
+    for (const base of ['', '/AtieraHr3', '/nested/hr3']) {
         const { linkify, verifiedChatUrl } = renderer(base);
         const route = base + '/timesheet/timesheetReport.php';
         assert.equal(verifiedChatUrl(route), route);
         assert.equal(verifiedChatUrl('http://localhost' + route), route);
         assert.match(linkify(`Open ${route}.`), new RegExp(`href="${route.replaceAll('.', '\\.')}"`));
         assert.ok(linkify(`Open ${route}.`).endsWith('</a>.'));
-        const wrongBase = base === '' ? '/public_html' : '';
+        const wrongBase = base === '' ? '/AtieraHr3' : '';
         assert.equal(verifiedChatUrl(wrongBase + '/timesheet/timesheetReport.php'), '');
     }
+});
+
+test('CSV reports download locally on click and never persist report rows in chat history', () => {
+    const body = new Element('body');
+    let downloaded = null, blob = null, revoked = null;
+    class DownloadURL extends URL {
+        static createObjectURL(value) { blob = value; return 'blob:test-report'; }
+        static revokeObjectURL(value) { revoked = value; }
+    }
+    const view = renderer('/AtieraHr3', 'all', () => { throw new Error('A report download must not make another API request'); }, {
+        Blob, URL: DownloadURL, setTimeout: callback => { callback(); },
+        document: { body, createElement: tag => { const node = new Element(tag); node.click = () => { downloaded = node; }; node.remove = () => {}; return node; } },
+    });
+    const container = new Element('div');
+    const report = { filename: 'hr3-attendance-2026-11-01-2026-11-30.csv', csv: 'employee_name,hours\nSample One,8\n' };
+    view.appendChatReport(container, report);
+    assert.equal(downloaded, null);
+    container.children[0].children[0].listeners.click();
+    assert.equal(downloaded.download, report.filename);
+    assert.equal(downloaded.href, 'blob:test-report');
+    assert.equal(blob.type, 'text/csv;charset=utf-8');
+    assert.equal(revoked, 'blob:test-report');
+    assert.doesNotMatch(view.chatHistoryPayload({ reply: 'Report generated', report }), /Sample One|csv|filename/);
+    const bad = new Element('div');
+    view.appendChatReport(bad, { ...report, filename: 'https://example.com/report.csv' });
+    assert.equal(bad.children.length, 0);
+});
+
+test('HR action buttons require a click, block duplicates, and send only the server token with CSRF', async () => {
+    let finish;
+    const sent = [];
+    const view = renderer('/AtieraHr3', 'all', (url, options) => {
+        sent.push({ url, options });
+        return new Promise(resolve => { finish = resolve; });
+    });
+    const container = new Element('div');
+    const action = { token: 'c'.repeat(32), summary: 'Create Shift D', expires_at: Math.floor(Date.now() / 1000) + 600 };
+    view.appendChatAction(container, action);
+    assert.equal(sent.length, 0, 'Rendering a preview must not commit anything.');
+    const [confirm, cancel, status] = container.children[0].children;
+    const pending = confirm.listeners.click();
+    await confirm.listeners.click();
+    await cancel.listeners.click();
+    assert.equal(sent.length, 1);
+    assert.equal(confirm.disabled, true);
+    assert.equal(cancel.disabled, true);
+    assert.equal(sent[0].options.headers['X-CSRF-Token'], 'offline-csrf');
+    const payload = new URLSearchParams(sent[0].options.body);
+    assert.deepEqual([...payload.keys()], ['action', 'action_token']);
+    assert.equal(payload.get('action'), 'confirm_hr_action');
+    assert.equal(payload.get('action_token'), action.token);
+    finish({ ok: true, json: async () => ({ success: true, reply: 'Completed.', provider: 'system', card: { title: 'Completed', items: [] } }) });
+    await pending;
+    assert.equal(confirm.disabled, true);
+    assert.match(status.textContent, /Change saved/);
+    assert.equal(container.children.length, 2);
+    const saved = view.chatHistoryPayload({ reply: 'Preview', intent: 'action_preview', pending_action: action });
+    assert.doesNotMatch(saved, /cccccccc|pending_action|expires_at/);
+    assert.equal(view.parseChatHistory(saved).action_preview, true);
+});
+
+test('HR action cancellation, expiry and stale permissions never trigger a write or automatic retry', async () => {
+    const sent = [];
+    const view = renderer('/AtieraHr3', 'all', async (url, options) => {
+        sent.push(options);
+        return { ok: false, status: 409, json: async () => ({ success: false, error: 'The records changed. Ask for a new preview.' }) };
+    });
+    const action = { token: 'd'.repeat(32), expires_at: Math.floor(Date.now() / 1000) + 600 };
+    const cancelled = new Element('div');
+    view.appendChatAction(cancelled, action);
+    await cancelled.children[0].children[1].listeners.click();
+    await cancelled.children[0].children[0].listeners.click();
+    assert.equal(sent.length, 0);
+    assert.match(cancelled.children[0].children[2].textContent, /Cancelled/);
+    const expired = new Element('div');
+    view.appendChatAction(expired, { ...action, expires_at: 1 });
+    await expired.children[0].children[0].listeners.click();
+    assert.equal(sent.length, 0);
+    assert.match(expired.children[0].children[2].textContent, /expired/);
+    const stale = new Element('div');
+    view.appendChatAction(stale, action);
+    await stale.children[0].children[0].listeners.click();
+    await stale.children[0].children[0].listeners.click();
+    assert.equal(sent.length, 1);
+    assert.equal(stale.children[0].children[0].disabled, true);
+    assert.match(stale.children[0].children[2].textContent, /records changed/);
+});
+
+test('interrupted confirmation can be retried with the same token without falsely claiming cancellation', async () => {
+    const tokens = [];
+    const view = renderer('/AtieraHr3', 'all', async (url, options) => {
+        tokens.push(new URLSearchParams(options.body).get('action_token'));
+        throw new Error('Connection interrupted after server may have committed');
+    });
+    const container = new Element('div');
+    view.appendChatAction(container, { token: 'e'.repeat(32), expires_at: Math.floor(Date.now() / 1000) + 600 });
+    const [confirm, cancel, status] = container.children[0].children;
+    await confirm.listeners.click();
+    assert.equal(confirm.disabled, false);
+    assert.equal(cancel.disabled, true);
+    await cancel.listeners.click();
+    assert.match(status.textContent, /Retry this same button/);
+    await confirm.listeners.click();
+    assert.deepEqual(tokens, ['e'.repeat(32), 'e'.repeat(32)]);
 });
 
 test('answer cards render HR values as text and preserve Manila timestamps and cards in saved history', () => {
@@ -68,7 +174,7 @@ test('answer cards render HR values as text and preserve Manila timestamps and c
 
 test('feedback sends an authenticated vote once and handles expired ownership without losing the answer', async () => {
     const sent = [];
-    const { appendChatFeedback } = renderer('/public_html', 'all', async (url, options) => { sent.push({url, options}); return { ok: true, json: async () => ({success: true}) }; });
+    const { appendChatFeedback } = renderer('/AtieraHr3', 'all', async (url, options) => { sent.push({url, options}); return { ok: true, json: async () => ({success: true}) }; });
     const container = new Element('div');
     appendChatFeedback(container, 'a'.repeat(32));
     const row = container.children[0];
@@ -80,7 +186,7 @@ test('feedback sends an authenticated vote once and handles expired ownership wi
     assert.equal(helpful.disabled, true);
     assert.equal(helpful.attributes['aria-pressed'], 'true');
     assert.equal(row.children[0].textContent, 'Thank you for your feedback.');
-    const expired = renderer('/public_html', 'all', async () => ({ok: false, status: 404, json: async () => ({success:false})}));
+    const expired = renderer('/AtieraHr3', 'all', async () => ({ok: false, status: 404, json: async () => ({success:false})}));
     const old = new Element('div');
     expired.appendChatFeedback(old, 'b'.repeat(32));
     await old.children[0].children[2].listeners.click();
@@ -92,18 +198,18 @@ test('chatbot keeps invented external URLs and unknown or malformed paths as pla
     const { linkify, verifiedChatUrl } = renderer();
     for (const value of [
         'https://hr3.example.com/shift_requests',
-        'https://hr3.example.com/public_html/shift/noShift.php',
-        '//example.com/public_html/shift/noShift.php',
-        'http://localhost:8080/public_html/shift/noShift.php',
-        'http://attacker@localhost/public_html/shift/noShift.php',
-        '/public_html/shift/nonexistent.php',
-        '/public_html/api/chatbotApi.php',
-        '/public_html/shift/../shift/noShift.php',
-        '/public_html/shift/%6eoShift.php',
-        'http://localhost/public_html/shift/../shift/noShift.php',
-        '/public_html/shift/noShift.php?redirect=https://example.com',
-        '/public_html/include/systemHelp.php#bad?fragment',
-        '/public_html/shift/noShift.php\\example.com',
+        'https://hr3.example.com/AtieraHr3/shift/noShift.php',
+        '//example.com/AtieraHr3/shift/noShift.php',
+        'http://localhost:8080/AtieraHr3/shift/noShift.php',
+        'http://attacker@localhost/AtieraHr3/shift/noShift.php',
+        '/AtieraHr3/shift/nonexistent.php',
+        '/AtieraHr3/api/chatbotApi.php',
+        '/AtieraHr3/shift/../shift/noShift.php',
+        '/AtieraHr3/shift/%6eoShift.php',
+        'http://localhost/AtieraHr3/shift/../shift/noShift.php',
+        '/AtieraHr3/shift/noShift.php?redirect=https://example.com',
+        '/AtieraHr3/include/systemHelp.php#bad?fragment',
+        '/AtieraHr3/shift/noShift.php\\example.com',
     ]) {
         assert.equal(verifiedChatUrl(value), '', value);
         assert.doesNotMatch(linkify(value), /<a\s/, value);
@@ -112,10 +218,10 @@ test('chatbot keeps invented external URLs and unknown or malformed paths as pla
 
 test('chatbot validates no-shift filter dates and preserves their actual report route', () => {
     const { verifiedChatUrl, linkify } = renderer();
-    const route = '/public_html/shift/noShift.php';
+    const route = '/AtieraHr3/shift/noShift.php';
     const valid = route + '?start_date=2026-11-08&end_date=2026-11-08';
     assert.equal(verifiedChatUrl(valid), valid);
-    assert.match(linkify(valid), /href="\/public_html\/shift\/noShift.php\?start_date=2026-11-08&amp;end_date=2026-11-08"/);
+    assert.match(linkify(valid), /href="\/AtieraHr3\/shift\/noShift.php\?start_date=2026-11-08&amp;end_date=2026-11-08"/);
     assert.equal(verifiedChatUrl(route + '?end_date=2026-11-08&start_date=2026-11-01'), route + '?end_date=2026-11-08&start_date=2026-11-01');
     for (const query of [
         'start_date=2026-02-30&end_date=2026-03-01',
@@ -125,19 +231,19 @@ test('chatbot validates no-shift filter dates and preserves their actual report 
         'start_date=2026-11-08&end_date=2026-11-08&start_date=2026-11-07',
         'start_date=2026-11-08&end_date=2026-11-08&employee_id=other',
     ]) assert.equal(verifiedChatUrl(route + '?' + query), '', query);
-    assert.equal(verifiedChatUrl('/public_html/include/systemHelp.php?start_date=2026-11-08&end_date=2026-11-08'), '');
-    assert.equal(renderer('/public_html', 'self').verifiedChatUrl(valid), '');
+    assert.equal(verifiedChatUrl('/AtieraHr3/include/systemHelp.php?start_date=2026-11-08&end_date=2026-11-08'), '');
+    assert.equal(renderer('/AtieraHr3', 'self').verifiedChatUrl(valid), '');
 });
 
 test('chatbot escapes message HTML and quote injection while making simple Markdown readable', () => {
     const { linkify } = renderer();
-    const html = linkify('**Schedule** [open schedule](/public_html/shift/shiftSchedulereport.php) <img src=x onerror="alert(1)"> \'quote\' & text');
+    const html = linkify('**Schedule** [open schedule](/AtieraHr3/shift/shiftSchedulereport.php) <img src=x onerror="alert(1)"> \'quote\' & text');
     assert.doesNotMatch(html, /<img|onerror="|\*\*|\[open schedule\]/);
-    assert.match(html, /Schedule open schedule \(<a href="\/public_html\/shift\/shiftSchedulereport.php"/);
+    assert.match(html, /Schedule open schedule \(<a href="\/AtieraHr3\/shift\/shiftSchedulereport.php"/);
     assert.match(html, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
     assert.match(html, /&#39;quote&#39; &amp; text/);
-    const crafted = linkify('/public_html/shift/noShift.php\' onclick=\'alert(1)');
-    assert.match(crafted, /<a href="\/public_html\/shift\/noShift.php"/);
+    const crafted = linkify('/AtieraHr3/shift/noShift.php\' onclick=\'alert(1)');
+    assert.match(crafted, /<a href="\/AtieraHr3\/shift\/noShift.php"/);
     assert.doesNotMatch(crafted, /onclick='/);
     assert.match(crafted, /&#39; onclick=&#39;/);
 });
@@ -146,16 +252,16 @@ test('chatbot renders deduplicated server link cards only for verified destinati
     const { appendChatLinks } = renderer();
     const container = new Element('div');
     appendChatLinks(container, [
-        { page: 'no_shifts', title: '<img src=x onerror=alert(1)>', url: '/public_html/shift/noShift.php' },
-        { title: 'Duplicate', url: '/public_html/shift/noShift.php' },
+        { page: 'no_shifts', title: '<img src=x onerror=alert(1)>', url: '/AtieraHr3/shift/noShift.php' },
+        { title: 'Duplicate', url: '/AtieraHr3/shift/noShift.php' },
         { title: 'Invented', url: 'https://hr3.example.com/shift_requests' },
-        { title: 'Wrong path', url: '/public_html/missing.php' },
+        { title: 'Wrong path', url: '/AtieraHr3/missing.php' },
         null,
     ]);
     assert.equal(container.children.length, 1);
     const rows = container.children[0].children;
     assert.equal(rows.length, 1);
-    assert.equal(rows[0].children[0].href, '/public_html/shift/noShift.php');
+    assert.equal(rows[0].children[0].href, '/AtieraHr3/shift/noShift.php');
     assert.equal(rows[0].children[0].textContent, '<img src=x onerror=alert(1)>');
 });
 
@@ -163,21 +269,21 @@ test('chatbot preserves citation labels and verified links after saving and reop
     const { appendChatSources, chatReplyForHistory, linkify } = renderer();
     const container = new Element('div');
     const sources = [
-        { number: 1, title: 'System Help', url: '/public_html/include/systemHelp.php#shift' },
+        { number: 1, title: 'System Help', url: '/AtieraHr3/include/systemHelp.php#shift' },
         { number: 2, title: '<script>policy</script>', url: 'https://example.com/fake' },
-        { number: 3, title: 'Local handbook', url: '/public_html/resources/chatbot/knowledge/handbook.md' },
+        { number: 3, title: 'Local handbook', url: '/AtieraHr3/resources/chatbot/knowledge/handbook.md' },
     ];
     appendChatSources(container, sources);
     const rows = container.children[0].children;
-    assert.equal(rows[0].children[0].href, '/public_html/include/systemHelp.php#shift');
+    assert.equal(rows[0].children[0].href, '/AtieraHr3/include/systemHelp.php#shift');
     assert.equal(rows[1].textContent, '[2] <script>policy</script>');
     assert.equal(rows[1].children.length, 0);
     assert.equal(rows[2].textContent, '[3] Local handbook');
     const saved = chatReplyForHistory('See guide [1].', sources, [
-        { title: 'No-shift report', url: '/public_html/shift/noShift.php?start_date=2026-11-08&end_date=2026-11-08' },
+        { title: 'No-shift report', url: '/AtieraHr3/shift/noShift.php?start_date=2026-11-08&end_date=2026-11-08' },
         { title: 'Bad report', url: 'https://hr3.example.com/shift_requests' },
     ]);
-    assert.match(saved, /\[1\] System Help \/public_html\/include\/systemHelp.php#shift/);
+    assert.match(saved, /\[1\] System Help \/AtieraHr3\/include\/systemHelp.php#shift/);
     assert.match(saved, /\[3\] Local handbook/);
     assert.doesNotMatch(saved, /example.com|handbook.md/);
     const reopened = linkify(saved);

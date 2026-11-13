@@ -24,7 +24,7 @@ foreach ($possiblePaths as $path) {
 }
 
 if (!$envPath) {
-    die('❌ .env file not found. Please place it in project root or public_html.');
+    die('❌ .env file not found. Please place it in project root or AtieraHr3.');
 }
 
 $dotenv = Dotenv::createImmutable($envPath);

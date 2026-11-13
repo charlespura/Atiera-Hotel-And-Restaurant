@@ -13,22 +13,22 @@ function expect_navigation($actual, $expected): void
     }
 }
 
-expect_navigation(hr3_navigation_base_path(['SCRIPT_NAME' => '/public_html/app-shell.php'], $root), '/public_html');
+expect_navigation(hr3_navigation_base_path(['SCRIPT_NAME' => '/AtieraHr3/app-shell.php'], $root), '/AtieraHr3');
 expect_navigation(hr3_navigation_base_path(['SCRIPT_NAME' => '/app-shell.php'], $root), '');
 expect_navigation(hr3_navigation_base_path(['SCRIPT_NAME' => '/tools/hr3/user/profile.php'], $root), '/tools/hr3');
 expect_navigation(hr3_navigation_base_path(['DOCUMENT_ROOT' => $root], $root), '');
 expect_navigation(hr3_navigation_base_path(['DOCUMENT_ROOT' => dirname($root)], $root), '/' . basename($root));
 expect_navigation(hr3_navigation_base_path([
-    'SCRIPT_NAME' => '/hr/user/profile.php', 'SCRIPT_FILENAME' => $root . '/user/profile.php',
+    'SCRIPT_NAME' => '/hr/user/profile.php', 'SCRIPT_FILENAME' => $root . '/public/user/profile.php',
 ], $root), '/hr');
 
-foreach (['', '/public_html', '/hr/project'] as $base) {
+foreach (['', '/AtieraHr3', '/hr/project'] as $base) {
     $default = $base . '/timesheet/dashboard.php';
     foreach ([null, [], '', '/timesheet/dashboard.php'] as $requested) {
         expect_navigation(hr3_resolve_legacy_page($requested, $root, $base), $default);
     }
     expect_navigation(hr3_resolve_legacy_page('/employee/employee.php', $root, $base), $base . '/employee/employee.php');
-    expect_navigation(hr3_resolve_legacy_page('/public_html/user/profile.php?embed=1', $root, $base), $base . '/user/profile.php');
+    expect_navigation(hr3_resolve_legacy_page('/AtieraHr3/user/profile.php?embed=1', $root, $base), $base . '/user/profile.php');
     expect_navigation(hr3_resolve_legacy_page('employee.php?department=HR3#people', $root, $base), $base . '/employee/employee.php?department=HR3#people');
     expect_navigation(hr3_resolve_legacy_page('/timeCheck/clockin?embed=1', $root, $base), $base . '/timeCheck/clockin.php');
     expect_navigation(hr3_resolve_legacy_page('/timeCheck/clockin.php', $root, $base), $base . '/timeCheck/clockin.php');
@@ -41,7 +41,7 @@ foreach (['', '/public_html', '/hr/project'] as $base) {
     foreach ([
         'https://attacker.example/employee/employee.php', '//attacker.example/employee/employee.php',
         'javascript:alert(1)', 'http:/attacker.example/employee/employee.php',
-        '/public_html/../employee/employee.php', '/employee/./employee.php', '/employee/../user/profile.php',
+        '/AtieraHr3/../employee/employee.php', '/employee/./employee.php', '/employee/../user/profile.php',
         '/employee/%2e%2e/user/profile.php', '/employee/%252e%252e/user/profile.php',
         '/employee%2femployee.php', '/employee\\employee.php', '/employee%5cemployee.php',
         '/employee%255cemployee.php', '/employee/employee.php%00',
@@ -62,7 +62,7 @@ foreach (['', '/public_html', '/hr/project'] as $base) {
     }
 }
 expect_navigation(hr3_resolve_legacy_page('/hr/project/employee/employee.php?department=HR3', $root, '/hr/project'), '/hr/project/employee/employee.php?department=HR3');
-expect_navigation(hr3_resolve_legacy_page('/user/profile.php', $root . '/missing-project', '/public_html'), '/public_html/timesheet/dashboard.php');
+expect_navigation(hr3_resolve_legacy_page('/user/profile.php', $root . '/missing-project', '/AtieraHr3'), '/AtieraHr3/timesheet/dashboard.php');
 expect_navigation(hr3_resolve_legacy_page('/user/profile.php', $root, '//attacker.example'), '/user/profile.php');
 
 // A report's HTML string or an API response does not make it a page document.
@@ -70,7 +70,7 @@ expect_navigation(hr3_resolve_legacy_page('/user/profile.php', $root, '//attacke
 foreach (hr3_navigation_pages() as $module => $pages) {
     foreach ($pages as $page) {
         $inlineHtml = '';
-        foreach (token_get_all(file_get_contents($root . '/' . $module . '/' . $page . '.php')) as $token) {
+        foreach (token_get_all(file_get_contents($root . '/public/' . $module . '/' . $page . '.php')) as $token) {
             if (is_array($token) && $token[0] === T_INLINE_HTML) {
                 $inlineHtml .= $token[1];
             }

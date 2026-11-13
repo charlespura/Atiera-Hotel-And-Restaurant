@@ -12,3 +12,6 @@ reports/*
 !chatbot/
 chatbot/*
 !chatbot/.gitkeep
+!backups/
+backups/*
+!backups/.gitignore

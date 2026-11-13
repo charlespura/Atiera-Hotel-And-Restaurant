@@ -26,9 +26,10 @@ foreach ((array) ($_SESSION['roles'] ?? 'Employee') as $chatbotRole) {
 $chatbotScope = array_intersect($chatbotRoles, ['admin', 'hr admin', 'hr3 admin']) ? 'all'
     : (in_array('manager', $chatbotRoles, true) && !empty($_SESSION['department_id']) ? 'department' : 'self');
 $chatbotVerifiedLinks = (new ChatbotNavigation($chatbotBasePath))->links($chatbotScope);
-$chatbotShortcuts = ChatbotIntents::shortcuts($chatbotScope);
+$chatbotShortcuts = array_merge(ChatbotIntents::shortcuts($chatbotScope), ChatbotIntents::workflowShortcuts($chatbotScope));
 $helpPath = $chatbotBasePath . '/include/systemHelp.php';
 $chatbotLogoUrl = $chatbotBasePath . '/picture/logo2.png';
+$chatbotRoleLabel = $chatbotScope === 'all' ? 'Admin · all departments' : ($chatbotScope === 'department' ? 'Manager · your department' : ((in_array('finance', $chatbotRoles, true) ? 'Finance' : (in_array('manager', $chatbotRoles, true) ? 'Manager' : 'Employee')) . ' · your own records'));
 
 if (!$userId || !$employeeId) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -587,6 +588,11 @@ button:disabled {
 #chatbotBox .dot { background: var(--muted); }
 #chatbotBox .chatbot-quick-actions { display: flex; gap: 6px; padding: 8px 12px; flex-shrink: 0; overflow-x: auto; border-bottom: 1px solid var(--border); }
 #chatbotBox .chatbot-quick-actions button, #chatbotBox #chatRetryBtn { flex-shrink: 0; border: 1px solid var(--border); border-radius: 16px; padding: 7px 10px; font-size: 12px; background: var(--surface-muted); color: var(--text); min-height: 36px; }
+#chatbotBox .chatbot-action-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#chatbotBox .chatbot-action-controls button { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); min-height: 40px; }
+#chatbotBox .chatbot-action-controls .chatbot-action-confirm { background: var(--primary, #2563eb); color: white; }
+#chatbotBox .chatbot-action-controls button:disabled { opacity: .55; cursor: default; }
+#chatbotBox .chatbot-action-controls [role="status"] { flex-basis: 100%; font-size: 12px; }
 #chatbotBox button:disabled { opacity: .55; cursor: wait; }
 #chatbotBox .chatbot-status { padding: 5px 12px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
 #chatbotBox .chatbot-notice { padding: 10px 12px; font-size: 13px; border-top: 1px solid var(--border); background: var(--surface-muted); flex-shrink: 0; }
@@ -675,6 +681,7 @@ button:disabled {
     </div>
   </div>
 
+  <div class="px-4 py-2 text-xs" style="color: var(--muted); border-bottom: 1px solid var(--border);" aria-label="Chatbot access scope"><?= htmlspecialchars($chatbotRoleLabel, ENT_QUOTES, 'UTF-8') ?></div>
   <div class="chatbot-shortcuts">
     <div class="chatbot-quick-actions" aria-label="Common HR questions">
       <?php foreach (array_slice($chatbotShortcuts, 0, 3) as $shortcut): ?>
@@ -1521,8 +1528,13 @@ async function sendMessage(question = null) {
         if (!res.ok || data.success === false) {
             const message = typeof data.error === 'string' ? data.error : 'The assistant could not complete this question. Please try again.';
             showChatFailure(message, msg, res.status === 429 ? (data.retry_after || res.headers.get('Retry-After') || 60) : 0);
-            document.getElementById('chatStatus').textContent = res.status === 429 && ['provider', 'budget', 'queue'].includes(data.limit_source)
-                ? 'AI is busy. The quick actions above still read live system data.' : 'Question unsuccessful. Your question is available to retry.';
+            const limitStatuses = {
+                provider: 'Groq is rate limiting AI responses. The quick actions above still read live system data.',
+                budget: 'The chatbot is waiting for its local token budget. The quick actions above still read live system data.',
+                queue: 'AI is busy. The quick actions above still read live system data.'
+            };
+            document.getElementById('chatStatus').textContent = res.status === 429 && limitStatuses[data.limit_source]
+                ? limitStatuses[data.limit_source] : 'Question unsuccessful. Your question is available to retry.';
             return;
         }
         const reply = getReplyText(data);
@@ -1727,7 +1739,91 @@ function renderChatAnswer(container, data, saved = false) {
     appendChatLinks(container, data.links);
     appendChatSources(container, data.sources);
     appendChatAnswerMeta(container, data, saved);
-    appendChatFeedback(container, data.response_id);
+    if (data.report && !saved) appendChatReport(container, data.report);
+    if (data.pending_action && !saved) appendChatAction(container, data.pending_action);
+    else if (saved && data.action_preview === true) {
+        const note = document.createElement('p');
+        note.textContent = 'Saved preview. Ask again to prepare a new change.';
+        container.appendChild(note);
+    }
+    else appendChatFeedback(container, data.response_id);
+}
+
+function appendChatReport(container, report) {
+    if (!report || typeof report.csv !== 'string' || typeof report.filename !== 'string' || !/^hr3-(attendance|schedules|leave|timesheets)-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv$/.test(report.filename)) return;
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'chatbot-action-confirm'; button.textContent = 'Download CSV';
+    button.addEventListener('click', () => {
+        const url = URL.createObjectURL(new Blob(['\uFEFF', report.csv], { type: 'text/csv;charset=utf-8' }));
+        const link = document.createElement('a'); link.href = url; link.download = report.filename;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    const controls = document.createElement('div'); controls.className = 'chatbot-action-controls';
+    controls.appendChild(button); container.appendChild(controls);
+}
+
+function appendChatAction(container, action) {
+    if (!action || typeof action.token !== 'string' || !/^[a-f0-9]{32}$/.test(action.token)) return;
+    const row = document.createElement('div');
+    row.className = 'chatbot-action-controls';
+    const confirm = document.createElement('button');
+    confirm.type = 'button'; confirm.className = 'chatbot-action-confirm'; confirm.textContent = 'Confirm change';
+    const cancel = document.createElement('button');
+    cancel.type = 'button'; cancel.textContent = 'Cancel';
+    const status = document.createElement('span');
+    status.setAttribute('role', 'status');
+    status.textContent = 'Nothing has changed yet. This preview expires in 10 minutes.';
+    let finished = false;
+    let sending = false;
+    let attempted = false;
+    cancel.addEventListener('click', () => {
+        if (sending || finished || attempted) return;
+        finished = true; confirm.disabled = true; cancel.disabled = true;
+        status.textContent = 'Cancelled. No changes were made.';
+    });
+    confirm.addEventListener('click', async () => {
+        if (sending || finished) return;
+        if (!Number.isFinite(action.expires_at) || action.expires_at * 1000 <= Date.now()) {
+            finished = true; confirm.disabled = true; cancel.disabled = true;
+            status.textContent = 'This preview expired. Ask for a new preview.';
+            return;
+        }
+        sending = true; attempted = true; confirm.disabled = true; cancel.disabled = true;
+        status.textContent = 'Applying your confirmed change…';
+        const abort = new AbortController();
+        const timeout = setTimeout(() => abort.abort(), 30000);
+        try {
+            const response = await fetch(apiUrl, {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': chatbotCsrfToken },
+                body: new URLSearchParams({ action: 'confirm_hr_action', action_token: action.token }).toString(),
+                signal: abort.signal,
+            });
+            const result = await response.json();
+            if (!response.ok || result.success !== true) {
+                finished = [401, 403, 409, 422].includes(response.status);
+                status.textContent = typeof result.error === 'string' ? result.error : 'Could not confirm the change. Try again.';
+                return;
+            }
+            finished = true;
+            status.textContent = 'Change saved. Refresh the related page to see the updated records.';
+            const answer = document.createElement('div');
+            answer.className = 'chat-bubble chat-bot';
+            renderChatAnswer(answer, result);
+            const target = typeof chatContent === 'undefined' ? container : chatContent;
+            target.appendChild(answer);
+            target.scrollTop = target.scrollHeight;
+            saveHistory('bot', chatHistoryPayload(result));
+        } catch (_) {
+            status.textContent = 'Confirmation was interrupted. Retry this same button to check or finish it safely.';
+        } finally {
+            clearTimeout(timeout); sending = false;
+            confirm.disabled = finished; cancel.disabled = finished || attempted;
+        }
+    });
+    row.appendChild(confirm); row.appendChild(cancel); row.appendChild(status);
+    container.appendChild(row);
 }
 
 function appendChatAnswerMeta(container, data, saved = false) {
@@ -1791,7 +1887,7 @@ function appendChatFeedback(container, responseId) {
 }
 
 function chatHistoryPayload(data) {
-    const stored = { hr3_chat: 2, reply: getReplyText(data), card: data.card, checked_at: data.checked_at, provider: data.provider, response_id: data.response_id, data_available: data.data_available,
+    const stored = { hr3_chat: 2, reply: getReplyText(data), card: data.card, checked_at: data.checked_at, provider: data.provider, response_id: data.response_id, data_available: data.data_available, action_preview: data.intent === 'action_preview',
         links: Array.isArray(data.links) ? data.links.filter(link => link && verifiedChatUrl(link.url)) : [], sources: data.sources };
     const json = JSON.stringify(stored);
     return new TextEncoder().encode(json).length < 60000 ? json : chatReplyForHistory(stored.reply, stored.sources, stored.links);
