@@ -4,6 +4,7 @@ ini_set('display_errors', 1);
 session_start();
 
 $host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'];
+$host = preg_replace('/:\d+$/', '', strtolower($host)); // e.g. localhost:8080 under Docker
 
 if ($host === 'localhost' || $host === '127.0.0.1') {
     // Localhost credentials

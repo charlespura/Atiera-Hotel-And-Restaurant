@@ -1,0 +1,23 @@
+# ATIERAbot privacy and responsible use
+
+How the HR assistant uses your data, what it cannot do, and when a person must decide.
+
+## What the chatbot sends to the AI provider
+
+ATIERAbot uses Groq, an outside AI service, to understand questions and write answers. For an AI answer, the system sends your question, a few recent messages from this session, your role, and only the HR records needed to answer, such as your schedule, attendance times or leave balance. Common questions such as "my shift today" or "leave balance ko" are often answered directly by the HR3 system without sending anything to Groq.
+
+## What the chatbot never sends
+
+The chatbot does not send passwords, salary, claim amounts, bank details, birth dates, home addresses, phone numbers, government ID numbers, medical certificates, uploaded attachments, private anomaly explanations or login IP addresses. These fields are excluded by the system before any data reaches the AI. Managers and employees only receive records within their own access scope, and asking the chatbot cannot widen that scope.
+
+## What is stored
+
+Your recent messages are kept in your login session so follow-up questions make sense, and your conversation is saved in the HR3 chat history so it reappears when you return. Usage statistics record only timing, counts and feedback ratings, not your questions, answers or records. Do not type sensitive personal information, medical details or other people's private information into the chat.
+
+## Your rights under the Data Privacy Act
+
+Under the Data Privacy Act of 2012 (Republic Act No. 10173), employees have the right to be informed about how their personal data is processed, to access it, to have errors corrected, and to object or file a complaint. Requests go to HR or the company's Data Protection Officer through the usual company channel.
+
+## Limits of the AI and human review
+
+The AI can misunderstand a question or make mistakes. Always check important answers on the linked HR3 page. The chatbot never makes HR decisions: it can only prepare a change, and nothing is saved until an authorized person reviews the preview and selects Confirm. Leave approval, discipline, pay and hiring decisions are made by people, not the AI. If an answer looks wrong, use the "Not correct" feedback button and contact HR.

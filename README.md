@@ -178,7 +178,7 @@ Employee self-service shows its own scope and available workflows. This example 
 
 ### Chatbot setup and verification
 
-Configure the server-side `GROQ_API_CHATBOT` key and optionally `GROQ_CHATBOT_MODEL`. Apply the additive workflow migration once before using attendance corrections or onboarding:
+Configure the server-side `GROQ_API_CHATBOT` key and optionally `GROQ_CHATBOT_MODEL` and `GROQ_CHATBOT_FALLBACK_MODEL` (default `openai/gpt-oss-20b`; `none` disables it). Apply the additive workflow migration once before using attendance corrections or onboarding:
 
 ```sh
 php tools/migrate-chatbot-workflows.php
@@ -191,6 +191,14 @@ npm test
 HR3_CHATBOT_ACTION_DB_TEST=1 php tests/chatbot-actions-database.php
 HR3_CHATBOT_ACTION_DB_TEST=1 php tests/chatbot-workflows-database.php
 ```
+
+Measure answer quality against the real AI with canned HR data (no employee records are sent):
+
+```sh
+php tools/chatbot-eval.php
+```
+
+It scores tool choice, answer content, cited sources and safe behavior, and saves a report in `storage/reports/`. See [Responsible AI in ATIERAbot](docs/chatbot-responsible-ai.md) for privacy, human oversight and evaluation details.
 
 The database fixtures write only connection-local temporary tables; existing HR records are untouched. Regenerate the screenshot HTML with `php tests/chatbot-preview.php > /tmp/atiera-chatbot-preview.html` and capture it with an isolated browser profile. See [the chatbot technical guide](docs/chatbot.md) for provider limits, shared capacity, retrieval, audit behavior and other configuration.
 
@@ -269,3 +277,24 @@ The PHP process needs write access to `storage/cache/mpdf/`, `storage/reports/` 
 Workspace navigation uses `app/Support/page_response.php`, `public/assets/js/navigation.js` and `page-runtime.js`. Keep shared assets in manifest order, add new UI destinations to the existing navigation allowlist, and use `data-native-navigation` for full-document flows. See [UI architecture](docs/ui-architecture.md) for lifecycle and fallback rules.
 
 Scheduled email processing now runs as `php tools/cron/email_notifications.php`; update any external cron entry that used `settings/cron_email_notifications.php`. Diagnostics in `tools/` may contact external services or send mail and should only be run deliberately in development.
+
+## Running with Docker
+
+Docker runs the app without XAMPP: PHP 8.2 + Apache (serving `public/`), MariaDB 10.11 and phpMyAdmin.
+
+```sh
+docker compose up -d --build
+```
+
+| Service    | URL                    |
+|------------|------------------------|
+| HR3 app    | http://localhost:8080  |
+| phpMyAdmin | http://localhost:8081  |
+| MariaDB    | `127.0.0.1:3307` (user `root`, no password) |
+
+- On the first start, MariaDB loads `database/schema/hr3.sql` and then `database/migrations/*.sql`. That only happens while the `db-data` volume is empty. To reload the schema from scratch, run `docker compose down -v` (this **deletes** the Docker database), then `docker compose up -d`.
+- The project folder is mounted into the container, so code edits show up immediately. `.env`, `firebase-admin-key.json` and `vision-api-sa.json` are read from the project root as usual. They are excluded from the image.
+- The app reaches the database as `localhost` through MariaDB's shared Unix socket, so the existing `config/database/*.php` local settings work unchanged. Open the app as `localhost`, not a LAN IP; other hostnames select the production credentials.
+- Change ports with `HR3_HTTP_PORT`, `HR3_PMA_PORT` or `HR3_DB_PORT`, e.g. `HR3_HTTP_PORT=9000 docker compose up -d`.
+- Missing `vendor/` folders are installed automatically when the container starts. Run CLI tools inside the container, e.g. `docker compose exec app php tools/migrate-chatbot-workflows.php`.
+- Logs: `docker compose logs -f app`. Stop: `docker compose down`.

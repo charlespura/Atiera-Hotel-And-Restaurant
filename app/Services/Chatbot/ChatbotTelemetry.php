@@ -17,7 +17,7 @@ final class ChatbotTelemetry
                 if (is_string($event[$name] ?? null) && preg_match('/^[a-z_]{1,32}$/D', $event[$name])) $safe[$name] = $event[$name];
             }
             if (is_string($event['response_id'] ?? null) && preg_match('/^[a-f0-9]{32}$/D', $event['response_id'])) $safe['response_id'] = $event['response_id'];
-            foreach (['status', 'latency_ms', 'api_calls', 'input_tokens', 'output_tokens'] as $name) {
+            foreach (['status', 'latency_ms', 'api_calls', 'input_tokens', 'output_tokens', 'fallback_calls'] as $name) {
                 if (is_int($event[$name] ?? null)) $safe[$name] = max(0, $event[$name]);
             }
             $file = $directory . '/events-' . substr($safe['at'], 0, 10) . '.jsonl';
@@ -36,7 +36,7 @@ final class ChatbotTelemetry
     public function report(int $days = 7): array
     {
         $since = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->modify('-' . (max(1, min(30, $days)) - 1) . ' days')->format('Y-m-d');
-        $counts = ['answers' => 0, 'failures' => 0, 'data_unavailable' => 0, 'limit_errors' => 0, 'direct_answers' => 0, 'api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'helpful' => 0, 'incorrect' => 0];
+        $counts = ['answers' => 0, 'failures' => 0, 'data_unavailable' => 0, 'limit_errors' => 0, 'direct_answers' => 0, 'api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'helpful' => 0, 'incorrect' => 0, 'fallback_answers' => 0];
         $latencies = [];
         foreach (glob($this->directory . '/events-????-??-??.jsonl') ?: [] as $file) {
             if (is_link($file) || substr(basename($file), 7, 10) < $since) continue;
@@ -53,6 +53,7 @@ final class ChatbotTelemetry
                     if (($row['status'] ?? 500) === 200) {
                         $counts['answers']++;
                         if (($row['provider'] ?? '') === 'system') $counts['direct_answers']++;
+                        if ((int) ($row['fallback_calls'] ?? 0) > 0) $counts['fallback_answers']++;
                     } else $counts['failures']++;
                     if (($row['status'] ?? 0) === 429) $counts['limit_errors']++;
                     if (($row['outcome'] ?? '') === 'unavailable') $counts['data_unavailable']++;

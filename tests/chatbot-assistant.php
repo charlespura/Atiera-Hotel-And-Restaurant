@@ -14,6 +14,7 @@ function chatbot_response(array $message): array
 $directory = sys_get_temp_dir() . '/hr3-assistant-' . bin2hex(random_bytes(6));
 mkdir($directory);
 file_put_contents($directory . '/guide.md', "# Timesheet guide\nSource: /include/systemHelp.php\n\nReview timesheet periods and hours in the timesheet report.\n");
+file_put_contents($directory . '/sample.md', "# Overtime sample policy\nStatus: sample\n\nOvertimefixture premium needs manager approval first.\n");
 try {
     $knowledge = new KnowledgeRetriever($directory);
     $definition = [['type' => 'function', 'function' => [
@@ -44,12 +45,16 @@ try {
             $executed[] = [$name, $arguments];
             return ['success' => true, 'total' => 2];
         }, '/AtieraHr3');
+    $progress = [];
+    $assistant->onProgress(static function (string $text) use (&$progress): void { $progress[] = $text; });
     $answer = $assistant->reply('no shift october1 to october 30', [
         ['role' => 'system', 'content' => 'UNTRUSTED_SYSTEM_OVERRIDE'],
         ['role' => 'assistant', 'content' => str_repeat('😀', 1001)],
     ], ['role' => 'Admin']);
     check_chatbot($calls === 2 && $answer['provider'] === 'groq', 'The tool round trip must complete.');
     check_chatbot($executed[0][1] === ['start_date' => '2026-10-01', 'end_date' => '2026-10-30'], 'Date endpoints cannot change during orchestration.');
+    check_chatbot($progress === ['Understanding your question…', 'Checking shift coverage…', 'Writing the answer…'], 'Progress must follow each step with fixed labels.');
+    check_chatbot(!str_contains(implode(' ', $progress), 'get_') && !str_contains(implode(' ', $progress), '2026-10'), 'Progress must not expose tool names or arguments.');
 
     $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', static function ($payload): array {
         $context = $payload['messages'][1]['content'] ?? '';
@@ -119,8 +124,20 @@ try {
     }), $knowledge, [], static fn() => [], '/AtieraHr3', $clock);
     $answer = $assistant->reply('What time is it?', [], ['role' => 'Employee']);
     check_chatbot($answer['provider'] === 'system' && $answer['reply'] === 'Date & time: November 8, 2026, 11:52 AM (Asia/Manila)', 'Clock-only questions must return the system clock without an AI lookup.');
+    $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', static function ($payload): array {
+        $context = $payload['messages'][1]['content'] ?? '';
+        check_chatbot(str_contains($context, '"status":"Sample policy, not yet HR-approved"'), 'The model must be told a passage is only a sample.');
+        check_chatbot(str_contains($payload['messages'][0]['content'], 'not approved company policy'), 'The prompt must require disclosing sample status.');
+        return chatbot_response(['role' => 'assistant', 'content' => 'Under the sample policy, overtime needs manager approval first [1]. Please confirm with HR.']);
+    }), $knowledge, [], static fn() => [], '/AtieraHr3');
+    $assistant->onProgress(static function (): void { throw new RuntimeException('Browser disconnected.'); });
+    $answer = $assistant->reply('overtimefixture premium approval', [], ['role' => 'Employee']);
+    check_chatbot($answer['provider'] === 'groq', 'A failing progress listener must not stop the answer.');
+    check_chatbot(str_ends_with($answer['sources'][0]['title'], '(Sample policy, not yet HR-approved)'), 'Citations must show that a source is only a sample.');
+
     echo "Chatbot orchestration checks passed.\n";
 } finally {
     unlink($directory . '/guide.md');
+    unlink($directory . '/sample.md');
     rmdir($directory);
 }

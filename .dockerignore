@@ -1,0 +1,19 @@
+# Keep secrets out of the image; docker-compose mounts them from the project at runtime.
+.env
+firebase-admin-key.json
+vision-api-sa.json
+
+# Rebuilt inside the image.
+vendor/
+lib/shift/vendor/
+node_modules/
+
+.git/
+.github/
+.vscode/
+.DS_Store
+**/.DS_Store
+*.log
+storage/cache/
+storage/reports/
+storage/backups/

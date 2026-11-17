@@ -115,17 +115,14 @@ if ($payload['dept'] !== 'HR3') {
 
 /**
  * =====================================================
- * DEBUG: Check email in payload
+ * IDENTITY FROM THE SIGNED TOKEN ONLY
  * =====================================================
+ * The email comes from the verified, signed payload. It must never be replaced
+ * with a fixed account, or every SSO token would log in as that account.
  */
-if (empty($payload['email'])) {
-    die("Email missing in token payload");
+if (empty($payload['email']) || !is_string($payload['email']) || !filter_var($payload['email'], FILTER_VALIDATE_EMAIL)) {
+    die("Invalid token payload");
 }
-
-// Override payload email with the correct HR3 user email
-$payload['email'] = 'user1@demo.atiera.test';
-
-echo "Looking for email: " . htmlspecialchars($payload['email']) . "<br>";
 
 /**
  * =====================================================
@@ -144,27 +141,22 @@ $stmt = $mainConn->prepare("
     LEFT JOIN user_roles ur ON u.user_id = ur.user_id
     LEFT JOIN roles r ON ur.role_id = r.role_id
     LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
-    WHERE u.email = ?
+    WHERE u.email = ? AND u.is_active = 1
     LIMIT 1
 ");
 
 if (!$stmt) {
-    die("User lookup prepare failed: " . $mainConn->error);
+    error_log("HR3 SSO user lookup prepare failed: " . $mainConn->error);
+    die("SSO login is temporarily unavailable.");
 }
 
 $stmt->bind_param("s", $payload['email']);
 $stmt->execute();
 $user = $stmt->get_result()->fetch_assoc();
 
-// Debug if user not found
+// Do not reveal which emails exist or how the lookup works.
 if (!$user) {
-    echo "<pre>";
-    echo "HR3 user not found! Check the following:\n";
-    echo "- Is this email in hr3_maindb.users?\n";
-    echo "- Email being searched: " . htmlspecialchars($payload['email']) . "\n";
-    echo "- Example query: SELECT * FROM users WHERE email = '" . htmlspecialchars($payload['email']) . "'\n";
-    echo "</pre>";
-    die();
+    die("No active HR3 account is linked to this SSO login.");
 }
 
 /**

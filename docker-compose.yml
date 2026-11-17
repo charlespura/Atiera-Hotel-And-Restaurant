@@ -1,0 +1,59 @@
+name: atierahr3
+
+services:
+  app:
+    build: .
+    image: atierahr3-app
+    ports:
+      - "${HR3_HTTP_PORT:-8080}:80"
+    environment:
+      TZ: Asia/Manila
+    volumes:
+      # Live-edit the project; .env and service-account keys are read from here too.
+      - .:/var/www/html
+      # MariaDB's socket, so the app's "localhost" connections reach the db container.
+      - db-socket:/run/mysqld
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mariadb:10.11
+    environment:
+      # Matches the app's local credentials (root, no password). Development only.
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+      TZ: Asia/Manila
+    volumes:
+      - db-data:/var/lib/mysql
+      - db-socket:/run/mysqld
+      - ./database/schema/hr3.sql:/docker-entrypoint-initdb.d/01-hr3.sql:ro
+      - ./docker/mariadb/02-migrations.sh:/docker-entrypoint-initdb.d/02-migrations.sh:ro
+      - ./database/migrations:/hr3-migrations:ro
+    ports:
+      # 3307 avoids clashing with XAMPP's MySQL on 3306. Bound to this machine only.
+      - "127.0.0.1:${HR3_DB_PORT:-3307}:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: ""
+    ports:
+      - "127.0.0.1:${HR3_PMA_PORT:-8081}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  db-socket:

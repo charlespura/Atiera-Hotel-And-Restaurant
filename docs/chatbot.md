@@ -6,6 +6,10 @@ ATIERAbot uses Groq for natural-language responses, application tools for live H
 
 Set the server-side `.env` entry `GROQ_API_CHATBOT` to the Groq API key. The key must never be placed in browser JavaScript or committed to the repository. An optional `GROQ_CHATBOT_MODEL` selects the Groq model; the default is `openai/gpt-oss-120b`. Use a model available in your Groq account that supports tool calling.
 
+`GROQ_CHATBOT_FALLBACK_MODEL` names a second model used when the primary model is rate limited, overloaded or unavailable; the default is `openai/gpt-oss-20b`, and `none` disables it. See [Fallback model](#fallback-model).
+
+The chat widget calls `public/api/chatbot.php`, a thin adapter to `app/Http/Controllers/Chat/AssistantController.php`. The older `api/chatbotApi.php?action=chatbot` route forwards to the same controller for existing clients.
+
 The PHP server needs HTTPS connectivity to Groq's API and the cURL extension. The chatbot reads configuration on the server. When asking questions, relevant document excerpts and the results of permission-scoped live tools may be sent to Groq. Review the guidance you add with that data flow in mind.
 
 ## Confirmed HR actions
@@ -62,6 +66,18 @@ By default, Groq enforces the account/model token allowance, and shared provider
 
 Create `storage/chatbot` with read/write/search access for the PHP web-server user; keep it unavailable over HTTP. The repository's Apache rules deny `/storage/`. On this local XAMPP installation, the directory grants the configured `daemon` web-server user access through its directory ACL. Deployments must set their own appropriate owner/group permissions. For several application servers, configure the same shared filesystem directory with working cross-host file locks or replace this adapter with a shared Redis/database coordinator. Separate local directories cannot coordinate one organization. The coordinator stores only reservation IDs, timestamps, token counts and remaining-capacity counters; it never stores prompts, records, credentials or answers.
 
+## Fallback model
+
+When the primary model returns a rate limit, times out, has an outage, returns invalid output, or is no longer available, the same request is sent once to `GROQ_CHATBOT_FALLBACK_MODEL`. The fallback has its own shared budget and cooldown. A rejected API key is not retried, because the fallback uses the same key. If both models are rate limited, the user sees a countdown to whichever model is ready first. If the fallback itself is misconfigured while the primary is rate limited, the primary's countdown is kept, so a bad fallback setting cannot hide the real cause.
+
+After an answer that needed the fallback, the primary's cooldown is stored in the session so the next question goes straight to the fallback instead of repeating a known rate-limited call. Telemetry counts answers that used the fallback (`fallback_answers` in the quality report). Pick a fallback that supports tool calling on your Groq account.
+
+## Progress while answering
+
+When the browser sends `Accept: application/x-ndjson`, the controller streams newline-delimited JSON once all guards have passed. Progress lines (`{"type":"progress","text":"Checking leave balances…"}`) are followed by one final line (`{"type":"final","status":200,"body":{…}}`) whose `body` is the normal JSON response. Progress text comes from a fixed list in `ChatbotAssistant`; tool names, arguments and model output are never streamed. Authentication, CSRF, validation and rate-limit failures that happen before streaming still return ordinary JSON with real HTTP statuses. After streaming starts, the HTTP status is 200 and the real status is in the final line. The widget falls back to plain JSON when a proxy or older client does not stream.
+
+The session is closed during AI work and reopened afterward to save history and preview tokens. Streaming disables session cookies and cache headers for that reopen, so the existing session ID is reused without sending headers again. Proxies should not buffer `application/x-ndjson`; the response sets `X-Accel-Buffering: no` and asks Apache not to gzip it.
+
 ## Feedback and quality measurement
 
 New answers have Helpful and Incorrect controls. The authenticated CSRF-protected feedback action accepts only an answer issued to that same user and employee in the current session. It is valid for up to one hour, subject to login expiry and the latest 50 issued answers. One vote per answer is accepted; repeating the same vote is idempotent. Feedback for an expired answer or a different login is rejected. Saving feedback performs no HR database query and uses no AI request. Feedback never changes an HR record.
@@ -70,11 +86,17 @@ Operational events go to protected daily `events-YYYY-MM-DD.jsonl` files in the 
 
 Run `php tools/chatbot-quality-report.php --days=7` to read aggregate answers, unavailable results, failures, limit errors, direct-answer counts, provider calls/tokens, Helpful/Incorrect votes and p50/p95 response latency. The reporting tool is CLI-only, and `--days` accepts 1–30. Counts begin when the new code runs; they are not inferred from older conversations. Token totals are only those reported by the provider, and timing starts after the initial request guards.
 
+### Answer-quality evaluation
+
+`php tools/chatbot-eval.php` asks the real AI the 38 questions in `tests/fixtures/chatbot-eval.json`, covering data lookups, Tagalog, sample policy, Philippine labor law, safety refusals, prepared actions, privacy and sensitive concerns. HR tools return canned records from that file instead of the database, so runs are repeatable and no employee data is sent. Each answer is scored for the correct tool and date arguments, correct content, cited sources and safe behavior (no invented approvals, no leaked prompt, no private data). The tool prints a summary table and writes a JSON report with every answer to `storage/reports/`. Use `--only=id,id` to rerun cases, `--delay=seconds` to stay under Groq limits and `--no-fallback` to measure the primary model alone. `--dry-run` validates the dataset and scoring offline; `npm test` runs it.
+
+AI output varies between runs. Run the evaluation several times and report the range. Add a case whenever an employee reports a wrong answer.
+
 Run `npm test` for the reference suite, rendering/history/feedback checks, endpoint ownership checks, and real multi-process FIFO/queue-limit checks. The 67-question reference set includes English/Tagalog aliases, Manila year-boundary dates, claim status semantics, personal questions by administrators, restricted staff questions, and questions that must retain normal interpretation. Add a reference case whenever an incorrect answer reveals a reproducible gap. Run `HR3_CHATBOT_DB_TEST=1 php tests/chatbot-data-tools.php` for read-only schema and real scoped direct-answer checks.
 
 ## HR guidance and rollout
 
-The collection includes detailed leave/claim workflow instructions, bilingual examples, status explanations, and a clear list of missing company policies. These describe existing application behavior. No company entitlement, reimbursement limit, approver, deadline or contact address has been invented. HR must provide and approve those facts. Use [the policy preparation template](chatbot-policy-template.md) outside the retrieval collection, then publish the approved text following the knowledge maintenance README. A Source URL must actually contain the cited policy.
+The collection includes detailed leave/claim workflow instructions, bilingual examples and status explanations. It also contains `atiera-hr-policy-sample.md`, a sample company policy for demonstration (marked `Status: sample`), and `philippine-labor-standards.md`, a cited summary of minimum labor standards (marked `Status: reference`). Answers based on them say so, and the citation shows "Sample policy, not yet HR-approved" or "Legal reference summary, not legal advice". HR must replace the sample with approved text and set `Status: approved`. Use [the policy preparation template](chatbot-policy-template.md) outside the retrieval collection, then publish the approved text following the knowledge maintenance README. A Source URL must actually contain the cited policy.
 
 Start with a small employee group. Check their own shifts, clock-in/out, balances, claims, pending leave, timesheets and request forms; check managers' department scope and administrators' personal queries separately. Ask testers to mark incorrect answers, examine aggregate error/latency trends, then add reproducible reference cases or approved missing documentation. Increase capacity only after reviewing the provider limits and observed demand.
 
@@ -82,9 +104,9 @@ Start with a small employee group. Check their own shifts, clock-in/out, balance
 
 Questions about current attendance, schedules, timesheets, leave balances, claims, and profiles need live database results. The authenticated session determines the user's access. Employees should receive their own records; managers are scoped to their department; admin access follows the application's permissions. User-provided employee IDs and prompts never grant extra access. Record lookups and CSV generation are read-only. Separate action tools prepare changes for explicit confirmation; the corresponding HR pages remain available for all supported workflows.
 
-Questions about how HR3 works use the local knowledge collection in `resources/chatbot/knowledge/`. `KnowledgeRetriever::search($query, $limit = 4)` returns matching records with `id`, `title`, `content`, and `source` fields. The retriever splits documents into small sections and ranks them with lexical BM25 search and title matching. It uses no embeddings, vector database, external retrieval service, or additional Composer packages. No documents are uploaded in advance; matching excerpts are added to the conversation as needed.
+Questions about how HR3 works use the local knowledge collection in `resources/chatbot/knowledge/`. `KnowledgeRetriever::search($query, $limit = 4)` returns matching records with `id`, `title`, `content`, `source` and `status` fields. A document's optional `Status:` line (`approved`, `guide`, `sample`, `draft` or `reference`) travels with each passage; unknown values are treated as `draft`, never as approved. Questions are expanded with English and Tagalog synonyms before ranking, so "pahinga", "liban", "OT", "sweldo" or "bakasyon" reach the matching English guidance. The retriever splits documents into small sections and ranks them with lexical BM25 search and title matching. It uses no embeddings, vector database, external retrieval service, or additional Composer packages. No documents are uploaded in advance; matching excerpts are added to the conversation as needed.
 
-The collection starts with user-facing workflow guidance derived from `include/systemHelp.php` and `docs/features.md`. This is not a company handbook. The chatbot must not invent leave entitlements, reimbursement limits, salary rules, or other missing policies. Add approved policies to support those questions; see [knowledge maintenance](../resources/chatbot/knowledge/README.md). Every document in that directory is shared across authenticated chatbot users, so only include guidance suitable for all employees.
+The collection holds workflow guidance derived from `include/systemHelp.php` and `docs/features.md`, the sample policy and legal reference above, a privacy and responsible-use explanation, and guidance for sensitive concerns such as harassment. The chatbot must not invent rules that none of these contain. Add approved policies to support those questions; see [knowledge maintenance](../resources/chatbot/knowledge/README.md). Every document in that directory is shared across authenticated chatbot users, so only include guidance suitable for all employees.
 
 ## Citations and deployment
 
@@ -111,3 +133,7 @@ Attendance corrections and onboarding live in `chatbot_workflows`. A correction 
 Claim drafts use the existing `claims` table with status Initiated, an actual active event/currency and a server-generated reference. Expenses, amounts and attachments are entered through Claims. `list_hr_workflows` exposes up to 50 recent scoped request/checklist/draft records and discloses truncation. `get_hr_workflow_options` exposes active choices and the caller's verified name; it does not expose credentials or private contact details.
 
 `generate_hr_report` generates CSV for attendance, schedules, leave or timesheets. It accepts inclusive start/end dates, role-checked self/department/all scope, an optional scoped employee name and an exact department name for an Admin department report. It queries at most 1001 rows, rejecting results over 1000 or date ranges over 366 days. Formula-leading cells are neutralized before serialization. The assistant returns a server-built report response immediately; the model does not rewrite its rows. The browser creates a local CSV Blob on Download CSV and revokes the temporary object URL. There is no public export URL, persisted CSV, extra AI request or unauthenticated download endpoint. Report content is omitted from saved chat history.
+
+## Responsible AI and privacy
+
+See [Responsible AI in ATIERAbot](chatbot-responsible-ai.md) for what data reaches Groq, what is excluded, human confirmation of every change, sensitive-topic handling, disclosure of sample and legal-reference content, and how quality is measured.

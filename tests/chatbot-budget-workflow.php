@@ -51,7 +51,7 @@ try {
     $answer = $assistant->reply('who is Sample Person', [], ['role' => 'Admin']);
     $check($answer['provider'] === 'groq' && count($payloads) === 2, 'A first question requiring a lookup must complete both calls.');
     $check($answer['reply'] === 'Sample Person works in the HR department.', 'The grounded answer must reach the caller.');
-    $check($client->metrics() === ['api_calls' => 2, 'input_tokens' => 4937, 'output_tokens' => 162], 'Both calls must reconcile their actual usage.');
+    $check($client->metrics() === ['api_calls' => 2, 'input_tokens' => 4937, 'output_tokens' => 162, 'fallback_calls' => 0], 'Both calls must reconcile their actual usage.');
     $state = json_decode(file_get_contents(glob($directory . '/budget-*.json')[0]), true);
     $check(array_sum(array_column($state['requests'], 'tokens')) === 5099 && $state['active'] === [], 'Unused output reservations must be released without bypassing the 6000-token cap.');
 

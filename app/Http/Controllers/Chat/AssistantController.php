@@ -10,10 +10,39 @@ date_default_timezone_set('Asia/Manila');
 
 function hr3_chatbot_json(array $body, int $status = 200): void
 {
+    if (!empty($GLOBALS['hr3_chatbot_streaming'])) {
+        // Headers were sent with the first progress event; the status travels in the final event.
+        echo json_encode(['type' => 'final', 'status' => $status, 'body' => $body], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . "\n";
+        exit;
+    }
     while (ob_get_level()) ob_end_clean();
     http_response_code($status);
     echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
+}
+
+/**
+ * Switch to newline-delimited JSON so the browser can show what the assistant is
+ * doing (for example "Checking leave balances…") while an AI answer is prepared.
+ */
+function hr3_chatbot_stream_start(): void
+{
+    // The session is reopened after output starts, so it must not try to send
+    // cookie or cache headers then. The existing session ID is reused.
+    ini_set('session.use_cookies', '0');
+    session_cache_limiter('');
+    while (ob_get_level()) ob_end_clean();
+    header('Content-Type: application/x-ndjson; charset=utf-8');
+    header('X-Accel-Buffering: no');
+    if (function_exists('apache_setenv')) @apache_setenv('no-gzip', '1');
+    @ini_set('zlib.output_compression', '0');
+    $GLOBALS['hr3_chatbot_streaming'] = true;
+}
+
+function hr3_chatbot_progress(string $text): void
+{
+    echo json_encode(['type' => 'progress', 'text' => $text], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
+    flush();
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -43,6 +72,7 @@ if (($input['action'] ?? '') === 'feedback') {
     exit;
 }
 $confirming = ($input['action'] ?? '') === 'confirm_hr_action';
+$streaming = !$confirming && stripos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/x-ndjson') !== false;
 $actionToken = $input['action_token'] ?? '';
 if ($confirming && (!is_string($actionToken) || !preg_match('/^[a-f0-9]{32}$/D', $actionToken))) {
     hr3_chatbot_json(['success' => false, 'error' => 'A valid action preview is required.'], 422);
@@ -162,12 +192,22 @@ try {
     $telemetry = new ChatbotTelemetry();
     $tools = new HrDataTools($mainConn, $empConn, $identity, $basePath);
     $client = new GroqClient($apiKey, $model, null, $groqRetryAt, ChatbotProviderBudget::configured($model), $groqRetrySource);
+    // A second model keeps AI answers available while the primary is rate limited or down.
+    // Set GROQ_CHATBOT_FALLBACK_MODEL=none to disable it.
+    $fallbackModel = trim((string) ($_ENV['GROQ_CHATBOT_FALLBACK_MODEL'] ?? getenv('GROQ_CHATBOT_FALLBACK_MODEL') ?: 'openai/gpt-oss-20b'));
+    if ($fallbackModel !== '' && strtolower($fallbackModel) !== 'none') {
+        $client->withFallback($fallbackModel, ChatbotProviderBudget::configured($fallbackModel));
+    }
     $actionDefinitions = $actions->definitions();
     $actionNames = array_column(array_column($actionDefinitions, 'function'), 'name');
     $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(HR3_ROOT . '/resources/chatbot/knowledge'), array_merge($tools->definitions(), $actionDefinitions),
         static function ($name, $arguments) use ($actions, $actionNames, $tools): array {
             return in_array($name, $actionNames, true) ? $actions->execute($name, $arguments) : $tools->execute($name, $arguments);
         }, $basePath);
+    if ($streaming) {
+        hr3_chatbot_stream_start();
+        $assistant->onProgress('hr3_chatbot_progress');
+    }
     $response = $assistant->reply($message, is_array($history) ? $history : [], $identity);
     $response['response_id'] = $responseId;
 
@@ -175,6 +215,12 @@ try {
     // A logout or login in another tab must not put one user's chat in another session.
     if ((string) ($_SESSION['user_id'] ?? '') !== $userId || (string) ($_SESSION['employee_id'] ?? '') !== $employeeId) {
         hr3_chatbot_json(['success' => false, 'error' => 'Your login changed. Please refresh the page.'], 401);
+    }
+    // Remember a rate-limited primary model so the next question goes straight to the fallback.
+    $cooldown = $client->primaryCooldown();
+    if ($cooldown['retry_at'] > time()) {
+        $_SESSION['chatbot_groq_retry_at'] = $cooldown['retry_at'];
+        $_SESSION['chatbot_groq_retry_source'] = $cooldown['source'];
     }
     if ($actions->pending() !== null && ($response['intent'] ?? '') === 'action_preview') {
         $response['pending_action'] = ChatbotActionSession::issue($_SESSION, $identity, $actions->pending());
@@ -198,7 +244,7 @@ try {
             $_SESSION['chatbot_groq_retry_source'] = $error->limitSource;
         }
         session_write_close();
-        header('Retry-After: ' . $error->retryAfter);
+        if (!headers_sent()) header('Retry-After: ' . $error->retryAfter);
         hr3_chatbot_json(['success' => false, 'error' => $error->getMessage(), 'retry_after' => $error->retryAfter, 'limit_source' => $error->limitSource], 429);
     }
     $status = 503;

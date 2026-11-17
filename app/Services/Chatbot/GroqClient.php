@@ -14,8 +14,14 @@ final class GroqClient
     private int $retryAt;
     private string $retrySource;
     private ?ChatbotProviderBudget $budget;
-    private ?array $promptSample = null;
-    private array $metrics = ['api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0];
+    /** @var array<string, array> Prompt token samples per model. */
+    private array $promptSamples = [];
+    private array $metrics = ['api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'fallback_calls' => 0];
+    private string $fallbackModel = '';
+    private ?ChatbotProviderBudget $fallbackBudget = null;
+    private int $fallbackRetryAt = 0;
+    /** Whether the last failure was the provider's (limits, outages), so another model may succeed. */
+    private bool $lastFailureRetryable = false;
     /** @var callable|null Receives the request payload and returns status/body. */
     private $transport;
 
@@ -36,6 +42,28 @@ final class GroqClient
     }
 
     /**
+     * Use a second model when the primary model is rate limited, overloaded or
+     * unavailable. Key and request-format errors are not retried.
+     */
+    public function withFallback(string $model, ?ChatbotProviderBudget $budget = null): self
+    {
+        $model = trim($model);
+        if ($model === '' || $model === $this->model) return $this;
+        if (strlen($model) > 200 || preg_match('/[\r\n]/', $model)) {
+            throw new RuntimeException('The chatbot fallback model is not configured correctly.', 503);
+        }
+        $this->fallbackModel = $model;
+        $this->fallbackBudget = $budget;
+        return $this;
+    }
+
+    /** The primary model's provider cooldown, so later requests can skip straight to the fallback. */
+    public function primaryCooldown(): array
+    {
+        return ['retry_at' => $this->retryAt, 'source' => $this->retrySource];
+    }
+
+    /**
      * @param array $messages OpenAI-compatible conversation messages.
      * @param array $tools Explicitly allowed function definitions.
      * @return array The assistant message, including any validated tool calls.
@@ -45,11 +73,44 @@ final class GroqClient
         if ($messages === []) {
             throw new RuntimeException('A chatbot message is required.', 400);
         }
-        if ($this->retryAt > time()) {
-            throw new GroqRateLimitException($this->retryAt - time(), $this->retrySource);
+        $primaryWait = $this->retryAt > time() ? $this->retryAt - time() : 0;
+        $primaryLimit = $primaryWait > 0 ? new GroqRateLimitException($primaryWait, $this->retrySource) : null;
+        if ($primaryWait === 0) {
+            try {
+                return $this->completeWith($this->model, $this->budget, $messages, $tools, $toolChoice);
+            } catch (GroqRateLimitException $error) {
+                if ($this->fallbackModel === '') throw $error;
+                $primaryWait = $error->retryAfter;
+                $primaryLimit = $error;
+            } catch (RuntimeException $error) {
+                if ($this->fallbackModel === '' || !$this->lastFailureRetryable) throw $error;
+            }
+        } elseif ($this->fallbackModel === '') {
+            throw new GroqRateLimitException($primaryWait, $this->retrySource);
         }
+        if ($this->fallbackRetryAt > time()) {
+            // Both models are cooling down: retry when the sooner one is ready.
+            $wait = $this->fallbackRetryAt - time();
+            throw new GroqRateLimitException($primaryWait > 0 ? min($primaryWait, $wait) : $wait);
+        }
+        $this->metrics['fallback_calls']++;
+        try {
+            return $this->completeWith($this->fallbackModel, $this->fallbackBudget, $messages, $tools, $toolChoice);
+        } catch (GroqRateLimitException $error) {
+            if ($error->limitSource === 'provider') $this->fallbackRetryAt = time() + $error->retryAfter;
+            throw $primaryWait > 0 && $primaryWait < $error->retryAfter ? new GroqRateLimitException($primaryWait) : $error;
+        } catch (RuntimeException $error) {
+            // A misconfigured or failing fallback must not hide the primary's retry countdown.
+            throw $primaryLimit ?? $error;
+        }
+    }
+
+    private function completeWith(string $model, ?ChatbotProviderBudget $budget, array $messages, array $tools, string $toolChoice): array
+    {
+        $this->lastFailureRetryable = false;
+        $primary = $model === $this->model;
         $payload = [
-            'model' => $this->model,
+            'model' => $model,
             'messages' => array_values($messages),
             'temperature' => 0.2,
             'max_completion_tokens' => 1200,
@@ -69,13 +130,14 @@ final class GroqClient
             'tools' => hash('sha256', json_encode($tools, JSON_THROW_ON_ERROR)),
         ];
         $inputEstimate = (int) ceil($prompt['bytes'] / 3) + 200;
-        if ($this->promptSample !== null && $prompt['tools'] === $this->promptSample['tools'] &&
-            array_slice($prompt['messages'], 0, count($this->promptSample['messages'])) === $this->promptSample['messages']) {
+        $sample = $this->promptSamples[$model] ?? null;
+        if ($sample !== null && $prompt['tools'] === $sample['tools'] &&
+            array_slice($prompt['messages'], 0, count($sample['messages'])) === $sample['messages']) {
             // Groq has already counted the unchanged prompt and tool schemas.
             // Estimate only appended messages, with room for message framing.
-            $inputEstimate = $this->promptSample['tokens'] + max(0, $prompt['bytes'] - $this->promptSample['bytes']) + 200;
+            $inputEstimate = $sample['tokens'] + max(0, $prompt['bytes'] - $sample['bytes']) + 200;
         }
-        $reservation = $this->budget !== null ? $this->budget->acquireCompletion($inputEstimate, $payload['max_completion_tokens']) : null;
+        $reservation = $budget !== null ? $budget->acquireCompletion($inputEstimate, $payload['max_completion_tokens']) : null;
         $lease = $reservation['lease'] ?? null;
         if ($reservation !== null) $payload['max_completion_tokens'] = $reservation['max_completion_tokens'];
         $response = [];
@@ -91,14 +153,18 @@ final class GroqClient
                 $this->metrics['input_tokens'] += $usage['prompt_tokens'];
                 $this->metrics['output_tokens'] += $usage['completion_tokens'];
                 $actual = $usage['prompt_tokens'] + $usage['completion_tokens'];
-                if (($response['status'] ?? 0) === 200) $this->promptSample = $prompt + ['tokens' => $usage['prompt_tokens']];
+                if (($response['status'] ?? 0) === 200) $this->promptSamples[$model] = $prompt + ['tokens' => $usage['prompt_tokens']];
             }
         } catch (Throwable $error) {
             // Provider/library exceptions may contain request data or credentials.
+            $this->lastFailureRetryable = true;
             throw new RuntimeException('The AI service could not be reached. Please try again shortly.', 502);
         } finally {
-            if ($lease !== null) $this->budget->release($lease, is_array($response) ? $response : [], $actual);
+            if ($lease !== null) $budget->release($lease, is_array($response) ? $response : [], $actual);
         }
+        // Outages, timeouts, overload, invalid output and a missing/retired model
+        // are the provider's problem; another model may answer. Key errors are not.
+        $this->lastFailureRetryable = true;
         if (!is_array($response)) {
             throw $this->invalidResponse();
         }
@@ -109,14 +175,17 @@ final class GroqClient
         if (!is_int($status) || $status < 100 || $status > 599) {
             throw new RuntimeException('The AI service could not be reached. Please try again shortly.', 502);
         }
+        if ($status === 401 || $status === 403) $this->lastFailureRetryable = false;
         if ($status === 401 || $status === 403) {
             throw new RuntimeException('Groq rejected the configured chatbot API key. Ask an administrator to check GROQ_API_CHATBOT and its permissions.', 503);
         }
         if ($status === 429) {
             $retry = $response['headers']['retry-after'] ?? '';
             $seconds = is_string($retry) && preg_match('/^\d{1,6}$/D', $retry) ? (int) $retry : 60;
-            $this->retryAt = time() + max(1, min(86400, $seconds));
-            $this->retrySource = 'provider';
+            if ($primary) {
+                $this->retryAt = time() + max(1, min(86400, $seconds));
+                $this->retrySource = 'provider';
+            }
             throw new GroqRateLimitException($seconds);
         }
         if ($status === 408 || $status === 504) {
