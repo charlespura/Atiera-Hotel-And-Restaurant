@@ -597,6 +597,9 @@ button:disabled {
 #chatbotBox .chatbot-status { padding: 5px 12px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
 #chatbotBox .chatbot-notice { padding: 10px 12px; font-size: 13px; border-top: 1px solid var(--border); background: var(--surface-muted); flex-shrink: 0; }
 #chatbotBox .chatbot-notice[hidden] { display: none; }
+#chatbotBox .chatbot-privacy { color: var(--muted); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+#chatbotBox .chatbot-privacy summary { cursor: pointer; }
+#chatbotBox .chatbot-privacy p { margin-top: 6px; line-height: 1.4; }
 #chatbotBox #chatRetryBtn { margin-top: 6px; }
 #chatbotBox .chatbot-shortcuts { flex-shrink: 0; }
 #chatbotBox .chatbot-more-actions { display: flex; gap: 6px; flex-wrap: wrap; max-height: 145px; overflow-y: auto; padding: 8px 12px; border-bottom: 1px solid var(--border); }
@@ -682,6 +685,11 @@ button:disabled {
   </div>
 
   <div class="px-4 py-2 text-xs" style="color: var(--muted); border-bottom: 1px solid var(--border);" aria-label="Chatbot access scope"><?= htmlspecialchars($chatbotRoleLabel, ENT_QUOTES, 'UTF-8') ?></div>
+  <details class="chatbot-privacy px-4 py-2 text-xs">
+    <summary>AI assistant · how your data is used</summary>
+    <p>Answers come from live HR3 records and HR guides. Some answers are written by an AI service (Groq), which receives your question and only the records needed to answer it, never passwords, salary, claim amounts or contact details.</p>
+    <p>AI can make mistakes: check important answers on the linked page. The assistant never decides or saves anything by itself; changes are applied only when you select Confirm. Do not type sensitive personal or medical details. Ask "how is my data used?" to learn more.</p>
+  </details>
   <div class="chatbot-shortcuts">
     <div class="chatbot-quick-actions" aria-label="Common HR questions">
       <?php foreach (array_slice($chatbotShortcuts, 0, 3) as $shortcut): ?>
@@ -742,8 +750,7 @@ const zoomBtn = document.getElementById("zoomBtn");
 const userId = "<?php echo htmlspecialchars($userId, ENT_QUOTES); ?>";
 const chatbotBasePath = <?= json_encode($chatbotBasePath, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 const chatbotVerifiedLinks = <?= json_encode($chatbotVerifiedLinks, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-const apiBase = `${chatbotBasePath}/api/chatbotApi.php`;
-const apiUrl = `${apiBase}?action=chatbot`;
+const apiUrl = `${chatbotBasePath}/api/chatbot.php`;
 const chatbotCsrfToken = <?= json_encode($chatbotCsrfToken, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
 // Voice recognition variables
@@ -1437,7 +1444,7 @@ function showLoadingIndicator() {
     const loadingDiv = document.createElement("div");
     loadingDiv.id = "loadingIndicator";
     loadingDiv.className = "chat-bubble chat-bot loading-text";
-    loadingDiv.innerHTML = '<span class="loading-spinner"></span> Checking your question…';
+    loadingDiv.innerHTML = '<span class="loading-spinner"></span> <span class="loading-label">Checking your question…</span>';
     chatContent.appendChild(loadingDiv);
     chatContent.scrollTop = chatContent.scrollHeight;
 }
@@ -1495,6 +1502,48 @@ function showChatFailure(message, question, retryAfter = 0) {
     if (chatRequestState.retryAt > Date.now()) chatRequestState.retryTimer = setInterval(updateChatRetry, 1000);
 }
 
+// Show the server's fixed progress text (never model output) while an AI answer is prepared.
+function showChatProgress(text) {
+    if (typeof text !== 'string' || text === '') return;
+    const label = text.slice(0, 80);
+    const indicator = document.getElementById('loadingIndicator');
+    const target = indicator && indicator.querySelector ? indicator.querySelector('.loading-label') : null;
+    if (target) target.textContent = label;
+    document.getElementById('chatStatus').textContent = label;
+}
+
+// Reads a streamed answer (progress lines, then one final line) or a plain JSON reply.
+async function readChatResponse(res, onProgress) {
+    const type = (res.headers && typeof res.headers.get === 'function' && res.headers.get('Content-Type')) || '';
+    if (!String(type).includes('application/x-ndjson') || !res.body || typeof res.body.getReader !== 'function') {
+        const retry = res.headers && typeof res.headers.get === 'function' ? res.headers.get('Retry-After') : null;
+        return { status: res.status, data: await res.json(), retryAfter: retry };
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let final = null;
+    const handle = line => {
+        if (line.trim() === '') return;
+        const event = JSON.parse(line);
+        if (event && event.type === 'progress') onProgress(event.text);
+        else if (event && event.type === 'final') final = event;
+    };
+    for (;;) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+        let newline;
+        while ((newline = buffer.indexOf('\n')) >= 0) {
+            handle(buffer.slice(0, newline));
+            buffer = buffer.slice(newline + 1);
+        }
+        if (done) break;
+    }
+    handle(buffer);
+    if (!final || typeof final.body !== 'object' || final.body === null) throw new Error('The answer was interrupted.');
+    return { status: Number(final.status) || 200, data: final.body, retryAfter: final.body.retry_after };
+}
+
 async function sendMessage(question = null) {
     if (chatRequestState.sending) return;
     const msg = (typeof question === 'string' ? question : userInput.value).trim();
@@ -1518,22 +1567,22 @@ async function sendMessage(question = null) {
     try {
         const res = await fetch(apiUrl, {
             method:"POST",
-            headers:{"Content-Type":"application/x-www-form-urlencoded", "X-CSRF-Token": chatbotCsrfToken},
+            headers:{"Content-Type":"application/x-www-form-urlencoded", "Accept":"application/x-ndjson, application/json", "X-CSRF-Token": chatbotCsrfToken},
             body:"message="+encodeURIComponent(msg)+"&action=chatbot",
             credentials:"same-origin",
             signal: abort.signal
         });
         
-        const data = await res.json();
-        if (!res.ok || data.success === false) {
+        const { status, data, retryAfter } = await readChatResponse(res, showChatProgress);
+        if (status >= 400 || data.success === false) {
             const message = typeof data.error === 'string' ? data.error : 'The assistant could not complete this question. Please try again.';
-            showChatFailure(message, msg, res.status === 429 ? (data.retry_after || res.headers.get('Retry-After') || 60) : 0);
+            showChatFailure(message, msg, status === 429 ? (data.retry_after || retryAfter || 60) : 0);
             const limitStatuses = {
                 provider: 'Groq is rate limiting AI responses. The quick actions above still read live system data.',
                 budget: 'The chatbot is waiting for its local token budget. The quick actions above still read live system data.',
                 queue: 'AI is busy. The quick actions above still read live system data.'
             };
-            document.getElementById('chatStatus').textContent = res.status === 429 && limitStatuses[data.limit_source]
+            document.getElementById('chatStatus').textContent = status === 429 && limitStatuses[data.limit_source]
                 ? limitStatuses[data.limit_source] : 'Question unsuccessful. Your question is available to retry.';
             return;
         }

@@ -32,6 +32,7 @@ function request(t, {
     method = 'POST', sessionData = {},
     query = 'action=chatbot', fields = { message: 'Attendance today', csrf_token: csrfToken },
     json, csrfHeader, expectSuccess = false, allowServices = false,
+    script = 'chatbotApi.php', accept,
 } = {}) {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-chatbot-guard-'));
     try {
@@ -57,13 +58,14 @@ register_shutdown_function(static function () {
                 ...process.env,
                 REDIRECT_STATUS: '200', GATEWAY_INTERFACE: 'CGI/1.1', SERVER_PROTOCOL: 'HTTP/1.1',
                 REQUEST_METHOD: method, QUERY_STRING: query,
-                SCRIPT_FILENAME: path.join(root, 'public/api/chatbotApi.php'), SCRIPT_NAME: '/AtieraHr3/api/chatbotApi.php',
-                REQUEST_URI: '/AtieraHr3/api/chatbotApi.php?' + query,
+                SCRIPT_FILENAME: path.join(root, 'public/api', script), SCRIPT_NAME: '/AtieraHr3/api/' + script,
+                REQUEST_URI: '/AtieraHr3/api/' + script + '?' + query,
                 DOCUMENT_ROOT: path.dirname(root), SERVER_NAME: 'localhost', HTTP_HOST: 'localhost',
                 HTTP_COOKIE: 'PHPSESSID=chatbotguardtest',
                 CONTENT_TYPE: json === undefined ? 'application/x-www-form-urlencoded' : 'application/json',
                 CONTENT_LENGTH: String(Buffer.byteLength(body)),
                 ...(csrfHeader === undefined ? {} : { HTTP_X_CSRF_TOKEN: csrfHeader }),
+                ...(accept === undefined ? {} : { HTTP_ACCEPT: accept }),
                 GROQ_CHATBOT_STATE_DIR: directory,
             },
         });
@@ -191,4 +193,17 @@ test('duplicate feedback is idempotent and changing an already recorded vote is 
     const response = request(t, {sessionData, fields:feedbackFields, expectSuccess:true});
     if (response) assert.equal(response.events.length, 0);
     expectStatus(request(t, {sessionData, fields:{...feedbackFields,rating:'incorrect'}}), 409);
+});
+
+test('the dedicated chatbot endpoint applies the same guards as the legacy route', t => {
+    expectStatus(request(t, { script: 'chatbot.php', query: '', method: 'GET' }), 405);
+    expectStatus(request(t, { script: 'chatbot.php', query: '' }), 401);
+    expectStatus(request(t, { script: 'chatbot.php', query: '', sessionData: session(), fields: { message: 'Attendance today', csrf_token: 'incorrect' } }), 403);
+});
+
+test('requests asking for streamed progress still get plain JSON errors with real HTTP statuses before any work starts', t => {
+    const accept = 'application/x-ndjson, application/json';
+    expectStatus(request(t, { script: 'chatbot.php', query: '', accept }), 401);
+    expectStatus(request(t, { script: 'chatbot.php', query: '', accept, sessionData: session(), fields: { message: 'Attendance today' } }), 403);
+    expectStatus(request(t, { script: 'chatbot.php', query: '', accept, sessionData: session(), json: { message: '' }, csrfHeader: csrfToken }), 422);
 });

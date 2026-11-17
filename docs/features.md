@@ -377,7 +377,8 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `include/search_index.php`
 - `include/systemHelp.php`
 - `chatbot.php` (public adapter for `resources/views/components/chatbot.php`)
-- `api/chatbotApi.php`
+- `api/chatbot.php` (chat widget endpoint; adapter for `app/Http/Controllers/Chat/AssistantController.php`)
+- `api/chatbotApi.php` (unified mobile API; its `action=chatbot` route forwards to the same controller)
 - `get_chat_history.php` (adapter for `app/Http/Controllers/Chat/GetHistoryController.php`)
 - `save_chat_history.php` (adapter for `app/Http/Controllers/Chat/SaveHistoryController.php`)
 - `include/getNotifications.php`

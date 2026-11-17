@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
-// Route browser chat through the authenticated Groq/RAG controller before legacy setup.
+// The chat widget uses /api/chatbot.php. This route keeps older clients working.
 if (in_array($_GET['action'] ?? '', ['chatbot', 'confirm_hr_action'], true) || in_array($_POST['action'] ?? '', ['chatbot', 'confirm_hr_action'], true)) {
     require dirname(__DIR__) . '/../app/Http/Controllers/Chat/AssistantController.php';
     exit;

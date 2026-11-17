@@ -14,6 +14,44 @@ final class KnowledgeRetriever
     private const MAX_CHUNKS = 2000;
     private const CHUNK_CHARACTERS = 1600;
 
+    /**
+     * Review status a document declares with a `Status:` line. Anything other than
+     * "approved" is shown to users so a sample or summary is never mistaken for
+     * an HR-approved company rule.
+     */
+    public const STATUS_LABELS = [
+        'approved' => '',
+        'guide' => '',
+        'sample' => 'Sample policy, not yet HR-approved',
+        'draft' => 'Draft, not yet HR-approved',
+        'reference' => 'Legal reference summary, not legal advice',
+    ];
+
+    /**
+     * Employees ask in English, Tagalog and Taglish with different words for the
+     * same thing. Matching phrases add the canonical search terms to the query.
+     */
+    private const QUERY_EXPANSIONS = [
+        '/\\b(rest ?days?|day ?offs?|off ?days?|pahinga|walang pasok|restday)\\b/u' => 'rest day off',
+        '/\\b(liban|lumiban|absent|absences|hindi pumasok|di pumasok|absen)\\b/u' => 'absence absent attendance',
+        '/\\b(late|tardy|tardiness|nahuli|huli|lates|undertime)\\b/u' => 'tardiness late attendance grace',
+        '/\\b(ot|overtime|obertaym|sobra sa oras)\\b/u' => 'overtime premium pay',
+        '/\\b(sahod|sweldo|suweldo|pasahod|payroll|pay ?slip|payslip)\\b/u' => 'pay salary payroll',
+        '/\\b(bakasyon|vacation|vl|leave credits?)\\b/u' => 'leave vacation',
+        '/\\b(sakit|may sakit|sick|sl|nagkasakit)\\b/u' => 'sick leave',
+        '/\\b(holiday|pista opisyal|pista|regular holiday|special day|walang pasok na holiday)\\b/u' => 'holiday pay',
+        '/\\b(13th month|thirteenth month|ika-13|13th)\\b/u' => 'thirteenth month pay',
+        '/\\b(night ?diff|night shift|gabi|panggabi|night differential)\\b/u' => 'night shift differential',
+        '/\\b(manganganak|nanganak|buntis|maternity|panganganak)\\b/u' => 'maternity leave',
+        '/\\b(paternity|tatay|asawa nanganak)\\b/u' => 'paternity leave',
+        '/\\b(solo parent|single parent|nag-iisang magulang)\\b/u' => 'solo parent leave',
+        '/\\b(resibo|receipt|gastos|reimburse|reimbursement|refund|pamasahe|expense)\\b/u' => 'claim reimbursement receipt expense',
+        '/\\b(iskedyul|schedule|sched|pasok|shift)\\b/u' => 'schedule shift',
+        '/\\b(service charge|tip|tips|sc)\\b/u' => 'service charge distribution',
+        '/\\b(harass|harassment|bastos|binastos|bullying|bully|abuse|discrimination|reklamo|complaint|grievance)\\b/u' => 'harassment complaint grievance confidential report',
+        '/\\b(privacy|personal data|data privacy|groq|ai provider|ipinapadala|data mo)\\b/u' => 'privacy data chatbot provider',
+    ];
+
     public function __construct(string $directory)
     {
         $this->directory = rtrim($directory, DIRECTORY_SEPARATOR);
@@ -22,7 +60,8 @@ final class KnowledgeRetriever
     /** @return array<int, array{id: string, title: string, content: string, source: string}> */
     public function search(string $query, int $limit = 4): array
     {
-        $queryTerms = array_keys(array_count_values($this->tokenize(substr($query, 0, 8000))));
+        $query = substr($query, 0, 8000);
+        $queryTerms = array_keys(array_count_values($this->tokenize($query . ' ' . $this->expand($query))));
         if (!$queryTerms || $limit < 1) {
             return [];
         }
@@ -73,7 +112,7 @@ final class KnowledgeRetriever
         $results = [];
         foreach (array_slice($ranked, 0, min($limit, 8)) as $item) {
             $chunk = $item['chunk'];
-            $results[] = array_intersect_key($chunk, array_flip(['id', 'title', 'content', 'source']));
+            $results[] = array_intersect_key($chunk, array_flip(['id', 'title', 'content', 'source', 'status']));
         }
         return $results;
     }
@@ -138,6 +177,13 @@ final class KnowledgeRetriever
                 }
                 $text = preg_replace('/^Source:\s*\S+\s*\n?/mi', '', $text) ?? $text;
             }
+            $status = 'guide';
+            if (preg_match('/^Status:\s*([a-z]+)\b.*$/mi', $text, $match)) {
+                $declared = strtolower($match[1]);
+                // Unknown values fall back to "draft" so they are never presented as approved.
+                $status = array_key_exists($declared, self::STATUS_LABELS) ? $declared : 'draft';
+                $text = preg_replace('/^Status:.*\n?/mi', '', $text, 1) ?? $text;
+            }
 
             foreach ($this->splitDocument($text) as $index => $section) {
                 $chunkTitle = $title . ($section['heading'] !== '' && $section['heading'] !== $title ? ' — ' . $section['heading'] : '');
@@ -150,6 +196,7 @@ final class KnowledgeRetriever
                     'title' => $chunkTitle,
                     'content' => $section['content'],
                     'source' => $source,
+                    'status' => $status,
                     'terms' => $terms,
                     'title_terms' => array_count_values($this->tokenize($chunkTitle)),
                     'length' => array_sum($terms),
@@ -196,6 +243,17 @@ final class KnowledgeRetriever
             $chunks[] = ['heading' => $heading, 'content' => $buffer];
         }
         return $chunks;
+    }
+
+    /** Canonical terms for synonyms and Tagalog phrases found in the question. */
+    private function expand(string $query): string
+    {
+        $lower = function_exists('mb_strtolower') ? mb_strtolower($query, 'UTF-8') : strtolower($query);
+        $terms = [];
+        foreach (self::QUERY_EXPANSIONS as $pattern => $expansion) {
+            if (preg_match($pattern, $lower)) $terms[] = $expansion;
+        }
+        return implode(' ', $terms);
     }
 
     private function tokenize(string $text): array

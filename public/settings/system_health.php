@@ -30,18 +30,12 @@ function getMemoryPercent() {
     return round((memory_get_usage(true) / memoryLimitBytes()) * 100, 2);
 }
 
-// Detect environment and return DB credentials
+// DB credentials come from config/database/main.php and employee.php — change them there.
 function getDBCredentials($dbType) {
-    if (strpos($_SERVER['SERVER_NAME'], 'localhost') !== false || strpos($_SERVER['SERVER_NAME'], '127.0.0.1') !== false) {
-        // Localhost
-        if ($dbType === 'main') return ["host"=>"localhost","user"=>"root","pass"=>"","db"=>"hr3_maindbhr3"];
-        if ($dbType === 'employee') return ["host"=>"localhost","user"=>"root","pass"=>"","db"=>"hr3_employeedbhr3"];
-    } else {
-        // Live server
-        if ($dbType === 'main') return ["host"=>"localhost","user"=>"hratier2","pass"=>"REMOVED_DB_PASSWORD","db"=>"hr3_maindbhr3"];
-        if ($dbType === 'employee') return ["host"=>"localhost","user"=>"hratier2","pass"=>"REMOVED_DB_PASSWORD","db"=>"hr3_employeedbhr3"];
-    }
-    return null;
+    $files = ['main' => 'main.php', 'employee' => 'employee.php'];
+    if (!isset($files[$dbType])) return null;
+    $hr3DbConfigOnly = true;
+    return require hr3_path('config/database/' . $files[$dbType]);
 }
 
 // Database connection check
@@ -167,7 +161,7 @@ function backupDatabase() {
         }
     }
 
-    $backupFile = $backupDir . 'hr3_maindbhr3_' . date('Ymd_His') . '.sql';
+    $backupFile = $backupDir . $creds['db'] . '_' . date('Ymd_His') . '.sql';
 
     // Full path to mysqldump on your server
     $mysqldump = '/usr/bin/mysqldump';
@@ -198,7 +192,7 @@ function backupEmployeeDatabase() {
         }
     }
 
-    $backupFile = $backupDir . 'hr3_employeedbhr3_' . date('Ymd_His') . '.sql';
+    $backupFile = $backupDir . $creds['db'] . '_' . date('Ymd_His') . '.sql';
 
     // Full path to mysqldump (works for live server)
     $mysqldump = '/usr/bin/mysqldump';
@@ -372,7 +366,7 @@ $alerts      = getAlerts($diskPercent,$memPercent);
               </span>
             </div>
             <h3 class="text-lg font-semibold text-gray-800 mb-2">Main Database</h3>
-            <p class="text-sm text-gray-600 mb-4 font-medium truncate">hr3_maindbhr3</p>
+            <p class="text-sm text-gray-600 mb-4 font-medium truncate"><?php echo htmlspecialchars(getDBCredentials('main')['db']); ?></p>
             <div class="flex items-center text-sm <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'text-green-600' : 'text-red-600'; ?> mb-6">
               <i data-lucide="<?php echo strpos($dbStatusMain, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
                  class="w-5 h-5 mr-2"></i>
@@ -410,7 +404,7 @@ $alerts      = getAlerts($diskPercent,$memPercent);
               </span>
             </div>
             <h3 class="text-lg font-semibold text-gray-800 mb-2">Employee Database</h3>
-            <p class="text-sm text-gray-600 mb-4 font-medium truncate">hr3_employeedbhr3</p>
+            <p class="text-sm text-gray-600 mb-4 font-medium truncate"><?php echo htmlspecialchars(getDBCredentials('employee')['db']); ?></p>
             <div class="flex items-center text-sm <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'text-indigo-600' : 'text-red-600'; ?> mb-6">
               <i data-lucide="<?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
                  class="w-5 h-5 mr-2"></i>

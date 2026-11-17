@@ -152,4 +152,52 @@ groq_expect_failure(static fn() => $failedClient->complete($messages, $tools), 5
 $failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn() => groq_response(['role' => 'assistant', 'content' => null, 'tool_calls' => [$toolCall]]));
 groq_expect_failure(static fn() => $failedClient->complete($messages), 502);
 
+// Fallback model: a rate-limited or failing primary hands the same request to the second model.
+$models = [];
+$scripted = static function (array $byModel) use (&$models): callable {
+    return static function (array $payload) use ($byModel, &$models): array {
+        $models[] = $payload['model'];
+        return $byModel[$payload['model']];
+    };
+};
+$answer = groq_response(['role' => 'assistant', 'content' => 'Fallback answer']);
+$limited = ['status' => 429, 'body' => '{}', 'headers' => ['retry-after' => '40']];
+$client = (new GroqClient('offline-placeholder-key', 'primary-model', $scripted(['primary-model' => $limited, 'fallback-model' => $answer])))->withFallback('fallback-model');
+groq_check($client->complete($messages)['content'] === 'Fallback answer', 'A rate-limited primary must fall back to the second model.');
+groq_check($models === ['primary-model', 'fallback-model'] && $client->metrics()['fallback_calls'] === 1, 'Fallback use must be counted.');
+groq_check($client->primaryCooldown()['retry_at'] >= time() + 39, 'The primary cooldown must be kept for later requests.');
+$models = [];
+$client->complete($messages);
+groq_check($models === ['fallback-model'], 'A cooling primary must be skipped instead of called again.');
+
+foreach ([['status' => 503, 'body' => ''], ['status' => 0, 'body' => '', 'timeout' => true], ['status' => 404, 'body' => '{}'], ['status' => 200, 'body' => 'not-json']] as $failure) {
+    $models = [];
+    $client = (new GroqClient('offline-placeholder-key', 'primary-model', $scripted(['primary-model' => $failure, 'fallback-model' => $answer])))->withFallback('fallback-model');
+    groq_check($client->complete($messages)['content'] === 'Fallback answer' && $models === ['primary-model', 'fallback-model'], 'Provider outages and invalid output must fall back.');
+}
+
+$models = [];
+$client = (new GroqClient('offline-placeholder-key', 'primary-model', $scripted(['primary-model' => ['status' => 401, 'body' => ''], 'fallback-model' => $answer])))->withFallback('fallback-model');
+groq_expect_failure(static fn() => $client->complete($messages), 503, 'GROQ_API_CHATBOT');
+groq_check($models === ['primary-model'], 'A rejected API key must not be retried on another model.');
+
+$client = (new GroqClient('offline-placeholder-key', 'primary-model', $scripted(['primary-model' => $limited, 'fallback-model' => ['status' => 429, 'body' => '{}', 'headers' => ['retry-after' => '90']]])))->withFallback('fallback-model');
+try {
+    $client->complete($messages);
+    throw new LogicException('Two rate-limited models must not produce an answer.');
+} catch (GroqRateLimitException $error) {
+    groq_check($error->retryAfter === 40, 'When both models are limited, retry when the sooner one is ready.');
+}
+
+$client = (new GroqClient('offline-placeholder-key', 'primary-model', $scripted(['primary-model' => $limited, 'missing-model' => ['status' => 404, 'body' => '{}']])))->withFallback('missing-model');
+try {
+    $client->complete($messages);
+    throw new LogicException('A missing fallback model must not produce an answer.');
+} catch (GroqRateLimitException $error) {
+    groq_check($error->retryAfter === 40, 'A broken fallback must keep the primary rate-limit countdown.');
+}
+
+$client = (new GroqClient('offline-placeholder-key', 'primary-model', $scripted(['primary-model' => $limited])))->withFallback('primary-model');
+groq_expect_failure(static fn() => $client->complete($messages), 429);
+
 echo "Offline Groq client checks passed.\n";

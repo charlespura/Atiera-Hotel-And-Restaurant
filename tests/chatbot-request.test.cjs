@@ -30,7 +30,7 @@ function ui(fetch) {
         saveHistory: (sender, text) => saved.push({ sender, text }),
         linkify: text => text, appendChatLinks() {}, appendChatSources() {}, chatReplyForHistory: text => text,
         renderChatAnswer: (element, data) => { element.textContent = data.reply; }, chatHistoryPayload: data => data.reply,
-        AbortController, setTimeout, clearTimeout,
+        AbortController, setTimeout, clearTimeout, TextDecoder, Uint8Array,
         setInterval: fn => { intervals.add(fn); return fn; }, clearInterval: fn => intervals.delete(fn),
     };
     const helpers = vm.runInNewContext(requests + '\n({sendMessage, updateChatRetry, chatRequestState})', context);
@@ -110,5 +110,57 @@ test('local token-budget failures are distinguished from Groq account limits', a
     assert.doesNotMatch(app.nodes.get('chatStatus').textContent, /Groq|account|quota/i);
     assert.match(app.nodes.get('chatRetryBtn').textContent, /^Retry in 12s$/);
     assert.ok(app.shortcuts.every(button => !button.disabled));
+    assert.deepEqual(app.saved.map(row => row.sender), ['user']);
+});
+
+function streamed(lines, gateAfter = -1) {
+    const encoder = new TextEncoder();
+    let index = 0;
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    const state = { reads: 0, release };
+    const body = { getReader: () => ({ read: async () => {
+        state.reads++;
+        if (index === gateAfter) await gate;
+        return index < lines.length ? { value: encoder.encode(lines[index++]), done: false } : { value: undefined, done: true };
+    } }) };
+    const res = { ok: true, status: 200, body, json: async () => { throw new Error('A stream is not JSON.'); },
+        headers: { get: name => name === 'Content-Type' ? 'application/x-ndjson; charset=utf-8' : null } };
+    return { res, state };
+}
+
+test('streamed answers show server progress while the answer is prepared, then render the final reply', async () => {
+    const final = '{"type":"final","status":200,"body":{"success":true,"reply":"You have 4.5 days left.","provider":"groq"}}\n';
+    // The final line arrives split across two reads, after a pause.
+    const { res, state } = streamed(['{"type":"progress","text":"Checking leave balances…"}\n', final.slice(0, 25), final.slice(25)], 1);
+    const app = ui(async () => res);
+    const pending = app.sendMessage('Leave balance ko');
+    for (let i = 0; i < 20 && state.reads < 2; i++) await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.nodes.get('chatStatus').textContent, 'Checking leave balances…');
+    assert.deepEqual(app.saved.map(row => row.sender), ['user']);
+    state.release();
+    await pending;
+    assert.equal(app.nodes.get('chatStatus').textContent, 'AI answer · Review the supporting records and sources.');
+    assert.deepEqual(app.saved.map(row => row.sender), ['user', 'bot']);
+    assert.equal(app.nodes.get('chatNotice').hidden, true);
+});
+
+test('a streamed rate limit keeps its countdown even though the HTTP status was already 200', async () => {
+    const { res } = streamed(['{"type":"progress","text":"Understanding your question…"}\n',
+        '{"type":"final","status":429,"body":{"success":false,"error":"Groq is busy.","retry_after":17,"limit_source":"provider"}}\n']);
+    const app = ui(async () => res);
+    await app.sendMessage('Explain overtime pay');
+    assert.equal(app.nodes.get('chatNotice').hidden, false);
+    assert.match(app.nodes.get('chatRetryBtn').textContent, /^Retry in 1[67]s$/);
+    assert.deepEqual(app.saved.map(row => row.sender), ['user']);
+    app.chatRequestState.retryAt = Date.now() - 1;
+});
+
+test('an interrupted stream is reported as a failure instead of an empty answer', async () => {
+    const { res } = streamed(['{"type":"progress","text":"Checking schedules…"}\n']);
+    const app = ui(async () => res);
+    await app.sendMessage('My schedule this week');
+    assert.equal(app.nodes.get('chatNotice').hidden, false);
+    assert.equal(app.chatRequestState.failedMessage, 'My schedule this week');
     assert.deepEqual(app.saved.map(row => row.sender), ['user']);
 });

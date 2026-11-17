@@ -31,3 +31,11 @@ for (const [fixture, description] of [
         assert.match(result.stdout, /checks passed/);
     });
 }
+
+test('the AI evaluation dataset is valid for each role and its scoring rejects wrong answers', t => {
+    const result = spawnSync(php, [path.join(root, 'tools/chatbot-eval.php'), '--dry-run'], { cwd: root, encoding: 'utf8', timeout: 10000 });
+    if (result.error?.code === 'ENOENT') return t.skip('PHP is unavailable.');
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.equal(result.stderr, '');
+    assert.match(result.stdout, /evaluation dataset and scoring checks passed/);
+});

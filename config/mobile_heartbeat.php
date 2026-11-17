@@ -2,12 +2,10 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
+// Credentials live in config/database/main.php — change them there, not here.
 function getDBCredentials($dbType = 'main') {
-    if (strpos($_SERVER['SERVER_NAME'], 'localhost') !== false || strpos($_SERVER['SERVER_NAME'], '127.0.0.1') !== false) {
-        return ["host"=>"localhost","user"=>"root","pass"=>"","db"=>"hr3_maindbhr3"];
-    } else {
-        return ["host"=>"localhost","user"=>"hratier2","pass"=>"REMOVED_DB_PASSWORD","db"=>"hr3_maindbhr3"];
-    }
+    $hr3DbConfigOnly = true;
+    return require __DIR__ . '/database/main.php';
 }
 /**
  * Update mobile API heartbeat
