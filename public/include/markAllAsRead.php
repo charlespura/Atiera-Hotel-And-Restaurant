@@ -1,48 +1,29 @@
 <?php
-// markAllAsRead.php
+// Marks as read every notification the signed-in user can see (and only those).
 session_start();
-
-// Set JSON header first
 header('Content-Type: application/json');
-
-// Enable error reporting for logging but don't display
 ini_set('display_errors', 0);
-error_reporting(E_ALL);
+require_once __DIR__ . '/../../bootstrap/paths.php';
+require_once HR3_ROOT . '/app/Support/notification_scope.php';
 
-// Include your main DB connection
+if (empty($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(['status' => 'error', 'message' => 'Please sign in again.']);
+    exit;
+}
+
 include __DIR__ . '/../../config/database/main.php';
-
-// Ensure $conn exists
-if (!isset($conn)) {
-    error_log("Database connection not initialized in markAllAsRead.php");
-    echo json_encode(['status' => 'error', 'message' => 'Database connection failed']);
-    exit;
-}
-
 $Main = $conn;
-
-// Debug logging
-error_log("markAllAsRead.php called");
-
-// For now, mark all admin notifications as read (since all your notifications are for admin)
-$sql = "UPDATE notifications SET is_read = 1 WHERE recipient_role = 'admin' AND is_read = 0";
-$stmt = $Main->prepare($sql);
-
-if (!$stmt) {
-    error_log("Error preparing statement: " . $Main->error);
-    echo json_encode(['status' => 'error', 'message' => 'Database prepare error']);
-    exit;
+try {
+    [$where, $types, $params] = hr_notification_scope($Main);
+    $stmt = $Main->prepare("UPDATE notifications SET is_read = 1 WHERE is_read = 0 AND $where");
+    if ($types !== '') {
+        $stmt->bind_param($types, ...$params);
+    }
+    $stmt->execute();
+    echo json_encode(['status' => 'success', 'count' => $stmt->affected_rows]);
+    $stmt->close();
+} catch (Throwable $e) {
+    error_log('markAllAsRead failed: ' . $e->getMessage());
+    echo json_encode(['status' => 'error', 'message' => 'Update failed']);
 }
-
-if ($stmt->execute()) {
-    $affected_rows = $stmt->affected_rows;
-    error_log("Successfully marked $affected_rows admin notifications as read");
-    echo json_encode(['status' => 'success', 'count' => $affected_rows]);
-} else {
-    error_log("Failed to mark admin notifications as read: " . $stmt->error);
-    echo json_encode(['status' => 'error', 'message' => 'Update failed: ' . $stmt->error]);
-}
-
-$stmt->close();
-$Main->close();
-?>

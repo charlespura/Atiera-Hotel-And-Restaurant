@@ -81,6 +81,9 @@ session_save_path(sys_get_temp_dir());
 session_id('hr3-offline-test-' . bin2hex(random_bytes(6)));
 session_start();
 $_SESSION['user_id'] = 'offline-test';
+// Syncing employees needs employee.edit with all scope (page access gate); permissions already loaded this session.
+$_SESSION['rbac_loaded'] = true;
+$_SESSION['permissions'] = ['employee.edit' => 'all'];
 $sessionFile = session_save_path() . '/sess_' . session_id();
 stream_wrapper_unregister('https');
 stream_wrapper_register('https', HR3OfflineUnavailableStream::class);

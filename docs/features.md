@@ -470,11 +470,9 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `api/TimeandAttendance.php`
 - `api/core1ApiShift.php`
 - `api/core2ApiShift.php`
-- `api/fullApi.php`
 - `api/hr4ApiLeave.php`
 - `api/leaveApihr2.php`
 - `api/leaveReqApi.php`
-- `api/leavereqSample.php`
 - `api/scheduleManagerApi.php`
 - `api/timetable.php`
 
@@ -486,41 +484,31 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - JSON claims listing/creation/payment API.
 - Additional cross-system integration endpoints for other HR/Core modules.
 
-## 15. Super Admin / Department Gateway
+## 15. ADM Administrative Department
+
+The Super Admin department gateway (`HRSuperadmin/`) and the HR3 SSO receiver (`hr3/sso-login.php`) were removed on 2026-11-21: they were not used, and their open registration page and MD5 passwords were a security risk. Staff sign in through the normal login page.
 
 ### Main files
-- `HRSuperadmin/login.php`
-- `HRSuperadmin/dashboard.php`
-- `HRSuperadmin/manage_departments.php`
-- `HRSuperadmin/go_department.php`
-- `HRSuperadmin/audit_logs.php`
-- `HRSuperadmin/register.php`
-- `HRSuperadmin/logout.php`
-- `hr3/sso-login.php`
-- `hr3/dashboard.php`
+- `administrative/facilities.php`
+- `administrative/records.php`
+- `administrative/legal.php`
+- `administrative/visitors.php`
 
 ### Features
-- Super admin login and session control.
-- Department secret-key management.
-- Add, edit, activate/deactivate, regenerate, and delete department keys.
-- Audit log viewing with filters.
-- Gateway/dashboard for HR1, HR2, HR3, HR4, and Financials.
-- Basic HR3 SSO entry/dashboard.
+- Facilities reservation: rooms, halls, equipment and vehicles; clash and capacity checks; approval by the Administrative office.
+- Documents and records: access levels (All staff, Department, Restricted), versions, retention period and disposal, audited downloads.
+- Legal management: contracts, permits and licenses, cases; expiry and deadline warnings; notes; links to stored documents.
+- Visitor management: pre-registration by the host, front-desk check-in/out with badge and ID type, host notification, visitor log; applicants with an on-site interview are pre-registered by HR1.
 
 ## 16. Sync And Sample Utilities
 
 ### Main files
 - `syncOnlineToLocal/timesheetOnlineToLocal.php`
-- `sampleSync/localTOcloud.php`
-- `sampleSync/sync_to_cloud.php`
-- `sampleSync/sampleSync.php`
-- `sampleSync/todoCrud.php`
-- `sampleSync/todos_api.php`
 
 ### Features
 - Sync timesheets from cloud to local database.
-- Example cloud/local sync utilities.
-- Sample todo CRUD and todo JSON API used for sync experiments.
+
+The `sampleSync/` todo experiments, `api/fullApi.php` (whole tables without login) and `api/leavereqSample.php` (unchecked upload) were removed on 2026-11-21 as security risks; see [security audit](security-audit.md).
 
 ## 17. Cross-Cutting Technical Features
 

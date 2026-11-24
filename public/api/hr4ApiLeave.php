@@ -48,7 +48,7 @@ if ($result && $result->num_rows > 0) {
             'is_paid'          => (bool)$row['is_paid'], // true = paid, false = unpaid
             'start_date'       => $row['start_date'],
             'end_date'         => $row['end_date'],
-            'total_days'       => $row['total_days'],
+            'total_days'       => (string) (0 + $row['total_days']), // "1" for whole days, "0.5" for half days (as before for whole days)
             'status'           => $row['status'],
             'reason'           => $row['reason']
         ];

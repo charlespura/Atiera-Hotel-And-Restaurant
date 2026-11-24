@@ -210,7 +210,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
   </div>
 
   <!-- reCAPTCHA v2 Checkbox -->
-  <div class="g-recaptcha auth-captcha" data-sitekey="6LcWessrAAAAANsdwWOfPKg2Td6CSu2j9dDbbjth"></div>
+  <div class="g-recaptcha auth-captcha" data-sitekey="<?= htmlspecialchars(hr3_env('RECAPTCHA_SITE_KEY', ''), ENT_QUOTES, 'UTF-8') ?>"></div>
 <!-- Terms & Conditions -->
 <div class="auth-checkbox-row auth-terms">
   <input type="checkbox" id="terms" name="terms" required checked>

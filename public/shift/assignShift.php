@@ -582,7 +582,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             $departments = $empConn->query("SELECT department_id, name FROM departments ORDER BY name");
 
             // Positions based on role & department
-            $roles_result = [];
+            $roles_result = null; // mysqli_result once a department is chosen
             $dept_for_positions = $user_role == 'Manager' ? $user_department_id : $selected_department;
 
             if ($dept_for_positions) {
@@ -726,7 +726,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
                       class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
                 <option value="">Select position</option>
                 <?php 
-                if (isset($roles_result) && $roles_result->num_rows > 0):
+                if ($roles_result instanceof mysqli_result && $roles_result->num_rows > 0):
                     $roles_result->data_seek(0); // Reset pointer
                     while ($r = $roles_result->fetch_assoc()): ?>
                   <option value="<?= $r['position_id'] ?>" <?= $selected_role == $r['position_id'] ? 'selected' : '' ?>>
@@ -1194,31 +1194,34 @@ function showEventDetails(eventData) {
         day: 'numeric' 
     });
     
-    // Create modal content
+    // Escape text from the schedule (titles and notes are typed by users).
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // Create modal content (found again by its id: the old ".bg-black" lookup never matched "bg-black/50")
     let content = `
-        <div class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onclick="closeModal(event)">
+        <div id="dayDetailsModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="dayDetailsTitle">
             <div class="bg-white rounded-lg p-6 max-w-sm w-full mx-auto">
-                <h3 class="text-lg font-bold mb-2">${formattedDate}</h3>
+                <h3 class="text-lg font-bold mb-2" id="dayDetailsTitle">${esc(formattedDate)}</h3>
     `;
     
     if (data.is_holiday) {
         content += `
             <div class="mb-2">
-                <span class="font-semibold">Holiday:</span> ${data.title}
+                <span class="font-semibold">Holiday:</span> ${esc(data.title)}
             </div>
         `;
     } else if (data.is_leave) {
         content += `
             <div class="mb-2">
-                <span class="font-semibold">Leave:</span> ${data.title}
+                <span class="font-semibold">Leave:</span> ${esc(data.title)}
             </div>
         `;
     } else {
         content += `
             <div class="mb-2">
-                <span class="font-semibold">Shift:</span> ${data.shift}
+                <span class="font-semibold">Shift:</span> ${esc(data.shift)}
             </div>
-            ${data.time ? `<div class="mb-2"><span class="font-semibold">Time:</span> ${data.time}</div>` : ''}
+            ${data.time ? `<div class="mb-2"><span class="font-semibold">Time:</span> ${esc(data.time)}</div>` : ''}
         `;
     }
     
@@ -1226,13 +1229,13 @@ function showEventDetails(eventData) {
         content += `
             <div class="mb-4">
                 <span class="font-semibold">Notes:</span>
-                <p class="mt-1 p-2 bg-gray-100 rounded">${data.notes}</p>
+                <p class="mt-1 p-2 bg-gray-100 rounded">${esc(data.notes)}</p>
             </div>
         `;
     }
     
     content += `
-                <button class="mt-4 w-full bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600" onclick="closeModal()">
+                <button type="button" class="ui-button ui-button-primary mt-4 w-full" data-day-modal-close>
                     Close
                 </button>
             </div>
@@ -1240,18 +1243,25 @@ function showEventDetails(eventData) {
     `;
     
     // Remove existing modal if any
-    const existingModal = document.querySelector('.fixed.inset-0.bg-black');
+    const existingModal = document.getElementById('dayDetailsModal');
     if (existingModal) {
         existingModal.remove();
     }
     
-    // Add modal to body
+    // Add modal to body and let keyboard users close it with Escape
     document.body.insertAdjacentHTML('beforeend', content);
+    // Listeners, not inline onclick: page scripts run in their own scope (page-runtime.js),
+    // so HTML inserted later cannot call closeModal() by name.
+    const dayModal = document.getElementById('dayDetailsModal');
+    dayModal.addEventListener('click', (e) => { if (e.target === dayModal) closeModal(); });
+    dayModal.querySelector('[data-day-modal-close]').addEventListener('click', () => closeModal());
+    dayModal.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    dayModal.querySelector('[data-day-modal-close]').focus();
 }
 
 function closeModal(event) {
     if (event && event.target !== event.currentTarget) return;
-    const modal = document.querySelector('.fixed.inset-0.bg-black');
+    const modal = document.getElementById('dayDetailsModal');
     if (modal) {
         modal.remove();
     }

@@ -93,7 +93,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** The defense should show a real code check. A session ID is like a visitor pass; issue a fresh pass after the person proves who they are.
 - **What to do:** Choose development settings from trusted server configuration. Turn bypasses off for the security demonstration. Refresh the session ID after login. Check the same required steps across normal, remembered, quick/QR, SSO, and mobile login. Verify secure cookie settings on HTTPS.
 - **Done when:** Wrong extra codes fail. Changing the requested hostname cannot turn on a shortcut. Login creates a new session ID. Used recovery/QR codes cannot work again. Logout and account deactivation stop access.
-- **Where in code:** `app/Http/Controllers/Auth/LoginController.php:9–13,550–598,657–662`; `app/Support/auth_helpers.php:81–119`; `hr3/sso-login.php:132`.
+- **Where in code:** `app/Http/Controllers/Auth/LoginController.php:9–13,550–598,657–662`; `app/Support/auth_helpers.php:81–119` (the `hr3/sso-login.php` part no longer applies: the SSO receiver was removed on 2026-11-21).
 
 ### B06. Check uploaded files and keep employee documents private
 

@@ -2247,7 +2247,7 @@ function cancelLeaveRequest() {
                 SET used_days = used_days - ? 
                 WHERE employee_id = ? AND leave_type_id = ?
             ");
-            $updateStmt->bind_param("isi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
+            $updateStmt->bind_param("dsi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
             $updateStmt->execute();
             $updateStmt->close();
         }
@@ -2353,7 +2353,7 @@ function approveLeaveRequest() {
             SET used_days = used_days + ? 
             WHERE employee_id = ? AND leave_type_id = ?
         ");
-        $balanceStmt->bind_param("isi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
+        $balanceStmt->bind_param("dsi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
         $balanceStmt->execute();
         $balanceStmt->close();
         
@@ -2544,7 +2544,7 @@ function bulkLeaveAction() {
                         SET used_days = used_days + ? 
                         WHERE employee_id = ? AND leave_type_id = ?
                     ");
-                    $balanceStmt->bind_param("isi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
+                    $balanceStmt->bind_param("dsi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
                     $balanceStmt->execute();
                     $balanceStmt->close();
                 }
@@ -2719,7 +2719,7 @@ function assignLeave() {
                 SET used_days = used_days + ? 
                 WHERE employee_id = ? AND leave_type_id = ?
             ");
-            $updateStmt->bind_param("isi", $days, $employee_id, $leave_type_id);
+            $updateStmt->bind_param("dsi", $days, $employee_id, $leave_type_id);
             $updateStmt->execute();
             $updateStmt->close();
         }

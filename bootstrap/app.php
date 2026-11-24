@@ -25,5 +25,22 @@ $roles = $_SESSION['roles'] ?? 'Employee';
 
 require_once HR3_ROOT . '/app/Middleware/ensure-active-user.php';
 
+// Roles and permissions (all roles, widest scope per permission). The active-user
+// check above leaves the main database connection in $conn.
+require_once HR3_ROOT . '/app/Support/rbac.php';
+if (isset($conn) && $conn instanceof mysqli) {
+    try {
+        hr_refresh_session_access($conn);
+    } catch (Throwable $rbacError) {
+        error_log('RBAC load failed: ' . $rbacError->getMessage());
+    }
+    unset($rbacError);
+}
+$roles = $_SESSION['roles'] ?? 'Employee';
+
+// Page-level access for the existing HR3 pages (app/Support/page_access.php).
+require_once HR3_ROOT . '/app/Support/page_access.php';
+hr_enforce_page_access();
+
 require_once HR3_ROOT . '/app/Support/page_response.php';
 hr3_start_page_response();

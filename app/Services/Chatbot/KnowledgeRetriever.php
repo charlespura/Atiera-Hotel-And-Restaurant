@@ -50,6 +50,18 @@ final class KnowledgeRetriever
         '/\\b(service charge|tip|tips|sc)\\b/u' => 'service charge distribution',
         '/\\b(harass|harassment|bastos|binastos|bullying|bully|abuse|discrimination|reklamo|complaint|grievance)\\b/u' => 'harassment complaint grievance confidential report',
         '/\\b(privacy|personal data|data privacy|groq|ai provider|ipinapadala|data mo)\\b/u' => 'privacy data chatbot provider',
+        '/\\b(trabaho|job openings?|hiring|bakante|vacancy|vacancies|careers?|applicants?)\\b/u' => 'careers apply job application',
+        '/\\b(resign|mag-?resign|resignation|aalis na|quit|clearance)\\b/u' => 'resignation clearance separation',
+        '/\\b(benepisyo|benefits?|hmo|insurance)\\b/u' => 'benefits enrollment',
+        '/\\b(kurso|courses?|lms|seminar|certificates?)\\b/u' => 'courses learning training',
+        '/\\b(coe|certificate of employment|2316|itr|cert|katibayan)\\b/u' => 'document request coe certificate employment',
+        '/\\b(ob|official business|field work|lakad)\\b/u' => 'official business',
+        '/\\b(half ?day|kalahating araw|halfday)\\b/u' => 'half-day leave',
+        '/\\b(13th|thirteenth|ika-13|bonus)\\b/u' => '13th-month pay',
+        '/\\b(memo|announcement|anunsyo|policy|patakaran)\\b/u' => 'announcements policies',
+        '/\\b(room|function hall|projector|van|book|reserve|reservation|kwarto)\\b/u' => 'facilities booking reservation',
+        '/\\b(visitor|bisita|guest pass|supplier visit|delivery)\\b/u' => 'visitors front desk',
+        '/\\b(permit|license|contract|kontrata|case|kaso)\\b/u' => 'legal contracts permits cases',
     ];
 
     public function __construct(string $directory)

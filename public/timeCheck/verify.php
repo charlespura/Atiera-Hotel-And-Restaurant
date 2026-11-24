@@ -14,8 +14,9 @@ if (!isset($_SESSION['geo_allowed']) || $_SESSION['geo_allowed'] !== true) {
 date_default_timezone_set('Asia/Manila');
 
 // Face++ credentials
-$api_key    = "nlDPUaWDEsAAD81T-zdC3lNhdKOL2zHH";
-$api_secret = "nfZ00JGDKhX3izjF0U6H6VwxCWNaoeCn";
+require_once __DIR__ . '/../../app/Support/env.php';
+$api_key    = hr3_env('FACEPP_API_KEY', '');
+$api_secret = hr3_env('FACEPP_API_SECRET', '');
 
 // Grace minutes for late allowance
 $GRACE_MINUTES = 480;

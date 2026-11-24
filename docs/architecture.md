@@ -27,7 +27,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `tools/examples/` | Developer examples, including the former chatbot test page. |
 | `docs/` | Project and UI documentation. `docs/archive/` holds the old unreferenced PHP prototype as a text artifact. |
 
-`public/` is the only browser-facing directory. It contains the existing feature folders (`employee/`, `timeAndattendance/`, `timeCheck/`, `shift/`, `timesheet/`, `leave/`, `claims/`, `user/`, `settings/`), APIs, admin/SSO pages and compatibility integration endpoints. Their URL paths are unchanged. Database connection implementations formerly in `HRSuperadmin/` and `hr3/` now live in `config/database/` and `config/legacy/hr3/`. Scheduled email processing moved to `tools/cron/email_notifications.php`; update external cron commands accordingly.
+`public/` is the only browser-facing directory. It contains the existing feature folders (`employee/`, `timeAndattendance/`, `timeCheck/`, `shift/`, `timesheet/`, `leave/`, `claims/`, `user/`, `settings/`), APIs, admin/SSO pages and compatibility integration endpoints. Their URL paths are unchanged. Database connection implementations formerly in and now live in `config/database/`. Scheduled email processing moved to `tools/cron/email_notifications.php`; update external cron commands accordingly.
 
 `public/include/` contains existing public endpoints and standalone pages, such as search, notifications, NFC checks, report downloads, system help and the download-app page. Shared presentation fragments belong in `resources/views/partials/`, rather than being added to `include/`.
 

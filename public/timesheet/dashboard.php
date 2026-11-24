@@ -22,6 +22,21 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 $roles      = $_SESSION['roles'] ?? 'Employee';
 
 // ==========================
+// RBAC: pick the dashboard view from permissions, not the role name.
+//   attendance.view scope all → organisation view, department → department view, own → personal view.
+// $roles below is only this page's view switch. Without loaded permissions (migration not
+// imported) the original role-name behaviour is kept.
+// ==========================
+require_once __DIR__ . '/../../app/Support/hr.php';
+$canSeeSalaryTotals = in_array($roles, ['Admin', 'Manager'], true);
+if (!empty($_SESSION['permissions'])) {
+    $dashboardScope = hr_scope('attendance.view');
+    $roles = $dashboardScope === 'all' ? 'Admin' : ($dashboardScope === 'department' ? 'Manager' : 'Employee');
+    // Salary totals are sensitive: only for people allowed to see salaries beyond their own.
+    $canSeeSalaryTotals = hr_scope_at_least('employee.sensitive.view', 'department');
+}
+
+// ==========================
 // CONNECT TO BOTH DATABASES
 // ==========================
 include __DIR__ . '/../../config/database/employee.php'; // employees DB
@@ -268,7 +283,7 @@ if ($monthlyLeaveQuery) {
     while ($row = $monthlyLeaveQuery->fetch_assoc()) {
         $leaveMonths[] = date('M Y', strtotime($row['month'] . '-01'));
         $leaveCounts[] = (int)$row['total_requests'];
-        $leaveDays[] = (int)$row['total_days'];
+        $leaveDays[] = (float) $row['total_days'];
     }
 }
 
@@ -576,11 +591,13 @@ $upcomingLeave = $shiftConn->query("
 <div class="flex items-center justify-between border-b ">
     <div>
         <h2 class="text-2xl font-semibold text-gray-800" id="main-content-title">
-            <?= $roles === 'Admin' ? 'Hr3 Dashboard' : ($roles === 'Manager' ? 'Department Dashboard' : 'HR Dashboard') ?>
+            <?= $roles === 'Admin' ? 'HR Dashboard' : ($roles === 'Manager' ? 'Department Dashboard' : 'My Dashboard') ?>
         </h2>
     </div>
     <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
 </div>
+
+<?php include __DIR__ . '/../../resources/views/partials/hr-overview.php'; // HR1–HR4 cards, by permission ?>
 
 <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
 
@@ -647,7 +664,8 @@ $upcomingLeave = $shiftConn->query("
         <i data-lucide="alert-triangle" class="w-10 h-10 text-red-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
 
-    <!-- Card: Total Salary -->
+    <!-- Card: Total Salary (RBAC: employee.sensitive.view at department or all scope) -->
+    <?php if ($canSeeSalaryTotals): ?>
     <a href="<?= hr3_url() ?>/employee/employee.php"
        class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
               hover:bg-indigo-50 transition duration-200 border-l-4 border-transparent">
@@ -658,6 +676,7 @@ $upcomingLeave = $shiftConn->query("
         </div>
         <i data-lucide="wallet" class="w-10 h-10 text-indigo-500 transition-transform duration-200 group-hover:scale-110"></i>
     </a>
+    <?php endif; ?>
 
 </div>
 
@@ -869,7 +888,7 @@ $upcomingLeave = $shiftConn->query("
                         </div>
                         <div class="text-right">
                             <p class="text-xs font-semibold text-gray-900"><?= isset($leave['start_date']) ? date('M d', strtotime($leave['start_date'])) : '' ?></p>
-                            <p class="text-xs text-gray-500"><?= $leave['total_days'] ?? 0 ?> days</p>
+                            <p class="text-xs text-gray-500"><?= (float) ($leave['total_days'] ?? 0) ?> days</p>
                         </div>
                     </div>
                     <?php endwhile; ?>
@@ -1445,7 +1464,7 @@ $recentLeave = $shiftConn->query("
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-3 text-sm font-medium text-gray-900"><?= htmlspecialchars($leave['leave_name'] ?? '') ?></td>
                         <td class="px-4 py-3 text-sm text-gray-600"><?= isset($leave['start_date']) ? date('M d, Y', strtotime($leave['start_date'])) : '' ?></td>
-                        <td class="px-4 py-3 text-sm text-center"><?= $leave['total_days'] ?? 0 ?></td>
+                        <td class="px-4 py-3 text-sm text-center"><?= (float) ($leave['total_days'] ?? 0) ?></td>
                         <td class="px-4 py-3 text-sm text-center">
                             <span class="px-2 py-1 rounded-full text-xs 
                                 <?= ($leave['status'] ?? '') == 'Approved' ? 'bg-green-100 text-green-800' : 

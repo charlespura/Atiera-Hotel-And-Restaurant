@@ -284,6 +284,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request']))
     $start_date = $_POST['start_date'] ?? '';
     $end_date = $_POST['end_date'] ?? '';
     $reason = isset($_POST['reason']) ? trim($_POST['reason']) : '';
+    // Half-day leave: one date, morning (AM) or afternoon (PM), counts as 0.5 day.
+    $half_day = in_array($_POST['half_day'] ?? '', ['AM', 'PM'], true) ? $_POST['half_day'] : null;
+    if ($half_day) {
+        $end_date = $start_date;
+    }
     
     // Handle attachment
     $attachmentPath = null;
@@ -326,7 +331,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request']))
             $message = "End date cannot be before start date.";
             $messageType = "error";
         } else {
-            $days = ($end_ts - $start_ts) / (60*60*24) + 1;
+            $days = $half_day ? 0.5 : ($end_ts - $start_ts) / (60*60*24) + 1;
 
             // Check max days per leave type
             $stmt = $shiftConn->prepare("SELECT max_days_per_year FROM leave_types WHERE leave_type_id=?");
@@ -370,18 +375,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request']))
                             // Auto approve
                             $stmt = $shiftConn->prepare("
                                 INSERT INTO leave_requests 
-                                (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, approved_by, approved_date, attachment) 
-                                VALUES (?, ?, ?, ?, ?, ?, 'Approved', ?, NOW(), ?)
+                                (employee_id, leave_type_id, start_date, end_date, half_day, total_days, reason, status, approved_by, approved_date, attachment) 
+                                VALUES (?, ?, ?, ?, ?, ?, ?, 'Approved', ?, NOW(), ?)
                             ");
-                            $stmt->bind_param("sississs", $employee_id, $leave_type_id, $start_date, $end_date, $days, $reason, $loggedInUserId, $attachmentPath);
+                            $stmt->bind_param("sisssdsss", $employee_id, $leave_type_id, $start_date, $end_date, $half_day, $days, $reason, $loggedInUserId, $attachmentPath);
                         } else {
                             // Regular request (pending)
                             $stmt = $shiftConn->prepare("
                                 INSERT INTO leave_requests 
-                                (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
-                                VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)
+                                (employee_id, leave_type_id, start_date, end_date, half_day, total_days, reason, status, attachment) 
+                                VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', ?)
                             ");
-                            $stmt->bind_param("sississ", $employee_id, $leave_type_id, $start_date, $end_date, $days, $reason, $attachmentPath);
+                            $stmt->bind_param("sisssdss", $employee_id, $leave_type_id, $start_date, $end_date, $half_day, $days, $reason, $attachmentPath);
                         }
 
                         if ($stmt->execute()) {
@@ -392,7 +397,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request']))
                                     SET used_days = used_days + ? 
                                     WHERE employee_id = ? AND leave_type_id = ?
                                 ");
-                                $stmtUpdate->bind_param("isi", $days, $employee_id, $leave_type_id);
+                                $stmtUpdate->bind_param("dsi", $days, $employee_id, $leave_type_id);
                                 $stmtUpdate->execute();
                                 $stmtUpdate->close();
                             }
@@ -453,7 +458,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
                             SET used_days = used_days + ? 
                             WHERE employee_id = ? AND leave_type_id = ?
                         ");
-                        $stmtUpdate->bind_param("isi", $days, $employee_id, $leave_type_id);
+                        $stmtUpdate->bind_param("dsi", $days, $employee_id, $leave_type_id);
                         $stmtUpdate->execute();
                         $stmtUpdate->close();
                     }
@@ -467,7 +472,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
                             SET used_days = GREATEST(used_days - ?, 0)
                             WHERE employee_id = ? AND leave_type_id = ?
                         ");
-                        $stmtReturn->bind_param("isi", $days, $employee_id, $leave_type_id);
+                        $stmtReturn->bind_param("dsi", $days, $employee_id, $leave_type_id);
                         $stmtReturn->execute();
                         $stmtReturn->close();
                         */
@@ -570,7 +575,7 @@ if($role === 'Manager'){
 // Build SQL based on role and optional request filter
 $sql = "
 SELECT lr.leave_request_id, e.first_name AS emp_first, e.last_name AS emp_last,
-       lt.leave_name, lr.start_date, lr.end_date, lr.total_days, lr.status,
+       lt.leave_name, lr.start_date, lr.end_date, lr.total_days, lr.half_day, lr.status,
        a.first_name AS approver_first, a.last_name AS approver_last, lr.attachment
 FROM hr3_maindbhr3.leave_requests lr
 JOIN hr3_employeedbhr3.employees e ON lr.employee_id = e.employee_id
@@ -732,6 +737,14 @@ if(isset($empRes)){
     <div>
       <label class="block">End Date</label>
       <input type="date" name="end_date" class="w-full border p-2 rounded" required>
+    </div>
+    <div class="col-span-2">
+      <label class="block">Duration</label>
+      <select name="half_day" class="w-full border p-2 rounded" data-half-day>
+        <option value="">Full day(s)</option>
+        <option value="AM">Half day: morning (0.5 day, start date only)</option>
+        <option value="PM">Half day: afternoon (0.5 day, start date only)</option>
+      </select>
     </div>
 
     <!-- Reason -->
@@ -940,7 +953,7 @@ if(isset($empRes)){
                 <div class="whitespace-nowrap"><?= $r['end_date'] ?></div>
               </td>
               <td class="border px-3 py-2 text-center text-xs md:text-sm font-bold">
-                <?= $r['total_days'] ?>
+                <?= (float) $r['total_days'] ?><?= !empty($r['half_day']) ? ' (' . $r['half_day'] . ')' : '' ?>
               </td>
               <td class="border px-3 py-2 text-xs md:text-sm">
                 <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap
@@ -1228,6 +1241,11 @@ $leave_type_id = intval($_POST['leave_type_id']);
 $start_date = $_POST['start_date'];
 $end_date = $_POST['end_date'];
 $reason = trim($_POST['reason']);
+// Half-day leave: one date, morning (AM) or afternoon (PM), counts as 0.5 day.
+$half_day = in_array($_POST['half_day'] ?? '', ['AM', 'PM'], true) ? $_POST['half_day'] : null;
+if ($half_day) {
+    $end_date = $start_date;
+}
 
 // -----------------------------
 // Handle optional file attachment
@@ -1254,7 +1272,7 @@ if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ER
     // Calculate total days
     $start_ts = strtotime($start_date);
     $end_ts = strtotime($end_date);
-    $days = ($end_ts - $start_ts) / (60*60*24) + 1;
+    $days = $half_day ? 0.5 : ($end_ts - $start_ts) / (60*60*24) + 1;
 
     // Get max days for selected leave type
     $stmt = $shiftConn->prepare("SELECT max_days_per_year FROM leave_types WHERE leave_type_id = ?");
@@ -1271,9 +1289,9 @@ if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ER
     } else {
         // Insert leave request
        $stmt = $shiftConn->prepare("INSERT INTO leave_requests 
-    (employee_id, leave_type_id, start_date, end_date, total_days, reason, status, attachment) 
-    VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)");
-$stmt->bind_param("sississ", $employeeId, $leave_type_id, $start_date, $end_date, $days, $reason, $attachmentPath);
+    (employee_id, leave_type_id, start_date, end_date, half_day, total_days, reason, status, attachment) 
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', ?)");
+$stmt->bind_param("sisssdss", $employeeId, $leave_type_id, $start_date, $end_date, $half_day, $days, $reason, $attachmentPath);
 
 
         if ($stmt->execute()) {
@@ -1390,6 +1408,14 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
             <label class="block mb-1">End Date</label>
             <input type="date" name="end_date" class="w-full border p-2 rounded" required>
         </div>
+        <div>
+            <label class="block mb-1">Duration</label>
+            <select name="half_day" class="w-full border p-2 rounded" data-half-day>
+                <option value="">Full day(s)</option>
+                <option value="AM">Half day: morning (0.5 day, start date only)</option>
+                <option value="PM">Half day: afternoon (0.5 day, start date only)</option>
+            </select>
+        </div>
 
         <!-- Reason -->
         <div>
@@ -1452,7 +1478,8 @@ function updateBalanceAndCheck() {
         return;
     }
 
-    const requestedDays = Math.floor((endDate - startDate)/(1000*60*60*24)) + 1;
+    const halfDay = form.querySelector('[data-half-day]');
+    const requestedDays = halfDay && halfDay.value ? 0.5 : Math.floor((endDate - startDate)/(1000*60*60*24)) + 1;
 
     if (requestedDays > remainingDays) {
         leaveWarning.textContent = `Requested leave (${requestedDays} days) exceeds your remaining balance (${remainingDays} days).`;
@@ -1466,6 +1493,7 @@ function updateBalanceAndCheck() {
 leaveSelect.addEventListener('change', updateBalanceAndCheck);
 startInput.addEventListener('input', updateBalanceAndCheck);
 endInput.addEventListener('input', updateBalanceAndCheck);
+form.querySelector('[data-half-day]')?.addEventListener('change', updateBalanceAndCheck);
 </script>
 
 
@@ -1538,7 +1566,7 @@ leaveSelect.addEventListener('change', () => {
             <td class="border px-3 py-2"><?= $r['leave_request_id'] ?></td>
             <td class="border px-3 py-2"><?= htmlspecialchars($r['leave_name']) ?></td>
             <td class="border px-3 py-2"><?= $r['start_date'] ?> → <?= $r['end_date'] ?></td>
-            <td class="border px-3 py-2 text-center"><?= $r['total_days'] ?></td>
+            <td class="border px-3 py-2 text-center"><?= (float) $r['total_days'] ?><?= !empty($r['half_day']) ? ' (' . $r['half_day'] . ')' : '' ?></td>
             <td class="border px-3 py-2"><?= $r['status'] ?></td>
             <td class="border px-3 py-2"><?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?></td>
             <td class="border px-3 py-2">
@@ -1575,7 +1603,7 @@ leaveSelect.addEventListener('change', () => {
         </div>
         <div class="flex justify-between mb-2">
           <span class="font-semibold text-gray-700">Days</span>
-          <span><?= $r['total_days'] ?></span>
+          <span><?= (float) $r['total_days'] ?><?= !empty($r['half_day']) ? ' (' . $r['half_day'] . ')' : '' ?></span>
         </div>
         <div class="flex justify-between mb-2">
           <span class="font-semibold text-gray-700">Status</span>

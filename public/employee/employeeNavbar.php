@@ -1,17 +1,46 @@
+<?php
+// Each tab follows its RBAC permission (app/Support/page_access.php uses the same rules).
+// Without loaded permissions (RBAC not installed) every tab shows, as before.
+$employeeNavCan = static function (string $permission, string $scope = 'own'): bool {
+    return empty($_SESSION['permissions']) || (function_exists('hr_scope_at_least') && hr_scope_at_least($permission, $scope));
+};
+$employeeNavEdit = $employeeNavCan('employee.edit', 'all');
+?>
 <nav class="module-nav flex flex-wrap relative" aria-label="Employee navigation">
 
+   <?php if ($employeeNavCan('employee.view', 'department')): ?>
    <a href="employee.php"
        class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
        <i data-lucide="users" class="w-4 h-4 text-blue-400 group-hover:text-blue-300 transition-colors"></i>
        <span>Employee MasterList</span>
     </a>
+    <?php endif; ?>
 
+    <?php if ($employeeNavEdit): ?>
     <a href="addemployee.php"
        class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
        <i data-lucide="user-plus" class="w-4 h-4 text-green-400 group-hover:text-green-300 transition-colors"></i>
        <span>Add Employee</span>
     </a>
+    <?php endif; ?>
 
+    <?php if (is_file(__DIR__ . '/jobHistory.php') && $employeeNavCan('employee.view', 'department')): ?>
+    <a href="jobHistory.php"
+       class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
+       <i data-lucide="folder-open" class="w-4 h-4 text-violet-400 group-hover:text-violet-300 transition-colors"></i>
+       <span>201 File &amp; Job History</span>
+    </a>
+    <?php endif; ?>
+
+    <?php if (is_file(__DIR__ . '/governmentIds.php') && $employeeNavCan('employee.sensitive.view')): ?>
+    <a href="governmentIds.php"
+       class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
+       <i data-lucide="shield" class="w-4 h-4 text-rose-400 group-hover:text-rose-300 transition-colors"></i>
+       <span>Government IDs</span>
+    </a>
+    <?php endif; ?>
+
+    <?php if ($employeeNavEdit): ?>
     <!-- Sync status stays below the navigation so it cannot stretch the tabs. -->
     <div class="module-nav-sync relative">
         <button id="syncEmployeeBtn" type="button" data-sync-url="syncEmployee.php" aria-describedby="employeeSyncStatus"
@@ -46,9 +75,12 @@
             </a>
         </div>
     </div>
+    <?php endif; ?>
 </nav>
+<?php if ($employeeNavEdit): ?>
 <span id="employeeSyncStatus" class="module-nav-meta employee-sync-status" role="status" aria-live="polite"></span>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script src="../assets/js/employee-sync.js?v=<?= filemtime(__DIR__ . '/../assets/js/employee-sync.js') ?>" defer></script>
+<?php endif; ?>

@@ -23,8 +23,9 @@ $mainConn = $conn;
 require_once __DIR__ . '/../../app/Services/Mail/account-verification.php';
 
 // Face++ credentials
-$apiKey = "mK15o6e5bp8DgIJOdTKHDOfq9pP4a8C1";
-$apiSecret = "EuNwJz7niOZTLTZ-eA1FuSFIm7Q1NZ8q";
+require_once __DIR__ . '/../../app/Support/env.php';
+$apiKey = hr3_env('FACEPP_ENROLL_API_KEY', '');
+$apiSecret = hr3_env('FACEPP_ENROLL_API_SECRET', '');
 
 // Display message from session if exists
 $message = '';

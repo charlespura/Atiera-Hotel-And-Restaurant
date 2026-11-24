@@ -268,3 +268,12 @@ $SEARCH_PAGES = [
            "roles" => ["Admin", "Manager", "Employee"]
     ],
 ];
+
+/* ================= HR1 / HR2 / HR4 MODULES =================
+ * These entries use "permission" (RBAC) instead of "roles": search.php shows an
+ * entry when the signed-in user has that permission.
+ */
+require_once __DIR__ . '/../../app/Support/hr_pages.php';
+foreach (hr_module_pages() as [$title, $keywords, $path, $permission]) {
+    $SEARCH_PAGES[] = ['title' => $title, 'keywords' => $keywords, 'url' => hr3_url($path), 'roles' => [], 'permission' => $permission];
+}

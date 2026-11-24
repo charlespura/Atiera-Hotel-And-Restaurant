@@ -1,0 +1,787 @@
+<?php
+/**
+ * Shared helpers for the HR1 / HR2 / HR4 modules: database, forms, uploads,
+ * audit log, notifications, email and the page shell.
+ *
+ * Protected pages:  require bootstrap/app.php first, then this file.
+ * Careers pages:    require app/Support/careers.php (it loads this file).
+ */
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once HR3_ROOT . '/app/Support/navigation.php';
+require_once HR3_ROOT . '/app/Support/rbac.php';
+require_once HR3_ROOT . '/app/Support/crypto.php';
+require_once HR3_ROOT . '/app/Support/env.php';
+
+date_default_timezone_set('Asia/Manila');
+
+/* ======================================================================
+ * Database
+ * All new tables live in the employee database. Main-database tables
+ * (users, leave, timesheets, attendance...) are referenced as hr_main().table
+ * on the same connection: both databases are on the same server.
+ * ==================================================================== */
+
+function hr_db(): mysqli
+{
+    static $db = null;
+    if ($db instanceof mysqli) {
+        return $db;
+    }
+    $hr3DbConfigOnly = true;
+    $config = require HR3_ROOT . '/config/database/employee.php';
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+    $db = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
+    $db->set_charset('utf8mb4');
+    return $db;
+}
+
+/** Quoted name of the main database, e.g. `hr3_maindbhr3`. */
+function hr_main(): string
+{
+    static $name = null;
+    if ($name === null) {
+        $hr3DbConfigOnly = true;
+        $config = require HR3_ROOT . '/config/database/main.php';
+        $name = '`' . preg_replace('/[^A-Za-z0-9_]/', '', $config['db'] ?? 'hr3_maindbhr3') . '`';
+    }
+    return $name;
+}
+
+function hr_q(string $sql, array $params = []): mysqli_stmt
+{
+    $stmt = hr_db()->prepare($sql);
+    if ($params) {
+        $types = '';
+        $values = [];
+        foreach ($params as $value) {
+            if (is_bool($value)) {
+                $value = (int) $value;
+            }
+            $types .= is_int($value) ? 'i' : (is_float($value) ? 'd' : 's');
+            $values[] = $value;
+        }
+        $stmt->bind_param($types, ...$values);
+    }
+    $stmt->execute();
+    return $stmt;
+}
+
+function hr_all(string $sql, array $params = []): array
+{
+    $stmt = hr_q($sql, $params);
+    $result = $stmt->get_result();
+    $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+    $stmt->close();
+    return $rows;
+}
+
+function hr_one(string $sql, array $params = []): ?array
+{
+    $rows = hr_all($sql, $params);
+    return $rows[0] ?? null;
+}
+
+function hr_val(string $sql, array $params = [])
+{
+    $row = hr_one($sql, $params);
+    return $row ? reset($row) : null;
+}
+
+function hr_exec(string $sql, array $params = []): int
+{
+    $stmt = hr_q($sql, $params);
+    $affected = $stmt->affected_rows;
+    $stmt->close();
+    return $affected;
+}
+
+/** Run $fn inside one transaction; roll back and rethrow on any error. */
+function hr_tx(callable $fn)
+{
+    $db = hr_db();
+    $db->begin_transaction();
+    try {
+        $result = $fn($db);
+        $db->commit();
+        return $result;
+    } catch (Throwable $error) {
+        $db->rollback();
+        throw $error;
+    }
+}
+
+function hr_uuid(): string
+{
+    $bytes = random_bytes(16);
+    $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+    $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+    return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
+}
+
+function hr_setting(string $key, float $default = 0.0): float
+{
+    static $settings = null;
+    if ($settings === null) {
+        $settings = [];
+        foreach (hr_all('SELECT setting_key, value FROM payroll_settings') as $row) {
+            $settings[$row['setting_key']] = (float) $row['value'];
+        }
+    }
+    return $settings[$key] ?? $default;
+}
+
+/* ======================================================================
+ * Requests, forms and messages
+ * ==================================================================== */
+
+function hr_e($value): string
+{
+    return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+}
+
+function hr_is_post(): bool
+{
+    return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+}
+
+/** Trimmed string from POST (or GET when not posting). */
+function hr_in(string $key, string $default = ''): string
+{
+    $source = hr_is_post() ? $_POST : $_GET;
+    $value = $source[$key] ?? $default;
+    return is_string($value) ? trim($value) : $default;
+}
+
+function hr_get(string $key, string $default = ''): string
+{
+    $value = $_GET[$key] ?? $default;
+    return is_string($value) ? trim($value) : $default;
+}
+
+function hr_num(string $key, float $default = 0.0): float
+{
+    $value = hr_in($key, '');
+    return is_numeric($value) ? (float) $value : $default;
+}
+
+function hr_date_in(string $key): ?string
+{
+    $value = hr_in($key);
+    $date = DateTime::createFromFormat('Y-m-d', $value);
+    return $date && $date->format('Y-m-d') === $value ? $value : null;
+}
+
+function hr_csrf_token(): string
+{
+    if (empty($_SESSION['hr_csrf'])) {
+        $_SESSION['hr_csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['hr_csrf'];
+}
+
+function hr_csrf_field(): string
+{
+    return '<input type="hidden" name="_token" value="' . hr_e(hr_csrf_token()) . '">';
+}
+
+/** Stop a POST that does not carry this session's form token. */
+function hr_csrf_check(): void
+{
+    $sent = $_POST['_token'] ?? '';
+    if (!is_string($sent) || !hash_equals(hr_csrf_token(), $sent)) {
+        http_response_code(400);
+        exit('This form expired. Go back, refresh the page and try again.');
+    }
+}
+
+/** $type: success | info | warning | danger | dev (local-only link). */
+function hr_flash(string $type, string $message, ?string $link = null): void
+{
+    $_SESSION['hr_flash'][] = ['type' => $type, 'message' => $message, 'link' => $link];
+}
+
+function hr_render_flashes(): void
+{
+    $messages = $_SESSION['hr_flash'] ?? [];
+    unset($_SESSION['hr_flash']);
+    foreach ($messages as $flash) {
+        $type = in_array($flash['type'], ['success', 'info', 'warning', 'danger', 'dev'], true) ? $flash['type'] : 'info';
+        echo '<div class="hr-alert hr-alert-' . $type . '" role="' . ($type === 'danger' ? 'alert' : 'status') . '">'
+            . ($type === 'dev' ? '<strong>Local dev mode:</strong> ' : '') . hr_e($flash['message']);
+        if (!empty($flash['link'])) {
+            echo ' <a href="' . hr_e($flash['link']) . '" data-native-navigation>' . hr_e($flash['link']) . '</a>';
+        }
+        echo '</div>';
+    }
+}
+
+function hr_redirect(string $url): void
+{
+    header('Location: ' . $url, true, 303);
+    exit;
+}
+
+/** Current page URL (without query) plus the given query values. */
+function hr_self(array $query = []): string
+{
+    $path = strtok($_SERVER['REQUEST_URI'] ?? '', '?') ?: '';
+    return $path . ($query ? '?' . http_build_query($query) : '');
+}
+
+/** Local development mode, from APP_ENV in .env (never from the Host header). */
+function hr_is_local(): bool
+{
+    return hr3_is_local_env();
+}
+
+/** Absolute URL for links sent by email. */
+function hr_absolute_url(string $path): string
+{
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = preg_replace('/[^A-Za-z0-9.:\-\[\]]/', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
+    return $scheme . '://' . $host . hr3_url($path);
+}
+
+/* ======================================================================
+ * Formatting
+ * ==================================================================== */
+
+function hr_money($amount): string
+{
+    return '₱' . number_format((float) $amount, 2);
+}
+
+function hr_date(?string $value, string $format = 'M j, Y'): string
+{
+    if (!$value || str_starts_with($value, '0000')) {
+        return '—';
+    }
+    $time = strtotime($value);
+    return $time ? date($format, $time) : '—';
+}
+
+function hr_datetime(?string $value): string
+{
+    return hr_date($value, 'M j, Y g:i A');
+}
+
+const HR_BADGE_TONES = [
+    'success' => ['Approved', 'Active', 'Verified', 'Completed', 'Hired', 'Accepted', 'Released', 'Published', 'Cleared', 'Present', 'Ready now', 'Done', 'Regularize', 'Hire', 'Ready', 'Acknowledged', 'Inside'],
+    'warning' => ['Pending', 'Submitted', 'Due', 'Pending Approval', 'Screening', 'Scheduled', 'Computed', 'Clearance', 'Enrolled', 'Invited', 'Assessment', 'Hold', 'Medium', '1-2 years', 'Required', 'Conflict', 'Expected', 'Filed late'],
+    'danger'  => ['Rejected', 'Declined', 'Terminated', 'Failed', 'Absent', 'Cancelled', 'Expired', 'No-show', 'Withdrawn', 'Returned', 'High', 'Reject', 'Do not regularize', 'Overdue'],
+    'info'    => ['New', 'Shortlisted', 'Interview', 'Offer', 'Sent', 'Open', 'Draft', 'Low', '3+ years'],
+    'purple'  => ['Filled', 'Closed', 'Waived', 'Archived', 'Left', 'Disposed', 'Inactive'],
+];
+
+function hr_badge(?string $status): string
+{
+    $status = (string) $status;
+    $tone = 'neutral';
+    foreach (HR_BADGE_TONES as $name => $values) {
+        if (in_array($status, $values, true)) {
+            $tone = $name;
+            break;
+        }
+    }
+    return '<span class="hr-badge hr-badge-' . $tone . '">' . hr_e($status === '' ? '—' : $status) . '</span>';
+}
+
+/** <option> tags for a plain list of values (value = label). */
+function hr_options(array $values, $selected = null, bool $blank = false, string $blankLabel = 'Select…'): string
+{
+    return hr_options_map(array_combine(array_values($values), array_values($values)) ?: [], $selected, $blank, $blankLabel);
+}
+
+/** <option> tags for [value => label] (keys may be numeric IDs). */
+function hr_options_map(array $values, $selected = null, bool $blank = false, string $blankLabel = 'Select…'): string
+{
+    $html = $blank ? '<option value="">' . hr_e($blankLabel) . '</option>' : '';
+    foreach ($values as $value => $label) {
+        $html .= '<option value="' . hr_e($value) . '"' . ((string) $selected === (string) $value ? ' selected' : '') . '>' . hr_e($label) . '</option>';
+    }
+    return $html;
+}
+
+/* ======================================================================
+ * People and scope
+ * ==================================================================== */
+
+function hr_me(): array
+{
+    return [
+        'user_id' => $_SESSION['user_id'] ?? null,
+        'employee_id' => $_SESSION['employee_id'] ?? null,
+        'department_id' => $_SESSION['department_id'] ?? null,
+        'name' => $_SESSION['user_name'] ?? 'User',
+    ];
+}
+
+/** One employee with department, position, contract and status names. */
+function hr_employee(?string $employeeId): ?array
+{
+    if (!$employeeId) {
+        return null;
+    }
+    return hr_one(
+        "SELECT e.*, CONCAT(e.first_name, ' ', e.last_name) AS full_name, d.name AS department_name,
+                p.title AS position_title, p.grade AS position_grade, c.name AS contract_name, s.name AS status_name,
+                u.email AS user_email, u.is_active AS user_active
+           FROM employees e
+           LEFT JOIN departments d ON d.department_id = e.department_id
+           LEFT JOIN positions p ON p.position_id = e.position_id
+           LEFT JOIN contract_types c ON c.contract_type_id = e.contract_type_id
+           LEFT JOIN employee_statuses s ON s.status_id = e.status
+           LEFT JOIN " . hr_main() . ".users u ON u.user_id = e.user_id
+          WHERE e.employee_id = ?",
+        [$employeeId]
+    );
+}
+
+/** Record owner info for hr_can() checks. */
+function hr_target(?array $row, array $assigned = []): array
+{
+    return [
+        'employee_id' => $row['employee_id'] ?? null,
+        'department_id' => $row['department_id'] ?? null,
+        'assigned_employee_ids' => $assigned,
+    ];
+}
+
+/**
+ * SQL condition limiting rows to what the user's scope for $permission allows.
+ * $alias must expose employee_id and department_id columns.
+ */
+function hr_scope_filter(string $permission, string $alias = 'e'): array
+{
+    $me = $_SESSION['employee_id'] ?? '';
+    switch (hr_scope($permission)) {
+        case 'all':
+            return ['1 = 1', []];
+        case 'department':
+            return ["({$alias}.department_id = ? OR {$alias}.employee_id = ?)", [$_SESSION['department_id'] ?? '', $me]];
+        case 'own':
+            return ["{$alias}.employee_id = ?", [$me]];
+        default:
+            return ['1 = 0', []];
+    }
+}
+
+/** Employees the user may pick for $permission (active ones by default). */
+function hr_employee_list(?string $permission = null, bool $activeOnly = true): array
+{
+    [$where, $params] = $permission ? hr_scope_filter($permission) : ['1 = 1', []];
+    return hr_all(
+        "SELECT e.employee_id, e.employee_code, e.department_id, e.user_id, e.salary_amount,
+                CONCAT(e.first_name, ' ', e.last_name) AS full_name, d.name AS department_name, p.title AS position_title
+           FROM employees e
+           LEFT JOIN departments d ON d.department_id = e.department_id
+           LEFT JOIN positions p ON p.position_id = e.position_id
+          WHERE $where" . ($activeOnly ? ' AND e.status IN (1, 2)' : '') . '
+          ORDER BY e.first_name, e.last_name',
+        $params
+    );
+}
+
+function hr_employee_options(?string $permission = null, $selected = null, bool $activeOnly = true): string
+{
+    $html = '<option value="">Select employee…</option>';
+    foreach (hr_employee_list($permission, $activeOnly) as $row) {
+        $label = $row['full_name'] . ' · ' . ($row['department_name'] ?? 'No department');
+        $html .= '<option value="' . hr_e($row['employee_id']) . '"' . ((string) $selected === $row['employee_id'] ? ' selected' : '') . '>' . hr_e($label) . '</option>';
+    }
+    return $html;
+}
+
+function hr_department_options($selected = null, bool $blank = true): string
+{
+    $rows = hr_all('SELECT department_id, name FROM departments ORDER BY name');
+    return hr_options_map(array_column($rows, 'name', 'department_id'), $selected, $blank, 'Select department…');
+}
+
+function hr_position_options($selected = null, bool $blank = true): string
+{
+    $rows = hr_all("SELECT p.position_id, CONCAT(p.title, IFNULL(CONCAT(' · ', d.name), '')) AS label
+                      FROM positions p LEFT JOIN departments d ON d.department_id = p.department_id
+                     ORDER BY p.title");
+    return hr_options_map(array_column($rows, 'label', 'position_id'), $selected, $blank, 'Select position…');
+}
+
+function hr_contract_type_id(string $name): ?string
+{
+    return hr_val('SELECT contract_type_id FROM contract_types WHERE name = ? LIMIT 1', [$name]);
+}
+
+/* ======================================================================
+ * Audit log and notifications (existing HR3 tables in the main database)
+ * ==================================================================== */
+
+function hr_audit(string $action, array $details = [], ?string $targetUserId = null): void
+{
+    try {
+        hr_exec(
+            'INSERT INTO ' . hr_main() . '.user_audit_logs (audit_id, actor_user_id, target_user_id, action, details, created_at)
+             VALUES (?, ?, ?, ?, ?, NOW())',
+            [hr_uuid(), $_SESSION['user_id'] ?? null, $targetUserId, $action, json_encode($details, JSON_UNESCAPED_UNICODE)]
+        );
+    } catch (Throwable $error) {
+        error_log('HR audit log failed: ' . $error->getMessage());
+    }
+}
+
+/**
+ * Show a message in the header bell.
+ * $role 'admin' (all admins), 'manager' (needs $departmentId), 'employee' (needs $recipientUserId).
+ */
+function hr_notify(string $role, ?string $recipientUserId, ?string $departmentId, string $source, string $sourceId, string $title, string $message): void
+{
+    try {
+        hr_exec(
+            'INSERT INTO ' . hr_main() . '.notifications (recipient_role, recipient_id, department_id, source_table, source_id, title, message)
+             VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$role, $recipientUserId, $departmentId, substr($source, 0, 50), substr($sourceId, 0, 100), substr($title, 0, 255), $message]
+        );
+    } catch (Throwable $error) {
+        error_log('HR notification failed: ' . $error->getMessage());
+    }
+}
+
+/**
+ * RBAC notification: one personal bell notification for every active user whose permission
+ * covers the event: scope "all", or scope "department" when the event is in their department.
+ * The person who caused the event is not notified. Returns how many people were notified.
+ */
+function hr_notify_permission(string $permission, ?string $departmentId, string $source, string $sourceId, string $title, string $message): int
+{
+    try {
+        $main = hr_main();
+        $rows = hr_all(
+            "SELECT ur.user_id, rp.scope, e.department_id
+               FROM $main.user_roles ur
+               JOIN $main.role_permissions rp ON rp.role_id = ur.role_id
+               JOIN $main.permissions p ON p.permission_id = rp.permission_id AND p.name = ?
+               JOIN $main.users u ON u.user_id = ur.user_id AND u.is_active = 1
+               LEFT JOIN employees e ON e.user_id = ur.user_id",
+            [$permission]
+        );
+        $recipients = [];
+        foreach ($rows as $row) {
+            $covers = $row['scope'] === 'all'
+                || ($row['scope'] === 'department' && $departmentId !== null && $row['department_id'] === $departmentId);
+            if ($covers && $row['user_id'] !== ($_SESSION['user_id'] ?? null)) {
+                $recipients[$row['user_id']] = true;
+            }
+        }
+        foreach (array_slice(array_keys($recipients), 0, 200) as $userId) {
+            hr_notify('employee', $userId, $departmentId, $source, $sourceId, $title, $message);
+        }
+        return count($recipients);
+    } catch (Throwable $error) {
+        error_log('HR permission notification failed: ' . $error->getMessage());
+        return 0;
+    }
+}
+
+/* ======================================================================
+ * Email. On localhost nothing is sent: the link is shown on screen instead,
+ * the same way the login page's "LOCAL DEV MODE" works.
+ * ==================================================================== */
+
+function hr_send_link_email(string $to, string $subject, string $intro, string $buttonLabel, string $url): void
+{
+    $sent = false;
+    if (!hr_is_local()) {
+        $sent = hr_send_mail($to, $subject,
+            '<p>' . hr_e($intro) . '</p><p><a href="' . hr_e($url) . '" style="display:inline-block;padding:10px 18px;background:#315b99;color:#fff;border-radius:8px;text-decoration:none">'
+            . hr_e($buttonLabel) . '</a></p><p style="color:#68758b;font-size:13px">' . hr_e($url) . '</p>');
+    }
+    if (!$sent) {
+        error_log("HR email not sent to $to ($subject): $url");
+        hr_flash('dev', "Email to $to was not sent. Use this link instead:", $url);
+    }
+}
+
+function hr_send_mail(string $to, string $subject, string $html): bool
+{
+    try {
+        require_once HR3_ROOT . '/vendor/autoload.php';
+        if (class_exists('Dotenv\\Dotenv')) {
+            Dotenv\Dotenv::createImmutable(HR3_ROOT)->safeLoad();
+        }
+        $host = $_ENV['MAIL_HOST'] ?? getenv('MAIL_HOST');
+        $user = $_ENV['MAIL_USERNAME'] ?? getenv('MAIL_USERNAME');
+        $pass = $_ENV['MAIL_PASSWORD'] ?? getenv('MAIL_PASSWORD');
+        if (!$host || !$user || !$pass) {
+            return false;
+        }
+        $mail = new PHPMailer\PHPMailer\PHPMailer(true);
+        $mail->isSMTP();
+        $mail->Host = $host;
+        $mail->SMTPAuth = true;
+        $mail->Username = $user;
+        $mail->Password = $pass;
+        $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port = (int) (($_ENV['MAIL_PORT'] ?? getenv('MAIL_PORT')) ?: 587);
+        $mail->CharSet = 'UTF-8';
+        $mail->setFrom($user, ($_ENV['MAIL_FROM_NAME'] ?? getenv('MAIL_FROM_NAME')) ?: 'ATIERA HR');
+        $mail->addAddress($to);
+        $mail->isHTML(true);
+        $mail->Subject = $subject;
+        $mail->Body = $html;
+        $mail->send();
+        return true;
+    } catch (Throwable $error) {
+        error_log('HR mail failed: ' . $error->getMessage());
+        return false;
+    }
+}
+
+/* ======================================================================
+ * Private uploads: storage/private/hr/<folder>/<year>/<random>.<ext>
+ * Never under public/. Served only through permission-checked handlers.
+ * ==================================================================== */
+
+const HR_UPLOAD_TYPES = [
+    'pdf'  => ['application/pdf'],
+    'doc'  => ['application/msword'],
+    'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
+    'jpg'  => ['image/jpeg'],
+    'jpeg' => ['image/jpeg'],
+    'png'  => ['image/png'],
+];
+
+function hr_private_path(string $relative = ''): string
+{
+    return HR3_ROOT . '/storage/private/hr' . ($relative === '' ? '' : '/' . ltrim($relative, '/'));
+}
+
+/** Validate and store one uploaded file. Returns its relative path. Throws RuntimeException with a user-facing message. */
+function hr_store_upload($file, string $folder, array $allowedExtensions = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'], int $maxBytes = 5242880): string
+{
+    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        throw new RuntimeException('Please choose a file to upload.');
+    }
+    if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+        throw new RuntimeException('The upload failed. Please try again.');
+    }
+    if ($file['size'] > $maxBytes) {
+        throw new RuntimeException('The file is larger than ' . round($maxBytes / 1048576) . ' MB.');
+    }
+    $extension = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
+    if (!in_array($extension, $allowedExtensions, true) || !isset(HR_UPLOAD_TYPES[$extension])) {
+        throw new RuntimeException('Allowed file types: ' . strtoupper(implode(', ', $allowedExtensions)) . '.');
+    }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    if (!in_array($mime, HR_UPLOAD_TYPES[$extension], true)) {
+        throw new RuntimeException('The file content does not match its type. Please upload a real ' . strtoupper($extension) . ' file.');
+    }
+    $folder = preg_replace('/[^a-z]/', '', $folder);
+    $relative = $folder . '/' . date('Y') . '/' . bin2hex(random_bytes(16)) . '.' . $extension;
+    $target = hr_private_path($relative);
+    if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0775, true) && !is_dir(dirname($target))) {
+        throw new RuntimeException('Upload storage is not writable. Ask the administrator to check storage/private/hr.');
+    }
+    if (!move_uploaded_file($file['tmp_name'], $target)) {
+        throw new RuntimeException('Could not save the file. Please try again.');
+    }
+    return $relative;
+}
+
+/** Stream a stored private file. Call only after a permission check. */
+function hr_send_private_file(string $relative, string $downloadName): void
+{
+    if (!preg_match('~^[a-z]+/\d{4}/[a-f0-9]{32}\.(pdf|docx?|jpe?g|png)$~', $relative)) {
+        http_response_code(404);
+        exit('File not found.');
+    }
+    $path = hr_private_path($relative);
+    if (!is_file($path)) {
+        http_response_code(404);
+        exit('File not found.');
+    }
+    $extension = pathinfo($relative, PATHINFO_EXTENSION);
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path) ?: 'application/octet-stream';
+    $inline = in_array($extension, ['pdf', 'jpg', 'jpeg', 'png'], true);
+    $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', $downloadName) . '.' . $extension;
+    while (ob_get_level() > 0) {
+        ob_end_clean(); // the page-response buffer is for HTML documents only
+    }
+    header('Content-Type: ' . $mime);
+    header('Content-Length: ' . filesize($path));
+    header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $safeName . '"');
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, no-store');
+    readfile($path);
+    exit;
+}
+
+/* ======================================================================
+ * Page shell for protected module pages.
+ * Each page keeps its own <!DOCTYPE html>, <html>, <head> and <body> tags;
+ * these helpers fill in the shared parts.
+ * ==================================================================== */
+
+/**
+ * Module tab bars: module => [label, [[path, label, lucide icon, permissions[], external?], ...]].
+ * A tab shows when the user has ANY of its permissions.
+ */
+function hr_module_tabs_config(): array
+{
+    return [
+        'recruitment' => ['Recruitment', [
+            ['/recruitment/requisitions.php', 'Requisitions', 'file-plus', ['recruitment.requisition.create', 'recruitment.requisition.approve']],
+            ['/recruitment/postings.php', 'Job postings', 'briefcase', ['recruitment.job.manage']],
+            ['/careers/index.php', 'Careers page', 'external-link', ['recruitment.job.manage'], true],
+        ]],
+        'applicants' => ['Applicants', [
+            ['/applicants/pipeline.php', 'Pipeline', 'layers', ['recruitment.application.view']],
+            ['/applicants/interviews.php', 'Interviews', 'calendar-check', ['recruitment.interview.schedule', 'recruitment.interview.feedback']],
+            ['/applicants/offers.php', 'Offers', 'file-check', ['recruitment.offer.create', 'recruitment.offer.approve']],
+        ]],
+        'onboarding' => ['Onboarding', [
+            ['/onboarding/tasks.php', 'Tasks', 'list-checks', ['onboarding.task.view']],
+            ['/onboarding/requirements.php', 'Requirements', 'file-text', ['onboarding.document.verify']],
+            ['/onboarding/templates.php', 'Templates', 'settings', ['onboarding.template.manage']],
+        ]],
+        'performance' => ['Probation', [
+            ['/performance/probation.php', 'Probation reviews', 'award', ['probation.review.submit', 'probation.review.approve']],
+        ]],
+        'recognition' => ['Recognition', [
+            ['/recognition/wall.php', 'Recognition wall', 'star', ['recognition.post']],
+        ]],
+        'competency' => ['Competencies', [
+            ['/competency/library.php', 'Library and requirements', 'target', ['competency.manage', 'competency.assess']],
+            ['/competency/assessments.php', 'Assessments and gaps', 'list-checks', ['competency.assess']],
+        ]],
+        'learning' => ['Learning', [
+            ['/learning/courses.php', 'Courses', 'book-open', ['learning.course.enroll', 'learning.course.manage']],
+            ['/learning/myLearning.php', 'My learning', 'graduation-cap', ['learning.course.enroll']],
+        ]],
+        'training' => ['Training', [
+            ['/training/sessions.php', 'Sessions', 'calendar', ['training.session.manage', 'training.attendance.mark']],
+        ]],
+        'succession' => ['Succession', [
+            ['/succession/plans.php', 'Succession plans', 'trending-up', ['succession.plan.view']],
+        ]],
+        'ess' => ['Self-Service', [
+            ['/ess/home.php', 'Home', 'home', ['ess.profile.update']],
+            ['/ess/profileRequests.php', 'Profile requests', 'user', ['ess.profile.update', 'ess.request.approve']],
+            ['/ess/documents.php', 'Documents', 'file-text', ['document.request', 'document.manage']],
+            ['/ess/payslips.php', 'My payslips', 'wallet', ['payslip.view']],
+            ['/benefits/myBenefits.php', 'My benefits', 'heart', ['benefits.enroll']],
+            ['/employee/governmentIds.php', 'Government IDs', 'shield', ['employee.sensitive.view']],
+            ['/ess/resign.php', 'Resignation', 'log-out', ['separation.request']],
+        ]],
+        'overtime' => ['Overtime & OB', [
+            ['/overtime/requests.php', 'Overtime requests', 'timer', ['overtime.request', 'overtime.approve']],
+            ['/overtime/officialBusiness.php', 'Official business', 'map-pin', ['ob.request', 'ob.approve']],
+        ]],
+        'administrative' => ['Administrative', [
+            ['/administrative/facilities.php', 'Facilities', 'building-2', ['facility.reserve', 'facility.manage']],
+            ['/administrative/records.php', 'Documents and records', 'archive', ['records.view', 'records.manage']],
+            ['/administrative/legal.php', 'Legal', 'scale', ['legal.view', 'legal.manage']],
+            ['/administrative/visitors.php', 'Visitors', 'id-card', ['visitor.register', 'visitor.manage']],
+        ]],
+        'announcements' => ['Announcements', [
+            ['/announcements/board.php', 'Announcements and policies', 'megaphone', ['ess.profile.update', 'announcement.manage']],
+        ]],
+        'payroll' => ['Payroll', [
+            ['/payroll/periods.php', 'Payroll periods', 'wallet', ['payroll.run', 'payroll.approve', 'payroll.release']],
+            ['/payroll/contributions.php', 'Rates and tax table', 'percent', ['payroll.run', 'payroll.approve']],
+        ]],
+        'compensation' => ['Compensation', [
+            ['/compensation/grades.php', 'Salary grades', 'layers', ['compensation.manage', 'compensation.approve']],
+            ['/compensation/adjustments.php', 'Salary adjustments', 'trending-up', ['compensation.manage', 'compensation.approve']],
+        ]],
+        'benefits' => ['Benefits', [
+            ['/benefits/plans.php', 'Plans and enrollments', 'heart', ['benefits.manage']],
+            ['/benefits/myBenefits.php', 'My benefits', 'user', ['benefits.enroll']],
+        ]],
+        'separation' => ['Separation', [
+            ['/separation/requests.php', 'Separation requests', 'log-out', ['separation.clearance.sign', 'separation.approve']],
+        ]],
+        'analytics' => ['HR Analytics', [
+            ['/analytics/overview.php', 'Overview', 'activity', ['analytics.view']],
+        ]],
+        'rbac' => ['Roles & Permissions', [
+            ['/rbac/roles.php', 'Roles', 'shield', ['role.assign', 'rbac.manage']],
+            ['/rbac/matrix.php', 'Permission matrix', 'key', ['role.assign', 'rbac.manage']],
+            ['/rbac/assignments.php', 'User roles', 'users', ['role.assign', 'rbac.manage']],
+        ]],
+    ];
+}
+
+function hr_module_tabs(string $module): void
+{
+    if ($module === 'employee') {
+        include HR3_PUBLIC_ROOT . '/employee/employeeNavbar.php';
+        return;
+    }
+    $config = hr_module_tabs_config()[$module] ?? null;
+    if (!$config) {
+        return;
+    }
+    $links = '';
+    foreach ($config[1] as $tab) {
+        [$path, $label, $icon, $permissions] = $tab;
+        $external = $tab[4] ?? false;
+        if (!hr_can_any(...$permissions) || !is_file(hr3_public_path($path))) {
+            continue;
+        }
+        $links .= '<a href="' . hr_e(hr3_url($path)) . '" class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group"'
+            . ($external ? ' target="_blank" rel="noopener"' : '') . '>'
+            . '<i data-lucide="' . hr_e($icon) . '" class="w-4 h-4"></i><span>' . hr_e($label) . '</span></a>';
+    }
+    if ($links !== '') {
+        echo '<nav class="module-nav flex flex-wrap relative" aria-label="' . hr_e($config[0]) . ' navigation">' . $links . '</nav>';
+    }
+}
+
+/** Contents of <head>. */
+function hr_head(string $title): void
+{
+    echo '<meta charset="UTF-8">' . "\n";
+    echo '<meta name="viewport" content="width=device-width, initial-scale=1.0">' . "\n";
+    echo '<title>' . hr_e($title) . ' | ATIERA HR</title>' . "\n";
+    echo '<meta name="csrf-token" content="' . hr_e(hr_csrf_token()) . '">' . "\n";
+    echo '<link rel="icon" type="image/png" href="' . hr_e(hr3_url('/picture/logo2.png')) . '">' . "\n";
+    echo '<script src="https://unpkg.com/lucide@latest"></script>' . "\n";
+    include HR3_ROOT . '/resources/views/partials/assets.php';
+    $css = HR3_PUBLIC_ROOT . '/assets/css/hr-modules.css';
+    echo '<link rel="stylesheet" href="' . hr_e(hr3_url('/assets/css/hr-modules.css')) . '?v=' . (is_file($css) ? filemtime($css) : 1) . '">' . "\n";
+}
+
+/** Sidebar, page heading, account header, module tabs and messages. */
+function hr_shell_open(string $heading, ?string $module = null): void
+{
+    // The shared header's shortcut helpers read $KEYBOARD_SHORTCUTS with `global`. Loading the
+    // config here (inside a function) would hide it, so publish it to the global scope first.
+    if (!isset($GLOBALS['KEYBOARD_SHORTCUTS'])) {
+        require_once HR3_ROOT . '/config/keyboard-shortcuts.php';
+        if (isset($KEYBOARD_SHORTCUTS)) {
+            $GLOBALS['KEYBOARD_SHORTCUTS'] = $KEYBOARD_SHORTCUTS;
+        }
+    }
+    include HR3_ROOT . '/resources/views/layouts/sidebar.php';
+    echo '<div class="flex-1 flex flex-col overflow-y-auto">';
+    echo '<main class="p-6 space-y-4 hr-page">';
+    echo '<div class="flex items-center justify-between border-b">';
+    echo '<h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">' . hr_e($heading) . '</h2>';
+    include HR3_ROOT . '/resources/views/layouts/header.php';
+    echo '</div>';
+    if ($module) {
+        hr_module_tabs($module);
+    }
+    hr_render_flashes();
+}
+
+function hr_shell_close(): void
+{
+    echo '</main></div>';
+    echo '<script>if (window.lucide) { lucide.createIcons(); }</script>';
+}
+
+/** Empty-table row. */
+function hr_empty(int $columns, string $message): string
+{
+    return '<tr><td colspan="' . $columns . '" class="hr-empty">' . hr_e($message) . '</td></tr>';
+}

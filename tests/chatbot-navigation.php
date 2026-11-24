@@ -93,4 +93,14 @@ try {
     rmdir($directory);
 }
 
+// HR1/HR2/HR4 pages follow the signed-in user's RBAC permissions, never the legacy scope alone.
+$navigation = new ChatbotNavigation('/AtieraHr3');
+$check(!isset($navigation->links('all')['payroll_periods']), 'Without a loaded RBAC session no module page is offered.');
+$_SESSION = ['rbac_loaded' => true, 'permissions' => ['payslip.view' => 'own', 'learning.course.enroll' => 'own']];
+$links = $navigation->links('self');
+$check(($links['payslips']['url'] ?? '') === '/AtieraHr3/ess/payslips.php' && isset($links['my_learning']), 'Self-service pages are offered to employees who hold the permission.');
+$check(!isset($links['payroll_periods']) && !isset($links['applicant_pipeline']), 'Module pages without the permission are not offered.');
+$check($navigation->allows('/AtieraHr3/ess/payslips.php', 'self') && !$navigation->allows('/AtieraHr3/payroll/periods.php', 'self'), 'Module links validate against the same permissions.');
+$check(($links['careers']['url'] ?? '') === '/AtieraHr3/careers/index.php', 'The public careers portal is always available.');
+$_SESSION = [];
 echo $checks . " chatbot navigation checks passed.\n";

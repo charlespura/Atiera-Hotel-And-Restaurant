@@ -1,7 +1,10 @@
 <?php
 /**
- * MAIN DATABASE — the ONLY place to set the main database host, user, password and name.
+ * MAIN DATABASE — the ONLY place that decides the main database connection.
  * Every other file (heartbeats, system health, JSON endpoints...) reads its settings from here.
+ * The host, user, password and name live in .env, never in this file:
+ *   APP_ENV=local  -> LOCAL_MAIN_DB_HOST / _USER / _PASS / _NAME
+ *   anything else  -> PROD_MAIN_DB_HOST  / _USER / _PASS / _NAME
  *
  * Usage:
  *   include 'config/database/main.php';   // connects and sets $conn (same as before)
@@ -10,25 +13,14 @@
  *   $hr3DbConfigOnly = true;
  *   $config = require 'config/database/main.php';  // ['host' => ..., 'user' => ..., 'pass' => ..., 'db' => ...]
  */
+require_once dirname(__DIR__, 2) . '/app/Support/env.php';
 
-// Detect local environment (localhost + LAN IP)
-if (
-    strpos($_SERVER['SERVER_NAME'] ?? '', 'localhost') !== false ||
-    strpos($_SERVER['SERVER_NAME'] ?? '', '127.0.0.1') !== false ||
-    strpos($_SERVER['SERVER_NAME'] ?? '', '192.168.100.3') !== false
-) {
-    // Local / LAN settings
-    $host = "localhost";
-    $user = "root";
-    $pass = "";
-    $db   = "hr3_maindbhr3";
-} else {
-    // Live server settings
-    $host = "localhost";
-    $user = "hratier2";
-    $pass = "REMOVED_DB_PASSWORD";
-    $db   = "hr3_maindbhr3";
-}
+$hr3DbPrefix = hr3_is_local_env() ? 'LOCAL_MAIN_DB_' : 'PROD_MAIN_DB_';
+$host = hr3_env($hr3DbPrefix . 'HOST', 'localhost');
+$user = hr3_env($hr3DbPrefix . 'USER', '');
+$pass = hr3_env($hr3DbPrefix . 'PASS', '');
+$db   = hr3_env($hr3DbPrefix . 'NAME', 'hr3_maindbhr3');
+unset($hr3DbPrefix);
 
 if (!empty($hr3DbConfigOnly)) {
     return ['host' => $host, 'user' => $user, 'pass' => $pass, 'db' => $db];

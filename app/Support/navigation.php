@@ -45,7 +45,9 @@ function hr3_navigation_base_path(array $server, ?string $siteRoot = null): stri
     }
 
     $directory = dirname($script);
-    $modules = ['shift', 'leave', 'claims', 'timesheet', 'timeAndattendance', 'timeCheck', 'employee', 'settings', 'user', 'include'];
+    $modules = ['shift', 'leave', 'claims', 'timesheet', 'timeAndattendance', 'timeCheck', 'employee', 'settings', 'user', 'include',
+        'careers', 'recruitment', 'applicants', 'onboarding', 'performance', 'recognition', 'competency', 'learning', 'training',
+        'succession', 'ess', 'overtime', 'announcements', 'verify', 'administrative', 'payroll', 'compensation', 'benefits', 'separation', 'analytics', 'rbac'];
     if (in_array(basename($directory), $modules, true)) {
         $directory = dirname($directory);
     }
@@ -60,12 +62,36 @@ function hr3_navigation_base_path(array $server, ?string $siteRoot = null): stri
 function hr3_navigation_pages(): array
 {
     return [
-        'employee' => ['employee', 'addemployee', 'departmentType', 'viewPersonalDetails', 'positionType'],
+        'employee' => ['employee', 'addemployee', 'departmentType', 'viewPersonalDetails', 'positionType', 'jobHistory', 'governmentIds'],
+        // HR1 Talent Acquisition (the public careers/ portal is intentionally not listed)
+        'recruitment' => ['requisitions', 'postings'],
+        'applicants' => ['pipeline', 'application', 'interviews', 'offers'],
+        'onboarding' => ['tasks', 'requirements', 'templates'],
+        'performance' => ['probation'],
+        'recognition' => ['wall'],
+        // HR2 Talent Development
+        'competency' => ['library', 'assessments'],
+        'learning' => ['courses', 'course', 'myLearning'],
+        'training' => ['sessions'],
+        'succession' => ['plans'],
+        'ess' => ['home', 'profileRequests', 'documents', 'payslips', 'resign'],
+        // HR4 Compensation and HCM
+        'payroll' => ['periods', 'contributions'],
+        'compensation' => ['grades', 'adjustments'],
+        'benefits' => ['plans', 'myBenefits'],
+        'separation' => ['requests'],
+        'analytics' => ['overview'],
+        // Roles and permissions
+        'rbac' => ['roles', 'matrix', 'assignments'],
         'shift' => ['assignShift', 'viewShift', 'noShift', 'reqShift', 'shiftAutoBalance', 'addShift', 'reqType', 'statusType', 'holiday'],
         'leave' => ['assignLeave', 'leave', 'leaveBalance', 'employeeLeaveBalance', 'leaveType'],
         'claims' => ['viewAssignClaim', 'claims', 'claimsView', 'employee_claims_list', 'employee_claims_detail', 'eventType', 'expensesType'],
         'timesheet' => ['dashboard', 'dashboard2', 'employee_dashboard', 'timesheet', 'timesheetReport', 'timesheet15day', 'manageAllowedLocation'],
         'timeAndattendance' => ['time', 'timeAnomaly', 'absenceManagement', 'cctvMonitoring'],
+        'overtime' => ['requests', 'officialBusiness'],
+        'announcements' => ['board'],
+        // ADM Administrative department
+        'administrative' => ['facilities', 'records', 'legal', 'visitors'],
         'timeCheck' => ['clockin', 'clock', 'setOfficeLocation'],
         'settings' => ['notificationManagement', 'notificationPreferences', 'viewNotification', 'emailNotification', 'email_dashboard', 'discord_management_notification', 'system_health', 'module_name', 'syncToCloud'],
         'user' => ['userProfile', 'userLog', 'createUser', 'roleType', 'changePassword', 'pdfReportPassword', 'setting', 'profile', 'privacyPolicy', 'terms', 'quick_signin'],

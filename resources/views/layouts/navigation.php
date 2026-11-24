@@ -17,6 +17,12 @@ $sidebarIcon = static function ($name) {
         'home' => '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
         'users' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/>',
         'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'timer' => '<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
+        'building' => '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/>',
+        'archive' => '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
+        'scale' => '<path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1ZM2 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+        'badge' => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/>',
+        'megaphone' => '<path d="m3 11 18-5v12L3 14v-3Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
         'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18m-12 4h2m3 0h2m-7 3h2"/>',
         'file' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8m-8 4h6"/>',
         'leave' => '<path d="M22 2 9 15m13-13-8 20-5-7-7-5Z"/>',
@@ -29,28 +35,107 @@ $sidebarIcon = static function ($name) {
         'close' => '<path d="m6 6 12 12M6 18 18 6"/>',
         'moon' => '<path d="M20.8 13a9 9 0 0 1-9.8-9.8A9 9 0 1 0 20.8 13Z"/>',
         'sun' => '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+        'briefcase' => '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
+        'user-search' => '<circle cx="10" cy="7" r="4"/><path d="M10.3 15H7a4 4 0 0 0-4 4v2"/><circle cx="17" cy="17" r="3"/><path d="m21 21-1.9-1.9"/>',
+        'clipboard' => '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+        'award' => '<circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/>',
+        'star' => '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z"/>',
+        'target' => '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+        'book' => '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+        'graduation' => '<path d="M22 10 12 5 2 10l10 5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+        'trending' => '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+        'id-card' => '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M14 10h4m-4 4h4"/>',
+        'banknote' => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+        'percent' => '<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+        'heart' => '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>',
+        'door' => '<path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3m8 0h9"/><path d="M13 4.6v16.2a1 1 0 0 1-1.2 1L5 20V5.6a2 2 0 0 1 1.5-1.9l4-1A2 2 0 0 1 13 4.6Z"/><path d="M10 12v.01"/>',
+        'chart' => '<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+        'shield' => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
     ];
     $themeAttributes = in_array($name, ['moon', 'sun'], true) ? ' data-theme-icon="' . $name . '"' . ($name === 'sun' ? ' hidden' : '') : '';
     return '<svg' . $themeAttributes . ' width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? $paths['home']) . '</svg>';
 };
 
 $dashboardPath = '/timesheet/dashboard.php';
-$sidebarLinks = [
-    ['Dashboard', $dashboardPath, 'home', '/timesheet/dashboard.php|/timesheet/employee_dashboard.php'],
+
+// Show a module link when the user has ANY of the listed permissions (app/Support/rbac.php).
+// If RBAC is not loaded, new module links are visible to Admin only.
+$canSee = static function (string ...$permissions) use ($roles): bool {
+    if (!function_exists('hr_can')) {
+        return $roles === 'Admin';
+    }
+    foreach ($permissions as $permission) {
+        if (hr_can($permission)) {
+            return true;
+        }
+    }
+    return false;
+};
+// Staff-side modules: department or all scope, not only "my own records".
+$canManage = static function (string $permission) use ($roles): bool {
+    if (!function_exists('hr_scope')) {
+        return $roles === 'Admin';
+    }
+    return in_array(hr_scope($permission), ['department', 'all'], true);
+};
+
+// [label, landing page, icon, active-path prefixes, visible?]
+$hr3Links = [
+    ['Time & Attendance', '/timeAndattendance/time.php', 'clock', '/timeAndattendance/|/timeCheck/', true],
+    ['Shift & Schedule', '/shift/assignShift.php', 'calendar', '/shift/', true],
+    ['Timesheet', '/timesheet/timesheet.php', 'file', '/timesheet/timesheet', true],
+    ['Leave Management', '/leave/assignLeave.php', 'leave', '/leave/', true],
+    ['Claims & Reimbursement', '/claims/viewAssignClaim.php', 'wallet', '/claims/', true],
 ];
-if ($roles !== 'Employee') {
-    $sidebarLinks[] = ['Employee', '/employee/employee.php', 'users', '/employee/'];
+$sidebarSections = [
+    'Workspace' => [
+        ['Dashboard', $dashboardPath, 'home', '/timesheet/dashboard.php|/timesheet/employee_dashboard.php', true],
+        ['Announcements', '/announcements/board.php', 'megaphone', '/announcements/', true],
+        ['Employee', '/employee/employee.php', 'users', '/employee/', !empty($_SESSION['permissions']) ? $canManage('employee.view') : $roles !== 'Employee'],
+    ],
+    'HR1 · Recruitment' => [
+        ['Recruitment', '/recruitment/requisitions.php', 'briefcase', '/recruitment/', $canSee('recruitment.requisition.create', 'recruitment.requisition.approve', 'recruitment.job.manage')],
+        ['Applicants', '/applicants/pipeline.php', 'user-search', '/applicants/', $canSee('recruitment.application.view')],
+        ['Onboarding', '/onboarding/tasks.php', 'clipboard', '/onboarding/', $canManage('onboarding.task.view')],
+        ['Probation Reviews', '/performance/probation.php', 'award', '/performance/', $canSee('probation.review.submit', 'probation.review.approve')],
+        ['Recognition', '/recognition/wall.php', 'star', '/recognition/', $canSee('recognition.post')],
+    ],
+    'HR2 · Development' => [
+        ['Competencies', '/competency/library.php', 'target', '/competency/', $canSee('competency.assess', 'competency.manage')],
+        ['Learning (LMS)', '/learning/courses.php', 'book', '/learning/', $canSee('learning.course.enroll', 'learning.course.manage')],
+        ['Training', '/training/sessions.php', 'graduation', '/training/', $canSee('training.session.manage', 'training.attendance.mark')],
+        ['Succession', '/succession/plans.php', 'trending', '/succession/', $canSee('succession.plan.view')],
+        ['Self-Service', '/ess/home.php', 'id-card', '/ess/|/benefits/myBenefits.php', $canSee('ess.profile.update')],
+    ],
+    'HR3 · Operations' => array_merge($hr3Links, [
+        ['Overtime & OB', '/overtime/requests.php', 'timer', '/overtime/', $canSee('overtime.request', 'overtime.approve', 'ob.request', 'ob.approve')],
+    ]),
+    'HR4 · Payroll & HCM' => [
+        ['Payroll', '/payroll/periods.php', 'banknote', '/payroll/', $canSee('payroll.run', 'payroll.approve', 'payroll.release')],
+        ['Compensation', '/compensation/grades.php', 'percent', '/compensation/', $canSee('compensation.manage', 'compensation.approve')],
+        ['Benefits', '/benefits/plans.php', 'heart', '/benefits/plans.php', $canSee('benefits.manage')],
+        ['Separation', '/separation/requests.php', 'door', '/separation/', $canSee('separation.clearance.sign', 'separation.approve')],
+        ['HR Analytics', '/analytics/overview.php', 'chart', '/analytics/', $canSee('analytics.view')],
+    ],
+    'ADM · Administrative' => [
+        ['Facilities', '/administrative/facilities.php', 'building', '/administrative/facilities.php', $canSee('facility.reserve', 'facility.manage')],
+        ['Documents & Records', '/administrative/records.php', 'archive', '/administrative/records.php', $canSee('records.view', 'records.manage')],
+        ['Legal', '/administrative/legal.php', 'scale', '/administrative/legal.php', $canSee('legal.view', 'legal.manage')],
+        ['Visitors', '/administrative/visitors.php', 'badge', '/administrative/visitors.php', $canSee('visitor.register', 'visitor.manage')],
+    ],
+    'Administration' => [
+        ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php', $roles === 'Admin'],
+        ['Roles & Permissions', '/rbac/roles.php', 'shield', '/rbac/', $canSee('role.assign', 'rbac.manage')],
+    ],
+];
+// Hide links whose landing page is not built yet, then hide empty headings.
+foreach ($sidebarSections as $heading => $links) {
+    $sidebarSections[$heading] = array_values(array_filter(
+        $links,
+        static fn (array $link): bool => $link[4] && is_file(hr3_public_path($link[1]))
+    ));
 }
-$sidebarLinks = array_merge($sidebarLinks, [
-    ['Time & Attendance', '/timeAndattendance/time.php', 'clock', '/timeAndattendance/|/timeCheck/'],
-    ['Shift & Schedule', '/shift/assignShift.php', 'calendar', '/shift/'],
-    ['Timesheet', '/timesheet/timesheet.php', 'file', '/timesheet/timesheet'],
-    ['Leave Management', '/leave/assignLeave.php', 'leave', '/leave/'],
-    ['Claims & Reimbursement', '/claims/viewAssignClaim.php', 'wallet', '/claims/'],
-]);
-if (in_array($roles, ['Admin'], true)) {
-    $sidebarLinks[] = ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php'];
-}
+$sidebarSections = array_filter($sidebarSections);
 $isSidebarActive = static function ($patterns) use ($currentPath) {
     foreach (explode('|', $patterns) as $pattern) {
         if (strpos($currentPath, $pattern) !== false) {
@@ -88,11 +173,13 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
     </div>
     <nav class="sidebar-navigation" aria-label="Workspace">
         <?php require HR3_ROOT . '/resources/views/partials/global-search.php'; ?>
-        <p class="sidebar-section-label">Workspace</p>
-        <?php foreach ($sidebarLinks as $link): $active = $isSidebarActive($link[3]); ?>
-            <a href="<?= hr3_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
-                <?= $sidebarIcon($link[2]) ?><span class="sidebar-text"><?= $escapeSidebar($link[0]) ?></span><span class="sidebar-active-dot" aria-hidden="true"></span>
-            </a>
+        <?php foreach ($sidebarSections as $heading => $links): ?>
+            <p class="sidebar-section-label"><?= $escapeSidebar($heading) ?></p>
+            <?php foreach ($links as $link): $active = $isSidebarActive($link[3]); ?>
+                <a href="<?= hr3_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
+                    <?= $sidebarIcon($link[2]) ?><span class="sidebar-text"><?= $escapeSidebar($link[0]) ?></span><span class="sidebar-active-dot" aria-hidden="true"></span>
+                </a>
+            <?php endforeach; ?>
         <?php endforeach; ?>
     </nav>
     <div class="sidebar-footer">
@@ -108,7 +195,7 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
         <div class="sidebar-user">
             <a href="<?= hr3_url() ?>/user/profile.php" class="sidebar-user-profile" title="Your profile">
                 <span class="sidebar-avatar" aria-hidden="true"><?= $escapeSidebar($initials) ?></span>
-                <span class="sidebar-user-copy"><strong><?= $escapeSidebar($loggedInUserName) ?></strong><span><?= $escapeSidebar($roles) ?></span></span>
+                <span class="sidebar-user-copy"><strong><?= $escapeSidebar($loggedInUserName) ?></strong><span><?= $escapeSidebar(function_exists('hr_display_role') ? hr_display_role() : $roles) ?></span></span>
             </a>
             <a href="<?= hr3_url() ?>/logout.php" class="sidebar-logout" aria-label="Sign out" title="Sign out"><?= $sidebarIcon('logout') ?></a>
         </div>
@@ -116,7 +203,7 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
 </aside>
 <button id="mobile-menu-overlay" class="mobile-menu-overlay" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
 <nav class="bottom-nav" aria-label="Mobile shortcuts">
-    <?php foreach (array_slice($sidebarLinks, $roles !== 'Employee' ? 2 : 1, 5) as $link): $active = $isSidebarActive($link[3]); ?>
+    <?php foreach ($hr3Links as $link): $active = $isSidebarActive($link[3]); ?>
         <?php $shortNames = ['clock' => 'Time', 'calendar' => 'Shift', 'file' => 'Timesheet', 'leave' => 'Leave', 'wallet' => 'Claims']; ?>
         <a href="<?= hr3_url() ?><?= $escapeSidebar($link[1]) ?>" class="bottom-nav-item<?= $active ? ' active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $sidebarIcon($link[2]) ?><span><?= $shortNames[$link[2]] ?? $escapeSidebar($link[0]) ?></span></a>
     <?php endforeach; ?>

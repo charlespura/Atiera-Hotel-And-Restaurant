@@ -1,28 +1,118 @@
-# HR3 Atiera Hotel & Restaurant 
+# ATIERA HR System: Hotel & Restaurant (HR1–HR4)
 
-A complete **HR3 Management System** with 7 integrated modules, designed for attendance tracking, shift scheduling, timesheets, leave, claims, user management, and a centralized HR dashboard.
+A complete HR and Administrative system for ATIERA Hotel & Restaurant. It has **5 subsystems (HR1–HR4 and Administrative) with 31 modules**, one staff login, role-based access control (RBAC), per-user notifications and an AI assistant (ATIERAbot). It covers the whole employee life cycle, from a job posting to the final payslip.
 
-See [project architecture](docs/architecture.md) for folder responsibilities and request flow, [UI architecture](docs/ui-architecture.md) for shared controls and themes, and the [feature inventory](docs/features.md) for implemented pages.
+| Subsystem | What it covers | Modules |
+| --- | --- | :---: |
+| **HR1 Talent acquisition** | Careers portal, requisitions and job postings, applicant tracking, pre-employment requirements and hiring, onboarding, probation, recognition | 7 |
+| **HR2 Talent development** | Competencies, online courses (LMS), training sessions, succession planning, employee self-service (with COE, BIR 2316 and payslip-copy requests), announcements and policies | 6 |
+| **HR3 Workforce operations** | Time and attendance, shifts, timesheets, leave (with half-day), claims, overtime and official business requests, user management, HR dashboard | 8 |
+| **HR4 Compensation and HR intelligence** | 201 file and encrypted government IDs, payroll and payslips with a 13th-month run, salary grades and adjustments, benefits/HMO, resignation and clearance, HR analytics | 6 |
+| **ADM Administrative** | Facilities reservation, documents and records (archiving), legal management (contracts, permits, cases), visitor management | 4 |
+| **Total** | | **31** |
 
-Workspace navigation keeps the sidebar, global search and chatbot in place while loading the next PHP page's content, without an iframe. URLs and browser Back/Forward remain usable. POST forms, uploads, destructive actions, downloads and authentication flows retain native navigation; unsuitable responses fall back to opening the page normally.
+Shared by every module: roles and permissions with own / department / all scope, a page access gate, encryption of government ID and bank numbers, notifications sent only to the people a record concerns, global search, and ATIERAbot.
 
----
-
-## Table of Contents
-1. [Module 1: Time & Attendance](#module-1-time-and-attendance)  
-2. [Module 2: Shift & Schedule Management](#module-2-shift--schedule-management)  
-3. [Module 3: Timesheet Management](#module-3-timesheet-management)  
-4. [Module 4: Leave Management](#module-4-leave-management)  
-5. [Module 5: Claims & Reimbursement](#module-5-claims--reimbursement)  
-6. [Module 6: User Management](#module-6-user-management)  
-7. [Module 7: HR Dashboard](#module-7-hr-dashboard)  
-8. [AI chatbot functions and role permissions](#ai-chatbot-functions-and-role-permissions)
-9. [Technologies & Deployment](#technologies--deployment)
-10. [Local development](#local-development)
+More detail: [project architecture](docs/architecture.md), [UI architecture](docs/ui-architecture.md), [feature inventory](docs/features.md), [full HR roadmap](docs/full-hr-roadmap.md) and the [full HR testing guide](docs/full-hr-testing-guide.md) (demo accounts and step-by-step test scenarios). What to build or improve next, including an Administrative module, is in the [system upgrade plan](docs/system-upgrade-plan.md).
 
 ---
 
-## Module 1: Time and Attendance
+## Table of contents
+1. [How the whole system works](#how-the-whole-system-works)
+2. [Modules and screenshots](#modules-and-screenshots)
+   - [HR1 Talent acquisition](#hr1-talent-acquisition-7-modules)
+   - [HR2 Talent development](#hr2-talent-development-6-modules)
+   - [HR3 Workforce operations](#hr3-workforce-operations-8-modules)
+   - [HR4 Compensation and HR intelligence](#hr4-compensation-and-hr-intelligence-6-modules)
+   - [ADM Administrative](#adm-administrative-4-modules)
+3. [Roles and access (RBAC)](#roles-and-access-rbac)
+4. [Install the HR1–HR4 database](#install-the-hr1hr4-database)
+5. [AI chatbot functions and role permissions](#ai-chatbot-functions-and-role-permissions)
+6. [Technologies & Deployment](#technologies--deployment)
+7. [Local development](#local-development)
+8. [Running with Docker](#running-with-docker)
+
+---
+
+## How the whole system works
+
+Every step below is a page in the system. Each step hands its data to the next, so nothing is typed twice: the hire creates the HR3 employee, HR3 timesheets feed payroll, and a separation closes the account.
+
+```mermaid
+flowchart LR
+  A[Manpower request<br>HR1] --> B[Job posting<br>careers portal]
+  B --> C[Applicant applies<br>and is screened]
+  C --> D[Interview<br>and job offer]
+  D --> E[Requirements<br>and hire]
+  E --> F[Onboarding<br>and probation]
+  F --> G[Daily work in HR3<br>shifts, attendance,<br>leave, claims, timesheets]
+  G --> H[Payroll and payslips<br>HR4]
+  G --> I[Learning, training,<br>competencies HR2]
+  H --> J[Benefits, salary<br>adjustments]
+  G --> K[Resignation,<br>clearance, final pay]
+  H --> L[HR analytics]
+  K --> L
+```
+
+1. **Request headcount (HR1).** A department manager files a manpower request with the position, number of slots and salary range. An HR approver approves or rejects it.
+2. **Post the job.** A recruiter turns the approved request into a job posting with screening questions. Published jobs appear on the public careers portal (`/careers/`), where applicants search by keyword, department and job type.
+3. **Apply and screen.** Applicants create a separate careers account, upload a resume, answer the questions and get a reference number. Recruiters move each application through the pipeline: New → Screening → Shortlisted → Assessment → Interview → Offer → Hired or Rejected. Applicants follow their own progress under *My applications*.
+4. **Interview and offer.** Interviews are scheduled with a panel and each interviewer submits a scorecard. A job offer is approved, then sent, and the applicant accepts or declines it online.
+5. **Requirements and hire.** The applicant uploads the pre-employment requirements (NBI, SSS, PhilHealth, Pag-IBIG, TIN, PSA, medical, photo). HR verifies each one. **Hire** creates the employee record, the staff login, the government IDs and the onboarding checklist in one step.
+6. **Onboarding and probation.** HR, IT, the department and payroll complete their onboarding tasks. The manager submits month-3 and month-5 probation reviews and HR approves regularization.
+7. **Daily work (HR3).** The employee is scheduled for shifts, clocks in with face recognition, files leave (whole or half days), claims, overtime and official business, and has timesheets approved by the manager. Only approved overtime is paid, and approved official business is not counted as absent, late or undertime. Announcements and policies reach everyone, with an "I have read this" acknowledgment where needed. Self-Service brings the employee's own information and requests together in one place.
+8. **Develop people (HR2).** Employees take online courses with quizzes and certificates and attend training sessions. Managers rate competencies against the position's requirements, and HR keeps succession plans for key positions.
+9. **Pay and benefits (HR4).** Payroll is computed per period from approved HR3 timesheets, leave and attendance, with SSS, PhilHealth, Pag-IBIG and withholding tax. One person computes, a different person approves, and then payroll is released. Employees see their payslips only after release. Each December a 13th-month run pays 1/12 of the basic pay earned in the year. Employees can enroll in benefit plans and request a COE, BIR 2316 or payslip copy, and approved salary adjustments update the 201 file.
+10. **Separation.** An employee files a resignation in Self-Service. After approval, the Department, HR3, IT, Payroll and Finance each sign the clearance. HR then completes the separation: final pay is computed, the account is deactivated and a Certificate of Employment can be printed.
+11. **Measure.** HR analytics shows headcount, hires, separations, turnover, recruitment figures and payroll totals for the viewer's scope.
+12. **Administrative support (ADM).** Staff book rooms and equipment, the Administrative office keeps official documents with retention rules, tracks contracts, permits and legal cases before they expire, and checks visitors in and out. Applicants with an on-site interview are already expected at the front desk.
+
+---
+
+## Modules and screenshots
+
+Screenshots use demo data only (the `database/seeds/20261120_full_hr_demo.sql` seed plus a few sample applicants) and are taken as the demo account that would normally use each page. All images are in [docs/screenshots/](docs/screenshots/).
+
+### HR1 Talent acquisition (7 modules)
+
+| # | Module | What it does | Main users |
+| --- | --- | --- | --- |
+| 1 | Careers portal | Public job board with search, filters, job details, applicant accounts with password reset, online application and status tracking | Applicants |
+| 2 | Requisitions and job postings | Manpower requests with approval; job postings with screening questions and open/close dates | Managers, recruiters |
+| 3 | Applicant tracking | Pipeline board, interviews and scorecards, job offers with approval | Recruiters, interviewers |
+| 4 | Pre-employment requirements and hire | Requirement upload, verification and waivers; one-step hire into HR3 | Recruiters |
+| 5 | Onboarding | Checklist per new hire from templates, with owners and due dates | HR, IT, managers |
+| 6 | Probation reviews | Month-3 and month-5 evaluations, regularization approval | Managers, HR |
+| 7 | Recognition wall | Coworker thanks and recognition | Everyone |
+
+| Careers portal | Applicant pipeline |
+| --- | --- |
+| ![Public careers portal with job search and job details](docs/screenshots/hr1-careers-portal.png) | ![Applicant pipeline board by stage](docs/screenshots/hr1-applicant-pipeline.png) |
+| **Manpower requisitions** | **Job postings** |
+| ![Manpower request form](docs/screenshots/hr1-requisitions.png) | ![New job posting form with screening questions](docs/screenshots/hr1-job-postings.png) |
+| **Onboarding** | **Probation reviews** |
+| ![Onboarding tasks for new hires](docs/screenshots/hr1-onboarding.png) | ![Probation reviews due](docs/screenshots/hr1-probation.png) |
+
+### HR2 Talent development (6 modules)
+
+| # | Module | What it does | Main users |
+| --- | --- | --- | --- |
+| 1 | Competency management | Competency library, position requirements, assessments and skill-gap report | Training officers, managers |
+| 2 | Learning (LMS) | Courses with lessons, quizzes, pass marks, certificates and required courses | Everyone |
+| 3 | Training management | Classroom sessions, participants and attendance | Training officers |
+| 4 | Succession planning | Successors and readiness for key positions | HR, management |
+| 5 | Employee self-service | Own summary, profile change requests, document requests (COE, BIR 2316, payslip copy with a verification code), payslips, benefits, government IDs and resignation | Every employee |
+| 6 | Announcements and policies | Company-wide or department posts, PDF attachments, "I have read this" acknowledgment and a report of who has read it | Everyone; HR and managers post |
+
+| Courses (LMS) | Self-Service home |
+| --- | --- |
+| ![Course catalog with required course](docs/screenshots/hr2-courses.png) | ![Employee self-service home](docs/screenshots/hr2-self-service.png) |
+| **Competencies** | **Training sessions** |
+| ![Competency library](docs/screenshots/hr2-competencies.png) | ![New training session form](docs/screenshots/hr2-training.png) |
+
+### HR3 Workforce operations (8 modules)
+
+#### HR3.1 Time and Attendance
 **Face++ Integration with Time Anomaly Detection**  
 
 - Face Recognition Clock-In/Out via **Face++ API**  
@@ -33,7 +123,7 @@ Workspace navigation keeps the sidebar, global search and chatbot in place while
 - <img width="800" height="600" alt="Screenshot 2025-12-31 at 3 28 18 PM" src="https://github.com/user-attachments/assets/4c4fc1f5-34ab-42ac-94ea-d40182f1b650"/>
 ---
 
-## Module 2: Shift & Schedule Management
+#### HR3.2 Shift & Schedule Management
 **Department-Based Scheduling with Discord Integration**  
 
 - Assign shifts by department, role, week, and templates  
@@ -46,7 +136,7 @@ Workspace navigation keeps the sidebar, global search and chatbot in place while
 <img  width="800" height="600" alt="Screenshot 2025-12-31 at 3 32 32 PM" src="https://github.com/user-attachments/assets/195e93df-d697-4ec1-a543-03617e47c633" />
 ---
 
-## Module 3: Timesheet Management
+#### HR3.3 Timesheet Management
 **Admin Timesheet Review, Approval & Reporting**  
 
 - Filter and view timesheets by employee, department, position, status, or date  
@@ -57,10 +147,11 @@ Workspace navigation keeps the sidebar, global search and chatbot in place while
 
 ---
 
-## Module 4: Leave Management
+#### HR3.4 Leave Management
 **Leave Tracking, Approval & Balance Management**  
 
 - Assign leave with type, dates, reason, and optional attachment  
+- **Half-day leave** (morning or afternoon) counts as 0.5 day from the balance  
 - Manage leave requests: pending, approved, rejected  
 - Track leave balances per employee and leave type  
 - PDF reports of leave activity and balances  
@@ -69,7 +160,7 @@ Workspace navigation keeps the sidebar, global search and chatbot in place while
 
 ---
 
-## Module 5: Claims & Reimbursement
+#### HR3.5 Claims & Reimbursement
 **Expense Submission, Approval & Reimbursement Tracking**  
 
 - Employee claim submission: event, currency, expenses, notes, attachments  
@@ -80,7 +171,7 @@ Workspace navigation keeps the sidebar, global search and chatbot in place while
 
 ---
 
-## Module 6: User Management
+#### HR3.6 User Management
 **Account Administration, Security & PDF Protection**  
 
 - Create/manage employee accounts and assign roles  
@@ -93,8 +184,10 @@ Workspace navigation keeps the sidebar, global search and chatbot in place while
 
 ---
 
-## Module 7: HR Dashboard
+#### HR3.7 HR Dashboard
 **Centralized HR Overview & Analytics**  
+
+- **RBAC-aware:** each person sees the dashboard for their scope (own, department or all) plus an *HR1–HR4 at a glance* row with only the cards their role allows  
 
 - Key metrics: total employees, active employees, total claims, leave requests, attendance today, anomalies  
 - Visual analytics: leave distribution, anomaly ratio, employee status, weekly attendance trend, leave request status, claims over time  
@@ -102,11 +195,94 @@ Workspace navigation keeps the sidebar, global search and chatbot in place while
 - Export charts and reports as PDFs  
 <img width="800" height="600" alt="Screenshot 2025-12-31 at 3 34 55 PM" src="https://github.com/user-attachments/assets/7dc694c7-2163-4f03-9b8b-9903060a0183" />
 
+![HR3 department dashboard with the HR1–HR4 overview cards (manager view, demo data)](docs/screenshots/hr3-dashboard.png)
+
+#### HR3.8 Overtime and Official Business
+**File, approve and pay only approved overtime; excuse approved official business**  
+
+- Employees file overtime with the date, start and end time (overnight supported) and the reason, before working it; emergencies can be filed up to 7 days after and are marked *filed late*  
+- Managers approve their department and HR3 Admin approves everyone; nobody approves their own overtime, and a rejection needs a note  
+- Approvers see the scheduled shift and the actual clock-in/out for that day next to each request  
+- HR4 payroll pays only overtime covered by approved requests (payroll setting `overtime_requires_approval`); unapproved timesheet overtime is reported when payroll is computed  
+- A request can no longer change once that date's payroll is approved or released  
+- **Official business (OB):** whole day (uses the scheduled shift) or a time range, with destination and purpose; once approved it is not counted as absent, late or undertime and payroll does not deduct it, while attendance stays as clocked  
+- Found under *HR3 · Operations → Overtime & OB* and as **File overtime** / **Official business** in Self-Service
+
+### HR4 Compensation and HR intelligence (6 modules)
+
+| # | Module | What it does | Main users |
+| --- | --- | --- | --- |
+| 1 | 201 file and government IDs | Job history (hire, transfer, promotion, salary change) and masked SSS, PhilHealth, Pag-IBIG, TIN and bank details | HR, payroll |
+| 2 | Payroll and payslips | Payroll periods computed from HR3, contribution and tax tables, compute → approve → release, printable payslips, yearly 13th-month run | Payroll officers, finance, employees |
+| 3 | Compensation | Salary grades with ranges and salary adjustments with approval | HR, payroll |
+| 4 | Benefits | Benefit plans (HMO, insurance), enrollment requests with dependents | HR, employees |
+| 5 | Separation and clearance | Resignation, approval, five-area clearance, final pay, Certificate of Employment | HR, department heads, IT, payroll, finance |
+| 6 | HR analytics | Headcount, hires, separations, turnover, recruitment, HR3 and payroll figures by scope | HR, managers |
+
+| Payroll rates and tax table | Salary grades |
+| --- | --- |
+| ![Payroll contribution rates and withholding tax table](docs/screenshots/hr4-payroll-rates.png) | ![Salary grades](docs/screenshots/hr4-salary-grades.png) |
+| **My benefits** | **Resignation** |
+| ![Benefit plans with enrollment](docs/screenshots/hr4-benefits.png) | ![Resignation form](docs/screenshots/hr4-resignation.png) |
+| **HR analytics** | **Roles and permissions** |
+| ![HR analytics, department view](docs/screenshots/hr4-analytics.png) | ![RBAC permission matrix](docs/screenshots/rbac-matrix.png) |
+
+---
+
+### ADM Administrative (4 modules)
+
+The Administrative department sits in its own sidebar section, **ADM · Administrative**, with its own role, *Administrative Officer*.
+
+| # | Module | What it does | Main users |
+| --- | --- | --- | --- |
+| 1 | Facilities reservation | Book rooms, function halls, equipment and vehicles; clash and capacity checks; approval; 7-day schedule | Everyone books; Administrative office approves |
+| 2 | Documents and records | Official documents with access levels (All staff, Department, Restricted), version history, retention period and disposal, audited downloads | Administrative office; staff read what is shared with them |
+| 3 | Legal management | Contracts, permits and licenses, and cases with expiry and deadline warnings, next actions, notes and linked documents | Administrative office; managers see their department |
+| 4 | Visitor management | Hosts pre-register visitors; the front desk checks them in and out with a badge and the type of ID; the host is notified; visitor log | Everyone hosts; front desk manages |
+
+---
+
+## Roles and access (RBAC)
+
+Access is controlled by roles. Each role holds permissions with a scope: **own** records, own **department**, or **all**. A person can hold several roles, and the widest scope wins. The sidebar, every page, global search, notifications, the dashboard and the chatbot all use the same permissions, so a link a person cannot use is not shown, and opening it directly returns *403 Access denied*.
+
+| Role | Main access |
+| --- | --- |
+| Employee | Own attendance, shifts, leave, claims, overtime, official business, timesheets, payslips, documents, courses, benefits, resignation (every staff user has this role) |
+| Manager | Own department's people, schedules, approvals (leave, overtime, official business, timesheets…), department announcements, interviews, probation reviews and analytics |
+| Recruiter | Job postings, applicant pipeline, offers, requirements, hire |
+| Interviewer | Only the interviews assigned to them |
+| Training Officer | Courses, training sessions, competencies, succession |
+| Payroll Officer | Payroll and 13th-month runs, salary adjustments, government IDs, document requests, leave balances for payroll |
+| Finance | Payroll release, claims payment, finance clearance |
+| HR3 Admin | All HR3 records, HR3 clearance, document requests, company announcements |
+| Administrative Officer | Facilities and bookings, documents and records, legal items, visitors and the front desk |
+| Admin / Super Admin | Everything; only Super Admin edits the permission matrix |
+
+Demo accounts for each role (password `Demo@12345`) are listed in the [full HR testing guide](docs/full-hr-testing-guide.md#2-demo-accounts).
+
+---
+
+## Install the HR1–HR4 database
+
+Import these files in phpMyAdmin (or with the `mysql` client) after the HR3 schema `database/schema/hr3.sql`:
+
+1. `database/migrations/20261120_full_hr_modules.sql`: all HR1, HR2 and HR4 tables, roles, permissions and default settings.
+2. `database/migrations/20261121_overtime_requests.sql`: the HR3 overtime requests table, its permissions and the payroll setting.
+3. `database/migrations/20261121_rbac_access_fixes.sql`: access corrections for existing installations.
+4. `database/migrations/20261121_self_service_upgrades.sql`: document requests, announcements, official business, half-day leave, 13th-month runs, applicant password reset and wider columns for encryption.
+5. `database/migrations/20261121_administrative_module.sql`: the Administrative department (facilities, records, legal, visitors), its role and permissions.
+6. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`). Remove them later with `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
+
+Then run `php tools/encrypt-sensitive-data.php --init` once. It creates the encryption key `HR_DATA_KEY` in `.env` and encrypts the government ID and bank numbers already stored. **Back up that key with your database backups and copy it to the production server's `.env`**: without it the encrypted numbers cannot be read.
+
+Then sign in with your Admin account and assign roles under *System → Roles & Permissions*. Run `php tools/cron/hr1_retention.php` daily to delete applications rejected more than a year ago, as the applicant consent text promises.
+
 ---
 
 ## AI chatbot functions and role permissions
 
-ATIERAbot uses Groq to understand questions, permission-scoped tools for current HR records, and local documents for HR3 guidance. The chatbot displays the user's access scope below its header. **More** contains guided workflows such as leave submission, attendance correction, claim drafts, onboarding and CSV exports.
+ATIERAbot uses Groq to understand questions, permission-scoped tools for current HR3 records, and local documents for HR1–HR4 guidance (how to apply, onboarding, courses, payslips, benefits, resignation). It links only the HR1–HR4 pages the user's role can open. It also answers general questions (general knowledge, writing, translation, math) but never presents them as company policy or system data. The chatbot displays the user's access scope below its header. **More** contains guided workflows such as leave submission, attendance correction, claim drafts, onboarding and CSV exports.
 
 Permissions are enforced on the server using the current account roles and employee department. Asking the AI to act as an administrator does not grant access. Admin below includes **Admin, HR Admin and HR3 Admin**. Managers without a verified department retain self-service access only. Linked Finance accounts receive the same self-service scope as employees; finance status alone does not grant HR approval access.
 
@@ -222,7 +398,6 @@ The database fixtures write only connection-local temporary tables; existing HR 
 
 ### Deployment & Workflow
 - Hosted on **https://manage.indevfinite.com/**  
-- GitHub Actions for automated deployment:
 
 
 This suite provides a **complete HR management solution** for HR3 Atiera Hotel & Restaurant, ensuring:
@@ -266,7 +441,9 @@ npm run build:css
 npm test
 ```
 
-The second Composer command installs the existing legacy shift exporter's separate dependencies. Configure the main and employee database connections in `config/database/` and the integrations' existing environment settings. The schema snapshot is `database/schema/hr3.sql`; dependency installation does not create or migrate the database. Keep environment files and service account keys out of source control and outside `public/`.
+The second Composer command installs the existing legacy shift exporter's separate dependencies.
+
+All passwords, API keys and database settings live in `.env`, never in the code. Copy [.env.example](.env.example) to `.env` and fill it in. On your own computer set `APP_ENV=local`; this turns on local conveniences (the `LOCAL_*` database settings, no reCAPTCHA, email links shown on screen). On the live server set `APP_ENV=production`, or leave it out, so the `PROD_*` settings and every login check apply. The environment is never guessed from the web address. The schema snapshot is `database/schema/hr3.sql`; dependency installation does not create or migrate the database. Keep environment files and service account keys out of source control and outside `public/`.
 
 Tailwind source lives in `resources/css/tailwind.css`; the build writes `public/assets/css/tailwind.css`. `config/assets.php` declares browser URLs relative to the public root, in load order. Use `hr3_path()` for private project files, `hr3_public_path()` for browser files on disk, and `hr3_storage_path()` for runtime files. These helpers create filesystem paths, not URLs.
 
@@ -294,7 +471,7 @@ docker compose up -d --build
 
 - On the first start, MariaDB loads `database/schema/hr3.sql` and then `database/migrations/*.sql`. That only happens while the `db-data` volume is empty. To reload the schema from scratch, run `docker compose down -v` (this **deletes** the Docker database), then `docker compose up -d`.
 - The project folder is mounted into the container, so code edits show up immediately. `.env`, `firebase-admin-key.json` and `vision-api-sa.json` are read from the project root as usual. They are excluded from the image.
-- The app reaches the database as `localhost` through MariaDB's shared Unix socket, so the existing `config/database/*.php` local settings work unchanged. Open the app as `localhost`, not a LAN IP; other hostnames select the production credentials.
+- The app reaches the database as `localhost` through MariaDB's shared Unix socket, so the `LOCAL_*` database settings in `.env` work unchanged. The `.env` must contain `APP_ENV=local` (see [.env.example](.env.example)); without it the app uses the production settings.
 - Change ports with `HR3_HTTP_PORT`, `HR3_PMA_PORT` or `HR3_DB_PORT`, e.g. `HR3_HTTP_PORT=9000 docker compose up -d`.
 - Missing `vendor/` folders are installed automatically when the container starts. Run CLI tools inside the container, e.g. `docker compose exec app php tools/migrate-chatbot-workflows.php`.
 - Logs: `docker compose logs -f app`. Stop: `docker compose down`.
