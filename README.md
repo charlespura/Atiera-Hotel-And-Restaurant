@@ -11,7 +11,7 @@ A complete HR and Administrative system for ATIERA Hotel & Restaurant. It has **
 | **ADM Administrative** | Facilities reservation, documents and records (archiving), legal management (contracts, permits, cases), visitor management | 4 |
 | **Total** | | **31** |
 
-Shared by every module: roles and permissions with own / department / all scope, a page access gate, encryption of government ID and bank numbers, notifications sent only to the people a record concerns, global search, and ATIERAbot.
+Shared by every module: roles and permissions with own / department / all scope, a page access gate, encryption of government ID and bank numbers, an **audit trail** of every change, sign-in and sign-out, **PDF and Excel exports protected by a one-time password per file**, notifications sent only to the people a record concerns, global search, and ATIERAbot.
 
 More detail: [project architecture](docs/architecture.md), [UI architecture](docs/ui-architecture.md), [feature inventory](docs/features.md), [full HR roadmap](docs/full-hr-roadmap.md) and the [full HR testing guide](docs/full-hr-testing-guide.md) (demo accounts and step-by-step test scenarios). What to build or improve next, including an Administrative module, is in the [system upgrade plan](docs/system-upgrade-plan.md).
 
@@ -26,11 +26,13 @@ More detail: [project architecture](docs/architecture.md), [UI architecture](doc
    - [HR4 Compensation and HR intelligence](#hr4-compensation-and-hr-intelligence-6-modules)
    - [ADM Administrative](#adm-administrative-4-modules)
 3. [Roles and access (RBAC)](#roles-and-access-rbac)
-4. [Install the HR1–HR4 database](#install-the-hr1hr4-database)
-5. [AI chatbot functions and role permissions](#ai-chatbot-functions-and-role-permissions)
-6. [Technologies & Deployment](#technologies--deployment)
-7. [Local development](#local-development)
-8. [Running with Docker](#running-with-docker)
+4. [Audit trail](#audit-trail)
+5. [Protected PDF and Excel exports](#protected-pdf-and-excel-exports)
+6. [Install the HR1–HR4 database](#install-the-hr1hr4-database)
+7. [AI chatbot functions and role permissions](#ai-chatbot-functions-and-role-permissions)
+8. [Technologies & Deployment](#technologies--deployment)
+9. [Local development](#local-development)
+10. [Running with Docker](#running-with-docker)
 
 ---
 
@@ -178,7 +180,8 @@ Screenshots use demo data only (the `database/seeds/20261120_full_hr_demo.sql` s
 - User profile viewing and editing (timezone, locale, contact info)  
 - Monitor login activity: active vs inactive, success/failure logs  
 - Security: Two-Factor Authentication (2FA), quick sign-in, failed login monitoring  
-- PDF report password protection for sensitive exports  
+- Export protection: one-time passwords for PDF and Excel exports (see [Protected PDF and Excel exports](#protected-pdf-and-excel-exports))  
+- Audit trail of every user action (see [Audit trail](#audit-trail))  
 - Discord integration for notifications  
 <img width="800" height="600" alt="Screenshot 2025-12-31 at 3 34 37 PM" src="https://github.com/user-attachments/assets/25e5b9c1-fc76-42ac-b77e-eeb259f85afa" />
 
@@ -263,6 +266,42 @@ Demo accounts for each role (password `Demo@12345`) are listed in the [full HR t
 
 ---
 
+## Audit trail
+
+Every change a user makes is recorded: adding, editing and deleting records, approvals and rejections, uploads, exports, sign-ins (including failed and blocked ones), sign-outs and session timeouts. This covers web pages, the mobile app API and the APIs other systems call. Admins open it under **Administration → Audit Trail** (Roles & Permissions → *Audit trail*), or with the *Activity* link next to a user.
+
+- **Who, what, where and when:** the person and their role, the module, a plain description (for example *Approved leave of Maria Santos (Nov 25 to Nov 27, 3 day(s))*), success or failure, IP address and device.
+- **Before and after:** edits such as employee records and salaries show which fields changed, from what to what.
+- **Filters and export:** user, module, action type (create, update, delete, approve, reject, login, logout), result, channel (web, mobile app, outside system) and date range, with PDF, Excel and CSV export.
+- **Nothing secret is stored:** passwords, codes and tokens are saved as `[hidden]`; SSS, TIN, PhilHealth, Pag-IBIG and bank numbers keep only their last 4 characters.
+- **Read-only:** entries cannot be edited or deleted from the system (a database trigger blocks changes). Old entries are removed after `AUDIT_RETENTION_DAYS` (default 365).
+- **Complete by design:** every PHP page or endpoint either loads the shared bootstrap or `app/Support/audit_request.php`, and a test fails if a new file forgets it.
+
+Details: [docs/audit-trail.md](docs/audit-trail.md).
+
+---
+
+## Protected PDF and Excel exports
+
+Report tables across HR1–HR4, Administrative and System pages have **Export: PDF | Excel** buttons. The export contains every row that matches the current search and filters, not only the visible page. The Timesheet, Attendance, Shift and Audit Trail reports keep their own layout and use the same protection.
+
+Each exported file gets its own export ID and a *Confidential* watermark with the name of the person who exported it, and is recorded in the audit trail. Admins choose the protection per report under **Settings → Export Protection**:
+
+| Level | What happens | Default for |
+| --- | --- | --- |
+| No password | The file downloads straight away | Schedules, requisitions, postings, competencies, training, facilities, analytics |
+| One-time password | A new random password locks this one file; it is shown once, with Copy and Download buttons | Personal data: attendance, leave, claims, employees, appraisals, applicants, records, legal, visitors, user accounts |
+| One-time password + confirm identity | The person also re-enters their own login password first | Payroll, salary grades and adjustments, audit trail |
+
+- Sharing a file's password opens only that file, never anyone's account. Send the file and the password separately.
+- PDFs are locked directly. Excel and CSV files come inside a ZIP locked with AES-256; open it with 7-Zip or WinRAR (Windows), or The Unarchiver or Keka (Mac). The built-in Windows and Mac ZIP tools cannot open AES-locked files.
+- If a password is lost, an admin can look it up in *Recent exports* on the same page; the lookup is recorded in the audit trail. Locked files can be downloaded by their creator for 24 hours.
+- To give another page's tables export buttons, add the page to `hr_export_reports()` in `app/Support/export.php`.
+
+Details: [docs/report-exports.md](docs/report-exports.md).
+
+---
+
 ## Install the HR1–HR4 database
 
 Import these files in phpMyAdmin (or with the `mysql` client) after the HR3 schema `database/schema/hr3.sql`:
@@ -272,7 +311,10 @@ Import these files in phpMyAdmin (or with the `mysql` client) after the HR3 sche
 3. `database/migrations/20261121_rbac_access_fixes.sql`: access corrections for existing installations.
 4. `database/migrations/20261121_self_service_upgrades.sql`: document requests, announcements, official business, half-day leave, 13th-month runs, applicant password reset and wider columns for encryption.
 5. `database/migrations/20261121_administrative_module.sql`: the Administrative department (facilities, records, legal, visitors), its role and permissions.
-6. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`). Remove them later with `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
+6. `database/migrations/20261124_performance_appraisals.sql`: appraisal cycles, KPI goals, self-review and approval for regular employees.
+7. `database/migrations/20261124_audit_trail.sql`: audit trail columns, indexes, the no-edit rule and the `audit.view` permission.
+8. `database/migrations/20261124_export_protection.sql`: export protection settings and the export register.
+9. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`). Remove them later with `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
 
 Then run `php tools/encrypt-sensitive-data.php --init` once. It creates the encryption key `HR_DATA_KEY` in `.env` and encrypts the government ID and bank numbers already stored. **Back up that key with your database backups and copy it to the production server's `.env`**: without it the encrypted numbers cannot be read.
 
@@ -386,7 +428,7 @@ The database fixtures write only connection-local temporary tables; existing HR 
 
 ### Back-End & API
 - **PHP** for server-side logic and custom APIs  
-- **Composer** with **mPDF** for password-protected PDFs  
+- **Composer** with **mPDF** (password-protected PDFs) and **PhpSpreadsheet** (Excel exports in AES-256 ZIP files)  
 - **Google reCAPTCHA** for form security  
 - **Google Authenticator (PHP)** for 2FA  
 
@@ -405,7 +447,7 @@ This suite provides a **complete HR management solution** for HR3 Atiera Hotel &
 - Accurate attendance tracking  
 - Efficient scheduling and shift management  
 - Streamlined leave and claims processing  
-- Secure user authentication and PDF protection  
+- Secure user authentication, a complete audit trail and password-protected exports  
 - Centralized HR analytics for informed decision-making  
 
 
@@ -449,7 +491,7 @@ Tailwind source lives in `resources/css/tailwind.css`; the build writes `public/
 
 `public/index.php`, `logout.php`, chat-history files and `app-shell.php` remain thin adapters to controllers in `app/Http/Controllers/`. Existing feature pages and API handlers live in their corresponding folders inside `public/`. Put new shared business behavior in `app/`, templates in `resources/views/`, and browser files in `public/assets/`.
 
-The PHP process needs write access to `storage/cache/mpdf/`, `storage/reports/` and existing upload directories under `public/`. Existing uploads and pictures retain their relative URL and database paths. Public placement does not require login for media downloads; page and API access remains controlled by each handler's session and role checks. See [security notes](docs/security.md) for existing upload-access limitations.
+The PHP process needs write access to `storage/cache/mpdf/`, `storage/reports/`, `storage/private/exports/` (protected exports, kept 24 hours) and existing upload directories under `public/`. Existing uploads and pictures retain their relative URL and database paths. Public placement does not require login for media downloads; page and API access remains controlled by each handler's session and role checks. See [security notes](docs/security.md) for existing upload-access limitations.
 
 Workspace navigation uses `app/Support/page_response.php`, `public/assets/js/navigation.js` and `page-runtime.js`. Keep shared assets in manifest order, add new UI destinations to the existing navigation allowlist, and use `data-native-navigation` for full-document flows. See [UI architecture](docs/ui-architecture.md) for lifecycle and fallback rules.
 
