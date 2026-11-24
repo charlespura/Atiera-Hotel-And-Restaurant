@@ -61,6 +61,7 @@ $users = hr_all(
       WHERE " . implode(' AND ', $where) . ' ORDER BY u.username LIMIT 200',
     $params
 );
+$canSeeAudit = hr_can('audit.view') || hr_has_role('Super Admin', 'Admin');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -82,7 +83,8 @@ $users = hr_all(
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>User</th><th>Employee</th><th>Roles</th><th>Add role</th></tr></thead><tbody>
   <?php foreach ($users as $u): $userRoles = array_filter(explode(',', (string) $u['role_ids'])); ?>
     <tr>
-      <td data-label="User"><strong><?= hr_e($u['username']) ?></strong> <?= $u['is_active'] ? '' : hr_badge('Terminated') ?><br><small class="hr-muted"><?= hr_e($u['email']) ?></small></td>
+      <td data-label="User"><strong><?= hr_e($u['username']) ?></strong> <?= $u['is_active'] ? '' : hr_badge('Terminated') ?><br><small class="hr-muted"><?= hr_e($u['email']) ?></small>
+        <?php if ($canSeeAudit): ?><br><a class="hr-link" href="<?= hr_e(hr3_url('/rbac/auditTrail.php') . '?actor=' . rawurlencode($u['user_id'])) ?>"><small>Activity</small></a><?php endif; ?></td>
       <td data-label="Employee"><?= hr_e($u['name'] ?: '—') ?><br><small class="hr-muted"><?= hr_e($u['department_name']) ?></small></td>
       <td data-label="Roles"><div class="hr-actions">
         <?php foreach ($userRoles as $roleId): $name = $roleNames[$roleId] ?? '?'; ?>

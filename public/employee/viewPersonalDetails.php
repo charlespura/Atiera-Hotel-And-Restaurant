@@ -43,6 +43,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $end_date = empty($end_date) ? null : $end_date;
     $hire_date = empty($hire_date) ? null : $hire_date;
 
+    // Audit trail: the record as it was before this change.
+    $auditBefore = $conn->prepare("SELECT * FROM employees WHERE employee_id = ?");
+    $auditBefore->bind_param("s", $employee_id);
+    $auditBefore->execute();
+    $auditBefore = $auditBefore->get_result()->fetch_assoc() ?: [];
+
     $sql = "UPDATE employees SET
                 employee_code = ?,
                 first_name = ?,
@@ -89,6 +95,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($stmt->execute()) {
         $message = "Employee updated successfully!";
         $messageType = "success";
+        $auditAfter = compact('employee_code', 'first_name', 'middle_name', 'last_name', 'preferred_name', 'dob', 'gender', 'personal_email',
+            'phone', 'hire_date', 'end_date', 'department_id', 'position_id', 'contract_type_id', 'status', 'salary_currency', 'salary_amount');
+        hr3_audit('employee.employee.update', [
+            'description' => 'Updated employee record of ' . trim($first_name . ' ' . $last_name) . ' (' . $employee_code . ')',
+            'details' => ['employee_id' => $employee_id],
+            'target_user_id' => $auditBefore['user_id'] ?? null,
+            'before' => array_intersect_key($auditBefore, $auditAfter),
+            'after' => $auditAfter,
+        ]);
     } else {
         $message = "Error: " . $stmt->error;
         $messageType = "error";

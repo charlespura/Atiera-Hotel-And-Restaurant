@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // cron_send_discord_notifications.php - Run every minute
 include __DIR__ . '/../../config/database/main.php';
 $Main = $conn;

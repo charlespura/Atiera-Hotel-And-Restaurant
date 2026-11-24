@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
@@ -58,6 +59,22 @@ function logUserLogin($mainConn, $user_id, $login_status) {
     ");
     $stmt->bind_param("ssss", $user_id, $ip_address, $user_agent, $login_status);
     $stmt->execute();
+
+    // Audit trail (app/Support/audit.php)
+    if ($login_status !== '2FA_REQUIRED') {
+        global $username;
+        $ok = $login_status === 'SUCCESS';
+        $who = $user_id ? hr3_audit_user_lookup((string) $user_id) : null;
+        hr3_audit($ok ? 'auth.mobile_login' : ($login_status === 'LOCKED' ? 'auth.mobile_login.locked' : 'auth.mobile_login.failed'), [
+            'module' => 'auth',
+            'status' => $ok ? 'success' : 'failed',
+            'description' => $ok ? 'Signed in on the mobile app'
+                : ($login_status === 'LOCKED' ? 'Mobile sign-in blocked (account locked)' : 'Failed mobile sign-in') . ' for "' . mb_substr((string) $username, 0, 64) . '"',
+            'target_user_id' => $user_id,
+            'details' => ['username' => mb_substr((string) $username, 0, 64), 'result' => $login_status],
+            'actor' => ['user_id' => $ok ? $user_id : null, 'type' => 'mobile', 'name' => $who['name'] ?? ((string) $username ?: 'Unknown'), 'role' => null],
+        ]);
+    }
 }
 
 $input = json_decode(file_get_contents("php://input"), true);

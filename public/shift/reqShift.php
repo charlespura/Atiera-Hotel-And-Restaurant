@@ -261,6 +261,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 error_log("approve_request: no request details found for request_id={$reqId}");
             }
 
+            hr3_audit('shift.request.approve', [
+                'description' => 'Approved shift request' . ($reqDetails ? ' (' . str_replace('_', ' ', $reqType) . ') of ' . hr3_audit_employee_name($reqDetails['employee_id']) . ' for ' . $reqDetails['request_date'] : ' ' . $reqId),
+                'details' => ['request_id' => $reqId, 'employee_id' => $reqDetails['employee_id'] ?? null, 'request_type' => $reqDetails['request_type'] ?? null, 'request_date' => $reqDetails['request_date'] ?? null],
+                'after' => ['status' => 'approved'],
+            ]);
             $_SESSION['flash_message'] = "✅ Request approved successfully!";
             header("Location: " . $_SERVER['PHP_SELF']);
             exit;
@@ -284,10 +289,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 WHERE request_id = ?
             ");
             $stmt->bind_param("s", $reqId);
-            if (!$stmt->execute()) {
+            $rejected = $stmt->execute();
+            if (!$rejected) {
                 error_log("reject_request: update failed: " . $stmt->error);
             }
             $stmt->close();
+            hr3_audit('shift.request.reject', ['description' => 'Rejected shift request ' . $reqId, 'status' => $rejected ? 'success' : 'failed', 'details' => ['request_id' => $reqId], 'after' => ['status' => 'rejected']]);
 
             $_SESSION['flash_message'] = "✅ Request rejected successfully!";
             header("Location: " . $_SERVER['PHP_SELF']);

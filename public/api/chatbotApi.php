@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 // The chat widget uses /api/chatbot.php. This route keeps older clients working.

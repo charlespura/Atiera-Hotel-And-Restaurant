@@ -6,6 +6,16 @@ ini_set('display_errors', 1);
 
 session_start();
 include HR3_ROOT . '/config/database/main.php';
+require_once HR3_ROOT . '/app/Support/audit.php';
+
+// Audit trail: written while the session still says who is signing out.
+if (!empty($_SESSION['user_id'])) {
+    hr3_audit('auth.logout', [
+        'module' => 'auth',
+        'description' => 'Signed out' . (isset($_GET['timeout']) ? ' (session timed out)' : ''),
+        'target_user_id' => $_SESSION['user_id'],
+    ]);
+}
 
 // 🔹 Log logout by updating the latest successful login for this user
 if (isset($_SESSION['user_id'])) {

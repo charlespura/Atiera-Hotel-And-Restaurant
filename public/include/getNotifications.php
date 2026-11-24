@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // Bell notifications for the signed-in user. Which rows are visible is decided in one place,
 // app/Support/notification_scope.php (own + department for managers + shared admin rows for admins),
 // and so is the page each notification opens (hr_notification_link()).

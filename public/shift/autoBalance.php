@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start(); 
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;

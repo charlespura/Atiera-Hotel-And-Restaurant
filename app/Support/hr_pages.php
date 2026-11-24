@@ -53,5 +53,6 @@ function hr_module_pages(): array
         'legal' => ['Legal: contracts, permits and cases', ['legal', 'contract', 'permit', 'license', 'case', 'complaint'], '/administrative/legal.php', 'legal.view'],
         'visitors' => ['Visitor management', ['visitor', 'guest pass', 'front desk', 'check in visitor'], '/administrative/visitors.php', 'visitor.register'],
         'roles' => ['Roles and permissions', ['rbac', 'role', 'permission', 'access'], '/rbac/assignments.php', 'role.assign'],
+        'audit_trail' => ['Audit trail (user activity log)', ['audit', 'audit trail', 'activity log', 'who approved', 'who deleted', 'user actions', 'history'], '/rbac/auditTrail.php', 'audit.view'],
     ];
 }

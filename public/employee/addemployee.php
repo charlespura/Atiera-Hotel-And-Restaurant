@@ -261,6 +261,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($stmt->execute()) {
             $message = "Employee added successfully!";
             $messageType = "success";
+            hr3_audit('employee.employee.create', [
+                'description' => 'Added employee ' . trim($formData['first_name'] . ' ' . $formData['last_name']) . ' (' . $formData['employee_code'] . ')',
+                'details' => ['employee_id' => $id, 'employee_code' => $formData['employee_code'], 'department_id' => $formData['department_id'],
+                    'position_id' => $formData['position_id'], 'status' => $formData['status'], 'hire_date' => $hire_date],
+            ]);
             // Clear form data on success
             $formData = [];
         } else {

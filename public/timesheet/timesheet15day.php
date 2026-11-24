@@ -273,6 +273,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
         ");
         $stmt->bind_param('sss', $action, $periodStart, $periodEnd);
         $stmt->execute();
+        hr3_audit('timesheet.period.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], ['description' => $action . " all timesheets from $periodStart to $periodEnd (" . $stmt->affected_rows . ' changed)', 'details' => ['period_start' => $periodStart, 'period_end' => $periodEnd, 'status' => $action, 'rows_changed' => $stmt->affected_rows]]);
 
         if ($stmt->affected_rows > 0) {
             $_SESSION['message'] = "All timesheets from $periodStart to $periodEnd set to $action.";

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 /**
  * Report Generator - Supports mPDF and PhpSpreadsheet

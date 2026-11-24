@@ -1,6 +1,7 @@
 
 
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 if (session_status() === PHP_SESSION_NONE) {
   session_start();
 }

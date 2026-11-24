@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // schedule_table_content.php
 
 if($selected_role && isset($employees) && $employees->num_rows > 0): ?>

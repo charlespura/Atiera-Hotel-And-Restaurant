@@ -9,6 +9,7 @@ date_default_timezone_set('Asia/Manila');
 // Local development mode comes from .env (APP_ENV=local), never from the request:
 // the Host header is chosen by the visitor, so it must not switch off login checks.
 require_once HR3_ROOT . '/app/Support/env.php';
+require_once HR3_ROOT . '/app/Support/audit.php';
 $isLocal = hr3_is_local_env();
 
 // Clear verification session if user is accessing the page directly
@@ -258,7 +259,22 @@ function recordLoginAttempt($mainConn, $userId, $username, $status, $lockExpires
         VALUES (?, ?, ?, ?, NOW(), ?, ?)
     ");
     $stmt->bind_param("ssssss", $userId, $username, $ipAddress, $userAgent, $status, $lockExpiresAt);
-    return $stmt->execute();
+    $saved = $stmt->execute();
+
+    // Audit trail: failed and blocked sign-ins (successful ones are logged in finalizeLogin()).
+    if ($status !== 'SUCCESS') {
+        $attempted = mb_substr((string) $username, 0, 64);
+        hr3_audit($status === 'LOCKED' ? 'auth.login.locked' : 'auth.login.failed', [
+            'module' => 'auth',
+            'status' => 'failed',
+            'description' => ($status === 'LOCKED' ? 'Sign-in blocked (account locked) for "' : 'Failed sign-in for "') . $attempted . '"'
+                . ($lockExpiresAt ? ' · locked until ' . $lockExpiresAt : ''),
+            'target_user_id' => $userId,
+            'details' => ['username' => $attempted, 'account_found' => $userId !== null, 'lock_expires_at' => $lockExpiresAt],
+            'actor' => ['user_id' => null, 'type' => 'guest', 'name' => $attempted !== '' ? $attempted : 'Unknown', 'role' => null],
+        ]);
+    }
+    return $saved;
 }
 
 /**
@@ -595,6 +611,19 @@ function finalizeLogin($user, $mainConn, $acceptTerms = false, $remember = false
         $stmt->execute();
     }
     
+    // Audit trail: successful sign-in and how it was completed.
+    $page = hr3_audit_page();
+    $via = $page === 'user/quick_login_redirect.php' ? 'quick sign-in code'
+        : ($page === 'user/qr_login_redirect.php' ? 'QR code'
+        : ($trustDevice ? 'device verification code'
+        : (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? 'remember me' : (($_POST['action'] ?? '') === 'verify_2fa' ? 'two-factor code' : 'password'))));
+    hr3_audit('auth.login', [
+        'module' => 'auth',
+        'description' => 'Signed in with ' . $via . ($remember ? ' (remember me on)' : ''),
+        'target_user_id' => $user['user_id'],
+        'details' => ['username' => $user['username'], 'via' => $via, 'remember_me' => (bool) $remember, 'trusted_device' => (bool) $trustDevice],
+    ]);
+
     // Redirect to dashboard
     header("Location: timesheet/dashboard.php");
     exit;

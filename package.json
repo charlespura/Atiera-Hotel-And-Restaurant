@@ -1,7 +1,7 @@
 {
   "scripts": {
     "build:css": "tailwindcss -i ./resources/css/tailwind.css -o ./public/assets/css/tailwind.css",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --env-file=tests/test.env --test tests/*.test.cjs"
   },
   "dependencies": {
     "@tailwindcss/cli": "^4.1.18",

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
 require_once __DIR__ . '/../../app/Support/page_access.php'; // RBAC page gate (endpoint without the bootstrap)
 hr_enforce_page_access();
@@ -61,6 +62,13 @@ if (isset($_REQUEST['confirm']) && $_REQUEST['confirm'] === 'yes') {
             $placeholders = implode(',', array_fill(0, count($idArray), '?'));
             $types = str_repeat('s', count($idArray));
             
+            // Audit trail: keep the names, because the rows are about to be removed.
+            $auditStmt = $conn->prepare("SELECT employee_id, employee_code, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id IN ($placeholders)");
+            $auditStmt->bind_param($types, ...$idArray);
+            $auditStmt->execute();
+            $auditDeleted = $auditStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $auditStmt->close();
+
             // Delete from employees table
             $sql = "DELETE FROM employees WHERE employee_id IN ($placeholders)";
             $stmt = $conn->prepare($sql);
@@ -70,6 +78,10 @@ if (isset($_REQUEST['confirm']) && $_REQUEST['confirm'] === 'yes') {
                 $deletedCount = $stmt->affected_rows;
                 $message = $deletedCount . ' employee(s) deleted successfully';
                 $messageType = 'success';
+                hr3_audit('employee.employee.delete', [
+                    'description' => 'Deleted ' . $deletedCount . ' employee(s): ' . implode(', ', array_column($auditDeleted, 'name')),
+                    'details' => ['employees' => $auditDeleted],
+                ]);
             } else {
                 $message = 'Error deleting employees: ' . $conn->error;
                 $messageType = 'error';
