@@ -7,8 +7,6 @@ firebase-admin-key.json
 # Google Vision API service account key
 vision-api-sa.json
 
-timesheet.php
-
 # Installed dependencies; lockfiles and compiled browser assets stay in source.
 /node_modules/
 /vendor/
