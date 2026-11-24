@@ -9,7 +9,6 @@ if (session_status() === PHP_SESSION_NONE) {
 include __DIR__ . '/../../config/database/main.php';
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 // Must be logged in
 if (!isset($_SESSION['user_id'])) {

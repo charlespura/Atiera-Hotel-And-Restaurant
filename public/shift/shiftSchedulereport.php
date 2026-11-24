@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 use Mpdf\Mpdf;
 require_once __DIR__ . '/../../vendor/autoload.php';

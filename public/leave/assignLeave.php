@@ -4,7 +4,6 @@ require_once __DIR__ . '/../../app/Support/navigation.php';
 require_once __DIR__ . '/../../bootstrap/app.php';
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 // Include heartbeat file
 require_once __DIR__ . '/../../config/heartbeat.php';
 
@@ -260,7 +259,6 @@ $loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
 $approver = $loggedInUserId; // keep for consistency
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 // DB Connections
 include __DIR__ . '/../../config/database/employee.php';

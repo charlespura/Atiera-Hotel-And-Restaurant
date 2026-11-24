@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // getPositions.php
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 session_start();
 
 if (!isset($_GET['department_id'])) {

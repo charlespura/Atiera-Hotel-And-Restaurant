@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../../bootstrap/app.php';
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     if (session_status() === PHP_SESSION_NONE) {
@@ -1091,7 +1090,6 @@ if ($start_date && $end_date) {
 </html>
 <?php
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 require_once __DIR__ . '/../../config/heartbeat.php';
 
 // Update heartbeat for Time & Attendance module

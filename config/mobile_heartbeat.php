@@ -1,6 +1,5 @@
 <?php
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 // Credentials live in config/database/main.php — change them there, not here.
 function getDBCredentials($dbType = 'main') {

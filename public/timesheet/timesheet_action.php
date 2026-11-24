@@ -5,7 +5,6 @@ require_once __DIR__ . '/../../app/Support/page_access.php'; // RBAC page gate (
 hr_enforce_page_access();
 header('Content-Type: application/json');
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 include __DIR__ . '/../../config/database/main.php';
 

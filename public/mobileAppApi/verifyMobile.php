@@ -5,7 +5,6 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // ----------------------------------------------------
 date_default_timezone_set('Asia/Manila');
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 header("Content-Type: application/json");
 header("Access-Control-Allow-Origin: *");

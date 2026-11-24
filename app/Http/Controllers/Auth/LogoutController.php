@@ -2,7 +2,6 @@
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 session_start();
 include HR3_ROOT . '/config/database/main.php';

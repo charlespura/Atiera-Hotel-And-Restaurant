@@ -60,3 +60,42 @@ function hr3_is_local_env(): bool
 {
     return strtolower((string) hr3_env('APP_ENV', 'production')) === 'local';
 }
+
+/** True only when .env says APP_DEBUG=true. Missing or anything else means false. */
+function hr3_is_debug(): bool
+{
+    return filter_var(hr3_env('APP_DEBUG', 'false'), FILTER_VALIDATE_BOOLEAN);
+}
+
+/**
+ * The one place that decides whether PHP errors appear on the page. Pages must not call
+ * ini_set('display_errors', ...) themselves.
+ *   APP_DEBUG=true  -> errors on the page and in the log (your laptop only)
+ *   anything else   -> errors in the log only; visitors never see paths, SQL or table names
+ * The log is storage/logs/php-errors.log, or PHP's own error_log when that folder is not writable.
+ * Command-line scripts (tools/, cron) keep PHP's normal output so errors still print in the terminal.
+ */
+function hr3_apply_error_settings(): void
+{
+    static $applied = false;
+    if ($applied) {
+        return;
+    }
+    $applied = true;
+
+    error_reporting(E_ALL);
+    ini_set('log_errors', '1');
+
+    $logDir = HR3_ROOT . '/storage/logs';
+    if (is_dir($logDir) && is_writable($logDir)) {
+        ini_set('error_log', $logDir . '/php-errors.log');
+    }
+
+    if (PHP_SAPI !== 'cli') {
+        $show = hr3_is_debug() ? '1' : '0';
+        ini_set('display_errors', $show);
+        ini_set('display_startup_errors', $show);
+    }
+}
+
+hr3_apply_error_settings();

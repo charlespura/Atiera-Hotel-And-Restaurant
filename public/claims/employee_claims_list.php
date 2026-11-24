@@ -4,7 +4,6 @@ session_start();
 require_once __DIR__ . '/../../app/Support/page_access.php'; // RBAC page gate (endpoint without the bootstrap)
 hr_enforce_page_access();
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../index.php");

@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../../bootstrap/app.php';
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 // Start session at the VERY BEGINNING before any output
 if (session_status() === PHP_SESSION_NONE) {
