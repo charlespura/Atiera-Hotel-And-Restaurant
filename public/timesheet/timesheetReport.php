@@ -3,7 +3,6 @@ require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 require_once __DIR__ . '/../../bootstrap/app.php';
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }

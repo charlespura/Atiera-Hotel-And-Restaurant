@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../../../app/Support/audit_request.php'; // audit trail
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 ?>
 
 <?php
@@ -15,7 +14,6 @@ if (!$employeeId) {
 
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 include __DIR__ . '/../../../config/database/main.php';
 $shiftConn = $conn; // For clarity

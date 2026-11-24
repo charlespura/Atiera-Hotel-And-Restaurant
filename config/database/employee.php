@@ -27,14 +27,15 @@ if (!empty($hr3DbConfigOnly)) {
 }
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 // Create connection
 $conn = new mysqli($host, $user, $pass, $db);
 
 // Check connection
 if ($conn->connect_error) {
-    die("Database connection failed: " . $conn->connect_error);
+    error_log('Database connection failed (' . basename(__FILE__) . '): ' . $conn->connect_error);
+    http_response_code(503);
+    die(hr3_is_debug() ? 'Database connection failed: ' . $conn->connect_error : 'The system is temporarily unavailable. Please try again later.');
 }
 
 // Charset

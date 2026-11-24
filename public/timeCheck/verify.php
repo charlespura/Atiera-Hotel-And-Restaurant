@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 if (!isset($_SESSION['geo_allowed']) || $_SESSION['geo_allowed'] !== true) {
     header("HTTP/1.1 403 Forbidden");

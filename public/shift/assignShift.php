@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../../bootstrap/app.php';
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 // Include heartbeat file
 require_once __DIR__ . '/../../config/heartbeat.php';
 
@@ -817,7 +816,6 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             // Employee view (unchanged)
             if (in_array($roles, ['Employee'])):
               error_reporting(E_ALL);
-              ini_set('display_errors', 1);
 
               if (session_status() === PHP_SESSION_NONE) {
                   session_start();

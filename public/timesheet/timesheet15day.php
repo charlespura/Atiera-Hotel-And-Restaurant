@@ -5,7 +5,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -238,7 +237,6 @@ if(isset($_GET['download_pdf'])){
 
 <?php
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 
 // Session info

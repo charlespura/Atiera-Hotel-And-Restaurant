@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // Enable error reporting for debugging
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 // Set headers for JSON response
 header("Content-Type: application/json");
