@@ -46,7 +46,7 @@ const check = (pass, message, detail) => {
 };
 const assertBrowser = async (expression, message) => check(await evaluate(expression), message);
 const ready = page => wait(`document.readyState==='complete' && document.querySelector('#review-page')?.dataset.page===${JSON.stringify(page)} && document.querySelector('#review-page')?.dataset.ready==='true' && !!window.HRTheme && !!window.HRUI`);
-const fullNavigate = async route => { await send('Page.navigate', { url: base + '/AtieraHr3/' + route }); await ready(route.split('/').at(-1).split('.php')[0]); await pause(80); };
+const fullNavigate = async route => { await send('Page.navigate', { url: base + '/AtieraHotelAndRestaurant/' + route }); await ready(route.split('/').at(-1).split('.php')[0]); await pause(80); };
 const click = async selector => { await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`); };
 const snapshotShell = () => evaluate(`window.__reviewSidebar=document.getElementById('sidebar');window.__reviewChat=document.getElementById('chatbotBox');window.__reviewShellToken=window.__reviewDocumentIdentity;true`);
 const assertShell = label => assertBrowser(`window.__reviewShellToken===window.__reviewDocumentIdentity && window.__reviewSidebar===document.getElementById('sidebar') && window.__reviewChat===document.getElementById('chatbotBox')`, label);
@@ -70,7 +70,7 @@ try {
         else await assertBrowser(`!document.documentElement.classList.contains('mobile-navigation-open') && document.getElementById('mobile-menu-overlay').hidden`, `${width}: choosing a page closes the mobile drawer`);
         await assertBrowser(`document.querySelector('.sidebar-link[aria-current="page"]')?.getAttribute('href').endsWith('/employee/employee.php')`, `${width}: sidebar active state follows the destination`);
         await assertBrowser(`document.title==='Review Employee' && document.getElementById('main-content-title').textContent==='Review Employee'`, `${width}: title and account header refresh`);
-        await wait(`document.getElementById('review-fetch-result').textContent==='/AtieraHr3/employee/review-data.json'`);
+        await wait(`document.getElementById('review-fetch-result').textContent==='/AtieraHotelAndRestaurant/employee/review-data.json'`);
         await assertBrowser(`getComputedStyle(document.getElementById('review-relative-style')).color==='rgb(13, 97, 135)' && window.review.assets.some(url=>url.includes('/employee/review-relative.js'))`, `${width}: relative page scripts, stylesheet, and fetch use the new module directory`);
         await assertBrowser(`jQuery.fn.DataTable.isDataTable('#review-table') && jQuery('#review-table').DataTable().page.info().recordsTotal===15`, `${width}: actual DataTables initialize on new page content`);
         await click('#review-inline-action');
@@ -86,7 +86,7 @@ try {
         await assertBrowser(`document.querySelector('[data-module-nav-toggle]').getAttribute('aria-expanded')==='false'`, `${width}: Configure menu closes with Escape`);
         await click('#review-relative-link'); await ready('addemployee');
         await assertShell(`${width}: relative module links also preserve the sidebar`);
-        await assertBrowser(`location.pathname==='/AtieraHr3/employee/addemployee.php' && location.search==='?filter=active'`, `${width}: relative module link pushes the correct URL`);
+        await assertBrowser(`location.pathname==='/AtieraHotelAndRestaurant/employee/addemployee.php' && location.search==='?filter=active'`, `${width}: relative module link pushes the correct URL`);
         await click('#review-query-link');
         await wait(`location.search==='?filter=approved&department=HR3&tag=one&tag=two' && document.getElementById('review-page').dataset.query===location.search.slice(1)`);
         await assertShell(`${width}: query-only record filters preserve the sidebar`);
@@ -125,7 +125,7 @@ try {
         await assertShell(`${width}: repeated navigation retains the original sidebar and assistant`);
         await click('#review-slow-link'); await pause(80);
         await click('.sidebar-link[href$="/timesheet/timesheet.php"]'); await ready('timesheet'); await pause(900);
-        await assertBrowser(`location.pathname==='/AtieraHr3/timesheet/timesheet.php' && document.getElementById('review-page').dataset.page==='timesheet'`, `${width}: a slower previous request cannot overwrite the most recent page`);
+        await assertBrowser(`location.pathname==='/AtieraHotelAndRestaurant/timesheet/timesheet.php' && document.getElementById('review-page').dataset.page==='timesheet'`, `${width}: a slower previous request cannot overwrite the most recent page`);
         await assertShell(`${width}: cancelled navigation preserves the shell`);
         await assertBrowser(`document.querySelectorAll('#sidebar').length===1 && document.querySelectorAll('#chatbotBox').length===1 && document.querySelectorAll('iframe').length===0`, `${width}: no duplicated shell or iframe is introduced`);
         await assertBrowser(`document.documentElement.scrollWidth<=innerWidth`, `${width}: page replacement remains inside the viewport`);
@@ -151,7 +151,7 @@ try {
         const index = events.length;
         await click(selector); await wait(`!!document.querySelector(${JSON.stringify(marker)})`);
         check(await evaluate(`window.__reviewDocumentIdentity`) !== token, `${label} uses a full native document fallback`);
-        if (selector === '#review-login-link') await assertBrowser(`location.pathname==='/AtieraHr3/index.php' && location.search==='?expired=1'`, 'login fallback honors the final server redirect URL');
+        if (selector === '#review-login-link') await assertBrowser(`location.pathname==='/AtieraHotelAndRestaurant/index.php' && location.search==='?expired=1'`, 'login fallback honors the final server redirect URL');
         if (selector === '#review-mutation-link') check(!requestsSince(index).some(request => request.type === 'Fetch' && request.url.includes('deleteEmployee.php')), 'mutation links are never prefetched or fetched as page navigation');
     }
 

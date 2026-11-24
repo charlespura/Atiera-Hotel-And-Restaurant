@@ -26,7 +26,7 @@ function ui(fetch) {
         document: { createElement: () => new Element(), getElementById: id => nodes.get(id) },
         box: { querySelectorAll: () => shortcuts },
         userInput: nodes.get('userInput'), sendBtn: nodes.get('sendBtn'), voiceBtn: nodes.get('voiceBtn'), chatContent: nodes.get('chatContent'),
-        fetch, apiUrl: '/AtieraHr3/api/chatbotApi.php?action=chatbot', chatbotCsrfToken: 'offline-token',
+        fetch, apiUrl: '/AtieraHotelAndRestaurant/api/chatbotApi.php?action=chatbot', chatbotCsrfToken: 'offline-token',
         saveHistory: (sender, text) => saved.push({ sender, text }),
         linkify: text => text, appendChatLinks() {}, appendChatSources() {}, chatReplyForHistory: text => text,
         renderChatAnswer: (element, data) => { element.textContent = data.reply; }, chatHistoryPayload: data => data.reply,

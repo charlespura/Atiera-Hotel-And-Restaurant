@@ -13,7 +13,7 @@ function sendVerificationEmail($email, $username, $verification_link, $expiryHou
         $possiblePaths = [
             HR3_ROOT,                              // project root
             dirname(HR3_ROOT),                      // shared-host parent directory
-            '/Applications/XAMPP/xamppfiles/htdocs/AtieraHr3', // Full path
+            '/Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant', // Full path
         ];
         
         $envPath = null;

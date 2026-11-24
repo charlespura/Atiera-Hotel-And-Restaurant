@@ -2,7 +2,7 @@
 
 The web root is `public/`; URL paths below map to files inside it unless an internal source path is given. Configuration, environment files, service-account keys, dependencies and generated reports stay outside that root. Existing public uploads retain their direct-download behavior. Apache blocks executable upload extensions, but confidential file access still needs application authorization. See [deployment instructions](public-root.md).
 
-This document summarizes the security features and security concerns visible in the PHP code under `AtieraHr3`.
+This document summarizes the security features and security concerns visible in the PHP code under `AtieraHotelAndRestaurant`.
 
 ## 1. Authentication Controls
 
@@ -177,7 +177,7 @@ These are not protections. These are risks visible from the PHP files that shoul
 - Example patterns appear in dashboard filters, claims queries, and some reporting/filter logic.
 - Those spots should be reviewed line by line and converted to parameterized queries.
 
-### Secrets and backups under AtieraHr3
+### Secrets and backups under AtieraHotelAndRestaurant
 - System-health backups are written to private `storage/backups/`.
 - Secret JSON keys and `.env` are outside `public/`; the compatibility Apache rules also deny direct requests for them.
 - If web server rules are misconfigured, these files could become downloadable.

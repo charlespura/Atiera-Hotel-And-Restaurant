@@ -2,7 +2,7 @@
 require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 /**
  * Report Generator - Supports mPDF and PhpSpreadsheet
- * Location: /Applications/XAMPP/xamppfiles/htdocs/AtieraHr3/include/generate_report.php
+ * Location: /Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant/include/generate_report.php
  */
 
 session_start();

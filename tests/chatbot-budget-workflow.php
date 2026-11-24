@@ -7,7 +7,7 @@ require __DIR__ . '/../app/Services/Chatbot/HrDataTools.php';
 // Reproduce the full production tool catalog without a database, key or network.
 $reflection = new ReflectionClass(HrDataTools::class);
 $tools = $reflection->newInstanceWithoutConstructor();
-foreach (['basePath' => '/AtieraHr3', 'scope' => 'all'] as $name => $value) {
+foreach (['basePath' => '/AtieraHotelAndRestaurant', 'scope' => 'all'] as $name => $value) {
     $property = $reflection->getProperty($name);
     $property->setAccessible(true);
     $property->setValue($tools, $value);
@@ -47,7 +47,7 @@ try {
             $check($name === 'get_employee_directory' && $arguments === ['employee_name' => 'Sample Person'], 'The employee name must reach the existing authorized tool unchanged.');
             return ['success' => true, 'scope' => 'all', 'total' => 1, 'returned' => 1, 'offset' => 0, 'truncated' => false,
                 'records' => [['employee_name' => 'Sample Person', 'department' => 'HR', 'position' => 'Administrator']]];
-        }, '/AtieraHr3');
+        }, '/AtieraHotelAndRestaurant');
     $answer = $assistant->reply('who is Sample Person', [], ['role' => 'Admin']);
     $check($answer['provider'] === 'groq' && count($payloads) === 2, 'A first question requiring a lookup must complete both calls.');
     $check($answer['reply'] === 'Sample Person works in the HR department.', 'The grounded answer must reach the caller.');
@@ -78,7 +78,7 @@ try {
             return ['success' => true, 'total' => 3, 'records' => array_map(static fn($day) => [
                 'date' => '2026-11-' . $day, 'shift_name' => 'Morning', 'start_time' => '08:00', 'end_time' => '17:00',
             ], [17, 18, 19])];
-        }, '/AtieraHr3', new ChatbotClock(static fn() => new DateTimeImmutable('2026-11-13T09:00:00Z')));
+        }, '/AtieraHotelAndRestaurant', new ChatbotClock(static fn() => new DateTimeImmutable('2026-11-13T09:00:00Z')));
     $scheduleAnswer = $scheduleAssistant->reply('is nov17 18 19have work', [], ['role' => 'Employee']);
     $check($scheduleCalls === 2 && $scheduleAnswer['provider'] === 'groq', 'The reported schedule question must complete through AI beyond the old cap.');
     $metrics = $scheduleClient->metrics();

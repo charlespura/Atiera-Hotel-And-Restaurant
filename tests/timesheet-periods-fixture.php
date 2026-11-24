@@ -12,8 +12,8 @@ $vendorDirectory = getenv('HR3_REVIEW_VENDOR_DIR') ?: sys_get_temp_dir() . '/hr3
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 
-if (preg_match('~^/AtieraHr3/(assets/|picture/)~', $requestPath)) {
-    $file = realpath($projectRoot . '/public' . substr($requestPath, strlen('/AtieraHr3')));
+if (preg_match('~^/AtieraHotelAndRestaurant/(assets/|picture/)~', $requestPath)) {
+    $file = realpath($projectRoot . '/public' . substr($requestPath, strlen('/AtieraHotelAndRestaurant')));
     if (!$file || strpos($file, $projectRoot . '/') !== 0 || !is_file($file)) { http_response_code(404); exit; }
     $types = ['css'=>'text/css', 'js'=>'text/javascript', 'png'=>'image/png', 'jpg'=>'image/jpeg', 'svg'=>'image/svg+xml'];
     header('Content-Type: ' . ($types[pathinfo($file, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
@@ -26,10 +26,10 @@ if (strpos($requestPath, '/review-vendor/') === 0) {
     readfile($file); exit;
 }
 if ($requestPath === '/favicon.ico') { http_response_code(204); exit; }
-if ($requestPath === '/AtieraHr3/get_chat_history.php') {
+if ($requestPath === '/AtieraHotelAndRestaurant/get_chat_history.php') {
     header('Content-Type: application/json'); echo '[]'; exit;
 }
-if (strpos($requestPath, '/AtieraHr3/include/') === 0 || strpos($requestPath, '/AtieraHr3/api/') === 0 || $requestPath === '/AtieraHr3/save_chat_history.php') {
+if (strpos($requestPath, '/AtieraHotelAndRestaurant/include/') === 0 || strpos($requestPath, '/AtieraHotelAndRestaurant/api/') === 0 || $requestPath === '/AtieraHotelAndRestaurant/save_chat_history.php') {
     header('Content-Type: application/json'); echo '[]'; exit;
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

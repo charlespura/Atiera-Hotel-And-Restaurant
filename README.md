@@ -415,7 +415,7 @@ This suite provides a **complete HR management solution** for HR3 Atiera Hotel &
 The browser-facing application lives in `public/`. Shared PHP code, configuration, templates, database files and dependencies live outside that web root:
 
 ```text
-AtieraHr3/
+AtieraHotelAndRestaurant/
 ├── app/                # Controllers, services, middleware and shared helpers
 ├── bootstrap/          # Application initialization and filesystem paths
 ├── config/             # Private configuration and database connections
@@ -431,7 +431,7 @@ AtieraHr3/
 └── node_modules/       # Local frontend build dependencies
 ```
 
-Set Apache's **DocumentRoot to `AtieraHr3/public`** and enable its `.htaccess` rules. A ready-to-adapt XAMPP virtual-host example is in [docs/apache-vhost.conf](docs/apache-vhost.conf); see [public-folder deployment](docs/public-root.md) for setup and verification. The repository `.htaccess` also preserves existing `http://localhost/AtieraHr3/` URLs when XAMPP still serves the parent `htdocs` directory. Pages keep their existing URLs such as `/user/profile.php` and `/api/chatbotApi.php`; do not add `public` to application links.
+Set Apache's **DocumentRoot to `AtieraHotelAndRestaurant/public`** and enable its `.htaccess` rules. A ready-to-adapt XAMPP virtual-host example is in [docs/apache-vhost.conf](docs/apache-vhost.conf); see [public-folder deployment](docs/public-root.md) for setup and verification. The repository `.htaccess` also preserves existing `http://localhost/AtieraHotelAndRestaurant/` URLs when XAMPP still serves the parent `htdocs` directory. Pages keep their existing URLs such as `/user/profile.php` and `/api/chatbotApi.php`; do not add `public` to application links.
 
 ```sh
 composer install

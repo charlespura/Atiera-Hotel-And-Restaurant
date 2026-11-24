@@ -225,4 +225,4 @@ SELECT e.employee_id, lt.leave_type_id, COALESCE(lt.max_days_per_year, 0), 0, NO
  WHERE e.employee_id LIKE 'demo-emp-%'
    AND NOT EXISTS (SELECT 1 FROM employee_leave_balance b WHERE b.employee_id = e.employee_id AND b.leave_type_id = lt.leave_type_id);
 
--- Done. Sign in at http://localhost/AtieraHr3/ as demo.admin / Demo@12345.
+-- Done. Sign in at http://localhost/AtieraHotelAndRestaurant/ as demo.admin / Demo@12345.

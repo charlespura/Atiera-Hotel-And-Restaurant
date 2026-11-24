@@ -14,7 +14,7 @@ function hr3_navigation_base_path(array $server, ?string $siteRoot = null): stri
     $publicRoot = $root && is_dir($root . '/public') ? realpath($root . '/public') : $root;
     $documentRoot = $server['DOCUMENT_ROOT'] ?? '';
     $documentRoot = is_string($documentRoot) && $documentRoot !== '' ? realpath($documentRoot) : false;
-    $fallback = $root && basename($root) === 'AtieraHr3' ? '/AtieraHr3' : '';
+    $fallback = $root && in_array(basename($root), ['AtieraHotelAndRestaurant', 'AtieraHr3'], true) ? '/' . basename($root) : '';
     if ($root && $documentRoot) {
         if ($root === $documentRoot || $publicRoot === $documentRoot) {
             $fallback = '';
@@ -144,7 +144,8 @@ function hr3_resolve_legacy_page($requested, string $siteRoot, string $basePath)
     }
 
     $path = '/' . ltrim($path, '/');
-    foreach (array_unique([$basePath, '/AtieraHr3']) as $prefix) {
+    // '/AtieraHr3' is the project's former folder name; keep old bookmarks working.
+    foreach (array_unique([$basePath, '/AtieraHotelAndRestaurant', '/AtieraHr3']) as $prefix) {
         if ($prefix !== '' && strpos($path, $prefix . '/') === 0) {
             $path = substr($path, strlen($prefix));
             break;

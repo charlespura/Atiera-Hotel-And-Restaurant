@@ -73,7 +73,7 @@ $SEARCH_PAGES = [
     [
         "title" => "Manage Allowed Location",
         "keywords" => ["manage location", "allowed location"],
-        // "url" => "/AtieraHr3/timeCheck/manageAllowedLocation.php",
+        // "url" => "/AtieraHotelAndRestaurant/timeCheck/manageAllowedLocation.php",
         "roles" => ["Admin"]
     ],
 

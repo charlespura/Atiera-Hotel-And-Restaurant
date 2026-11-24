@@ -76,28 +76,28 @@ function hr3_partial_review_actual_start($title, $nav = null, $extras = '') {
 }
 function hr3_partial_review_actual_page($requestPath): bool {
     $connection = new Hr3PartialReviewConnection();
-    if ($requestPath === '/AtieraHr3/shift/assignShift.php') {
+    if ($requestPath === '/AtieraHotelAndRestaurant/shift/assignShift.php') {
         hr3_partial_review_actual_start('Shift and Schedule | Assign Shift', 'shift/shiftnavbar.php');
         require_once __DIR__ . '/partial-navigation-schedule.php';
         hr3_partial_review_actual_schedule();
         echo '</main></div></div></body></html>'; return true;
     }
-    if ($requestPath === '/AtieraHr3/timeAndattendance/time.php') {
+    if ($requestPath === '/AtieraHotelAndRestaurant/timeAndattendance/time.php') {
         ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Time and Attendance | Attendance Log</title><script src="/review-vendor/jquery.min.js"></script><script src="/review-vendor/lucide.min.js"></script><?php require HR3_ROOT . '/resources/views/partials/assets.php'; ?><link rel="stylesheet" href="/review-vendor/select2.min.css"><script src="/review-vendor/select2.min.js"></script></head><body class="h-screen overflow-hidden"><div class="flex h-full"><?php
         hr3_partial_review_sidebar();
         require_once __DIR__ . '/partial-navigation-attendance.php';
         hr3_partial_review_actual_attendance('time', 'hr3_partial_review_header');
         echo '</div></body></html>'; return true;
     }
-    if ($requestPath === '/AtieraHr3/employee/employee.php') {
+    if ($requestPath === '/AtieraHotelAndRestaurant/employee/employee.php') {
         hr3_partial_review_actual_template('employee/employee.php', ['conn'=>$connection]); return true;
     }
-    if ($requestPath === '/AtieraHr3/employee/addemployee.php') {
+    if ($requestPath === '/AtieraHotelAndRestaurant/employee/addemployee.php') {
         hr3_partial_review_actual_template('employee/addemployee.php', ['conn'=>$connection,'message'=>'','messageType'=>'','formData'=>[],'errors'=>[],
             'departments'=>$connection->query('SELECT * FROM departments'),'positions'=>$connection->query('SELECT * FROM positions'),
             'contracts'=>$connection->query('SELECT * FROM contract_types'),'statuses'=>$connection->query('SELECT * FROM employee_statuses')]); return true;
     }
-    if ($requestPath === '/AtieraHr3/user/userProfile.php') {
+    if ($requestPath === '/AtieraHotelAndRestaurant/user/userProfile.php') {
         $rows = [];
         foreach (['Alexandra Rivera','Michael Santos','Beatriz Cruz'] as $index=>$name) {
             [$first,$last] = explode(' ', $name, 2);
@@ -105,13 +105,13 @@ function hr3_partial_review_actual_page($requestPath): bool {
         }
         hr3_partial_review_actual_template('user/userProfile.php', ['empConn'=>$connection,'shiftConn'=>$connection,'res'=>new Hr3PartialReviewResult($rows),'imageUploadError'=>'']); return true;
     }
-    if ($requestPath === '/AtieraHr3/user/changePassword.php') {
+    if ($requestPath === '/AtieraHotelAndRestaurant/user/changePassword.php') {
         hr3_partial_review_actual_template('user/changePassword.php', ['message'=>'','messageType'=>'']); return true;
     }
-    if ($requestPath === '/AtieraHr3/user/createUser.php') {
+    if ($requestPath === '/AtieraHotelAndRestaurant/user/createUser.php') {
         hr3_partial_review_actual_template('user/createUser.php', ['conn'=>$connection,'empConn'=>$connection,'mainConn'=>$connection,'message'=>'','messageType'=>'']); return true;
     }
-    if ($requestPath === '/AtieraHr3/timesheet/employee_dashboard.php' || $requestPath === '/AtieraHr3/timesheet/dashboard.php') {
+    if ($requestPath === '/AtieraHotelAndRestaurant/timesheet/employee_dashboard.php' || $requestPath === '/AtieraHotelAndRestaurant/timesheet/dashboard.php') {
         $employee = ['first_name'=>'Alexandra','employee_code'=>'HR3-0001','department_name'=>'HR3','position_name'=>'HR3 Administrator','contract_name'=>'Regular','hire_date'=>'2025-08-30','status'=>1];
         hr3_partial_review_actual_template('timesheet/employee_dashboard.php', ['employee'=>$employee,'totalAttendance'=>20,'presentThisMonth'=>18,'totalLeave'=>5,'totalClaims'=>3,'pendingLeave'=>1,'approvedLeave'=>3,'rejectedLeave'=>1,'chartLabels'=>['Oct 21','Oct 22','Oct 23'],'chartCounts'=>[1,1,1]]); return true;
     }

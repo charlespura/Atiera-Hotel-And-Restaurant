@@ -33,10 +33,10 @@ test('public files and private source use separate filesystem roots', () => {
 
 test('navigation preserves root, alias, direct-public and compatibility-rewritten URLs', () => {
     const filename = path.join(publicRoot, 'user/profile.php');
-    for (const prefix of ['', '/AtieraHr3', '/AtieraHr3/public', '/hr/portal']) {
+    for (const prefix of ['', '/AtieraHotelAndRestaurant', '/AtieraHotelAndRestaurant/public', '/hr/portal']) {
         const documentRoot = prefix ? path.dirname(root) : publicRoot;
         assert.equal(basePath({ DOCUMENT_ROOT: documentRoot, SCRIPT_FILENAME: filename, SCRIPT_NAME: prefix + '/user/profile.php' }), prefix);
-        assert.equal(basePath({ DOCUMENT_ROOT: documentRoot, SCRIPT_FILENAME: filename, SCRIPT_NAME: '/AtieraHr3/public/user/profile.php', REQUEST_URI: prefix + '/user/profile.php?tab=personal' }), prefix);
+        assert.equal(basePath({ DOCUMENT_ROOT: documentRoot, SCRIPT_FILENAME: filename, SCRIPT_NAME: '/AtieraHotelAndRestaurant/public/user/profile.php', REQUEST_URI: prefix + '/user/profile.php?tab=personal' }), prefix);
         assert.equal(basePath({ DOCUMENT_ROOT: documentRoot, SCRIPT_FILENAME: path.join(publicRoot, 'index.php'), SCRIPT_NAME: prefix + '/public/index.php', REQUEST_URI: prefix + '/' }), prefix);
     }
     assert.equal(basePath({ DOCUMENT_ROOT: publicRoot }), '');
@@ -44,7 +44,7 @@ test('navigation preserves root, alias, direct-public and compatibility-rewritte
 });
 
 test('search and keyboard-shortcut links follow the current installation prefix', () => {
-    for (const prefix of ['', '/AtieraHr3', '/hr/portal']) {
+    for (const prefix of ['', '/AtieraHotelAndRestaurant', '/hr/portal']) {
         const links = JSON.parse(execFileSync(php, ['-r', `
             $_SERVER = ['SCRIPT_NAME' => getenv('HR3_TEST_PREFIX') . '/user/profile.php'];
             require getenv('HR3_TEST_ROOT') . '/public/include/search_index.php';
@@ -53,7 +53,7 @@ test('search and keyboard-shortcut links follow the current installation prefix'
         `], { encoding: 'utf8', env: { ...process.env, HR3_TEST_ROOT: root, HR3_TEST_PREFIX: prefix } }));
         for (const link of links.filter(link => link.startsWith('/'))) {
             assert.ok(link.startsWith(prefix + '/'), link);
-            if (!prefix) assert.ok(!link.startsWith('/AtieraHr3/'), link);
+            if (!prefix) assert.ok(!link.startsWith('/AtieraHotelAndRestaurant/'), link);
         }
     }
 });

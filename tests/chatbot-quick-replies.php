@@ -16,7 +16,7 @@ $result = ['success' => true, 'total' => 1, 'records' => [$record]];
 $client = new GroqClient('offline-key', 'offline-model', static function () {
     throw new LogicException('Common requests must never contact Groq.');
 }, time() + 600);
-foreach (['', '/AtieraHr3', '/nested/hr3'] as $base) {
+foreach (['', '/AtieraHotelAndRestaurant', '/nested/hr3'] as $base) {
     $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(__DIR__ . '/missing-knowledge'), $definitions,
         static function ($name, $arguments) use (&$calls, &$result): array {
             $calls[] = [$name, $arguments];

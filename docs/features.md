@@ -1,6 +1,6 @@
 # HR3 Feature Inventory
 
-This document summarizes the features implemented in the PHP code inside `AtieraHr3`, starting from `index.php` and following the actual application flow. Existing feature URLs remain in place; shared implementation files now live in `app/`, `bootstrap/`, `config/`, and `resources/`. See [project architecture](architecture.md) for their responsibilities.
+This document summarizes the features implemented in the PHP code inside `AtieraHotelAndRestaurant`, starting from `index.php` and following the actual application flow. Existing feature URLs remain in place; shared implementation files now live in `app/`, `bootstrap/`, `config/`, and `resources/`. See [project architecture](architecture.md) for their responsibilities.
 
 ## 1. Entry Flow
 
