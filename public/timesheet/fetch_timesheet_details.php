@@ -27,7 +27,8 @@ if (!$startDate || !$endDate || $startDate->format('Y-m-d') !== $viewStart || $e
     echo "<p class='text-center text-gray-500'>Invalid period.</p>";
     exit;
 }
-$role = trim(explode(',', $_SESSION['roles'] ?? 'Employee')[0]);
+require_once __DIR__ . '/../../app/Support/rbac.php'; // hr3_role(): role from permissions
+$role = hr3_role('timesheet');
 $employeeScope = $role === 'Employee' ? ' AND t.user_id = ?' : '';
 $detailsQuery = $mainConn->prepare("
     SELECT 

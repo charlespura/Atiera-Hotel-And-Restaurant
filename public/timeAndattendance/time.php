@@ -779,6 +779,21 @@ function getRealTimeHeatmap($mainConn, $empConn) {
 // Handle POST
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
     $employee_id = $_POST['employee_id'];
+    // Manual clock times change someone's attendance: only who approves attendance
+    // corrections for that employee (RBAC attendance.correction.approve: department or all).
+    $targetStmt = $empConn->prepare("SELECT employee_id, department_id FROM employees WHERE employee_id = ? LIMIT 1");
+    $targetStmt->bind_param('s', $employee_id);
+    $targetStmt->execute();
+    $target = $targetStmt->get_result()->fetch_assoc();
+    $targetStmt->close();
+    $canEnter = !empty($_SESSION['rbac_loaded'])
+        ? ($target && hr_scope('attendance.correction.approve') !== null && hr_scope('attendance.correction.approve') !== 'own'
+            && hr_can('attendance.correction.approve', ['employee_id' => $target['employee_id'], 'department_id' => $target['department_id']]))
+        : in_array($_SESSION['roles'] ?? '', ['Admin', 'Manager'], true);
+    if (!$canEnter) {
+        http_response_code(403);
+        exit('You do not have permission to enter attendance for this employee.');
+    }
     $work_date   = $_POST['work_date'];
     $clock_in    = !empty($_POST['clock_in']) ? $_POST['clock_in'] : null;
     $clock_out   = !empty($_POST['clock_out']) ? $_POST['clock_out'] : null;
@@ -1260,7 +1275,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           </div>
         </div>
 
-        <!-- Manual Clock In/Out Form -->
+        <!-- Manual Clock In/Out Form: only for who approves attendance corrections (RBAC) -->
+        <?php if (empty($_SESSION['rbac_loaded']) || in_array(hr_scope('attendance.correction.approve'), ['department', 'all'], true)): ?>
         <div class="filter-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-6">
           <h2 class="text-xl font-bold mb-4">Manual Clock In/Out</h2>
           
@@ -1318,6 +1334,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             </div>
           </form>
         </div>
+        <?php endif; ?>
 
         <!-- Attendance Records Table -->
         <?php

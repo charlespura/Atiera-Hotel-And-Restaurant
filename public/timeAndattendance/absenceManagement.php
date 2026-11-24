@@ -177,6 +177,14 @@ if (!empty($_GET['flash_message'])) {
     $inlineFlash = $_GET['flash_message'];
 }
 
+/* Changing absences (status, penalties, manual absences) needs RBAC
+   attendance.correction.approve for all departments; other viewers only read. */
+$canManageAbsences = !empty($_SESSION['rbac_loaded']) ? hr_scope('attendance.correction.approve') === 'all' : (($_SESSION['roles'] ?? '') === 'Admin');
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['action_update']) || isset($_POST['action_create'])) && !$canManageAbsences) {
+    http_response_code(403);
+    exit('You do not have permission to change absences.');
+}
+
 /* Handle status update */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_update'])) {
     $absence_id = $_POST['absence_id'];

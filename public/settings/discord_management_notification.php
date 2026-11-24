@@ -34,30 +34,11 @@ $userId = $_SESSION['user_id'];
 $isAdmin = false;
 $isManager = false;
 
-// Get user roles from user_roles table (in main database)
-$roleSql = "
-    SELECT r.name as role_name
-    FROM user_roles ur
-    INNER JOIN roles r ON r.role_id = ur.role_id
-    WHERE ur.user_id = ?
-";
-$roleStmt = $Main->prepare($roleSql);
-if ($roleStmt) {
-    $roleStmt->bind_param("s", $userId);
-    $roleStmt->execute();
-    $roleResult = $roleStmt->get_result();
-
-    while ($roleRow = $roleResult->fetch_assoc()) {
-        $roleName = strtolower($roleRow['role_name']);
-        if ($roleName === 'admin') {
-            $isAdmin = true;
-        }
-        if ($roleName === 'manager') {
-            $isManager = true;
-        }
-    }
-    $roleStmt->close();
-}
+// Admin / Manager from RBAC permissions for the settings module (hr3_role() in rbac.php),
+// not role names, so Super Admin and other roles with the same keys are recognized.
+$settingsRole = hr3_role('settings');
+$isAdmin = $settingsRole === 'Admin';
+$isManager = $settingsRole === 'Manager';
 
 // Allow access if admin OR manager
 if (!$isAdmin && !$isManager) {

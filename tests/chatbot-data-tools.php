@@ -57,6 +57,8 @@ try {
     }
 
     $definitions = $tools->definitions();
+    // get_module_records needs a dataset; it has its own RBAC checks below.
+    $definitions = array_values(array_filter($definitions, static fn($definition) => $definition['function']['name'] !== HrModuleDataTools::NAME));
     foreach ($definitions as $definition) {
         $name = $definition['function']['name'];
         $properties = (array) $definition['function']['parameters']['properties'];
@@ -117,7 +119,7 @@ try {
             foreach ($definition['function']['parameters']['properties']['page']['enum'] as $pageName) {
                 $link = $tools->execute('get_navigation_link', ['page' => $pageName]);
                 $relative = substr($link['url'], strlen('/AtieraHotelAndRestaurant'));
-                $check('navigation target exists ' . $pageName, $link['success'] && is_file($root . $relative));
+                $check('navigation target exists ' . $pageName, $link['success'] && is_file($root . '/public' . $relative));
             }
         }
     }
@@ -215,6 +217,68 @@ try {
             $check($name . ' employee filter cannot widen scope', $result['success'] && $empty);
         }
     }
+    // HR1 / HR2 / HR4 / Administrative records: each real role's RBAC permissions decide
+    // which datasets exist and which rows come back.
+    $roleNames = array_column($main->query('SELECT name FROM roles ORDER BY name')->fetch_all(MYSQLI_ASSOC), 'name');
+    $ownName = $emp->query("SELECT CONCAT(first_name, ' ', last_name) AS n FROM employees WHERE employee_id = '" . $emp->real_escape_string($identity['employee_id']) . "'")->fetch_assoc()['n'];
+    $departmentAndOwn = array_unique(array_merge($departmentNames, [$ownName]));
+    $moduleFields = ['salary_amount', 'salary_min', 'salary_max', 'monthly_salary', 'basic_pay', 'gross_pay', 'net_pay', 'total_deductions', 'final_pay_amount',
+        'final_pay_breakdown', 'amount', 'employee_share', 'employer_share', 'phone', 'email', 'address', 'dob', 'password_hash', 'resume_path', 'cover_letter',
+        'answers', 'file_path', 'verification_code', 'issued_data', 'id_type', 'badge_no', 'old_value', 'new_value', 'reason', 'comments', 'notes', 'self_comments',
+        'justification', 'review_note', 'location_or_link', 'development_plan', 'body', 'purpose_detail'];
+    foreach ($roleNames as $roleName) {
+        $stmt = $main->prepare('SELECT p.name, rp.scope FROM role_permissions rp JOIN roles r ON r.role_id = rp.role_id JOIN permissions p ON p.permission_id = rp.permission_id WHERE r.name = ?');
+        $stmt->bind_param('s', $roleName);
+        $stmt->execute();
+        $permissions = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'scope', 'name');
+        $stmt->close();
+        $rbacIdentity = array_merge($identity, ['role' => $roleName, 'roles' => [$roleName], 'permissions' => $permissions]);
+        $rbac = new HrDataTools($main, $emp, $rbacIdentity, '/AtieraHotelAndRestaurant');
+        $module = null;
+        foreach ($rbac->definitions() as $definition) {
+            if ($definition['function']['name'] === HrModuleDataTools::NAME) $module = $definition['function'];
+        }
+        $datasets = $module['parameters']['properties']['dataset']['enum'] ?? [];
+        $check($roleName . ' module datasets follow permissions', $module !== null && in_array('announcements', $datasets, true));
+        foreach ($datasets as $dataset) {
+            $result = $rbac->execute(HrModuleDataTools::NAME, ['dataset' => $dataset, 'limit' => 25]);
+            $valid = ($result['success'] ?? false) === true && $result['returned'] <= 25 && $result['returned'] === count($result['records']);
+            foreach ($result['records'] ?? [] as $record) {
+                if (array_intersect(array_keys($record), $moduleFields)) $valid = false;
+                // Own scope may only return my rows; department scope my department's rows.
+                if (isset($record['employee_name']) && $result['scope'] === 'self' && $record['employee_name'] !== $ownName) $valid = false;
+                if (isset($record['employee_name']) && $result['scope'] === 'department' && !in_array($record['employee_name'], $departmentAndOwn, true)) $valid = false;
+            }
+            $check($roleName . ' module ' . $dataset . ' reads safely within scope', $valid);
+            $mine = $rbac->execute(HrModuleDataTools::NAME, ['dataset' => $dataset, 'self_only' => true]);
+            $selfValid = ($mine['success'] ?? false) === true;
+            foreach ($mine['records'] ?? [] as $record) {
+                if (isset($record['employee_name']) && $record['employee_name'] !== $ownName) $selfValid = false;
+            }
+            $check($roleName . ' module ' . $dataset . ' self_only stays mine', $selfValid);
+        }
+        if ($roleName === 'Super Admin') {
+            $check('Super Admin sees every module dataset', count($datasets) === 30);
+            $check('Super Admin HR3 scope is all departments', ChatbotAccess::fromIdentity($rbacIdentity)->overall() === 'all');
+            $check('Super Admin gets global account totals', array_key_exists('global_account_totals', $rbac->execute('get_user_statistics', [])));
+        }
+        if ($roleName === 'Employee') {
+            $check('Employee cannot read restricted module data', !array_intersect($datasets, ['applications', 'job_offers', 'payroll_periods', 'legal_matters', 'succession_plans', 'headcount', 'requisitions']));
+            $check('Employee module request outside role refused', $rbac->execute(HrModuleDataTools::NAME, ['dataset' => 'payroll_periods'])['success'] === false);
+            $check('Employee directory is self only', $rbac->execute('get_employee_directory', [])['total'] === 1);
+            foreach (['overtime_requests', 'document_requests', 'benefit_enrollments', 'course_enrollments'] as $dataset) {
+                $result = $rbac->execute(HrModuleDataTools::NAME, ['dataset' => $dataset, 'employee_name' => '__chatbot_nonexistent_' . bin2hex(random_bytes(8))]);
+                $check('Employee module ' . $dataset . ' name filter cannot widen scope', $result['success'] && $result['total'] === 0);
+            }
+        }
+        if ($roleName === 'Payroll Officer') {
+            $check('Payroll Officer attendance is all, schedules own', ChatbotAccess::fromIdentity($rbacIdentity)->scope('attendance.view') === 'all'
+                && ChatbotAccess::fromIdentity($rbacIdentity)->scope('schedule.view') === 'self');
+        }
+    }
+    $check('unknown dataset refused', $tools->execute(HrModuleDataTools::NAME, ['dataset' => 'users'])['success'] === false);
+    $check('module dataset argument required to be text', $tools->execute(HrModuleDataTools::NAME, ['dataset' => ['x']])['success'] === false);
+
     $main->close();
     $emp->close();
 } catch (Throwable $error) {

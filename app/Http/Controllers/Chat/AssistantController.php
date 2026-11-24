@@ -142,18 +142,30 @@ try {
     if (!$employee) {
         hr3_chatbot_json(['success' => false, 'error' => 'Your employee profile could not be verified. Please log in again.'], 401);
     }
-    $stmt = $mainConn->prepare('SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.role_id WHERE ur.user_id = ?');
-    $stmt->bind_param('s', $userId);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $roles = [];
-    while ($row = $result->fetch_assoc()) $roles[] = $row['name'];
-    $stmt->close();
-    $role = 'Employee';
-    foreach (['Admin', 'HR Admin', 'HR3 Admin', 'Manager', 'Finance'] as $candidate) {
-        if (in_array($candidate, $roles, true)) { $role = $candidate; break; }
+    // Same RBAC as every page: roles -> permissions with own/department/all scope,
+    // read fresh from the database so role changes apply on the next message.
+    require_once HR3_ROOT . '/app/Support/rbac.php';
+    require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotAccess.php';
+    $permissions = null;
+    try {
+        $access = hr_load_access($mainConn, $userId);
+        $roles = $access['roles'];
+        $permissions = $access['permissions'];
+    } catch (mysqli_sql_exception $error) {
+        // RBAC tables missing (older database): fall back to the role names only.
+        $stmt = $mainConn->prepare('SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.role_id WHERE ur.user_id = ?');
+        $stmt->bind_param('s', $userId);
+        $stmt->execute();
+        $roles = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'name');
+        $stmt->close();
     }
-    $identity = ['user_id' => $userId, 'employee_id' => $employeeId, 'role' => $role, 'department_id' => $employee['department_id'], 'employee' => $employee];
+    $role = hr_display_role($roles ?: ['Employee']);
+    $identity = ['user_id' => $userId, 'employee_id' => $employeeId, 'role' => $role, 'roles' => $roles ?: ['Employee'],
+        'permissions' => $permissions, 'department_id' => $employee['department_id'], 'employee' => $employee];
+    // Page links (ChatbotNavigation) read the session's permissions; use the fresh ones
+    // for this request. The session itself was already closed, so nothing is saved.
+    $_SESSION['rbac_loaded'] = $permissions !== null;
+    $_SESSION['permissions'] = $permissions ?? [];
     $basePath = hr3_navigation_base_path($_SERVER, HR3_ROOT);
     require_once HR3_ROOT . '/app/Services/Chatbot/HrActionTools.php';
     require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotActionSession.php';

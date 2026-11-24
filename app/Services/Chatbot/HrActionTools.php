@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/HrActionStore.php';
 require_once __DIR__ . '/HrWorkflowTools.php';
+require_once __DIR__ . '/ChatbotAccess.php';
 
 /** AI tools prepare validated changes; only the separate confirmation endpoint writes. */
 final class HrActionTools
@@ -18,15 +19,16 @@ final class HrActionTools
         $this->workflows = new HrWorkflowTools($store, $identity);
     }
 
+    /** RBAC decides: all-department leave approval and scheduling = admin (see ChatbotAccess). */
     private function admin(): bool
     {
-        return in_array(strtolower($this->identity['role'] ?? ''), ['admin', 'hr admin', 'hr3 admin'], true);
+        return ChatbotAccess::fromIdentity($this->identity)->authority() === 'admin';
     }
 
     private function allowed(bool $global = false): void
     {
         if ($this->admin()) return;
-        if (!$global && strtolower($this->identity['role'] ?? '') === 'manager' && !empty($this->identity['department_id'])) return;
+        if (!$global && ChatbotAccess::fromIdentity($this->identity)->authority() === 'manager') return;
         throw new InvalidArgumentException($global ? 'Only administrators can create holidays or shift types.' : 'Only administrators and department managers can approve leave or assign schedules.');
     }
 

@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/ChatbotNavigation.php';
+require_once __DIR__ . '/ChatbotAccess.php';
+require_once __DIR__ . '/HrModuleDataTools.php';
 
 /**
  * A deliberately small, read-only interface between the chatbot and HR records.
@@ -13,7 +15,20 @@ class HrDataTools
     private array $identity;
     private string $employeeDatabase;
     private string $basePath;
+    /** Scope of the tool being run; set per tool from its RBAC permission. */
     private string $scope;
+    private ChatbotAccess $access;
+    private ?HrModuleDataTools $modules = null;
+
+    /** The RBAC permission whose scope limits each records tool (same as its page). */
+    private const TOOL_PERMISSIONS = [
+        'get_attendance' => 'attendance.view', 'get_attendance_anomalies' => 'attendance.view', 'get_absences' => 'attendance.view',
+        'get_schedules' => 'schedule.view', 'get_employees_without_shifts' => 'schedule.view', 'get_shift_requests' => 'schedule.view',
+        'get_leave_balances' => 'leave.view', 'get_leave_requests' => 'leave.view',
+        'get_claims' => 'claims.view', 'get_timesheets' => 'timesheet.view',
+        'get_employee_directory' => 'employee.view', 'get_departments' => 'employee.view', 'get_positions' => 'employee.view',
+        'get_user_statistics' => 'employee.view', 'get_login_activity' => 'employee.view',
+    ];
 
     public function __construct(mysqli $mainConn, mysqli $empConn, array $identity, string $basePath)
     {
@@ -24,10 +39,8 @@ class HrDataTools
         $this->empConn = $empConn;
         $this->identity = $identity;
         $this->basePath = rtrim($basePath, '/');
-        $role = strtolower(trim((string) ($identity['role'] ?? 'Employee')));
-        $this->scope = in_array($role, ['admin', 'hr admin', 'hr3 admin'], true)
-            ? 'all'
-            : ($role === 'manager' && !empty($identity['department_id']) ? 'department' : 'self');
+        $this->access = ChatbotAccess::fromIdentity($identity);
+        $this->scope = $this->access->overall();
 
         // Use the configured connection rather than a hard-coded database name.
         $database = $this->rows($empConn, 'SELECT DATABASE() AS database_name')[0]['database_name'] ?? '';
@@ -35,6 +48,7 @@ class HrDataTools
             throw new RuntimeException('The employee database is unavailable.');
         }
         $this->employeeDatabase = '`' . str_replace('`', '``', $database) . '`';
+        $this->modules = new HrModuleDataTools($empConn, $identity, $this->access);
     }
 
     public function definitions(): array
@@ -80,8 +94,12 @@ class HrDataTools
             'mode' => ['type' => 'string', 'enum' => ['recent', 'top'], 'description' => 'recent returns last-login times; top ranks employees by successful login events. Defaults to recent.'],
         ]));
         $add('get_navigation_link', 'Get a verified internal page link. Links do not submit forms, modify records, or bypass the page access checks.', [
-            'page' => ['type' => 'string', 'enum' => array_keys((new ChatbotNavigation($this->basePath))->links($this->scope))],
+            'page' => ['type' => 'string', 'enum' => array_keys((new ChatbotNavigation($this->basePath))->links(isset($this->access) ? $this->access->overall() : $this->scope))],
         ]);
+        // HR1, HR2, HR4 and Administrative records, limited to the datasets this user's roles allow.
+        if ($this->modules !== null && ($module = $this->modules->definition()) !== null) {
+            $tools[] = $module;
+        }
         return $tools;
     }
 
@@ -104,6 +122,11 @@ class HrDataTools
                 throw new InvalidArgumentException('Unsupported tool arguments. Identity and access scope cannot be supplied.');
             }
             $this->validateArguments($arguments);
+            if ($name === HrModuleDataTools::NAME) {
+                return $this->modules->execute($arguments);
+            }
+            // Each tool reads only what its RBAC permission allows (own, department or all).
+            $this->scope = isset(self::TOOL_PERMISSIONS[$name]) ? $this->access->scope(self::TOOL_PERMISSIONS[$name]) : $this->access->overall();
             switch ($name) {
                 case 'get_my_profile': return $this->profile();
                 case 'get_navigation_link': return $this->navigation($arguments);
@@ -262,9 +285,9 @@ class HrDataTools
             $counts[$key] = (int) $value;
         }
         $result = ['success' => true, 'scope' => ($arguments['self_only'] ?? false) ? 'self' : $this->scope, 'statistics' => $counts];
-        // Unlinked accounts are outside employee/department scope. Only the
-        // application's exact Admin role may request these aggregate totals.
-        if (strtolower(trim((string) $this->identity['role'])) === 'admin' && !($arguments['self_only'] ?? false) && trim($arguments['employee_name'] ?? '') === '') {
+        // Unlinked accounts are outside employee/department scope. Only users who
+        // manage user accounts for the whole system may see these aggregate totals.
+        if ($this->access->granted('user.manage') === 'all' && !($arguments['self_only'] ?? false) && trim($arguments['employee_name'] ?? '') === '') {
             $global = $this->rows($this->mainConn, 'SELECT COUNT(*) AS total_users, COALESCE(SUM(is_active = 1), 0) AS active_users, COALESCE(SUM(is_verified = 1), 0) AS verified_users FROM users')[0];
             foreach ($global as $key => $value) {
                 $global[$key] = (int) $value;

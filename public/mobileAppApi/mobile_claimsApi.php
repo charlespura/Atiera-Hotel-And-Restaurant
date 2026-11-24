@@ -78,7 +78,11 @@ $roleQuery->execute();
 $roleResult = $roleQuery->get_result();
 $roleData = $roleResult->fetch_assoc();
 
-$role = $roleData['role_name'] ?? 'Employee';
+// Role from RBAC permissions for the claims module (hr3_role_for_user() in rbac.php),
+// not the first role name found: Super Admin, HR3 Admin and other roles work too.
+require_once __DIR__ . '/../../bootstrap/paths.php';
+require_once __DIR__ . '/../../app/Support/rbac.php';
+$role = hr3_role_for_user($claimsConn, (string) $userId, 'claims');
 
 // Check if user has multiple roles
 if (strpos($role, ',') !== false) {
@@ -87,9 +91,10 @@ if (strpos($role, ',') !== false) {
 }
 
 // Determine permissions
-$canApproveReject = in_array($role, ['Admin', 'Manager', 'Finance']);
-$canPay = in_array($role, ['Admin', 'Finance']);
-$canViewAll = in_array($role, ['Admin', 'Manager', 'Finance']);
+$claimPermissions = hr3_permissions_for_user($claimsConn, (string) $userId);
+$canApproveReject = isset($claimPermissions['claims.approve']);
+$canPay = isset($claimPermissions['claims.pay']);
+$canViewAll = in_array($claimPermissions['claims.view'] ?? null, ['department', 'all'], true);
 $canCancelAll = in_array($role, ['Admin', 'Manager']);
 
 // Debug info (you can remove this in production)

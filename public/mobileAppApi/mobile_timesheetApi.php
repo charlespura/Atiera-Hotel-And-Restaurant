@@ -57,7 +57,11 @@ $roleQuery = $mainConn->query("
 ");
 
 $roleData = $roleQuery->fetch_assoc();
-$role = $roleData['role_name'] ?? 'Employee';
+// Role from RBAC permissions for the timesheet module (hr3_role_for_user() in rbac.php),
+// not the first role name found: Super Admin, HR3 Admin and other roles work too.
+require_once __DIR__ . '/../../bootstrap/paths.php';
+require_once __DIR__ . '/../../app/Support/rbac.php';
+$role = hr3_role_for_user($mainConn, (string) $userId, 'timesheet');
 
 // Check if user has multiple roles
 if (strpos($role, ',') !== false) {

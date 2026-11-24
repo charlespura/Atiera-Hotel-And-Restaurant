@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/ChatbotAccess.php';
 
 /** Employee submissions, review queues and exports behind the same preview flow. */
 final class HrWorkflowTools
@@ -10,8 +11,9 @@ final class HrWorkflowTools
 
     public function __construct(HrActionStore $store, array $identity) { $this->store = $store; $this->identity = $identity; }
     public function supports(string $name): bool { return in_array($name, array_merge(self::ACTIONS, ['get_hr_workflow_options', 'list_hr_workflows', 'generate_hr_report']), true); }
-    private function admin(): bool { return in_array(strtolower($this->identity['role'] ?? ''), ['admin', 'hr admin', 'hr3 admin'], true); }
-    private function manager(): bool { return strtolower($this->identity['role'] ?? '') === 'manager' && !empty($this->identity['department_id']); }
+    // RBAC decides who reviews and who sees all departments (see ChatbotAccess::authority()).
+    private function admin(): bool { return ChatbotAccess::fromIdentity($this->identity)->authority() === 'admin'; }
+    private function manager(): bool { return ChatbotAccess::fromIdentity($this->identity)->authority() === 'manager'; }
     public function authorize(string $action): void
     {
         if (!$this->supports($action)) throw new InvalidArgumentException('That workflow is unavailable.');
