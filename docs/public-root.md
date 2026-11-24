@@ -51,7 +51,7 @@ The example denies the private project directory and grants access only to `publ
 
 ## Existing localhost URL
 
-If XAMPP still serves its normal `htdocs` directory, `http://localhost/AtieraHr3/` continues to work through the repository `.htaccess`. It rewrites requests into `public/`, protects private paths, and preserves request methods and query strings. Apache must allow `.htaccess` overrides for that installation. The preferred production setup is a document root pointed directly at `public/`.
+If XAMPP still serves its normal `htdocs` directory, `http://localhost/AtieraHotelAndRestaurant/` continues to work through the repository `.htaccess`. It rewrites requests into `public/`, protects private paths, and preserves request methods and query strings. Apache must allow `.htaccess` overrides for that installation. The preferred production setup is a document root pointed directly at `public/`.
 
 The `public/.htaccess` rules disable directory listings, reject hidden files and private paths, block executable extensions in existing media directories, and preserve old CSS and QR-code URLs. PHP's built-in server does not apply these rules; use Apache when checking deployment access controls.
 
@@ -65,7 +65,7 @@ The `public/.htaccess` rules disable directory listings, reject hidden files and
 
 These filesystem helpers do not create browser URLs. Existing relative links, form targets, API paths and stored attachment paths remain relative to the same web root as before. Shared CSS, JavaScript, chatbot navigation and demo media use the new filesystem paths.
 
-Update any external scheduled email command to `php /path/to/AtieraHr3/tools/cron/email_notifications.php`. The former web path `settings/cron_email_notifications.php` is no longer exposed. The legacy shift exporter's Composer files and installed vendor tree moved together to `lib/shift/`; dependency versions are unchanged.
+Update any external scheduled email command to `php /path/to/AtieraHotelAndRestaurant/tools/cron/email_notifications.php`. The former web path `settings/cron_email_notifications.php` is no longer exposed. The legacy shift exporter's Composer files and installed vendor tree moved together to `lib/shift/`; dependency versions are unchanged.
 
 `public/` means web-accessible, not logged-in-only. Protected PHP pages still enforce their existing session and role checks. Images and existing uploads retain their previous direct-download behavior. This migration does not add authentication to uploaded documents; confidential attachments require private storage and an authorized download handler.
 
@@ -80,7 +80,7 @@ HR3_HTTP_BASE_URL=http://atierahr3.local node --test tests/public-root.test.cjs
 For the existing XAMPP layout:
 
 ```sh
-HR3_HTTP_BASE_URL=http://localhost/AtieraHr3 node --test tests/public-root.test.cjs
+HR3_HTTP_BASE_URL=http://localhost/AtieraHotelAndRestaurant node --test tests/public-root.test.cjs
 ```
 
 The HTTP checks verify public assets and legacy asset paths, guest GET/POST redirects, bookmark query strings, rejection of POSTs to the legacy shell, missing pages, private configuration/source/dependency paths, and blocked executable upload paths. They do not submit authenticated business actions. Full logged-in database, mobile-client and external-service workflows still need a configured application environment.

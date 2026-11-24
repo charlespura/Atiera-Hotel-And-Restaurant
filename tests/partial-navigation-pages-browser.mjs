@@ -16,13 +16,13 @@ const wait=async expression=>{for(let index=0;index<160;index++){try{if(await ev
 const check=(pass,message,detail)=>{checks.push({pass:!!pass,message,...(detail===undefined?{}:{detail})});if(!pass)console.error('FAIL '+message+' '+JSON.stringify(detail));};
 const assertBrowser=async(expression,message)=>check(await evaluate(expression),message);
 const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click();true`);
-const navigate=async route=>{const success=await evaluate(`HRNavigation.navigate(${JSON.stringify(base+'/AtieraHr3/'+route+'?actual=1')})`);check(success,'actual '+route+' completes partial navigation');await wait(`!document.documentElement.classList.contains('hr-navigating')`);await pause(100);if(await evaluate(`/Fatal error:|Warning:|Notice:/.test(document.body.innerText)`))throw Error('PHP fixture error in '+route);};
+const navigate=async route=>{const success=await evaluate(`HRNavigation.navigate(${JSON.stringify(base+'/AtieraHotelAndRestaurant/'+route+'?actual=1')})`);check(success,'actual '+route+' completes partial navigation');await wait(`!document.documentElement.classList.contains('hr-navigating')`);await pause(100);if(await evaluate(`/Fatal error:|Warning:|Notice:/.test(document.body.innerText)`))throw Error('PHP fixture error in '+route);};
 await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
 await send('Page.addScriptToEvaluateOnNewDocument',{source:`window.__reviewDocumentIdentity=String(Math.random());localStorage.setItem('wakeWordEnabled','false');`});
 try {
     for(const width of [1440,390]){
         await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});
-        await send('Page.navigate',{url:base+'/AtieraHr3/employee/employee.php?actual=1'});
+        await send('Page.navigate',{url:base+'/AtieraHotelAndRestaurant/employee/employee.php?actual=1'});
         await wait(`document.readyState==='complete'&&!!window.HRNavigation&&!!jQuery.fn.dataTable&&jQuery.fn.DataTable.isDataTable('#employeeTable')`);
         await evaluate(`HRNavigation.ready`);
         await evaluate(`window.__actualShellToken=window.__reviewDocumentIdentity;window.__actualSidebar=document.getElementById('sidebar');window.__actualChat=document.getElementById('chatbotBox');true`);

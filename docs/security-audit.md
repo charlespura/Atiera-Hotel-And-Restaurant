@@ -1,7 +1,7 @@
 # Security Audit and Go-Live Plan
 
 **Date:** 21 November 2026
-**Scope:** the whole `AtieraHr3` repository on branch `main`, including uncommitted changes, plus its git history.
+**Scope:** the whole `AtieraHotelAndRestaurant` repository on branch `main`, including uncommitted changes, plus its git history.
 **Related:** [security.md](security.md) lists the security features the system already has. This file is newer and replaces its "risks" and "recommendations" sections (9 and 10).
 
 > **Verdict: not ready for real users yet.**
@@ -49,7 +49,7 @@ Fixing these five takes the system from "anyone can take it over" to "a normal w
 - **Scan of all 239 PHP files in `public/`.** For each file: does it check for a login, does it build SQL from request input, how does it handle uploads, does it escape output, and does it check a CSRF token.
 - **Git history scan (841 commits)** for passwords, API keys and private keys. Secret values are **not** copied into this file.
 - **Dependency scan** with `composer audit` and `npm audit`.
-- **One live check on the local XAMPP copy:** `GET /AtieraHr3/api/fullApi.php?table=users` with no login returned 15 user rows that include the columns `password_hash`, `remember_token`, `two_factor_secret`, `device_token` and `verification_token`. Only the column names were printed.
+- **One live check on the local XAMPP copy:** `GET /AtieraHotelAndRestaurant/api/fullApi.php?table=users` with no login returned 15 user rows that include the columns `password_hash`, `remember_token`, `two_factor_secret`, `device_token` and `verification_token`. Only the column names were printed.
 
 **Not done:** no test against the live server, no attempt to exploit the upload, no review of the Android/iOS app itself, and no check of the production hosting settings.
 

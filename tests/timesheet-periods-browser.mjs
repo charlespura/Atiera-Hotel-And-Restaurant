@@ -16,7 +16,7 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const wait=async expression=>{for(let index=0;index<180;index++){try{if(await evaluate(expression))return;}catch{}await pause(40);}throw Error('Timed out: '+expression);};
 const check=(pass,message,detail)=>{checks.push({pass:!!pass,message,...(detail===undefined?{}:{detail})});if(!pass)console.error('FAIL '+message+' '+JSON.stringify(detail));};
 const assertBrowser=async(expression,message)=>check(await evaluate(expression),message);
-const route=(query='')=>base+'/AtieraHr3/timesheet/timesheet15day.php'+query;
+const route=(query='')=>base+'/AtieraHotelAndRestaurant/timesheet/timesheet15day.php'+query;
 const load=async(query='')=>{await send('Page.navigate',{url:route(query)});await wait(`document.readyState==='complete'&&!!window.HRNavigation&&!!window.HRUI`);await evaluate('HRNavigation.ready');await pause(80);await assertBrowser(`!/Fatal error:|Warning:|Notice:/.test(document.body.innerText)`,'fixture renders without PHP warnings');};
 const partial=async(query)=>{check(await evaluate(`HRNavigation.navigate(${JSON.stringify(route(query))})`),'period page supports partial navigation '+query);await wait(`!!document.body&&!document.documentElement.classList.contains('hr-navigating')`);await pause(100);};
 const click=async selector=>{

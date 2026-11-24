@@ -28,7 +28,7 @@ $_SESSION['nfc_verified_at'] = time();
 $redirect_url = hr3_url('/claims/viewAssignClaim.php?token=') . $token;
 
 // If there's a specific claim to view, you can pass it like this:
-// $redirect_url = "/AtieraHr3/claims/viewAssignClaim.php?token=" . $token . "&claim_id=" . $_GET['claim_id'] ?? '';
+// $redirect_url = "/AtieraHotelAndRestaurant/claims/viewAssignClaim.php?token=" . $token . "&claim_id=" . $_GET['claim_id'] ?? '';
 
 // Redirect
 header("Location: " . $redirect_url);

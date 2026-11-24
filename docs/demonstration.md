@@ -46,7 +46,7 @@ not use the user's ordinary Chrome profile or read credentials.
 1. Open a separate Chrome profile and sign into the local app yourself:
 
    ```sh
-   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --remote-debugging-port=9238 --user-data-dir=/tmp/hr3-demo-browser http://localhost/AtieraHr3/index.php
+   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --remote-debugging-port=9238 --user-data-dir=/tmp/hr3-demo-browser http://localhost/AtieraHotelAndRestaurant/index.php
    ```
 
 2. Complete the additional Claims verification in that browser if Claims is

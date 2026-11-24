@@ -7,7 +7,7 @@ const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
 const php = process.env.PHP_BINARY || (fs.existsSync('/Applications/XAMPP/xamppfiles/bin/php') ? '/Applications/XAMPP/xamppfiles/bin/php' : 'php');
-const html = execFileSync(php, ['-r', `$_SERVER['HTTP_USER_AGENT']='Mac'; $_SERVER['SCRIPT_NAME']='/AtieraHr3/employee/employee.php'; $_SESSION=['user_role'=>'Admin']; require $argv[1]; renderShortcutsModal();`, path.join(root, 'resources/views/partials/keyboard-shortcuts.php')], { encoding: 'utf8' });
+const html = execFileSync(php, ['-r', `$_SERVER['HTTP_USER_AGENT']='Mac'; $_SERVER['SCRIPT_NAME']='/AtieraHotelAndRestaurant/employee/employee.php'; $_SESSION=['user_role'=>'Admin']; require $argv[1]; renderShortcutsModal();`, path.join(root, 'resources/views/partials/keyboard-shortcuts.php')], { encoding: 'utf8' });
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).find(code => code.includes('function openShortcutsModal'));
 
 function node(tag, { parent = null, role = '', editable = false } = {}) {

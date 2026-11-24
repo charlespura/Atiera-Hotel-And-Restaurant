@@ -47,8 +47,11 @@ if (!empty($_SESSION['user_id'])) {
             }
             if (!empty($userRow['reference_image'])) {
                 $profileImage = ltrim($userRow['reference_image'], '/');
-                if (strpos($profileImage, 'AtieraHr3/') === 0) {
-                    $profileImage = substr($profileImage, strlen('AtieraHr3/'));
+                foreach (['AtieraHotelAndRestaurant/', 'AtieraHr3/'] as $legacyPrefix) {
+                    if (strpos($profileImage, $legacyPrefix) === 0) {
+                        $profileImage = substr($profileImage, strlen($legacyPrefix));
+                        break;
+                    }
                 }
             }
             $prefersFullscreenFromDb = ($userRow['fullscreen_mode'] ?? 0) == 1;

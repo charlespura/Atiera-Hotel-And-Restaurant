@@ -16,7 +16,7 @@ test('native navigation preserves filters and rejects untrusted legacy destinati
     assert.match(result.stdout, /Offline navigation checks passed: \d+/);
 });
 
-function request(t, { method = 'GET', page, prefix = '/AtieraHr3' } = {}) {
+function request(t, { method = 'GET', page, prefix = '/AtieraHotelAndRestaurant' } = {}) {
     const result = spawnSync(cgi, [], {
         encoding: 'utf8',
         input: method === 'POST' ? 'action=approve' : '',
@@ -41,10 +41,10 @@ function request(t, { method = 'GET', page, prefix = '/AtieraHr3' } = {}) {
 }
 
 test('legacy shell sends an HTTP 302 to the native page without rendering a document', t => {
-    const response = request(t, { page: '/AtieraHr3/claims/claims.php?status=pending&embed=1#requests' });
+    const response = request(t, { page: '/AtieraHotelAndRestaurant/claims/claims.php?status=pending&embed=1#requests' });
     if (!response) return;
     assert.match(response.headers, /^Status: 302/m);
-    assert.match(response.headers, /^Location: \/AtieraHr3\/claims\/claims.php\?status=pending#requests\r?$/m);
+    assert.match(response.headers, /^Location: \/AtieraHotelAndRestaurant\/claims\/claims.php\?status=pending#requests\r?$/m);
     assert.equal(response.body, '');
 });
 
@@ -57,9 +57,9 @@ test('legacy shell defaults to the dashboard when hosted at the document root', 
 });
 
 test('legacy shell handles standalone clock-in bookmarks directly', t => {
-    const response = request(t, { page: '/AtieraHr3/timeCheck/clockin?embed=1&station=lobby' });
+    const response = request(t, { page: '/AtieraHotelAndRestaurant/timeCheck/clockin?embed=1&station=lobby' });
     if (!response) return;
-    assert.match(response.headers, /^Location: \/AtieraHr3\/timeCheck\/clockin.php\?station=lobby\r?$/m);
+    assert.match(response.headers, /^Location: \/AtieraHotelAndRestaurant\/timeCheck\/clockin.php\?station=lobby\r?$/m);
     assert.equal(response.body, '');
 });
 

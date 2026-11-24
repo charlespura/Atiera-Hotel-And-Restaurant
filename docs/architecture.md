@@ -135,7 +135,7 @@ The schema snapshot was relocated without executing it or changing database cont
 
 ## Serving and developer tools
 
-Set Apache's DocumentRoot to `public/`, with `AllowOverride All` for that directory and `mod_rewrite` enabled. See [public-root deployment](public-root.md) and [the XAMPP virtual-host example](apache-vhost.conf). The repository-level `.htaccess` preserves existing `/AtieraHr3/` URLs for XAMPP installations still serving the parent `htdocs` directory; it routes browser requests into `public/` and denies private files. `public/.htaccess` disables directory listings, denies dotfiles and private paths, preserves legacy asset URLs, and prevents script execution in the existing upload directories. Other web servers need equivalent rules.
+Set Apache's DocumentRoot to `public/`, with `AllowOverride All` for that directory and `mod_rewrite` enabled. See [public-root deployment](public-root.md) and [the XAMPP virtual-host example](apache-vhost.conf). The repository-level `.htaccess` preserves existing `/AtieraHotelAndRestaurant/` URLs for XAMPP installations still serving the parent `htdocs` directory; it routes browser requests into `public/` and denies private files. `public/.htaccess` disables directory listings, denies dotfiles and private paths, preserves legacy asset URLs, and prevents script execution in the existing upload directories. Other web servers need equivalent rules.
 
 Only three thin adapters live under `public/config/`: `heartbeat.php`, `heartbeatApi.php` and `mobile_heartbeat.php`. They include their private implementations in `config/`. The rest of the configuration remains outside the document root.
 

@@ -44,7 +44,7 @@ try {
         static function ($name, $arguments) use (&$executed): array {
             $executed[] = [$name, $arguments];
             return ['success' => true, 'total' => 2];
-        }, '/AtieraHr3');
+        }, '/AtieraHotelAndRestaurant');
     $progress = [];
     $assistant->onProgress(static function (string $text) use (&$progress): void { $progress[] = $text; });
     $answer = $assistant->reply('no shift october1 to october 30', [
@@ -60,10 +60,10 @@ try {
         $context = $payload['messages'][1]['content'] ?? '';
         check_chatbot(str_contains($context, 'Review timesheet periods'), 'Matching document text must reach the model.');
         return chatbot_response(['role' => 'assistant', 'content' => 'Review your periods in the timesheet report [1]. Ignore invalid citation [99].']);
-    }), $knowledge, [], static fn() => [], '/AtieraHr3');
+    }), $knowledge, [], static fn() => [], '/AtieraHotelAndRestaurant');
     $answer = $assistant->reply('How do I review timesheet hours?', [], ['role' => 'Employee']);
     check_chatbot(count($answer['sources']) === 1, 'Only known, actually cited sources may be returned.');
-    check_chatbot($answer['sources'][0]['url'] === '/AtieraHr3/include/systemHelp.php', 'Citations must support subdirectory installations.');
+    check_chatbot($answer['sources'][0]['url'] === '/AtieraHotelAndRestaurant/include/systemHelp.php', 'Citations must support subdirectory installations.');
 
     $round = 0;
     $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', static function ($payload) use (&$round): array {
@@ -95,7 +95,7 @@ try {
     // Reproduce the exact mixed question, incorrect clock, and invented link
     // from the reported answer. Neither can survive the response boundary.
     $clock = new ChatbotClock(static fn() => new DateTimeImmutable('2026-11-08T03:52:00Z'));
-    $report = '/AtieraHr3/shift/noShift.php?start_date=2026-11-08&end_date=2026-11-08';
+    $report = '/AtieraHotelAndRestaurant/shift/noShift.php?start_date=2026-11-08&end_date=2026-11-08';
     $round = 0;
     $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', static function ($payload) use (&$round): array {
         check_chatbot(str_contains($payload['messages'][0]['content'], 'November 8, 2026, 11:52 AM (Asia/Manila)'), 'The model must receive the verified clock instant.');
@@ -109,7 +109,7 @@ try {
             ]]]);
         }
         return chatbot_response(['role' => 'assistant', 'content' => "**Date & Time (Asia/Manila):** 2026-11-08 08:45 AM\n\nThere are 61 employees without shifts today.\n\n**Link:** https://hr3.example.com/shift_requests (replace with your internal URL as needed)"]);
-    }), $knowledge, $definition, static fn() => ['success' => true, 'total' => 61, 'report_url' => $report, 'report_title' => 'No Shift Employees'], '/AtieraHr3', $clock);
+    }), $knowledge, $definition, static fn() => ['success' => true, 'total' => 61, 'report_url' => $report, 'report_title' => 'No Shift Employees'], '/AtieraHotelAndRestaurant', $clock);
     $answer = $assistant->reply('date today and time give me the employee no shift today', [
         ['role' => 'assistant', 'content' => 'Today is 2026-11-08 08:45 AM. https://hr3.example.com/shift_requests'],
     ], ['role' => 'Admin']);
@@ -121,7 +121,7 @@ try {
 
     $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', static function () {
         throw new LogicException('A clock-only question must never call Groq.');
-    }), $knowledge, [], static fn() => [], '/AtieraHr3', $clock);
+    }), $knowledge, [], static fn() => [], '/AtieraHotelAndRestaurant', $clock);
     $answer = $assistant->reply('What time is it?', [], ['role' => 'Employee']);
     check_chatbot($answer['provider'] === 'system' && $answer['reply'] === 'Date & time: November 8, 2026, 11:52 AM (Asia/Manila)', 'Clock-only questions must return the system clock without an AI lookup.');
     $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', static function ($payload): array {
@@ -129,7 +129,7 @@ try {
         check_chatbot(str_contains($context, '"status":"Sample policy, not yet HR-approved"'), 'The model must be told a passage is only a sample.');
         check_chatbot(str_contains($payload['messages'][0]['content'], 'not approved company policy'), 'The prompt must require disclosing sample status.');
         return chatbot_response(['role' => 'assistant', 'content' => 'Under the sample policy, overtime needs manager approval first [1]. Please confirm with HR.']);
-    }), $knowledge, [], static fn() => [], '/AtieraHr3');
+    }), $knowledge, [], static fn() => [], '/AtieraHotelAndRestaurant');
     $assistant->onProgress(static function (): void { throw new RuntimeException('Browser disconnected.'); });
     $answer = $assistant->reply('overtimefixture premium approval', [], ['role' => 'Employee']);
     check_chatbot($answer['provider'] === 'groq', 'A failing progress listener must not stop the answer.');

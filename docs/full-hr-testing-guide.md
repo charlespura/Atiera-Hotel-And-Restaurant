@@ -36,7 +36,7 @@ To remove the demo data later: [database/seeds/20261120_full_hr_demo_remove.sql]
 
 ## 2. Demo accounts
 
-Sign in at `http://localhost/AtieraHr3/`. Every staff password is **`Demo@12345`**.
+Sign in at `http://localhost/AtieraHotelAndRestaurant/`. Every staff password is **`Demo@12345`**.
 
 > Use a separate browser profile or private window per account, or sign out between accounts. The careers portal has its own separate login.
 
@@ -52,7 +52,7 @@ Sign in at `http://localhost/AtieraHr3/`. Every staff password is **`Demo@12345`
 | `demo.payroll` | Payroll Officer | Finance | Compute payroll, salary adjustments, government IDs |
 | `demo.finance` | Finance | Finance | Release payroll, Finance clearance |
 | `demo.adminofficer` | Administrative Officer | Administration | Facilities, documents and records, legal, visitors (from `database/seeds/20261121_administrative_demo.sql`) |
-| `applicant@demo.atiera.test` | Careers applicant | — | Apply at `http://localhost/AtieraHr3/careers/` (password `Demo@12345`) |
+| `applicant@demo.atiera.test` | Careers applicant | — | Apply at `http://localhost/AtieraHotelAndRestaurant/careers/` (password `Demo@12345`) |
 
 Your own Admin account is also **Super Admin**. It's the only account that can edit the permission matrix.
 

@@ -8,12 +8,12 @@ $projectRoot = dirname(__DIR__);
 require_once $projectRoot . '/bootstrap/paths.php';
 $_SERVER['DOCUMENT_ROOT'] = dirname($projectRoot);
 $requestPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$fixturePrefix = '/AtieraHr3';
+$fixturePrefix = '/AtieraHotelAndRestaurant';
 $vendorDirectory = getenv('HR3_REVIEW_VENDOR_DIR') ?: sys_get_temp_dir() . '/hr3-navigation-review/vendor';
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 
-if (preg_match('~^/AtieraHr3/(assets/|picture/)~', $requestPath)) {
+if (preg_match('~^/AtieraHotelAndRestaurant/(assets/|picture/)~', $requestPath)) {
     $file = realpath(HR3_PUBLIC_ROOT . substr($requestPath, strlen($fixturePrefix)));
     if (!$file || strpos($file, $projectRoot . '/') !== 0 || !is_file($file)) { http_response_code(404); exit; }
     $types = ['css'=>'text/css', 'js'=>'text/javascript', 'png'=>'image/png', 'jpg'=>'image/jpeg', 'svg'=>'image/svg+xml'];
@@ -42,18 +42,18 @@ if (basename($requestPath) === 'review-relative.css') {
 if (basename($requestPath) === 'review-data.json') {
     header('Content-Type: application/json'); echo json_encode(['path'=>$requestPath]); exit;
 }
-if ($requestPath === '/AtieraHr3/get_chat_history.php') {
+if ($requestPath === '/AtieraHotelAndRestaurant/get_chat_history.php') {
     header('Content-Type: application/json'); echo '[{"sender":"bot","message":"Your isolated review assistant is ready."}]'; exit;
 }
-if ($requestPath === '/AtieraHr3/save_chat_history.php' || strpos($requestPath, '/AtieraHr3/include/') === 0 || strpos($requestPath, '/AtieraHr3/api/') === 0 || basename($requestPath) === 'syncEmployee.php') {
+if ($requestPath === '/AtieraHotelAndRestaurant/save_chat_history.php' || strpos($requestPath, '/AtieraHotelAndRestaurant/include/') === 0 || strpos($requestPath, '/AtieraHotelAndRestaurant/api/') === 0 || basename($requestPath) === 'syncEmployee.php') {
     header('Content-Type: application/json'); echo '[]'; exit;
 }
-if ($requestPath === '/AtieraHr3/shift/get_request_types.php' || $requestPath === '/AtieraHr3/shift/get_shifts.php') {
+if ($requestPath === '/AtieraHotelAndRestaurant/shift/get_request_types.php' || $requestPath === '/AtieraHotelAndRestaurant/shift/get_shifts.php') {
     header('Content-Type: application/json'); echo '[]'; exit;
 }
-if (isset($_GET['redirectLogin'])) { header('Location: /AtieraHr3/index.php?expired=1'); exit; }
+if (isset($_GET['redirectLogin'])) { header('Location: /AtieraHotelAndRestaurant/index.php?expired=1'); exit; }
 if (isset($_GET['response404'])) { http_response_code(404); echo '<!doctype html><title>Review missing page</title><h1 id="review-404">Review missing page</h1>'; exit; }
-if (isset($_GET['standalone']) || in_array($requestPath, ['/AtieraHr3/index.php', '/AtieraHr3/logout.php', '/AtieraHr3/employee/deleteEmployee.php'], true)) {
+if (isset($_GET['standalone']) || in_array($requestPath, ['/AtieraHotelAndRestaurant/index.php', '/AtieraHotelAndRestaurant/logout.php', '/AtieraHotelAndRestaurant/employee/deleteEmployee.php'], true)) {
     ?><!doctype html><title>Review standalone</title><h1 id="review-standalone">Standalone native document</h1><output id="review-method"><?= htmlspecialchars($_SERVER['REQUEST_METHOD']) ?></output><pre id="review-payload"><?= htmlspecialchars(json_encode(['get'=>$_GET, 'post'=>$_POST])) ?></pre><?php exit;
 }
 if (isset($_GET['download'])) {
@@ -119,8 +119,8 @@ eval('?>' . hr3_partial_review_sanitize($source));
 <a id="review-login-link" href="?redirectLogin=1">Expired login</a>
 <a id="review-404-link" href="?response404=1">Missing page</a>
 <a id="review-download-link" href="?download=1" download>Download report</a>
-<a id="review-mutation-link" href="/AtieraHr3/employee/deleteEmployee.php?employee_id=review-only">Mutation endpoint</a>
-<a id="review-slow-link" href="/AtieraHr3/shift/noShift.php?slow=1">Slow page</a>
+<a id="review-mutation-link" href="/AtieraHotelAndRestaurant/employee/deleteEmployee.php?employee_id=review-only">Mutation endpoint</a>
+<a id="review-slow-link" href="/AtieraHotelAndRestaurant/shift/noShift.php?slow=1">Slow page</a>
 </nav>
 <form id="review-filter" method="get"><label for="review-filter-input">Filter</label><input id="review-filter-input" name="search" value="Alexandra &amp; Rivera"><input type="hidden" name="tag" value="one"><input type="hidden" name="tag" value="two"><button type="submit" name="apply" value="yes">Apply filter</button></form>
 <form id="review-post" method="post"><label>Record note<input name="note" value="Keep these exact fields"></label><button type="submit" name="save" value="record">Save record</button></form>
