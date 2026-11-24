@@ -84,20 +84,6 @@ if($result && $result->num_rows > 0){
 
 $html .= '</tbody></table>';
 
-/* ---------------- GET PDF PASSWORD ---------------- */
-$reportName = "Shift and Schedule"; // Report name
-$password = '';
-$stmtPass = $shiftConn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
-$stmtPass->bind_param("s", $reportName);
-$stmtPass->execute();
-$resultPass = $stmtPass->get_result();
-if ($rowPass = $resultPass->fetch_assoc()) {
-    if ($rowPass['is_protected']) {
-        $password = $rowPass['password'];
-    }
-}
-$stmtPass->close();
-
 /* ---------------- GENERATE PDF ---------------- */
 $mpdf = new Mpdf([
     'format' => 'A4',
@@ -108,15 +94,10 @@ $mpdf = new Mpdf([
     'tempDir' => hr3_mpdf_temp_dir()
 ]);
 
-// Apply password protection if available
-if (!empty($password)) {
-    $mpdf->SetProtection(['print', 'copy'], $password, $password);
-}
-
+// One-time password, watermark and export register (Settings > Export protection).
+require_once HR3_ROOT . '/app/Support/export.php';
+$hrExport = hr_export_begin('shift_report', 'pdf', 'Shift and schedule report');
+hr_export_protect_mpdf($mpdf, $hrExport);
 $mpdf->WriteHTML($html);
-
-// Optional: filename
-$filename = 'shift_schedule_' . date('Ymd_His') . '.pdf';
-$mpdf->Output($filename, 'I'); // open new tab download _blank
-exit;
+hr_export_finish_mpdf($mpdf, $hrExport, 'shift_schedule_' . date('Ymd_His') . '.pdf', ['rows' => $result ? $result->num_rows : null]);
 ?>

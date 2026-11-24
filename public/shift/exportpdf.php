@@ -125,7 +125,10 @@ if ($employees->num_rows > 0) {
 
 $html .= '</tbody></table>';
 
-// Write HTML to PDF and download
+// One-time password, watermark and export register (Settings > Export protection).
+require_once HR3_ROOT . '/app/Support/export.php';
+$hrExport = hr_export_begin('shift_report', 'pdf', 'Shift report');
+hr_export_protect_mpdf($mpdf, $hrExport);
 $mpdf->WriteHTML($html);
-$mpdf->Output('ShiftReport_'.date("Ymd").'.pdf', 'D');
+hr_export_finish_mpdf($mpdf, $hrExport, 'ShiftReport_' . date('Ymd') . '.pdf');
 ?>

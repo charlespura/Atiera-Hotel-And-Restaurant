@@ -200,30 +200,16 @@ if(isset($_GET['download_pdf']) && $selectedUserId){
         'tempDir' => hr3_mpdf_temp_dir()
     ]);
 
-    // GET PDF PASSWORD
-    $reportName = "Timesheet Report";
-    $password = '';
-    $stmtPass = $mainConn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
-    $stmtPass->bind_param("s", $reportName);
-    $stmtPass->execute();
-    $resultPass = $stmtPass->get_result();
-    if($rowPass = $resultPass->fetch_assoc()){
-        if($rowPass['is_protected']){
-            $password = $rowPass['password'];
-        }
-    }
-    $stmtPass->close();
-
-    if(!empty($password)){
-        $mpdf->SetProtection(['print', 'copy'], $password, $password);
-    }
+    // One-time password, watermark and export register (Settings > Export protection).
+    require_once HR3_ROOT . '/app/Support/export.php';
+    $hrExport = hr_export_begin('timesheet_report', 'pdf', 'Timesheet report');
+    hr_export_protect_mpdf($mpdf, $hrExport);
 
     $employeeFileName = preg_replace("/[^a-zA-Z0-9_-]/", "_", $employeeName);
     $filename = "Timesheet_Report_{$employeeFileName}_" . date("Y-m-d") . ".pdf";
 
     $mpdf->WriteHTML($html);
-    $mpdf->Output($filename, 'I');
-    exit;
+    hr_export_finish_mpdf($mpdf, $hrExport, $filename, ['rows' => count($rows), 'filters' => ['Employee' => $employeeName, 'From' => $startDate, 'To' => $endDate]]);
 }
 ?>
 

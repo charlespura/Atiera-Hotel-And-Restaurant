@@ -73,7 +73,7 @@ function hr3_audit_module_labels(): array
         'compensation' => 'Compensation', 'benefits' => 'Benefits', 'separation' => 'Separation',
         'analytics' => 'HR analytics', 'announcements' => 'Announcements', 'administrative' => 'Administrative',
         'settings' => 'Settings', 'system' => 'System', 'api' => 'External API', 'mobileAppApi' => 'Mobile app',
-        'chatbot' => 'Chatbot', 'syncOnlineToLocal' => 'Data sync', 'verify' => 'Document verification',
+        'chatbot' => 'Chatbot', 'export' => 'Exports (PDF / Excel)', 'syncOnlineToLocal' => 'Data sync', 'verify' => 'Document verification',
     ];
 }
 
@@ -123,6 +123,9 @@ function hr3_audit_page_module(string $page): string
     }
     if (strpos($page, '/') === false) {
         return in_array($page, ['chatbot.php', 'save_chat_history.php', 'get_chat_history.php'], true) ? 'chatbot' : 'system';
+    }
+    if (preg_match('~^include/export[A-Z]~', $page)) {
+        return 'export';
     }
     $module = strstr($page, '/', true);
     if (in_array($module, ['api', 'mobileAppApi', 'syncOnlineToLocal'], true)) {

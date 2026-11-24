@@ -80,17 +80,6 @@ if ($params) {
 $stmt->execute();
 $result = $stmt->get_result();
 
-/* ---------------- FETCH PDF PASSWORD ---------------- */
-$reportName = 'Time And attendance Report'; // unique report name
-$stmtPwd = $mainConn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
-$stmtPwd->bind_param("s", $reportName);
-$stmtPwd->execute();
-$pwdResult = $stmtPwd->get_result();
-$reportPwdRow = $pwdResult->fetch_assoc();
-
-$isProtected = $reportPwdRow['is_protected'] ?? 0;       // 1 = enabled
-$reportPassword = trim($reportPwdRow['password'] ?? '');  // the actual password
-
 /* ---------------- BUILD HTML ---------------- */
 date_default_timezone_set('Asia/Manila');
 
@@ -157,13 +146,10 @@ $mpdf = new Mpdf([
     'margin_right' => 10,
     'orientation' => 'L'
 ]);
-
-// Apply password dynamically if enabled
-if ($isProtected && $reportPassword !== '') {
-    $mpdf->SetProtection([], $reportPassword, $reportPassword);
-}
+require_once HR3_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
+$hrExport = hr_export_begin('attendance_report', 'pdf', 'Employee attendance report');
+hr_export_protect_mpdf($mpdf, $hrExport);
 
 $mpdf->WriteHTML($html);
-$mpdf->Output('Employee_Attendance_Report.pdf', 'I');
-exit;
+hr_export_finish_mpdf($mpdf, $hrExport, 'Employee_Attendance_Report.pdf', ['rows' => $result->num_rows]);
 ?>

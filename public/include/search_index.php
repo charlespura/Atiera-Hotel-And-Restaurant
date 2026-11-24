@@ -233,8 +233,8 @@ $SEARCH_PAGES = [
 
     /* ================= SETTINGS ================= */
     [
-        "title" => "PDF Password",
-        "keywords" => ["pdf password", "password"],
+        "title" => "Export Protection (PDF / Excel passwords)",
+        "keywords" => ["pdf password", "export password", "excel password", "report password", "export"],
         "url" => hr3_url('/user/pdfReportPassword.php'),
         "roles" => ["Admin", "Manager"]
     ],
