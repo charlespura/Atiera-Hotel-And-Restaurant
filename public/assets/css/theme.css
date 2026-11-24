@@ -149,6 +149,20 @@ body {
 :root[data-theme="dark"] :is(.hover\:bg-red-50, .hover\:bg-rose-50):hover { background-color: var(--danger-bg) !important; }
 :root[data-theme="dark"] :is(.hover\:bg-amber-50, .hover\:bg-yellow-50):hover { background-color: var(--warning-bg) !important; }
 
+/* Pale gradient panels (bg-gradient-* from-*-50/100) become the matching dark tint,
+   so their headings, which follow the theme text color, stay readable. */
+:root[data-theme="dark"] :is(.from-white, .from-gray-50, .from-gray-100, .from-slate-50, .from-slate-100) { background-image: none !important; background-color: var(--surface-muted) !important; }
+:root[data-theme="dark"] :is(.from-blue-50, .from-blue-100, .from-indigo-50, .from-indigo-100, .from-sky-50, .from-sky-100, .from-cyan-50) { background-image: none !important; background-color: var(--info-bg) !important; }
+:root[data-theme="dark"] :is(.from-purple-50, .from-purple-100, .from-violet-50, .from-violet-100, .from-pink-50, .from-fuchsia-50) { background-image: none !important; background-color: var(--purple-bg) !important; }
+:root[data-theme="dark"] :is(.from-green-50, .from-green-100, .from-emerald-50, .from-emerald-100, .from-teal-50, .from-lime-50) { background-image: none !important; background-color: var(--success-bg) !important; }
+:root[data-theme="dark"] :is(.from-yellow-50, .from-yellow-100, .from-amber-50, .from-amber-100, .from-orange-50, .from-orange-100) { background-image: none !important; background-color: var(--warning-bg) !important; }
+:root[data-theme="dark"] :is(.from-red-50, .from-red-100, .from-rose-50, .from-rose-100) { background-image: none !important; background-color: var(--danger-bg) !important; }
+:root[data-theme="dark"] :is(.border-blue-100, .border-blue-200, .border-blue-300, .border-indigo-200, .border-indigo-300, .border-sky-200) { border-color: var(--info-border) !important; }
+:root[data-theme="dark"] :is(.border-purple-200, .border-purple-300, .border-violet-200) { border-color: var(--purple-border) !important; }
+:root[data-theme="dark"] :is(.border-green-200, .border-green-300, .border-emerald-200) { border-color: var(--success-border) !important; }
+:root[data-theme="dark"] :is(.border-yellow-200, .border-yellow-300, .border-amber-200, .border-orange-200, .border-orange-300) { border-color: var(--warning-border) !important; }
+:root[data-theme="dark"] :is(.border-red-200, .border-red-300, .border-rose-200) { border-color: var(--danger-border) !important; }
+
 :root[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="range"]):not([type="color"]), select, textarea) {
   color: var(--text);
   background-color: var(--surface);

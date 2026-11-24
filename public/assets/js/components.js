@@ -274,6 +274,25 @@
     refresh(dialog);
   }
 
+  // In-page replacement for window.alert(): HRUI.notice('Title', 'Message').
+  function notice(title, message) {
+    var dialog = document.getElementById('ui-notice');
+    if (!dialog) {
+      dialog = document.createElement('div');
+      dialog.id = 'ui-notice';
+      dialog.className = 'ui-modal ui-modal-confirm hidden';
+      dialog.setAttribute('data-ui-modal', '');
+      dialog.setAttribute('aria-labelledby', 'ui-notice-title');
+      dialog.innerHTML = '<div class="ui-modal-panel"><h2 id="ui-notice-title"></h2><p data-ui-notice-message></p><div class="ui-modal-footer"><button type="button" class="ui-button ui-button-primary" data-ui-modal-close>OK</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('[data-ui-modal-close]').addEventListener('click', function () { dialog.classList.add('hidden'); });
+    }
+    dialog.querySelector('#ui-notice-title').textContent = title || 'Notice';
+    dialog.querySelector('[data-ui-notice-message]').textContent = message || '';
+    dialog.classList.remove('hidden');
+    refresh(dialog);
+  }
+
   function refresh(root) {
     root = root || document;
     prepareActions(root);
@@ -338,7 +357,7 @@
       if (event.target.closest && event.target.closest('[data-ui-modal]')) scheduleDialogs();
     });
   });
-  window.HRUI = Object.freeze({ refresh: refresh });
+  window.HRUI = Object.freeze({ refresh: refresh, notice: notice });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
   else initialize();
 })(window, document);

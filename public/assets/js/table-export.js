@@ -145,12 +145,18 @@
     };
   }
 
+  // Uses the shared in-page dialog (components.js); falls back to alert() if it is not loaded.
+  function notify(title, message) {
+    if (window.HRUI && typeof window.HRUI.notice === 'function') window.HRUI.notice(title, message);
+    else window.alert(message);
+  }
+
   function exportTable(table, format) {
     var settings = config();
     if (!settings) return;
     var data = collect(table);
-    if (!data.rows.length) { window.alert('There are no rows to export. Change the filters and try again.'); return; }
-    if (data.rows.length > MAX_ROWS) { window.alert('This table has more than ' + MAX_ROWS + ' rows. Narrow the filters and export again.'); return; }
+    if (!data.rows.length) { notify('Nothing to export', 'There are no rows to export. Change the filters and try again.'); return; }
+    if (data.rows.length > MAX_ROWS) { notify('Too many rows', 'This table has more than ' + MAX_ROWS + ' rows. Narrow the filters and export again.'); return; }
     var payload = JSON.stringify({
       format: format, page: window.location.pathname, title: titleFor(table),
       filters: filtersFor(table), columns: data.columns, rows: data.rows
