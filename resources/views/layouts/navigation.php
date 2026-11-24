@@ -97,7 +97,8 @@ $sidebarSections = [
         ['Recruitment', '/recruitment/requisitions.php', 'briefcase', '/recruitment/', $canSee('recruitment.requisition.create', 'recruitment.requisition.approve', 'recruitment.job.manage')],
         ['Applicants', '/applicants/pipeline.php', 'user-search', '/applicants/', $canSee('recruitment.application.view')],
         ['Onboarding', '/onboarding/tasks.php', 'clipboard', '/onboarding/', $canManage('onboarding.task.view')],
-        ['Probation Reviews', '/performance/probation.php', 'award', '/performance/', $canSee('probation.review.submit', 'probation.review.approve')],
+        ['Performance', $canSee('performance.review', 'performance.manage') ? '/performance/appraisals.php' : ($canSee('probation.review.submit', 'probation.review.approve') ? '/performance/probation.php' : '/performance/myAppraisal.php'),
+            'award', '/performance/', $canSee('performance.review', 'performance.manage', 'performance.self', 'probation.review.submit', 'probation.review.approve')],
         ['Recognition', '/recognition/wall.php', 'star', '/recognition/', $canSee('recognition.post')],
     ],
     'HR2 · Development' => [

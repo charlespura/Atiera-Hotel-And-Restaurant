@@ -17,6 +17,7 @@ On this Mac, all of this is **already done**. Repeat it on another computer or s
    - Existing **Admin** accounts also get **Super Admin**.
    - It's safe to run more than once.
    - Then import [database/migrations/20261121_overtime_requests.sql](../database/migrations/20261121_overtime_requests.sql) for HR3 overtime requests, and [database/migrations/20261121_self_service_upgrades.sql](../database/migrations/20261121_self_service_upgrades.sql) for documents, announcements, official business, half-day leave, the 13th-month run and applicant password reset.
+   - For performance appraisals (regular employees) import [database/migrations/20261124_performance_appraisals.sql](../database/migrations/20261124_performance_appraisals.sql).
    - For the Administrative department import [database/migrations/20261121_administrative_module.sql](../database/migrations/20261121_administrative_module.sql), and for its demo data [database/seeds/20261121_administrative_demo.sql](../database/seeds/20261121_administrative_demo.sql) (remove it with `20261121_administrative_demo_remove.sql`, before the main demo remove file).
    - Run `php tools/encrypt-sensitive-data.php --init` once (with XAMPP: `/Applications/XAMPP/xamppfiles/bin/php tools/encrypt-sensitive-data.php --init`). It adds `HR_DATA_KEY` to `.env` and encrypts stored government ID and bank numbers. Back up that key: without it the numbers cannot be read.
    - **Already imported an earlier copy?** Also import [database/migrations/20261121_rbac_access_fixes.sql](../database/migrations/20261121_rbac_access_fixes.sql). It removes the employee directory from the Recruiter and Training Officer roles. A fresh import of the first file already includes this.
@@ -96,6 +97,16 @@ Expected results are for a fresh demo import. Each step names the account to use
    - Rate her, choose **Regularize** and submit.
 2. **demo.manager** can't approve their own review.
 3. **demo.admin** → **Approve and regularize**. Ella's contract becomes **Regular**, and a job-history entry is added.
+
+### B2. Performance appraisals for regular employees (HR1 + HR3 data)
+
+1. **demo.admin** → *Performance* → **Open a new cycle** (e.g. "2026 Annual Appraisal"). Every active **regular** employee gets an appraisal; probationary ones (Ella) are left out because they have probation reviews.
+2. **demo.manager** → *Performance* → *Needs goals* → open **Ivan Interviewer** → **Load standard hotel KPIs** (or add your own). Weights must add up to exactly 100% before **Send to employee for self-review** works.
+3. **demo.manager** opens their own appraisal: they can't set their own goals (403). Only someone above them (demo.admin) can.
+4. **demo.interviewer** → *Self-Service → My appraisal* → rate each goal 1–5, add comments, send.
+5. **demo.manager** → *To rate* → rate each goal, fill in strengths, areas to improve and a recommendation. The score is the weighted average (e.g. 4.30 = Exceeds expectations). HR3 attendance for the period is attached.
+6. **demo.manager** can't approve their own rating (403). **demo.admin** → *For HR approval* → **Approve** (or **Return** with a note). A *Merit increase* or *Promotion* recommendation links to Compensation.
+7. **demo.interviewer** reads the result and clicks **I have read my appraisal**. The list shows *Acknowledged*.
 
 ### C. Learning and onboarding integration (HR2)
 

@@ -269,3 +269,77 @@ function hr1_hire(string $applicationId): array
     }
     return $result;
 }
+
+/* ======================================================================
+ * Performance appraisals (regular employees). Probation reviews stay separate.
+ * ==================================================================== */
+
+const HR1_APPRAISAL_SCORES = [5 => '5 · Outstanding', 4 => '4 · Exceeds', 3 => '3 · Meets', 2 => '2 · Needs improvement', 1 => '1 · Unsatisfactory'];
+const HR1_APPRAISAL_RECOMMENDATIONS = ['None', 'Merit increase', 'Promotion', 'Training', 'Performance improvement plan'];
+
+/** Starter hotel/restaurant KPIs a manager can load with one click (weights add up to 100). */
+function hr1_standard_kpis(): array
+{
+    return [
+        ['Guest service quality', 'Guest feedback and complaints; service standards followed', 30],
+        ['Attendance and punctuality', 'Few lates and absences (HR3 attendance is attached)', 20],
+        ['Job knowledge and productivity', 'Completes assigned work correctly and on time', 20],
+        ['Teamwork and communication', 'Works well with co-workers and other departments', 15],
+        ['Initiative and grooming', 'Suggests improvements; follows grooming and safety rules', 15],
+    ];
+}
+
+/** Rating label for a 1.00-5.00 weighted score. */
+function hr1_rating_label(?float $score): string
+{
+    if ($score === null) {
+        return '—';
+    }
+    return match (true) {
+        $score >= 4.5 => 'Outstanding',
+        $score >= 3.5 => 'Exceeds expectations',
+        $score >= 2.5 => 'Meets expectations',
+        $score >= 1.5 => 'Needs improvement',
+        default => 'Unsatisfactory',
+    };
+}
+
+/** One appraisal with its cycle, employee department and goals. */
+function hr1_appraisal(string $appraisalId): ?array
+{
+    $row = hr_one(
+        "SELECT a.*, c.name AS cycle_name, c.cycle_type, c.period_start, c.period_end, c.due_date, c.status AS cycle_status,
+                e.department_id, e.user_id
+           FROM appraisals a JOIN appraisal_cycles c ON c.cycle_id = a.cycle_id JOIN employees e ON e.employee_id = a.employee_id
+          WHERE a.appraisal_id = ?",
+        [$appraisalId]
+    );
+    if ($row) {
+        $row['goals'] = hr_all('SELECT * FROM appraisal_goals WHERE appraisal_id = ? ORDER BY sort_order, title', [$appraisalId]);
+    }
+    return $row;
+}
+
+/** Weighted 1-5 score from goals; $field is self_score or manager_score. Null when any goal is unrated. */
+function hr1_weighted_score(array $goals, string $field = 'manager_score'): ?float
+{
+    $total = 0;
+    $weights = 0;
+    foreach ($goals as $goal) {
+        if ($goal[$field] === null || $goal[$field] === '') {
+            return null;
+        }
+        $total += (int) $goal[$field] * (int) $goal['weight'];
+        $weights += (int) $goal['weight'];
+    }
+    return $weights > 0 ? round($total / $weights, 2) : null;
+}
+
+/** Regular (non-probationary) active employees: the people an appraisal cycle covers. */
+function hr1_appraisal_population(): array
+{
+    return hr_all(
+        "SELECT e.employee_id FROM employees e LEFT JOIN contract_types ct ON ct.contract_type_id = e.contract_type_id
+          WHERE e.status IN (1, 2) AND (ct.name IS NULL OR ct.name <> 'Probationary')"
+    );
+}

@@ -17,6 +17,8 @@ function hr_module_pages(): array
         'job_offers' => ['Job offers', ['offer', 'job offer'], '/applicants/offers.php', 'recruitment.offer.create'],
         'onboarding_tasks' => ['Onboarding tasks', ['onboarding', 'new hire', 'checklist'], '/onboarding/tasks.php', 'onboarding.task.view'],
         'pre_employment' => ['Pre-employment requirements', ['requirements', 'nbi', 'sss', 'philhealth', 'pagibig', 'tin', 'documents'], '/onboarding/requirements.php', 'onboarding.document.verify'],
+        'appraisals' => ['Performance appraisals', ['appraisal', 'performance', 'evaluation', 'kpi', 'goals', 'rating'], '/performance/appraisals.php', 'performance.review'],
+        'my_appraisal' => ['My appraisal (self-review)', ['my appraisal', 'self review', 'self-evaluation', 'my performance', 'my rating'], '/performance/myAppraisal.php', 'performance.self'],
         'probation' => ['Probation reviews', ['probation', 'regularization', 'evaluation'], '/performance/probation.php', 'probation.review.submit'],
         'recognition' => ['Recognition wall', ['recognition', 'kudos', 'award', 'thanks'], '/recognition/wall.php', 'recognition.post'],
         // HR2: talent development and self-service

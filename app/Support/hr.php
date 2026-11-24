@@ -267,9 +267,9 @@ function hr_datetime(?string $value): string
 
 const HR_BADGE_TONES = [
     'success' => ['Approved', 'Active', 'Verified', 'Completed', 'Hired', 'Accepted', 'Released', 'Published', 'Cleared', 'Present', 'Ready now', 'Done', 'Regularize', 'Hire', 'Ready', 'Acknowledged', 'Inside'],
-    'warning' => ['Pending', 'Submitted', 'Due', 'Pending Approval', 'Screening', 'Scheduled', 'Computed', 'Clearance', 'Enrolled', 'Invited', 'Assessment', 'Hold', 'Medium', '1-2 years', 'Required', 'Conflict', 'Expected', 'Filed late'],
+    'warning' => ['Pending', 'Submitted', 'Due', 'Pending Approval', 'Screening', 'Scheduled', 'Computed', 'Clearance', 'Enrolled', 'Invited', 'Assessment', 'Hold', 'Medium', '1-2 years', 'Required', 'Conflict', 'Expected', 'Filed late', 'Self-review', 'Manager review'],
     'danger'  => ['Rejected', 'Declined', 'Terminated', 'Failed', 'Absent', 'Cancelled', 'Expired', 'No-show', 'Withdrawn', 'Returned', 'High', 'Reject', 'Do not regularize', 'Overdue'],
-    'info'    => ['New', 'Shortlisted', 'Interview', 'Offer', 'Sent', 'Open', 'Draft', 'Low', '3+ years'],
+    'info'    => ['New', 'Shortlisted', 'Interview', 'Offer', 'Sent', 'Open', 'Draft', 'Low', '3+ years', 'Goal setting'],
     'purple'  => ['Filled', 'Closed', 'Waived', 'Archived', 'Left', 'Disposed', 'Inactive'],
 ];
 
@@ -642,7 +642,9 @@ function hr_module_tabs_config(): array
             ['/onboarding/requirements.php', 'Requirements', 'file-text', ['onboarding.document.verify']],
             ['/onboarding/templates.php', 'Templates', 'settings', ['onboarding.template.manage']],
         ]],
-        'performance' => ['Probation', [
+        'performance' => ['Performance', [
+            ['/performance/appraisals.php', 'Appraisals', 'clipboard-check', ['performance.review', 'performance.manage']],
+            ['/performance/myAppraisal.php', 'My appraisal', 'user-check', ['performance.self']],
             ['/performance/probation.php', 'Probation reviews', 'award', ['probation.review.submit', 'probation.review.approve']],
         ]],
         'recognition' => ['Recognition', [
@@ -668,6 +670,7 @@ function hr_module_tabs_config(): array
             ['/ess/documents.php', 'Documents', 'file-text', ['document.request', 'document.manage']],
             ['/ess/payslips.php', 'My payslips', 'wallet', ['payslip.view']],
             ['/benefits/myBenefits.php', 'My benefits', 'heart', ['benefits.enroll']],
+            ['/performance/myAppraisal.php', 'My appraisal', 'clipboard-check', ['performance.self']],
             ['/employee/governmentIds.php', 'Government IDs', 'shield', ['employee.sensitive.view']],
             ['/ess/resign.php', 'Resignation', 'log-out', ['separation.request']],
         ]],

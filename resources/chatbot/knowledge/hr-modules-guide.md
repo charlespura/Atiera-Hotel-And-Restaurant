@@ -23,7 +23,9 @@ This guide explains how the hiring, development, self-service, payroll, benefits
 
 ## Onboarding and probation
 
-New hires get an onboarding checklist with tasks for HR, IT, the department and payroll, each with a due date. Owners mark tasks done on the Onboarding tasks page. Probationary employees receive a probation review: the manager submits an evaluation and an authorized HR approver decides on regularization. The Recognition wall lets employees thank and recognize coworkers.
+New hires get an onboarding checklist with tasks for HR, IT, the department and payroll, each with a due date. Owners mark tasks done on the Onboarding tasks page. Probationary employees receive a probation review: the manager submits an evaluation and an authorized HR approver decides on regularization.
+
+Regular employees are evaluated in performance appraisal cycles (annual, mid-year or quarterly). HR opens a cycle on the Performance appraisals page. The manager sets KPI goals whose weights add up to 100%, the employee rates themself on the My appraisal page in Self-Service, then the manager rates each goal from 1 to 5. The final score is the weighted average: 4.50 and up is Outstanding, 3.50 Exceeds expectations, 2.50 Meets expectations, 1.50 Needs improvement, below that Unsatisfactory. HR approves the appraisal (not the person who rated it), and the employee acknowledges the result. A recommendation of merit increase or promotion is filed next in Compensation. The Recognition wall lets employees thank and recognize coworkers.
 
 ## Learning, training and competencies (HR2)
 

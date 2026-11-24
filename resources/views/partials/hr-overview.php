@@ -62,6 +62,17 @@
             $toApprove = hr_can('probation.review.approve') ? (int) hr_val("SELECT COUNT(*) FROM probation_reviews WHERE status = 'Submitted' AND (reviewed_by IS NULL OR reviewed_by <> ?)", [$me['user_id']]) : 0;
             $card('Probation reviews due', $due, $toApprove ? "$toApprove waiting for your approval" : 'Due within 30 days', '/performance/probation.php', 'award', 'text-yellow-500');
         }
+        if (hr_can_any('performance.review', 'performance.manage')) try {
+            [$sql, $params] = hr_scope('performance.manage') === 'all' ? ['1 = 1', []] : $scope('performance.review');
+            $row = hr_one("SELECT SUM(a.status IN ('Goal setting','Manager review','Returned') AND e.employee_id <> ?) todo,
+                                  SUM(a.status = 'Submitted' AND (a.reviewed_by IS NULL OR a.reviewed_by <> ?)) approve
+                             FROM appraisals a JOIN appraisal_cycles c ON c.cycle_id = a.cycle_id AND c.status = 'Open'
+                             JOIN employees e ON e.employee_id = a.employee_id WHERE $sql", array_merge([$empId, $me['user_id']], $params));
+            $approve = hr_can('performance.manage') ? (int) $row['approve'] : 0;
+            $card('Appraisals to do', (int) $row['todo'], $approve ? "$approve waiting for HR approval" : 'Set goals or rate employees', '/performance/appraisals.php', 'clipboard-check', 'text-orange-500');
+        } catch (Throwable $error) {
+            error_log('Appraisal card skipped (run 20261124_performance_appraisals.sql): ' . $error->getMessage());
+        }
 
         // HR2 · Development
         if (hr_can('training.session.manage')) {
