@@ -1,7 +1,7 @@
 <?php
 /**
  * Permission-checked download of private HR files (never under public/).
- *   ?application=ID   resume                      needs recruitment.application.view on that application
+ *   ?application=ID   resume (&file=cover: cover letter file)  needs recruitment.application.view on that application
  *   ?document=ID      pre-employment requirement  needs onboarding.document.verify
  *   ?employee_doc=ID  201-file document           needs employee.sensitive.view on that employee
  */
@@ -15,6 +15,13 @@ if (hr_get('application') !== '') {
         exit('Not found.');
     }
     hr_require('recruitment.application.view', hr1_application_target($app));
+    if (hr_get('file') === 'cover') {
+        if (empty($app['cover_letter_path'])) {
+            http_response_code(404);
+            exit('Not found.');
+        }
+        hr_send_private_file($app['cover_letter_path'], 'Cover-letter-' . $app['reference_no']);
+    }
     hr_send_private_file($app['resume_path'], 'Resume-' . $app['reference_no']);
 }
 

@@ -21,6 +21,14 @@ function careers_send_verification(array $applicant): void
 
 $action = hr_in('action');
 
+// Idle timer ping (see careers_idle_timer). careers.php already refreshed the activity time.
+if ($action === 'keepalive' && !hr_is_post()) {
+    header('Content-Type: application/json');
+    header('Cache-Control: no-store');
+    echo json_encode(['signedIn' => !empty($_SESSION['applicant_id'])]);
+    exit;
+}
+
 if (hr_is_post()) {
     hr_csrf_check();
 
@@ -118,10 +126,19 @@ if (hr_is_post()) {
     }
 
     if ($action === 'logout') {
-        unset($_SESSION['applicant_id']);
+        // Already signed out (session timed out on the server): careers.php has shown the message.
+        $wasSignedIn = !empty($_SESSION['applicant_id']);
+        unset($_SESSION['applicant_id'], $_SESSION['careers_last_activity']);
         session_regenerate_id(true);
-        hr_flash('info', 'You are signed out.');
-        hr_redirect(hr3_url('/careers/index.php'));
+        if ($wasSignedIn) {
+            hr_flash('info', hr_in('reason') === 'idle'
+                ? 'You were signed out after ' . intdiv(CAREERS_IDLE_SECONDS, 60) . ' minutes without activity. Sign in again to continue.'
+                : 'You are signed out.');
+        }
+        // After an idle sign-out, signing in again returns to the page the applicant was on.
+        hr_redirect(hr_in('reason') === 'idle'
+            ? hr3_url('/careers/account.php?next=' . rawurlencode($next))
+            : hr3_url('/careers/index.php'));
     }
 }
 
