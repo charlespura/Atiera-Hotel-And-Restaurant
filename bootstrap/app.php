@@ -14,6 +14,12 @@ if (empty($_SESSION['user_id']) || empty($_SESSION['employee_id'])) {
 }
 
 if (isset($_SESSION['last_activity']) && time() - (int) $_SESSION['last_activity'] > 900) {
+    require_once HR3_ROOT . '/app/Support/audit.php';
+    hr3_audit('auth.session_timeout', [
+        'module' => 'auth',
+        'description' => 'Signed out automatically after 15 minutes without activity',
+        'target_user_id' => $_SESSION['user_id'],
+    ]);
     session_unset();
     session_destroy();
     header('Location: ' . $appLoginUrl . '?timeout=1', true, 302);
@@ -37,6 +43,10 @@ if (isset($conn) && $conn instanceof mysqli) {
     unset($rbacError);
 }
 $roles = $_SESSION['roles'] ?? 'Employee';
+
+// Audit trail: every change made on this request is recorded (app/Support/audit.php).
+require_once HR3_ROOT . '/app/Support/audit.php';
+hr3_audit_watch_request();
 
 // Page-level access for the existing HR3 pages (app/Support/page_access.php).
 require_once HR3_ROOT . '/app/Support/page_access.php';

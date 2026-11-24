@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // Turn off all error reporting temporarily to prevent HTML output
 error_reporting(0);
 ini_set('display_errors', 0);

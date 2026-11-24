@@ -51,6 +51,7 @@ $sidebarIcon = static function ($name) {
         'door' => '<path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3m8 0h9"/><path d="M13 4.6v16.2a1 1 0 0 1-1.2 1L5 20V5.6a2 2 0 0 1 1.5-1.9l4-1A2 2 0 0 1 13 4.6Z"/><path d="M10 12v.01"/>',
         'chart' => '<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
         'shield' => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+        'history' => '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
     ];
     $themeAttributes = in_array($name, ['moon', 'sun'], true) ? ' data-theme-icon="' . $name . '"' . ($name === 'sun' ? ' hidden' : '') : '';
     return '<svg' . $themeAttributes . ' width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? $paths['home']) . '</svg>';
@@ -126,7 +127,8 @@ $sidebarSections = [
     ],
     'Administration' => [
         ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php', $roles === 'Admin'],
-        ['Roles & Permissions', '/rbac/roles.php', 'shield', '/rbac/', $canSee('role.assign', 'rbac.manage')],
+        ['Roles & Permissions', '/rbac/roles.php', 'shield', '/rbac/roles.php|/rbac/matrix.php|/rbac/assignments.php', $canSee('role.assign', 'rbac.manage')],
+        ['Audit Trail', '/rbac/auditTrail.php', 'history', '/rbac/auditTrail.php', $canSee('audit.view') || in_array('Super Admin', $_SESSION['role_list'] ?? [], true) || $roles === 'Admin'],
     ],
 ];
 // Hide links whose landing page is not built yet, then hide empty headings.

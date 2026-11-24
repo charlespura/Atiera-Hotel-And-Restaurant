@@ -436,6 +436,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($stmt->execute()) {
                 // Use reference_id in the message
                 $message = "Claim {$referenceId} ({$employeeName}) approved successfully!";
+                hr3_audit('claims.claim.approve', ['description' => "Approved claim {$referenceId} of {$employeeName}", 'details' => ['claim_id' => $claimId, 'reference_id' => $referenceId, 'employee_id' => $employeeId], 'before' => ['status' => $currentStatus], 'after' => ['status' => 'Approved']]);
                 $messageType = 'success';
                 unset($_SESSION['created_claim_id']);
             } else {
@@ -467,6 +468,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($stmt->execute()) {
                 $message = 'Claim Rejected successfully.';
+                hr3_audit('claims.claim.reject', ['description' => 'Rejected claim ' . $claimId . ': ' . $rejectReason, 'details' => ['claim_id' => $claimId, 'reason' => $rejectReason], 'before' => ['status' => $currentStatus], 'after' => ['status' => 'Rejected']]);
                 $messageType = 'success';
                 unset($_SESSION['created_claim_id']);
             } else {

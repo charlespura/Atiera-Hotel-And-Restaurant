@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 /**
  * Public check of a document issued through Self-Service (COE or payslip copy).
  * A bank or employer enters the verification code printed on the document. Only what is already

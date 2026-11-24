@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 /**
  * ATIERAbot endpoint: chat messages, answer feedback and confirmation of
  * prepared HR changes. All logic lives in the controller.

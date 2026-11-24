@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
 require_once __DIR__ . '/../../app/Support/page_access.php'; // RBAC page gate (endpoint without the bootstrap)
 hr_enforce_page_access();
@@ -34,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $params = array_merge([$action], $ids);
             $stmt->bind_param($types, ...$params);
             $stmt->execute();
+            hr3_audit('timesheet.bulk.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], ['description' => $action . ' ' . count($ids) . ' timesheet(s)', 'details' => ['timesheet_ids' => $ids, 'status' => $action, 'rows_changed' => $stmt->affected_rows]]);
 
             echo json_encode(['status' => 'success', 'count' => count($ids), 'new_status' => $action]);
             exit;
@@ -53,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $conn->prepare("UPDATE timesheet SET status = ?, sync_status = '0' WHERE timesheet_id = ?");
         $stmt->bind_param("ss", $action, $timesheet_id);
         $stmt->execute();
+        hr3_audit('timesheet.timesheet.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], ['description' => $action . ' timesheet ' . $timesheet_id, 'details' => ['timesheet_id' => $timesheet_id, 'status' => $action, 'rows_changed' => $stmt->affected_rows]]);
 
         echo json_encode(['status' => 'success', 'new_status' => $action]);
         exit;

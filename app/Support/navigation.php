@@ -82,7 +82,7 @@ function hr3_navigation_pages(): array
         'separation' => ['requests'],
         'analytics' => ['overview'],
         // Roles and permissions
-        'rbac' => ['roles', 'matrix', 'assignments'],
+        'rbac' => ['roles', 'matrix', 'assignments', 'auditTrail'],
         'shift' => ['assignShift', 'viewShift', 'noShift', 'reqShift', 'shiftAutoBalance', 'addShift', 'reqType', 'statusType', 'holiday'],
         'leave' => ['assignLeave', 'leave', 'leaveBalance', 'employeeLeaveBalance', 'leaveType'],
         'claims' => ['viewAssignClaim', 'claims', 'claimsView', 'employee_claims_list', 'employee_claims_detail', 'eventType', 'expensesType'],

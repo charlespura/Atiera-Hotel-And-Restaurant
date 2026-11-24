@@ -415,17 +415,14 @@ function hr_contract_type_id(string $name): ?string
  * Audit log and notifications (existing HR3 tables in the main database)
  * ==================================================================== */
 
-function hr_audit(string $action, array $details = [], ?string $targetUserId = null): void
+/**
+ * Named audit entry for the HR1/HR2/HR4 pages (see app/Support/audit.php).
+ * $options: description, before, after, status (see hr3_audit()).
+ */
+function hr_audit(string $action, array $details = [], ?string $targetUserId = null, array $options = []): void
 {
-    try {
-        hr_exec(
-            'INSERT INTO ' . hr_main() . '.user_audit_logs (audit_id, actor_user_id, target_user_id, action, details, created_at)
-             VALUES (?, ?, ?, ?, ?, NOW())',
-            [hr_uuid(), $_SESSION['user_id'] ?? null, $targetUserId, $action, json_encode($details, JSON_UNESCAPED_UNICODE)]
-        );
-    } catch (Throwable $error) {
-        error_log('HR audit log failed: ' . $error->getMessage());
-    }
+    require_once HR3_ROOT . '/app/Support/audit.php';
+    hr3_audit($action, ['details' => $details, 'target_user_id' => $targetUserId] + $options);
 }
 
 /**
@@ -709,6 +706,7 @@ function hr_module_tabs_config(): array
             ['/rbac/roles.php', 'Roles', 'shield', ['role.assign', 'rbac.manage']],
             ['/rbac/matrix.php', 'Permission matrix', 'key', ['role.assign', 'rbac.manage']],
             ['/rbac/assignments.php', 'User roles', 'users', ['role.assign', 'rbac.manage']],
+            ['/rbac/auditTrail.php', 'Audit trail', 'scroll-text', ['audit.view']],
         ]],
     ];
 }

@@ -429,7 +429,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
         if ($approver) {
             // ✅ Get leave details first
             $stmt = $shiftConn->prepare("
-                SELECT employee_id, leave_type_id, total_days 
+                SELECT employee_id, leave_type_id, total_days, status, start_date, end_date
                 FROM leave_requests 
                 WHERE leave_request_id = ?
             ");
@@ -480,6 +480,12 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
 
                     $message = "Leave request $action successfully!";
                     $messageType = "success";
+                    hr3_audit('leave.request.' . ['Approved' => 'approve', 'Rejected' => 'reject', 'Cancelled' => 'cancel'][$action], [
+                        'description' => $action . ' leave of ' . hr3_audit_employee_name($employee_id) . ' (' . $leaveData['start_date'] . ' to ' . $leaveData['end_date'] . ', ' . $days . ' day(s))',
+                        'details' => ['leave_request_id' => $id, 'employee_id' => $employee_id, 'leave_type_id' => $leave_type_id, 'days' => $days],
+                        'before' => ['status' => $leaveData['status']],
+                        'after' => ['status' => $action],
+                    ]);
                 } else {
                     $message = "Error updating leave request: " . $shiftConn->error;
                     $messageType = "error";

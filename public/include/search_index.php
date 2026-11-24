@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 /**
@@ -40,7 +41,7 @@ $SEARCH_PAGES = [
     ],
     [
         "title" => "User Log",
-        "keywords" => ["user log", "activity log", "audit"],
+        "keywords" => ["user log", "login history", "sign in log"],
         "url" => hr3_url('/user/userLog.php'),
         "roles" => ["Admin"]
     ],

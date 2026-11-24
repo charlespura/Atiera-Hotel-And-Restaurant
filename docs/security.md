@@ -216,7 +216,7 @@ These are not protections. These are risks visible from the PHP files that shoul
   - `HttpOnly`
   - `Secure`
   - `SameSite`
-- Add audit logging for more sensitive actions such as role changes, password changes, approvals, and deletions.
+- Audit logging: done (2026-11-24). Every add, change, delete, approval, rejection, sign-in and sign-out is recorded; see `docs/audit-trail.md`.
 
 ## 11. Overall Assessment
 

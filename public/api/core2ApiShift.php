@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 header('Content-Type: application/json');
 // --- Include heartbeat ---
 require_once __DIR__ . '/../../config/heartbeatApi.php';

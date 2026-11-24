@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // Marks as read every notification the signed-in user can see (and only those).
 session_start();
 header('Content-Type: application/json');

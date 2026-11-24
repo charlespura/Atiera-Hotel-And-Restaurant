@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // employeesApi.php
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *'); // Allow all domains for testing

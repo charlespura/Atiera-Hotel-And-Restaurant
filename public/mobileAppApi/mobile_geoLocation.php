@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 /**
  * Mobile GeoLocation API
  * Verifies if user is within allowed radius of any office location

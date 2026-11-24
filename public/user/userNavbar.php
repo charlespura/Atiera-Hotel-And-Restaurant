@@ -19,6 +19,12 @@ if (in_array($roles, ['Admin', 'Manager'])):
        <span>User Log</span>
     </a>
 
+    <a href="../rbac/auditTrail.php"
+       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
+       <i data-lucide="scroll-text" class="w-4 h-4 text-amber-400 group-hover:text-amber-300 transition-colors"></i>
+       <span>Audit Trail</span>
+    </a>
+
     <?php
     // Assume $roles contains the role of the currently logged-in user
     // e.g., $roles = $_SESSION['user_role'];

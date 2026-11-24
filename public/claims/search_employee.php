@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 header('Content-Type: application/json');
 require_once __DIR__ . '/../../config/database/employee.php'; // hr3_employeedbhr3 connection
 
