@@ -939,15 +939,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
     }
     .employee-name {
         font-weight: 600;
-        color: #1f2937;
+        color: var(--text, #1f2937); /* theme colour: readable in light and dark mode */
     }
     .employee-details {
         font-size: 0.7rem;
-        color: #6b7280;
+        color: var(--muted, #6b7280);
     }
     .employee-id {
         font-size: 0.65rem;
-        color: #9ca3af;
+        color: var(--muted, #9ca3af);
     }
     /* DataTables custom styling */
     .dataTables_wrapper .dataTables_length select,
