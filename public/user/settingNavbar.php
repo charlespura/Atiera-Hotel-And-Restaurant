@@ -11,8 +11,8 @@ if (in_array($roles, ['Admin', 'Manager'])):
     
     <a href="<?= hr3_url() ?>/user/pdfReportPassword.php"
        class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
-       <i data-lucide="file-text" class="w-4 h-4 text-blue-400 group-hover:text-blue-300 transition-colors"></i>
-       <span>PDF Password</span>
+       <i data-lucide="file-lock" class="w-4 h-4 text-blue-400 group-hover:text-blue-300 transition-colors"></i>
+       <span>Export Protection</span>
     </a>
     
     <a href="<?= hr3_url() ?>/settings/notificationManagement.php"

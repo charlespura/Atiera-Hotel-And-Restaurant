@@ -83,6 +83,9 @@ $mpdf = new Mpdf([
     'margin_top' => 15,
     'margin_bottom' => 15
 ]);
+require_once HR3_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
+$hrExport = hr_export_begin('attendance_report', 'pdf', 'Attendance report');
+hr_export_protect_mpdf($mpdf, $hrExport);
 
 $html = "
 <h2 style='text-align:center;'>Attendance Report</h2>
@@ -122,4 +125,4 @@ while ($row = $result->fetch_assoc()) {
 $html .= "</table>";
 
 $mpdf->WriteHTML($html);
-$mpdf->Output("Attendance_Report.pdf", "I");
+hr_export_finish_mpdf($mpdf, $hrExport, 'Attendance_Report.pdf', ['rows' => $result->num_rows]);

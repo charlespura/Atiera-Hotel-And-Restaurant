@@ -84,52 +84,11 @@ foreach(range('A','D') as $col){
     $sheet->getColumnDimension($col)->setAutoSize(true);
 }
 
-/* ---------------- PASSWORD FROM DB ---------------- */
-$reportName = "Time And attendance Report"; 
-$password = '';
-$stmtPass = $conn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
-$stmtPass->bind_param("s", $reportName);
-$stmtPass->execute();
-$resultPass = $stmtPass->get_result();
-if ($rowPass = $resultPass->fetch_assoc()) {
-    if ($rowPass['is_protected']) {
-        $password = $rowPass['password'];
-    }
-}
-$stmtPass->close();
+/* ---------------- EXPORT (one-time password, watermark, register) ---------------- */
+require_once HR3_ROOT . '/app/Support/export.php';
+$hrExport = hr_export_begin('attendance_report', 'xlsx', 'Attendance anomalies report');
+hr_export_mark_spreadsheet($spreadsheet, $hrExport);
 
-/* ---------------- SAVE TEMP XLSX ---------------- */
-$tmpFolder = hr3_storage_path('reports');
-if (!is_dir($tmpFolder)) mkdir($tmpFolder, 0777, true);
-
-$tempXlsx = $tmpFolder . "/Attendance_Anomalies_Report.xlsx";
-$writer = new Xlsx($spreadsheet);
-$writer->save($tempXlsx);
-
-/* ---------------- CREATE PASSWORD-PROTECTED ZIP ---------------- */
-if (!empty($password)) {
-    $zip = new ZipArchive();
-    $zipFile = $tmpFolder . "/Attendance_Anomalies_Report.zip";
-
-    if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) === TRUE) {
-        $zip->setPassword($password);
-        $zip->addFile($tempXlsx, "Attendance_Anomalies_Report.xlsx");
-        $zip->setEncryptionName("Attendance_Anomalies_Report.xlsx", ZipArchive::EM_AES_256, $password);
-        $zip->close();
-
-        // Send zip to browser
-        header('Content-Type: application/zip');
-        header('Content-Disposition: attachment; filename="Attendance_Anomalies_Report.zip"');
-        readfile($zipFile);
-        unlink($tempXlsx);
-        unlink($zipFile);
-        exit;
-    }
-} else {
-    // No password → just download XLSX
-    header("Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    header("Content-Disposition: attachment; filename=Attendance_Anomalies_Report.xlsx");
-    readfile($tempXlsx);
-    unlink($tempXlsx);
-    exit;
-}
+$tempXlsx = hr_export_temp_file();
+(new Xlsx($spreadsheet))->save($tempXlsx);
+hr_export_finish_file($hrExport, $tempXlsx, 'Attendance_Anomalies_Report.xlsx', ['rows' => $result->num_rows]);

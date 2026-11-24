@@ -19,7 +19,7 @@ function renderAssets(documentRoot) {
 test('a direct document root loads local compiled utilities before theme adapters exactly once', () => {
     const html = renderAssets(path.join(root, 'public'));
     const urls = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(match => match[1]);
-    assert.equal(urls.length, 11);
+    assert.equal(urls.length, 12);
     assert.match(urls[0], /^\/assets\/css\/tailwind\.css\?v=\d+$/);
     assert.match(urls[1], /^\/assets\/css\/theme\.css\?v=\d+$/);
     assert.match(urls[2], /^\/assets\/css\/app\.css\?v=\d+$/);
@@ -30,7 +30,8 @@ test('a direct document root loads local compiled utilities before theme adapter
     assert.match(urls[7], /^\/assets\/js\/ui\.js\?v=\d+$/);
     assert.match(urls[8], /^\/assets\/js\/sidebar\.js\?v=\d+$/);
     assert.match(urls[9], /^\/assets\/js\/components\.js\?v=\d+$/);
-    assert.match(urls[10], /^\/assets\/js\/navigation\.js\?v=\d+$/);
+    assert.match(urls[10], /^\/assets\/js\/table-export\.js\?v=\d+$/);
+    assert.match(urls[11], /^\/assets\/js\/navigation\.js\?v=\d+$/);
     assert.doesNotMatch(html, /https?:\/\//);
     assert.match(html, /ui\.js\?v=\d+" defer/);
     assert.match(html, /sidebar\.js\?v=\d+" defer/);

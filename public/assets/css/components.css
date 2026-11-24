@@ -282,3 +282,8 @@ table.ui-table { width: 100%; border-collapse: collapse; border-spacing: 0; bord
 .ui-verification-panel .ui-verification-footer { justify-content: space-between; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
 .ui-verification-panel .ui-verification-footer > .ui-button { flex: 1 1 auto; }
 @media (max-width: 639px) { .ui-verification-frame { min-height: calc(100dvh - 32px); } .ui-verification-panel .ui-verification-title { font-size: 18px; } }
+
+/* PDF / Excel buttons above report tables (assets/js/table-export.js) */
+.hr-export-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin: 8px 0; font-size: 13px; }
+.hr-export-label { color: var(--muted); font-weight: 600; margin-right: 2px; }
+.hr-export-button { min-height: 32px; padding: 4px 12px !important; font-size: 13px; }

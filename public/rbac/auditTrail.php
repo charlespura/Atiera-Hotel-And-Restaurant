@@ -83,57 +83,26 @@ $who = static function (array $row): string {
     return (string) ($row['actor_name'] ?: ($row['actor_user_id'] ?: 'Unknown'));
 };
 
-/* ---------------- Exports (CSV / PDF) ---------------- */
+/* ---------------- Exports (PDF / Excel / CSV, app/Support/export.php) ---------------- */
 $export = hr_get('export');
-if ($ready && in_array($export, ['csv', 'pdf'], true)) {
-    $limit = $export === 'csv' ? 20000 : 2000;
+if ($ready && in_array($export, ['csv', 'pdf', 'xlsx'], true)) {
+    require_once HR3_ROOT . '/app/Support/export.php';
+    $hrExport = hr_export_begin('audit_trail', $export, 'Audit trail');
+    $limit = $export === 'pdf' ? 2000 : 20000;
     $rows = hr_all("SELECT $columns FROM $main.user_audit_logs l WHERE $whereSql ORDER BY l.created_at DESC LIMIT $limit", $params);
-    hr_audit('audit.trail.export', ['format' => $export, 'rows' => count($rows), 'filters' => array_filter($filters)], null,
-        ['description' => 'Exported ' . count($rows) . ' audit trail entries (' . strtoupper($export) . ", $from to $to)"]);
-    while (ob_get_level() > 0) {
-        ob_end_clean(); // the page-response buffer is for HTML documents only
-    }
-    $fileName = 'Audit_Trail_' . $from . '_to_' . $to;
-    if ($export === 'csv') {
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="' . $fileName . '.csv"');
-        header('Cache-Control: private, no-store');
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['Date and time', 'User', 'Role', 'Channel', 'Action type', 'Module', 'Description', 'Result', 'Action code', 'Page', 'IP address'], ',', '"', '');
-        foreach ($rows as $row) {
-            $cells = [$row['created_at'], $who($row), $row['actor_role'], $channels[$row['actor_type']] ?? $row['actor_type'], $groupLabel($row['action_group']),
-                hr3_audit_module_label($row['module']), $row['description'], $row['status'] === 'failed' ? 'Failed' : 'Success', $row['action'], $row['page'], $row['ip_address']];
-            // Spreadsheet apps must not run a cell as a formula.
-            $cells = array_map(static fn ($cell) => preg_match('/^[=+\-@\t\r]/', (string) $cell) ? "'" . $cell : $cell, $cells);
-            fputcsv($out, $cells, ',', '"', '');
-        }
-        fclose($out);
-        exit;
-    }
-    require_once HR3_ROOT . '/vendor/autoload.php';
-    $html = '<style>body{font-family:sans-serif;font-size:8.5pt;color:#111}h1{font-size:15pt;margin:0}p{margin:2px 0 10px;color:#555}
-        table{width:100%;border-collapse:collapse}th{background:#1f2937;color:#fff;text-align:left;padding:5px}td{border-bottom:1px solid #ddd;padding:4px 5px;vertical-align:top}
-        .failed{color:#b91c1c;font-weight:bold}</style>'
-        . '<h1>ATIERA HR · Audit Trail</h1><p>' . hr_e(date('M j, Y', strtotime($from)) . ' to ' . date('M j, Y', strtotime($to))) . ' · ' . count($rows)
-        . ' entries · generated ' . hr_e(date('M j, Y g:i A')) . ' by ' . hr_e($_SESSION['user_name'] ?? $_SESSION['username'] ?? '') . '</p>'
-        . '<table><thead><tr><th>Date and time</th><th>User</th><th>Type</th><th>Module</th><th>Description</th><th>Result</th><th>IP</th></tr></thead><tbody>';
+    $table = [];
     foreach ($rows as $row) {
-        $html .= '<tr><td>' . hr_e(date('M j, Y g:i:s A', strtotime($row['created_at']))) . '</td><td>' . hr_e($who($row)) . ($row['actor_role'] ? '<br><small>' . hr_e($row['actor_role']) . '</small>' : '')
-            . '</td><td>' . hr_e($groupLabel($row['action_group'])) . '</td><td>' . hr_e(hr3_audit_module_label($row['module'])) . '</td><td>' . hr_e($row['description'])
-            . '</td><td' . ($row['status'] === 'failed' ? ' class="failed">Failed' : '>Success') . '</td><td>' . hr_e($row['ip_address']) . '</td></tr>';
+        $table[] = [date('Y-m-d H:i:s', strtotime($row['created_at'])), $who($row) . ($row['actor_role'] ? "\n" . $row['actor_role'] : ''),
+            $channels[$row['actor_type']] ?? $row['actor_type'], $groupLabel($row['action_group']), hr3_audit_module_label($row['module']),
+            (string) $row['description'], $row['status'] === 'failed' ? 'Failed' : 'Success', (string) $row['ip_address']];
     }
-    $html .= $rows ? '</tbody></table>' : '<tr><td colspan="7">No entries match.</td></tr></tbody></table>';
-    $mpdf = new \Mpdf\Mpdf(['mode' => 'utf-8', 'format' => 'A4-L', 'margin_left' => 10, 'margin_right' => 10, 'margin_top' => 12, 'margin_bottom' => 12, 'tempDir' => hr3_mpdf_temp_dir()]);
-    // Same PDF password setting as the other reports (User > PDF report password, name "Audit Trail Report").
-    $protection = hr_one("SELECT password, is_protected FROM $main.report_passwords WHERE report_name = 'Audit Trail Report' LIMIT 1");
-    if ($protection && $protection['is_protected'] && $protection['password'] !== '') {
-        $mpdf->SetProtection(['print', 'copy'], $protection['password'], $protection['password']);
+    $filterLabels = ['q' => 'Search', 'actor' => 'User', 'module' => 'Module', 'group' => 'Action type', 'status' => 'Result', 'channel' => 'Channel', 'from' => 'From', 'to' => 'To'];
+    $shown = [];
+    foreach (array_filter($filters) as $name => $value) {
+        $shown[$filterLabels[$name] ?? $name] = $name === 'actor' ? (hr3_audit_user_lookup($value)['name'] ?? $value) : ($name === 'module' ? hr3_audit_module_label($value) : $value);
     }
-    $mpdf->SetFooter('Audit trail · page {PAGENO} of {nbpg}');
-    $mpdf->WriteHTML($html);
-    $mpdf->Output($fileName . '.pdf', 'D');
-    exit;
+    hr_export_table($hrExport, 'Audit trail', ['Date and time', 'User', 'Channel', 'Action type', 'Module', 'What happened', 'Result', 'IP address'], $table,
+        ['filters' => $shown, 'subtitle' => date('M j, Y', strtotime($from)) . ' to ' . date('M j, Y', strtotime($to))]);
 }
 
 /* ---------------- One entry ---------------- */
@@ -304,8 +273,9 @@ $show = static function ($value) use ($names): string {
     <div class="hr-card-title" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
       <span>Audit trail <small><?= number_format($total) ?> entries · newest first · entries cannot be edited or deleted</small></span>
       <span class="hr-actions">
-        <a class="ui-action" href="<?= hr_e(hr_self($query + ['export' => 'csv'])) ?>" download><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> CSV</a>
-        <a class="ui-action" href="<?= hr_e(hr_self($query + ['export' => 'pdf'])) ?>" download><i data-lucide="file-text" class="w-4 h-4"></i> PDF</a>
+        <a class="ui-action" href="<?= hr_e(hr_self($query + ['export' => 'pdf'])) ?>" target="_blank" rel="noopener"><i data-lucide="file-text" class="w-4 h-4"></i> PDF</a>
+        <a class="ui-action" href="<?= hr_e(hr_self($query + ['export' => 'xlsx'])) ?>" target="_blank" rel="noopener"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel</a>
+        <a class="ui-action" href="<?= hr_e(hr_self($query + ['export' => 'csv'])) ?>" target="_blank" rel="noopener"><i data-lucide="file" class="w-4 h-4"></i> CSV</a>
       </span>
     </div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Module</th><th>What happened</th><th>Result</th><th>IP</th></tr></thead><tbody>

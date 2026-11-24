@@ -215,9 +215,11 @@ if(isset($_GET['view_pdf'])){
     </div>';
 
     $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>hr3_mpdf_temp_dir()]);
+    require_once HR3_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
+    $hrExport = hr_export_begin('timesheet_report', 'pdf', '15-day timesheet report');
+    hr_export_protect_mpdf($mpdf, $hrExport);
     $mpdf->WriteHTML($html);
-    $mpdf->Output('timesheet_report.pdf','I');
-    exit;
+    hr_export_finish_mpdf($mpdf, $hrExport, 'timesheet_report.pdf');
 }
 
 // --- HANDLE PDF DOWNLOAD ---
@@ -225,9 +227,11 @@ if(isset($_GET['download_pdf'])){
     $html = generateTimesheetHTML($res); // <-- generate HTML again for download
 
     $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>hr3_mpdf_temp_dir()]);
+    require_once HR3_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
+    $hrExport = hr_export_begin('timesheet_report', 'pdf', '15-day timesheet report');
+    hr_export_protect_mpdf($mpdf, $hrExport);
     $mpdf->WriteHTML($html);
-    $mpdf->Output('timesheet_report.pdf','D'); // Force download
-    exit;
+    hr_export_finish_mpdf($mpdf, $hrExport, 'timesheet_report.pdf');
 }
 
 ?>

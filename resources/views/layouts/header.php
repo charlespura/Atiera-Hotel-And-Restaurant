@@ -91,7 +91,17 @@ if (!empty($_SESSION['user_id'])) {
 <?php
 // Include keyboard shortcuts helper
 require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
-?>
+
+// PDF / Excel buttons above this page's tables (app/Support/export.php, assets/js/table-export.js).
+$hrExportReport = null;
+if (!empty($_SESSION['user_id']) && is_file(HR3_ROOT . '/app/Support/export.php')) {
+    require_once HR3_ROOT . '/app/Support/export.php';
+    $hrExportReport = hr_export_report_for_page(hr3_audit_page());
+}
+if ($hrExportReport): ?>
+<div hidden id="hr-export-config" data-endpoint="<?= htmlspecialchars(hr3_url('/include/exportTable.php'), ENT_QUOTES) ?>"
+     data-token="<?= htmlspecialchars(hr_export_token(), ENT_QUOTES) ?>" data-level="<?= htmlspecialchars(hr_export_level($hrExportReport[0]), ENT_QUOTES) ?>"></div>
+<?php endif; unset($hrExportReport); ?>
 
 <!-- Header Container -->
 <div class="account-toolbar relative flex items-center gap-2 sm:gap-4" id="headerContainer">

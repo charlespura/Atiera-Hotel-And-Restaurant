@@ -50,27 +50,14 @@ if ($params) $stmt->bind_param($types, ...$params);
 $stmt->execute();
 $result = $stmt->get_result();
 
-/* ---------------- PASSWORD FROM DB ---------------- */
-$reportName = "Time And attendance Report"; 
-$password = '';
-$stmtPass = $conn->prepare("SELECT password, is_protected FROM report_passwords WHERE report_name = ? LIMIT 1");
-$stmtPass->bind_param("s", $reportName);
-$stmtPass->execute();
-$resultPass = $stmtPass->get_result();
-if ($rowPass = $resultPass->fetch_assoc()) {
-    if ($rowPass['is_protected']) {
-        $password = $rowPass['password'];
-    }
-}
-$stmtPass->close();
+/* ---------------- EXPORT (one-time password, watermark, register) ---------------- */
+require_once HR3_ROOT . '/app/Support/export.php';
+$hrExport = hr_export_begin('attendance_report', 'csv', 'Attendance anomalies report');
 
-/* ---------------- TMP FOLDER ---------------- */
-$tmpFolder = hr3_storage_path('reports');
-if (!is_dir($tmpFolder)) mkdir($tmpFolder, 0777, true);
-
-/* ---------------- CREATE TEMP CSV ---------------- */
-$tempCsv = $tmpFolder . "/Attendance_Anomalies_Report.csv";
+$tempCsv = hr_export_temp_file();
 $output = fopen($tempCsv, 'w');
+fwrite($output, "\xEF\xBB\xBF");
+fputcsv($output, ['Attendance anomalies report · Confidential · ' . $hrExport['id'] . ' · exported by ' . $hrExport['by'] . ' on ' . $hrExport['at']]);
 
 // Header row
 fputcsv($output, ["Employee","Work Date","Anomalies","Explanation"]);
@@ -79,40 +66,13 @@ while ($row = $result->fetch_assoc()) {
     $anoms = implode(", ", json_decode($row['anomalies'], true) ?? []);
     $employee_info = $row['employee_name'] . ' • ' . ($row['position_title'] ?? '-') . ' / ' . ($row['department_name'] ?? '-') . ' (ID: '.$row['employee_id'].')';
 
-    fputcsv($output, [
+    fputcsv($output, array_map('hr_export_safe_cell', [
         $employee_info,
-        $row['work_date'],
+        (string) $row['work_date'],
         $anoms,
-        $row['explanation']
-    ]);
+        (string) $row['explanation']
+    ]));
 }
 
 fclose($output);
-
-/* ---------------- PASSWORD-PROTECTED ZIP ---------------- */
-if (!empty($password)) {
-    $zip = new ZipArchive();
-    $zipFile = $tmpFolder . "/Attendance_Anomalies_Report.zip";
-
-    if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) === TRUE) {
-        $zip->setPassword($password);
-        $zip->addFile($tempCsv, "Attendance_Anomalies_Report.csv");
-        $zip->setEncryptionName("Attendance_Anomalies_Report.csv", ZipArchive::EM_AES_256, $password);
-        $zip->close();
-
-        // Send zip to browser
-        header('Content-Type: application/zip');
-        header('Content-Disposition: attachment; filename="Attendance_Anomalies_Report.zip"');
-        readfile($zipFile);
-        unlink($tempCsv);
-        unlink($zipFile);
-        exit;
-    }
-} else {
-    // No password → just download CSV
-    header('Content-Type: text/csv');
-    header('Content-Disposition: attachment; filename="Attendance_Anomalies_Report.csv"');
-    readfile($tempCsv);
-    unlink($tempCsv);
-    exit;
-}
+hr_export_finish_file($hrExport, $tempCsv, 'Attendance_Anomalies_Report.csv', ['rows' => $result->num_rows]);

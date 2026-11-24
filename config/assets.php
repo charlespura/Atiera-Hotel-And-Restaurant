@@ -11,5 +11,6 @@ return [
     'assets/js/ui.js',
     'assets/js/sidebar.js',
     'assets/js/components.js',
+    'assets/js/table-export.js',
     'assets/js/navigation.js',
 ];
