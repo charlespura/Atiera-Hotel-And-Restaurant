@@ -82,6 +82,7 @@ if (hr_is_post()) {
     </ol>
     <form method="post" enctype="multipart/form-data" class="hr-form" data-native-navigation>
       <?= hr_csrf_field() ?><input type="hidden" name="posting" value="<?= hr_e($postingId) ?>">
+      <p class="careers-required-note">Fields marked <b>*</b> are required. The others are optional.</p>
       <fieldset class="cj-fieldset">
         <legend>Your details</legend>
         <div class="hr-form-row">

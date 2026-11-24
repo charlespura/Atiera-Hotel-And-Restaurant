@@ -216,6 +216,7 @@ $resetValid = $resetToken !== '' && hr_val('SELECT 1 FROM applicants WHERE reset
       <?php else: ?>
         <h2 class="hr-card-title">Create an applicant account</h2>
         <form method="post" class="hr-form">
+          <p class="careers-required-note">Fields marked <b>*</b> are required.</p>
           <?= hr_csrf_field() ?><input type="hidden" name="action" value="register">
           <div class="hr-form-row">
             <label class="hr-field"><span>First name</span><input name="first_name" required maxlength="64" autocomplete="given-name"></label>
@@ -224,7 +225,7 @@ $resetValid = $resetToken !== '' && hr_val('SELECT 1 FROM applicants WHERE reset
           <label class="hr-field"><span>Middle name (optional)</span><input name="middle_name" maxlength="64" autocomplete="additional-name"></label>
           <div class="hr-form-row">
             <label class="hr-field"><span>Email</span><input type="email" name="email" required autocomplete="email"></label>
-            <label class="hr-field"><span>Mobile number</span><input name="phone" maxlength="32" inputmode="tel" autocomplete="tel"></label>
+            <label class="hr-field"><span>Mobile number (optional)</span><input name="phone" maxlength="32" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX"></label>
           </div>
           <div class="hr-form-row">
             <label class="hr-field"><span>Password</span><input type="password" name="password" minlength="8" required autocomplete="new-password"><small class="hr-muted">At least 8 characters.</small></label>

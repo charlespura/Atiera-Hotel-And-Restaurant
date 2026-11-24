@@ -149,6 +149,13 @@ a.hr-tile:hover { border-color: var(--accent); }
 /* Job-board layout (search hero, job cards on the left, the selected job on the right).
    Uses ATIERA's navy, the theme tokens and the shared ui-button / ui-action components. */
 .careers-body { min-height: 100vh; background: var(--app-bg); color: var(--text); }
+/* Careers forms: a red * after the label of every required field. */
+.careers-body .hr-field:has(> :is(input, select, textarea):required) > span:first-child::after,
+.careers-body .hr-check:has(> input:required) > span::before { content: "*"; color: var(--danger-text); font-weight: 700; }
+.careers-body .hr-field:has(> :is(input, select, textarea):required) > span:first-child::after { margin-left: 3px; }
+.careers-body .hr-check:has(> input:required) > span::before { margin-right: 3px; }
+.careers-required-note { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.careers-required-note b { color: var(--danger-text); }
 .careers-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .careers-brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 800; letter-spacing: .02em; }
 .careers-brand img { width: 34px; height: 34px; }
