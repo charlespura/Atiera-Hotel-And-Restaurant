@@ -1,13 +1,8 @@
 <?php
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/page_access.php'; // RBAC page gate (endpoint without the bootstrap)
-hr_enforce_page_access();
+// Sign-in check, active-account check, RBAC page gate and audit trail, before any change is saved.
+require_once __DIR__ . '/../../bootstrap/app.php';
 // Include the database connection file
 include __DIR__ . '/../../config/database/employee.php';
-
-function safe($value) {
-    return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
-}
 
 // Handle form submission (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -29,6 +24,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status           = $_POST['status'];
     $salary_currency  = $_POST['salary_currency'] ?? null;
     $salary_amount    = $_POST['salary_amount'] ?? null;
+
+    // Empty date fields are stored as NULL (an empty string is not a valid date).
+    $dob = empty($dob) ? null : $dob;
+    $end_date = empty($end_date) ? null : $end_date;
+    $hire_date = empty($hire_date) ? null : $hire_date;
+
+    // Audit trail: the record as it was before this change.
+    $auditBefore = $conn->prepare("SELECT * FROM employees WHERE employee_id = ?");
+    $auditBefore->bind_param("s", $employee_id);
+    $auditBefore->execute();
+    $auditBefore = $auditBefore->get_result()->fetch_assoc() ?: [];
 
     $sql = "UPDATE employees SET 
                 employee_code = ?, 
@@ -52,7 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $stmt = $conn->prepare($sql);
     $stmt->bind_param(
-        "sssssssssssiiisdsis",
+        // IDs are text (char(36)); status is a number; salary is a decimal.
+        "ssssssssssssssisds",
         $employee_code,
         $first_name,
         $middle_name,
@@ -74,37 +81,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     );
 
     if ($stmt->execute()) {
-        header("Location: employee_list.php?msg=updated");
+        $auditAfter = compact('employee_code', 'first_name', 'middle_name', 'last_name', 'preferred_name', 'dob', 'gender', 'personal_email',
+            'phone', 'hire_date', 'end_date', 'department_id', 'position_id', 'contract_type_id', 'status', 'salary_currency', 'salary_amount');
+        hr3_audit('employee.employee.update', [
+            'description' => 'Updated employee record of ' . trim($first_name . ' ' . $last_name) . ' (' . $employee_code . ')',
+            'details' => ['employee_id' => $employee_id],
+            'target_user_id' => $auditBefore['user_id'] ?? null,
+            'before' => array_intersect_key($auditBefore, $auditAfter),
+            'after' => $auditAfter,
+        ]);
+        header("Location: viewPersonalDetails.php?id=" . rawurlencode($employee_id));
         exit;
     } else {
-        echo "Error updating employee: " . $conn->error;
+        echo "Error updating employee: " . htmlspecialchars($stmt->error, ENT_QUOTES, 'UTF-8');
     }
 }
 
-// If GET request, fetch employee details for editing
-$employee_id = $_GET['id'] ?? '';
-if (empty($employee_id)) {
-    die("Invalid Employee ID");
-}
-
-$stmt = $conn->prepare("SELECT * FROM employees WHERE employee_id = ?");
-$stmt->bind_param("i", $employee_id);
-$stmt->execute();
-$result = $stmt->get_result();
-$employee = $result->fetch_assoc();
-
-if (!$employee) {
-    die("Employee not found.");
-}
-
-// Fetch dropdown data
-$departments = $conn->query("SELECT department_id, name FROM departments ORDER BY name");
-$positions   = $conn->query("SELECT position_id, title FROM positions ORDER BY title");
-$contracts   = $conn->query("SELECT contract_type_id, name FROM contract_types ORDER BY name");
-$statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY status_id");
-?>
-
-<!-- Your HTML form here (the same form you already wrote) -->
-<?php include __DIR__ . "/viewPersonalDetails.php"; ?> 
-
-<?php $conn->close(); ?>
+// GET: viewPersonalDetails.php checks the ID, loads the employee and shows the edit form.
+include __DIR__ . "/viewPersonalDetails.php";

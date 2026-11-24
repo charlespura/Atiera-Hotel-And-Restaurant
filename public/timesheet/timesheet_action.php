@@ -28,9 +28,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (is_array($ids) && count($ids) > 0) {
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
-            $types = str_repeat('s', count($ids) + 2); // +2 for status and sync_status
+            $types = str_repeat('s', count($ids) + 1); // +1 for status
             $stmt = $conn->prepare(
-                "UPDATE timesheet SET status = ?, s = '0' WHERE timesheet_id IN ($placeholders)"
+                "UPDATE timesheet SET status = ?, sync_status = '0' WHERE timesheet_id IN ($placeholders)"
             );
             $params = array_merge([$action], $ids);
             $stmt->bind_param($types, ...$params);
