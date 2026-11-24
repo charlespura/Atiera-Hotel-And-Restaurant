@@ -58,7 +58,7 @@ flowchart LR
 
 1. **Request headcount (HR1).** A department manager files a manpower request with the position, number of slots and salary range. An HR approver approves or rejects it.
 2. **Post the job.** A recruiter turns the approved request into a job posting with screening questions. Published jobs appear on the public careers portal (`/careers/`), where applicants search by keyword, department and job type.
-3. **Apply and screen.** Applicants create a separate careers account, upload a resume, answer the questions and get a reference number. Recruiters move each application through the pipeline: New → Screening → Shortlisted → Assessment → Interview → Offer → Hired or Rejected. Applicants follow their own progress under *My applications*.
+3. **Apply and screen.** Applicants create a separate careers account, upload a resume, answer the questions and get a reference number. Recruiters move each application through the pipeline: New → Screening → Shortlisted → Assessment → Interview → Offer → Hired or Rejected. Applicants follow their own progress under *My applications*. *My profile* keeps a saved resume, cover letter (typed, or as a PDF or Word file) and screening answers, which fill in every new application; when a job asks nothing new, **Quick apply** sends it in one click. Applicants are signed out after 15 minutes without activity, with a 2-minute warning first.
 4. **Interview and offer.** Interviews are scheduled with a panel and each interviewer submits a scorecard. A job offer is approved, then sent, and the applicant accepts or declines it online.
 5. **Requirements and hire.** The applicant uploads the pre-employment requirements (NBI, SSS, PhilHealth, Pag-IBIG, TIN, PSA, medical, photo). HR verifies each one. **Hire** creates the employee record, the staff login, the government IDs and the onboarding checklist in one step.
 6. **Onboarding and probation.** HR, IT, the department and payroll complete their onboarding tasks. The manager submits month-3 and month-5 probation reviews and HR approves regularization.
@@ -79,7 +79,7 @@ Screenshots use demo data only (the `database/seeds/20261120_full_hr_demo.sql` s
 
 | # | Module | What it does | Main users |
 | --- | --- | --- | --- |
-| 1 | Careers portal | Public job board with search, filters, job details, applicant accounts with password reset, online application and status tracking | Applicants |
+| 1 | Careers portal | Public job board with search, filters, job details, applicant accounts with password reset and auto sign-out when idle, online application with Quick apply, saved profile (resume, cover letter file, answers) and status tracking | Applicants |
 | 2 | Requisitions and job postings | Manpower requests with approval; job postings with screening questions and open/close dates | Managers, recruiters |
 | 3 | Applicant tracking | Pipeline board, interviews and scorecards, job offers with approval | Recruiters, interviewers |
 | 4 | Pre-employment requirements and hire | Requirement upload, verification and waivers; one-step hire into HR3 | Recruiters |
@@ -329,7 +329,8 @@ Import these files in phpMyAdmin (or with the `mysql` client) after the HR3 sche
 7. `database/migrations/20261124_audit_trail.sql`: audit trail columns, indexes, the no-edit rule and the `audit.view` permission.
 8. `database/migrations/20261124_export_protection.sql`: export protection settings and the export register.
 9. `database/migrations/20261124_hr3_core_tables.sql`: HR3 tables that were missing from the schema file (sign-in logs, notifications, holidays, absences, office locations, email and Discord logs, system-health heartbeats). Needed on a new installation; on an existing database it changes nothing.
-10. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`). Remove them later with `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
+10. `database/migrations/20261124_careers_quick_apply.sql`: saved applicant profile for Quick apply (resume, cover letter file and text, saved answers) and cover letter files on applications.
+11. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`). Remove them later with `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
 
 Then run `php tools/encrypt-sensitive-data.php --init` once. It creates the encryption key `HR_DATA_KEY` in `.env` and encrypts the government ID and bank numbers already stored. **Back up that key with your database backups and copy it to the production server's `.env`**: without it the encrypted numbers cannot be read.
 

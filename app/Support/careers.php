@@ -12,6 +12,25 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+/** Applicants are signed out after this many seconds without activity. */
+const CAREERS_IDLE_SECONDS = 900;
+/** The "Are you still there?" warning shows this many seconds before sign-out. */
+const CAREERS_IDLE_WARNING_SECONDS = 120;
+
+// Server-side idle check. The browser also pings account.php?action=keepalive while the
+// applicant is typing or scrolling, so a long form never times out while in use.
+if (!empty($_SESSION['applicant_id'])) {
+    $careersLastActivity = (int) ($_SESSION['careers_last_activity'] ?? time());
+    if (time() - $careersLastActivity > CAREERS_IDLE_SECONDS) {
+        unset($_SESSION['applicant_id'], $_SESSION['careers_last_activity']);
+        session_regenerate_id(true);
+        hr_flash('info', 'You were signed out after ' . intdiv(CAREERS_IDLE_SECONDS, 60) . ' minutes without activity. Sign in again to continue.');
+    } else {
+        $_SESSION['careers_last_activity'] = time();
+    }
+    unset($careersLastActivity);
+}
+
 /** Documents a new hire must provide. Recruiters can mark any of them Waived. */
 const CAREERS_REQUIRED_DOCS = [
     'NBI' => 'NBI clearance',
@@ -50,6 +69,123 @@ function careers_require_login(): array
         hr_redirect(hr3_url('/careers/account.php?action=verify-pending'));
     }
     return $applicant;
+}
+
+/* ---------------------------------------------------------------------
+ * Saved profile (Quick apply): resume, cover letter and screening answers
+ * ------------------------------------------------------------------- */
+
+/** File types accepted for resumes and cover letters. */
+const CAREERS_DOC_TYPES = ['pdf', 'doc', 'docx'];
+
+/** Store an uploaded resume or cover letter. Returns [private path, original file name]. */
+function careers_store_document($file, string $folder): array
+{
+    $path = hr_store_upload($file, $folder, CAREERS_DOC_TYPES);
+    $name = preg_replace('/[^\pL\pN ._()-]/u', '_', basename((string) ($file['name'] ?? 'document')));
+    return [$path, mb_substr($name, 0, 120)];
+}
+
+/** Valid private path written by hr_store_upload (folder/year/random.ext)? */
+function careers_is_private_path(?string $relative): bool
+{
+    return is_string($relative) && preg_match('~^[a-z]+/\d{4}/[a-f0-9]{32}\.(pdf|docx?)$~', $relative) === 1;
+}
+
+/**
+ * Copy a saved profile file for one application. Each application keeps its own copy, so
+ * replacing or deleting the saved file later never changes what was already sent.
+ */
+function careers_copy_document(string $relative, string $folder): string
+{
+    if (!careers_is_private_path($relative) || !is_file(hr_private_path($relative))) {
+        throw new RuntimeException('Your saved file is missing. Please upload it again.');
+    }
+    $folder = preg_replace('/[^a-z]/', '', $folder);
+    $copy = $folder . '/' . date('Y') . '/' . bin2hex(random_bytes(16)) . '.' . pathinfo($relative, PATHINFO_EXTENSION);
+    $target = hr_private_path($copy);
+    if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0775, true) && !is_dir(dirname($target))) {
+        throw new RuntimeException('Upload storage is not writable. Please try again later.');
+    }
+    if (!copy(hr_private_path($relative), $target)) {
+        throw new RuntimeException('Could not attach your saved file. Please try again.');
+    }
+    return $copy;
+}
+
+function careers_delete_document(?string $relative): void
+{
+    if (careers_is_private_path($relative) && is_file(hr_private_path($relative))) {
+        @unlink(hr_private_path($relative));
+    }
+}
+
+/** Questions match across jobs when the text is the same, ignoring case and extra spaces. */
+function careers_answer_key(string $question): string
+{
+    return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $question)));
+}
+
+/** Saved answers as [normalized question => ['q' => question, 'a' => answer]]. */
+function careers_saved_answers(array $applicant): array
+{
+    $saved = [];
+    foreach (json_decode((string) ($applicant['saved_answers'] ?? ''), true) ?: [] as $question => $answer) {
+        if (is_string($answer) && trim($answer) !== '') {
+            $saved[careers_answer_key((string) $question)] = ['q' => (string) $question, 'a' => $answer];
+        }
+    }
+    return $saved;
+}
+
+/** The saved answer for a screening question, or ''. */
+function careers_saved_answer(array $saved, string $question): string
+{
+    return $saved[careers_answer_key($question)]['a'] ?? '';
+}
+
+/** Merge new answers into the applicant's saved answers (newest answer wins). */
+function careers_remember_answers(array $applicant, array $answers): void
+{
+    $merged = [];
+    foreach (careers_saved_answers($applicant) as $key => $row) {
+        $merged[$key] = $row;
+    }
+    foreach ($answers as $question => $answer) {
+        $merged[careers_answer_key((string) $question)] = ['q' => (string) $question, 'a' => (string) $answer];
+    }
+    $json = [];
+    foreach (array_slice($merged, -100, null, true) as $row) { // keep the 100 most recent
+        $json[$row['q']] = $row['a'];
+    }
+    hr_exec('UPDATE applicants SET saved_answers = ? WHERE applicant_id = ?',
+        [json_encode($json, JSON_UNESCAPED_UNICODE), $applicant['applicant_id']]);
+}
+
+/**
+ * Can this applicant send this job with one click?
+ * Returns ['ready' => bool, 'missing' => [what is still needed], 'answers' => [question => saved answer]].
+ */
+function careers_quick_apply_status(array $applicant, array $questions): array
+{
+    $missing = [];
+    if (!careers_is_private_path($applicant['resume_path'] ?? null)) {
+        $missing[] = 'a saved resume';
+    }
+    $saved = careers_saved_answers($applicant);
+    $answers = [];
+    $unanswered = 0;
+    foreach ($questions as $question) {
+        $answer = careers_saved_answer($saved, (string) $question['q']);
+        if ($answer === '') {
+            $unanswered++;
+        }
+        $answers[$question['q']] = $answer;
+    }
+    if ($unanswered) {
+        $missing[] = $unanswered === 1 ? '1 new screening question' : "$unanswered new screening questions";
+    }
+    return ['ready' => !$missing, 'missing' => $missing, 'answers' => $answers];
 }
 
 /** Simple rate limit per session: $max attempts per $seconds for $key. */
@@ -187,7 +323,8 @@ function careers_open(): void
         . '<a class="ui-action" href="' . hr_e(hr3_url('/careers/index.php')) . '">Jobs</a>';
     if ($applicant) {
         echo '<a class="ui-action" href="' . hr_e(hr3_url('/careers/my-applications.php')) . '">My applications</a>'
-            . '<form method="post" action="' . hr_e(hr3_url('/careers/account.php')) . '" class="hr-inline-form">' . hr_csrf_field()
+            . '<a class="ui-action" href="' . hr_e(hr3_url('/careers/profile.php')) . '">My profile</a>'
+            . '<form method="post" action="' . hr_e(hr3_url('/careers/account.php')) . '" class="hr-inline-form" data-careers-logout>' . hr_csrf_field()
             . '<input type="hidden" name="action" value="logout"><button class="ui-action" type="submit">Sign out</button></form>';
     } else {
         echo '<a class="ui-action ui-action-edit" href="' . hr_e(hr3_url('/careers/account.php')) . '">Sign in / Register</a>';
@@ -201,4 +338,104 @@ function careers_close(): void
 {
     echo '</main><footer class="careers-footer">ATIERA Hotel &amp; Restaurant · Your information is handled under the Data Privacy Act of 2012 (RA 10173).'
         . ' <a class="hr-link" href="' . hr_e(hr3_url('/index.php')) . '">Staff sign in</a></footer>';
+    if (!empty($_SESSION['applicant_id'])) {
+        careers_idle_timer();
+    }
+}
+
+/**
+ * Auto sign-out for signed-in applicants. Shows "Are you still there?" before signing out,
+ * keeps the server session alive while the applicant is active, and shares the timer
+ * across open tabs (activity in one tab keeps the others signed in).
+ */
+function careers_idle_timer(): void
+{
+    $config = json_encode([
+        'idle' => CAREERS_IDLE_SECONDS * 1000,
+        'warn' => CAREERS_IDLE_WARNING_SECONDS * 1000,
+        'ping' => hr3_url('/careers/account.php?action=keepalive'),
+    ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+    ?>
+<div id="careers-idle" class="ui-modal ui-modal-confirm hidden" data-ui-modal data-ui-modal-static aria-labelledby="careers-idle-title" aria-describedby="careers-idle-text">
+  <div class="ui-modal-panel">
+    <h2 id="careers-idle-title">Are you still there?</h2>
+    <p id="careers-idle-text">For your privacy, you will be signed out in <strong data-idle-countdown>2:00</strong> because there has been no activity. Anything you typed on this page will be lost.</p>
+    <div class="ui-modal-footer">
+      <button type="button" class="ui-button ui-button-secondary" data-idle-signout>Sign out now</button>
+      <button type="button" class="ui-button ui-button-primary" data-idle-stay data-ui-modal-initial-focus>Stay signed in</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const config = <?= $config ?>;
+  const KEY = 'atieraCareersLastActivity';
+  const modal = document.getElementById('careers-idle');
+  const countdown = modal.querySelector('[data-idle-countdown]');
+  let last = Date.now();
+  let lastPing = Date.now();
+  let leaving = false;
+
+  const save = (time) => { try { localStorage.setItem(KEY, String(time)); } catch (e) {} };
+  const shared = () => { try { return Math.max(last, Number(localStorage.getItem(KEY)) || 0); } catch (e) { return last; } };
+  const warningOpen = () => !modal.classList.contains('hidden');
+
+  const ping = () => {
+    lastPing = Date.now();
+    fetch(config.ping, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then((response) => response.json())
+      .then((data) => { if (!data.signedIn && !leaving) { leaving = true; window.location.reload(); } })
+      .catch(() => {});
+  };
+  const activity = () => {
+    if (warningOpen() || Date.now() - last < 5000) return; // only "Stay signed in" closes the warning
+    last = Date.now();
+    save(last);
+    if (last - lastPing > 60000) ping();
+  };
+  const signOut = () => {
+    if (leaving) return;
+    leaving = true;
+    const form = document.querySelector('form[data-careers-logout]');
+    if (!form) { window.location.reload(); return; }
+    const reason = document.createElement('input');
+    reason.type = 'hidden'; reason.name = 'reason'; reason.value = 'idle';
+    const next = document.createElement('input');
+    next.type = 'hidden'; next.name = 'next'; next.value = window.location.pathname + window.location.search;
+    form.append(reason, next);
+    form.submit();
+  };
+  const stay = () => {
+    modal.classList.add('hidden');
+    last = Date.now();
+    save(last);
+    ping();
+  };
+
+  save(last); // a page load counts as activity
+  ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach((name) => {
+    window.addEventListener(name, activity, { passive: true, capture: true });
+  });
+  modal.querySelector('[data-idle-stay]').addEventListener('click', stay);
+  modal.querySelector('[data-idle-signout]').addEventListener('click', signOut);
+  modal.addEventListener('keydown', (event) => { if (event.key === 'Escape') stay(); });
+
+  setInterval(() => {
+    const idle = Date.now() - shared();
+    if (idle >= config.idle) {
+      signOut();
+    } else if (idle >= config.idle - config.warn) {
+      const seconds = Math.ceil((config.idle - idle) / 1000);
+      countdown.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      if (!warningOpen()) {
+        modal.classList.remove('hidden');
+        modal.querySelector('[data-idle-stay]').focus();
+      }
+    } else if (warningOpen()) {
+      modal.classList.add('hidden'); // the applicant is active in another tab
+    }
+  }, 1000);
+})();
+</script>
+<?php
 }

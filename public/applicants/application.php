@@ -215,7 +215,8 @@ $employeeName = $app['employee_id'] ? hr_val("SELECT CONCAT(first_name, ' ', las
 <div>
   <section class="hr-card">
     <div class="hr-card-title"><span><?= hr_e($app['first_name'] . ' ' . ($app['middle_name'] ? $app['middle_name'] . ' ' : '') . $app['last_name']) ?> <?= hr_badge($app['stage']) ?></span>
-      <a class="ui-action" href="<?= hr_e(hr3_url('/applicants/file.php?application=' . rawurlencode($appId))) ?>" target="_blank" rel="noopener" data-native-navigation>Open resume</a></div>
+      <a class="ui-action" href="<?= hr_e(hr3_url('/applicants/file.php?application=' . rawurlencode($appId))) ?>" target="_blank" rel="noopener" data-native-navigation>Open resume</a><?php if (!empty($app['cover_letter_path'])): ?>
+      <a class="ui-action" href="<?= hr_e(hr3_url('/applicants/file.php?application=' . rawurlencode($appId) . '&file=cover')) ?>" target="_blank" rel="noopener" data-native-navigation>Open cover letter</a><?php endif; ?></div>
     <dl class="hr-kv">
       <dt>Reference</dt><dd><?= hr_e($app['reference_no']) ?></dd>
       <dt>Job</dt><dd><?= hr_e($app['posting_title']) ?> · <?= hr_e($app['department_name']) ?></dd>

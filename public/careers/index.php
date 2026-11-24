@@ -137,9 +137,52 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
     <div class="cj-apply">
       <?php if ($hasApplied): ?>
         <a class="ui-button ui-button-secondary" href="<?= hr_e(hr3_url('/careers/my-applications.php')) ?>"><i data-lucide="check-circle"></i>You applied · view status</a>
-      <?php else: ?>
-        <a class="ui-button ui-button-primary" href="<?= hr_e(hr3_url('/careers/apply.php?posting=' . rawurlencode($selected['posting_id']))) ?>"><i data-lucide="send"></i>Apply now</a>
-        <span class="hr-muted"><?= $applicant ? 'Takes about 5 minutes' : 'Free account · takes about 5 minutes' ?></span>
+      <?php else:
+        $applyUrl = hr3_url('/careers/apply.php?posting=' . rawurlencode($selected['posting_id']));
+        $quick = $applicant && $applicant['email_verified_at'] ? careers_quick_apply_status($applicant, $questions) : null;
+        $quickId = 'cj-quick-' . substr(md5($selected['posting_id']), 0, 8); ?>
+        <?php if ($quick && $quick['ready']): ?>
+          <button type="button" class="ui-button ui-button-primary" data-quick-toggle aria-expanded="false" aria-controls="<?= $quickId ?>"><i data-lucide="zap"></i>Quick apply</button>
+          <a class="ui-button ui-button-secondary" href="<?= hr_e($applyUrl) ?>">Apply with full form</a>
+        <?php else: ?>
+          <a class="ui-button ui-button-primary" href="<?= hr_e($applyUrl) ?>"><i data-lucide="send"></i>Apply now</a>
+          <span class="hr-muted"><?php
+            if (!$applicant) {
+                echo 'Free account · takes about 5 minutes';
+            } elseif ($quick && !in_array('a saved resume', $quick['missing'], true)) {
+                echo hr_e('Your resume is filled in · answer ' . implode(', ', $quick['missing']));
+            } else {
+                echo 'Takes about 5 minutes · <a class="hr-link" href="' . hr_e(hr3_url('/careers/profile.php#resume')) . '">save a resume</a> to use Quick apply';
+            } ?></span>
+        <?php endif; ?>
+        <?php if ($quick && $quick['ready']): ?>
+          <div class="cj-quick" id="<?= $quickId ?>" hidden>
+            <h3>Send this application?</h3>
+            <p class="hr-muted">Quick apply sends what is saved on <a class="hr-link" href="<?= hr_e(hr3_url('/careers/profile.php')) ?>">My profile</a>:</p>
+            <dl class="cj-quick-list">
+              <dt>Resume</dt>
+              <dd><?= hr_e($applicant['resume_name'] ?: 'Resume') ?> · <a class="hr-link" href="<?= hr_e(hr3_url('/careers/file.php?saved=resume')) ?>" target="_blank" rel="noopener" data-native-navigation>Open</a></dd>
+              <dt>Cover letter</dt>
+              <dd><?php
+                $cover = [];
+                if (careers_is_private_path($applicant['cover_letter_path'])) $cover[] = hr_e($applicant['cover_letter_name'] ?: 'File');
+                if (trim((string) $applicant['cover_letter_text']) !== '') $cover[] = 'typed letter (' . hr_e(mb_strimwidth(preg_replace('/\s+/', ' ', $applicant['cover_letter_text']), 0, 60, '…')) . ')';
+                echo $cover ? implode(' and ', $cover) : 'None';
+              ?></dd>
+              <dt>Contact</dt>
+              <dd><?= hr_e($applicant['email']) ?><?= $applicant['phone'] ? ' · ' . hr_e($applicant['phone']) : '' ?></dd>
+              <?php foreach ($quick['answers'] as $question => $answer): ?>
+                <dt><?= hr_e($question) ?></dt><dd><?= hr_e($answer) ?></dd>
+              <?php endforeach; ?>
+            </dl>
+            <form method="post" action="<?= hr_e($applyUrl) ?>" class="hr-actions" data-native-navigation>
+              <?= hr_csrf_field() ?><input type="hidden" name="posting" value="<?= hr_e($selected['posting_id']) ?>"><input type="hidden" name="quick" value="1">
+              <button class="ui-button ui-button-primary" type="submit"><i data-lucide="send"></i>Send application</button>
+              <a class="ui-button ui-button-secondary" href="<?= hr_e($applyUrl) ?>">Change something first</a>
+            </form>
+            <p class="hr-muted" style="font-size:13px;margin:10px 0 0">By applying you agree that ATIERA may use your details to process this application, under the Data Privacy Act of 2012.</p>
+          </div>
+        <?php endif; ?>
       <?php endif; ?>
     </div>
 
@@ -168,6 +211,16 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
 <?php careers_close(); ?>
 <script>
 if (window.lucide) { lucide.createIcons(); }
+// Quick apply: show the review panel (delegated, so it also works after the detail panel is swapped).
+document.addEventListener('click', (event) => {
+  const toggle = event.target.closest('[data-quick-toggle]');
+  if (!toggle) return;
+  const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+  if (!panel) return;
+  panel.hidden = !panel.hidden;
+  toggle.setAttribute('aria-expanded', String(!panel.hidden));
+  if (!panel.hidden) panel.querySelector('button[type="submit"]').focus();
+});
 // Wide screens: open a job in the right panel without reloading the page (links still work without JS).
 (() => {
   const layout = document.querySelector('.cj-layout');
