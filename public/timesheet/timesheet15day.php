@@ -179,7 +179,7 @@ function generateTimesheetHTML($res) {
                 <td>'.htmlspecialchars($row['employee_name']).'</td>
                 <td>'.htmlspecialchars($row['department_name'] ?? 'N/A').'</td>
                 <td>'.htmlspecialchars($row['position_title'] ?? 'N/A').'</td>
-                <td>'.htmlspecialchars($row['period_start']).' → '.htmlspecialchars($row['period_end']).'</td>
+                <td>'.htmlspecialchars($row['period_start_15'] ?? $row['period_start'] ?? '').' → '.htmlspecialchars($row['period_end_15'] ?? $row['period_end'] ?? '').'</td>
                 <td>'.$hours.' hrs '.$minutes.' mins</td>
                 <td>'.($row['overtime_hours'] ?? 0).' hrs</td>
                 <td>'.($row['undertime_hours'] ?? 0).' hrs</td>
