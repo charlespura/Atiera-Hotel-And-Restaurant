@@ -67,7 +67,7 @@ function hr3_navigation_pages(): array
         'recruitment' => ['requisitions', 'postings'],
         'applicants' => ['pipeline', 'application', 'interviews', 'offers'],
         'onboarding' => ['tasks', 'requirements', 'templates'],
-        'performance' => ['probation'],
+        'performance' => ['probation', 'appraisals', 'myAppraisal'],
         'recognition' => ['wall'],
         // HR2 Talent Development
         'competency' => ['library', 'assessments'],
