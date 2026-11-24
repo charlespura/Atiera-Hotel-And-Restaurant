@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__, 2) . '/Support/hr_pages.php';
 
 /** Fixed, existing UI destinations that may be offered by the chatbot. */
 final class ChatbotNavigation
@@ -51,6 +52,14 @@ final class ChatbotNavigation
             $pages['no_shifts'] = ['No Shift Employees', '/shift/noShift.php'];
             $pages['shift_calendar'] = ['View Shift', '/shift/viewShift.php'];
         }
+        // HR1 / HR2 / HR4 pages: offered only to people whose role grants the page's permission.
+        foreach (hr_module_pages() as $page => [$title, , $path, $permission]) {
+            if (self::permitted($permission)) {
+                $pages[$page] = [$title, $path];
+            }
+        }
+        // The public careers portal is open to everyone (applicants apply there).
+        $pages['careers'] = ['Careers portal (open jobs)', '/careers/index.php'];
 
         $links = [];
         foreach ($pages as $page => [$title, $path]) {
@@ -62,6 +71,16 @@ final class ChatbotNavigation
             }
         }
         return $links;
+    }
+
+    /**
+     * Same RBAC check as the sidebar and the page itself. Without a loaded RBAC
+     * session (CLI, tests, an old session) no module page is offered.
+     */
+    private static function permitted(string $permission): bool
+    {
+        return !empty($_SESSION['rbac_loaded']) && is_array($_SESSION['permissions'] ?? null)
+            && isset($_SESSION['permissions'][$permission]);
     }
 
     public function resolve(string $page, string $scope = 'self'): array

@@ -951,7 +951,7 @@ function cancelLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
                 WHERE employee_id = ? AND leave_type_id = ?
             ");
             if ($updateStmt) {
-                $updateStmt->bind_param("isi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
+                $updateStmt->bind_param("dsi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
                 $updateStmt->execute();
                 $updateStmt->close();
             }
@@ -1087,7 +1087,7 @@ function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmen
         if (!$balanceStmt) {
             throw new Exception('Database prepare error: ' . $conn->error);
         }
-        $balanceStmt->bind_param("isi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
+        $balanceStmt->bind_param("dsi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
         $balanceStmt->execute();
         $balanceStmt->close();
         
@@ -1307,7 +1307,7 @@ function bulkLeaveAction($conn, $empConn, $employeeId, $role, $userDepartmentId,
                             WHERE employee_id = ? AND leave_type_id = ?
                         ");
                         if ($balanceStmt) {
-                            $balanceStmt->bind_param("isi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
+                            $balanceStmt->bind_param("dsi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
                             $balanceStmt->execute();
                             $balanceStmt->close();
                         }
@@ -1513,7 +1513,7 @@ function assignLeave($conn, $empConn, $role, $userDepartmentId, $userId) {
                 WHERE employee_id = ? AND leave_type_id = ?
             ");
             if ($updateStmt) {
-                $updateStmt->bind_param("isi", $days, $employee_id, $leave_type_id);
+                $updateStmt->bind_param("dsi", $days, $employee_id, $leave_type_id);
                 $updateStmt->execute();
                 $updateStmt->close();
             }

@@ -17,3 +17,6 @@ timesheet.php
 # Local operating-system files and developer logs.
 .DS_Store
 *.log
+
+# User uploads (attendance/face photos, attachments, receipts) — never commit.
+**/uploads/

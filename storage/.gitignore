@@ -15,3 +15,6 @@ chatbot/*
 !backups/
 backups/*
 !backups/.gitignore
+!private/
+private/*
+!private/.gitkeep

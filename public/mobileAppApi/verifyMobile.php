@@ -14,8 +14,9 @@ header("Access-Control-Allow-Headers: Content-Type");
 // ---------------------
 // CONFIG
 // ---------------------
-$api_key    = "REMOVED_SECRET";
-$api_secret = "REMOVED_SECRET";
+require_once __DIR__ . '/../../app/Support/env.php';
+$api_key    = hr3_env('FACEPP_API_KEY', '');
+$api_secret = hr3_env('FACEPP_API_SECRET', '');
 $GRACE_MINUTES = 15;
 
 $baseUploadDir = __DIR__ . '/AtieraHr3/uploads/attenance/';

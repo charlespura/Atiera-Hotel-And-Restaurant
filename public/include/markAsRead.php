@@ -1,54 +1,38 @@
 <?php
-// markAsRead.php
+// Marks one notification as read, only if it is one the signed-in user can see.
 session_start();
+header('Content-Type: application/json');
+ini_set('display_errors', 0);
+require_once __DIR__ . '/../../bootstrap/paths.php';
+require_once HR3_ROOT . '/app/Support/notification_scope.php';
 
-// Include your main DB connection
-include __DIR__ . '/../../config/database/main.php';
-
-// Ensure $conn exists
-if (!isset($conn)) {
-    error_log("Database connection not initialized in markAsRead.php");
-    echo json_encode(['status' => 'error', 'message' => 'Database connection failed']);
+if (empty($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(['status' => 'error', 'message' => 'Please sign in again.']);
+    exit;
+}
+$notifId = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+if (!$notifId) {
+    echo json_encode(['status' => 'error', 'message' => 'No ID provided']);
     exit;
 }
 
+include __DIR__ . '/../../config/database/main.php';
 $Main = $conn;
-
-// Get the notification ID from POST
-$notif_id = $_POST['id'] ?? null;
-
-// Debug logging
-error_log("markAsRead.php called with ID: " . ($notif_id ?? 'null'));
-
-if ($notif_id) {
-    // First, check if the notification exists and belongs to the user
-    $checkSql = "SELECT notification_id FROM notifications WHERE notification_id = ?";
-    $checkStmt = $Main->prepare($checkSql);
-    $checkStmt->bind_param('i', $notif_id);
-    $checkStmt->execute();
-    $checkResult = $checkStmt->get_result();
-    
-    if ($checkResult->num_rows > 0) {
-        // Update the notification
-        $sql = "UPDATE notifications SET is_read = 1 WHERE notification_id = ?";
-        $stmt = $Main->prepare($sql);
-        $stmt->bind_param('i', $notif_id);
-        
-        if ($stmt->execute()) {
-            error_log("Successfully marked notification $notif_id as read");
-            echo json_encode(['status' => 'success']);
-        } else {
-            error_log("Failed to update notification $notif_id: " . $stmt->error);
-            echo json_encode(['status' => 'error', 'message' => 'Update failed']);
-        }
-        $stmt->close();
-    } else {
-        error_log("Notification $notif_id not found");
-        echo json_encode(['status' => 'error', 'message' => 'Notification not found']);
-    }
-    $checkStmt->close();
-} else {
-    error_log("No notification ID provided");
-    echo json_encode(['status' => 'error', 'message' => 'No ID provided']);
+try {
+    [$where, $types, $params] = hr_notification_scope($Main);
+    $stmt = $Main->prepare("UPDATE notifications SET is_read = 1 WHERE notification_id = ? AND $where");
+    $stmt->bind_param('i' . $types, $notifId, ...$params);
+    $stmt->execute();
+    $stmt->close();
+    // Already-read notifications are still a success, but only if they are the user's own to see.
+    $check = $Main->prepare("SELECT 1 FROM notifications WHERE notification_id = ? AND $where");
+    $check->bind_param('i' . $types, $notifId, ...$params);
+    $check->execute();
+    $visible = (bool) $check->get_result()->fetch_row();
+    $check->close();
+    echo json_encode($visible ? ['status' => 'success'] : ['status' => 'error', 'message' => 'Notification not found']);
+} catch (Throwable $e) {
+    error_log('markAsRead failed: ' . $e->getMessage());
+    echo json_encode(['status' => 'error', 'message' => 'Update failed']);
 }
-?>

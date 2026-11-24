@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../app/Support/page_access.php'; // RBAC page gate (endpoint without the bootstrap)
+hr_enforce_page_access();
 include __DIR__ . '/../../config/database/main.php';
 
 /* ======================

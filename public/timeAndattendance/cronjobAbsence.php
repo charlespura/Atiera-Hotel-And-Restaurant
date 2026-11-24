@@ -104,6 +104,10 @@ class AbsenceCronJob {
             
             $detectedCount = 0;
             foreach ($missedShifts as $shift) {
+                // Approved whole-day official business: the employee worked outside the office, not absent.
+                if ($this->hasWholeDayOfficialBusiness($shift['employee_id'], $date)) {
+                    continue;
+                }
                 // Check if employee has approved leave for this date
                 $leaveStatus = $this->checkApprovedLeave($shift['employee_id'], $date);
                 
@@ -156,6 +160,22 @@ class AbsenceCronJob {
     /**
      * Check if employee has approved leave for a date
      */
+    /**
+     * Approved whole-day official business (HR3 ob_requests, employee database).
+     */
+    private function hasWholeDayOfficialBusiness($employeeId, $date) {
+        try {
+            $stmt = $this->empDb->prepare("SELECT 1 FROM ob_requests WHERE employee_id = ? AND work_date = ? AND status = 'Approved' AND whole_day = 1 LIMIT 1");
+            $stmt->bind_param("ss", $employeeId, $date);
+            $stmt->execute();
+            $found = (bool) $stmt->get_result()->fetch_row();
+            $stmt->close();
+            return $found;
+        } catch (Throwable $error) {
+            return false; // OB table not installed yet
+        }
+    }
+
     private function checkApprovedLeave($employeeId, $date) {
         $query = "
             SELECT COUNT(*) as count 

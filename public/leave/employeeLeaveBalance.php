@@ -88,9 +88,10 @@ $sql = "
     JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
 ";
 
-// Apply department filter if Manager
+// Apply department filter if Manager (department IDs are text, e.g. "demo-dept-kitchen":
+// the old intval() turned them into 0 and showed the wrong rows).
 if ($roles === 'Manager' && $userDeptId) {
-    $sql .= " WHERE e.department_id = " . intval($userDeptId);
+    $sql .= " WHERE e.department_id = '" . $shiftConn->real_escape_string((string) $userDeptId) . "'";
 }
 
 $sql .= " ORDER BY e.first_name, lt.leave_name";

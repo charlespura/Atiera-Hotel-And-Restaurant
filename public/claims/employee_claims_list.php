@@ -1,5 +1,7 @@
 <?php
 session_start();
+require_once __DIR__ . '/../../app/Support/page_access.php'; // RBAC page gate (endpoint without the bootstrap)
+hr_enforce_page_access();
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
@@ -9,6 +11,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 include __DIR__ . '/../../config/database/employee.php';
+$empConn = $conn; // the queries below use $empConn; it was never assigned
 include __DIR__ . '/../../config/database/main.php';
 
 $userId = $_SESSION['user_id'];
@@ -21,7 +24,7 @@ $query = "
         e.employee_id,
         CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
         e.department_id,
-        d.department_name,
+        d.name AS department_name,
         COUNT(c.claim_id) AS total_claims,
         SUM(CASE WHEN c.status = 'Submitted' THEN 1 ELSE 0 END) AS pending_claims,
         SUM(CASE WHEN c.status = 'Approved' THEN 1 ELSE 0 END) AS approved_claims,
@@ -31,7 +34,7 @@ $query = "
     FROM hr3_employeedbhr3.employees e
     LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
     LEFT JOIN hr3_maindbhr3.claims c ON e.employee_id = c.employee_id
-    WHERE e.status = 'Active'
+    WHERE e.status IN (1, 2) -- status is numeric: 1 Active, 2 On Leave
 ";
 
 $params = [];
@@ -50,7 +53,7 @@ if ($roles === 'Manager') {
     if ($deptRow) {
         $query .= " AND e.department_id = ?";
         $params[] = $deptRow['department_id'];
-        $types .= "i";
+        $types .= "s"; // department IDs are text
     } else {
         $query .= " AND 1=0";
     }

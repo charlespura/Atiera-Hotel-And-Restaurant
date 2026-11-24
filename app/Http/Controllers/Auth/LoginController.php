@@ -6,11 +6,10 @@ ini_set('display_errors', 1);
 session_start();
 date_default_timezone_set('Asia/Manila');
 
-// Detect if we're running on localhost
-$host = $_SERVER['HTTP_HOST'] ?? '';
-$isLocal = in_array($host, ['localhost', '127.0.0.1', '::1']) || 
-           strpos($host, '.local') !== false || 
-           strpos($host, '192.168.') !== false;
+// Local development mode comes from .env (APP_ENV=local), never from the request:
+// the Host header is chosen by the visitor, so it must not switch off login checks.
+require_once HR3_ROOT . '/app/Support/env.php';
+$isLocal = hr3_is_local_env();
 
 // Clear verification session if user is accessing the page directly
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && empty($_POST)) {
@@ -40,7 +39,10 @@ if (!$isLocal) {
 $ga = new PHPGangsta_GoogleAuthenticator();
 $errors = [];
 $success_msg = '';
-$recaptcha_secret = 'REMOVED_SECRET';
+$recaptcha_secret = hr3_env('RECAPTCHA_SECRET_KEY', '');
+if ($recaptcha_secret === '' && !$isLocal) {
+    error_log('RECAPTCHA_SECRET_KEY is missing from .env: every login will fail the reCAPTCHA check.');
+}
 
 // Lock settings
 $LOCK_DURATION = 5; // minutes
@@ -642,46 +644,34 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_device') {
 }
 
 /**
- * 🔹 Handle 2FA Verification - SKIP ON LOCALHOST
+ * 🔹 Handle 2FA Verification (a real code is always required, also in local mode)
  */
 if (isset($_POST['action']) && $_POST['action'] === 'verify_2fa') {
-    global $isLocal;
-    
     $code         = trim($_POST['2fa_code'] ?? '');
     $recoveryCode = trim($_POST['recovery_code'] ?? '');
     $secret       = $_SESSION['2fa_secret'] ?? null;
     $userId       = $_SESSION['temp_user_id'] ?? null;
-    
+
     $isValid = false;
-    
-    // On localhost, auto-accept any non-empty code or bypass completely
-    if ($isLocal) {
-        if ($userId && (!empty($code) || !empty($recoveryCode))) {
-            $isValid = true;
-            error_log("LOCALHOST: Bypassing 2FA validation for user $userId");
-        }
-    } 
-    // PRODUCTION: Normal 2FA verification
-    else {
-        // Check Google Authenticator TOTP
-        if ($secret && $userId && !empty($code) && $ga->verifyCode($secret, $code, 2)) {
-            $isValid = true;
-        }
-        // Check Recovery Code
-        elseif ($userId && !empty($recoveryCode)) {
-            $stmt = $mainConn->prepare("SELECT id, code_hash FROM user_recovery_codes WHERE user_id = ? AND used = 0");
-            $stmt->bind_param("s", $userId);
-            $stmt->execute();
-            $result = $stmt->get_result();
-            
-            while ($row = $result->fetch_assoc()) {
-                if (password_verify($recoveryCode, $row['code_hash'])) {
-                    $upd = $mainConn->prepare("UPDATE user_recovery_codes SET used = 1 WHERE id = ?");
-                    $upd->bind_param("s", $row['id']);
-                    $upd->execute();
-                    $isValid = true;
-                    break;
-                }
+
+    // Check Google Authenticator TOTP
+    if ($secret && $userId && !empty($code) && $ga->verifyCode($secret, $code, 2)) {
+        $isValid = true;
+    }
+    // Check Recovery Code
+    elseif ($userId && !empty($recoveryCode)) {
+        $stmt = $mainConn->prepare("SELECT id, code_hash FROM user_recovery_codes WHERE user_id = ? AND used = 0");
+        $stmt->bind_param("s", $userId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        while ($row = $result->fetch_assoc()) {
+            if (password_verify($recoveryCode, $row['code_hash'])) {
+                $upd = $mainConn->prepare("UPDATE user_recovery_codes SET used = 1 WHERE id = ?");
+                $upd->bind_param("s", $row['id']);
+                $upd->execute();
+                $isValid = true;
+                break;
             }
         }
     }

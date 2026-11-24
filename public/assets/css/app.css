@@ -165,6 +165,10 @@ body.app-page .app-page-content.attendance-workspace > main > * { margin-block: 
   box-shadow: var(--shadow-panel);
   z-index: 80;
 }
+/* Translate opens inline inside the account menu. While closed it was only transparent, so it
+   still took ~400px of the menu's scroll area (blank space and a scrollbar under Logout). */
+.app-page .account-menu #translatePopup { position: static; width: auto; margin: 4px 8px 0; box-shadow: none; transform: none; }
+.app-page .account-menu #translatePopup.opacity-0 { display: none; }
 .app-page .account-menu :is(.bg-white, .bg-gray-800) { background-color: var(--surface) !important; }
 .app-page .account-menu .bg-gray-700 { background-color: var(--surface-muted) !important; }
 .app-page .account-menu :is(.text-white, .text-gray-300) { color: var(--text) !important; }

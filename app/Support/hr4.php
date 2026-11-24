@@ -1,0 +1,412 @@
+<?php
+/**
+ * HR4: payroll computed from HR3 data, payslips, final pay and offboarding.
+ *
+ * Payroll inputs per employee and period (all read from HR3, nothing is typed twice):
+ *   basic pay        employees.salary_amount / 2 (semi-monthly), pro-rated for mid-period hires/exits
+ *   overtime, late,  APPROVED rows in hr3 timesheet whose period_start falls in the payroll period
+ *   undertime        (overtime: when payroll setting overtime_requires_approval = 1, only up to the hours of
+ *                    APPROVED overtime_requests dated in the period; the rest is reported, not paid)
+ *   unpaid leave     APPROVED leave_requests of unpaid leave types (leave_types.is_paid = 0)
+ *   night diff,      attendance clock-in/out: hours between 10 PM and 6 AM; hours worked on
+ *   holiday pay      Regular / Special Non-Working holidays from the HR3 holidays table
+ *   deductions       SSS, PhilHealth, Pag-IBIG, BIR withholding tax (payroll_settings, tax_brackets)
+ *                    and active HR4 benefit enrollments (employee share)
+ * This is a teaching implementation: verify rates and rules with an accountant before real use.
+ */
+require_once __DIR__ . '/hr.php';
+
+function hr4_overlap_days(string $aStart, string $aEnd, string $bStart, string $bEnd): int
+{
+    $start = max(strtotime($aStart), strtotime($bStart));
+    $end = min(strtotime($aEnd), strtotime($bEnd));
+    return $end >= $start ? (int) round(($end - $start) / 86400) + 1 : 0;
+}
+
+/** Hours of [in, out] that fall between 22:00 and 06:00. */
+function hr4_night_hours(int $in, int $out): float
+{
+    $hours = 0.0;
+    for ($day = strtotime(date('Y-m-d', $in) . ' -1 day'); $day <= $out; $day += 86400) {
+        $windowStart = strtotime(date('Y-m-d', $day) . ' 22:00:00');
+        $windowEnd = $windowStart + 8 * 3600;
+        $hours += max(0, min($out, $windowEnd) - max($in, $windowStart)) / 3600;
+    }
+    return round($hours, 2);
+}
+
+/** Employee share of SSS, PhilHealth and Pag-IBIG for ONE semi-monthly payslip. */
+function hr4_statutory(float $monthly): array
+{
+    $msc = min(hr_setting('sss_msc_max', 35000), max(hr_setting('sss_msc_min', 5000), round($monthly / 500) * 500));
+    $philhealthBase = min(hr_setting('philhealth_ceiling', 100000), max(hr_setting('philhealth_floor', 10000), $monthly));
+    $pagibigBase = min(hr_setting('pagibig_max_base', 10000), $monthly);
+    return [
+        'sss' => round($msc * hr_setting('sss_employee_rate', 0.05) / 2, 2),
+        'philhealth' => round($philhealthBase * hr_setting('philhealth_employee_rate', 0.025) / 2, 2),
+        'pagibig' => round($pagibigBase * hr_setting('pagibig_employee_rate', 0.02) / 2, 2),
+    ];
+}
+
+/** BIR semi-monthly withholding tax for a taxable amount. */
+function hr4_withholding_tax(float $taxable): float
+{
+    $bracket = hr_one('SELECT * FROM tax_brackets WHERE lower_bound <= ? ORDER BY lower_bound DESC LIMIT 1', [max(0, $taxable)]);
+    if (!$bracket) {
+        return 0.0;
+    }
+    return round(max(0, (float) $bracket['base_tax'] + ($taxable - (float) $bracket['lower_bound']) * (float) $bracket['rate']), 2);
+}
+
+/** Compute (or recompute) every payslip of an Open/Computed period. */
+/**
+ * Hours of late/undertime that are excused in a period: on each date with approved official business
+ * (its hours) or approved half-day leave (half a working day), up to that day's late + undertime
+ * from approved HR3 timesheets.
+ */
+function hr4_excused_hours(string $employeeId, string $userId, string $start, string $end, float $hoursPerDay): float
+{
+    $main = hr_main();
+    $excuse = [];
+    foreach (hr_all("SELECT work_date, SUM(hours) AS hours FROM ob_requests WHERE employee_id = ? AND status = 'Approved' AND work_date BETWEEN ? AND ? GROUP BY work_date",
+                 [$employeeId, $start, $end]) as $row) {
+        $excuse[$row['work_date']] = (float) $row['hours'];
+    }
+    foreach (hr_all("SELECT start_date FROM $main.leave_requests WHERE employee_id = ? AND status = 'Approved' AND half_day IS NOT NULL AND start_date BETWEEN ? AND ?",
+                 [$employeeId, $start, $end]) as $row) {
+        $excuse[$row['start_date']] = ($excuse[$row['start_date']] ?? 0) + $hoursPerDay / 2;
+    }
+    if (!$excuse || $userId === '') {
+        return 0.0;
+    }
+    $dates = array_keys($excuse);
+    $marks = implode(', ', array_fill(0, count($dates), '?'));
+    $total = 0.0;
+    foreach (hr_all("SELECT period_start, SUM(late_minutes) / 60 + SUM(undertime_hours) AS short FROM $main.timesheet
+                      WHERE user_id = ? AND status = 'Approved' AND period_start IN ($marks) GROUP BY period_start", [$userId, ...$dates]) as $row) {
+        $total += min((float) $row['short'], $excuse[$row['period_start']]);
+    }
+    return round($total, 2);
+}
+
+function hr4_compute_period(string $periodId): array
+{
+    $period = hr_one("SELECT * FROM payroll_periods WHERE period_id = ? AND status IN ('Open', 'Computed')", [$periodId]);
+    if (!$period) {
+        throw new RuntimeException('Only an Open or Computed period can be computed.');
+    }
+    if (($period['run_type'] ?? 'Regular') === '13th Month') {
+        return hr4_compute_thirteenth_month($period);
+    }
+    $main = hr_main();
+    $start = $period['start_date'];
+    $end = $period['end_date'];
+    $periodDays = hr4_overlap_days($start, $end, $start, $end);
+    $workDays = hr_setting('work_days_per_month', 22);
+    $hoursPerDay = hr_setting('hours_per_day', 8);
+    $otNeedsApproval = hr_setting('overtime_requires_approval', 0) >= 1;
+
+    $holidays = [];
+    foreach (hr_all("SELECT h.holiday_date, t.type_name FROM $main.holidays h JOIN $main.holiday_types t ON t.holiday_type_id = h.holiday_type_id
+                      WHERE h.status = 'Active' AND h.holiday_date BETWEEN ? AND ?", [$start, $end]) as $row) {
+        if (stripos($row['type_name'], 'Regular') !== false) {
+            $holidays[$row['holiday_date']] = 'regular';
+        } elseif (stripos($row['type_name'], 'Special Non') !== false) {
+            $holidays[$row['holiday_date']] ??= 'special';
+        }
+    }
+
+    $employees = hr_all(
+        'SELECT employee_id, user_id, salary_amount, hire_date, end_date FROM employees
+          WHERE status IN (1, 2) AND salary_amount > 0 AND (hire_date IS NULL OR hire_date <= ?) AND (end_date IS NULL OR end_date >= ?)',
+        [$end, $start]
+    );
+
+    return hr_tx(function () use ($period, $periodId, $employees, $start, $end, $periodDays, $workDays, $hoursPerDay, $holidays, $main, $otNeedsApproval) {
+        hr_exec('DELETE FROM payslips WHERE period_id = ?', [$periodId]);
+        $totals = ['count' => 0, 'gross' => 0.0, 'net' => 0.0, 'unapproved_ot_hours' => 0.0];
+        foreach ($employees as $emp) {
+            $monthly = (float) $emp['salary_amount'];
+            $daily = $monthly / $workDays;
+            $hourly = $daily / $hoursPerDay;
+            $employedDays = hr4_overlap_days($start, $end, $emp['hire_date'] ?: $start, $emp['end_date'] ?: $end);
+            $basic = round($monthly / 2 * ($employedDays / $periodDays), 2);
+
+            $ts = hr_one("SELECT COUNT(*) n, COALESCE(SUM(total_hours), 0) total, COALESCE(SUM(overtime_hours), 0) ot,
+                                 COALESCE(SUM(undertime_hours), 0) ut, COALESCE(SUM(late_minutes), 0) late
+                            FROM $main.timesheet WHERE user_id = ? AND status = 'Approved' AND period_start BETWEEN ? AND ?",
+                [(string) $emp['user_id'], $start, $end]);
+
+            $unpaidDays = 0;
+            foreach (hr_all("SELECT lr.start_date, lr.end_date, lr.half_day FROM $main.leave_requests lr JOIN $main.leave_types lt ON lt.leave_type_id = lr.leave_type_id
+                              WHERE lr.employee_id = ? AND lr.status = 'Approved' AND lt.is_paid = 0 AND lr.start_date <= ? AND lr.end_date >= ?",
+                         [$emp['employee_id'], $end, $start]) as $leave) {
+                $days = hr4_overlap_days($start, $end, $leave['start_date'], $leave['end_date']);
+                $unpaidDays += $leave['half_day'] ? min($days, 1) * 0.5 : $days; // half-day leave = 0.5 day
+            }
+
+            $nightHours = 0.0;
+            $holidayPay = 0.0;
+            $holidayHours = 0.0;
+            foreach (hr_all("SELECT clock_in, clock_out, hours_worked FROM $main.attendance
+                              WHERE user_id = ? AND clock_out IS NOT NULL AND clock_in BETWEEN ? AND ?",
+                         [(string) $emp['user_id'], "$start 00:00:00", "$end 23:59:59"]) as $att) {
+                $in = strtotime($att['clock_in']);
+                $out = strtotime($att['clock_out']);
+                $nightHours += hr4_night_hours($in, $out);
+                $type = $holidays[date('Y-m-d', $in)] ?? null;
+                if ($type) {
+                    $worked = $att['hours_worked'] !== null ? (float) $att['hours_worked'] : ($out - $in) / 3600;
+                    $holidayHours += $worked;
+                    $holidayPay += $worked * $hourly * hr_setting($type === 'regular' ? 'regular_holiday_premium' : 'special_holiday_premium', $type === 'regular' ? 1.0 : 0.3);
+                }
+            }
+
+            // Overtime: worked hours come from approved timesheets; with approval required, only hours
+            // covered by approved HR3 overtime requests are paid.
+            $workedOt = (float) $ts['ot'];
+            $paidOt = $workedOt;
+            if ($otNeedsApproval) {
+                $approvedOt = (float) hr_val("SELECT COALESCE(SUM(hours), 0) FROM overtime_requests
+                                               WHERE employee_id = ? AND status = 'Approved' AND work_date BETWEEN ? AND ?",
+                    [$emp['employee_id'], $start, $end]);
+                $paidOt = min($workedOt, $approvedOt);
+                $totals['unapproved_ot_hours'] += $workedOt - $paidOt;
+            }
+            $overtimePay = round($paidOt * $hourly * hr_setting('overtime_multiplier', 1.25), 2);
+            $nightPay = round($nightHours * $hourly * hr_setting('night_diff_rate', 0.10), 2);
+            $holidayPay = round($holidayPay, 2);
+            // Late and undertime, minus hours excused by approved official business and half-day leave.
+            $excused = hr4_excused_hours($emp['employee_id'], (string) $emp['user_id'], $start, $end, $hoursPerDay);
+            $lateUndertime = round(max(0, (float) $ts['late'] / 60 + (float) $ts['ut'] - $excused) * $hourly, 2);
+            $unpaid = round($unpaidDays * $daily, 2);
+            $gross = round(max(0, $basic + $overtimePay + $nightPay + $holidayPay - $lateUndertime - $unpaid), 2);
+
+            $gov = $employedDays > 0 ? hr4_statutory($monthly) : ['sss' => 0, 'philhealth' => 0, 'pagibig' => 0];
+            $benefits = round((float) hr_val("SELECT COALESCE(SUM(p.employee_share), 0) FROM benefit_enrollments b JOIN benefit_plans p ON p.plan_id = b.plan_id
+                                               WHERE b.employee_id = ? AND b.status = 'Active' AND p.is_active = 1", [$emp['employee_id']]) / 2, 2);
+            $tax = hr4_withholding_tax($gross - $gov['sss'] - $gov['philhealth'] - $gov['pagibig']);
+            $deductions = round($gov['sss'] + $gov['philhealth'] + $gov['pagibig'] + $tax + $benefits, 2);
+            $net = round($gross - $deductions, 2);
+
+            hr_exec('INSERT INTO payslips (payslip_id, period_id, employee_id, monthly_salary, regular_hours, overtime_hours, night_diff_hours, holiday_hours,
+                                           late_minutes, undertime_hours, unpaid_leave_days, basic_pay, overtime_pay, night_diff_pay, holiday_pay,
+                                           late_undertime_deduction, unpaid_leave_deduction, gross_pay, sss, philhealth, pagibig, withholding_tax,
+                                           benefit_deductions, total_deductions, net_pay, timesheet_count)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [hr_uuid(), $periodId, $emp['employee_id'], $monthly, max(0, (float) $ts['total'] - $workedOt), $paidOt, $nightHours, round($holidayHours, 2),
+                 (int) $ts['late'], (float) $ts['ut'], $unpaidDays, $basic, $overtimePay, $nightPay, $holidayPay, $lateUndertime, $unpaid, $gross,
+                 $gov['sss'], $gov['philhealth'], $gov['pagibig'], $tax, $benefits, $deductions, $net, (int) $ts['n']]);
+            $totals['count']++;
+            $totals['gross'] += $gross;
+            $totals['net'] += $net;
+        }
+        hr_exec("UPDATE payroll_periods SET status = 'Computed', computed_by = ?, computed_at = NOW(), approved_by = NULL, approved_at = NULL WHERE period_id = ?",
+            [$_SESSION['user_id'] ?? null, $periodId]);
+        return $totals;
+    });
+}
+
+/** Payslip as printable HTML. */
+/**
+ * 13th-month pay (PD 851): 1/12 of the basic pay earned in the calendar year.
+ *   Basic pay earned = RELEASED regular payslips of the year (basic pay minus late/undertime and unpaid
+ *   leave deductions) + for every half-month that no released regular payroll covers, the monthly
+ *   salary for the days employed minus approved unpaid leave (salary fill-in).
+ *   Not subject to SSS, PhilHealth or Pag-IBIG. Tax-exempt up to the TRAIN ceiling (payroll setting
+ *   thirteenth_month_tax_exempt, 90,000); any excess is noted for the year-end tax adjustment, not withheld.
+ * Employees already separated are not included: their pro-rated 13th month is in their final pay.
+ */
+function hr4_compute_thirteenth_month(array $period): array
+{
+    $year = (int) substr($period['end_date'], 0, 4);
+    $yearStart = "$year-01-01";
+    $yearEnd = "$year-12-31";
+    $main = hr_main();
+    $daily = static fn (float $monthly) => $monthly / hr_setting('work_days_per_month', 22);
+    $exempt = hr_setting('thirteenth_month_tax_exempt', 90000);
+
+    // Half-months (1-15, 16-end) and whether a released regular payroll covers them.
+    $released = hr_all("SELECT start_date, end_date FROM payroll_periods WHERE run_type = 'Regular' AND status = 'Released' AND start_date <= ? AND end_date >= ?",
+        [$yearEnd, $yearStart]);
+    $halves = [];
+    for ($m = 1; $m <= 12; $m++) {
+        $first = sprintf('%04d-%02d-01', $year, $m);
+        foreach ([[$first, sprintf('%04d-%02d-15', $year, $m)], [sprintf('%04d-%02d-16', $year, $m), date('Y-m-t', strtotime($first))]] as [$a, $b]) {
+            $covered = false;
+            foreach ($released as $r) {
+                $covered = $covered || ($r['start_date'] <= $b && $r['end_date'] >= $a);
+            }
+            $halves[] = [$a, $b, $covered];
+        }
+    }
+    $employees = hr_all('SELECT employee_id, salary_amount, hire_date, end_date FROM employees
+                          WHERE status IN (1, 2) AND salary_amount > 0 AND (hire_date IS NULL OR hire_date <= ?)', [$yearEnd]);
+
+    return hr_tx(function () use ($period, $employees, $halves, $year, $yearStart, $yearEnd, $main, $daily, $exempt) {
+        hr_exec('DELETE FROM payslips WHERE period_id = ?', [$period['period_id']]);
+        $totals = ['count' => 0, 'gross' => 0.0, 'net' => 0.0, 'unapproved_ot_hours' => 0.0];
+        foreach ($employees as $emp) {
+            $monthly = (float) $emp['salary_amount'];
+            $fromPayslips = (float) hr_val("SELECT COALESCE(SUM(ps.basic_pay - ps.late_undertime_deduction - ps.unpaid_leave_deduction), 0)
+                                              FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
+                                             WHERE ps.employee_id = ? AND pp.run_type = 'Regular' AND pp.status = 'Released' AND pp.end_date BETWEEN ? AND ?",
+                [$emp['employee_id'], $yearStart, $yearEnd]);
+            $unpaidLeave = hr_all("SELECT lr.start_date, lr.end_date, lr.half_day FROM $main.leave_requests lr JOIN $main.leave_types lt ON lt.leave_type_id = lr.leave_type_id
+                                    WHERE lr.employee_id = ? AND lr.status = 'Approved' AND lt.is_paid = 0 AND lr.start_date <= ? AND lr.end_date >= ?",
+                [$emp['employee_id'], $yearEnd, $yearStart]);
+            $empStart = max($yearStart, $emp['hire_date'] ?: $yearStart);
+            $empEnd = min($yearEnd, $emp['end_date'] ?: $yearEnd);
+            $fill = 0.0;
+            $fillHalves = 0;
+            foreach ($halves as [$a, $b, $covered]) {
+                if ($covered || $b < $empStart || $a > $empEnd) {
+                    continue;
+                }
+                $from = max($a, $empStart);
+                $to = min($b, $empEnd);
+                $fill += $monthly / 2 * hr4_overlap_days($a, $b, $from, $to) / hr4_overlap_days($a, $b, $a, $b);
+                foreach ($unpaidLeave as $leave) {
+                    $days = hr4_overlap_days($from, $to, $leave['start_date'], $leave['end_date']);
+                    $fill -= ($leave['half_day'] ? min($days, 1) * 0.5 : $days) * $daily($monthly);
+                }
+                $fillHalves++;
+            }
+            $basic = round($fromPayslips + max(0, $fill), 2);
+            $amount = round($basic / 12, 2);
+            if ($amount <= 0) {
+                continue;
+            }
+            $excess = max(0, $amount - $exempt);
+            $notes = sprintf('Basic pay earned in %d: %s (released payslips %s + salary fill-in %s for %d half-month(s)) ÷ 12. Not subject to SSS, PhilHealth or Pag-IBIG.%s',
+                $year, hr_money($basic), hr_money($fromPayslips), hr_money(max(0, $fill)), $fillHalves,
+                $excess > 0 ? ' ' . hr_money($excess) . ' is above the ' . hr_money($exempt) . ' tax-exempt ceiling: include it in the year-end tax adjustment.' : ' Tax-exempt (within the ' . hr_money($exempt) . ' ceiling).');
+            hr_exec('INSERT INTO payslips (payslip_id, period_id, employee_id, monthly_salary, regular_hours, overtime_hours, night_diff_hours, holiday_hours,
+                                           late_minutes, undertime_hours, unpaid_leave_days, basic_pay, overtime_pay, night_diff_pay, holiday_pay,
+                                           late_undertime_deduction, unpaid_leave_deduction, gross_pay, sss, philhealth, pagibig, withholding_tax,
+                                           benefit_deductions, total_deductions, net_pay, timesheet_count, notes)
+                     VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, ?, 0, 0, 0, 0, 0, ?, 0, 0, 0, 0, 0, 0, ?, 0, ?)',
+                [hr_uuid(), $period['period_id'], $emp['employee_id'], $monthly, $amount, $amount, $amount, $notes]);
+            $totals['count']++;
+            $totals['gross'] += $amount;
+            $totals['net'] += $amount;
+        }
+        hr_exec("UPDATE payroll_periods SET status = 'Computed', computed_by = ?, computed_at = NOW(), approved_by = NULL, approved_at = NULL WHERE period_id = ?",
+            [$_SESSION['user_id'] ?? null, $period['period_id']]);
+        return $totals;
+    });
+}
+
+function hr4_payslip_html(array $p): string
+{
+    if (($p['run_type'] ?? 'Regular') === '13th Month') {
+        return '<div class="hr-doc" data-ui-table-ignore>'
+            . '<table><tr><td><strong style="font-size:18px">ATIERA Hotel &amp; Restaurant</strong><br>13th-month pay · ' . hr_e($p['period_name']) . '</td>'
+            . '<td class="hr-num">Pay date: ' . hr_date($p['pay_date']) . '</td></tr></table>'
+            . '<p style="margin:14px 0"><strong>' . hr_e($p['employee_name']) . '</strong> · ' . hr_e($p['employee_code']) . ' · ' . hr_e($p['position_title'] ?? '') . ' · ' . hr_e($p['department_name'] ?? '') . '</p>'
+            . '<table><tr><th colspan="2">Earnings</th></tr><tr><td>13th-month pay</td><td class="hr-num">' . hr_money($p['gross_pay']) . '</td></tr>'
+            . '<tr><th>Gross pay</th><th class="hr-num">' . hr_money($p['gross_pay']) . '</th></tr></table>'
+            . '<p style="font-size:13px;color:#555;margin-top:12px">' . hr_e((string) $p['notes']) . '</p>'
+            . '<p style="font-size:20px;text-align:right;margin-top:16px"><strong>Net pay ' . hr_money($p['net_pay']) . '</strong></p></div>';
+    }
+    $row = static fn ($label, $value, $note = '') => '<tr><td>' . hr_e($label) . ($note !== '' ? ' <small style="color:#777">' . hr_e($note) . '</small>' : '') . '</td><td class="hr-num">' . hr_money($value) . '</td></tr>';
+    $earnings = $row('Basic pay', $p['basic_pay'], 'semi-monthly')
+        . ($p['overtime_pay'] > 0 ? $row('Overtime', $p['overtime_pay'], $p['overtime_hours'] . ' h') : '')
+        . ($p['night_diff_pay'] > 0 ? $row('Night differential', $p['night_diff_pay'], $p['night_diff_hours'] . ' h') : '')
+        . ($p['holiday_pay'] > 0 ? $row('Holiday premium', $p['holiday_pay'], $p['holiday_hours'] . ' h') : '')
+        . ($p['late_undertime_deduction'] > 0 ? $row('Less: late / undertime', -$p['late_undertime_deduction'], $p['late_minutes'] . ' min late, ' . $p['undertime_hours'] . ' h undertime') : '')
+        . ($p['unpaid_leave_deduction'] > 0 ? $row('Less: unpaid leave', -$p['unpaid_leave_deduction'], $p['unpaid_leave_days'] . ' day(s)') : '');
+    $deductions = $row('SSS', $p['sss']) . $row('PhilHealth', $p['philhealth']) . $row('Pag-IBIG', $p['pagibig'])
+        . $row('Withholding tax', $p['withholding_tax']) . ($p['benefit_deductions'] > 0 ? $row('HMO / benefits', $p['benefit_deductions']) : '');
+    return '<div class="hr-doc" data-ui-table-ignore>'
+        . '<table><tr><td><strong style="font-size:18px">ATIERA Hotel &amp; Restaurant</strong><br>Payslip · ' . hr_e($p['period_name']) . '</td>'
+        . '<td class="hr-num">Pay date: ' . hr_date($p['pay_date']) . '<br>' . hr_date($p['start_date']) . ' – ' . hr_date($p['end_date']) . '</td></tr></table>'
+        . '<p style="margin:14px 0"><strong>' . hr_e($p['employee_name']) . '</strong> · ' . hr_e($p['employee_code']) . ' · ' . hr_e($p['position_title'] ?? '') . ' · ' . hr_e($p['department_name'] ?? '') . '<br>'
+        . 'Monthly salary ' . hr_money($p['monthly_salary']) . ' · ' . (int) $p['timesheet_count'] . ' approved HR3 timesheet(s)</p>'
+        . '<table><tr><th colspan="2">Earnings</th></tr>' . $earnings . '<tr><th>Gross pay</th><th class="hr-num">' . hr_money($p['gross_pay']) . '</th></tr></table><br>'
+        . '<table><tr><th colspan="2">Deductions</th></tr>' . $deductions . '<tr><th>Total deductions</th><th class="hr-num">' . hr_money($p['total_deductions']) . '</th></tr></table>'
+        . '<p style="font-size:20px;text-align:right;margin-top:16px"><strong>Net pay ' . hr_money($p['net_pay']) . '</strong></p></div>';
+}
+
+function hr4_payslip(string $payslipId): ?array
+{
+    return hr_one(
+        "SELECT ps.*, pp.name AS period_name, pp.run_type, pp.start_date, pp.end_date, pp.pay_date, pp.status AS period_status,
+                CONCAT(e.first_name, ' ', e.last_name) AS employee_name, e.employee_code, e.department_id, e.user_id,
+                d.name AS department_name, p.title AS position_title
+           FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id JOIN employees e ON e.employee_id = ps.employee_id
+           LEFT JOIN departments d ON d.department_id = e.department_id LEFT JOIN positions p ON p.position_id = e.position_id
+          WHERE ps.payslip_id = ?",
+        [$payslipId]
+    );
+}
+
+/** Final pay estimate: unpaid salary to last day, convertible leave, pro-rated 13th month, minus deductions. */
+function hr4_final_pay(array $separation, array $employee): array
+{
+    $main = hr_main();
+    $monthly = (float) $employee['salary_amount'];
+    $daily = $monthly / hr_setting('work_days_per_month', 22);
+    $lastPaid = hr_val("SELECT MAX(pp.end_date) FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
+                         WHERE ps.employee_id = ? AND pp.status = 'Released' AND pp.run_type = 'Regular'", [$employee['employee_id']]);
+    $from = $lastPaid ? date('Y-m-d', strtotime($lastPaid . ' +1 day')) : ($employee['hire_date'] ?: $separation['last_day']);
+    $from = max($from, $employee['hire_date'] ?: $from);
+    $unpaidDays = $from <= $separation['last_day'] ? hr4_overlap_days($from, $separation['last_day'], $from, $separation['last_day']) : 0;
+    $finalSalary = round($unpaidDays * $monthly * 12 / 365, 2);
+
+    $leaveDays = (float) hr_val("SELECT COALESCE(SUM(GREATEST(b.total_days - b.used_days, 0)), 0) FROM $main.employee_leave_balance b
+                                   JOIN $main.leave_types t ON t.leave_type_id = b.leave_type_id
+                                  WHERE b.employee_id = ? AND t.is_paid = 1 AND (t.leave_name LIKE '%Vacation%' OR t.leave_name LIKE '%Service Incentive%')",
+        [$employee['employee_id']]);
+    $leavePay = round($leaveDays * $daily, 2);
+
+    $year = substr($separation['last_day'], 0, 4);
+    $basicThisYear = (float) hr_val("SELECT COALESCE(SUM(ps.basic_pay), 0) FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
+                                      WHERE ps.employee_id = ? AND pp.status = 'Released' AND pp.run_type = 'Regular' AND YEAR(pp.end_date) = ?", [$employee['employee_id'], (int) $year]);
+    // Minus any 13th-month pay already released this year (a December run before the last day).
+    $thirteenthPaid = (float) hr_val("SELECT COALESCE(SUM(ps.gross_pay), 0) FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
+                                       WHERE ps.employee_id = ? AND pp.status = 'Released' AND pp.run_type = '13th Month' AND YEAR(pp.end_date) = ?", [$employee['employee_id'], (int) $year]);
+    $thirteenth = round(max(0, ($basicThisYear + $finalSalary) / 12 - $thirteenthPaid), 2);
+    $other = (float) $separation['other_deductions'];
+    $total = round(max(0, $finalSalary + $leavePay + $thirteenth - $other), 2);
+    return [
+        'unpaid_days' => $unpaidDays, 'salary_from' => $from, 'final_salary' => $finalSalary,
+        'leave_days' => $leaveDays, 'leave_pay' => $leavePay,
+        'basic_this_year' => $basicThisYear, 'thirteenth_month' => $thirteenth,
+        'other_deductions' => $other, 'total' => $total,
+    ];
+}
+
+/** Things HR3 must close before the HR3 clearance item can be signed. */
+function hr4_hr3_clearance_issues(array $employee): array
+{
+    $main = hr_main();
+    $issues = [];
+    $pendingLeave = (int) hr_val("SELECT COUNT(*) FROM $main.leave_requests WHERE employee_id = ? AND status = 'Pending'", [$employee['employee_id']]);
+    $pendingTimesheets = (int) hr_val("SELECT COUNT(*) FROM $main.timesheet WHERE user_id = ? AND status = 'Pending'", [(string) $employee['user_id']]);
+    $openClaims = (int) hr_val("SELECT COUNT(*) FROM $main.claims WHERE employee_id = ? AND status IN ('Initiated', 'Submitted', 'Approved')", [$employee['employee_id']]);
+    if ($pendingLeave) $issues[] = "$pendingLeave pending leave request(s)";
+    if ($pendingTimesheets) $issues[] = "$pendingTimesheets timesheet(s) not yet approved";
+    if ($openClaims) $issues[] = "$openClaims claim(s) not yet paid or closed";
+    return $issues;
+}
+
+/** Close the employment: status Terminated, account deactivated (blocks HR3 login and clock-in), future shifts removed. */
+function hr4_complete_separation(array $separation, array $employee, array $finalPay): void
+{
+    $main = hr_main();
+    hr_tx(function () use ($separation, $employee, $finalPay, $main) {
+        hr_exec("UPDATE separations SET status = 'Completed', final_pay_amount = ?, final_pay_breakdown = ?, completed_by = ?, completed_at = NOW() WHERE separation_id = ?",
+            [$finalPay['total'], json_encode($finalPay), $_SESSION['user_id'] ?? null, $separation['separation_id']]);
+        hr_exec('UPDATE employees SET status = 4, end_date = ? WHERE employee_id = ?', [$separation['last_day'], $employee['employee_id']]);
+        if ($employee['user_id']) {
+            hr_exec("UPDATE $main.users SET is_active = 0 WHERE user_id = ?", [$employee['user_id']]);
+        }
+        hr_exec("DELETE FROM $main.employee_schedules WHERE employee_id = ? AND work_date > ?", [$employee['employee_id'], $separation['last_day']]);
+        hr_exec("INSERT INTO employee_job_history (history_id, employee_id, change_type, from_department_id, from_position_id, from_salary, effective_date, remarks, changed_by)
+                 VALUES (?, ?, 'Separation', ?, ?, ?, ?, ?, ?)",
+            [hr_uuid(), $employee['employee_id'], $employee['department_id'], $employee['position_id'], $employee['salary_amount'], $separation['last_day'],
+             $separation['type'] . ': ' . mb_substr($separation['reason'], 0, 400), $_SESSION['user_id'] ?? null]);
+    });
+    hr_audit('hr4.separation.complete', ['separation_id' => $separation['separation_id'], 'employee_id' => $employee['employee_id'], 'final_pay' => $finalPay['total']], $employee['user_id']);
+}

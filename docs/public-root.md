@@ -8,8 +8,7 @@ The server should expose `public/` as its document root. The rest of the project
 app/                 Shared PHP controllers, services, middleware and helpers
 bootstrap/           Paths and protected-page initialization
 config/              Private configuration and database connections
-  database/          Main, employee and legacy superadmin connections
-  legacy/hr3/        Existing SSO connection helpers
+  database/          Main and employee database connections
 public/              The web root
   index.php          Login adapter
   api/               Existing web integration endpoints

@@ -140,38 +140,10 @@ if (session_status() === PHP_SESSION_NONE) {
             item.onclick = () => {
               markAsRead(notif.notification_id);
 
-              let redirectUrl = '';
-              const sourceTable = String(notif.source_table || '').toLowerCase();
-              const recipientRole = String(notif.recipient_role || '').toLowerCase();
-
-              switch (sourceTable) {
-                case 'leave_requests':
-                  redirectUrl = `<?= hr3_url() ?>/leave/assignLeave.php?id=${notif.source_id}`;
-                  break;
-                case 'employee_shift_requests':
-                  redirectUrl = `<?= hr3_url() ?>/shift/reqShift.php?id=${notif.source_id}`;
-                  break;
-                case 'claims':
-                  redirectUrl = `<?= hr3_url() ?>/claims/viewAssignClaim.php?id=${notif.source_id}`;
-                  break;
-                case 'timesheet':
-                  redirectUrl = `<?= hr3_url() ?>/timesheet/timesheet.php?id=${notif.source_id}`;
-                  break;
-                case 'employee_schedules':
-                  redirectUrl = `<?= hr3_url() ?>/shift/assignShift.php?id=${notif.source_id}`;
-                  break;
-                case 'attendance_anomalies':
-                  redirectUrl = `<?= hr3_url() ?>/timeAndattendance/timeAnomaly.php?id=${notif.source_id}`;
-                  break;
-                case 'employee_leave_balance':
-                  redirectUrl = recipientRole === 'employee'
-                    ? `<?= hr3_url() ?>/leave/employeeLeaveBalance.php`
-                    : `<?= hr3_url() ?>/leave/leaveBalance.php`;
-                  break;
-                default:
-                  console.warn('No redirect defined for source_table:', notif.source_table);
-                  return;
-              }
+              // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
+              // so a click never leads to a page their role cannot open.
+              if (!notif.link) return;
+              const redirectUrl = `<?= hr3_url() ?>${notif.link}`;
 
               if (window.HRNavigation) window.HRNavigation.navigate(redirectUrl);
               else window.location.href = redirectUrl;

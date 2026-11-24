@@ -197,6 +197,15 @@ if (!$employee) {
     exit;
 }
 
+// Record-level access: the employee_id comes from the URL, so check this person is in the
+// viewer's claims.view scope (own record / own department / everyone).
+$canViewTheseClaims = !empty($_SESSION['permissions'])
+    ? hr_can('claims.view', ['employee_id' => $employee['employee_id'], 'department_id' => $employee['department_id']])
+    : ($roles === 'Admin' || $employee['employee_id'] === $employeeId);
+if (!$canViewTheseClaims) {
+    hr_forbidden('You can only view claims you are allowed to see.');
+}
+
 // Get all claims for this employee
 $claimsQuery = "
     SELECT 

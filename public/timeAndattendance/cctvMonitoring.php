@@ -1,11 +1,13 @@
 <?php
 // CCTV Monitoring Page for Tapo TC70
-session_start();
+// Login, session timeout, active-user check and the RBAC page gate (Admins only).
+require_once __DIR__ . '/../../bootstrap/app.php';
 
 // Configuration
 $camera_ip = '192.168.1.230'; // Replace with actual IP
-$rtsp_username = 'REMOVED_SECRET';
-$rtsp_password = 'REMOVED_SECRET123254as129';
+require_once __DIR__ . '/../../app/Support/env.php';
+$rtsp_username = hr3_env('CCTV_RTSP_USERNAME', '');
+$rtsp_password = hr3_env('CCTV_RTSP_PASSWORD', '');
 $stream_quality = 'stream2'; // or 'stream2' for lower quality
 
 // Construct RTSP URL with authentication

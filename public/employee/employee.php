@@ -402,7 +402,8 @@ if (session_status() === PHP_SESSION_NONE) {
             $('.dataTables_info').addClass('text-sm text-gray-600 py-2');
             $('.dataTables_paginate').addClass('flex space-x-1 py-2');
             $('.paginate_button').addClass('px-3 py-1 border rounded hover:bg-gray-100 text-sm');
-            $('.paginate_button.current').addClass('bg-gray-800 text-white hover:bg-gray-900');
+            // The current page is styled by the shared theme (components.css); a fixed white text
+            // color here made the page number invisible once the theme lightened the background.
 
             // Initial UI update
             setTimeout(updateSelectionUI, 200);

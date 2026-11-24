@@ -1,5 +1,13 @@
 <?php
-require_once __DIR__ . '/../../bootstrap/app.php';
+// tools/cron/email_notifications.php includes this file on the command line: no login or page there.
+if (PHP_SAPI !== 'cli') {
+    require_once __DIR__ . '/../../bootstrap/app.php';
+    // Email logs show recipient addresses and "send" emails everyone: HR administrators only.
+    $emailPageAllowed = !empty($_SESSION['permissions']) ? hr_can('user.manage') : (($_SESSION['roles'] ?? '') === 'Admin');
+    if (!$emailPageAllowed) {
+        hr_forbidden('Only HR administrators can manage email notifications.');
+    }
+}
 
 /**
  * emailNotification.php
@@ -980,10 +988,12 @@ if (isset($_GET['stats'])) {
 }
 
 /**
- * Web interface
+ * Web interface (browser only; the cron wrapper continues after this include)
  */
+if (PHP_SAPI === 'cli') {
+    return;
+}
 ?>
-
 <?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -993,142 +1003,105 @@ if (isset($_GET['stats'])) {
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-50">
-
+<body class="h-screen overflow-hidden">
 <div class="flex h-full">
   <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
   <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-6">
-
-      <div class="flex items-center justify-between border-b ">
-        <h2 class="text-xl font-semibold text-gray-800">Settings | Email Notification</h2>
+    <main class="p-6 space-y-4">
+      <div class="flex items-center justify-between border-b">
+        <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings | Email Notification</h2>
         <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
       </div>
-
       <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
-    <div class="max-w-7xl mx-auto">
-        <div class="flex justify-between items-center mb-6">
-            <h1 class="text-2xl font-bold text-gray-800">Email Notification System</h1>
-            <div class="space-x-4">
-                <a href="?trigger=send" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition" onclick="return confirm('Trigger email send?')">Trigger Email Send</a>
-                <a href="?stats=1" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">View JSON Stats</a>
-                <a href="?view=1" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 transition">View Logs</a>
-                <a href="?diagnose=1" class="bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700 transition">Diagnose</a>
-            </div>
+    </main>
+
+    <div class="page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto">
+      <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-800">Email notification system</h3>
+          <p class="text-sm text-gray-500 mt-1">Sends in-app notifications by email and keeps a delivery log.</p>
         </div>
-        
-        <?php
-        // Display logs if requested
-        if (isset($_GET['view'])) {
-            $stats = getEmailLogStats($Main, 30);
-            ?>
-            
-            <!-- Stats Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h3 class="text-sm font-medium text-gray-500">Total (30 days)</h3>
-                    <p class="text-3xl font-bold text-gray-900"><?= $stats['total'] ?></p>
-                </div>
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h3 class="text-sm font-medium text-gray-500">Sent</h3>
-                    <p class="text-3xl font-bold text-green-600"><?= $stats['sent'] ?></p>
-                </div>
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h3 class="text-sm font-medium text-gray-500">Failed</h3>
-                    <p class="text-3xl font-bold text-red-600"><?= $stats['failed'] ?></p>
-                </div>
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h3 class="text-sm font-medium text-gray-500">Pending</h3>
-                    <p class="text-3xl font-bold text-yellow-600"><?= $stats['pending'] ?></p>
-                </div>
-            </div>
-            
-            <!-- Logs Table -->
-            <div class="bg-white rounded-lg shadow overflow-hidden">
-                <table id="logsTable" class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Notification</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Recipient</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Error</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        <?php foreach ($stats['recent_logs'] as $log): ?>
-                        <tr>
-                            <td class="px-6 py-4 text-sm text-gray-900"><?= $log['log_id'] ?></td>
-                            <td class="px-6 py-4 text-sm text-gray-500"><?= date('M d, H:i', strtotime($log['created_at'])) ?></td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900"><?= htmlspecialchars(substr($log['notification_title'] ?? 'N/A', 0, 40)) ?></div>
-                                <div class="text-xs text-gray-500"><?= $log['source_table'] ?? '' ?></div>
-                            </td>
-                            <td class="px-6 py-4 text-sm text-gray-900"><?= htmlspecialchars($log['recipient_email'] ?? 'N/A') ?></td>
-                            <td class="px-6 py-4 text-sm text-gray-900"><?= $log['recipient_role'] ?? 'N/A' ?></td>
-                            <td class="px-6 py-4">
-                                <span class="px-2 py-1 text-xs rounded-full 
-                                    <?= $log['status'] === 'sent' ? 'bg-green-100 text-green-800' : '' ?>
-                                    <?= $log['status'] === 'failed' ? 'bg-red-100 text-red-800' : '' ?>
-                                    <?= $log['status'] === 'pending' ? 'bg-yellow-100 text-yellow-800' : '' ?>
-                                ">
-                                    <?= $log['status'] ?>
-                                </span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <?php if ($log['error_message']): ?>
-                                <span class="text-xs text-red-600 cursor-help" title="<?= htmlspecialchars($log['error_message']) ?>">
-                                    Error
-                                </span>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            
-            <script>
-            $(document).ready(function() {
-                $('#logsTable').DataTable({
-                    pageLength: 25,
-                    order: [[1, 'desc']],
-                    columnDefs: [
-                        { orderable: false, targets: [6] }
-                    ]
-                });
-            });
-            </script>
-            
-            <?php
-        } else {
-            ?>
-            <div class="bg-white rounded-lg shadow p-8 text-center">
-                <p class="text-gray-600 mb-4">Welcome to the Email Notification System</p>
-                <div class="space-x-4">
-                    <a href="?view=1" class="inline-block bg-blue-600 text-white px-6 py-3 rounded hover:bg-blue-700 transition">View Email Logs</a>
-                    <a href="?trigger=send" class="inline-block bg-green-600 text-white px-6 py-3 rounded hover:bg-green-700 transition">Trigger Manual Send</a>
-                    <a href="?diagnose=1" class="inline-block bg-yellow-600 text-white px-6 py-3 rounded hover:bg-yellow-700 transition">Diagnose</a>
-                </div>
-            </div>
-            <?php
-        }
-        ?>
-        
-        <!-- Quick Links -->
-        <div class="mt-8 bg-gray-100 rounded-lg p-4">
-            <h2 class="text-lg font-semibold mb-2">Quick Links</h2>
-            <ul class="space-y-1">
-           
-                <li><a href="email_dashboard.php" class="text-blue-600 hover:underline">📊 Email Dashboard</a></li>
-            </ul>
+        <div class="flex flex-wrap gap-2">
+          <a href="?view=1" class="ui-button <?= isset($_GET['view']) ? 'ui-button-primary' : 'ui-button-secondary' ?>"><i data-lucide="list"></i>Email logs</a>
+          <a href="?trigger=send" class="ui-button ui-button-secondary" data-native-navigation
+             data-ui-confirm="Send pending emails now?" data-ui-confirm-message="Every notification waiting for email delivery is sent now. The result opens as JSON."
+             data-ui-confirm-accept="Send now" data-ui-confirm-tone="primary"><i data-lucide="send"></i>Send pending emails</a>
+          <a href="?diagnose=1" class="ui-button ui-button-secondary" data-native-navigation><i data-lucide="stethoscope"></i>Diagnose</a>
+          <a href="?stats=1" class="ui-button ui-button-secondary" target="_blank" rel="noopener"><i data-lucide="braces"></i>JSON stats</a>
+          <a href="email_dashboard.php" class="ui-button ui-button-secondary"><i data-lucide="layout-dashboard"></i>Email dashboard</a>
         </div>
+      </div>
+
+      <?php if (isset($_GET['view'])):
+          $stats = getEmailLogStats($Main, 30); ?>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          <?php foreach ([['Total (30 days)', $stats['total'], 'text-gray-800', 'mail'], ['Sent', $stats['sent'], 'text-green-600', 'check-circle'],
+                          ['Failed', $stats['failed'], 'text-red-600', 'x-circle'], ['Pending', $stats['pending'], 'text-yellow-600', 'clock']] as [$label, $value, $tone, $icon]): ?>
+            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+              <div>
+                <h3 class="text-gray-500 text-xs uppercase tracking-wider"><?= $label ?></h3>
+                <p class="text-2xl font-bold <?= $tone ?> mt-1"><?= (int) $value ?></p>
+              </div>
+              <i data-lucide="<?= $icon ?>" class="w-8 h-8 <?= $tone ?>"></i>
+            </div>
+          <?php endforeach; ?>
+        </div>
+
+        <div class="ui-table-scroll">
+          <table id="logsTable" class="ui-table">
+            <thead>
+              <tr><th>ID</th><th>Date</th><th>Notification</th><th>Recipient</th><th>Role</th><th>Status</th><th>Error</th></tr>
+            </thead>
+            <tbody>
+              <?php foreach ($stats['recent_logs'] as $log): ?>
+              <tr>
+                <td><?= (int) $log['log_id'] ?></td>
+                <td data-order="<?= htmlspecialchars($log['created_at']) ?>"><?= date('M d, H:i', strtotime($log['created_at'])) ?></td>
+                <td>
+                  <div><?= htmlspecialchars(substr($log['notification_title'] ?? 'N/A', 0, 40)) ?></div>
+                  <div class="text-xs text-gray-500"><?= htmlspecialchars($log['source_table'] ?? '') ?></div>
+                </td>
+                <td><?= htmlspecialchars($log['recipient_email'] ?? 'N/A') ?></td>
+                <td><?= htmlspecialchars($log['recipient_role'] ?? 'N/A') ?></td>
+                <td>
+                  <span class="px-2 py-1 text-xs rounded-full <?= ['sent' => 'bg-green-100 text-green-800', 'failed' => 'bg-red-100 text-red-800', 'pending' => 'bg-yellow-100 text-yellow-800'][$log['status']] ?? 'bg-gray-100 text-gray-800' ?>">
+                    <?= htmlspecialchars($log['status']) ?>
+                  </span>
+                </td>
+                <td><?php if ($log['error_message']): ?><span class="text-xs text-red-600 cursor-help" title="<?= htmlspecialchars($log['error_message']) ?>">Error</span><?php endif; ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <script>
+        $(function () {
+          $('#logsTable').DataTable({ pageLength: 25, order: [[1, 'desc']], columnDefs: [{ orderable: false, targets: [6] }] });
+        });
+        </script>
+      <?php else: ?>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <?php foreach ([['list', 'Email logs', 'See every email sent in the last 30 days, with failures and their error messages.', '?view=1', 'Open logs', ''],
+                          ['send', 'Send pending emails', 'Deliver notifications that are still waiting for email now, instead of waiting for the scheduled job.', '?trigger=send', 'Send now', 'confirm'],
+                          ['stethoscope', 'Diagnose', 'Check the mail settings, the queue and recent errors when emails are not arriving.', '?diagnose=1', 'Run diagnosis', '']] as [$icon, $title, $text, $href, $button, $mode]): ?>
+            <div class="rounded-2xl border p-6 flex flex-col gap-3">
+              <i data-lucide="<?= $icon ?>" class="w-8 h-8 text-blue-500"></i>
+              <h4 class="font-semibold text-gray-800"><?= $title ?></h4>
+              <p class="text-sm text-gray-500 flex-1"><?= $text ?></p>
+              <a href="<?= $href ?>" class="ui-button ui-button-secondary self-start" data-native-navigation
+                 <?= $mode === 'confirm' ? 'data-ui-confirm="Send pending emails now?" data-ui-confirm-message="Every notification waiting for email delivery is sent now. The result opens as JSON." data-ui-confirm-accept="Send now" data-ui-confirm-tone="primary"' : '' ?>><?= $button ?></a>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
     </div>
+  </div>
+</div>
+<script>if (window.lucide) { lucide.createIcons(); }</script>
 </body>
 </html>

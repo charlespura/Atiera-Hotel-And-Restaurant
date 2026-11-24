@@ -41,6 +41,10 @@ if (!empty($_SESSION['user_id'])) {
             $fullName = trim(($userRow['first_name'] ?? '') . ' ' . ($userRow['last_name'] ?? ''));
             if ($fullName === "") $fullName = $userRow['username'];
             $roleName = $userRow['role_name'] ?? 'Employee';
+            // Users can hold several roles; the query above returns an arbitrary one.
+            if (!empty($_SESSION['role_list']) && function_exists('hr_display_role')) {
+                $roleName = hr_display_role();
+            }
             if (!empty($userRow['reference_image'])) {
                 $profileImage = ltrim($userRow['reference_image'], '/');
                 if (strpos($profileImage, 'AtieraHr3/') === 0) {
@@ -232,7 +236,7 @@ require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
         <div class="hidden md:flex flex-col items-start">
           <span class="text-sm font-semibold text-gray-800 group-hover:text-indigo-600 transition-colors"><?php echo htmlspecialchars($fullName); ?></span>
           <div class="flex items-center gap-2 text-xs">
-            <span class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-medium"><?php echo htmlspecialchars($roleName); ?></span>
+            <span class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-medium whitespace-nowrap"><?php echo htmlspecialchars($roleName); ?></span>
             <span class="text-gray-500">•</span>
             <span class="text-gray-500"><?php echo htmlspecialchars($departmentName); ?></span>
           </div>
@@ -705,38 +709,10 @@ async function loadNotifications() {
           if (!e.target.closest('button')) {
             markAsRead(notif.notification_id);
             
-            // Redirect based on source table
-            const sourceTable = String(notif.source_table || '').toLowerCase();
-            const recipientRole = String(notif.recipient_role || '').toLowerCase();
-            
-            let redirectUrl = '';
-            switch(sourceTable) {
-              case 'leave_requests':
-                redirectUrl = `<?= hr3_url() ?>/leave/assignLeave.php?id=${notif.source_id}`;
-                break;
-              case 'employee_shift_requests':
-                redirectUrl = `<?= hr3_url() ?>/shift/reqShift.php?id=${notif.source_id}`;
-                break;
-              case 'claims':
-                redirectUrl = `<?= hr3_url() ?>/claims/claims.php?id=${notif.source_id}`;
-                break;
-              case 'timesheet':
-                redirectUrl = `<?= hr3_url() ?>/timesheet/timesheet.php?id=${notif.source_id}`;
-                break;
-              case 'employee_schedules':
-                redirectUrl = `<?= hr3_url() ?>/shift/assignShift.php?id=${notif.source_id}`;
-                break;
-              case 'attendance_anomalies':
-                redirectUrl = `<?= hr3_url() ?>/timeAndattendance/timeAnomaly.php?id=${notif.source_id}`;
-                break;
-              case 'employee_leave_balance':
-                redirectUrl = recipientRole === 'employee'
-                  ? `<?= hr3_url() ?>/leave/employeeLeaveBalance.php`
-                  : `<?= hr3_url() ?>/leave/leaveBalance.php`;
-                break;
-              default:
-                return;
-            }
+            // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
+            // so a click never leads to a page their role cannot open.
+            if (!notif.link) return;
+            const redirectUrl = `<?= hr3_url() ?>${notif.link}`;
             
             if (window.HRNavigation) window.HRNavigation.navigate(redirectUrl);
             else window.location.href = redirectUrl;
