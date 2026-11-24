@@ -18,6 +18,14 @@ $empConn = $conn;
 include __DIR__ . '/../../config/database/main.php';
 $shiftConn = $conn;
 
+// Deleting or editing user accounts needs the RBAC permission user.manage (all scope).
+// Others who may open this page (department managers) can only view it.
+$canManageUsers = !empty($_SESSION['rbac_loaded']) ? hr_scope('user.manage') === 'all' : (($_SESSION['roles'] ?? '') === 'Admin');
+if (!$canManageUsers && (isset($_GET['delete']) || ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])))) {
+    http_response_code(403);
+    exit('You do not have permission to change user accounts.');
+}
+
 // ================== Handle Delete ==================
 if (isset($_GET['delete'])) {
     $deleteId = $_GET['delete'];
@@ -286,7 +294,9 @@ $res = $shiftConn->query("
 
       <h2 class="text-2xl font-bold mb-6 mt-6">Employee Account</h2>
 
+      <?php if ($canManageUsers): ?>
       <a href="createUser.php" class="button-primary inline-flex items-center justify-center px-4 py-2 text-white font-medium rounded-lg mb-6">Create Account</a>
+      <?php endif; ?>
 
       <!-- jQuery (required) -->
       <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -352,6 +362,7 @@ $res = $shiftConn->query("
                       <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['timezone']) ?></td>
                       <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['locale']) ?></td>
                       <td class="p-2"><div class="ui-actions justify-center">
+                          <?php if ($canManageUsers): ?>
                           <!-- Edit button -->
                           <button
                             onclick='openEditModal(<?= json_encode($row) ?>)'
@@ -367,6 +378,9 @@ $res = $shiftConn->query("
                            data-ui-action="delete" aria-label="Delete user" title="Delete user" type="button">
                             <i data-lucide="trash-2" aria-hidden="true"></i>
                           </button>
+                          <?php else: ?>
+                          <span class="hr-muted">View only</span>
+                          <?php endif; ?>
                       </div></td>
                   </tr>
                   <?php endwhile; ?>

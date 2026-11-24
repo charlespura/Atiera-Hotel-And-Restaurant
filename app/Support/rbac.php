@@ -102,6 +102,110 @@ function hr_display_role(?array $roles = null): string
     return $roles ? 'Employee' : (string) ($_SESSION['roles'] ?? 'Employee');
 }
 
+/**
+ * Old HR3 code compares one role string with 'Admin', 'Manager' or 'Employee'.
+ * These helpers decide that string per module from the user's permissions (keys),
+ * not from role names, so every role (Super Admin, HR3 Admin, custom roles) gets
+ * the view its permissions allow:
+ *
+ *   permission scope "all"         -> 'Admin'    (all departments, approve/edit buttons)
+ *   permission scope "department"  -> 'Manager'  (own department, approve/edit buttons)
+ *   own or none                    -> 'Employee' (own records)
+ *
+ * The four old roles keep exactly their old behavior, because their permissions
+ * were seeded to match it.
+ */
+const HR3_MODULE_PERMISSION = [
+    'leave' => 'leave.approve',
+    'shift' => 'schedule.manage',
+    'claims' => 'claims.approve',
+    'timesheet' => 'timesheet.approve',
+    'attendance' => 'attendance.view',
+    'employee' => 'employee.view',
+];
+
+/** All modules the old HR3 pages belong to ('hr3' = shared menus, help, dashboards). */
+const HR3_MODULES = ['leave', 'shift', 'claims', 'timesheet', 'attendance', 'employee', 'user', 'settings', 'hr3'];
+
+function hr3_module_role(string $module, array $permissions, ?string $departmentId): string
+{
+    $scope = static function (string $permission) use ($permissions, $departmentId): ?string {
+        $value = $permissions[$permission] ?? null;
+        // Department scope needs a known department; otherwise only own records.
+        return $value === 'department' && ($departmentId === null || $departmentId === '') ? 'own' : $value;
+    };
+    $byScope = static fn(?string $value): string => $value === 'all' ? 'Admin' : ($value === 'department' ? 'Manager' : 'Employee');
+    if (isset(HR3_MODULE_PERMISSION[$module])) {
+        return $byScope($scope(HR3_MODULE_PERMISSION[$module]));
+    }
+    // Shared HR3 menus: HR admin = approves leave and manages schedules for all departments.
+    $leave = $scope('leave.approve');
+    $schedule = $scope('schedule.manage');
+    $general = $leave === 'all' && $schedule === 'all' ? 'Admin'
+        : (in_array($leave, ['department', 'all'], true) || in_array($schedule, ['department', 'all'], true) ? 'Manager' : 'Employee');
+    if ($module === 'user' || $module === 'settings') {
+        // User accounts and system settings: 'Admin' = manages user accounts; 'Manager' = a
+        // department approver (like the old Manager role). All-department HR roles without
+        // user.manage (e.g. HR3 Admin) get no access here, as before.
+        return $scope('user.manage') === 'all' ? 'Admin' : ($general === 'Manager' ? 'Manager' : 'Employee');
+    }
+    return $general;
+}
+
+function hr3_module_roles(array $permissions, ?string $departmentId): array
+{
+    $roles = [];
+    foreach (HR3_MODULES as $module) {
+        $roles[$module] = hr3_module_role($module, $permissions, $departmentId);
+    }
+    return $roles;
+}
+
+/** The old-page role for one module in this session (falls back to the role name without RBAC). */
+function hr3_role(string $module): string
+{
+    if (!empty($_SESSION['rbac_loaded']) && isset($_SESSION['hr3_roles'][$module])) {
+        return (string) $_SESSION['hr3_roles'][$module];
+    }
+    return (string) ($_SESSION['roles'] ?? 'Employee');
+}
+
+/** Same, for endpoints that do not use the web session (mobile app APIs). */
+function hr3_role_for_user(mysqli $mainConn, string $userId, string $module): string
+{
+    try {
+        $access = hr_load_access($mainConn, $userId);
+    } catch (Throwable $error) {
+        error_log('RBAC load for API failed: ' . get_class($error));
+        return 'Employee';
+    }
+    return hr3_module_role($module, $access['permissions'], $access['department_id']);
+}
+
+/** Effective permissions for an API user (no session), e.g. to check claims.pay. */
+function hr3_permissions_for_user(mysqli $mainConn, string $userId): array
+{
+    try {
+        return hr_load_access($mainConn, $userId)['permissions'];
+    } catch (Throwable $error) {
+        return [];
+    }
+}
+
+/** Which module an old HR3 page belongs to, by its path under public/ (null = not an old HR3 page). */
+function hr3_page_module(string $relativePath): ?string
+{
+    $relativePath = ltrim(str_replace('\\', '/', $relativePath), '/');
+    if (preg_match('~^timesheet/dashboard2?\.php$~', $relativePath)) {
+        return 'attendance'; // the main dashboard shows attendance for the team
+    }
+    $folder = strpos($relativePath, '/') === false ? '' : substr($relativePath, 0, strpos($relativePath, '/'));
+    $map = ['leave' => 'leave', 'shift' => 'shift', 'claims' => 'claims', 'timesheet' => 'timesheet',
+        'timeAndattendance' => 'attendance', 'timeCheck' => 'attendance', 'employee' => 'employee',
+        'user' => 'user', 'settings' => 'settings', 'include' => 'hr3'];
+    return $map[$folder] ?? null;
+}
+
 function hr_refresh_session_access(mysqli $mainConn): void
 {
     if (empty($_SESSION['user_id'])) {
@@ -112,6 +216,7 @@ function hr_refresh_session_access(mysqli $mainConn): void
     $_SESSION['role_list']     = $access['roles'];
     $_SESSION['permissions']   = $access['permissions'];
     $_SESSION['department_id'] = $access['department_id'];
+    $_SESSION['hr3_roles']     = hr3_module_roles($access['permissions'], $access['department_id']);
     if (empty($_SESSION['employee_id']) && $access['employee_id']) {
         $_SESSION['employee_id'] = $access['employee_id'];
     }

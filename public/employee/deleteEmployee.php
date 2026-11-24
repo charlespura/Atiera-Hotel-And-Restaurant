@@ -14,10 +14,9 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-$roles = $_SESSION['roles'] ?? 'Employee';
-
-// Only Admin can delete employees
-if ($roles !== 'Admin') {
+// Only users whose roles may edit every employee record (RBAC employee.edit, all scope).
+$canDelete = !empty($_SESSION['rbac_loaded']) ? hr_scope('employee.edit') === 'all' : (($_SESSION['roles'] ?? '') === 'Admin');
+if (!$canDelete) {
     $_SESSION['message'] = 'You do not have permission to delete employees';
     $_SESSION['message_type'] = 'error';
     header('Location: employee.php');

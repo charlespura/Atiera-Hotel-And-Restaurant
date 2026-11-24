@@ -16,7 +16,7 @@ include __DIR__ . '/../../config/database/main.php';
 
 $userId = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
-$roles = $_SESSION['roles'] ?? 'Employee';
+$roles = hr3_role('claims'); // role from claims permissions (rbac.php)
 
 // Get all employees with their claim statistics
 $query = "

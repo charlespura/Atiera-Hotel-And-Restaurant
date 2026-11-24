@@ -10,6 +10,14 @@ function safe($value) {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+// Saving employee records needs RBAC employee.edit for all departments (Admin, Super Admin).
+// Others who may view employees (managers, HR3 Admin, payroll) get a read-only page.
+$canEditEmployee = !empty($_SESSION['rbac_loaded']) ? hr_scope('employee.edit') === 'all' : (($_SESSION['roles'] ?? '') === 'Admin');
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$canEditEmployee) {
+    http_response_code(403);
+    exit('You do not have permission to edit employee records.');
+}
+
 // Initialize message variables
 $message = '';
 $messageType = '';
@@ -126,6 +134,11 @@ $employee = $result->fetch_assoc();
 if (!$employee) {
     die("Employee not found.");
 }
+// Viewing follows the employee.view scope: a manager sees only their own department.
+if (!empty($_SESSION['rbac_loaded']) && !hr_can('employee.view', ['employee_id' => $employee['employee_id'], 'department_id' => $employee['department_id']])) {
+    http_response_code(403);
+    exit('You do not have permission to view this employee.');
+}
 
 // Fetch dropdown data
 $departments = $conn->query("SELECT department_id, name FROM departments ORDER BY name");
@@ -139,7 +152,7 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Edit Employee</title>
+  <title><?= $canEditEmployee ? 'Edit Employee' : 'Employee Details' ?></title>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="icon" type="image/png" href="../picture/logo2.png" />
   <style>
@@ -185,8 +198,8 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
         <div class="flex items-center justify-between border-b ">
           <!-- Left: Title -->
           <h2 class="text-xl font-semibold text-gray-800 flex items-center">
-            <i data-lucide="edit" class="w-5 h-5 mr-2"></i>
-            Edit Employee
+            <i data-lucide="<?= $canEditEmployee ? 'edit' : 'user' ?>" class="w-5 h-5 mr-2"></i>
+            <?= $canEditEmployee ? 'Edit Employee' : 'Employee Details' ?>
           </h2>
           <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
         </div>
@@ -208,6 +221,10 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
 
           <form method="post" action="" class="space-y-6">
             <input type="hidden" name="employee_id" value="<?php echo safe($employee['employee_id']); ?>">
+            <?php if (!$canEditEmployee): ?>
+            <p class="text-sm text-gray-600">View only: editing employee records needs the employee edit permission.</p>
+            <?php endif; ?>
+            <fieldset <?= $canEditEmployee ? '' : 'disabled' ?> style="border:0;padding:0;margin:0;min-width:0" class="space-y-6">
 
             <!-- Personal Info -->
             <div class="border-b pb-6">
@@ -417,11 +434,15 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
               </div>
             </div>
 
+            </fieldset>
+
             <div class="flex items-center space-x-4 pt-4">
+              <?php if ($canEditEmployee): ?>
               <button type="submit" class="ui-button ui-button-primary bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-6 rounded-lg flex items-center space-x-2 transition duration-200">
                 <i data-lucide="save" class="w-4 h-4"></i>
                 <span>Save Changes</span>
               </button>
+              <?php endif; ?>
               <a href="employee.php" class="ui-button ui-button-secondary bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 px-6 rounded-lg flex items-center space-x-2 transition duration-200 border border-gray-300">
                 <i data-lucide="x" class="w-4 h-4"></i>
                 <span>Cancel</span>

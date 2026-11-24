@@ -162,7 +162,11 @@ function getDashboardData($userId, $empConn, $shiftConn) {
     ");
     
     $roleData = $roleQuery->fetch_assoc();
-    $role = $roleData['role_name'] ?? 'Employee';
+    // Role from RBAC permissions for the shift module (hr3_role_for_user() in rbac.php),
+    // not the first role name found: Super Admin, HR3 Admin and other roles work too.
+    require_once __DIR__ . '/../../bootstrap/paths.php';
+    require_once __DIR__ . '/../../app/Support/rbac.php';
+    $role = hr3_role_for_user($shiftConn, (string) $userId, 'shift');
     
     $today = date("Y-m-d");
     $week_start = date('Y-m-d', strtotime('monday this week'));

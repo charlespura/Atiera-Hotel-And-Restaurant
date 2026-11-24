@@ -62,6 +62,7 @@ final class KnowledgeRetriever
         '/\\b(room|function hall|projector|van|book|reserve|reservation|kwarto)\\b/u' => 'facilities booking reservation',
         '/\\b(visitor|bisita|guest pass|supplier visit|delivery)\\b/u' => 'visitors front desk',
         '/\\b(permit|license|contract|kontrata|case|kaso)\\b/u' => 'legal contracts permits cases',
+        '/\\b(records?|archive|archived|dokumento|rekord|retention)\\b/u' => 'documents records register',
     ];
 
     public function __construct(string $directory)

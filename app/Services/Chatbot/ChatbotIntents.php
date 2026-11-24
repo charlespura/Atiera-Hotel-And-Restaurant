@@ -1,11 +1,18 @@
 <?php
+require_once __DIR__ . '/ChatbotAccess.php';
 
 /** Whole-question matching keeps extra names, instructions and ranges on the AI path. */
 final class ChatbotIntents
 {
     public static function shortcuts(string $scope): array
     {
-        $items = [
+        // Admins and managers see their team shortcuts first, because only the
+        // first three buttons are visible before "More" is opened.
+        $items = [];
+        if ($scope === 'all') $items[] = ['label' => 'All attendance', 'question' => 'All attendance today'];
+        if ($scope === 'department') $items[] = ['label' => 'Department attendance', 'question' => 'Department attendance today'];
+        if (in_array($scope, ['all', 'department'], true)) $items[] = ['label' => 'Without shifts', 'question' => 'Employees without shifts today'];
+        array_push($items,
             ['label' => 'My shift', 'question' => 'My shift today'],
             ['label' => 'My attendance', 'question' => 'My attendance today'],
             ['label' => 'Leave balance', 'question' => 'My leave balance'],
@@ -13,16 +20,13 @@ final class ChatbotIntents
             ['label' => 'My claims', 'question' => 'My claims'],
             ['label' => 'My timesheet', 'question' => 'My timesheet'],
             ['label' => 'Request leave', 'question' => 'Request leave'],
-        ];
-        if ($scope === 'department') $items[] = ['label' => 'Department attendance', 'question' => 'Department attendance today'];
-        if ($scope === 'all') $items[] = ['label' => 'All attendance', 'question' => 'All attendance today'];
-        if (in_array($scope, ['all', 'department'], true)) $items[] = ['label' => 'Without shifts', 'question' => 'Employees without shifts today'];
-        $items[] = ['label' => 'Help', 'question' => 'System help'];
+        );
+        $items[] =['label' => 'Help', 'question' => 'System help'];
         return $items;
     }
 
     /** Guided workflows need AI clarification rather than whole-question shortcuts. */
-    public static function workflowShortcuts(string $scope): array
+    public static function workflowShortcuts(string $scope, ?ChatbotAccess $access = null): array
     {
         $items = [];
         $items[] = ['label' => 'Leave request', 'question' => 'Help me submit a leave request in chat'];
@@ -30,6 +34,15 @@ final class ChatbotIntents
         $items[] = ['label' => 'Claim draft', 'question' => 'Help me create a reimbursement draft'];
         $items[] = ['label' => 'My onboarding', 'question' => 'Show my onboarding checklist and task numbers'];
         $items[] = ['label' => 'Export CSV', 'question' => 'Help me generate a CSV report'];
+        // Other modules (HR1, HR2, HR4, Administrative), answered from live records by the AI.
+        // With RBAC loaded, each button appears only when the user's roles grant its permission.
+        $can = static fn(string $permission, bool $default) => $access !== null && $access->usesRbac() ? $access->has($permission) : $default;
+        $items[] = ['label' => 'Announcements', 'question' => 'Show current announcements and which ones I still need to acknowledge'];
+        if ($can('payslip.view', true)) $items[] = ['label' => 'My payslips', 'question' => 'List my released payslips'];
+        if ($can('learning.course.enroll', true)) $items[] = ['label' => 'My training', 'question' => 'Show my course enrollments and training sessions'];
+        if ($can('facility.reserve', true)) $items[] = ['label' => 'Facility bookings', 'question' => 'Show facility bookings for this week'];
+        if ($can('recruitment.application.view', $scope === 'all')) $items[] = ['label' => 'Hiring pipeline', 'question' => 'How many job applications are in each stage?'];
+        if ($can('legal.view', $scope === 'all')) $items[] = ['label' => 'Expiring permits', 'question' => 'Which contracts and permits expire within 30 days?'];
         if (in_array($scope, ['all', 'department'], true)) {
             $items[] = ['label' => 'Review corrections', 'question' => $scope === 'all' ? 'List attendance correction requests for all accessible employees' : 'List attendance correction requests for my department'];
             $items[] = ['label' => 'Onboarding checklist', 'question' => 'Help me create an onboarding checklist'];

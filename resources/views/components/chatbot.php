@@ -3,6 +3,8 @@ require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require_once HR3_ROOT . '/app/Support/navigation.php';
 require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotNavigation.php';
 require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotIntents.php';
+require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotAccess.php';
+require_once HR3_ROOT . '/app/Support/rbac.php';
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
@@ -19,17 +21,14 @@ if (empty($_SESSION['chatbot_csrf'])) {
 $chatbotCsrfToken = $_SESSION['chatbot_csrf'];
 // Use the same installation-aware route catalog as the chatbot backend.
 $chatbotBasePath = hr3_navigation_base_path($_SERVER, HR3_ROOT);
-$chatbotRoles = [];
-foreach ((array) ($_SESSION['roles'] ?? 'Employee') as $chatbotRole) {
-    foreach (explode(',', (string) $chatbotRole) as $roleName) $chatbotRoles[] = strtolower(trim($roleName));
-}
-$chatbotScope = array_intersect($chatbotRoles, ['admin', 'hr admin', 'hr3 admin']) ? 'all'
-    : (in_array('manager', $chatbotRoles, true) && !empty($_SESSION['department_id']) ? 'department' : 'self');
+// Same RBAC as the sidebar and pages (refreshed by bootstrap/app.php on every page).
+$chatbotAccess = ChatbotAccess::fromSession($_SESSION);
+$chatbotScope = $chatbotAccess->overall();
 $chatbotVerifiedLinks = (new ChatbotNavigation($chatbotBasePath))->links($chatbotScope);
-$chatbotShortcuts = array_merge(ChatbotIntents::shortcuts($chatbotScope), ChatbotIntents::workflowShortcuts($chatbotScope));
+$chatbotShortcuts = array_merge(ChatbotIntents::shortcuts($chatbotScope), ChatbotIntents::workflowShortcuts($chatbotScope, $chatbotAccess));
 $helpPath = $chatbotBasePath . '/include/systemHelp.php';
 $chatbotLogoUrl = $chatbotBasePath . '/picture/logo2.png';
-$chatbotRoleLabel = $chatbotScope === 'all' ? 'Admin · all departments' : ($chatbotScope === 'department' ? 'Manager · your department' : ((in_array('finance', $chatbotRoles, true) ? 'Finance' : (in_array('manager', $chatbotRoles, true) ? 'Manager' : 'Employee')) . ' · your own records'));
+$chatbotRoleLabel = $chatbotAccess->label(hr_display_role($chatbotAccess->roles() ?: ['Employee']));
 
 if (!$userId || !$employeeId) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -633,7 +632,7 @@ button:disabled {
 <div class="chat-toggle-container">
   <span class="hover-text hidden md:inline-block">Chat with us</span>
   <div class="relative">
-    <button id="chatbotToggle" type="button" aria-label="Open HR assistant" aria-controls="chatbotBox" aria-expanded="false" class="bg-[#0e0918] rounded-full p-2.5 shadow-lg hover:bg-[#1a1230] transition-colors relative">
+    <button id="chatbotToggle" type="button" aria-label="Open ATIERAbot assistant" aria-controls="chatbotBox" aria-expanded="false" class="bg-[#0e0918] rounded-full p-2.5 shadow-lg hover:bg-[#1a1230] transition-colors relative">
       <img src="<?= htmlspecialchars($chatbotLogoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" class="w-10 h-10 object-contain">
     </button>
     <!-- Keep the settings control separate so both buttons work with a keyboard. -->
@@ -656,13 +655,13 @@ button:disabled {
 </div>
 
 <!-- Chat Window -->
-<div id="chatbotBox" role="dialog" aria-label="HR assistant" aria-hidden="true" inert class="overflow-hidden">
+<div id="chatbotBox" role="dialog" aria-label="ATIERAbot assistant" aria-hidden="true" inert class="overflow-hidden">
 
   <!-- Header -->
   <div class="chatbot-header flex items-center justify-between p-4 border-b flex-shrink-0">
     <div class="chatbot-title flex items-center gap-3">
       <img src="<?= htmlspecialchars($chatbotLogoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" class="w-8 h-8 object-contain">
-      <span class="text-sm font-medium">ATIERAbot | HR3</span>
+      <span class="text-sm font-medium">ATIERAbot</span>
     </div>
     <div class="chatbot-controls flex gap-2">
       <a href="<?= htmlspecialchars($helpPath, ENT_QUOTES, 'UTF-8') ?>" class="chatbot-tool p-2 rounded-full transition-colors" title="Help" target="_blank" rel="noopener noreferrer">
@@ -687,23 +686,23 @@ button:disabled {
   <div class="px-4 py-2 text-xs" style="color: var(--muted); border-bottom: 1px solid var(--border);" aria-label="Chatbot access scope"><?= htmlspecialchars($chatbotRoleLabel, ENT_QUOTES, 'UTF-8') ?></div>
   <details class="chatbot-privacy px-4 py-2 text-xs">
     <summary>AI assistant · how your data is used</summary>
-    <p>Answers come from live HR3 records and HR guides. Some answers are written by an AI service (Groq), which receives your question and only the records needed to answer it, never passwords, salary, claim amounts or contact details.</p>
+    <p>Answers come from live system records (HR1, HR2, HR3, HR4 and Administrative) and guides, limited to what your role can see. Some answers are written by an AI service (Groq), which receives your question and only the records needed to answer it, never passwords, salary, claim amounts or contact details.</p>
     <p>AI can make mistakes: check important answers on the linked page. The assistant never decides or saves anything by itself; changes are applied only when you select Confirm. Do not type sensitive personal or medical details. Ask "how is my data used?" to learn more.</p>
   </details>
   <div class="chatbot-shortcuts">
-    <div class="chatbot-quick-actions" aria-label="Common HR questions">
+    <div class="chatbot-quick-actions" aria-label="Common questions">
       <?php foreach (array_slice($chatbotShortcuts, 0, 3) as $shortcut): ?>
       <button type="button" data-chat-question="<?= htmlspecialchars($shortcut['question'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($shortcut['label'], ENT_QUOTES, 'UTF-8') ?></button>
       <?php endforeach; ?>
       <button id="chatMoreBtn" type="button" aria-controls="chatMoreQuestions" aria-expanded="false">More</button>
     </div>
-    <div id="chatMoreQuestions" class="chatbot-more-actions" aria-label="More HR questions" hidden>
+    <div id="chatMoreQuestions" class="chatbot-more-actions" aria-label="More questions" hidden>
       <?php foreach (array_slice($chatbotShortcuts, 3) as $shortcut): ?>
       <button type="button" data-chat-question="<?= htmlspecialchars($shortcut['question'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($shortcut['label'], ENT_QUOTES, 'UTF-8') ?></button>
       <?php endforeach; ?>
     </div>
   </div>
-  <div id="chatStatus" class="chatbot-status" role="status">Ask about your shift, attendance, leave, or HR guidance.</div>
+  <div id="chatStatus" class="chatbot-status" role="status"><?= $chatbotScope === 'all' ? 'Ask about any module: hiring, training, attendance, payroll, facilities and more, across all departments.' : ($chatbotScope === 'department' ? 'Ask about your department or your own records in any module: attendance, leave, training, payslips, facilities and more.' : 'Ask about your shift, leave, payslips, training, benefits, facilities or any how-to.') ?></div>
   <!-- Chat Content -->
   <div id="chatContent" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions" class="p-4 flex flex-col gap-2 overflow-y-auto flex-1"></div>
   <div id="chatNotice" class="chatbot-notice" hidden>
@@ -713,7 +712,7 @@ button:disabled {
   
   <!-- Chat Input -->
   <div class="chatbot-composer p-3 border-t flex gap-2 items-center relative">
-    <input id="userInput" type="text" aria-label="Your HR question" placeholder="Ask an HR question…" class="flex-1 rounded-lg px-3 py-2 text-white text-sm">
+    <input id="userInput" type="text" aria-label="Your question" placeholder="Ask ATIERAbot…" class="flex-1 rounded-lg px-3 py-2 text-white text-sm">
     <button id="voiceBtn" class="bg-green-600 px-3 py-2 text-white rounded-lg hover:bg-green-700 transition-colors relative" title="Click to talk">
       🎤
       <span class="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full" id="voiceActiveDot"></span>

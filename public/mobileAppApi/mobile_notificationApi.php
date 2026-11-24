@@ -113,7 +113,10 @@ try {
         $roleName = $roleData['role_name'];
         
         // Map role name to simple role for notification filtering
-        switch (strtolower($roleName)) {
+        // admin / manager / employee from RBAC permissions (rbac.php), not the first role name.
+        require_once __DIR__ . '/../../bootstrap/paths.php';
+        require_once __DIR__ . '/../../app/Support/rbac.php';
+        switch (strtolower(hr3_role_for_user($mainConn, (string) $userId, 'hr3'))) {
             case 'admin':
                 $userRole = 'admin';
                 break;

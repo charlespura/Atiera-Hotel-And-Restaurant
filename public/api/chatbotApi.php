@@ -183,7 +183,14 @@ $roleQuery = $mainConn->prepare("
 $roleQuery->bind_param("s", $userId);
 $roleQuery->execute();
 $roleData = $roleQuery->get_result()->fetch_assoc();
-$role = $roleData['role_name'] ?? 'Employee';
+// Role from RBAC permissions for the module this action belongs to (rbac.php),
+// not the first role name found.
+require_once __DIR__ . '/../../bootstrap/paths.php';
+require_once __DIR__ . '/../../app/Support/rbac.php';
+$actionModule = preg_match('/shift/', (string) $action) ? 'shift'
+    : (preg_match('/claim|expense|event_types|currency/', (string) $action) ? 'claims'
+    : (preg_match('/leave|balance|request|attachment/', (string) $action) ? 'leave' : 'hr3'));
+$role = hr3_role_for_user($mainConn, (string) $userId, $actionModule);
 
 // Handle multiple roles
 if (strpos($role, ',') !== false) {
@@ -196,9 +203,10 @@ $isAdmin = ($role === 'Admin');
 $isManager = ($role === 'Manager');
 $isEmployee = ($role === 'Employee');
 $isSupervisor = ($isAdmin || $isManager);
-$canApproveReject = in_array($role, ['Admin', 'Manager', 'Finance']);
-$canPay = in_array($role, ['Admin', 'Finance']);
-$canViewAll = in_array($role, ['Admin', 'Manager', 'Finance']);
+$apiPermissions = hr3_permissions_for_user($mainConn, (string) $userId);
+$canApproveReject = isset($apiPermissions['claims.approve']);
+$canPay = isset($apiPermissions['claims.pay']);
+$canViewAll = in_array($apiPermissions['claims.view'] ?? null, ['department', 'all'], true);
 
 // Base URL for attachments
 $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https://' : 'http://';

@@ -2,7 +2,8 @@
 /**
  * Page-level RBAC for the existing HR3 pages and their action endpoints.
  *
- * One map: page => [permission, minimum scope] or ['roles' => [...]].
+ * One map: page => [permission, minimum scope], or ['module' => ..., 'module_roles' => [...]]
+ * (the module's role from permissions, see hr3_module_role()).
  * bootstrap/app.php calls hr_enforce_page_access() on every protected page; endpoints that do
  * not load the bootstrap call it themselves. Pages that are not listed keep their own checks
  * (the new HR1/HR2/HR4 pages check permissions per action).
@@ -16,8 +17,11 @@ require_once __DIR__ . '/rbac.php';
 
 function hr_page_access_rules(): array
 {
-    $admins = ['roles' => ['Super Admin', 'Admin']];
-    $adminsAndManagers = ['roles' => ['Super Admin', 'Admin', 'Manager']];
+    // System administration pages: whoever manages user accounts for the whole system
+    // (Admin and Super Admin today). Admin-or-Manager pages: the user/settings module role
+    // from permissions (hr3_module_role() in rbac.php), not role names.
+    $admins = ['user.manage', 'all'];
+    $adminsAndManagers = ['module' => 'settings', 'module_roles' => ['Admin', 'Manager']];
     return [
         // Employee module (HR4 Core HCM): directory for department+ scope, changes for HR admins only
         'employee/employee.php' => ['employee.view', 'department'],
@@ -125,7 +129,11 @@ function hr_enforce_page_access(?string $script = null): void
     if ($rule === null) {
         return;
     }
-    $allowed = isset($rule['roles']) ? hr_has_role(...$rule['roles']) : hr_scope_at_least($rule[0], $rule[1]);
+    if (isset($rule['module_roles'])) {
+        $allowed = in_array(hr3_role($rule['module']), $rule['module_roles'], true);
+    } else {
+        $allowed = isset($rule['roles']) ? hr_has_role(...$rule['roles']) : hr_scope_at_least($rule[0], $rule[1]);
+    }
     if ($allowed) {
         return;
     }

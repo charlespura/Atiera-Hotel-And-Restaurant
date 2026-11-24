@@ -14,7 +14,7 @@ The PHP server needs HTTPS connectivity to Groq's API and the cURL extension. Th
 
 ## Confirmed HR actions
 
-Administrators (Admin, HR Admin, HR3 Admin) can prepare new holidays and shift types. Administrators and Managers can prepare leave approvals, schedule assignments, onboarding checklists and attendance correction reviews; Managers are restricted to employees in their verified department. Linked Employee and Finance identities receive self-service leave submission/cancellation, attendance correction requests, claim drafts, scoped CSV exports and assigned onboarding task completion. Administrative actions remain restricted. Role, active account, employee linkage and department are reloaded from the databases before confirming.
+Access follows the system RBAC (see `ChatbotAccess`): "administrators" here means roles with all-department `leave.approve` and `schedule.manage` (Super Admin, Admin, HR3 Admin), and "Managers" roles with department scope. Administrators can prepare new holidays and shift types. Administrators and Managers can prepare leave approvals, schedule assignments, onboarding checklists and attendance correction reviews; Managers are restricted to employees in their verified department. Linked Employee and Finance identities receive self-service leave submission/cancellation, attendance correction requests, claim drafts, scoped CSV exports and assigned onboarding task completion. Administrative actions remain restricted. Roles, permissions, active account, employee linkage and department are reloaded from the databases on every message and before confirming.
 
 Examples:
 

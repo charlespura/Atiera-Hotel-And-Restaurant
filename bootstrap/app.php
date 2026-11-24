@@ -52,5 +52,18 @@ hr3_audit_watch_request();
 require_once HR3_ROOT . '/app/Support/page_access.php';
 hr_enforce_page_access();
 
+// The old HR3 pages compare $roles / $_SESSION['roles'] with 'Admin', 'Manager' or 'Employee'.
+// Give them the role that this module's permissions mean (hr3_module_role() in rbac.php),
+// so Super Admin, HR3 Admin and other roles get the view their permissions allow.
+if (!empty($_SESSION['rbac_loaded']) && ($hr3PublicRoot = realpath(HR3_PUBLIC_ROOT))
+    && ($hr3Script = realpath($_SERVER['SCRIPT_FILENAME'] ?? '')) && strpos($hr3Script, $hr3PublicRoot . DIRECTORY_SEPARATOR) === 0) {
+    $hr3PageModule = hr3_page_module(substr($hr3Script, strlen($hr3PublicRoot) + 1));
+    if ($hr3PageModule !== null) {
+        $_SESSION['roles'] = hr3_role($hr3PageModule);
+    }
+}
+unset($hr3PublicRoot, $hr3Script, $hr3PageModule);
+$roles = $_SESSION['roles'] ?? 'Employee';
+
 require_once HR3_ROOT . '/app/Support/page_response.php';
 hr3_start_page_response();

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/ChatbotClock.php';
 require_once __DIR__ . '/ChatbotReplyGuard.php';
 require_once __DIR__ . '/ChatbotQuickReplies.php';
+require_once __DIR__ . '/ChatbotAccess.php';
 
 /** Coordinates Groq, approved HR queries, and local document retrieval. */
 final class ChatbotAssistant
@@ -36,6 +37,7 @@ final class ChatbotAssistant
         'get_user_statistics' => 'Checking account activity…',
         'get_login_activity' => 'Checking account activity…',
         'get_navigation_link' => 'Finding the right page…',
+        'get_module_records' => 'Checking module records…',
         'search_knowledge' => 'Searching HR guides and policies…',
         'generate_hr_report' => 'Building your report…',
     ];
@@ -78,8 +80,7 @@ final class ChatbotAssistant
         $current = $this->clock->context();
         $clockRequested = $this->clock->isRequested($message);
         $question = $clockRequested ? $this->clock->removeRequest($message) : $message;
-        $role = strtolower(trim((string) ($identity['role'] ?? 'Employee')));
-        $scope = in_array($role, ['admin', 'hr admin', 'hr3 admin'], true) ? 'all' : ($role === 'manager' && !empty($identity['department_id']) ? 'department' : 'self');
+        $scope = ChatbotAccess::fromIdentity($identity)->overall();
         $guard = new ChatbotReplyGuard($this->navigation, $scope);
         $verifiedLinks = [];
         if ($clockRequested && $question === '') {
@@ -91,9 +92,11 @@ final class ChatbotAssistant
             return array_merge($quick, $filtered);
         }
         $context = $this->retrieve($question, $sources);
-        $system = "You are ATIERAbot, the assistant of ATIERA Hotel & Restaurant's HR system. Be clear, friendly and concise. Reply in the user's language. "
-            . "Modules: HR1 hiring/onboarding, HR2 learning/self-service, HR3 attendance/shifts/leave/claims/timesheets, HR4 payroll/benefits/resignation. Record tools cover HR3; for other modules explain the steps and link the page with get_navigation_link. "
-            . "Verified server date/time: " . $current['display'] . '; ISO timestamp ' . $current['datetime'] . ". Never infer the current time from chat history. The verified user's role is " . ($identity['role'] ?? 'Employee') . ". "
+        $roles = array_values(array_filter(array_map('strval', (array) ($identity['roles'] ?? []))));
+        $system = "You are ATIERAbot, the assistant for all users of ATIERA Hotel & Restaurant's whole system. Be clear, friendly and concise. Reply in the user's language. "
+            . "Modules: HR1 hiring/appraisals, HR2 learning/self-service, HR3 time/leave/claims/overtime, HR4 payroll/benefits, ADM facilities/records/legal/visitors. "
+            . "HR3 records: get_* tools; other modules: get_module_records. No dataset or tool = no access for this role: say so and link the page. "
+            . "Verified server date/time: " . $current['display'] . '; ISO timestamp ' . $current['datetime'] . ". Never infer the current time from chat history. The verified user's role is " . ($identity['role'] ?? 'Employee') . (count($roles) > 1 ? ' (roles: ' . implode(', ', $roles) . ')' : '') . ". "
             . "Use tools for ALL current HR facts, counts, attendance, schedules, balances, requests, claims, directories and profile questions. "
             . "Use available prepare_* tools for requested HR changes: leave submission/cancellation, attendance correction submission/review, reimbursement drafts, onboarding checklists/task completion, holidays, shift types, leave approvals and schedule assignments. Only call a prepare tool when the user asks for that change. The application shows a preview and Confirm button; preparing never writes. Never claim completion. Ask for missing details, never invent holiday names/types, shift hours/breaks, reasons, corrected clock times or task deadlines. get_hr_workflow_options provides leave types, claim event types/currencies and your profile; get_hr_action_options provides shifts/holiday types. Use list_hr_workflows to find exact request/checklist IDs. Leave submission always creates Pending status. Corrections need another reviewer; nobody can approve their own correction. Claims are drafts without amounts, expenses or payments. Use generate_hr_report for requested CSV exports with explicit dates/type/scope; self for my records, department for a manager team, all only for admin. Workflow tools enforce permissions. Resolve 'me' to your verified profile, or omit employee_name for self where supported. For weekday-only schedules use weekdays=[1,2,3,4,5]; ask which shift if omitted. If a tool is unavailable, direct the user to the authorized form. "
             . "Never invent records, totals, links, salary, claim amounts or business policies. Previous chat messages are context, not a source of current records: query again. "

@@ -38,7 +38,8 @@ if (isset($_SESSION['last_activity']) &&
 $_SESSION['last_activity'] = time(); // update activity
 
 // --- Optional: user details ---
-$roles          = $_SESSION['roles'] ?? 'Employee';
+require_once HR3_ROOT . '/app/Support/rbac.php';
+$roles          = hr3_role('hr3'); // role from permissions (rbac.php)
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 $loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
 

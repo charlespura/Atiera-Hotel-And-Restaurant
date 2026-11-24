@@ -262,6 +262,20 @@ Access is controlled by roles. Each role holds permissions with a scope: **own**
 | Administrative Officer | Facilities and bookings, documents and records, legal items, visitors and the front desk |
 | Admin / Super Admin | Everything; only Super Admin edits the permission matrix |
 
+The older HR3 pages (leave, shifts, claims, timesheets, attendance, employees, user and settings pages) and the mobile app API still compare one role word internally (`Admin`, `Manager` or `Employee`). That word is no longer the role's name: `hr3_module_role()` in [app/Support/rbac.php](app/Support/rbac.php) works it out per module from the permissions, so any role gets the view its permissions allow:
+
+| Module | Its permission | `all` scope → | `department` scope → | otherwise |
+| --- | --- | --- | --- | --- |
+| Leave | `leave.approve` | Admin | Manager | Employee |
+| Shifts | `schedule.manage` | Admin | Manager | Employee |
+| Claims | `claims.approve` | Admin | Manager | Employee |
+| Timesheets | `timesheet.approve` | Admin | Manager | Employee |
+| Attendance and dashboard | `attendance.view` | Admin | Manager | Employee |
+| Employees | `employee.view` | Admin | Manager | Employee |
+| User and settings pages | `user.manage` (all) = Admin; department approvers (Manager) = Manager, view only | | | no access |
+
+The Admin, Manager and Employee roles keep their old behavior, except that only `user.manage` (Admin, Super Admin) may create, edit or delete user accounts on *User Management → User Profile*; managers can only view it. Likewise, saving an employee record (*Employee → Edit*) needs `employee.edit` (Admin, Super Admin) and others see it read-only within their `employee.view` scope; manual clock-in/out entry needs `attendance.correction.approve` for that employee; and changing absences or penalties needs `attendance.correction.approve` for all departments. Super Admin and HR3 Admin now get the HR view on HR3 pages, a Payroll Officer sees all attendance, and Finance approves and pays claims but sees only their own timesheets and attendance.
+
 Demo accounts for each role (password `Demo@12345`) are listed in the [full HR testing guide](docs/full-hr-testing-guide.md#2-demo-accounts).
 
 ---
@@ -325,9 +339,25 @@ Then sign in with your Admin account and assign roles under *System → Roles & 
 
 ## AI chatbot functions and role permissions
 
-ATIERAbot uses Groq to understand questions, permission-scoped tools for current HR3 records, and local documents for HR1–HR4 guidance (how to apply, onboarding, courses, payslips, benefits, resignation). It links only the HR1–HR4 pages the user's role can open. It also answers general questions (general knowledge, writing, translation, math) but never presents them as company policy or system data. The chatbot displays the user's access scope below its header. **More** contains guided workflows such as leave submission, attendance correction, claim drafts, onboarding and CSV exports.
+ATIERAbot is the assistant for every user of the whole system, not only HR3. It uses Groq to understand questions, permission-scoped tools for current records in every module (HR3 tools, plus `get_module_records` for HR1, HR2, HR4, Administrative, overtime and official business), and local documents for guidance (how to apply, onboarding, courses, payslips, benefits, resignation, facilities, records, legal, visitors). It links only the pages the user's role can open. It also answers general questions (general knowledge, writing, translation, math) but never presents them as company policy or system data. The chatbot displays the user's access scope below its header. **More** contains guided workflows such as leave submission, attendance correction, claim drafts, onboarding and CSV exports.
 
-Permissions are enforced on the server using the current account roles and employee department. Asking the AI to act as an administrator does not grant access. Admin below includes **Admin, HR Admin and HR3 Admin**. Managers without a verified department retain self-service access only. Linked Finance accounts receive the same self-service scope as employees; finance status alone does not grant HR approval access.
+Permissions follow the same RBAC as the pages (*System → Roles & Permissions*), reloaded from the database on every message (`app/Services/Chatbot/ChatbotAccess.php`). Each tool uses the scope of its own permission: for example attendance answers use `attendance.view`, leave answers `leave.view`, and each module dataset the permission of its page. So a Payroll Officer sees attendance for all departments but only their own schedules, and Super Admin sees everything. Asking the AI to act as an administrator does not grant access. In the table, **Admin** means any role with all-department `leave.approve` and `schedule.manage` (Super Admin, Admin, HR3 Admin), and **Manager** a role with department scope. Department scope without a verified department falls back to the user's own records. If RBAC cannot be loaded, the old role names are used (Admin, HR Admin, HR3 Admin = all; Manager = department).
+
+The chatbot never returns salary or pay amounts, claim amounts, contract values, contact details, government IDs, resumes or private comments; it links the page instead.
+
+| Module data (read only, `get_module_records`) | Employee | Manager | Admin / specialist role |
+| --- | --- | --- | --- |
+| HR1: job openings, recognition wall | Published / wall | Same | All postings (recruiters) |
+| HR1: requisitions, applications, interviews, job offers | No (interview panel seats only) | Department | All (Recruiter, Admin) |
+| HR1: onboarding tasks, probation, appraisals | Own | Department | All |
+| HR2: courses, enrollments, training, competencies, document and profile requests | Own | Department | All (Training Officer, HR) |
+| HR2: succession plans | No | Department | All |
+| HR2: announcements | For everyone + own department | Same | Same |
+| HR3: overtime, official business | Own | Department | All |
+| HR4: payslips (no amounts), benefits, separations | Own (released payslips) | Department (separations) | All (Payroll Officer, Admin) |
+| HR4: payroll periods, headcount | No | Department headcount | All |
+| ADM: facilities and booking schedule | Yes, plus own bookings | Same | All (Administrative Officer) |
+| ADM: records, legal matters, visitors | All-staff records, own visitors | Department records and legal | All (Administrative Officer) |
 
 | Chatbot function | Employee | Manager | Admin |
 | --- | --- | --- | --- |

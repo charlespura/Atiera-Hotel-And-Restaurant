@@ -514,6 +514,8 @@ Blocking `app/`, `config/`, `storage/` and the key files, plus the "do not run u
 
 **Fix:** as each older page is touched, replace the string checks with `hr_require('permission.name')` or `hr_can(...)` from [app/Support/rbac.php](../app/Support/rbac.php).
 
+**Status (2026-11-24): fixed.** The role word the old pages compare is now derived per module from permissions (`hr3_module_role()` in [app/Support/rbac.php](../app/Support/rbac.php)), for web pages (bootstrap), their AJAX endpoints and the mobile app API. `deleteEmployee.php` checks `employee.edit` with all scope. The pages' own `$roles === 'Admin'` comparisons remain, but they now mean "has this module's permission at all scope".
+
 ---
 
 ## 7. Low findings

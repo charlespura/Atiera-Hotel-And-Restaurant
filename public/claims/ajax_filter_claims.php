@@ -12,7 +12,8 @@ if (!isset($_SESSION['user_id'])) {
 
 $userId     = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
-$roles      = $_SESSION['roles'] ?? 'Employee';
+require_once __DIR__ . '/../../app/Support/rbac.php'; // hr3_role(): role from permissions
+$roles      = hr3_role('claims');
 
 // Check if amounts are revealed globally
 $amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true;
