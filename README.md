@@ -314,7 +314,8 @@ Import these files in phpMyAdmin (or with the `mysql` client) after the HR3 sche
 6. `database/migrations/20261124_performance_appraisals.sql`: appraisal cycles, KPI goals, self-review and approval for regular employees.
 7. `database/migrations/20261124_audit_trail.sql`: audit trail columns, indexes, the no-edit rule and the `audit.view` permission.
 8. `database/migrations/20261124_export_protection.sql`: export protection settings and the export register.
-9. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`). Remove them later with `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
+9. `database/migrations/20261124_hr3_core_tables.sql`: HR3 tables that were missing from the schema file (sign-in logs, notifications, holidays, absences, office locations, email and Discord logs, system-health heartbeats). Needed on a new installation; on an existing database it changes nothing.
+10. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`). Remove them later with `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
 
 Then run `php tools/encrypt-sensitive-data.php --init` once. It creates the encryption key `HR_DATA_KEY` in `.env` and encrypts the government ID and bank numbers already stored. **Back up that key with your database backups and copy it to the production server's `.env`**: without it the encrypted numbers cannot be read.
 
