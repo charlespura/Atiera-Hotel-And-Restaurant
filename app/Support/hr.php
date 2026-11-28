@@ -234,12 +234,10 @@ function hr_is_local(): bool
     return hr3_is_local_env();
 }
 
-/** Absolute URL for links sent by email. */
+/** Absolute URL for links sent by email: BASE_URL from .env, never the request's Host header (see hr3_app_origin()). */
 function hr_absolute_url(string $path): string
 {
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $host = preg_replace('/[^A-Za-z0-9.:\-\[\]]/', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
-    return $scheme . '://' . $host . hr3_url($path);
+    return hr3_app_origin() . hr3_url($path);
 }
 
 /* ======================================================================

@@ -1055,16 +1055,9 @@ function sendVerificationReminder($mainConn, $userId, $email, $username) {
         $stmt->execute();
     }
     
-    // Generate verification link
-    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https://" : "http://";
-    $host = $_SERVER['HTTP_HOST'];
-    
-    // Check if we're in production or localhost
-    if (strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false) {
-        $verification_link = $protocol . $host . "/user/verify-email.php?token=" . $token;
-    } else {
-        $verification_link = "https://hr3.atierahotelandrestaurant.com/user/verify-email.php?token=" . $token;
-    }
+    // The site address comes from BASE_URL in .env, never from the request's Host header (see hr3_app_origin()).
+    require_once HR3_ROOT . '/app/Support/navigation.php';
+    $verification_link = hr3_app_origin() . hr3_url('/user/verify-email.php?token=' . urlencode($token));
     
     // Send verification email using your existing mailer
     require_once HR3_ROOT . '/app/Services/Mail/account-verification.php';
