@@ -1,10 +1,11 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr4.php';
+require_once HR3_ROOT . '/app/Support/log1.php'; // Logistics clearance (issued assets) and FIN final pay
 hr_require_any('separation.clearance.sign', 'separation.approve');
 
 const SEPARATION_TYPES = ['Resignation', 'Termination', 'End of Contract', 'Retirement'];
-const CLEARANCE_AREAS = ['Department', 'HR3', 'IT', 'Payroll', 'Finance'];
+const CLEARANCE_AREAS = ['Department', 'HR3', 'IT', 'Logistics', 'Payroll', 'Finance'];
 $me = hr_me();
 $canApprove = hr_can('separation.approve');
 
@@ -22,6 +23,7 @@ function separation_can_sign(string $area, array $employee): bool
         'HR3' => hr_has_role('HR3 Admin'),
         'Payroll' => hr_has_role('Payroll Officer'),
         'Finance' => hr_has_role('Finance'),
+        'Logistics' => hr_can('asset.manage'), // LOG1: every issued asset returned
         default => false,
     };
 }
@@ -84,6 +86,10 @@ if (hr_is_post()) {
                 if ($area === 'HR3' && ($issues = hr4_hr3_clearance_issues($employee))) {
                     throw new RuntimeException('HR3 cannot clear yet: ' . implode(', ', $issues) . '.');
                 }
+                if ($area === 'Logistics' && ($assets = log_employee_open_assets($employee['employee_id']))) {
+                    throw new RuntimeException('Logistics cannot clear yet: still issued ' . implode(', ', array_map(static fn ($a) => $a['asset_tag'] . ' ' . $a['name'], $assets))
+                        . '. Record the return in LOG1 → Assets (or mark it lost and add a deduction).');
+                }
                 hr_exec("UPDATE clearance_items SET status = 'Cleared', remarks = ?, signed_by = ?, signed_at = NOW() WHERE separation_id = ? AND area = ?",
                     [hr_in('remarks') ?: null, $me['user_id'], $separation['separation_id'], $area]);
                 hr_flash('success', "$area clearance signed.");
@@ -112,6 +118,11 @@ if (hr_is_post()) {
                 }
                 $finalPay = hr4_final_pay($separation, $employee);
                 hr4_complete_separation($separation, $employee, $finalPay);
+                if ($finalPay['total'] > 0) {
+                    fin_sync_hr_vouchers(); // final pay becomes a FIN payment voucher
+                    hr_notify_permission('disbursement.release', null, 'fin_vouchers', (string) hr_val("SELECT voucher_id FROM fin_vouchers WHERE source_type = 'separations' AND source_id = ?", [$separation['separation_id']]),
+                        'Final pay to release', $employee['full_name'] . ': ' . hr_money($finalPay['total']) . '. Release it in FIN → Payments.');
+                }
                 hr_flash('success', $employee['full_name'] . ' is separated. Final pay ' . hr_money($finalPay['total']) . '. Their account is deactivated, so they can no longer sign in or clock in.');
                 break;
         }
@@ -128,6 +139,9 @@ $items = $separation ? array_column(hr_all("SELECT c.*, u.username FROM clearanc
 $exit = $separation ? hr_one('SELECT * FROM exit_interviews WHERE separation_id = ?', [$separation['separation_id']]) : null;
 $finalPay = $separation && $separation['status'] !== 'Completed' ? hr4_final_pay($separation, $employee) : ($separation ? json_decode((string) $separation['final_pay_breakdown'], true) : null);
 $hr3Issues = $employee ? hr4_hr3_clearance_issues($employee) : [];
+$openAssets = $employee ? log_employee_open_assets($employee['employee_id']) : [];
+$finalPayVoucher = $separation && $separation['status'] === 'Completed'
+    ? hr_one("SELECT voucher_no, status, released_at FROM fin_vouchers WHERE source_type = 'separations' AND source_id = ?", [$separation['separation_id']]) : null;
 
 [$scopeSql, $scopeParams] = $canApprove && hr_scope('separation.approve') === 'all' ? ['1 = 1', []] : hr_scope_filter('separation.clearance.sign');
 $list = hr_all(
@@ -179,7 +193,8 @@ $list = hr_all(
       <div class="hr-card-title">Clearance</div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Area</th><th>Status</th><th>Signed</th><th></th></tr></thead><tbody>
       <?php foreach (CLEARANCE_AREAS as $area): $item = $items[$area] ?? null; if (!$item) continue; ?>
-        <tr><td data-label="Area"><strong><?= hr_e($area) ?></strong><?= $area === 'HR3' && $hr3Issues && $item['status'] !== 'Cleared' ? '<br><small class="hr-muted">Open in HR3: ' . hr_e(implode(', ', $hr3Issues)) . '</small>' : '' ?></td>
+        <tr><td data-label="Area"><strong><?= hr_e($area) ?></strong><?= $area === 'HR3' && $hr3Issues && $item['status'] !== 'Cleared' ? '<br><small class="hr-muted">Open in HR3: ' . hr_e(implode(', ', $hr3Issues)) . '</small>' : '' ?>
+          <?= $area === 'Logistics' && $openAssets && $item['status'] !== 'Cleared' ? '<br><small class="hr-muted">Still issued: ' . hr_e(implode(', ', array_map(static fn ($a) => $a['asset_tag'] . ' ' . $a['name'], $openAssets))) . '</small>' : '' ?></td>
           <td data-label="Status"><?= hr_badge($item['status']) ?></td>
           <td data-label="Signed"><?= $item['signed_at'] ? hr_e($item['username']) . ' · ' . hr_datetime($item['signed_at']) . ($item['remarks'] ? '<br><small class="hr-muted">' . hr_e($item['remarks']) . '</small>' : '') : '—' ?></td>
           <td data-label=""><?php if ($item['status'] !== 'Cleared' && $separation['status'] === 'Clearance' && separation_can_sign($area, $employee)): ?>
@@ -223,6 +238,10 @@ $list = hr_all(
       <?php if ($canApprove && $separation['status'] === 'Clearance'): ?>
         <form method="post" class="hr-inline-form" style="margin-top:10px"><?= hr_csrf_field() ?><input type="hidden" name="id" value="<?= hr_e($separation['separation_id']) ?>"><input type="hidden" name="action" value="deductions">
           <input class="hr-input" type="number" step="0.01" min="0" name="other_deductions" value="<?= hr_e($separation['other_deductions']) ?>" title="Loans, unreturned items"><button class="ui-action">Update deductions</button></form>
+      <?php endif; ?>
+      <?php if ($separation['status'] === 'Completed' && (float) $separation['final_pay_amount'] > 0): ?>
+        <p style="margin:10px 0 0"><?= $separation['final_pay_paid_at'] ? hr_badge('Paid') . ' by FIN on ' . hr_datetime($separation['final_pay_paid_at'])
+            : hr_badge('Pending') . ' waiting for release in FIN → Payments' . ($finalPayVoucher ? ' (' . hr_e($finalPayVoucher['voucher_no']) . ')' : '') ?></p>
       <?php endif; ?>
       <p class="hr-muted" style="font-size:12px">DOLE requires final pay within 30 days of separation. Taxes on final pay are not computed here.</p>
     </section>

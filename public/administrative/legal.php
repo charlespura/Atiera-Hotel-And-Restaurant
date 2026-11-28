@@ -5,6 +5,7 @@
  *   legal.view   department = items of their own department; all = everything.
  *   legal.manage add and edit items, add case notes, close and reopen.
  * End dates drive the warnings: "Expires in N days" (30 days ahead) and "Expired" for open items.
+ * A contract or permit can be linked to a LOG1 supplier; it then shows on that supplier's page.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
@@ -63,18 +64,19 @@ if (hr_is_post()) {
             hr_flash('danger', 'Enter the title.');
             hr_redirect(hr_self($id !== '' ? ['edit' => $id] : []));
         }
-        $values = [$type, $title, hr_in('counterparty') ?: null, hr_in('reference_no') ?: null, hr_in('department_id') ?: null,
+        $supplier = $type !== 'Case' && hr_in('supplier_id') !== '' ? hr_one('SELECT supplier_id, name FROM suppliers WHERE supplier_id = ?', [hr_in('supplier_id')]) : null;
+        $values = [$type, $title, hr_in('counterparty') ?: ($supplier['name'] ?? null), hr_in('reference_no') ?: null, hr_in('department_id') ?: null,
             hr_date_in('start_date'), hr_date_in('end_date'), hr_in('amount') !== '' ? round((float) hr_in('amount'), 2) : null,
-            mb_substr(hr_in('next_action'), 0, 255) ?: null, hr_date_in('next_action_date'), hr_in('document_id') ?: null];
+            mb_substr(hr_in('next_action'), 0, 255) ?: null, hr_date_in('next_action_date'), hr_in('document_id') ?: null, $supplier['supplier_id'] ?? null];
         if ($id !== '' && legal_matter($id)) {
             hr_exec('UPDATE legal_matters SET type = ?, title = ?, counterparty = ?, reference_no = ?, department_id = ?, start_date = ?, end_date = ?, amount = ?,
-                            next_action = ?, next_action_date = ?, document_id = ? WHERE matter_id = ?', [...$values, $id]);
+                            next_action = ?, next_action_date = ?, document_id = ?, supplier_id = ? WHERE matter_id = ?', [...$values, $id]);
             hr_audit('adm.legal.update', ['matter_id' => $id, 'title' => $title]);
             hr_flash('success', 'Saved.');
         } else {
             $id = hr_uuid();
             hr_exec('INSERT INTO legal_matters (type, title, counterparty, reference_no, department_id, start_date, end_date, amount, next_action, next_action_date, document_id,
-                                               matter_id, owner_name, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$values, $id, $me['name'], $me['user_id']]);
+                                               supplier_id, matter_id, owner_name, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$values, $id, $me['name'], $me['user_id']]);
             if (trim((string) ($_POST['note'] ?? '')) !== '') {
                 hr_exec('INSERT INTO legal_notes (note_id, matter_id, note, created_by_name) VALUES (?, ?, ?, ?)', [hr_uuid(), $id, mb_substr(trim($_POST['note']), 0, 5000), $me['name']]);
             }
@@ -184,6 +186,7 @@ $pill = static fn (string $value, string $label) => '<a class="ui-action' . ($ty
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="matter_id" value="<?= hr_e($m['matter_id'] ?? '') ?>">
       <label class="hr-field"><span>Type</span><select name="type"><?= hr_options_map(['Contract' => 'Contract', 'Permit' => 'Permit / license', 'Case' => 'Case'], $m['type'] ?? 'Contract') ?></select></label>
       <label class="hr-field"><span>Title</span><input name="title" required maxlength="200" value="<?= hr_e($m['title'] ?? '') ?>" placeholder="For example: Sanitary permit 2026"></label>
+      <label class="hr-field"><span>LOG1 supplier (contracts)</span><select name="supplier_id"><?= hr_options_map(['' => 'Not a supplier'] + array_column(hr_all("SELECT supplier_id, name FROM suppliers WHERE status <> 'Blacklisted' ORDER BY name"), 'name', 'supplier_id'), $m['supplier_id'] ?? '') ?></select><small class="hr-muted">Shows the contract on the supplier's page in Logistics.</small></label>
       <label class="hr-field"><span>Party / agency</span><input name="counterparty" maxlength="200" value="<?= hr_e($m['counterparty'] ?? '') ?>" placeholder="Supplier, city hall office, complainant…"></label>
       <label class="hr-field"><span>Reference no.</span><input name="reference_no" maxlength="100" value="<?= hr_e($m['reference_no'] ?? '') ?>"></label>
       <label class="hr-field"><span>Department</span><select name="department_id"><?= hr_options_map(['' => 'Company-wide'] + $departments, $m['department_id'] ?? '') ?></select></label>
