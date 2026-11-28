@@ -61,8 +61,7 @@ test('messages read naturally', (t) => {
 test('every place that changes a schedule tells the employee once per week', () => {
     const writers = {
         'public/shift/save_schedule.php': 2, 'public/shift/autoBalance.php': 1, 'public/shift/shiftAutoBalance.php': 1,
-        'public/staffing/planner.php': 1, 'app/Services/Chatbot/HrActionTools.php': 1, 'public/mobileAppApi/mobile_addShiftApi.php': 2,
-        'public/mobileAppApi/mobile_shift_api.php': 2, 'public/api/chatbotApi.php': 2,
+        'public/staffing/planner.php': 1, 'app/Services/Chatbot/HrActionTools.php': 1,
     };
     for (const [file, calls] of Object.entries(writers)) {
         const source = read(file);
@@ -75,7 +74,7 @@ test('every place that changes a schedule tells the employee once per week', () 
 });
 
 test('shift requests go to schedule managers, and decisions to the employee, from every channel', () => {
-    for (const file of ['public/shift/reqShift.php', 'public/mobileAppApi/mobile_shiftApi.php', 'public/api/chatbotApi.php']) {
+    for (const file of ['public/shift/reqShift.php']) {
         const source = read(file);
         assert.match(source, /hr3_notify_shift_request_submitted\(/, `${file}: new requests`);
         assert.equal((source.match(/hr3_notify_shift_request_decided\(\$\w+, true/g) || []).length, 2, `${file}: approved, and filed by an Admin or Manager`);
@@ -92,9 +91,6 @@ test('approved requests are applied once, when approved', () => {
     assert.doesNotMatch(page, /Sync all approved requests/, 'opening the page re-applied every approved request');
     assert.equal((page.match(/reqshift_apply_to_schedule\(\$shiftConn,/g) || []).length, 2, 'the Approve button and Admin/Manager requests');
     assert.match(page, /str_replace\(' ', '_', strtolower\(trim\(\$reqType\)\)\)/, 'the database spells it "half day"');
-    for (const file of ['public/mobileAppApi/mobile_shiftApi.php', 'public/api/chatbotApi.php']) {
-        assert.doesNotMatch(read(file), /if \(\$status_id == \$statusRow\['status_id'\]\)/, `${file}: pending requests were applied before approval`);
-    }
 });
 
 test('leave messages read naturally', (t) => {
@@ -130,8 +126,6 @@ test('leave requests go to leave approvers, and decisions and balances to the em
         'public/leave/assignLeave.php': [2, 1, 0],
         'public/leave/leaveBalance.php': [0, 0, 2],
         'public/leave/employeeLeaveBalance.php': [0, 0, 1],
-        'public/api/chatbotApi.php': [2, 4, 3],
-        'public/mobileAppApi/mobile_leaveApi.php': [2, 4, 3],
         'app/Services/Chatbot/HrActionTools.php': [0, 1, 0],
         'app/Services/Chatbot/HrWorkflowTools.php': [1, 1, 0],
     };
@@ -181,18 +175,12 @@ test('submitted claims go to claim approvers, and decisions to the employee, fro
         // file: [submitted, decided]
         'public/claims/claims.php': [1, 3],
         'public/claims/viewAssignClaim.php': [1, 3],
-        'public/api/chatbotApi.php': [1, 5],
-        'public/mobileAppApi/mobile_claimsApi.php': [1, 5],
     };
     for (const [file, [submitted, decided]] of Object.entries(calls)) {
         const source = read(file);
         assert.match(source, /hr3_notifications\.php/, `${file} loads the helper`);
         assert.equal((source.match(/hr3_claim_submitted\(/g) || []).length, submitted, `${file}: submitted claims`);
         assert.equal((source.match(/hr3_claim_decided\(/g) || []).length, decided, `${file}: approvals, rejections, payments and cancellations`);
-    }
-    for (const file of ['public/api/chatbotApi.php', 'public/mobileAppApi/mobile_claimsApi.php']) {
-        assert.match(read(file), /\$changing = \$\w+->query\("SELECT claim_id FROM claims WHERE claim_id IN \(\$idsList\) AND \$statusFilter"\)[\s\S]*?foreach \(\$changing as \$row\) \{\s*hr3_claim_decided\(\$row\['claim_id'\]/,
-            `${file}: a bulk action tells only the employees whose claims it changed`);
     }
     assert.match(helper, /hr3_notify_approvers\('claims\.approve', \$info\[1\], 'claims'/);
     assert.match(helper, /hr3_notify_approvers\('disbursement\.release', null, 'fin_vouchers'/, 'approved peso claims go to FIN → Payments, like approved payroll');
@@ -222,8 +210,6 @@ test('timesheets: new ones go to timesheet approvers once a day, decisions to th
         'public/timesheet/timesheet.php': [1, 2],
         'public/timesheet/timesheet15day.php': [1, 1],
         'public/timesheet/timesheet_action.php': [0, 2],
-        'public/api/chatbotApi.php': [0, 3],
-        'public/mobileAppApi/mobile_timesheetApi.php': [0, 3],
     };
     for (const [file, [made, decided]] of Object.entries(calls)) {
         const source = read(file);
@@ -234,9 +220,6 @@ test('timesheets: new ones go to timesheet approvers once a day, decisions to th
     for (const file of ['public/timesheet/timesheet.php', 'public/timesheet/timesheet15day.php']) {
         assert.match(read(file), /\$timesheetsSince = \$mainConn->query\('SELECT NOW\(\)'\)->fetch_row\(\)\[0\];[^\n]*\n\$mainConn->query\(\$syncSql\);\nhr3_timesheets_waiting\(\$timesheetsSince\);/,
             `${file}: the time is taken on the connection that makes the timesheets`);
-    }
-    for (const file of ['public/api/chatbotApi.php', 'public/mobileAppApi/mobile_timesheetApi.php']) {
-        assert.match(read(file), /hr3_timesheets_changing\(\$timesheetIds, \$bulkAction, true\)/, `${file}: bulk actions change only pending timesheets`);
     }
     for (const file of ['public/syncOnlineToLocal/timesheetOnlineToLocal.php', 'public/timesheet/timesheetSyncOnline.php', 'public/timesheet/timesheet_sync_api.php', 'public/timesheet/timesheetSync.php']) {
         assert.doesNotMatch(read(file), /hr3_timesheets_|hr3_notifications/, `${file} only copies timesheets, so it never notifies`);

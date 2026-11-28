@@ -12,7 +12,6 @@ config/              Private configuration and database connections
 public/              The web root
   index.php          Login adapter
   api/               Existing web integration endpoints
-  mobileAppApi/      Existing mobile endpoints
   employee/          Employee pages and handlers
   user/              Account pages and handlers
   claims/, leave/    Claims and leave pages and handlers
