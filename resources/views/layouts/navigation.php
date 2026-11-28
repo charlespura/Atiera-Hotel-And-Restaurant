@@ -202,6 +202,31 @@ $isSidebarActive = static function ($patterns) use ($currentPath) {
     }
     return false;
 };
+
+// Use the current module's links for mobile shortcuts, so restaurant, hotel,
+// finance, and admin pages don't all show the HR3 employee shortcuts.
+$mobileNavLinks = $hr3Links;
+foreach ($sidebarSections as $links) {
+    $activeIndex = null;
+    foreach ($links as $index => $link) {
+        if ($isSidebarActive($link[3])) {
+            $activeIndex = $index;
+            break;
+        }
+    }
+    if ($activeIndex === null) {
+        continue;
+    }
+
+    $maxShortcuts = 5;
+    if (count($links) > $maxShortcuts) {
+        $start = max(0, min($activeIndex - 2, count($links) - $maxShortcuts));
+        $links = array_slice($links, $start, $maxShortcuts);
+    }
+    $mobileNavLinks = $links;
+    break;
+}
+
 $nameWords = preg_split('/\s+/', trim($loggedInUserName));
 $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) > 1 ? substr(end($nameWords), 0, 1) : ''));
 ?>
@@ -261,9 +286,21 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
 </aside>
 <button id="mobile-menu-overlay" class="mobile-menu-overlay" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
 <nav class="bottom-nav" aria-label="Mobile shortcuts">
-    <?php foreach ($hr3Links as $link): $active = $isSidebarActive($link[3]); ?>
-        <?php $shortNames = ['clock' => 'Time', 'calendar' => 'Shift', 'file' => 'Timesheet', 'leave' => 'Leave', 'wallet' => 'Claims']; ?>
-        <a href="<?= hr3_url() ?><?= $escapeSidebar($link[1]) ?>" class="bottom-nav-item<?= $active ? ' active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $sidebarIcon($link[2]) ?><span><?= $shortNames[$link[2]] ?? $escapeSidebar($link[0]) ?></span></a>
+    <?php
+        $shortNames = [
+            'Dashboard' => 'Home', 'Announcements' => 'News', 'Employee' => 'Staff',
+            'Time & Attendance' => 'Time', 'Shift & Schedule' => 'Shift', 'Claims & Reimbursement' => 'Claims',
+            'Leave Management' => 'Leave', 'Staffing Planner' => 'Staffing', 'Purchase Orders' => 'Orders',
+            'Logistics Documents' => 'Docs', 'General Ledger' => 'Ledger', 'Fuel & Costs' => 'Fuel', 'Audit Trail' => 'Audit',
+            'Kitchen Display' => 'Kitchen', 'Menu & Recipes' => 'Menu', 'Banquets & Events' => 'Events',
+            'Rooms & Rates' => 'Rooms', 'Guests & Feedback' => 'Guests', 'Documents & Records' => 'Records',
+            'Payables & Payments' => 'Payables', 'Financial Reports' => 'Reports', 'Purchase Requests' => 'Requests',
+            'Assets & Maintenance' => 'Assets', 'Vehicles & Drivers' => 'Vehicles', 'User Management' => 'Users',
+            'Roles & Permissions' => 'Roles', 'Learning (LMS)' => 'Learning', 'Overtime & OB' => 'Overtime',
+        ];
+    ?>
+    <?php foreach ($mobileNavLinks as $link): $active = $isSidebarActive($link[3]); ?>
+        <a href="<?= hr3_url() ?><?= $escapeSidebar($link[1]) ?>" class="bottom-nav-item<?= $active ? ' active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $sidebarIcon($link[2]) ?><span><?= $escapeSidebar($shortNames[$link[0]] ?? $link[0]) ?></span></a>
     <?php endforeach; ?>
 </nav>
 <?php
