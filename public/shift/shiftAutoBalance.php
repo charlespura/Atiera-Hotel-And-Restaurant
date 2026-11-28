@@ -10,6 +10,7 @@ if (session_status() === PHP_SESSION_NONE) {
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $shiftConn = $conn;
 
 // --- .env loader ---
@@ -123,6 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->bind_param("sss", $employee_id, $shift_id, $work_date);
                 $stmt->execute();
                 if ($stmt->error) error_log("Schedule insert/update error for $employee_id: " . $stmt->error);
+                else hr3_schedule_changed($employee_id, $work_date); // one message per employee and week
                 $stmt->close();
             }
 

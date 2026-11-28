@@ -2,6 +2,7 @@
 require_once __DIR__ . '/HrActionStore.php';
 require_once __DIR__ . '/HrWorkflowTools.php';
 require_once __DIR__ . '/ChatbotAccess.php';
+require_once dirname(__DIR__, 2) . '/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 /** AI tools prepare validated changes; only the separate confirmation endpoint writes. */
 final class HrActionTools
@@ -273,6 +274,7 @@ final class HrActionTools
                     break;
                 case 'prepare_shift_assignment':
                     foreach ($d['dates'] as $date) $this->store->write("INSERT INTO employee_schedules (schedule_id, employee_id, work_date, shift_id, status) VALUES (?, ?, ?, ?, 'scheduled')", [bin2hex(random_bytes(16)), $d['employee_id'], $date, $d['shift']['shift_id']]);
+                    foreach ($d['dates'] as $date) hr3_schedule_changed($d['employee_id'], $date, $this->identity['user_id'] ?? null);
                     break;
                 default:
                     $extra = $this->workflows->apply($fresh['action'], $d, $token);

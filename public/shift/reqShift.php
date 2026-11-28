@@ -10,6 +10,7 @@ include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn; // Employee DB
 include __DIR__ . '/../../config/database/main.php';
 $shiftConn = $conn; // Shift DB
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -46,6 +47,33 @@ if ($roles === 'Employee' && $employeeId) {
 }
 $requestedId = isset($_GET['id']) ? $shiftConn->real_escape_string($_GET['id']) : '';
 $requestFilter = $requestedId !== '' ? " AND r.request_id = '".$requestedId."' " : "";
+
+/**
+ * Apply an approved shift request to the schedule: the Approve button, and requests an Admin or Manager files
+ * (approved at once). This replaced a page-load sync that re-applied every approved request on every visit,
+ * re-creating shifts for approved days off and resetting half days to "scheduled".
+ */
+function reqshift_apply_to_schedule(mysqli $shiftConn, string $employeeId, ?string $shiftId, string $reqDate, string $reqType): void
+{
+    $reqType = str_replace(' ', '_', strtolower(trim($reqType))); // the database has "half day" with a space
+    if ($reqType === 'extra_shift' || $reqType === 'half_day') {
+        $status = $reqType === 'half_day' ? 'half_day' : 'scheduled';
+        $stmt = $shiftConn->prepare("INSERT INTO employee_schedules (employee_id, work_date, shift_id, status, created_at, updated_at)
+                                     VALUES (?, ?, ?, ?, NOW(), NOW())
+                                     ON DUPLICATE KEY UPDATE shift_id = VALUES(shift_id), status = VALUES(status), updated_at = NOW()");
+        $stmt->bind_param('ssss', $employeeId, $reqDate, $shiftId, $status);
+    } elseif ($reqType === 'day_off') {
+        $stmt = $shiftConn->prepare('DELETE FROM employee_schedules WHERE employee_id = ? AND work_date = ?');
+        $stmt->bind_param('ss', $employeeId, $reqDate);
+    } else {
+        error_log("reqShift: unknown request type '$reqType' for employee $employeeId on $reqDate");
+        return;
+    }
+    if (!$stmt->execute()) {
+        error_log('reqShift: could not apply the request to the schedule: ' . $stmt->error);
+    }
+    $stmt->close();
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['delete_request'])) {
@@ -134,6 +162,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
 
             if ($stmt->execute()) {
+                if (in_array($roles, ['Admin','Manager'])) {
+                    // Approved at once: apply it now and tell the employee (unless they filed it themselves).
+                    reqshift_apply_to_schedule($shiftConn, $employee_id, $shift_id, $request_date, $request_type);
+                    hr3_notify_shift_request_decided($request_id, true);
+                } else {
+                    hr3_notify_shift_request_submitted($request_id);
+                }
                 $_SESSION['flash_message'] = in_array($roles, ['Admin','Manager']) 
                     ? "✅ Shift request submitted and auto-approved!" 
                     : "✅ Shift request submitted successfully!";
@@ -194,68 +229,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 error_log("approve_request: Applying {$reqType} for employee={$employeeId}, date={$reqDate}, shift={$shiftId}");
 
                 if (!empty($employeeId) && !empty($reqDate)) {
-                    switch ($reqType) {
-                        case 'extra_shift':
-                            $status = 'scheduled';
-                            $sql = "
-                                INSERT INTO employee_schedules
-                                    (employee_id, work_date, shift_id, status, created_at, updated_at)
-                                VALUES (?, ?, ?, ?, NOW(), NOW())
-                                ON DUPLICATE KEY UPDATE
-                                    shift_id   = VALUES(shift_id),
-                                    status     = VALUES(status),
-                                    updated_at = NOW()
-                            ";
-                            $i = $shiftConn->prepare($sql);
-                            $i->bind_param("ssss", $employeeId, $reqDate, $shiftId, $status);
-                            if (!$i->execute()) {
-                                error_log("approve_request: failed insert/update schedule: " . $i->error);
-                            } else {
-                                error_log("approve_request: schedule set to shift_id={$shiftId} for employee={$employeeId} on {$reqDate}");
-                            }
-                            $i->close();
-                            break;
-
-                        case 'day_off':
-                            $d = $shiftConn->prepare("
-                                DELETE FROM employee_schedules 
-                                WHERE employee_id = ? AND work_date = ?
-                            ");
-                            $d->bind_param("ss", $employeeId, $reqDate);
-                            if (!$d->execute()) {
-                                error_log("approve_request: failed delete schedule: " . $d->error);
-                            } else {
-                                error_log("approve_request: day_off removed rows = " . $d->affected_rows);
-                            }
-                            $d->close();
-                            break;
-
-                        case 'half_day':
-                            $status = 'half_day';
-                            $sql = "
-                                INSERT INTO employee_schedules
-                                    (employee_id, work_date, shift_id, status, created_at, updated_at)
-                                VALUES (?, ?, ?, ?, NOW(), NOW())
-                                ON DUPLICATE KEY UPDATE
-                                    shift_id   = VALUES(shift_id),
-                                    status     = VALUES(status),
-                                    updated_at = NOW()
-                            ";
-                            $h = $shiftConn->prepare($sql);
-                            $h->bind_param("ssss", $employeeId, $reqDate, $shiftId, $status);
-                            if (!$h->execute()) {
-                                error_log("approve_request: failed half_day schedule: " . $h->error);
-                            } else {
-                                error_log("approve_request: half_day schedule set for employee={$employeeId} on {$reqDate}");
-                            }
-                            $h->close();
-                            break;
-
-                        default:
-                            error_log("approve_request: unknown request type '{$reqType}' for request_id={$reqId}");
-                            break;
-                    }
+                    reqshift_apply_to_schedule($shiftConn, $employeeId, $shiftId, $reqDate, $reqType);
                 }
+                hr3_notify_shift_request_decided($reqId, true);
             } else {
                 error_log("approve_request: no request details found for request_id={$reqId}");
             }
@@ -293,6 +269,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 error_log("reject_request: update failed: " . $stmt->error);
             }
             $stmt->close();
+            if ($rejected) {
+                hr3_notify_shift_request_decided($reqId, false);
+            }
             hr3_audit('shift.request.reject', ['description' => 'Rejected shift request ' . $reqId, 'status' => $rejected ? 'success' : 'failed', 'details' => ['request_id' => $reqId], 'after' => ['status' => 'rejected']]);
 
             $_SESSION['flash_message'] = "✅ Request rejected successfully!";
@@ -302,25 +281,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// 1️⃣ Sync all approved requests to employee_schedules
-$syncApproved = $shiftConn->query("
-    INSERT INTO employee_schedules (employee_id, work_date, shift_id, status, created_at, updated_at)
-    SELECT 
-        r.employee_id, 
-        r.request_date, 
-        r.shift_id, 
-        'scheduled', 
-        NOW(), 
-        NOW()
-    FROM employee_shift_requests r
-    JOIN request_statuses rs ON r.status_id = rs.status_id
-    WHERE rs.status_name = 'approved'
-    ON DUPLICATE KEY UPDATE
-        shift_id = VALUES(shift_id),
-        status   = VALUES(status),
-        updated_at = NOW()
-");
-
+// Approved requests are applied when they are approved (reqshift_apply_to_schedule()), not on every page load.
 // 2️⃣ Then fetch schedules to display
 $schedulesResult = $shiftConn->query("
     SELECT * 

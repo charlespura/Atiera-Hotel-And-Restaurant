@@ -147,6 +147,11 @@ foreach (NOTIFICATION_EMPLOYEE_SOURCES as $source => [$table, $idColumn]) {
 foreach ($bySource['employees'] ?? [] as $id) {
     $employeeOf["employees|$id"] = $id;
 }
+foreach ($bySource['employee_schedules'] ?? [] as $id) {
+    if (preg_match('/^week:([^:]+):/', (string) $id, $match)) {
+        $employeeOf["employee_schedules|$id"] = $match[1]; // one message per employee and week (app/Support/hr3_notifications.php)
+    }
+}
 $timesheetUsers = [];
 foreach (notification_lookup($Main, 'SELECT timesheet_id AS id, user_id FROM timesheet WHERE timesheet_id IN (%s)', $bySource['timesheet'] ?? []) as $row) {
     $timesheetUsers["timesheet|{$row['id']}"] = $row['user_id'];

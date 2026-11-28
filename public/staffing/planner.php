@@ -9,6 +9,7 @@
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/workforce.php';
+require_once HR3_ROOT . '/app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 hr_require('schedule.manage');
 
 $me = hr_me();
@@ -59,8 +60,10 @@ if (hr_is_post()) {
                 if (!isset($free[$employeeId])) {
                     continue; // scheduled meanwhile, on leave, or not in this department
                 }
-                hr_exec("INSERT IGNORE INTO $main.employee_schedules (employee_id, shift_id, work_date, status, notes) VALUES (?, ?, ?, 'scheduled', ?)",
-                    [$employeeId, $shift['shift_id'], $date, 'Staffing planner: ' . $area[0] . ' (' . $area[2] . ')']);
+                if (hr_exec("INSERT IGNORE INTO $main.employee_schedules (employee_id, shift_id, work_date, status, notes) VALUES (?, ?, ?, 'scheduled', ?)",
+                    [$employeeId, $shift['shift_id'], $date, 'Staffing planner: ' . $area[0] . ' (' . $area[2] . ')']) > 0) {
+                    hr3_schedule_changed($employeeId, $date); // the employee is told about their new shift
+                }
                 $assigned[] = $free[$employeeId];
             }
             hr_audit('hr3.staffing.assign', ['date' => $date, 'area' => hr_in('area'), 'shift' => $shift['name'], 'count' => count($assigned)]);

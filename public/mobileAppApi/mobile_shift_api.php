@@ -14,6 +14,7 @@ include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn; // hr3_employeedbhr3
 
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $shiftConn = $conn; // hr3_maindbhr3
 // --------------------
 // Helper Functions
@@ -538,6 +539,7 @@ function saveSchedule($shiftConn) {
         $message = "Schedule removed";
         
         if ($stmt->execute()) {
+            hr3_schedule_changed($employeeId, $workDate, $GLOBALS['userId'] ?? $_POST['user_id'] ?? $_GET['user_id'] ?? null);
             // Send Discord notification for removed shift
             if ($bot_token) {
                 $discord_stmt = $shiftConn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id = ?");
@@ -576,6 +578,7 @@ function saveSchedule($shiftConn) {
             // Check if this is an update or new insert
             $affectedRows = $shiftConn->affected_rows;
             $isUpdate = ($affectedRows === 2); // 2 means UPDATE, 1 means INSERT
+            hr3_schedule_changed($employeeId, $workDate, $GLOBALS['userId'] ?? $_POST['user_id'] ?? $_GET['user_id'] ?? null);
             
             // Send Discord notification for added/updated shift
             if ($bot_token) {
