@@ -19,7 +19,7 @@ function renderAssets(documentRoot) {
 test('a direct document root loads local compiled utilities before theme adapters exactly once', () => {
     const html = renderAssets(path.join(root, 'public'));
     const urls = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(match => match[1]);
-    assert.equal(urls.length, 15);
+    assert.equal(urls.length, 16);
     // Installable-app tags come first: manifest, home-screen icon, then the service worker loader.
     assert.match(urls[0], /^\/manifest\.webmanifest\?v=\d+$/);
     assert.match(urls[1], /^\/assets\/pwa\/apple-touch-icon\.png\?v=\d+$/);
@@ -30,12 +30,15 @@ test('a direct document root loads local compiled utilities before theme adapter
     assert.match(urls[6], /^\/assets\/css\/sidebar\.css\?v=\d+$/);
     assert.match(urls[7], /^\/assets\/css\/components\.css\?v=\d+$/);
     assert.match(urls[8], /^\/assets\/js\/theme\.js\?v=\d+$/);
-    assert.match(urls[9], /^\/assets\/js\/page-runtime\.js\?v=\d+$/);
-    assert.match(urls[10], /^\/assets\/js\/ui\.js\?v=\d+$/);
-    assert.match(urls[11], /^\/assets\/js\/sidebar\.js\?v=\d+$/);
-    assert.match(urls[12], /^\/assets\/js\/components\.js\?v=\d+$/);
-    assert.match(urls[13], /^\/assets\/js\/table-export\.js\?v=\d+$/);
-    assert.match(urls[14], /^\/assets\/js\/navigation\.js\?v=\d+$/);
+    assert.match(urls[9], /^\/assets\/js\/csrf\.js\?v=\d+$/);
+    assert.match(urls[10], /^\/assets\/js\/page-runtime\.js\?v=\d+$/);
+    assert.match(urls[11], /^\/assets\/js\/ui\.js\?v=\d+$/);
+    assert.match(urls[12], /^\/assets\/js\/sidebar\.js\?v=\d+$/);
+    assert.match(urls[13], /^\/assets\/js\/components\.js\?v=\d+$/);
+    assert.match(urls[14], /^\/assets\/js\/table-export\.js\?v=\d+$/);
+    assert.match(urls[15], /^\/assets\/js\/navigation\.js\?v=\d+$/);
+    // csrf.js wraps fetch() and XMLHttpRequest before page-runtime.js keeps its own copies, so it is not deferred.
+    assert.match(html, /csrf\.js\?v=\d+"><\/script>/);
     assert.doesNotMatch(html, /https?:\/\//);
     assert.match(html, /ui\.js\?v=\d+" defer/);
     assert.match(html, /sidebar\.js\?v=\d+" defer/);

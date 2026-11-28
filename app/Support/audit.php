@@ -63,7 +63,7 @@ function hr3_audit_group(string $action): string
 function hr3_audit_module_labels(): array
 {
     return [
-        'auth' => 'Login & account', 'user' => 'User management', 'rbac' => 'Roles & permissions',
+        'auth' => 'Login & account', 'security' => 'Security', 'user' => 'User management', 'rbac' => 'Roles & permissions',
         'employee' => 'Employees', 'leave' => 'Leave', 'claims' => 'Claims', 'shift' => 'Shift & schedule',
         'timesheet' => 'Timesheet', 'timeAndattendance' => 'Time & attendance', 'timeCheck' => 'Clock in / out',
         'overtime' => 'Overtime & OB', 'recruitment' => 'Recruitment', 'applicants' => 'Applicants',
