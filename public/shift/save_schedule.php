@@ -15,6 +15,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+if (empty($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(["status"=>"error","message"=>"Please sign in to assign shifts."]);
+    exit;
+}
+
 
 function loadEnv($path) {
     if (!file_exists($path)) return;
@@ -45,6 +51,27 @@ $shift_id    = $_POST['shift_id'] ?? null;
 if (!$employee_id || !$work_date) {
     echo json_encode(["status"=>"error","message"=>"Missing data"]);
     exit;
+}
+
+// A department-scoped manager may only change schedules for employees in their department.
+if (($_SESSION['permissions']['schedule.manage'] ?? null) === 'department') {
+    $mainConn = $conn;
+    include __DIR__ . '/../../config/database/employee.php';
+    $employeeConn = $conn;
+    $employeeDepartment = null;
+    $employeeStmt = $employeeConn->prepare('SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1');
+    if ($employeeStmt) {
+        $employeeStmt->bind_param('s', $employee_id);
+        $employeeStmt->execute();
+        $employeeDepartment = $employeeStmt->get_result()->fetch_assoc()['department_id'] ?? null;
+        $employeeStmt->close();
+    }
+    $conn = $mainConn;
+    if ($employeeDepartment === null || (string) $employeeDepartment !== (string) ($_SESSION['department_id'] ?? '')) {
+        http_response_code(403);
+        echo json_encode(["status"=>"error","message"=>"You can only assign shifts to employees in your department."]);
+        exit;
+    }
 }
 
 // Normalize shift_id
@@ -91,10 +118,6 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
 $bot_token = getenv('DISCORD_BOT_TOKEN');
 
 
-if (!$bot_token) {
-    echo json_encode(["status"=>"error","message"=>"Missing Discord bot token"]);
-    exit;
-}
 // --- Delete schedule if shift_id is null ---
 if ($shift_id === null) {
     $sql = "DELETE FROM employee_schedules WHERE employee_id=? AND work_date=?";
@@ -115,7 +138,7 @@ if ($shift_id === null) {
     $discord_stmt->close();
 
     $discord_id = $discord_data['discord_id'] ?? null;
-    if ($discord_id) {
+    if ($discord_id && $bot_token) {
         $message = "⚠️ Your shift on $work_date has been **removed**.";
         sendDiscordDM($bot_token, $discord_id, $message);
     }
@@ -166,7 +189,7 @@ if ($shift_id === null) {
         $discord_stmt->close();
 
         $discord_id = $discord_data['discord_id'] ?? null;
-        if ($discord_id) {
+        if ($discord_id && $bot_token) {
             sendDiscordDM($bot_token, $discord_id, $message);
         }
 

@@ -39,6 +39,7 @@ function hr_page_access_rules(): array
         'shift/noShift.php' => ['schedule.manage', 'department'],
         'shift/shiftAutoBalance.php' => ['schedule.manage', 'department'],
         'shift/save_schedule.php' => ['schedule.manage', 'department'],
+        'shift/save_note.php' => ['schedule.manage', 'department'],
         'shift/addShift.php' => ['schedule.manage', 'department'],
         'shift/reqType.php' => ['schedule.manage', 'department'],
         'shift/statusType.php' => ['schedule.manage', 'department'],

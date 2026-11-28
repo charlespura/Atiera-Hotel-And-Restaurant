@@ -1,6 +1,8 @@
 <nav class="module-nav flex flex-wrap relative" aria-label="Shift and schedule navigation">
 
-    <a href="assignShift.php" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
+    <?php $currentShiftPage = basename($_SERVER['PHP_SELF'] ?? ''); ?>
+
+    <a href="assignShift.php" <?= $currentShiftPage === 'assignShift.php' ? 'aria-current="page"' : '' ?> class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group <?= $currentShiftPage === 'assignShift.php' ? 'is-active' : '' ?>">
         <i data-lucide="calendar-range" class="w-4 h-4 text-blue-400 group-hover:text-blue-300 transition-colors"></i>
         <?php if(in_array($roles, ['Admin','Manager'])): ?>
             <span>Assign Shift</span>
