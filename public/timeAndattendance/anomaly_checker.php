@@ -6,13 +6,23 @@ session_start();
 include __DIR__ . '/../../config/database/main.php';
 
 // -----------------------------
-// Fetch attendance data
+// Fetch attendance data straight from the database (attendance and schedules are in the
+// main database; employees are in the employee database on the same server).
 // -----------------------------
-$attendanceJson = @file_get_contents("https://hr3.atierahotelandrestaurant.com/api/TimeandAttendance.php");
-if ($attendanceJson === false) {
-    die("Failed to fetch attendance data.");
-}
-$attendanceData = json_decode($attendanceJson, true) ?: [];
+$employeeDb = (static function (): string {
+    $hr3DbConfigOnly = true;
+    $config = require __DIR__ . '/../../config/database/employee.php';
+    return preg_replace('/[^A-Za-z0-9_]/', '', $config['db'] ?? 'hr3_employeedbhr3');
+})();
+$attendanceResult = $conn->query("
+    SELECT s.employee_id, s.work_date, a.clock_in, a.clock_out,
+           IFNULL(a.break_in, 'Not Started') AS break_in, IFNULL(a.break_out, 'Not Ended') AS break_out
+      FROM attendance a
+      JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+      JOIN `$employeeDb`.employees e ON s.employee_id = e.employee_id
+     ORDER BY s.employee_id, s.work_date DESC
+");
+$attendanceData = $attendanceResult ? $attendanceResult->fetch_all(MYSQLI_ASSOC) : [];
 
 // -----------------------------
 // Process each attendance record

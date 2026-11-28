@@ -31,8 +31,6 @@ function hr_page_access_rules(): array
         'employee/deleteEmployee.php' => ['employee.edit', 'all'],
         'employee/departmentType.php' => ['employee.edit', 'all'],
         'employee/positionType.php' => ['employee.edit', 'all'],
-        'employee/syncEmployee.php' => ['employee.edit', 'all'],
-        'employee/employeeNewhired.php' => ['employee.edit', 'all'],
 
         // Shift & schedule: own calendar and requests for everyone, management for department+
         'shift/assignShift.php' => ['schedule.view', 'own'],
