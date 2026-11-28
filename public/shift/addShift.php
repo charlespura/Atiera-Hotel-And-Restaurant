@@ -184,7 +184,7 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
         <label class="font-medium">Overnight Shift</label>
     </div>
     <div class="md:col-span-2 flex justify-end">
-        <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">➕ Add Shift</button>
+        <button type="submit" class="ui-button ui-button-primary w-full sm:w-auto">➕ Add Shift</button>
     </div>
 </form>
 

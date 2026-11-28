@@ -578,7 +578,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
 
                     <!-- Submit -->
                     <div class="md:col-span-2 flex justify-end">
-                        <button type="submit" name="submit_request" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
+                        <button type="submit" name="submit_request" class="ui-button ui-button-primary w-full sm:w-auto">
                             📌 Submit Request
                         </button>
                     </div>
@@ -649,7 +649,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
 
                     <!-- Submit -->
                     <div class="md:col-span-2 flex justify-end">
-                        <button type="submit" name="submit_request" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
+                        <button type="submit" name="submit_request" class="ui-button ui-button-primary w-full sm:w-auto">
                             📌 Submit Request
                         </button>
                     </div>

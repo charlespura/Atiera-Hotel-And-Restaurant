@@ -1387,9 +1387,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             <input type="date" id="endDate" class="border rounded px-2 py-1 text-sm">
 
             <button id="applyFilter" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 text-sm">Apply Filter</button>
-
-            <!-- Export PDF Button -->
-            <button id="exportPDF" class="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 text-sm">Export PDF</button>
           </div>
         </div>
 
@@ -1518,10 +1515,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
               table.draw();
             });
 
-            // Export PDF (placeholder - you'll need to implement actual PDF export)
-            $('#exportPDF').on('click', function() {
-              alert('PDF export functionality will be implemented here');
-            });
           });
         </script>
 
