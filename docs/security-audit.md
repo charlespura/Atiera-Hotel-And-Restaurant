@@ -73,7 +73,7 @@ Each finding is labelled **Confirmed** (tested locally) or **From code** (read f
 | [H5](#h5-password-reset-links-built-from-the-host-header) | High | Password-reset links built from the `Host` header; email enumeration | From code |
 | [H6](#h6-errors-and-debug-data-are-shown-and-logged) | High | Errors shown to visitors; verification codes written to the log | From code |
 | [H7](#h7-outdated-libraries-with-known-vulnerabilities) | High | PhpSpreadsheet 1.26.0 has 31 known advisories (2 critical) | **Confirmed** |
-| [M1](#m1-no-csrf-protection-on-older-hr3-forms) | Medium | No CSRF protection on about 45 older HR3 forms | From code |
+| [M1](#m1-no-csrf-protection-on-older-hr3-forms) | Medium | No CSRF protection on about 45 older HR3 forms | From code · **Fixed 29 Nov 2026** |
 | [M2](#m2-cors-allows-every-website) | Medium | `Access-Control-Allow-Origin: *` on 9 APIs | From code |
 | [M3](#m3-reflected-xss) | Medium | Reflected XSS in absence management filters | From code |
 | [M4](#m4-attendance-can-be-faked) | Medium | Clock-in location and face check can be faked | From code |
@@ -439,6 +439,14 @@ A malicious web page can make a signed-in admin's browser submit these forms wit
 
 **Fix:** the new modules already use `hr_csrf_field()` in forms and `hr_csrf_check()` on POST ([app/Support/hr.php:173-195](../app/Support/hr.php#L173-L195)). Add the same two calls to each older form. For AJAX, send the token in an `X-CSRF-Token` header and check it with `hash_equals`.
 
+**Done (29 Nov 2026).** One shared check covers every page instead of edits to each form ([app/Support/csrf_guard.php](../app/Support/csrf_guard.php)):
+
+- `hr3_csrf_guard()` runs from `bootstrap/app.php` and from `app/Support/audit_request.php`, so it reaches all 142 pages that accept a POST (81 checked a token before, 61 did not). It refuses a POST, PUT, PATCH or DELETE from a signed-in session unless the `_token` field or the `X-CSRF-Token` header equals the session token (`$_SESSION['hr_csrf']`, the same value as `hr_csrf_token()`). Signed-out flows (sign-in, password reset, the clock-in kiosk) check their own codes. Booking, careers and the chatbot keep their own tokens and are listed in `hr3_csrf_exempt_pages()`.
+- [public/assets/js/csrf.js](../public/assets/js/csrf.js) loads first on every page and adds the token to every same-site form (also `form.submit()`), `fetch()` and `XMLHttpRequest`, never to another website. The old pages needed no change.
+- Twelve actions that changed data from a plain link now need a POST: delete employee (one or many), user, role, position, department, leave type, leave balance, expense type, event type, office location, allowed location, and Discord disconnect. Their confirm buttons carry `data-hr-post`. The expense and event type deletes also stopped putting the ID straight into the SQL.
+- A refused request answers "This page expired" (JSON for scripts) and is written to the audit trail as `security.csrf_blocked`. An upload over `post_max_size` gets a "too large" message instead, because PHP drops the whole form, token included.
+- Tests: [tests/csrf-guard.test.cjs](../tests/csrf-guard.test.cjs) (a new POST endpoint that skips both includes fails it), and the e2e sign-in tests post with the token.
+
 ### M2. CORS allows every website
 
 `Access-Control-Allow-Origin: *` is set in `api/employeesApi.php`, `api/fullApi.php`, `api/claimsApi.php`, `api/timesheetApiOnline.php`, `api/scheduleManagerApi.php`, `mobileAppApi/verifyMobile.php`, `mobileAppApi/mobile_geoLocation.php`, `mobileAppApi/mobile_profileApi.php` and `syncOnlineToLocal/timesheetOnlineToLocal.php`. Any website can read these responses from a visitor's browser.
@@ -522,7 +530,7 @@ Blocking `app/`, `config/`, `storage/` and the key files, plus the "do not run u
 
 | ID | Finding | Fix |
 | --- | --- | --- |
-| L1 | Logout works with a plain GET request, so any website can log users out | Log out with a POST form that carries a CSRF token |
+| L1 | Logout works with a plain GET request, so any website can log users out | Log out with a POST form that carries a CSRF token. *Done 29 Nov 2026: the Sign out buttons post with the token (`data-hr-post`); opening `logout.php` from a link shows a "Sign out?" button.* |
 | L2 | Employee data goes to outside services: chatbot questions with HR context (about 3,800 tokens per answer) to Groq, face photos to Face++ (US servers), plus Google/Firebase and Discord | List these in the privacy notice, send only the data needed, and check each provider's data-processing terms (see section 11) |
 | L3 | `cctvMonitoring.php:247` loads `hls.js@latest` from a CDN, so a new release can change your page without you knowing | Pin an exact version and add a Subresource Integrity (`integrity`) hash |
 | L4 | `.DS_Store` files are tracked in git (they are in `.gitignore` but were added before) and show folder and file names | `git rm --cached` every tracked `.DS_Store` |
@@ -583,7 +591,7 @@ Work through the phases in order. Tick each box when it is done and checked.
 
 ### Phase 2: Before everyone uses it
 
-- [ ] Add CSRF tokens to all older HR3 forms (M1).
+- [x] Add CSRF tokens to all older HR3 forms (M1). *(Done 29 Nov 2026 with one shared check, see M1.)*
 - [ ] Remove `Access-Control-Allow-Origin: *` (M2).
 - [ ] Escape the absence management filters (M3), and search for any other unescaped output.
 - [ ] Add security headers; run CSP in report-only mode first (M9).

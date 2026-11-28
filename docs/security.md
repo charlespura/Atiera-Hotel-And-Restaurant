@@ -19,6 +19,7 @@ Staff sign-in is described in full in [login-security.md](login-security.md). In
 ### `logout.php`
 - Ends this session in the session list and updates the login record.
 - Turns Remember me off on this browser (not on an idle timeout); the browser stays trusted.
+- Signs out only on a POST with the form token. The Sign out buttons post; opening the link shows a "Sign out?" button, so other websites cannot sign anyone out.
 
 The retired mobile app's endpoints (`mobileAppApi/`, including its separate password login) were removed on 2026-11-29.
 
@@ -29,6 +30,11 @@ The retired mobile app's endpoints (`mobileAppApi/`, including its separate pass
 - Enforces 15-minute inactivity timeout.
 - Destroys session after inactivity.
 - Protected native pages load the shared bootstrap before request handling.
+
+### Form tokens (CSRF) on every page
+- `app/Support/csrf_guard.php` refuses any POST from a signed-in session without the session's form token (`_token` field or `X-CSRF-Token` header). It runs from `bootstrap/app.php` and `app/Support/audit_request.php`, so the old HR3 pages are covered too.
+- `public/assets/js/csrf.js` adds the token to same-site forms, `fetch()` and `XMLHttpRequest`. Links marked `data-hr-post` (delete buttons, Sign out) are sent as a POST.
+- Nothing changes data from a plain link. Refused requests are written to the audit trail as `security.csrf_blocked`.
 
 ### Other protected pages
 - Many pages check `$_SESSION['user_id']` before rendering.
@@ -185,7 +191,7 @@ These are not protections. These are risks visible from the PHP files that shoul
 - Restrict direct access to backup files and upload directories.
 
 ### Medium priority
-- Add CSRF protection for all state-changing POST requests.
+- Done (29 Nov 2026): CSRF protection for all state-changing POST requests (section 2, "Form tokens").
 - Add stronger file upload validation:
   - extension allowlist
   - MIME verification

@@ -54,7 +54,7 @@ All of them finish in one function, `hr3_auth_complete_login()` in `app/Support/
   - a password change or reset
   - "This wasn't me"
 - Session cookies are HttpOnly, SameSite=Lax and Secure on HTTPS, and run in strict mode. These are set in `app/Support/session_security.php`, which `bootstrap/paths.php` loads before any session starts, and in `docker/php/hr3.ini`.
-- 15 minutes without activity signs you out. One minute before, a **Still there?** box offers **Stay signed in**. While you are active, the browser calls `user/keepalive.php` every few minutes, so the server's own timer does not expire on a page you are reading. Activity in one tab keeps the other tabs open.
+- 15 minutes without activity signs you out. One minute before, a **Still there?** box offers **Stay signed in**. While you are active, the browser calls `user/keepalive.php` every few minutes, so the server's own timer does not expire on a page you are reading. Activity in one tab keeps the other tabs open. Signing out (by hand or after the 15 minutes) is a POST with the form token, like every change ([security.md](security.md), "Form tokens").
 - Signed-in pages and the sign-in page send `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'`, so other websites cannot frame them. They also send `nosniff`, `strict-origin-when-cross-origin` and, on HTTPS, `Strict-Transport-Security`.
 
 ## Required 2FA
@@ -110,7 +110,8 @@ Adding a passkey, turning 2FA on or off, and a blocked copied cookie also notify
 | `app/Support/passkeys.php` | Passkey registration and sign-in |
 | `app/Support/session_security.php` | Session cookie settings, loaded by `bootstrap/paths.php` |
 | `app/Http/Controllers/Auth/LoginController.php` | The sign-in page's steps |
-| `app/Http/Controllers/Auth/LogoutController.php` | Sign out |
+| `app/Http/Controllers/Auth/LogoutController.php` | Sign out (POST with the form token; a link only asks) |
+| `app/Support/csrf_guard.php`, `public/assets/js/csrf.js` | Form token on every POST, sent by the browser script |
 | `resources/views/auth/login.php` | Sign-in page |
 | `public/user/security.php` | Sign-in & security page |
 | `public/user/quick_signin.php` | Approve a sign-in (code and camera) |
