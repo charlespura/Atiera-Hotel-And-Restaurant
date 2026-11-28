@@ -76,6 +76,32 @@ function hr_export_reports(): array
         'records' => ['Documents and records register', 'ADM', 'password', ['administrative/records.php']],
         'legal' => ['Contracts, permits and cases', 'ADM', 'password', ['administrative/legal.php']],
         'visitors' => ['Visitor log', 'ADM', 'password', ['administrative/visitors.php']],
+        // LOG1 Logistics 1
+        'suppliers' => ['Supplier list', 'LOG1', 'none', ['logistics/suppliers.php']],
+        'purchase_requests' => ['Purchase requests', 'LOG1', 'none', ['logistics/requests.php']],
+        'purchase_orders' => ['Purchase orders and receiving', 'LOG1', 'none', ['logistics/orders.php']],
+        'inventory' => ['Stock levels and movements', 'LOG1', 'none', ['logistics/inventory.php']],
+        'assets' => ['Asset register and work orders', 'LOG1', 'none', ['logistics/assets.php']],
+        'logistics_documents' => ['Logistics documents', 'LOG1', 'none', ['logistics/documents.php']],
+        // CORE1 Hotel, CORE2 Restaurant, LOG2 Fleet
+        'reservations' => ['Reservations and availability', 'CORE1', 'password', ['hotel/reservations.php']],
+        'frontdesk' => ['Arrivals, in-house guests and departures', 'CORE1', 'password', ['hotel/frontdesk.php']],
+        'rooms' => ['Room status and rates', 'CORE1', 'none', ['hotel/rooms.php']],
+        'housekeeping' => ['Housekeeping tasks', 'CORE1', 'none', ['hotel/housekeeping.php']],
+        'guests' => ['Guest list and feedback', 'CORE1', 'password', ['hotel/guests.php']],
+        'restaurant_sales' => ['Restaurant orders and sales', 'CORE2', 'none', ['restaurant/pos.php']],
+        'menu' => ['Menu, prices and food cost', 'CORE2', 'none', ['restaurant/menu.php']],
+        'table_bookings' => ['Table bookings', 'CORE2', 'none', ['restaurant/tables.php']],
+        'banquets' => ['Banquets and events', 'CORE2', 'none', ['restaurant/banquets.php']],
+        'trips' => ['Vehicle trips', 'LOG2', 'none', ['fleet/trips.php']],
+        'vehicles' => ['Vehicles and drivers', 'LOG2', 'none', ['fleet/vehicles.php']],
+        'fleet_costs' => ['Fuel and transport costs', 'LOG2', 'none', ['fleet/costs.php']],
+        // FIN Financials
+        'payables' => ['Supplier bills and payments', 'FIN', 'password', ['financials/payables.php']],
+        'receivables' => ['Invoices, collections and customers', 'FIN', 'password', ['financials/receivables.php']],
+        'ledger' => ['Journal and general ledger', 'FIN', 'password', ['financials/ledger.php']],
+        'budgets' => ['Budgets', 'FIN', 'password', ['financials/budgets.php']],
+        'financial_reports' => ['Financial statements and tax reports', 'FIN', 'confirm', ['financials/reports.php']],
         // System
         'user_accounts' => ['User accounts and roles', 'SYS', 'password', ['rbac/assignments.php', 'user/userProfile.php']],
         'sign_in_log' => ['Sign-in log', 'SYS', 'password', ['user/userLog.php']],
@@ -303,7 +329,7 @@ function hr_export_protect_mpdf(\Mpdf\Mpdf $mpdf, array $ctx): void
 {
     $mpdf->SetTitle($ctx['label']);
     $mpdf->SetAuthor($ctx['by']);
-    $mpdf->SetCreator('ATIERA HR');
+    $mpdf->SetCreator('ATIERA Hotel & Restaurant');
     $mpdf->SetSubject('Confidential · ' . $ctx['id']);
     $mpdf->SetWatermarkText('CONFIDENTIAL · ' . $ctx['id'] . ' · ' . $ctx['by'], 0.07);
     $mpdf->watermark_font = 'dejavusans';
@@ -628,7 +654,7 @@ function hr_export_page(string $title, string $body): void
     header('X-Frame-Options: DENY');
     $css = hr3_url('/assets/css/hr-modules.css');
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">';
-    echo '<title>' . htmlspecialchars($title) . ' | ATIERA HR</title>';
+    echo '<title>' . htmlspecialchars($title) . ' | ATIERA</title>';
     include HR3_ROOT . '/resources/views/partials/assets.php';
     echo '<link rel="stylesheet" href="' . htmlspecialchars($css) . '">';
     echo '<style>body{background:var(--app-bg,#f3f6fa);color:var(--text);font-family:inherit;display:flex;justify-content:center;padding:48px 16px}

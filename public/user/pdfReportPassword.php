@@ -75,7 +75,7 @@ try {
     $ready = false;
 }
 $modules = ['HR1' => 'HR1 · Talent acquisition', 'HR2' => 'HR2 · Development', 'HR3' => 'HR3 · Operations', 'HR4' => 'HR4 · Payroll & HCM',
-    'ESS' => 'Self-service', 'ADM' => 'Administrative', 'SYS' => 'System'];
+    'ESS' => 'Self-service', 'ADM' => 'Administrative', 'CORE1' => 'CORE1 · Hotel', 'CORE2' => 'CORE2 · Restaurant', 'LOG1' => 'LOG1 · Logistics', 'LOG2' => 'LOG2 · Fleet', 'FIN' => 'FIN · Financials', 'SYS' => 'System'];
 $levelTone = ['none' => 'neutral', 'password' => 'info', 'confirm' => 'purple'];
 ?>
 <!DOCTYPE html>

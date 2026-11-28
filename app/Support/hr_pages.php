@@ -33,6 +33,7 @@ function hr_module_pages(): array
         // HR3: overtime (the other HR3 pages are in the search index and chatbot catalog already)
         'overtime' => ['Overtime requests', ['overtime', 'ot', 'obertaym', 'extra hours', 'file overtime'], '/overtime/requests.php', 'overtime.request'],
         'official_business' => ['Official business', ['official business', 'ob', 'field work', 'out of office'], '/overtime/officialBusiness.php', 'ob.request'],
+        'staffing_planner' => ['Staffing planner (staff needed from occupancy and banquets)', ['staffing', 'manpower plan', 'how many staff', 'occupancy', 'short staff'], '/staffing/planner.php', 'schedule.manage'],
         'announcements' => ['Announcements and policies', ['announcement', 'memo', 'policy', 'handbook', 'acknowledge'], '/announcements/board.php', 'ess.profile.update'],
         // HR4: compensation, payroll, benefits and separation
         'payslips' => ['My payslips', ['payslip', 'salary', 'pay'], '/ess/payslips.php', 'payslip.view'],
@@ -48,10 +49,41 @@ function hr_module_pages(): array
         'separations' => ['Separations and clearance', ['separation', 'clearance', 'final pay', 'offboarding', 'exit'], '/separation/requests.php', 'separation.clearance.sign'],
         'analytics' => ['HR analytics', ['analytics', 'turnover', 'headcount', 'time to hire'], '/analytics/overview.php', 'analytics.view'],
         // ADM: Administrative department
-        'facilities' => ['Facilities reservation', ['facility', 'room', 'function hall', 'reserve', 'book a room', 'van'], '/administrative/facilities.php', 'facility.reserve'],
+        'facilities' => ['Facilities reservation', ['facility', 'meeting room', 'function hall', 'reserve', 'training room', 'projector'], '/administrative/facilities.php', 'facility.reserve'],
         'records' => ['Documents and records', ['records', 'archive', 'document management', 'file', 'permit copy'], '/administrative/records.php', 'records.view'],
         'legal' => ['Legal: contracts, permits and cases', ['legal', 'contract', 'permit', 'license', 'case', 'complaint'], '/administrative/legal.php', 'legal.view'],
         'visitors' => ['Visitor management', ['visitor', 'guest pass', 'front desk', 'check in visitor'], '/administrative/visitors.php', 'visitor.register'],
+        // LOG1: Logistics 1 (supply chain)
+        'purchase_requests' => ['Purchase requests (PR)', ['purchase request', 'pr', 'buy', 'order supplies', 'requisition of supplies'], '/logistics/requests.php', 'purchase.request'],
+        'purchase_orders' => ['Purchase orders and receiving', ['purchase order', 'po', 'quotation', 'canvass', 'delivery', 'receiving'], '/logistics/orders.php', 'purchase.order'],
+        'suppliers' => ['Suppliers', ['supplier', 'vendor', 'accreditation', 'blacklist'], '/logistics/suppliers.php', 'supplier.manage'],
+        'inventory' => ['Inventory and storeroom requests', ['inventory', 'stock', 'storeroom', 'warehouse', 'issue slip', 'reorder', 'request items', 'supplies', 'amenities'], '/logistics/inventory.php', 'inventory.view'],
+        'assets' => ['Assets and maintenance', ['asset', 'equipment', 'repair', 'maintenance', 'work order', 'broken', 'aircon'], '/logistics/assets.php', 'maintenance.request'],
+        'logistics_documents' => ['Logistics documents', ['document tracking', 'delivery receipt', 'receiving report', 'attachment'], '/logistics/documents.php', 'logistics.documents.view'],
+        // CORE1: Hotel
+        'frontdesk' => ['Front desk: check-in, folio, check-out', ['check in', 'check out', 'folio', 'night audit', 'front desk', 'in house'], '/hotel/frontdesk.php', 'frontdesk.manage'],
+        'reservations' => ['Hotel reservations and online booking requests', ['reservation', 'booking', 'availability', 'room booking', 'deposit'], '/hotel/reservations.php', 'reservation.manage'],
+        'rooms' => ['Rooms and rates', ['room status', 'room rate', 'room type', 'occupancy'], '/hotel/rooms.php', 'room.view'],
+        'housekeeping' => ['Housekeeping', ['housekeeping', 'room cleaning', 'dirty room', 'out of order', 'inspection'], '/hotel/housekeeping.php', 'housekeeping.view'],
+        'website' => ['Guest website: hotel details and photos', ['website', 'landing page', 'booking page', 'photos', 'hotel address', 'contact details'], '/hotel/website.php', 'room.manage'],
+        'guests' => ['Guests and feedback', ['guest', 'guest profile', 'vip', 'blacklist', 'feedback', 'rating'], '/hotel/guests.php', 'guest.manage'],
+        // CORE2: Restaurant
+        'pos' => ['Restaurant POS', ['pos', 'order', 'bill', 'table order', 'room service', 'charge to room'], '/restaurant/pos.php', 'pos.use'],
+        'kitchen' => ['Kitchen display', ['kitchen', 'kds', 'orders to cook'], '/restaurant/kitchen.php', 'kitchen.view'],
+        'tables' => ['Restaurant tables and bookings', ['table booking', 'table reservation', 'tables'], '/restaurant/tables.php', 'table.manage'],
+        'menu' => ['Menu and recipes', ['menu', 'recipe', 'food cost', 'price', 'dish'], '/restaurant/menu.php', 'menu.manage'],
+        'banquets' => ['Banquets and events', ['banquet', 'event', 'wedding', 'debut', 'catering', 'function'], '/restaurant/banquets.php', 'banquet.manage'],
+        // LOG2: Fleet
+        'trips' => ['Vehicle trips (request a van or driver)', ['vehicle', 'van', 'driver', 'trip', 'airport pickup', 'transfer', 'service vehicle'], '/fleet/trips.php', 'trip.request'],
+        'vehicles' => ['Vehicles and drivers', ['fleet', 'vehicle', 'plate', 'registration', 'insurance', 'license'], '/fleet/vehicles.php', 'vehicle.manage'],
+        'fleet_costs' => ['Fuel and transport costs', ['fuel', 'gas', 'diesel', 'transport cost', 'mileage'], '/fleet/costs.php', 'fuel.manage'],
+        // FIN: Financials
+        'payments' => ['Payments to release (disbursement)', ['payment', 'disbursement', 'voucher', 'release payroll', 'pay claim', 'final pay'], '/financials/payables.php', 'disbursement.release'],
+        'supplier_bills' => ['Supplier bills (accounts payable)', ['bill', 'supplier invoice', 'accounts payable', '3-way match'], '/financials/payables.php', 'payables.manage'],
+        'receivables' => ['Receivables and collections', ['receivable', 'invoice', 'collection', 'official receipt', 'city ledger', 'deposit'], '/financials/receivables.php', 'receivables.manage'],
+        'ledger' => ['General ledger and chart of accounts', ['ledger', 'journal entry', 'chart of accounts', 'gl'], '/financials/ledger.php', 'ledger.view'],
+        'budgets' => ['Budgets', ['budget', 'over budget', 'budget left'], '/financials/budgets.php', 'budget.view'],
+        'financial_reports' => ['Financial reports', ['income statement', 'balance sheet', 'trial balance', 'aging', 'vat', '2307'], '/financials/reports.php', 'fin.reports.view'],
         'roles' => ['Roles and permissions', ['rbac', 'role', 'permission', 'access'], '/rbac/assignments.php', 'role.assign'],
         'audit_trail' => ['Audit trail (user activity log)', ['audit', 'audit trail', 'activity log', 'who approved', 'who deleted', 'user actions', 'history'], '/rbac/auditTrail.php', 'audit.view'],
     ];

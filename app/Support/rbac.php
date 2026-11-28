@@ -83,7 +83,9 @@ function hr_primary_role(array $roles): string
 }
 
 /** Most specific role first; "Employee" only when the user has nothing else. */
-const HR_DISPLAY_ROLE_ORDER = ['Super Admin', 'Admin', 'HR3 Admin', 'Payroll Officer', 'Finance', 'Administrative Officer', 'Recruiter', 'Training Officer', 'Manager', 'Interviewer'];
+const HR_DISPLAY_ROLE_ORDER = ['Super Admin', 'Admin', 'HR3 Admin', 'Payroll Officer', 'Finance Manager', 'Accountant', 'Finance', 'Administrative Officer',
+    'Procurement Officer', 'Inventory Officer', 'Front Desk Officer', 'Housekeeping Supervisor', 'Restaurant Supervisor', 'Banquet Coordinator', 'Fleet Dispatcher',
+    'Recruiter', 'Training Officer', 'Manager', 'Restaurant Server', 'Kitchen Staff', 'Room Attendant', 'Driver', 'Interviewer'];
 
 /** The role name to show in the header and sidebar (users can hold several roles). */
 function hr_display_role(?array $roles = null): string

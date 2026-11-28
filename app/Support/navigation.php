@@ -47,7 +47,7 @@ function hr3_navigation_base_path(array $server, ?string $siteRoot = null): stri
     $directory = dirname($script);
     $modules = ['shift', 'leave', 'claims', 'timesheet', 'timeAndattendance', 'timeCheck', 'employee', 'settings', 'user', 'include',
         'careers', 'recruitment', 'applicants', 'onboarding', 'performance', 'recognition', 'competency', 'learning', 'training',
-        'succession', 'ess', 'overtime', 'announcements', 'verify', 'administrative', 'payroll', 'compensation', 'benefits', 'separation', 'analytics', 'rbac'];
+        'succession', 'ess', 'overtime', 'announcements', 'verify', 'administrative', 'logistics', 'financials', 'hotel', 'restaurant', 'fleet', 'booking', 'staffing', 'payroll', 'compensation', 'benefits', 'separation', 'analytics', 'rbac'];
     if (in_array(basename($directory), $modules, true)) {
         $directory = dirname($directory);
     }
@@ -92,6 +92,14 @@ function hr3_navigation_pages(): array
         'announcements' => ['board'],
         // ADM Administrative department
         'administrative' => ['facilities', 'records', 'legal', 'visitors'],
+        // LOG1 Logistics 1 and FIN Financials
+        'logistics' => ['suppliers', 'requests', 'orders', 'inventory', 'assets', 'documents'],
+        'financials' => ['payables', 'receivables', 'ledger', 'budgets', 'reports'],
+        // CORE1 Hotel, CORE2 Restaurant, LOG2 Fleet (the public booking/ pages are intentionally not listed)
+        'hotel' => ['rooms', 'reservations', 'frontdesk', 'housekeeping', 'guests', 'website'],
+        'restaurant' => ['pos', 'kitchen', 'tables', 'menu', 'banquets'],
+        'fleet' => ['trips', 'vehicles', 'costs'],
+        'staffing' => ['planner'],
         'timeCheck' => ['clockin', 'clock', 'setOfficeLocation'],
         'settings' => ['notificationManagement', 'notificationPreferences', 'viewNotification', 'emailNotification', 'email_dashboard', 'discord_management_notification', 'system_health', 'module_name', 'syncToCloud'],
         'user' => ['userProfile', 'userLog', 'createUser', 'roleType', 'changePassword', 'pdfReportPassword', 'setting', 'profile', 'privacyPolicy', 'terms', 'quick_signin'],

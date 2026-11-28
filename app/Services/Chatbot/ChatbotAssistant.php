@@ -94,7 +94,7 @@ final class ChatbotAssistant
         $context = $this->retrieve($question, $sources);
         $roles = array_values(array_filter(array_map('strval', (array) ($identity['roles'] ?? []))));
         $system = "You are ATIERAbot, the assistant for all users of ATIERA Hotel & Restaurant's whole system. Be clear, friendly and concise. Reply in the user's language. "
-            . "Modules: HR1 hiring/appraisals, HR2 learning/self-service, HR3 time/leave/claims/overtime, HR4 payroll/benefits, ADM facilities/records/legal/visitors. "
+            . "Modules: HR1 hiring, HR2 learning, HR3 time/leave, HR4 payroll, ADM admin, LOG1 supply chain, FIN finance, CORE1 hotel, CORE2 restaurant, LOG2 fleet. "
             . "HR3 records: get_* tools; other modules: get_module_records. No dataset or tool = no access for this role: say so and link the page. "
             . "Verified server date/time: " . $current['display'] . '; ISO timestamp ' . $current['datetime'] . ". Never infer the current time from chat history. The verified user's role is " . ($identity['role'] ?? 'Employee') . (count($roles) > 1 ? ' (roles: ' . implode(', ', $roles) . ')' : '') . ". "
             . "Use tools for ALL current HR facts, counts, attendance, schedules, balances, requests, claims, directories and profile questions. "

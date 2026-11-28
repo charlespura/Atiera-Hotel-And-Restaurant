@@ -9,6 +9,9 @@
         return; // RBAC not installed: keep the original dashboard only.
     }
     require_once dirname(__DIR__, 3) . '/app/Support/hr1.php';
+    require_once dirname(__DIR__, 3) . '/app/Support/log1.php'; // LOG1 / FIN cards
+    require_once dirname(__DIR__, 3) . '/app/Support/core2.php'; // CORE1 / CORE2 cards (loads core1.php)
+    require_once dirname(__DIR__, 3) . '/app/Support/log2.php';  // LOG2 cards
     $main = hr_main();
     $me = hr_me();
     $dept = (string) ($me['department_id'] ?? '');
@@ -160,6 +163,82 @@
             $card('Records due for disposal', $due, 'Retention period ended', '/administrative/records.php', 'archive', 'text-gray-500');
         }
 
+        // LOG1 · Logistics and FIN · Financials (tables exist once 20261127_logistics1_financials.sql is imported)
+        if (hr_can_any('purchase.approve', 'budget.check', 'purchase.order', 'purchase.po.approve')) {
+            $waiting = [];
+            if (hr_can('purchase.approve')) {
+                [$sql, $params] = hr_scope('purchase.approve') === 'all' ? ['1 = 1', []] : ['department_id = ?', [$dept]];
+                $waiting['to approve'] = (int) hr_val("SELECT COUNT(*) FROM purchase_requests WHERE status = 'Pending' AND employee_id <> ? AND $sql", [$empId, ...$params]);
+            }
+            if (hr_can('budget.check')) {
+                $waiting['budget check'] = (int) hr_val("SELECT COUNT(*) FROM purchase_requests WHERE status = 'Budget check'");
+            }
+            if (hr_can('purchase.order')) {
+                $waiting['to order'] = (int) hr_val("SELECT COUNT(*) FROM purchase_requests WHERE status = 'Approved'");
+            }
+            if (hr_can('purchase.po.approve')) {
+                $waiting['PO to approve'] = (int) hr_val("SELECT COUNT(*) FROM purchase_orders WHERE status = 'Pending approval'");
+            }
+            $card('Purchasing', array_sum($waiting), implode(' · ', array_map(static fn ($k, $v) => "$v $k", array_keys($waiting), $waiting)), '/logistics/requests.php', 'shopping-cart', 'text-indigo-500');
+        }
+        if (hr_can('inventory.manage')) {
+            $low = count(log_low_stock());
+            $receive = (int) hr_val("SELECT COUNT(*) FROM purchase_orders WHERE status IN ('Issued', 'Partially received')");
+            $issue = (int) hr_val("SELECT COUNT(*) FROM stock_requests WHERE status IN ('Pending', 'Partially issued')");
+            $card('Storerooms', $low + $receive + $issue, "$low low stock · $receive deliveries expected · $issue to issue", '/logistics/inventory.php', 'package', 'text-amber-500');
+        }
+        if (hr_can('maintenance.manage')) {
+            $row = hr_one("SELECT COUNT(*) n, SUM(priority IN ('High', 'Urgent')) urgent FROM maintenance_orders WHERE status IN ('Open', 'In progress')");
+            $card('Open work orders', (int) $row['n'], (int) $row['urgent'] . ' high or urgent', '/logistics/assets.php?tab=maintenance', 'wrench', 'text-orange-500');
+        }
+        if (hr_can_any('disbursement.approve', 'disbursement.release')) {
+            fin_sync_hr_vouchers();
+            $queue = fin_queue_counts();
+            $due = (float) hr_val("SELECT COALESCE(SUM(net_amount), 0) FROM fin_vouchers WHERE status IN ('Pending approval', 'Approved')");
+            $card('Payments waiting', $queue['to_approve'] + $queue['to_release'], $queue['to_approve'] . ' to approve · ' . $queue['to_release'] . ' to release · ' . hr_money($due), '/financials/payables.php', 'banknote', 'text-green-600');
+        }
+        if (hr_can('fin.reports.view')) {
+            $cash = (float) hr_val("SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM fin_journal_lines l JOIN fin_journal j ON j.entry_id = l.entry_id
+                                     JOIN fin_accounts a ON a.account_code = l.account_code WHERE j.status = 'Posted' AND a.is_cash = 1");
+            $ar = (float) hr_val("SELECT COALESCE(SUM(total - paid_amount), 0) FROM fin_invoices WHERE status IN ('Unpaid', 'Partially paid') AND due_date < CURDATE()");
+            $card('Cash and bank', hr_money($cash), 'Overdue receivables ' . hr_money($ar), '/financials/reports.php', 'landmark', 'text-emerald-600');
+        }
+
+        // CORE1 · Hotel, CORE2 · Restaurant, LOG2 · Fleet
+        if (hr_can('frontdesk.manage')) {
+            $row = hr_one("SELECT SUM(status = 'Confirmed' AND arrival <= CURDATE()) arrivals, SUM(status = 'Checked in' AND departure <= CURDATE()) departures, SUM(status = 'Checked in') inhouse FROM hotel_reservations");
+            $card('Front desk today', (int) $row['arrivals'] + (int) $row['departures'], (int) $row['arrivals'] . ' arrivals · ' . (int) $row['departures'] . ' departures · ' . (int) $row['inhouse'] . ' in house', '/hotel/frontdesk.php', 'concierge-bell', 'text-sky-500');
+        }
+        if (hr_can('reservation.manage')) {
+            $requests = (int) hr_val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Request'");
+            $card('Online booking requests', $requests, $requests ? 'Waiting for confirmation' : 'None waiting', '/hotel/reservations.php', 'calendar-check', 'text-sky-600');
+        }
+        if (hr_can('housekeeping.manage')) {
+            $row = hr_one("SELECT (SELECT COUNT(*) FROM hotel_rooms WHERE is_active = 1 AND housekeeping_status = 'Dirty') dirty, (SELECT COUNT(*) FROM hotel_hk_tasks WHERE task_date = CURDATE() AND status IN ('Pending', 'In progress')) open, (SELECT COUNT(*) FROM hotel_hk_tasks WHERE task_date = CURDATE() AND status = 'Done') inspect");
+            $card('Housekeeping', (int) $row['open'], (int) $row['dirty'] . ' dirty rooms · ' . (int) $row['inspect'] . ' to inspect', '/hotel/housekeeping.php', 'sparkles', 'text-pink-500');
+        }
+        if (hr_can('schedule.manage') && hr_val('SELECT 1 FROM hotel_rooms LIMIT 1')) {
+            // CORE1/CORE2 → HR3: plan staff for the busiest nights and the banquets coming up.
+            $forecast = hotel_forecast(7);
+            $peakDay = array_search(max(array_column($forecast, 'pct')), array_column($forecast, 'pct'), true);
+            $peak = array_values($forecast)[$peakDay];
+            $events = hr_one("SELECT COUNT(*) n, COALESCE(SUM(pax), 0) pax FROM rest_events WHERE status = 'Confirmed' AND event_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)");
+            $card('Staffing outlook (7 days)', $peak['pct'] . '%', 'Busiest night ' . hr_date(array_keys($forecast)[$peakDay], 'D M j') . ' · ' . (int) $events['n'] . ' banquet(s), ' . (int) $events['pax'] . ' guests', '/staffing/planner.php', 'trending-up', 'text-violet-500');
+        }
+        if (hr_can('pos.supervise')) {
+            $row = hr_one("SELECT COUNT(*) n, COALESCE(SUM(total), 0) total FROM rest_orders WHERE status IN ('Paid', 'Charged to room') AND DATE(closed_at) = CURDATE()");
+            $open = (int) hr_val("SELECT COUNT(*) FROM rest_orders WHERE status = 'Open'");
+            $card('Restaurant sales today', hr_money($row['total']), (int) $row['n'] . ' bills · ' . $open . ' open orders', '/restaurant/pos.php', 'utensils', 'text-orange-600');
+        }
+        if (hr_can('trip.dispatch')) {
+            $row = hr_one("SELECT SUM(status = 'Requested') requested, SUM(status IN ('Approved', 'Dispatched') AND DATE(depart_at) = CURDATE()) today FROM fleet_trips");
+            $card('Trips', (int) $row['requested'], (int) $row['requested'] . ' to approve · ' . (int) $row['today'] . ' on the road today', '/fleet/trips.php', 'route', 'text-cyan-600');
+        }
+        if (hr_can('vehicle.manage')) {
+            $expiring = fleet_expiring(30);
+            $card('Fleet documents', count($expiring), count($expiring) ? 'Registration, insurance or licenses to renew' : 'All valid for 30 days', '/fleet/vehicles.php', 'car', 'text-red-500');
+        }
+
         // Everyone: my own HR items (Self-Service)
         if (hr_can('ess.profile.update')) {
             $tasks = (int) hr_val('SELECT COUNT(*) FROM onboarding_tasks WHERE employee_id = ? AND completed_at IS NULL', [$empId]);
@@ -178,19 +257,21 @@
     ?>
 <section class="mt-6" aria-labelledby="hr-overview-title">
   <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-    <h3 id="hr-overview-title" class="text-lg font-semibold text-gray-800">HR1–HR4 and Administrative at a glance</h3>
+    <h3 id="hr-overview-title" class="text-lg font-semibold text-gray-800">Your departments at a glance</h3>
     <span class="text-xs text-gray-500">Cards and counts follow your role permissions</span>
   </div>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
     <?php foreach ($cards as $c): ?>
       <a href="<?= hr_e(hr3_url($c['path'])) ?>"
-         class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between hover:bg-blue-50 transition duration-200 border-l-4 border-transparent">
+         class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 hover:bg-blue-50 transition duration-200 border-l-4 border-transparent">
+        <div class="flex items-start justify-between gap-3">
+          <h3 class="min-w-0 text-gray-500 text-xs uppercase tracking-wider"><?= hr_e($c['label']) ?></h3>
+          <i data-lucide="<?= hr_e($c['icon']) ?>" class="w-10 h-10 shrink-0 <?= hr_e($c['color']) ?> transition-transform duration-200 group-hover:scale-110"></i>
+        </div>
         <div class="min-w-0">
-          <h3 class="text-gray-500 text-xs uppercase tracking-wider"><?= hr_e($c['label']) ?></h3>
-          <p class="text-2xl font-bold text-gray-800 mt-1"><?= hr_e($c['value']) ?></p>
+          <p class="text-2xl font-bold leading-tight text-gray-800 mt-1 break-words"><?= hr_e($c['value']) ?></p>
           <p class="text-xs text-gray-500 mt-1"><?= hr_e($c['note']) ?></p>
         </div>
-        <i data-lucide="<?= hr_e($c['icon']) ?>" class="w-10 h-10 shrink-0 <?= hr_e($c['color']) ?> transition-transform duration-200 group-hover:scale-110"></i>
       </a>
     <?php endforeach; ?>
   </div>
