@@ -348,7 +348,7 @@ Demo accounts for each role (password `Demo@12345`) are listed in the [full HR t
 
 ## Audit trail
 
-Every change a user makes is recorded: adding, editing and deleting records, approvals and rejections, uploads, exports, sign-ins (including failed and blocked ones), sign-outs and session timeouts. This covers web pages, the mobile app API and the APIs other systems call. Admins open it under **Administration → Audit Trail** (Roles & Permissions → *Audit trail*), or with the *Activity* link next to a user.
+Every change a user makes is recorded: adding, editing and deleting records, approvals and rejections, uploads, exports, sign-ins (including failed and blocked ones), sign-outs and session timeouts. This covers web pages and the API endpoints. Admins open it under **Administration → Audit Trail** (Roles & Permissions → *Audit trail*), or with the *Activity* link next to a user.
 
 - **Who, what, where and when:** the person and their role, the module, a plain description (for example *Approved leave of Maria Santos (Nov 25 to Nov 27, 3 day(s))*), success or failure, IP address and device.
 - **Before and after:** edits such as employee records and salaries show which fields changed, from what to what.
@@ -358,6 +358,20 @@ Every change a user makes is recorded: adding, editing and deleting records, app
 - **Complete by design:** every PHP page or endpoint either loads the shared bootstrap or `app/Support/audit_request.php`, and a test fails if a new file forgets it.
 
 Details: [docs/audit-trail.md](docs/audit-trail.md).
+
+---
+
+## Sign-in security
+
+Staff sign in with a password, a **passkey** (Face ID, Touch ID, Windows Hello), Remember me, or **Quick / QR sign-in** approved from a phone that is already signed in ("Is this you?" shows the other browser first).
+
+- **Locks:** per account and per IP address, separately. reCAPTCHA appears after 2 failures, and the page never reveals which accounts exist.
+- **Second step:** 2FA by authenticator app on every password sign-in. It is **required** for admins and money roles. Without 2FA, a new browser needs an email code.
+- **Sign-in & security** (profile menu) manages 2FA, passkeys, the sessions where you are signed in (sign out any of them) and your trusted browsers.
+- **Alerts:** a sign-in from a new browser shows in the bell and sends an email with a one-time **This wasn't me** link that signs the account out everywhere.
+- **Sessions:** a new session ID at every sign-in, hashed cookies, Remember me that detects copied cookies, and a "Still there?" warning before the 15-minute idle sign-out.
+
+Details, rules and the live-server checklist: [docs/login-security.md](docs/login-security.md). `npm run test:e2e` checks every flow against the local database.
 
 ---
 
@@ -406,7 +420,8 @@ Import these files in phpMyAdmin (or with the `mysql` client) after the HR3 sche
 18. `database/migrations/20261204_claim_notifications_in_php.sql`: removes the claim triggers that created notifications; the code now sends them. Import it after updating the code. The claim-total triggers stay.
 19. `database/migrations/20261205_timesheet_attendance_notifications_in_php.sql`: removes the last notification triggers (timesheet decisions and attendance issues); the code now sends them. Import it after updating the code. Only data rules stay as triggers: claim totals and the read-only audit trail.
 20. `database/migrations/20261206_notification_upgrade.sql`: notification indexes, alerts by department (instead of the groups from migration 15), Bell / Email / Discord per department for each person, and personal copies of the old shared admin and manager notifications. Import it after updating the code; until then every department and preference counts as on.
-21. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`), then `database/seeds/20261127_log1_fin_demo.sql` (adds `demo.procurement`, `demo.inventory`, `demo.accountant`, `demo.finmanager`, suppliers, stock, budgets and a customer), then `database/seeds/20261128_core_log2_demo.sql` (adds `demo.frontdesk`, `demo.housekeeping`, `demo.attendant`, `demo.restaurant`, `demo.server`, `demo.cook`, `demo.banquet`, `demo.dispatcher`, `demo.driver`, rooms, a menu, a wedding, vehicles and trips). Remove them later in reverse order: `20261128_core_log2_demo_remove.sql`, `20261127_log1_fin_demo_remove.sql`, `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
+21. `database/migrations/20261207_login_security.sql`: trusted browsers, signed-in sessions, passkeys, new-sign-in alerts and the Quick/QR sign-in approval columns (see [docs/login-security.md](docs/login-security.md)). Run `composer install` first (passkeys use `lbuchs/webauthn`). Everyone signs in once more afterwards.
+22. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`), then `database/seeds/20261127_log1_fin_demo.sql` (adds `demo.procurement`, `demo.inventory`, `demo.accountant`, `demo.finmanager`, suppliers, stock, budgets and a customer), then `database/seeds/20261128_core_log2_demo.sql` (adds `demo.frontdesk`, `demo.housekeeping`, `demo.attendant`, `demo.restaurant`, `demo.server`, `demo.cook`, `demo.banquet`, `demo.dispatcher`, `demo.driver`, rooms, a menu, a wedding, vehicles and trips). Remove them later in reverse order: `20261128_core_log2_demo_remove.sql`, `20261127_log1_fin_demo_remove.sql`, `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
 
 Then run `php tools/encrypt-sensitive-data.php --init` once. It creates the encryption key `HR_DATA_KEY` in `.env` and encrypts the government ID and bank numbers already stored. **Back up that key with your database backups and copy it to the production server's `.env`**: without it the encrypted numbers cannot be read.
 

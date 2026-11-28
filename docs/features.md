@@ -374,7 +374,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `include/systemHelp.php`
 - `chatbot.php` (public adapter for `resources/views/components/chatbot.php`)
 - `api/chatbot.php` (chat widget endpoint; adapter for `app/Http/Controllers/Chat/AssistantController.php`)
-- `api/chatbotApi.php` (unified mobile API; its `action=chatbot` route forwards to the same controller)
+- `api/chatbotApi.php` (older chatbot route; forwards `action=chatbot` and `confirm_hr_action` to the same controller. Its mobile API actions were removed on 2026-11-29)
 - `get_chat_history.php` (adapter for `app/Http/Controllers/Chat/GetHistoryController.php`)
 - `save_chat_history.php` (adapter for `app/Http/Controllers/Chat/SaveHistoryController.php`)
 - `include/getNotifications.php`
@@ -418,44 +418,16 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Download-app helper file exists.
 - Cookie notice component exists.
 - NFC helper/status support.
-- Device verification helper for trusted-device logic.
+- Trusted browsers, sessions, passkeys and sign-in alerts: see [sign-in security](login-security.md).
 - System report generation with PDF/Excel/CSV output paths in `include/generate_report.php`.
 
 ## 13. Mobile APIs
 
-### Main files
-- `mobileAppApi/mobile_auth.php`
-- `mobileAppApi/mobile_dashboardApi.php`
-- `mobileAppApi/mobile_timesheetApi.php`
-- `mobileAppApi/mobile_shiftApi.php`
-- `mobileAppApi/mobile_leaveApi.php`
-- `mobileAppApi/mobile_claimsApi.php`
-- `mobileAppApi/mobile_profileApi.php`
-- `mobileAppApi/mobile_geoLocation.php`
-- `mobileAppApi/mobile_addShiftApi.php`
-- `mobileAppApi/mobile_getServerTimeApi.php`
-- `mobileAppApi/verifyMobile.php`
-- `mobileAppApi/get_departments.php`
-- `mobileAppApi/get_positions.php`
-
-### Features
-- Mobile authentication.
-- Mobile 2FA verification support.
-- Mobile dashboard metrics.
-- Mobile timesheet listing and approval/rejection.
-- Mobile shift viewing and shift request actions.
-- Mobile leave balances, leave requests, approvals, balance management, and filtering.
-- Mobile claims listing, claim detail, approval/rejection/payment/cancellation, and bulk actions.
-- Mobile profile support.
-- Mobile notifications list and unread count.
-- Mobile geolocation support.
-- Mobile add-shift support.
-- Mobile server-time endpoint.
-- Mobile department and position lookup endpoints.
+Removed on 2026-11-29: the mobile app is no longer built or used, and its endpoints (`mobileAppApi/`) accepted a bare user ID and had a second password login without the web sign-in's protections. Staff use the web app on phones; see [sign-in security](login-security.md) for passkeys and QR sign-in.
 
 ## 14. Public/Integration APIs (removed)
 
-On 2026-11-27 the integration APIs for other teams were removed, because every ATIERA department is now built in this one system and they connect through the shared database (see [LOG1 and FIN](log1-fin.md)): `employeesApi`, `timesheetApi`, `scheduleApi`, `scheduleManagerApi`, `leaveApi`, `leaveReqApi`, `leaveApihr2`, `hr4ApiLeave`, `claimsApi`, `claimsApprove`, `core1ApiShift`, `core2ApiShift`, `TimeandAttendance` and `timetable`. The attendance anomaly checker reads the database directly. Kept: the chatbot endpoints (`api/chatbot.php`, `api/chatbotApi.php`), `api/timesheetApiOnline.php` (online-to-local sync), `api/discord/` and the mobile app APIs (`mobileAppApi/`).
+On 2026-11-27 the integration APIs for other teams were removed, because every ATIERA department is now built in this one system and they connect through the shared database (see [LOG1 and FIN](log1-fin.md)): `employeesApi`, `timesheetApi`, `scheduleApi`, `scheduleManagerApi`, `leaveApi`, `leaveReqApi`, `leaveApihr2`, `hr4ApiLeave`, `claimsApi`, `claimsApprove`, `core1ApiShift`, `core2ApiShift`, `TimeandAttendance` and `timetable`. The attendance anomaly checker reads the database directly. Kept: the chatbot endpoints (`api/chatbot.php`, `api/chatbotApi.php`), `api/timesheetApiOnline.php` (online-to-local sync), `api/discord/`. The mobile app APIs (`mobileAppApi/`) were removed on 2026-11-29.
 
 ## 15. ADM Administrative Department
 

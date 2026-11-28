@@ -6,36 +6,21 @@ This document summarizes the security features and security concerns visible in 
 
 ## 1. Authentication Controls
 
-### `index.php`
-- Session-based login flow.
-- Supports login by username or email.
-- Uses Google reCAPTCHA during login.
-- Uses hashed password verification.
-- Logs login attempts into `login_attempts`.
-- Locks login after repeated failed attempts.
-- Tracks lock state by:
-  - user
-  - attempted username
-  - IP address
-- Sends device verification codes for untrusted devices.
-- Supports trusted-device tokens with expiry.
-- Requires email verification before access.
-- Supports Google Authenticator 2FA.
-- Supports 2FA recovery codes.
-- Stores remember-me tokens.
-- Logs successful and failed logins into `user_logins`.
+Staff sign-in is described in full in [login-security.md](login-security.md). In short:
+
+- Password, passkey, Remember me, Quick sign-in and QR sign-in all finish in `hr3_auth_complete_login()` (`app/Support/login_security.php`), which issues a new session ID.
+- Separate locks per account (5 wrong passwords or codes in 5 minutes) and per IP address (30 failures in 15 minutes); reCAPTCHA after 2 failures.
+- The password is checked before any account state is shown; unknown names take as long as wrong passwords.
+- 2FA (authenticator app, single-use codes, recovery codes) on every password sign-in when it is on; required for Super Admin, Admin, HR3 Admin, Finance, Finance Manager, Accountant and Payroll Officer.
+- Email codes for new browsers (10 minutes, 5 tries); trusted browsers and Remember me stored as SHA-256 hashes, Remember me rotated on every use with copied-cookie detection.
+- Session list with remote sign-out; "This wasn't me" links in new-sign-in emails; password changes and resets sign out other sessions.
+- Form tokens on every sign-in form; session cookies HttpOnly, SameSite=Lax, Secure on HTTPS, strict mode; no framing by other sites.
 
 ### `logout.php`
-- Clears session state.
-- Clears remember-me token.
-- Updates login records on logout.
+- Ends this session in the session list and updates the login record.
+- Turns Remember me off on this browser (not on an idle timeout); the browser stays trusted.
 
-### `mobileAppApi/mobile_auth.php`
-- Supports password login for mobile.
-- Supports mobile 2FA verification.
-- Tracks failed login attempts.
-- Locks accounts after repeated failures.
-- Logs login outcomes.
+The retired mobile app's endpoints (`mobileAppApi/`, including its separate password login) were removed on 2026-11-29.
 
 ## 2. Session And Access Control
 
