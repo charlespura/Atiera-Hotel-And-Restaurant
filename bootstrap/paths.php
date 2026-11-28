@@ -1,5 +1,10 @@
 <?php
-/** Filesystem paths only: safe to load from views, commands, APIs and exports. */
+/**
+ * Filesystem paths only: safe to load from views, commands, APIs and exports.
+ * It is also the first file almost every entry point loads, so it applies the session cookie settings
+ * (app/Support/session_security.php) before any session starts.
+ */
+require_once dirname(__DIR__) . '/app/Support/session_security.php';
 if (!defined('HR3_ROOT')) {
     define('HR3_ROOT', dirname(__DIR__));
 }

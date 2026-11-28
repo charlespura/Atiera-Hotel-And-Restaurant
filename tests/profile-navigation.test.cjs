@@ -17,7 +17,7 @@ function renderProfile(prefix = '/AtieraHotelAndRestaurant') {
       'resources/views/components', 'resources/views/partials'
     ]) fs.mkdirSync(path.join(fixture, directory), { recursive: true });
     for (const file of [
-      'bootstrap/paths.php', 'app/Support/navigation.php', 'resources/views/layouts/header.php',
+      'bootstrap/paths.php', 'app/Support/session_security.php', 'app/Support/navigation.php', 'resources/views/layouts/header.php',
       'resources/views/components/connection-status.php'
     ]) fs.copyFileSync(path.join(root, file), path.join(fixture, file));
     const database = `<?php $conn = new class {
