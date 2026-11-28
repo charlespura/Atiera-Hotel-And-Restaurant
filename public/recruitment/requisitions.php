@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once HR3_ROOT . '/app/Support/fin.php'; // FIN budget check on approval (5100 Salaries and wages)
 hr_require_any('recruitment.requisition.create', 'recruitment.requisition.approve');
 
 $me = hr_me();
@@ -48,9 +48,18 @@ if (hr_is_post()) {
             if (!$canApprove) {
                 hr_forbidden();
             }
+            $budget = $action === 'approve' ? fin_requisition_budget($req) : ['ok' => true];
+            $budgetReason = mb_substr(hr_in('budget_reason'), 0, 500);
             if ($req['requested_by'] === $me['user_id']) {
                 hr_flash('danger', 'You cannot approve your own request. Another approver must review it.');
+            } elseif (!$budget['ok'] && !(hr_can('budget.override') && mb_strlen($budgetReason) >= 10)) {
+                hr_flash('danger', 'Over the FIN salaries budget: ' . fin_budget_summary($budget) . ' (about ' . $budget['months'] . ' month(s) of pay with 13th month). '
+                    . (hr_can('budget.override') ? 'Write the reason to approve it over budget.' : 'Ask Finance to raise the budget in FIN → Budgets, then approve again.'));
             } else {
+                if (!$budget['ok']) {
+                    fin_budget_override('job_requisitions', $req['requisition_id'], $req['department_id'], $budget, $budgetReason);
+                    hr_exec('UPDATE job_requisitions SET budget_override_by = ?, budget_override_reason = ? WHERE requisition_id = ?', [$me['user_id'], $budgetReason, $req['requisition_id']]);
+                }
                 $status = $action === 'approve' ? 'Approved' : 'Rejected';
                 hr_exec('UPDATE job_requisitions SET status = ?, approved_by = ?, approved_at = NOW(), review_note = ? WHERE requisition_id = ?',
                     [$status, $me['user_id'], hr_in('note') ?: null, $req['requisition_id']]);
@@ -127,12 +136,15 @@ $myDepartment = $me['department_id'] ? hr_val('SELECT name FROM departments WHER
           <td data-label="Slots" class="hr-num"><?= (int) $r['slots'] ?></td>
           <td data-label="Salary"><?= $r['salary_min'] ? hr_money($r['salary_min']) . ' – ' . hr_money($r['salary_max']) : '—' ?></td>
           <td data-label="Requested"><?= hr_e(trim((string) $r['requester_name']) ?: $r['requester_username']) ?><br><small class="hr-muted"><?= hr_date($r['created_at']) ?></small></td>
-          <td data-label="Status"><?= hr_badge($r['status']) ?><?php if ($r['review_note']): ?><br><small class="hr-muted"><?= hr_e($r['review_note']) ?></small><?php endif; ?></td>
+          <td data-label="Status"><?= hr_badge($r['status']) ?><?php if ($r['review_note']): ?><br><small class="hr-muted"><?= hr_e($r['review_note']) ?></small><?php endif; ?>
+            <?php if ($r['budget_override_reason']): ?><br><?= hr_badge('Over budget') ?> <small class="hr-muted"><?= hr_e($r['budget_override_reason']) ?></small><?php endif; ?></td>
           <td data-label="Actions">
             <div class="hr-actions">
-            <?php if ($r['status'] === 'Pending' && $canApprove && $r['requested_by'] !== $me['user_id']): ?>
+            <?php if ($r['status'] === 'Pending' && $canApprove && $r['requested_by'] !== $me['user_id']): $budget = fin_requisition_budget($r); ?>
+              <small class="hr-muted"><?= $budget['need'] > 0 ? 'FIN budget: ' . ($budget['ok'] ? 'within the salaries budget' : '<strong>over</strong> · ' . hr_e(fin_budget_summary($budget))) : 'No salary range, so no budget check' ?></small>
               <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="id" value="<?= hr_e($r['requisition_id']) ?>">
                 <input class="hr-input" name="note" placeholder="Note (optional)" maxlength="500">
+                <?php if (!$budget['ok'] && hr_can('budget.override')): ?><input class="hr-input" name="budget_reason" placeholder="Reason to approve over budget" maxlength="500"><?php endif; ?>
                 <button class="ui-action ui-action-approve" name="action" value="approve">Approve</button>
                 <button class="ui-action ui-action-reject" name="action" value="reject">Reject</button>
               </form>

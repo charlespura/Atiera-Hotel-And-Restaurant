@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr4.php';
+require_once HR3_ROOT . '/app/Support/fin.php'; // approved payroll is paid in FIN → Payments
 hr_require_any('payroll.run', 'payroll.approve', 'payroll.release');
 
 $me = hr_me();
@@ -60,9 +61,11 @@ if (hr_is_post()) {
                 throw new RuntimeException('You computed this payroll, so another person must approve it.');
             }
             hr_exec("UPDATE payroll_periods SET status = 'Approved', approved_by = ?, approved_at = NOW() WHERE period_id = ?", [$me['user_id'], $period['period_id']]);
-            hr_notify_permission('payroll.release', null, 'payroll_periods', $period['period_id'], 'Payroll approved: ready to release', $period['name'] . ' was approved. Finance can release it.');
+            fin_sync_hr_vouchers(); // creates the FIN payment voucher for this payroll
+            $voucherId = (string) hr_val("SELECT voucher_id FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$period['period_id']]);
+            hr_notify_permission('disbursement.release', null, 'fin_vouchers', $voucherId, 'Payroll approved: ready to release', $period['name'] . ' was approved. Release it in FIN → Payments.');
             hr_audit('hr4.payroll.approve', ['period_id' => $period['period_id']]);
-            hr_flash('success', 'Payroll approved. Finance can now release it.');
+            hr_flash('success', 'Payroll approved. Finance releases it in FIN → Payments; employees see their payslips after that.');
         }
         if ($action === 'reopen') {
             hr_require('payroll.approve');
@@ -70,19 +73,13 @@ if (hr_is_post()) {
                 throw new RuntimeException('Only an Approved payroll can be sent back.');
             }
             hr_exec("UPDATE payroll_periods SET status = 'Computed', approved_by = NULL, approved_at = NULL WHERE period_id = ?", [$period['period_id']]);
-            hr_flash('info', 'Sent back to Computed for corrections.');
+            fin_sync_hr_vouchers(); // voids the waiting FIN voucher
+            hr_flash('info', 'Sent back to Computed for corrections. The FIN payment voucher was cancelled.');
         }
         if ($action === 'release') {
-            hr_require('payroll.release');
-            if ($period['status'] !== 'Approved') {
-                throw new RuntimeException('Only an Approved payroll can be released.');
-            }
-            hr_exec("UPDATE payroll_periods SET status = 'Released', released_by = ?, released_at = NOW() WHERE period_id = ?", [$me['user_id'], $period['period_id']]);
-            foreach (hr_all('SELECT ps.payslip_id, ps.net_pay, e.user_id FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id WHERE ps.period_id = ? AND e.user_id IS NOT NULL', [$period['period_id']]) as $row) {
-                hr_notify('employee', $row['user_id'], null, 'payslips', $row['payslip_id'], 'Your payslip is ready', $period['name'] . ': net pay ' . hr_money($row['net_pay']) . '. Open Self-Service > My payslips.');
-            }
-            hr_audit('hr4.payroll.release', ['period_id' => $period['period_id']]);
-            hr_flash('success', 'Payroll released. Employees can now see their payslips.');
+            // Releasing payroll is a payment: it happens in FIN → Payments (fin_release_voucher()), which
+            // posts the payroll journal entry and then releases the payslips.
+            throw new RuntimeException('Payroll is released in FIN → Payments now.');
         }
     } catch (RuntimeException $error) {
         hr_flash('danger', $error->getMessage());
@@ -133,7 +130,10 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
       <?php if (in_array($period['status'], ['Open', 'Computed'], true) && hr_can('payroll.run')): ?><button class="ui-button ui-button-primary" name="action" value="compute"><?= $period['status'] === 'Open' ? ($period['run_type'] === '13th Month' ? 'Compute 13th-month pay' : 'Compute payroll from HR3') : 'Recompute' ?></button><?php endif; ?>
       <?php if ($period['status'] === 'Computed' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-primary" name="action" value="approve" <?= $period['computed_by'] === $me['user_id'] ? 'disabled title="You computed it"' : '' ?>>Approve</button><?php endif; ?>
       <?php if ($period['status'] === 'Approved' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-secondary" name="action" value="reopen">Send back</button><?php endif; ?>
-      <?php if ($period['status'] === 'Approved' && hr_can('payroll.release')): ?><button class="ui-button ui-button-primary" name="action" value="release" data-ui-confirm="Release payroll and payslips to employees?" data-ui-confirm-message="Employees can see their payslips and receive a notification. This cannot be undone." data-ui-confirm-accept="Release payroll" data-ui-confirm-tone="primary">Release payroll</button><?php endif; ?>
+      <?php if ($period['status'] === 'Approved'): $voucher = hr_one("SELECT voucher_id, voucher_no FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$period['period_id']]); ?>
+        <?php if (hr_can('disbursement.release')): ?><a class="ui-button ui-button-primary" href="<?= hr_e(hr3_url('/financials/payables.php' . ($voucher ? '?voucher=' . rawurlencode($voucher['voucher_id']) : ''))) ?>">Release in FIN → Payments</a>
+        <?php else: ?><span class="hr-muted">Waiting for Finance to release it in FIN<?= $voucher ? ' (' . hr_e($voucher['voucher_no']) . ')' : '' ?>.</span><?php endif; ?>
+      <?php endif; ?>
     </form>
   </section>
 
