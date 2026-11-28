@@ -280,7 +280,7 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
                 <span class="sidebar-avatar" aria-hidden="true"><?= $escapeSidebar($initials) ?></span>
                 <span class="sidebar-user-copy"><strong><?= $escapeSidebar($loggedInUserName) ?></strong><span><?= $escapeSidebar(function_exists('hr_display_role') ? hr_display_role() : $roles) ?></span></span>
             </a>
-            <a href="<?= hr3_url() ?>/logout.php" class="sidebar-logout" aria-label="Sign out" title="Sign out"><?= $sidebarIcon('logout') ?></a>
+            <a href="<?= hr3_url() ?>/logout.php" data-hr-post class="sidebar-logout" aria-label="Sign out" title="Sign out"><?= $sidebarIcon('logout') ?></a>
         </div>
     </div>
 </aside>

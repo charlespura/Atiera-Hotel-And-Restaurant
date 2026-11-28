@@ -1,21 +1,45 @@
 <?php
 /**
  * Sign out (public/logout.php). Ends this session in the session list, stops "Remember me" on this browser
- * (signing out means "don't sign me in automatically here"; the idle timeout, logout.php?timeout=1, keeps it),
+ * (signing out means "don't sign me in automatically here"; the idle timeout, a POST with timeout=1, keeps it),
  * and keeps the browser trusted so the next password sign-in does not need an email code.
  * app/Support/login_security.php has the rules.
+ *
+ * Only a POST with the form token signs out (app/Support/csrf_guard.php checks it before this file runs), so
+ * another website cannot sign someone out with a link. The Sign out buttons post through assets/js/csrf.js
+ * (data-hr-post); opening logout.php from a link shows a "Sign out?" button instead.
  */
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
 require_once HR3_ROOT . '/app/Support/audit.php';
 require_once HR3_ROOT . '/app/Support/login_security.php';
+require_once HR3_ROOT . '/app/Support/csrf_guard.php';
+require_once HR3_ROOT . '/app/Support/form_token.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include HR3_ROOT . '/config/database/main.php';
 
 $userId = (string) ($_SESSION['user_id'] ?? '');
-$timedOut = isset($_GET['timeout']);
+$timedOut = !empty($_POST['timeout']);
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    if ($userId === '') {
+        // Already signed out (an old bookmark, or the idle timer of a tab whose session had ended).
+        header('Location: ' . hr3_url('/index.php' . (isset($_GET['timeout']) ? '?timeout=1' : '')));
+        exit;
+    }
+    header('Cache-Control: no-store');
+    hr3_csrf_notice_page(
+        'Sign out?',
+        'You are still signed in. Choose Sign out to end this session on this browser.',
+        '<form method="post" action="' . htmlspecialchars(hr3_url('/logout.php'), ENT_QUOTES, 'UTF-8') . '">' . hr3_form_token_field()
+            . '<button type="submit" class="primary">Sign out</button></form>'
+            . '<a href="' . htmlspecialchars(hr3_csrf_same_site_referer(), ENT_QUOTES, 'UTF-8') . '">Stay signed in</a>'
+    );
+    exit;
+}
+
+include HR3_ROOT . '/config/database/main.php';
 
 // Audit trail: written while the session still says who is signing out.
 if ($userId !== '') {

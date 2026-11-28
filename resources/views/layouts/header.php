@@ -355,8 +355,8 @@ if ($hrExportReport): ?>
           <!-- Divider -->
           <div class="border-t border-gray-100 my-1"></div>
           
-          <!-- Logout -->
-          <a href="<?= hr3_url() ?>/logout.php"
+          <!-- Logout (a POST with the form token: assets/js/csrf.js) -->
+          <a href="<?= hr3_url() ?>/logout.php" data-hr-post
              class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-red-600 hover:bg-red-50 transition-colors group">
             <div class="w-6 h-6 sm:w-8 sm:h-8 bg-red-50 rounded-lg flex items-center justify-center group-hover:bg-red-100 flex-shrink-0">
               <i data-lucide="log-out" class="w-3 h-3 sm:w-4 sm:h-4 text-red-500"></i>

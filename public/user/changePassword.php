@@ -57,11 +57,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message = "Password changed successfully. Your other sessions were signed out. You will be logged out in 5 seconds.";
                 $messageType = "success";
 
-                // Destroy session after 5 seconds
-                $logoutRedirect = json_encode(hr3_url('logout.php?logout=1'));
+                // Sign out after 5 seconds: a POST with the form token (assets/js/csrf.js, app/Support/csrf_guard.php).
+                $logoutRedirect = json_encode(hr3_url('logout.php'));
                 echo "<script>
                     setTimeout(function() {
-                        window.location.href = {$logoutRedirect};
+                        if (window.HR3Csrf) window.HR3Csrf.post({$logoutRedirect}, {});
+                        else window.location.href = {$logoutRedirect};
                     }, 5000);
                 </script>";
             } else {
