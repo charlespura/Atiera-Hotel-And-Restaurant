@@ -205,8 +205,8 @@ There is also a gap in the page gate. [app/Support/page_access.php:100-102](../a
 | Write schedules | `api/scheduleApi.php`, `shift/save_note.php` |
 | Create claims; insert or delete department budget summaries | `api/claimsApi.php`, `claims/claimsSummary.php` |
 | Add an allowed clock-in office location | `timeCheck/addGeolocation.php` |
-| Act as any user in the legacy chatbot API (approve leave, pay claims, and more) | `api/chatbotApi.php`: `user_id` comes from the URL ([line 139](../public/api/chatbotApi.php#L139)) |
-| Use every mobile API as any user | All 13 files in `mobileAppApi/`: they read `user_id` / `employee_id` from the request and have no token |
+| ~~Act as any user in the legacy chatbot API (approve leave, pay claims, and more)~~ **Fixed 2026-11-29:** the mobile actions were removed; only the chatbot route remains ([login-security.md](login-security.md)) | `api/chatbotApi.php` |
+| ~~Use every mobile API as any user~~ **Fixed 2026-11-29:** `mobileAppApi/` was deleted with the retired mobile app | `mobileAppApi/` |
 | Read employee names, departments, leave, schedules and attendance | `api/employeesApi.php`, `api/leaveApi.php`, `api/leaveApihr2.php`, `api/hr4ApiLeave.php`, `api/scheduleManagerApi.php`, `claims/search_employee.php`, `timeAndattendance/employeeAttendanceReport.php` |
 | Run jobs and send Discord messages | `timeAndattendance/cronjobAbsence.php?run_cron`, `settings/cron_send_discord_notifications.php`, `settings/process_discord_notifications_cron.php`, `settings/send_discord_notification.php` |
 | Demo code with SQL injection | everything in `sampleSync/` |
