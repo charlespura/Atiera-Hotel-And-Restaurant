@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/system_status.php';
 
 error_reporting(E_ALL);
 date_default_timezone_set('Asia/Manila');
@@ -48,34 +49,15 @@ function checkDatabase($dbType) {
     return "Connection Successful ({$dbType} DB)";
 }
 
-function getModuleStatus() {
+// Departments: installed or not, and last change (Settings → System status has the details).
+// This replaced the old heartbeat list, which called a module "Offline" when nobody had opened its page for an hour.
+function getDepartmentStatus() {
     $creds = getDBCredentials('main');
-    $conn = new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
-    $statuses = [];
-    if($conn->connect_error) return $statuses;
-
-    $res = $conn->query("SELECT module_name, last_heartbeat FROM module_heartbeat");
-    $now = time();
-    while($row = $res->fetch_assoc()){
-        $last = strtotime($row['last_heartbeat']);
-        // If last heartbeat within 60 minutes, OK; else Offline with last time
-        if($now - $last < 3600) {
-            $statuses[] = [
-                "name" => $row['module_name'], 
-                "status" => "OK", 
-                "last_heartbeat" => $row['last_heartbeat']
-            ];
-        } else {
-            $statuses[] = [
-                "name" => $row['module_name'], 
-                "status" => "Offline", 
-                "last_heartbeat" => $row['last_heartbeat']
-            ];
-        }
-    }
-
+    $conn = @new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
+    if($conn->connect_error) return [];
+    $departments = hr3_system_department_status($conn);
     $conn->close();
-    return $statuses;
+    return $departments;
 }
 
 function getApiModuleStatus() {
@@ -84,15 +66,12 @@ function getApiModuleStatus() {
     $statuses = [];
     if($conn->connect_error) return $statuses;
 
-    $res = $conn->query("SELECT api_name, last_called FROM api_heartbeat");
+    // MySQL works out the age: PHP and MySQL may use different time zones.
+    $res = $conn->query("SELECT api_name, last_called, TIMESTAMPDIFF(SECOND, last_called, NOW()) AS age FROM api_heartbeat");
     if(!$res) return $statuses;
 
-    $now = time();
-
     while($row = $res->fetch_assoc()){
-        $last = strtotime($row['last_called']);
-
-        if($last && ($now - $last < 3600)) {
+        if($row['age'] !== null && (int) $row['age'] < 3600) {
             $statuses[] = [
                 "name" => $row['api_name'],
                 "status" => "OK",
@@ -118,17 +97,13 @@ function getMobileApiStatus() {
     if($conn->connect_error) return $statuses;
 
     // Updated query to include php_file column
-    $res = $conn->query("SELECT api_name, last_called, status, php_file FROM mobile_api_heartbeat");
+    $res = $conn->query("SELECT api_name, last_called, status, php_file, TIMESTAMPDIFF(SECOND, last_called, NOW()) AS age FROM mobile_api_heartbeat");
     if(!$res) return $statuses;
 
-    $now = time();
-
     while($row = $res->fetch_assoc()){
-        $last = strtotime($row['last_called']);
-        
-        // Check if last_called is within the last hour (3600 seconds)
-        // If within 1 hour, show OK, otherwise show Offline with timestamp
-        if($last && ($now - $last < 3600)) {
+        // Called within the last hour: OK, otherwise Offline with the time. MySQL works out the age
+        // because PHP and MySQL may use different time zones.
+        if($row['age'] !== null && (int) $row['age'] < 3600) {
             $status = "OK";
         } else {
             $status = "Offline";
@@ -226,7 +201,7 @@ $dbStatusMain = checkDatabase('main');
 $dbStatusEmp  = checkDatabase('employee');
 $apiModules   = getApiModuleStatus();
 $mobileApiModules = getMobileApiStatus();
-$modules     = getModuleStatus();
+$departments = getDepartmentStatus();
 $alerts      = getAlerts($diskPercent,$memPercent);
 ?>
 
@@ -279,7 +254,7 @@ $alerts      = getAlerts($diskPercent,$memPercent);
         <!-- Header -->
         <div class="flex items-center justify-between border-b">
           <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Setting | Monitoring & Maintenance  </h2>
+          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings | Monitoring & Maintenance</h2>
           <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
         </div>
 
@@ -431,39 +406,28 @@ $alerts      = getAlerts($diskPercent,$memPercent);
 
         <!-- Bottom Section: Modules and Alerts -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <!-- Module Status -->
+          <!-- Departments: summary of Settings → System status (app/Support/system_status.php) -->
           <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-4 md:p-6 shadow-sm border border-gray-200">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
-              <h2 class="text-xl font-bold text-gray-800 mb-2 sm:mb-0">Module Status</h2>
-              <span class="text-sm text-gray-500">Last Heartbeat Check</span>
+              <h2 class="text-xl font-bold text-gray-800 mb-2 sm:mb-0">Departments</h2>
+              <a href="module_name.php" class="text-sm font-semibold text-blue-600 hover:underline">Open system status</a>
             </div>
 
             <div id="modules" class="space-y-4">
-              <?php foreach($modules as $module): ?>
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-white rounded-lg border <?php echo $module['status']=="OK"?'border-green-200':'border-red-200'; ?>">
-                
-                <!-- Left: Icon + Module Info -->
+              <?php foreach($departments as $department): $isReady = $department['state'] === 'ready'; ?>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-white rounded-lg border <?php echo $isReady ? 'border-green-200' : 'border-amber-200'; ?>">
                 <div class="flex items-center mb-2 sm:mb-0">
-                  <div class="p-2 mr-4 rounded-lg <?php echo $module['status']=="OK"?'bg-green-100':'bg-red-100'; ?>">
-                    <i data-lucide="<?php echo $module['status']=="OK"?'check-circle':'alert-circle'; ?>" 
-                       class="w-5 h-5 <?php echo $module['status']=="OK"?'text-green-600':'text-red-600'; ?>"></i>
+                  <div class="p-2 mr-4 rounded-lg <?php echo $isReady ? 'bg-green-100' : 'bg-amber-100'; ?>">
+                    <i data-lucide="<?php echo $isReady ? 'check-circle' : 'alert-triangle'; ?>" class="w-5 h-5 <?php echo $isReady ? 'text-green-600' : 'text-amber-600'; ?>"></i>
                   </div>
                   <div>
-                    <h3 class="font-medium text-gray-800"><?php echo htmlspecialchars($module['name']); ?></h3>
-                    <p class="text-sm text-gray-500">HRMS Module</p>
+                    <h3 class="font-medium text-gray-800"><?php echo htmlspecialchars($department['code'] . ' · ' . $department['name']); ?></h3>
+                    <p class="text-sm text-gray-500">Last change: <?php echo htmlspecialchars(hr3_status_ago($department['last_change'])); ?></p>
                   </div>
                 </div>
-
-                <!-- Right: Status Badge -->
-                <span class="px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap <?php echo $module['status']=="OK"?'bg-green-100 text-green-800':'bg-red-100 text-red-800'; ?>">
-                  <?php 
-                    echo $module['status']; 
-                    if($module['status'] === 'Offline') {
-                        echo ' (Last: '.date('Y-m-d H:i:s', strtotime($module['last_heartbeat'])).')';
-                    }
-                  ?>
+                <span class="px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap <?php echo $isReady ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'; ?>">
+                  <?php echo $isReady ? 'Ready' : ($department['state'] === 'setup' ? 'Needs setup' : 'Unavailable'); ?>
                 </span>
-
               </div>
               <?php endforeach; ?>
             </div>

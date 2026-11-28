@@ -504,7 +504,7 @@ function formatNotificationMessage($notification) {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Setting | Discord Notification</title>
+    <title>Settings | Discord Notification</title>
     <link rel="icon" type="image/png" href="../picture/logo2.png" />
     <style>
         .status-badge {
@@ -547,7 +547,7 @@ function formatNotificationMessage($notification) {
         <div class="flex-1 flex flex-col overflow-y-auto">
             <main class="p-6 space-y-6">
                 <div class="flex items-center justify-between border-b">
-                    <h2 class="text-xl font-semibold text-gray-800">Setting | Discord Notification</h2>
+                    <h2 class="text-xl font-semibold text-gray-800">Settings | Discord Notification</h2>
                     <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
                 </div>
      <?php include __DIR__ . '/../user/settingNavbar.php'; ?>

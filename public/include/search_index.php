@@ -257,8 +257,8 @@ $SEARCH_PAGES = [
         "roles" => ["Admin"]
     ],
     [
-        "title" => "Module Status Detected",
-        "keywords" => ["module", "status"],
+        "title" => "System Status",
+        "keywords" => ["system status", "module status", "departments", "setup", "migration", "email delivery"],
         "url" => hr3_url('/settings/module_name.php'),
         "roles" => ["Admin"]
     ],
