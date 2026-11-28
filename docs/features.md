@@ -25,6 +25,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Ends the session.
 - Clears remember-me tokens.
 - Updates active login log records with logout time.
+- Signs out only on a POST with the form token; opening the link asks "Sign out?" first.
 
 ## 2. Persistent Workspace And PHP Pages
 
