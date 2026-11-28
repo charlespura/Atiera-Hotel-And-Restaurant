@@ -495,10 +495,10 @@ if (session_status() === PHP_SESSION_NONE) {
                 const ids = Array.from(document.querySelectorAll(".rowCheckbox:checked"))
                                .map(cb => cb.value);
                 if (ids.length > 0) {
-                    window.location.href = "deleteEmployee.php?ids=" + ids.join(",") + "&confirm=yes";
+                    window.HR3Csrf.post("deleteEmployee.php", { ids: ids.join(","), confirm: "yes" });
                 }
             } else if (deleteEmployeeId) {
-                window.location.href = "deleteEmployee.php?id=" + deleteEmployeeId + "&confirm=yes";
+                window.HR3Csrf.post("deleteEmployee.php", { id: deleteEmployeeId, confirm: "yes" });
             }
         });
 

@@ -92,8 +92,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_leave'])) {
 /* ========================
    DELETE Leave Type
 ======================== */
-if (isset($_GET['delete_id'])) {
-    $id = intval($_GET['delete_id']);
+// A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
+    $id = intval($_POST['delete_id']);
     $stmt = $conn->prepare("DELETE FROM leave_types WHERE leave_type_id=?");
     $stmt->bind_param("i", $id);
     if ($stmt->execute()) {
@@ -342,7 +343,7 @@ if ($result && $result->num_rows > 0) {
     <p class="mb-6 text-gray-600">The selected leave type will be permanently deleted. Continue?</p>
     <div class="ui-modal-footer flex justify-end space-x-3">
       <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
-      <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
+      <a id="confirmDeleteBtn" href="#" data-hr-post class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
     </div>
   </div>
 </div>

@@ -46,8 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_balance']) && 
     $stmt->close();
 }
 
-if (isset($_GET['delete_id']) && in_array($roles, ['Admin','Manager'])) {
-    $delete_id = intval($_GET['delete_id']);
+// A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id']) && in_array($roles, ['Admin','Manager'])) {
+    $delete_id = intval($_POST['delete_id']);
     $stmt = $shiftConn->prepare("DELETE FROM employee_leave_balance WHERE id=?");
     $stmt->bind_param("i", $delete_id);
     if ($stmt->execute()) {
@@ -283,7 +284,7 @@ $(document).ready(function() {
     <p class="mb-6 text-gray-600">The selected leave request will be permanently deleted. Continue?</p>
     <div class="ui-modal-footer flex justify-end space-x-3">
       <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
-      <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
+      <a id="confirmDeleteBtn" href="#" data-hr-post class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
     </div>
   </div>
 </div>

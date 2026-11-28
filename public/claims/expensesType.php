@@ -17,8 +17,19 @@ $shiftConn = $conn;
 $message = '';
 $messageType = '';
 
+// ===== DELETE EXPENSE =====
+// A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
+    $deleteId = (string) $_POST['delete'];
+    $stmt = $shiftConn->prepare("DELETE FROM claim_expense_types WHERE expense_type_id = ?");
+    $stmt->bind_param("s", $deleteId);
+    $stmt->execute();
+    $stmt->close();
+    $message = 'Expense Type deleted.';
+    $messageType = 'success';
+}
 // ===== ADD / UPDATE EXPENSE =====
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $expenseId = $_POST['expense_type_id'] ?? null;
     $expenseName = trim($_POST['expense_name']);
     $description = trim($_POST['description']);
@@ -41,14 +52,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $messageType = 'success';
     }
     $stmt->close();
-}
-
-// ===== DELETE EXPENSE =====
-if (isset($_GET['delete'])) {
-    $deleteId = $_GET['delete'];
-    $shiftConn->query("DELETE FROM claim_expense_types WHERE expense_type_id = '$deleteId'");
-    $message = 'Expense Type deleted.';
-    $messageType = 'success';
 }
 
 // ===== FETCH ALL EXPENSES =====
@@ -190,7 +193,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
               class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="No, Cancel" type="button">
         No, Cancel
       </button>
-      <a id="confirmDeleteBtn" href="#" 
+      <a id="confirmDeleteBtn" href="#" data-hr-post 
          class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
         Yes, Delete
       </a>

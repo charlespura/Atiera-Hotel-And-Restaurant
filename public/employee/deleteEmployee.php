@@ -35,18 +35,13 @@ $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) &&
 // ==========================
 // PROCESS DELETE
 // ==========================
-if (isset($_REQUEST['confirm']) && $_REQUEST['confirm'] === 'yes') {
+// A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete employees.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['confirm'] ?? '') === 'yes') {
     
-    if (isset($_POST['ids']) || isset($_GET['ids']) || isset($_GET['id'])) {
+    if (isset($_POST['ids']) || isset($_POST['id'])) {
         
-        // Get IDs from POST or GET
-        if (isset($_POST['ids'])) {
-            $ids = $_POST['ids'];
-        } elseif (isset($_GET['ids'])) {
-            $ids = $_GET['ids'];
-        } elseif (isset($_GET['id'])) {
-            $ids = $_GET['id'];
-        }
+        // One ID (id) or a comma-separated list (ids)
+        $ids = (string) ($_POST['ids'] ?? $_POST['id']);
         
         // Convert to array
         $idArray = explode(',', $ids);
