@@ -1,6 +1,6 @@
-# ATIERA HR System: Hotel & Restaurant (HR1–HR4)
+# ATIERA Hotel & Restaurant System (all 10 departments)
 
-A complete HR and Administrative system for ATIERA Hotel & Restaurant. It has **5 subsystems (HR1–HR4 and Administrative) with 31 modules**, one staff login, role-based access control (RBAC), per-user notifications and an AI assistant (ATIERAbot). It covers the whole employee life cycle, from a job posting to the final payslip.
+One system for ATIERA Hotel & Restaurant. It has **10 subsystems (HR1–HR4, Administrative, Core 1 Hotel, Core 2 Restaurant, Logistics 1, Logistics 2 and Financials) with 55 modules plus a guest website**, one staff login, role-based access control (RBAC), per-user notifications and an AI assistant (ATIERAbot). It covers the guest's stay and meals, the whole employee life cycle, and the money, supplies and vehicles around them. The departments share one database and call each other's functions directly; there are no integration APIs between them.
 
 | Subsystem | What it covers | Modules |
 | --- | --- | :---: |
@@ -9,11 +9,16 @@ A complete HR and Administrative system for ATIERA Hotel & Restaurant. It has **
 | **HR3 Workforce operations** | Time and attendance, shifts, timesheets, leave (with half-day), claims, overtime and official business requests, user management, HR dashboard | 8 |
 | **HR4 Compensation and HR intelligence** | 201 file and encrypted government IDs, payroll and payslips with a 13th-month run, salary grades and adjustments, benefits/HMO, resignation and clearance, HR analytics | 6 |
 | **ADM Administrative** | Facilities reservation, documents and records (archiving), legal management (contracts, permits, cases), visitor management | 4 |
-| **Total** | | **31** |
+| **CORE1 Hotel** | Front desk and guest folio with night audit, reservations and online booking requests, rooms and seasonal rates, housekeeping, guests and feedback | 5 |
+| **CORE2 Restaurant** | POS (dine-in, take-out, room service, charge to room), kitchen display, tables and bookings, menu and recipes, banquets and events | 5 |
+| **LOG1 Logistics 1** | Suppliers and accreditation, purchase requests with budget check, quotations and purchase orders with receiving, warehouse and inventory, assets and maintenance, logistics documents | 6 |
+| **LOG2 Logistics 2** | Vehicle trips and dispatch, vehicles and drivers, fuel and transport costs | 3 |
+| **FIN Financials** | Payables and disbursement (supplier bills, payroll, claims, final pay), receivables and collections, general ledger and chart of accounts, budget management, financial reports | 5 |
+| **Total** | | **55** |
 
 Shared by every module: roles and permissions with own / department / all scope, a page access gate, encryption of government ID and bank numbers, an **audit trail** of every change, sign-in and sign-out, **PDF and Excel exports protected by a one-time password per file**, notifications sent only to the people a record concerns, global search, and ATIERAbot.
 
-More detail: [project architecture](docs/architecture.md), [UI architecture](docs/ui-architecture.md), [feature inventory](docs/features.md), [full HR roadmap](docs/full-hr-roadmap.md) and the [full HR testing guide](docs/full-hr-testing-guide.md) (demo accounts and step-by-step test scenarios). What to build or improve next, including an Administrative module, is in the [system upgrade plan](docs/system-upgrade-plan.md).
+More detail: [how the 10 departments connect](docs/department-links.md), [guest website](docs/booking-site.md), [project architecture](docs/architecture.md), [UI architecture](docs/ui-architecture.md), [feature inventory](docs/features.md), [full HR roadmap](docs/full-hr-roadmap.md) and the [full HR testing guide](docs/full-hr-testing-guide.md) (demo accounts and step-by-step test scenarios). What to build or improve next, including an Administrative module, is in the [system upgrade plan](docs/system-upgrade-plan.md).
 
 ---
 
@@ -25,6 +30,9 @@ More detail: [project architecture](docs/architecture.md), [UI architecture](doc
    - [HR3 Workforce operations](#hr3-workforce-operations-8-modules)
    - [HR4 Compensation and HR intelligence](#hr4-compensation-and-hr-intelligence-6-modules)
    - [ADM Administrative](#adm-administrative-4-modules)
+   - [CORE1 Hotel, CORE2 Restaurant, LOG2 Fleet](#core1-hotel-core2-restaurant-and-log2-fleet)
+   - [LOG1 Logistics 1](#log1-logistics-1-6-modules)
+   - [FIN Financials](#fin-financials-5-modules)
 3. [Roles and access (RBAC)](#roles-and-access-rbac)
 4. [Audit trail](#audit-trail)
 5. [Protected PDF and Excel exports](#protected-pdf-and-excel-exports)
@@ -54,7 +62,19 @@ flowchart LR
   G --> K[Resignation,<br>clearance, final pay]
   H --> L[HR analytics]
   K --> L
+  H --> M[FIN payments<br>and ledger]
+  K --> M
+  N[Purchase request<br>LOG1] --> O[Budget check<br>FIN]
+  O --> P[Purchase order,<br>receiving, stock]
+  P --> M
+  Q[Hotel occupancy CORE1,<br>banquets CORE2] --> R[Staffing planner<br>HR3]
+  R --> G
+  G -. leave and shifts .-> S[Driver dispatch LOG2,<br>housekeeping CORE1,<br>work orders LOG1]
+  I --> T[Training room ADM,<br>training budget FIN]
+  T --> M
 ```
+
+Every link between the departments, with the code that does it, is in [how the 10 departments connect](docs/department-links.md).
 
 1. **Request headcount (HR1).** A department manager files a manpower request with the position, number of slots and salary range. An HR approver approves or rejects it.
 2. **Post the job.** A recruiter turns the approved request into a job posting with screening questions. Published jobs appear on the public careers portal (`/careers/`), where applicants search by keyword, department and job type.
@@ -64,10 +84,12 @@ flowchart LR
 6. **Onboarding and probation.** HR, IT, the department and payroll complete their onboarding tasks. The manager submits month-3 and month-5 probation reviews and HR approves regularization.
 7. **Daily work (HR3).** The employee is scheduled for shifts, clocks in with face recognition, files leave (whole or half days), claims, overtime and official business, and has timesheets approved by the manager. Only approved overtime is paid, and approved official business is not counted as absent, late or undertime. Announcements and policies reach everyone, with an "I have read this" acknowledgment where needed. Self-Service brings the employee's own information and requests together in one place.
 8. **Develop people (HR2).** Employees take online courses with quizzes and certificates and attend training sessions. Managers rate competencies against the position's requirements, and HR keeps succession plans for key positions.
-9. **Pay and benefits (HR4).** Payroll is computed per period from approved HR3 timesheets, leave and attendance, with SSS, PhilHealth, Pag-IBIG and withholding tax. One person computes, a different person approves, and then payroll is released. Employees see their payslips only after release. Each December a 13th-month run pays 1/12 of the basic pay earned in the year. Employees can enroll in benefit plans and request a COE, BIR 2316 or payslip copy, and approved salary adjustments update the 201 file.
-10. **Separation.** An employee files a resignation in Self-Service. After approval, the Department, HR3, IT, Payroll and Finance each sign the clearance. HR then completes the separation: final pay is computed, the account is deactivated and a Certificate of Employment can be printed.
+9. **Pay and benefits (HR4).** Payroll is computed per period from approved HR3 timesheets, leave and attendance, with SSS, PhilHealth, Pag-IBIG and withholding tax. One person computes, a different person approves, and then Finance releases it in **FIN → Payments**, which posts the payroll journal entry. Employees see their payslips only after release. Each December a 13th-month run pays 1/12 of the basic pay earned in the year. Employees can enroll in benefit plans and request a COE, BIR 2316 or payslip copy, and approved salary adjustments update the 201 file.
+10. **Separation.** An employee files a resignation in Self-Service. After approval, the Department, HR3, IT, Logistics, Payroll and Finance each sign the clearance. Logistics can sign only when every asset and uniform issued to the employee is returned. The final pay goes to FIN as a payment voucher. HR then completes the separation: final pay is computed, the account is deactivated and a Certificate of Employment can be printed.
 11. **Measure.** HR analytics shows headcount, hires, separations, turnover, recruitment figures and payroll totals for the viewer's scope.
 12. **Administrative support (ADM).** Staff book rooms and equipment, the Administrative office keeps official documents with retention rules, tracks contracts, permits and legal cases before they expire, and checks visitors in and out. Applicants with an on-site interview are already expected at the front desk.
+13. **Buy and stock (LOG1).** A department sends a purchase request. The department head approves it, Finance checks the department's budget, and Procurement collects quotations (three from ₱50,000) and sends a purchase order to an accredited supplier (POs from ₱50,000 also need the Finance Manager). The storeroom receives the delivery, which updates stock at the PO price, and departments request items from the storerooms. Equipment is registered as an asset, issued to employees and maintained through work orders.
+14. **Pay, bill and report (FIN).** The supplier's invoice must match the PO and the delivery (3-way match) before it is recorded. The Finance Manager approves the payment voucher and the cashier releases it, withholding the supplier's EWT. Payroll, claims and final pay arrive from HR already approved and only need to be released. Corporate customers are invoiced and their payments recorded with official receipts. Every one of these steps writes its own journal entry, so the trial balance, income statement and balance sheet are always up to date; see [LOG1 and FIN](docs/log1-fin.md).
 
 ---
 
@@ -131,6 +153,8 @@ Screenshots use demo data only (the `database/seeds/20261120_full_hr_demo.sql` s
 - Assign shifts by department, role, week, and templates  
 - View, filter, and download schedules  
 - Monitor employees with no assigned shifts  
+- **Staffing planner**: staff needed vs scheduled for the next 7 days in Housekeeping, Front Office and Food & Beverage, worked out from hotel occupancy, arrivals and banquet guests; suggests free employees and assigns their shifts in one click  
+- Other departments check HR3 before giving someone work: a driver, room attendant, technician or trainee on approved leave cannot be assigned, and no shift gives an overtime warning  
 
 - Employee shift requests: add, swap, remove, change schedule  
 - **Discord Bot**: notifications for new shifts and request updates  
@@ -243,6 +267,41 @@ The Administrative department sits in its own sidebar section, **ADM · Administ
 | 3 | Legal management | Contracts, permits and licenses, and cases with expiry and deadline warnings, next actions, notes and linked documents | Administrative office; managers see their department |
 | 4 | Visitor management | Hosts pre-register visitors; the front desk checks them in and out with a badge and the type of ID; the host is notified; visitor log | Everyone hosts; front desk manages |
 
+### CORE1 Hotel, CORE2 Restaurant and LOG2 Fleet
+
+Sidebar sections **CORE1 · Hotel**, **CORE2 · Restaurant** and **LOG2 · Fleet**, plus the **guest website** at `/booking/` (rooms with photos and live prices, restaurants and menu, events, online room and table requests that staff confirm; see [docs/booking-site.md](docs/booking-site.md)). Each guest charge, sale, deposit and fuel purchase posts its own FIN journal entry; restaurant bills and airport transfers go on the room folio; recipes take ingredients from LOG1 storerooms; banquets and staff share the ADM hall list. Details, ledger entries and a demo walkthrough: [docs/core1-core2-log2.md](docs/core1-core2-log2.md).
+
+| Department | Modules |
+| --- | --- |
+| CORE1 Hotel | Front desk and folio (check-in, charges, payments, city ledger, check-out, night audit) · Reservations (availability, online requests, deposits, no-shows) · Rooms and rates · Housekeeping · Guests and feedback · Website (hotel details and photos for the guest website) · guest website and feedback pages |
+| CORE2 Restaurant | POS · Kitchen display · Tables and bookings · Menu and recipes (food cost) · Banquets and events |
+| LOG2 Fleet | Trips (request, dispatch, drive, guest transfer fee) · Vehicles and drivers (registration, insurance, license, repairs) · Fuel and transport costs |
+
+### LOG1 Logistics 1 (6 modules)
+
+Sidebar section **LOG1 · Logistics**. The process and the accounting behind each step are in [docs/log1-fin.md](docs/log1-fin.md).
+
+| # | Module | What it does | Main users |
+| --- | --- | --- | --- |
+| 1 | Suppliers | Supplier list with TIN, VAT status, EWT rate and terms; accreditation and blacklisting; on-time and quality rating from deliveries; contracts from ADM Legal; POs and bills | Procurement |
+| 2 | Purchase requests | Department requests with estimated costs → department head → Finance budget check (blocked over budget unless a Finance Manager approves with a reason); prefilled from low stock | Every department head; Finance |
+| 3 | Purchase orders and receiving | Quotations (3 from ₱50,000; a reason when not the cheapest), POs to accredited suppliers, Finance Manager approval from ₱50,000, partial and full receiving into a storeroom with quality rating | Procurement, storekeeper, Finance Manager |
+| 4 | Warehouse and inventory | Stock per storeroom at weighted average cost, low-stock alerts, department issue slips charged to the department, counts, write-offs, transfers, opening stock, movement log | Storekeeper; departments request |
+| 5 | Assets and maintenance | Asset register with book value, issue to and return from employees (blocks the HR4 clearance until returned), repair work orders with parts from stock, preventive maintenance schedule | Storekeeper and maintenance; everyone reports problems |
+| 6 | Logistics documents | One register of PRs, POs, receiving reports, bills, issue slips and work orders; the chain from request to payment; attachments that can be filed in ADM Records | Logistics, Finance, department heads |
+
+### FIN Financials (5 modules)
+
+Sidebar section **FIN · Financials**. Every amount is posted by one shared function (`fin_post()` in [app/Support/fin.php](app/Support/fin.php)), so the books always match the modules.
+
+| # | Module | What it does | Main users |
+| --- | --- | --- | --- |
+| 1 | Payables and payments | Supplier bills with a 3-way match (PO, delivery, invoice) or against the budget; one payment queue for suppliers, HR4 payroll, HR3 claims and final pay; approve, then release by bank transfer, check or cash with EWT withheld | Accountant, Finance Manager, cashier |
+| 2 | Receivables | City-ledger customers with credit limits and terms, sales invoices with VAT, payments and deposits with official receipt numbers, voiding with a reversing entry | Accountant, cashier |
+| 3 | General ledger | Hotel chart of accounts, journal with links to the source document, manual entries (prepared by one person, posted by another), reversals, account ledger with running balance | Accountant, Finance Manager |
+| 4 | Budgets | Yearly budget per department and account; committed (approved requests, open POs) and spent (bills, payroll, claims); what used each budget; over-budget approvals | Finance Manager; department heads see their own |
+| 5 | Financial reports | Summary, trial balance, income statement per department, balance sheet, AR and AP aging, VAT and BIR 2307 withholding per supplier | Finance |
+
 ---
 
 ## Roles and access (RBAC)
@@ -257,9 +316,16 @@ Access is controlled by roles. Each role holds permissions with a scope: **own**
 | Interviewer | Only the interviews assigned to them |
 | Training Officer | Courses, training sessions, competencies, succession |
 | Payroll Officer | Payroll and 13th-month runs, salary adjustments, government IDs, document requests, leave balances for payroll |
-| Finance | Payroll release, claims payment, finance clearance |
+| Finance | Cashier: releases payments in FIN (payroll, claims, final pay, suppliers), records collections, finance clearance |
 | HR3 Admin | All HR3 records, HR3 clearance, document requests, company announcements |
 | Administrative Officer | Facilities and bookings, documents and records, legal items, visitors and the front desk |
+| Procurement Officer | Suppliers and accreditation, quotations, purchase orders |
+| Inventory Officer | Receiving deliveries, storerooms and issue slips, stock counts, assets, work orders, Logistics clearance |
+| Accountant | Supplier bills (3-way match), receivables, manual journal entries, the budget check on purchase requests |
+| Finance Manager | Approves supplier payments, POs from ₱50,000, manual journal entries and over-budget spending; sets budgets |
+| Front Desk Officer, Housekeeping Supervisor, Room Attendant | CORE1: front desk and reservations; cleaning plan and inspection; own rooms |
+| Restaurant Supervisor, Restaurant Server, Kitchen Staff, Banquet Coordinator | CORE2: everything incl. voids and sales; POS and tables; kitchen display; banquets |
+| Fleet Dispatcher, Driver | LOG2: vehicles, dispatch, fuel and costs; own trips |
 | Admin / Super Admin | Everything; only Super Admin edits the permission matrix |
 
 The older HR3 pages (leave, shifts, claims, timesheets, attendance, employees, user and settings pages) and the mobile app API still compare one role word internally (`Admin`, `Manager` or `Employee`). That word is no longer the role's name: `hr3_module_role()` in [app/Support/rbac.php](app/Support/rbac.php) works it out per module from the permissions, so any role gets the view its permissions allow:
@@ -330,7 +396,9 @@ Import these files in phpMyAdmin (or with the `mysql` client) after the HR3 sche
 8. `database/migrations/20261124_export_protection.sql`: export protection settings and the export register.
 9. `database/migrations/20261124_hr3_core_tables.sql`: HR3 tables that were missing from the schema file (sign-in logs, notifications, holidays, absences, office locations, email and Discord logs, system-health heartbeats). Needed on a new installation; on an existing database it changes nothing.
 10. `database/migrations/20261124_careers_quick_apply.sql`: saved applicant profile for Quick apply (resume, cover letter file and text, saved answers) and cover letter files on applications.
-11. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`). Remove them later with `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
+11. `database/migrations/20261127_logistics1_financials.sql`: LOG1 and FIN tables, the four new roles and their permissions, the hotel chart of accounts, five storerooms and the settings (VAT, PO approval and quotation limits). Payments released before this import are not copied into the ledger.
+12. `database/migrations/20261128_core1_core2_log2.sql`: CORE1, CORE2 and LOG2 tables, nine roles and their permissions, three restaurant outlets and the hotel settings. It also moves ADM vehicles (and their future bookings) to LOG2.
+13. Optional demo data: `database/seeds/20261120_full_hr_demo.sql`, then `database/seeds/20261121_administrative_demo.sql` (adds `demo.adminofficer`), then `database/seeds/20261127_log1_fin_demo.sql` (adds `demo.procurement`, `demo.inventory`, `demo.accountant`, `demo.finmanager`, suppliers, stock, budgets and a customer), then `database/seeds/20261128_core_log2_demo.sql` (adds `demo.frontdesk`, `demo.housekeeping`, `demo.attendant`, `demo.restaurant`, `demo.server`, `demo.cook`, `demo.banquet`, `demo.dispatcher`, `demo.driver`, rooms, a menu, a wedding, vehicles and trips). Remove them later in reverse order: `20261128_core_log2_demo_remove.sql`, `20261127_log1_fin_demo_remove.sql`, `20261121_administrative_demo_remove.sql`, then `20261120_full_hr_demo_remove.sql`.
 
 Then run `php tools/encrypt-sensitive-data.php --init` once. It creates the encryption key `HR_DATA_KEY` in `.env` and encrypts the government ID and bank numbers already stored. **Back up that key with your database backups and copy it to the production server's `.env`**: without it the encrypted numbers cannot be read.
 
@@ -340,11 +408,11 @@ Then sign in with your Admin account and assign roles under *System → Roles & 
 
 ## AI chatbot functions and role permissions
 
-ATIERAbot is the assistant for every user of the whole system, not only HR3. It uses Groq to understand questions, permission-scoped tools for current records in every module (HR3 tools, plus `get_module_records` for HR1, HR2, HR4, Administrative, overtime and official business), and local documents for guidance (how to apply, onboarding, courses, payslips, benefits, resignation, facilities, records, legal, visitors). It links only the pages the user's role can open. It also answers general questions (general knowledge, writing, translation, math) but never presents them as company policy or system data. The chatbot displays the user's access scope below its header. **More** contains guided workflows such as leave submission, attendance correction, claim drafts, onboarding and CSV exports.
+ATIERAbot is the assistant for every user of the whole system, not only HR3. It uses Groq to understand questions, permission-scoped tools for current records in every module (HR3 tools, plus `get_module_records` for HR1, HR2, HR4, Administrative, overtime and official business, LOG1, FIN, CORE1, CORE2 and LOG2), and local documents for guidance (how to apply, onboarding, courses, payslips, benefits, resignation, facilities, records, legal, visitors). It links only the pages the user's role can open. It also answers general questions (general knowledge, writing, translation, math) but never presents them as company policy or system data. The chatbot displays the user's access scope below its header. **More** contains guided workflows such as leave submission, attendance correction, claim drafts, onboarding and CSV exports.
 
 Permissions follow the same RBAC as the pages (*System → Roles & Permissions*), reloaded from the database on every message (`app/Services/Chatbot/ChatbotAccess.php`). Each tool uses the scope of its own permission: for example attendance answers use `attendance.view`, leave answers `leave.view`, and each module dataset the permission of its page. So a Payroll Officer sees attendance for all departments but only their own schedules, and Super Admin sees everything. Asking the AI to act as an administrator does not grant access. In the table, **Admin** means any role with all-department `leave.approve` and `schedule.manage` (Super Admin, Admin, HR3 Admin), and **Manager** a role with department scope. Department scope without a verified department falls back to the user's own records. If RBAC cannot be loaded, the old role names are used (Admin, HR Admin, HR3 Admin = all; Manager = department).
 
-The chatbot never returns salary or pay amounts, claim amounts, contract values, contact details, government IDs, resumes or private comments; it links the page instead.
+The chatbot returns business amounts (budgets left, purchase order and bill totals, invoice balances, sales, stock value, fuel and cash balances), with sums over all matching records. It never returns salary or pay amounts, claim or final-pay amounts, contract values, contact details of employees, guests, suppliers or customers, government IDs, TIN or bank details, resumes or private comments; it links the page instead. Guest names are shown to front-office roles only.
 
 | Module data (read only, `get_module_records`) | Employee | Manager | Admin / specialist role |
 | --- | --- | --- | --- |
@@ -359,6 +427,11 @@ The chatbot never returns salary or pay amounts, claim amounts, contract values,
 | HR4: payroll periods, headcount | No | Department headcount | All |
 | ADM: facilities and booking schedule | Yes, plus own bookings | Same | All (Administrative Officer) |
 | ADM: records, legal matters, visitors | All-staff records, own visitors | Department records and legal | All (Administrative Officer) |
+| LOG1: purchase requests, purchase orders, stock levels, suppliers, work orders | Own requests and work orders | Department requests, orders and budget | All (purchasing, storekeeper, Finance) |
+| FIN: budgets, payments (employee pay hidden), supplier bills, receivables, cash position | No | Department budget | All (Accountant, Finance Manager) |
+| CORE1: rooms, occupancy, reservations, housekeeping tasks, guest feedback | Room attendants: own rooms | Same | All (Front Desk Officer, Housekeeping Supervisor) |
+| CORE2: sales per day, open orders, menu, banquets | Servers and kitchen: open orders, menu | Same | All (Restaurant Supervisor, Banquet Coordinator) |
+| LOG2: trips, vehicles, fuel | Own requests; drivers their trips | Department requests | All (Fleet Dispatcher) |
 
 | Chatbot function | Employee | Manager | Admin |
 | --- | --- | --- | --- |

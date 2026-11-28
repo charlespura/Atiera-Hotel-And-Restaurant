@@ -50,8 +50,17 @@ Sign in at `http://localhost/AtieraHotelAndRestaurant/`. Every staff password is
 | `demo.trainer` | Training Officer | Human Resources | Courses, quizzes, training sessions, competencies, succession |
 | `demo.hr3admin` | HR3 Admin | Human Resources | Sign the HR3 clearance |
 | `demo.payroll` | Payroll Officer | Finance | Compute payroll, salary adjustments, government IDs |
-| `demo.finance` | Finance | Finance | Release payroll, Finance clearance |
+| `demo.finance` | Finance (cashier) | Finance | Release payroll, claims, final pay and supplier payments in FIN → Payments; collections; Finance clearance |
 | `demo.adminofficer` | Administrative Officer | Administration | Facilities, documents and records, legal, visitors (from `database/seeds/20261121_administrative_demo.sql`) |
+| `demo.procurement` | Procurement Officer | Logistics | Suppliers, quotations, purchase orders (from `database/seeds/20261127_log1_fin_demo.sql`) |
+| `demo.inventory` | Inventory Officer | Logistics | Receive deliveries, issue storeroom requests, counts, assets, work orders, Logistics clearance |
+| `demo.accountant` | Accountant | Finance | Budget check, supplier bills, invoices, manual journal entries |
+| `demo.finmanager` | Finance Manager | Finance | Approve payments, POs from ₱50,000, journal entries and over-budget spending; set budgets |
+| `demo.frontdesk` | Front Desk Officer | Front Office | Reservations, check-in and check-out, folios, night audit (from `database/seeds/20261128_core_log2_demo.sql`) |
+| `demo.housekeeping` / `demo.attendant` | Housekeeping Supervisor / Room Attendant | Housekeeping | Plan and inspect cleaning / clean assigned rooms |
+| `demo.restaurant` / `demo.server` / `demo.cook` | Restaurant Supervisor / Server / Kitchen Staff | Food & Beverage | POS with voids and discounts / POS and tables / kitchen display |
+| `demo.banquet` | Banquet Coordinator | Food & Beverage | Banquets and events, hall booking, deposits |
+| `demo.dispatcher` / `demo.driver` | Fleet Dispatcher / Driver | Logistics | Vehicles, dispatch, fuel and costs / own trips |
 | `applicant@demo.atiera.test` | Careers applicant | — | Apply at `http://localhost/AtieraHotelAndRestaurant/careers/` (password `Demo@12345`) |
 
 Your own Admin account is also **Super Admin**. It's the only account that can edit the permission matrix.
@@ -270,6 +279,24 @@ Rates are editable in *Payroll → Rates and tax table* (demo.admin). They're 20
 
 ---
 
+### CORE1, CORE2 and LOG2
+
+The hotel, restaurant, banquet and fleet scenarios are in [CORE1, CORE2 and LOG2, section 8](core1-core2-log2.md#8-try-it-with-the-demo-accounts).
+
+### Guest website
+
+The public website with room and table requests, and the staff pages that edit it: [guest website, section 6](booking-site.md#6-try-it-with-the-demo-accounts).
+
+### Department links
+
+HR3 leave and shift checks in LOG2 dispatch, CORE1 housekeeping and LOG1 work orders, the HR2 training room (ADM) and budget (FIN), the HR3 staffing planner and ATIERAbot's new datasets: [how the 10 departments connect, section 7](department-links.md#7-try-it-with-the-demo-accounts).
+
+### LOG1 and FIN
+
+The purchasing, payment, budget and clearance scenarios are in [LOG1 and FIN, section 6](log1-fin.md#6-try-it-with-the-demo-accounts). Payroll is now released by **demo.finance** in *FIN → Payments* instead of on the HR4 payroll page.
+
+---
+
 ## 4. How the modules connect
 
 | From → To | What flows | Where |
@@ -278,7 +305,10 @@ Rates are editable in *Payroll → Rates and tax table* (demo.admin). They're 20
 | HR1 → HR2 | New hires are enrolled in mandatory courses | `hr1_hire()` |
 | HR3 → HR1 | Attendance, lateness, anomalies, absences and leave go into probation reviews | `hr1_attendance_summary()` |
 | HR2 → HR1 | Finishing required courses completes the onboarding task | [learning/course.php](../public/learning/course.php) |
-| HR3 → HR2 | Training sessions are checked against HR3 shifts | [training/sessions.php](../public/training/sessions.php) |
+| HR3 → HR2 | Training sessions are checked against HR3 shifts; people on approved leave are not added | [training/sessions.php](../public/training/sessions.php) |
+| HR2 → ADM, FIN | A session books its room in ADM Facilities and commits its cost to the FIN training budget | same |
+| HR3 → LOG2, CORE1, LOG1 | Drivers, room attendants and technicians on approved leave cannot be assigned | [app/Support/workforce.php](../app/Support/workforce.php) |
+| CORE1, CORE2 → HR3 | The staffing planner turns occupancy and banquets into shifts to fill | [staffing/planner.php](../public/staffing/planner.php) |
 | HR3 → HR4 | Approved timesheets, attendance (night diff, holidays) and unpaid leave go into payroll | [app/Support/hr4.php](../app/Support/hr4.php) `hr4_compute_period()` |
 | HR4 → HR4 | Approved salary adjustments and active HMO enrollments go into payroll | same |
 | HR4 → HR3 | Transfers change the department, so managers' HR3 scope follows. Separation deactivates the login and clock-in and removes future shifts. | [employee/jobHistory.php](../public/employee/jobHistory.php), `hr4_complete_separation()` |

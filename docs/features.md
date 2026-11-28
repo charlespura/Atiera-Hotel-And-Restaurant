@@ -90,8 +90,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `employee/updateEmployee.php`
 - `employee/deleteEmployee.php`
 - `employee/viewPersonalDetails.php`
-- `employee/employeeNewhired.php`
-- `employee/syncEmployee.php`
 - `employee/departmentType.php`
 - `employee/positionType.php`
 
@@ -104,9 +102,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - View employee personal details.
 - Manage department types.
 - Manage position types.
-- Sync employees from external source/API.
-- Auto-sync countdown in the employee navbar.
-- New-hire related employee view/page.
+- New hires come from HR1 *Hire* in this system (the external HR1 importers and their sync button were removed on 2026-11-27).
 
 ## 5. Time And Attendance
 
@@ -458,31 +454,9 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Mobile server-time endpoint.
 - Mobile department and position lookup endpoints.
 
-## 14. Public/Integration APIs
+## 14. Public/Integration APIs (removed)
 
-### Main files
-- `api/employeesApi.php`
-- `api/timesheetApi.php`
-- `api/scheduleApi.php`
-- `api/leaveApi.php`
-- `api/claimsApi.php`
-- `api/claimsApprove.php`
-- `api/TimeandAttendance.php`
-- `api/core1ApiShift.php`
-- `api/core2ApiShift.php`
-- `api/hr4ApiLeave.php`
-- `api/leaveApihr2.php`
-- `api/leaveReqApi.php`
-- `api/scheduleManagerApi.php`
-- `api/timetable.php`
-
-### Features
-- JSON employee listing API.
-- JSON timesheet CRUD/reporting API.
-- JSON schedule CRUD API.
-- JSON leave data API.
-- JSON claims listing/creation/payment API.
-- Additional cross-system integration endpoints for other HR/Core modules.
+On 2026-11-27 the integration APIs for other teams were removed, because every ATIERA department is now built in this one system and they connect through the shared database (see [LOG1 and FIN](log1-fin.md)): `employeesApi`, `timesheetApi`, `scheduleApi`, `scheduleManagerApi`, `leaveApi`, `leaveReqApi`, `leaveApihr2`, `hr4ApiLeave`, `claimsApi`, `claimsApprove`, `core1ApiShift`, `core2ApiShift`, `TimeandAttendance` and `timetable`. The attendance anomaly checker reads the database directly. Kept: the chatbot endpoints (`api/chatbot.php`, `api/chatbotApi.php`), `api/timesheetApiOnline.php` (online-to-local sync), `api/discord/` and the mobile app APIs (`mobileAppApi/`).
 
 ## 15. ADM Administrative Department
 
@@ -499,6 +473,10 @@ The Super Admin department gateway (`HRSuperadmin/`) and the HR3 SSO receiver (`
 - Documents and records: access levels (All staff, Department, Restricted), versions, retention period and disposal, audited downloads.
 - Legal management: contracts, permits and licenses, cases; expiry and deadline warnings; notes; links to stored documents.
 - Visitor management: pre-registration by the host, front-desk check-in/out with badge and ID type, host notification, visitor log; applicants with an on-site interview are pre-registered by HR1.
+
+## 15b. LOG1 Logistics 1 and FIN Financials
+
+Suppliers, purchase requests with a budget check, quotations and purchase orders, receiving, storerooms and issue slips, assets and work orders, logistics documents; payables and payments (including HR4 payroll, HR3 claims and final pay), receivables, general ledger, budgets and financial reports. Details: [log1-fin.md](log1-fin.md).
 
 ## 16. Sync And Sample Utilities
 
