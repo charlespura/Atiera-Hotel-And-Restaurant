@@ -159,18 +159,8 @@ try {
 
         // Send email verification
         if ($email) {
-            // Generate dynamic verification link based on environment
-            $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https://" : "http://";
-            $host = $_SERVER['HTTP_HOST'];
-
-            // Check if we're in production or localhost
-            if (strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false) {
-                // Local development - adjust path as needed
-                $verification_link = $protocol . $host . hr3_url('/user/verify-email.php?token=') . $verification_token;
-            } else {
-                // Production domain
-                $verification_link = "https://hr3.atierahotelandrestaurant.com/user/verify-email.php?token=" . $verification_token;
-            }
+            // The site address comes from BASE_URL in .env, never from the request's Host header (see hr3_app_origin()).
+            $verification_link = hr3_app_origin() . hr3_url('/user/verify-email.php?token=' . urlencode($verification_token));
 
             // Send verification email
             $emailSent = sendVerificationEmail($email, $username, $verification_link);

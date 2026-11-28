@@ -127,13 +127,8 @@ function sendResetEmail($email, $token) {
         return ['success' => false, 'error' => 'Email configuration is incomplete'];
     }
 
-    // Get base URL
-    $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http";
-    $host = $_SERVER['HTTP_HOST'];
-    $scriptPath = dirname($_SERVER['SCRIPT_NAME']);
-    $baseUrl = $protocol . "://" . $host . rtrim($scriptPath, '/');
-
-    $resetLink = $baseUrl . "/forgotPassword.php?token=" . urlencode($token);
+    // The site address comes from BASE_URL in .env, never from the request's Host header (see hr3_app_origin()).
+    $resetLink = hr3_app_origin() . hr3_url('/user/forgotPassword.php?token=' . urlencode($token));
 
     try {
         // Get user info
@@ -358,10 +353,11 @@ elseif (isset($_POST['send_reset'])) {
         $user = $result->fetch_assoc();
         $stmt->close();
 
+        // Same answer whether or not the email has an account, so this form cannot be used to find staff emails.
         if (!$user) {
-            $message = "❌ No active user found with that email.";
-            $messageType = "error";
-            $showRequestForm = true;
+            $message = "✅ If that email has an account, we sent a reset link. Check your email.";
+            $messageType = "success";
+            $showRequestForm = false;
         } else {
             $token = generateToken();
             $saved = savePasswordResetToken($conn, $email, $token);
@@ -370,7 +366,7 @@ elseif (isset($_POST['send_reset'])) {
                 $send = sendResetEmail($email, $token);
 
                 if ($send['success']) {
-                    $message = "✅ Reset link sent! Check your email.";
+                    $message = "✅ If that email has an account, we sent a reset link. Check your email.";
                     $messageType = "success";
                     $showRequestForm = false;
                 } else {

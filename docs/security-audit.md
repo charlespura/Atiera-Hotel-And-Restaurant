@@ -577,7 +577,7 @@ Work through the phases in order. Tick each box when it is done and checked.
 - [ ] Use `hr_store_upload()` for every upload, and move old uploads to private storage (C5).
 - [ ] Harden the session: secure cookie flags and a new session ID at login (H4).
 - [ ] Hash remember-me tokens, require 2FA after remember-me, and fix quick-login expiry (H3).
-- [ ] Build emailed links from `BASE_URL`, and use the same message for known and unknown emails (H5).
+- [x] Build emailed links from `BASE_URL`, and use the same message for known and unknown emails (H5). Done 2026-11-28: `hr3_app_origin()` in `app/Support/env.php`, tested in `tests/email-links.test.cjs`. The mobile APIs still read the Host header, but only for links in their own reply, never in an email.
 - [ ] Turn off error display; delete the debug log lines (H6).
 - [ ] Upgrade PhpSpreadsheet and fpdi until `composer audit` is clean (H7).
 

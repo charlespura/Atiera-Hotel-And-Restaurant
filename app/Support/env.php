@@ -97,6 +97,38 @@ function hr3_is_local_env(): bool
     return strtolower((string) hr3_env('APP_ENV', 'production')) === 'local';
 }
 
+/** Used for emailed links when production has no BASE_URL in .env. */
+const HR3_DEFAULT_BASE_URL = 'https://hr3.atierahotelandrestaurant.com';
+
+/**
+ * Scheme and host (no path) for links sent by email: password resets, email verification, offers.
+ * Never taken from the request in production: the Host header is chosen by whoever sends the request,
+ * so trusting it would let an attacker make a real reset email point to their own site
+ * ("password reset poisoning", docs/security-audit.md H5). Add the path with hr3_url(),
+ * e.g. hr3_app_origin() . hr3_url('/user/…').
+ *   BASE_URL in .env              -> that address (scheme and host only; the folder comes from hr3_url())
+ *   local (APP_ENV=local)         -> the request host, so links work on localhost
+ *   production without BASE_URL   -> HR3_DEFAULT_BASE_URL
+ */
+function hr3_app_origin(): string
+{
+    $configured = trim((string) hr3_env('BASE_URL', ''));
+    if ($configured !== '') {
+        $parts = parse_url($configured);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        if (in_array($scheme, ['http', 'https'], true) && !empty($parts['host']) && preg_match('/^[A-Za-z0-9.\-]+$/', $parts['host'])) {
+            return $scheme . '://' . strtolower($parts['host']) . (isset($parts['port']) ? ':' . (int) $parts['port'] : '');
+        }
+        error_log('BASE_URL in .env is not a valid http(s) address; emailed links use the fallback.');
+    }
+    if (hr3_is_local_env()) {
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = preg_replace('/[^A-Za-z0-9.:\-\[\]]/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
+        return $scheme . '://' . ($host !== '' ? $host : 'localhost');
+    }
+    return HR3_DEFAULT_BASE_URL;
+}
+
 /** True only when .env says APP_DEBUG=true. Missing or anything else means false. */
 function hr3_is_debug(): bool
 {
