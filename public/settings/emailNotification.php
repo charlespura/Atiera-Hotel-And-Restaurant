@@ -7,6 +7,8 @@ if (PHP_SAPI !== 'cli') {
     if (!$emailPageAllowed) {
         hr_forbidden('Only HR administrators can manage email notifications.');
     }
+    // Form token, flash messages and the email delivery summary (the cron job does not need them).
+    require_once HR3_ROOT . '/app/Support/system_status.php';
 }
 
 /**
@@ -744,6 +746,7 @@ function getEmailLogStats($Main, $days = 7) {
 if (isset($_GET['diagnose'])) {
     global $Main, $empConn;
     header('Content-Type: text/html');
+    echo '<p><a href="emailNotification.php">&larr; Back to Email Settings</a> &middot; <a href="?stats=1" target="_blank" rel="noopener">Raw statistics (JSON)</a></p>';
     echo "<h2>🔍 Email Notification System - Diagnostic</h2>";
     echo "<style>
         body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
@@ -960,21 +963,18 @@ if (isset($_GET['diagnose'])) {
 }
 
 /**
- * Manual trigger function
+ * "Send now" on the Email Settings page: a POST with the form token (it used to be a plain GET link,
+ * so any page could make an administrator's browser send every waiting email). The result comes back
+ * as a message on the page instead of raw JSON.
  */
-if (isset($_GET['trigger']) && $_GET['trigger'] === 'send') {
-    header('Content-Type: application/json');
-    
-    $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 50;
-    $results = processEmailNotifications($limit);
-    
-    echo json_encode([
-        'success' => true,
-        'message' => 'Email notifications processed',
-        'results' => $results,
-        'timestamp' => date('Y-m-d H:i:s')
-    ], JSON_PRETTY_PRINT);
-    exit;
+if (PHP_SAPI !== 'cli' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'send_pending') {
+    hr_csrf_check();
+    $results = processEmailNotifications(100);
+    $summary = sprintf('Checked %d notification%s: %d email%s sent, %d failed.', $results['processed'], $results['processed'] === 1 ? '' : 's',
+        $results['sent'], $results['sent'] === 1 ? '' : 's', $results['failed']);
+    hr_flash($results['failed'] || $results['errors'] ? 'warning' : 'success',
+        $summary . ($results['failed'] || $results['errors'] ? ' Open the email logs for the error messages.' : ''));
+    hr_redirect('emailNotification.php');
 }
 
 /**
@@ -1014,6 +1014,8 @@ if (PHP_SAPI === 'cli') {
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/hr-modules.css">
+<style>@media (max-width: 1100px) { .email-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 640px) { .email-tiles { grid-template-columns: 1fr; } }</style>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
@@ -1033,16 +1035,11 @@ if (PHP_SAPI === 'cli') {
           <h3 class="text-lg font-semibold text-gray-800">Email notification system</h3>
           <p class="text-sm text-gray-500 mt-1">Sends in-app notifications by email and keeps a delivery log.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <a href="?view=1" class="ui-button <?= isset($_GET['view']) ? 'ui-button-primary' : 'ui-button-secondary' ?>"><i data-lucide="list"></i>Email logs</a>
-          <a href="?trigger=send" class="ui-button ui-button-secondary" data-native-navigation
-             data-ui-confirm="Send pending emails now?" data-ui-confirm-message="Every notification waiting for email delivery is sent now. The result opens as JSON."
-             data-ui-confirm-accept="Send now" data-ui-confirm-tone="primary"><i data-lucide="send"></i>Send pending emails</a>
-          <a href="?diagnose=1" class="ui-button ui-button-secondary" data-native-navigation><i data-lucide="stethoscope"></i>Diagnose</a>
-          <a href="?stats=1" class="ui-button ui-button-secondary" target="_blank" rel="noopener"><i data-lucide="braces"></i>JSON stats</a>
-          <a href="email_dashboard.php" class="ui-button ui-button-secondary"><i data-lucide="layout-dashboard"></i>Email dashboard</a>
-        </div>
+        <?php if (isset($_GET['view'])): ?>
+          <a href="emailNotification.php" class="ui-button ui-button-secondary"><i data-lucide="arrow-left"></i>Back to email settings</a>
+        <?php endif; ?>
       </div>
+      <?php if (!empty($_SESSION['hr_flash'])): ?><div class="mb-6 grid gap-2"><?php hr_render_flashes(); ?></div><?php endif; ?>
 
       <?php if (isset($_GET['view'])):
           $stats = getEmailLogStats($Main, 30); ?>
@@ -1091,17 +1088,58 @@ if (PHP_SAPI === 'cli') {
           $('#logsTable').DataTable({ pageLength: 25, order: [[1, 'desc']], columnDefs: [{ orderable: false, targets: [6] }] });
         });
         </script>
-      <?php else: ?>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <?php foreach ([['list', 'Email logs', 'See every email sent in the last 30 days, with failures and their error messages.', '?view=1', 'Open logs', ''],
-                          ['send', 'Send pending emails', 'Deliver notifications that are still waiting for email now, instead of waiting for the scheduled job.', '?trigger=send', 'Send now', 'confirm'],
-                          ['stethoscope', 'Diagnose', 'Check the mail settings, the queue and recent errors when emails are not arriving.', '?diagnose=1', 'Run diagnosis', '']] as [$icon, $title, $text, $href, $button, $mode]): ?>
+      <?php else:
+          // Same numbers as Settings → System status (app/Support/system_status.php), worked out by MySQL.
+          $delivery = hr3_system_email_status($Main); ?>
+        <div class="hr-grid hr-grid-4 email-tiles mb-6">
+          <div class="hr-stat">
+            <div class="hr-stat-label">Mail settings</div>
+            <div class="hr-stat-value" style="font-size:22px"><span class="hr-badge hr-badge-<?= $delivery['missing'] ? 'neutral' : 'success' ?>" style="font-size:14px;padding:4px 12px"><?= $delivery['missing'] ? 'Not set up' : 'Set up' ?></span></div>
+            <div class="hr-stat-note"><?= $delivery['missing'] ? 'Missing in .env: ' . htmlspecialchars(implode(', ', $delivery['missing'])) : 'MAIL_* settings found in .env.' ?></div>
+          </div>
+          <div class="hr-stat">
+            <div class="hr-stat-label">Waiting to send</div>
+            <div class="hr-stat-value"><?= (int) $delivery['waiting'] ?></div>
+            <div class="hr-stat-note"><?= $delivery['waiting'] ? 'Oldest: ' . htmlspecialchars(hr3_status_ago($delivery['oldest_waiting'])) : 'Nothing waiting.' ?></div>
+          </div>
+          <div class="hr-stat">
+            <div class="hr-stat-label">Sent this week</div>
+            <div class="hr-stat-value"><?= (int) $delivery['sent'] ?></div>
+            <div class="hr-stat-note">Last email: <?= htmlspecialchars(hr3_status_ago($delivery['last_attempt'])) ?></div>
+          </div>
+          <div class="hr-stat">
+            <div class="hr-stat-label">Failed this week</div>
+            <div class="hr-stat-value" style="<?= $delivery['failed'] ? 'color:var(--danger-text)' : '' ?>"><?= (int) $delivery['failed'] ?></div>
+            <div class="hr-stat-note"><?= $delivery['failed'] ? 'See the email logs for the errors.' : 'No failures.' ?></div>
+          </div>
+        </div>
+        <?php if ($delivery['stuck'] && !$delivery['missing']): ?>
+          <div class="hr-alert hr-alert-warning mb-6"><?= (int) $delivery['waiting'] ?> notification<?= $delivery['waiting'] === 1 ? ' has' : 's have' ?> waited
+            <?= htmlspecialchars(str_replace(' ago', '', hr3_status_ago($delivery['oldest_waiting']))) ?> for email, so the scheduled job
+            <code>tools/cron/email_notifications.php</code> is probably not running. You can send them now below.</div>
+        <?php endif; ?>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+          <?php foreach ([['list', 'Email logs', 'Every email from the last 30 days, with failures and their error messages.', '?view=1', 'Open logs'],
+                          ['send', 'Send pending emails', 'Send the notifications that are waiting now, instead of waiting for the scheduled job.', null, 'Send now'],
+                          ['stethoscope', 'Diagnose', 'Check the mail settings, the queue and recent errors when emails do not arrive. Includes the raw JSON statistics.', '?diagnose=1', 'Run diagnosis'],
+                          ['layout-dashboard', 'Email dashboard', 'Today\'s and this week\'s totals with the success rate, and the latest emails sent.', 'email_dashboard.php', 'Open dashboard']] as [$icon, $title, $text, $href, $button]): ?>
             <div class="rounded-2xl border p-6 flex flex-col gap-3">
               <i data-lucide="<?= $icon ?>" class="w-8 h-8 text-blue-500"></i>
               <h4 class="font-semibold text-gray-800"><?= $title ?></h4>
               <p class="text-sm text-gray-500 flex-1"><?= $text ?></p>
-              <a href="<?= $href ?>" class="ui-button ui-button-secondary self-start" data-native-navigation
-                 <?= $mode === 'confirm' ? 'data-ui-confirm="Send pending emails now?" data-ui-confirm-message="Every notification waiting for email delivery is sent now. The result opens as JSON." data-ui-confirm-accept="Send now" data-ui-confirm-tone="primary"' : '' ?>><?= $button ?></a>
+              <?php if ($href === null): ?>
+                <form method="post" class="self-start">
+                  <?= hr_csrf_field() ?>
+                  <input type="hidden" name="action" value="send_pending">
+                  <button type="submit" class="ui-button <?= $delivery['waiting'] ? 'ui-button-primary' : 'ui-button-secondary' ?>"
+                          data-ui-confirm="Send <?= (int) $delivery['waiting'] ?> waiting email<?= $delivery['waiting'] === 1 ? '' : 's' ?> now?"
+                          data-ui-confirm-message="Up to 100 waiting notifications are emailed to their recipients now. The result shows on this page."
+                          data-ui-confirm-accept="Send now" data-ui-confirm-tone="primary"><?= $button ?></button>
+                </form>
+              <?php else: ?>
+                <a href="<?= $href ?>" class="ui-button ui-button-secondary self-start" data-native-navigation><?= $button ?></a>
+              <?php endif; ?>
             </div>
           <?php endforeach; ?>
         </div>
