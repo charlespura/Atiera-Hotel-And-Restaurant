@@ -121,3 +121,35 @@ test('the Website page is in the sidebar, the module tabs, the bookmarks and sea
     assert.ok(read('resources/views/layouts/navigation.php').includes("'/hotel/website.php'"));
     assert.ok(read('app/Support/notification_scope.php').includes("'rest_table_bookings' => ['/restaurant/tables.php']"), 'table request notifications open CORE2 Tables');
 });
+
+test('guest mobile numbers accept Philippine and international formats and are saved as +63…', (t) => {
+    const out = runPhp(t, `
+        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
+        require HR3_ROOT . '/bootstrap/paths.php';
+        require HR3_ROOT . '/app/Support/booking.php';
+        $cases = ['09171234567', '+639171234567', '+63 917-123-4567', '(0917) 123 4567', '+14155550123', '+447911123456',
+                  '+12345678901', '+0917123456', '0917123456', '091712345678', '+63917123456', '+6328123456', '+1234567', 'abc', ''];
+        echo json_encode(array_map('booking_mobile_normalize', array_combine($cases, $cases)));`);
+    if (!out) return;
+    assert.equal(out['09171234567'], '+639171234567', 'a local 09… number is saved in international format');
+    assert.equal(out['+639171234567'], '+639171234567');
+    assert.equal(out['+63 917-123-4567'], '+639171234567', 'spaces and dashes are ignored');
+    assert.equal(out['(0917) 123 4567'], '+639171234567');
+    assert.equal(out['+14155550123'], '+14155550123', 'a number abroad keeps its country code');
+    assert.equal(out['+447911123456'], '+447911123456');
+    for (const bad of ['+0917123456', '0917123456', '091712345678', '+63917123456', '+6328123456', '+1234567', 'abc', '']) {
+        assert.equal(out[bad], null, `${JSON.stringify(bad)} is rejected`);
+    }
+    const page = read('public/booking/index.php');
+    assert.equal((page.match(/booking_mobile_attrs\(\)/g) || []).length, 2, 'both request forms use the shared mobile field');
+    assert.doesNotMatch(page, /exactly 11 digits/);
+});
+
+test('a reset link verifies the email, so an account made with someone else\'s address cannot be kept', () => {
+    const page = read('public/booking/account.php');
+    const forgot = page.slice(page.indexOf("if ($action === 'forgot')"), page.indexOf("if ($action === 'reset')"));
+    assert.doesNotMatch(forgot, /booking_customer_send_verification/, 'forgot password sends a reset link even for an unverified account');
+    assert.doesNotMatch(page, /reset_expires_at > NOW\(\) AND email_verified_at IS NOT NULL/, 'unverified accounts can use a reset link');
+    assert.match(page, /email_verified_at = COALESCE\(email_verified_at, NOW\(\)\)/, 'choosing a password from the emailed link verifies the account');
+    assert.match(page, /\$row\['end_time'\] = strtotime\(\$row\['departure'\]\)/, 'a stay in progress is listed with upcoming bookings');
+});

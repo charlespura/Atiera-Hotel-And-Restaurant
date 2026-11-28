@@ -19,16 +19,18 @@ $arrival = hr_date_in('arrival') ?: date('Y-m-d', strtotime('+1 day'));
 $departure = hr_date_in('departure') ?: date('Y-m-d', strtotime($arrival . ' +1 day'));
 $guests = max(1, min(12, (int) hr_in('guests', '2')));
 $info = site_info();
+$customer = booking_customer();
 
 if (hr_is_post()) {
     hr_csrf_check();
     $action = hr_in('action');
     if ($action === 'request') {
         $type = hr_one('SELECT * FROM hotel_room_types WHERE type_id = ? AND is_active = 1', [hr_in('type_id')]);
-        $first = mb_substr(trim(hr_in('first_name')), 0, 80);
-        $last = mb_substr(trim(hr_in('last_name')), 0, 80);
-        $email = mb_strtolower(trim(hr_in('email')));
-        $phone = mb_substr(trim(hr_in('phone')), 0, 40);
+        $first = mb_substr(trim($customer['first_name'] ?? hr_in('first_name')), 0, 80);
+        $last = mb_substr(trim($customer['last_name'] ?? hr_in('last_name')), 0, 80);
+        // A signed-in guest's verified address owns the booking, even if the browser edits the form.
+        $email = $customer['email'] ?? mb_strtolower(trim(hr_in('email')));
+        $phone = booking_mobile_normalize(hr_in('phone'));
         $error = null;
         if (hr_in('website') !== '') {
             $error = 'Your request could not be sent.'; // honeypot filled in: a bot
@@ -36,8 +38,10 @@ if (hr_is_post()) {
             $error = 'Too many requests. Please wait a few minutes, or call the hotel.';
         } elseif (!$type || $arrival < $today || $departure <= $arrival || hotel_nights($arrival, $departure) > 30) {
             $error = 'Choose a room and valid dates (up to 30 nights, starting today or later).';
-        } elseif ($first === '' || $last === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $phone === '') {
-            $error = 'Enter your name, a valid email and a mobile number so we can confirm your booking.';
+        } elseif ($first === '' || $last === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = 'Enter your name and a valid email so we can confirm your booking.';
+        } elseif ($phone === null) {
+            $error = 'Enter a mobile number such as 09171234567 or +639171234567. For a number abroad, start with + and the country code.';
         } elseif ($guests > (int) $type['max_guests']) {
             $error = $type['name'] . ' sleeps up to ' . (int) $type['max_guests'] . ' guests.';
         } elseif (hotel_available($type['type_id'], $arrival, $departure) < 1) {
@@ -75,8 +79,10 @@ if (hr_is_post()) {
         $time = hr_in('table_time');
         $party = (int) hr_in('party_size');
         $name = mb_substr(trim(hr_in('guest_name')), 0, 120);
-        $email = mb_strtolower(trim(hr_in('email')));
-        $phone = mb_substr(trim(hr_in('phone')), 0, 40);
+        // Keep signed-in table requests on the verified account so they appear in My booking.
+        $email = $customer['email'] ?? mb_strtolower(trim(hr_in('email')));
+        $phoneInput = mb_substr(trim(hr_in('phone')), 0, 40);
+        $phone = booking_mobile_normalize($phoneInput);
         $at = $outlet && $date && in_array($time, site_table_slots($outlet), true) ? "$date $time:00" : null;
         $error = null;
         if (hr_in('website') !== '') {
@@ -93,14 +99,16 @@ if (hr_is_post()) {
             $error = 'Tables can be requested up to 60 days ahead.';
         } elseif ($party < 1 || $party > $info['max_party']) {
             $error = 'For more than ' . $info['max_party'] . ' guests, please call us or ask about an event.';
-        } elseif ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $phone === '') {
-            $error = 'Enter your name, a valid email and a mobile number so we can confirm your table.';
+        } elseif ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = 'Enter your name and a valid email so we can confirm your table.';
+        } elseif ($phone === null) {
+            $error = 'Enter a mobile number such as 09171234567 or +639171234567. For a number abroad, start with + and the country code.';
         } elseif (empty($_POST['consent'])) {
             $error = 'Please agree to how we use your information.';
         }
         if ($error) {
             $_SESSION['table_form'] = ['outlet_id' => hr_in('outlet_id'), 'table_date' => (string) $date, 'table_time' => $time, 'party_size' => $party,
-                'guest_name' => $name, 'email' => $email, 'phone' => $phone, 'notes' => mb_substr(hr_in('notes'), 0, 255)];
+                'guest_name' => $name, 'email' => $email, 'phone' => $phoneInput, 'notes' => mb_substr(hr_in('notes'), 0, 255)];
             hr_flash('danger', $error);
             hr_redirect(hr_self() . '#dine');
         }
@@ -144,6 +152,7 @@ $peso = static fn ($value): string => '₱' . number_format((float) $value, fmod
 $time12 = static fn (string $t): string => date('g:i A', strtotime("2000-01-01 $t"));
 $searched = hr_get('arrival') !== '' || hr_get('departure') !== '';
 $validDates = $arrival >= $today && $departure > $arrival && hotel_nights($arrival, $departure) <= 30;
+$editingDates = hr_get('edit_dates') === '1';
 $rooms = [];
 foreach (hr_all('SELECT * FROM hotel_room_types WHERE is_active = 1 ORDER BY sort_order, base_rate') as $type) {
     $room = $type + ['photos' => site_room_photos($type), 'state' => 'browse', 'free' => null, 'quote' => null];
@@ -216,7 +225,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
       <li><strong>You get an email</strong> at <?= hr_e($d['email']) ?> with the deposit details (<?= $info['deposit_nights'] ?> night(s)). Nothing was charged today.</li>
       <li><strong>We welcome you</strong> from <?= hr_e($time12($info['checkin'])) ?> on your arrival day.</li>
     </ol>
-    <p class="site-actions"><a class="site-btn site-btn-ghost" href="<?= hr_e(hr_self(['status' => 1])) ?>">Check my booking</a><a class="site-btn site-btn-gold" href="<?= hr_e(hr_self()) ?>#dine">Reserve a table too</a></p>
+    <p class="site-actions"><a class="site-btn site-btn-ghost" href="<?= hr_e($customer ? hr3_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="site-btn site-btn-gold" href="<?= hr_e(hr_self()) ?>#dine">Reserve a table too</a><?php if (!$customer): ?><a class="site-btn site-btn-ghost" href="<?= hr_e(hr3_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
   </section>
 
 <?php elseif ($view === 'table_done'): $d = $_SESSION['table_done']; ?>
@@ -229,7 +238,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
       <li><strong>The restaurant checks the time</strong> and confirms your table by email at <?= hr_e($d['email']) ?>.</li>
       <li><strong>Plans changed?</strong> Call us at <?= hr_e($info['phone']) ?> and give your reference.</li>
     </ol>
-    <p class="site-actions"><a class="site-btn site-btn-ghost" href="<?= hr_e(hr_self(['status' => 1])) ?>">Check my booking</a><a class="site-btn site-btn-gold" href="<?= hr_e(hr_self()) ?>#stay">See our rooms</a></p>
+    <p class="site-actions"><a class="site-btn site-btn-ghost" href="<?= hr_e($customer ? hr3_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="site-btn site-btn-gold" href="<?= hr_e(hr_self()) ?>#stay">See our rooms</a><?php if (!$customer): ?><a class="site-btn site-btn-ghost" href="<?= hr_e(hr3_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
   </section>
 
 <?php elseif ($view === 'status'): $lookup = $_SESSION['booking_lookup'] ?? null; unset($_SESSION['booking_lookup']); ?>
@@ -266,9 +275,9 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
         <ul class="site-tags"><?php foreach (array_filter(array_map('trim', explode('·', (string) ($chosen['amenities'] ?? '')))) as $a): ?><li><?= hr_e($a) ?></li><?php endforeach; ?><li><?= $icon('guests') ?> Up to <?= (int) $chosen['max_guests'] ?> guests</li></ul>
       </div>
       <aside class="site-panel site-request-form">
-        <?php if (!$validDates || !$chosen['quote']): ?>
+        <?php if ($editingDates || !$validDates || !$chosen['quote']): ?>
           <h2>Choose your dates</h2>
-          <p class="site-muted"><?= !$validDates ? 'Choose an arrival from today and a departure after it (up to 30 nights).' : ($guests > (int) $chosen['max_guests'] ? 'This room sleeps up to ' . (int) $chosen['max_guests'] . ' guests.' : 'This room is fully booked for those dates.') ?></p>
+          <p class="site-muted"><?= $editingDates ? 'Update your arrival, departure or guest count, then check availability.' : (!$validDates ? 'Choose an arrival from today and a departure after it (up to 30 nights).' : ($guests > (int) $chosen['max_guests'] ? 'This room sleeps up to ' . (int) $chosen['max_guests'] . ' guests.' : 'This room is fully booked for those dates.')) ?></p>
           <form method="get" class="site-form"><input type="hidden" name="type" value="<?= hr_e($chosen['type_id']) ?>">
             <div class="site-row"><label class="site-field"><span>Arrival</span><input type="date" name="arrival" min="<?= $today ?>" value="<?= hr_e($arrival) ?>" required data-arrival></label>
               <label class="site-field"><span>Departure</span><input type="date" name="departure" value="<?= hr_e($departure) ?>" required data-departure></label></div>
@@ -280,19 +289,20 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
             <div><span>Leave</span><strong><?= hr_date($departure, 'M j') ?></strong><small><?= hr_date($departure, 'D') ?> · by <?= hr_e($time12($info['checkout'])) ?></small></div>
             <div><span>Total</span><strong><?= $peso($q['total']) ?></strong><small><?= (int) $q['nights'] ?> night(s) · <?= $guests ?> guest(s)</small></div>
           </div>
-          <p class="site-muted site-small">VAT included. Nothing is charged now: we confirm by email and ask for a deposit of <?= $info['deposit_nights'] ?> night(s). <a href="<?= hr_e(hr_self(['type' => $chosen['type_id']])) ?>">Change dates</a></p>
+          <p class="site-muted site-small">VAT included. Nothing is charged now: we confirm by email and ask for a deposit of <?= $info['deposit_nights'] ?> night(s). <a href="<?= hr_e(hr_self(['arrival' => $arrival, 'departure' => $departure, 'guests' => $guests, 'type' => $chosen['type_id'], 'edit_dates' => 1])) ?>">Change dates</a></p>
           <form method="post" class="site-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="request"><input type="hidden" name="type_id" value="<?= hr_e($chosen['type_id']) ?>">
             <input type="hidden" name="arrival" value="<?= hr_e($arrival) ?>"><input type="hidden" name="departure" value="<?= hr_e($departure) ?>"><input type="hidden" name="guests" value="<?= $guests ?>">
             <div class="site-row">
-              <label class="site-field"><span>First name *</span><input name="first_name" required maxlength="80" autocomplete="given-name"></label>
-              <label class="site-field"><span>Last name *</span><input name="last_name" required maxlength="80" autocomplete="family-name"></label>
+              <label class="site-field"><span>First name *</span><input name="first_name" required maxlength="80" autocomplete="given-name" value="<?= hr_e($customer['first_name'] ?? '') ?>" <?= $customer ? 'readonly' : '' ?>></label>
+              <label class="site-field"><span>Last name *</span><input name="last_name" required maxlength="80" autocomplete="family-name" value="<?= hr_e($customer['last_name'] ?? '') ?>" <?= $customer ? 'readonly' : '' ?>></label>
             </div>
-            <label class="site-field"><span>Email *</span><input type="email" name="email" required maxlength="128" autocomplete="email"></label>
-            <label class="site-field"><span>Mobile number *</span><input name="phone" required maxlength="40" autocomplete="tel" inputmode="tel"></label>
+            <label class="site-field"><span>Email *</span><input type="email" name="email" required maxlength="128" autocomplete="email" value="<?= hr_e($customer['email'] ?? '') ?>" <?= $customer ? 'readonly' : '' ?>></label>
+            <label class="site-field"><span>Mobile number *</span><input name="phone" required <?= booking_mobile_attrs() ?> value="<?= hr_e($customer['phone'] ?? '') ?>"><small class="site-muted"><?= hr_e(BOOKING_MOBILE_HINT) ?></small></label>
             <label class="site-field"><span>Special requests</span><textarea name="special_requests" rows="2" maxlength="500" placeholder="Arrival time, airport pickup, extra bed…"></textarea></label>
             <label class="site-honey" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
             <label class="site-check"><input type="checkbox" name="consent" value="1" required> <span>I agree that ATIERA uses my details to handle this booking (Data Privacy Act of 2012).</span></label>
             <button class="site-btn site-btn-gold site-btn-wide" type="submit">Send booking request</button>
+            <?php if (!$customer): ?><p class="site-muted site-small">Want to see all your bookings in one place? <a href="<?= hr_e(hr3_url('/booking/account.php?tab=register')) ?>">Create an optional guest account</a>.</p><?php endif; ?>
           </form>
         <?php endif; ?>
       </aside>
@@ -418,15 +428,16 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
                 </select></label>
               </div>
               <label class="site-field"><span>Guests</span><select name="party_size"><?php for ($p = 1; $p <= $info['max_party']; $p++): ?><option value="<?= $p ?>" <?= $p === (int) ($tableForm['party_size'] ?? 2) ? 'selected' : '' ?>><?= $p ?></option><?php endfor; ?></select></label>
-              <label class="site-field"><span>Name *</span><input name="guest_name" required maxlength="120" autocomplete="name" value="<?= hr_e($tableForm['guest_name'] ?? '') ?>"></label>
+              <label class="site-field"><span>Name *</span><input name="guest_name" required maxlength="120" autocomplete="name" value="<?= hr_e($tableForm['guest_name'] ?? ($customer ? $customer['first_name'] . ' ' . $customer['last_name'] : '')) ?>"></label>
               <div class="site-row">
-                <label class="site-field"><span>Email *</span><input type="email" name="email" required maxlength="128" autocomplete="email" value="<?= hr_e($tableForm['email'] ?? '') ?>"></label>
-                <label class="site-field"><span>Mobile *</span><input name="phone" required maxlength="40" autocomplete="tel" inputmode="tel" value="<?= hr_e($tableForm['phone'] ?? '') ?>"></label>
+                <label class="site-field"><span>Email *</span><input type="email" name="email" required maxlength="128" autocomplete="email" value="<?= hr_e($customer['email'] ?? ($tableForm['email'] ?? '')) ?>" <?= $customer ? 'readonly' : '' ?>></label>
+                <label class="site-field"><span>Mobile *</span><input name="phone" required <?= booking_mobile_attrs() ?> value="<?= hr_e($tableForm['phone'] ?? ($customer['phone'] ?? '')) ?>"><small class="site-muted"><?= hr_e(BOOKING_MOBILE_HINT) ?></small></label>
               </div>
               <label class="site-field"><span>Occasion or requests</span><input name="notes" maxlength="255" placeholder="Birthday, high chair, window seat…" value="<?= hr_e($tableForm['notes'] ?? '') ?>"></label>
               <label class="site-honey" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
               <label class="site-check"><input type="checkbox" name="consent" value="1" required> <span>I agree that ATIERA uses my details to handle this request.</span></label>
               <button class="site-btn site-btn-gold site-btn-wide" type="submit">Request a table</button>
+              <?php if (!$customer): ?><p class="site-muted site-small">You can <a href="<?= hr_e(hr3_url('/booking/account.php?tab=register')) ?>">create an optional guest account</a> to see all your bookings in one place.</p><?php endif; ?>
               <p class="site-muted site-small">The restaurant confirms by email. Groups over <?= $info['max_party'] ?>: see events below.</p>
             </form>
           <?php endif; ?>

@@ -5,7 +5,7 @@ ATIERA's public website, for guests rather than staff. It shows the rooms with p
 - Local address: `http://localhost/AtieraHotelAndRestaurant/booking/`
 - No staff login. It has its own session, no sidebar and no RBAC.
 - Files:
-  - Pages: [booking/index.php](../public/booking/index.php) (landing page, room request, confirmation, My booking) and [booking/feedback.php](../public/booking/feedback.php) (rating after check-out).
+  - Pages: [booking/index.php](../public/booking/index.php) (landing page, room request, confirmation and guest lookup), [booking/account.php](../public/booking/account.php) (optional customer account and booking dashboard), and [booking/feedback.php](../public/booking/feedback.php) (rating after check-out).
   - Helpers: [app/Support/site.php](../app/Support/site.php) (photos and hotel details) and [app/Support/booking.php](../app/Support/booking.php) (layout and rate limit).
   - Look and behaviour: [site.css](../public/assets/css/site.css) and [site.js](../public/assets/js/site.js).
 
@@ -53,9 +53,14 @@ The design grows out of the ATIERA gold flame. It does not copy other hotel site
 
 ### My booking
 
-The guest enters their reference and email:
+Guests can sign in to an optional account to see all room and table requests made with its verified email. Upcoming bookings appear first, followed by past bookings. The dashboard shows staff-updated status and any restaurant decline note. Signing up does not require a booking, and bookings still work without an account.
+
+An account can also be created after a guest booking: verifying the same email address lets the dashboard show earlier requests made with that address. Guests who do not want an account can still enter a reference and email on **My booking**:
+
 - `RES-…` for a room, which shows its status (waiting, confirmed, in house, completed);
 - `TBL-…` for a table, which shows waiting, confirmed, or not available with the restaurant's note.
+
+Accounts use a separate guest session, verified email, password hashes and one-hour password reset links. A reset link also verifies an account that was never verified, because it proves the guest owns the email (the same rule as the careers portal). This stops someone who signed up with another person's email from keeping access once the real owner takes it over. They sign out after 30 minutes idle. A customer session associates bookings by the verified email stored with the booking. In local development, verification and reset links appear on the page because no email is sent; production sends them by email.
 
 ### Protection on every form
 
@@ -63,7 +68,9 @@ The guest enters their reference and email:
 - A hidden bot field.
 - A rate limit per session: 3 requests per 15 minutes, 10 lookups per 10 minutes.
 - Validation on the server for everything.
+- Mobile numbers: a Philippine mobile as `09171234567` or `+639171234567` (both saved as `+639171234567`), or `+` and the country code for a number abroad (8 to 15 digits). The browser keeps only digits and a leading `+` while typing or pasting, and the server (`booking_mobile_normalize()`) rejects anything else.
 - The guest's consent under the Data Privacy Act of 2012.
+- Account creation, sign-in, password-reset requests and guest lookup are rate-limited and use form tokens. Password reset and verification links are single-use and expire.
 
 ## 3. What staff manage
 
@@ -111,6 +118,8 @@ Migration [20261129_booking_site.sql](../database/migrations/20261129_booking_si
 - **`rest_outlets`:** new fields `description`, `opens_at`, `closes_at`, `show_online` and `takes_bookings`. The three standard outlets get sample values: the Main restaurant and Lobby bar take table requests, and Room service is shown but not bookable.
 - **`erp_settings`:** new keys `site_tagline`, `site_intro`, `site_highlights`, `site_events_text`, `site_address`, `site_phone`, `site_email`, `site_info_is_sample` and `site_table_max_party`.
 
+Migration [20261130_booking_customer_accounts.sql](../database/migrations/20261130_booking_customer_accounts.sql) adds `booking_customers`, the separate account table for public guests. Import it after `20261129_booking_site.sql` to enable optional customer accounts and the combined booking dashboard.
+
 ## 6. Try it with the demo accounts
 
 The demo seed (`database/seeds/20261128_core_log2_demo.sql`) adds two photos to each demo room type and one online table request, TBL-DEMO-0002.
@@ -120,3 +129,4 @@ The demo seed (`database/seeds/20261128_core_log2_demo.sql`) adds two photos to 
 3. Request a table at the Main restaurant. As **demo.server**, *Tables* opens on *Online requests*: confirm one on a table and decline the other with a note. Then check both with *My booking*.
 4. As **demo.admin**, open *Hotel → Website*, replace the sample details, and upload a photo in *Rooms and rates → Room types → Edit*.
 5. As **demo.restaurant**, open *Menu → Outlets*, switch off online table requests for the Lobby bar and see it disappear from the request form.
+6. Create a guest account, follow its email verification link, and sign in. Room and table requests made with that verified email should appear together under *My booking*. Also try the reference lookup without signing in.
