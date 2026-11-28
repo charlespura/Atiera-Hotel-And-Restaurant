@@ -18,6 +18,8 @@ if (PHP_SAPI !== 'cli') {
 error_reporting(E_ALL);
 
 require __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../../app/Support/env.php';        // hr3_app_origin(): BASE_URL for links in emails
+require_once __DIR__ . '/../../app/Support/navigation.php'; // hr3_url(): the project folder
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
@@ -492,34 +494,39 @@ function sendEmailNotification($recipient, $notification, $Main) {
     return $result;
 }
 
+/** Link in an email that opens one notification (public/include/openNotification.php picks the page on click). */
+function notification_email_open_url($notificationId): string
+{
+    return hr3_app_origin() . hr3_url('/include/openNotification.php?id=' . (int) $notificationId);
+}
+
 /**
  * Prepare email content based on notification type
  */
 function prepareEmailContent($recipient, $notification) {
     $appName = $_ENV['APP_NAME'] ?? 'HR Management System';
-    $baseUrl = $_ENV['APP_URL'] ?? 'http://localhost';
-    
+    // Site address from BASE_URL in .env (never the request); see hr3_app_origin() in app/Support/env.php.
+    $openUrl = notification_email_open_url($notification['notification_id'] ?? 0);
+    $allUrl = hr3_app_origin() . hr3_url('/settings/viewNotification.php');
+
     // Get notification type from source_table
     $type = $notification['source_table'] ?? 'notification';
     $title = $notification['title'] ?? 'Notification';
     $message = $notification['message'] ?? 'You have a new notification.';
-    
-    // Build action links based on notification type
-    $actionLinks = '';
-    switch ($type) {
-        case 'leave_requests':
-            $actionLinks = '<p><a href="' . $baseUrl . '/leaveManagement.php" style="background-color: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">View Leave Request</a></p>';
-            break;
-        case 'employee_shift_requests':
-            $actionLinks = '<p><a href="' . $baseUrl . '/shiftManagement.php" style="background-color: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">View Shift Request</a></p>';
-            break;
-        case 'employees':
-            $actionLinks = '<p><a href="' . $baseUrl . '/employeeManagement.php" style="background-color: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">View Details</a></p>';
-            break;
-        case 'employee_schedules':
-            $actionLinks = '<p><a href="' . $baseUrl . '/scheduleManagement.php" style="background-color: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">View Schedule</a></p>';
-            break;
-    }
+
+    // One button for every type: openNotification.php picks the page when the person clicks, from their own
+    // permissions, the same way the bell does (approvers land on the work page, everyone else on their own page).
+    $buttonLabel = [
+        'leave_requests' => 'View leave request',
+        'employee_shift_requests' => 'View shift request',
+        'employee_schedules' => 'View schedule',
+        'claims' => 'View claim',
+        'timesheet' => 'View timesheet',
+        'overtime_requests' => 'View overtime request',
+        'ob_requests' => 'View official business request',
+    ][$type] ?? 'Open notification';
+    $actionLinks = '<p><a href="' . htmlspecialchars($openUrl) . '" style="background-color: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">'
+        . htmlspecialchars($buttonLabel) . '</a></p>';
     
     // HTML Email Template
     $htmlBody = '
@@ -577,7 +584,7 @@ function prepareEmailContent($recipient, $notification) {
                 </div>
                 
                 <p style="margin-top: 30px;">
-                    <a href="' . $baseUrl . '/notifications.php" style="color: #4F46E5;">View all notifications in dashboard</a>
+                    <a href="' . htmlspecialchars($allUrl) . '" style="color: #4F46E5;">View all notifications in dashboard</a>
                 </p>
             </div>
             <div class="footer">
@@ -596,7 +603,8 @@ function prepareEmailContent($recipient, $notification) {
     $plainBody .= "- Type: " . ucwords(str_replace('_', ' ', $type)) . "\n";
     $plainBody .= "- Date: " . date('F j, Y g:i A', strtotime($notification['created_at'])) . "\n";
     $plainBody .= "- Role: {$recipient['role']}\n\n";
-    $plainBody .= "View this notification: $baseUrl/notifications.php\n\n";
+    $plainBody .= "View this notification: $openUrl\n";
+    $plainBody .= "All notifications: $allUrl\n\n";
     $plainBody .= "--\n";
     $plainBody .= "This is an automated message. Please do not reply.\n";
     
