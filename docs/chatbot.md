@@ -8,7 +8,7 @@ Set the server-side `.env` entry `GROQ_API_CHATBOT` to the Groq API key. The key
 
 `GROQ_CHATBOT_FALLBACK_MODEL` names a second model used when the primary model is rate limited, overloaded or unavailable; the default is `openai/gpt-oss-20b`, and `none` disables it. See [Fallback model](#fallback-model).
 
-The chat widget calls `public/api/chatbot.php`, a thin adapter to `app/Http/Controllers/Chat/AssistantController.php`. The older `api/chatbotApi.php?action=chatbot` route forwards to the same controller for existing clients.
+The chat widget calls `public/api/chatbot.php`, a thin adapter to `app/Http/Controllers/Chat/AssistantController.php`. The older `api/chatbotApi.php?action=chatbot` route forwards to the same controller for existing clients; that file no longer has any other actions (the retired mobile app's API was removed on 2026-11-29).
 
 The PHP server needs HTTPS connectivity to Groq's API and the cURL extension. The chatbot reads configuration on the server. When asking questions, relevant document excerpts and the results of permission-scoped live tools may be sent to Groq. Review the guidance you add with that data flow in mind.
 

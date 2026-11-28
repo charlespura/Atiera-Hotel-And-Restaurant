@@ -10,7 +10,7 @@ RewriteRule ^config/(?!heartbeat\.php$|heartbeatApi\.php$|mobile_heartbeat\.php$
 RewriteRule ^(?:HRSuperadmin/config\.php|hr3/(?:config|mainDb|dbEmployee)\.php|shift/vendor)(?:/|$) - [F,L,NC]
 
 # User-controlled media must never execute as server scripts.
-RewriteRule ^(?:uploads|picture|claims/uploads|leave/uploads|timeCheck/AtieraHr3/uploads|mobileAppApi/AtieraHr3/uploads)/.*\.(?:php[0-9]*|phtml|phar|cgi|pl|py|sh)(?:[./]|$) - [F,L,NC]
+RewriteRule ^(?:uploads|picture|claims/uploads|leave/uploads|timeCheck/AtieraHr3/uploads)/.*\.(?:php[0-9]*|phtml|phar|cgi|pl|py|sh)(?:[./]|$) - [F,L,NC]
 
 # Keep the former browser-asset paths working without changing request methods.
 RewriteRule ^src/output\.css$ assets/css/tailwind.css [L]

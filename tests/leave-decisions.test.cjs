@@ -32,20 +32,10 @@ test('the Leave page changes a request only while it is pending, with the balanc
     assert.equal((page.match(/\$leaveInScope\(/g) || []).length, 2, 'decisions and deletes');
 });
 
-test('the mobile and chatbot APIs repeat the status check inside the UPDATE', () => {
-    for (const file of ['public/api/chatbotApi.php', 'public/mobileAppApi/mobile_leaveApi.php']) {
-        const source = read(file);
-        for (const name of ['approveLeaveRequest', 'rejectLeaveRequest']) {
-            const body = fn(source, name);
-            assert.match(body, /WHERE leave_request_id = \? AND status = 'Pending'/, `${file} ${name}`);
-            assert.match(body, /affected_rows/, `${file} ${name} checks that the row changed`);
-        }
-        const cancel = fn(source, 'cancelLeaveRequest');
-        assert.match(cancel, /WHERE leave_request_id = \? AND status = \?/, `${file}: cancel only from the status that was checked`);
-        assert.ok(cancel.indexOf("SET status = 'Cancelled'") < cancel.indexOf('used_days = GREATEST(used_days - ?, 0)'),
-            `${file}: the days come back only after the status really changed`);
-        assert.match(fn(source, 'bulkLeaveAction'), /AND status = 'Pending'\s*FOR UPDATE/, `${file}: bulk approval locks each request before deducting`);
-    }
+test('the retired mobile API in chatbotApi.php is gone (it approved leave for any user_id sent to it)', () => {
+    const source = read('public/api/chatbotApi.php');
+    assert.doesNotMatch(source, /function (approveLeaveRequest|rejectLeaveRequest|cancelLeaveRequest)/);
+    assert.match(source, /http_response_code\(410\)/);
 });
 
 test('the old-page form token is the same session value as hr_csrf_token()', () => {
