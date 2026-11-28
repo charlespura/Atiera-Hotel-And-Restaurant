@@ -1915,6 +1915,7 @@ function submitLeaveRequest() {
     
     if ($stmt->execute()) {
         $requestId = $stmt->insert_id;
+        hr3_leave_requested($requestId, hr3_employee_info($employeeId)[0] ?? null); // tell the approvers
         $stmt->close();
         
         sendJsonResponse([
@@ -2272,6 +2273,7 @@ function cancelLeaveRequest() {
         $updateStmt->close();
         
         $mainConn->commit();
+        hr3_leave_decided($requestId, hr3_employee_info($employeeId)[0] ?? null); // tell the employee
         
         sendJsonResponse([
             'success' => true,
@@ -2368,6 +2370,7 @@ function approveLeaveRequest() {
         $balanceStmt->close();
         
         $mainConn->commit();
+        hr3_leave_decided($requestId, $userId); // tell the employee, with the days left
         
         sendJsonResponse([
             'success' => true,
@@ -2454,6 +2457,7 @@ function rejectLeaveRequest() {
     $updateStmt->bind_param("ssi", $rejecterId, $newRemarks, $requestId);
     
     if ($updateStmt->execute()) {
+        hr3_leave_decided($requestId, $userId); // tell the employee
         sendJsonResponse([
             'success' => true,
             'message' => 'Leave request rejected successfully',
@@ -2572,6 +2576,7 @@ function bulkLeaveAction() {
             
             if ($updateStmt->execute() && $updateStmt->affected_rows > 0) {
                 $successCount++;
+                hr3_leave_decided($requestId, $userId); // tell each employee
             } else {
                 $failedIds[] = $requestId;
             }
@@ -2721,6 +2726,7 @@ function assignLeave() {
     
     if ($stmt->execute()) {
         $requestId = $stmt->insert_id;
+        hr3_leave_requested($requestId, $userId); // approvers, or the employee when approved at once
         $stmt->close();
         
         if ($auto_approve) {
@@ -2845,6 +2851,7 @@ function assignLeaveBalance() {
             $updateStmt->bind_param("iii", $newTotal, $usedDays, $existingBalance['id']);
             if ($updateStmt->execute()) {
                 $successCount++;
+                hr3_notify_leave_balance($employee_id, $leave_type_id, $existingBalance['total_days'], $newTotal, $GLOBALS['userId'] ?? null); // bell only
             }
             $updateStmt->close();
         } else {
@@ -2855,6 +2862,7 @@ function assignLeaveBalance() {
             $insertStmt->bind_param("sii", $employee_id, $leave_type_id, $total_days);
             if ($insertStmt->execute()) {
                 $successCount++;
+                hr3_notify_leave_balance($employee_id, $leave_type_id, null, $total_days, $GLOBALS['userId'] ?? null); // bell only
             }
             $insertStmt->close();
         }
@@ -3016,7 +3024,11 @@ function updateLeaveBalance() {
         $stmt->bind_param("ii", $total_days, $balance_id);
     }
     
+    $before = hr3n_rows(hr3n_db('main'), 'SELECT employee_id, leave_type_id, total_days FROM employee_leave_balance WHERE id = ?', [$balance_id])[0] ?? null;
     if ($stmt->execute()) {
+        if ($before) {
+            hr3_notify_leave_balance($before['employee_id'], $before['leave_type_id'], $before['total_days'], $total_days, $GLOBALS['userId'] ?? null); // bell only
+        }
         sendJsonResponse([
             'success' => true,
             'message' => 'Leave balance updated successfully',
@@ -4153,7 +4165,7 @@ function saveShiftSchedule() {
         $stmt->bind_param("ss", $employeeId, $workDate);
         
         if ($stmt->execute()) {
-            hr3_schedule_changed($employeeId, $workDate, $GLOBALS['userId'] ?? $_POST['user_id'] ?? $_GET['user_id'] ?? null);
+            hr3_schedule_changed($employeeId, $workDate, $GLOBALS['userId'] ?? null);
             if ($bot_token) {
                 $discord_stmt = $mainConn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id = ?");
                 $discord_stmt->bind_param("s", $employeeId);
@@ -4189,7 +4201,7 @@ function saveShiftSchedule() {
         if ($stmt->execute()) {
             $affectedRows = $mainConn->affected_rows;
             $isUpdate = ($affectedRows === 2);
-            hr3_schedule_changed($employeeId, $workDate, $GLOBALS['userId'] ?? $_POST['user_id'] ?? $_GET['user_id'] ?? null);
+            hr3_schedule_changed($employeeId, $workDate, $GLOBALS['userId'] ?? null);
             
             if ($bot_token) {
                 $shift_stmt = $mainConn->prepare("

@@ -5,7 +5,7 @@
  *   everyone        their own notifications (recipient_role 'employee', recipient_id = user)
  *   Manager         + department notifications (recipient_role 'manager', department_id = theirs)
  *   Admin / Super Admin / HR3 Admin
- *                   + shared admin notifications (recipient_role 'admin', written by HR3 triggers)
+ *                   + shared admin notifications (recipient_role 'admin')
  *
  * HR1/HR2/HR4 events are sent per person to the users whose permissions cover them
  * (hr_notify_permission() in app/Support/hr.php), so they arrive as "own" notifications.
@@ -68,7 +68,7 @@ function hr_notification_scope(mysqli $mainConn): array
 function hr_notification_targets(string $source, bool $own): array
 {
     return match ($source) {
-        // HR3 (written by the database triggers)
+        // Workforce modules (written by the shared PHP notification service)
         'leave_requests' => ['/leave/leave.php', '/leave/assignLeave.php'],
         'employee_leave_balance' => $own ? ['/leave/leaveBalance.php'] : ['/leave/employeeLeaveBalance.php', '/leave/leaveBalance.php'],
         'employee_shift_requests' => ['/shift/reqShift.php'],

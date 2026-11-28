@@ -188,7 +188,7 @@ if ($hrExportReport): ?>
         <div class="notification-header">
           <div>
             <h3 class="notification-heading">Notifications</h3>
-            <p class="notification-subtitle">Your latest HR updates</p>
+            <p class="notification-subtitle">Updates across your workspace</p>
           </div>
           <div class="notification-count">
             <span id="notifDropdownCount" class="notification-count-number">0</span>

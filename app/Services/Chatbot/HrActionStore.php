@@ -58,6 +58,12 @@ final class MysqlHrActionStore implements HrActionStore
         finally { $statement->close(); }
     }
 
+    /** The generated ID from the most recent INSERT on this store's connection. */
+    public function insertId(): int
+    {
+        return (int) $this->main->insert_id;
+    }
+
     public function transaction(callable $operation)
     {
         $this->main->begin_transaction();

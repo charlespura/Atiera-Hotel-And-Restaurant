@@ -85,6 +85,7 @@ $loggedInUserId = $_SESSION['employee_id'] ?? null;
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $shiftConn = $conn;
 
 // ==========================
@@ -388,6 +389,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request']))
                         }
 
                         if ($stmt->execute()) {
+                            hr3_leave_requested($stmt->insert_id); // approvers, or the employee when approved at once
                             // Update used_days if auto-approved
                             if ($isAutoApprove) {
                                 $stmtUpdate = $shiftConn->prepare("
@@ -478,6 +480,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
 
                     $message = "Leave request $action successfully!";
                     $messageType = "success";
+                    hr3_leave_decided($id); // tell the employee
                     hr3_audit('leave.request.' . ['Approved' => 'approve', 'Rejected' => 'reject', 'Cancelled' => 'cancel'][$action], [
                         'description' => $action . ' leave of ' . hr3_audit_employee_name($employee_id) . ' (' . $leaveData['start_date'] . ' to ' . $leaveData['end_date'] . ', ' . $days . ' day(s))',
                         'details' => ['leave_request_id' => $id, 'employee_id' => $employee_id, 'leave_type_id' => $leave_type_id, 'days' => $days],
@@ -1297,6 +1300,7 @@ $stmt->bind_param("sisssdss", $employeeId, $leave_type_id, $start_date, $end_dat
 
 
         if ($stmt->execute()) {
+            hr3_leave_requested($stmt->insert_id); // tell the approvers
             $message = "Leave request submitted successfully!";
             $messageType = "success";
         } else {

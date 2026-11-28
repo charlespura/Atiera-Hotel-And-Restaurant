@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/ChatbotAccess.php';
+require_once dirname(__DIR__, 2) . '/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 /** Employee submissions, review queues and exports behind the same preview flow. */
 final class HrWorkflowTools
@@ -254,9 +255,11 @@ final class HrWorkflowTools
     {
         switch ($action) {
             case 'prepare_leave_request':
-                $this->store->write("INSERT INTO leave_requests (employee_id,leave_type_id,start_date,end_date,total_days,reason,status) VALUES (?, ?, ?, ?, ?, ?, 'Pending')",[$d['employee_id'],$d['leave_type_id'],$d['start_date'],$d['end_date'],$d['total_days'],$d['reason']]); return '';
+                $this->store->write("INSERT INTO leave_requests (employee_id,leave_type_id,start_date,end_date,total_days,reason,status) VALUES (?, ?, ?, ?, ?, ?, 'Pending')",[$d['employee_id'],$d['leave_type_id'],$d['start_date'],$d['end_date'],$d['total_days'],$d['reason']]);
+                $requestId = method_exists($this->store, 'insertId') ? $this->store->insertId() : null;
+                hr3_leave_requested($requestId, $this->identity['user_id'] ?? null); return '';
             case 'prepare_leave_cancellation':
-                if ($this->store->write("UPDATE leave_requests SET status = 'Cancelled' WHERE leave_request_id = ? AND status = 'Pending'",[$d['leave_request_id']])!==1) throw new InvalidArgumentException('That leave is no longer pending.'); return '';
+                if ($this->store->write("UPDATE leave_requests SET status = 'Cancelled' WHERE leave_request_id = ? AND status = 'Pending'",[$d['leave_request_id']])!==1) throw new InvalidArgumentException('That leave is no longer pending.'); hr3_leave_decided($d['leave_request_id'], $this->identity['user_id'] ?? null); return '';
             case 'prepare_claim_draft':
                 $ref='AI-' . strtoupper(substr($token,0,20));
                 $this->store->write("INSERT INTO claims (claim_id,employee_id,reference_id,event_type_id,status,currency_code,remarks) VALUES (?, ?, ?, ?, 'Initiated', ?, ?)",[$token,$d['employee_id'],$ref,$d['event_type_id'],$d['currency_code'],$d['purpose']]); return "\nDraft reference: {$ref}";

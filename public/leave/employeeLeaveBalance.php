@@ -20,6 +20,7 @@ $messageType = '';
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $shiftConn = $conn;
 
 // ==========================
@@ -29,9 +30,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_balance']) && 
     $balance_id = intval($_POST['balance_id']);
     $total_days = intval($_POST['total_days']);
 
+    $before = hr3n_rows(hr3n_db('main'), 'SELECT employee_id, leave_type_id, total_days FROM employee_leave_balance WHERE id = ?', [$balance_id])[0] ?? null;
     $stmt = $shiftConn->prepare("UPDATE employee_leave_balance SET total_days=? WHERE id=?");
     $stmt->bind_param("ii", $total_days, $balance_id);
     if ($stmt->execute()) {
+        if ($before) {
+            hr3_notify_leave_balance($before['employee_id'], $before['leave_type_id'], $before['total_days'], $total_days); // bell only
+        }
         $message = "Leave balance updated successfully!";
         $messageType = "success";
     } else {

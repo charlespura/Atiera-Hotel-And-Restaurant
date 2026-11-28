@@ -271,6 +271,7 @@ final class HrActionTools
                 case 'prepare_leave_approval':
                     if ($this->store->write("UPDATE leave_requests SET status = 'Approved', approved_by = ?, approved_date = NOW() WHERE leave_request_id = ? AND status = 'Pending'", [$this->identity['employee_id'], $d['leave_request_id']]) !== 1) throw new InvalidArgumentException('That request is no longer pending.');
                     if ($this->store->write('UPDATE employee_leave_balance SET used_days = used_days + ? WHERE id = ? AND total_days - used_days >= ?', [(float) $d['total_days'], $d['balance_id'], (float) $d['total_days']]) !== 1) throw new InvalidArgumentException('The leave balance changed. Please request a new preview.');
+                    hr3_leave_decided($d['leave_request_id'], $this->identity['user_id'] ?? null); // tell the employee, with the days left
                     break;
                 case 'prepare_shift_assignment':
                     foreach ($d['dates'] as $date) $this->store->write("INSERT INTO employee_schedules (schedule_id, employee_id, work_date, shift_id, status) VALUES (?, ?, ?, ?, 'scheduled')", [bin2hex(random_bytes(16)), $d['employee_id'], $date, $d['shift']['shift_id']]);
