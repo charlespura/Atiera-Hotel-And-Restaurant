@@ -25,7 +25,7 @@ test('every report has a valid protection level and its pages exist', (t) => {
     const pages = new Set();
     for (const [key, [label, module, level, list]] of Object.entries(reports.reports)) {
         assert.ok(label, key);
-        assert.ok(['HR1', 'HR2', 'HR3', 'HR4', 'ESS', 'ADM', 'SYS'].includes(module), key);
+        assert.ok(['HR1', 'HR2', 'HR3', 'HR4', 'ESS', 'ADM', 'CORE1', 'CORE2', 'LOG1', 'LOG2', 'FIN', 'SYS'].includes(module), key);
         assert.ok(reports.levels.includes(level), `${key}: ${level}`);
         for (const page of list) {
             assert.ok(fs.existsSync(path.join(root, 'public', page)), `${key}: public/${page} is missing`);

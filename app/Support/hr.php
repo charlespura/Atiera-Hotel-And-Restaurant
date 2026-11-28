@@ -266,11 +266,14 @@ function hr_datetime(?string $value): string
 }
 
 const HR_BADGE_TONES = [
-    'success' => ['Approved', 'Active', 'Verified', 'Completed', 'Hired', 'Accepted', 'Released', 'Published', 'Cleared', 'Present', 'Ready now', 'Done', 'Regularize', 'Hire', 'Ready', 'Acknowledged', 'Inside'],
-    'warning' => ['Pending', 'Submitted', 'Due', 'Pending Approval', 'Screening', 'Scheduled', 'Computed', 'Clearance', 'Enrolled', 'Invited', 'Assessment', 'Hold', 'Medium', '1-2 years', 'Required', 'Conflict', 'Expected', 'Filed late', 'Self-review', 'Manager review'],
-    'danger'  => ['Rejected', 'Declined', 'Terminated', 'Failed', 'Absent', 'Cancelled', 'Expired', 'No-show', 'Withdrawn', 'Returned', 'High', 'Reject', 'Do not regularize', 'Overdue'],
-    'info'    => ['New', 'Shortlisted', 'Interview', 'Offer', 'Sent', 'Open', 'Draft', 'Low', '3+ years', 'Goal setting'],
-    'purple'  => ['Filled', 'Closed', 'Waived', 'Archived', 'Left', 'Disposed', 'Inactive'],
+    'success' => ['Approved', 'Active', 'Verified', 'Completed', 'Hired', 'Accepted', 'Released', 'Published', 'Cleared', 'Present', 'Ready now', 'Done', 'Regularize', 'Hire', 'Ready', 'Acknowledged', 'Inside',
+                  'Accredited', 'Received', 'Paid', 'Posted', 'Matched', 'In use', 'Within budget', 'Good'],
+    'warning' => ['Pending', 'Submitted', 'Due', 'Pending Approval', 'Screening', 'Scheduled', 'Computed', 'Clearance', 'Enrolled', 'Invited', 'Assessment', 'Hold', 'Medium', '1-2 years', 'Required', 'Conflict', 'Expected', 'Filed late', 'Self-review', 'Manager review',
+                  'Budget check', 'Pending approval', 'Partially received', 'Partially issued', 'Partially paid', 'Unpaid', 'In progress', 'Under repair', 'Low stock', 'Fair'],
+    'danger'  => ['Rejected', 'Declined', 'Terminated', 'Failed', 'Absent', 'Cancelled', 'Expired', 'No-show', 'Withdrawn', 'Returned', 'High', 'Reject', 'Do not regularize', 'Overdue',
+                  'Blacklisted', 'Urgent', 'Over budget', 'Out of stock', 'Poor', 'Lost'],
+    'info'    => ['New', 'Shortlisted', 'Interview', 'Offer', 'Sent', 'Open', 'Draft', 'Low', '3+ years', 'Goal setting', 'Issued', 'Ordered', 'In storage', 'Repair', 'Preventive'],
+    'purple'  => ['Filled', 'Closed', 'Waived', 'Archived', 'Left', 'Disposed', 'Inactive', 'Void'],
 ];
 
 function hr_badge(?string $status): string
@@ -681,6 +684,46 @@ function hr_module_tabs_config(): array
             ['/administrative/legal.php', 'Legal', 'scale', ['legal.view', 'legal.manage']],
             ['/administrative/visitors.php', 'Visitors', 'id-card', ['visitor.register', 'visitor.manage']],
         ]],
+        'logistics' => ['Logistics 1', [
+            ['/logistics/requests.php', 'Purchase requests', 'clipboard-list', ['purchase.request', 'purchase.approve', 'budget.check', 'purchase.order']],
+            ['/logistics/orders.php', 'Purchase orders', 'shopping-cart', ['purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage']],
+            ['/logistics/suppliers.php', 'Suppliers', 'store', ['supplier.manage', 'purchase.order', 'payables.manage', 'logistics.documents.view']],
+            ['/logistics/inventory.php', 'Inventory', 'package', ['inventory.view', 'inventory.request', 'inventory.manage']],
+            ['/logistics/assets.php', 'Assets and maintenance', 'wrench', ['asset.view', 'asset.manage', 'maintenance.request', 'maintenance.manage']],
+            ['/logistics/documents.php', 'Documents', 'folder-open', ['logistics.documents.view']],
+        ]],
+        'staffing' => ['Staffing', [
+            ['/staffing/planner.php', 'Staffing planner', 'trending-up', ['schedule.manage']],
+            ['/shift/assignShift.php', 'Shift & Schedule', 'calendar', ['schedule.manage']],
+        ]],
+        'hotel' => ['Hotel', [
+            ['/hotel/frontdesk.php', 'Front desk', 'concierge-bell', ['frontdesk.manage']],
+            ['/hotel/reservations.php', 'Reservations', 'calendar-check', ['reservation.manage']],
+            ['/hotel/rooms.php', 'Rooms and rates', 'bed-double', ['room.view', 'room.manage']],
+            ['/hotel/housekeeping.php', 'Housekeeping', 'sparkles', ['housekeeping.view', 'housekeeping.manage']],
+            ['/hotel/guests.php', 'Guests and feedback', 'users', ['guest.manage']],
+            ['/hotel/website.php', 'Website', 'globe', ['room.manage']],
+            ['/booking/index.php', 'Guest website', 'external-link', ['reservation.manage', 'room.manage'], true],
+        ]],
+        'restaurant' => ['Restaurant', [
+            ['/restaurant/pos.php', 'POS', 'monitor', ['pos.use', 'pos.supervise']],
+            ['/restaurant/kitchen.php', 'Kitchen display', 'chef-hat', ['kitchen.view']],
+            ['/restaurant/tables.php', 'Tables', 'armchair', ['table.manage']],
+            ['/restaurant/menu.php', 'Menu and recipes', 'utensils', ['menu.manage']],
+            ['/restaurant/banquets.php', 'Banquets and events', 'party-popper', ['banquet.manage']],
+        ]],
+        'fleet' => ['Fleet', [
+            ['/fleet/trips.php', 'Trips', 'route', ['trip.request', 'trip.dispatch', 'trip.drive']],
+            ['/fleet/vehicles.php', 'Vehicles and drivers', 'car', ['vehicle.manage']],
+            ['/fleet/costs.php', 'Fuel and costs', 'fuel', ['fuel.manage', 'fleet.reports']],
+        ]],
+        'financials' => ['Financials', [
+            ['/financials/payables.php', 'Payables and payments', 'banknote', ['payables.manage', 'disbursement.approve', 'disbursement.release']],
+            ['/financials/receivables.php', 'Receivables', 'receipt', ['receivables.manage']],
+            ['/financials/ledger.php', 'General ledger', 'book-open', ['ledger.view', 'ledger.post']],
+            ['/financials/budgets.php', 'Budgets', 'piggy-bank', ['budget.view', 'budget.manage']],
+            ['/financials/reports.php', 'Reports', 'landmark', ['fin.reports.view']],
+        ]],
         'announcements' => ['Announcements', [
             ['/announcements/board.php', 'Announcements and policies', 'megaphone', ['ess.profile.update', 'announcement.manage']],
         ]],
@@ -742,7 +785,7 @@ function hr_head(string $title): void
 {
     echo '<meta charset="UTF-8">' . "\n";
     echo '<meta name="viewport" content="width=device-width, initial-scale=1.0">' . "\n";
-    echo '<title>' . hr_e($title) . ' | ATIERA HR</title>' . "\n";
+    echo '<title>' . hr_e($title) . ' | ATIERA</title>' . "\n";
     echo '<meta name="csrf-token" content="' . hr_e(hr_csrf_token()) . '">' . "\n";
     echo '<link rel="icon" type="image/png" href="' . hr_e(hr3_url('/picture/logo2.png')) . '">' . "\n";
     echo '<script src="https://unpkg.com/lucide@latest"></script>' . "\n";

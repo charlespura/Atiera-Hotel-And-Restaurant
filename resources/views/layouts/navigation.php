@@ -52,6 +52,25 @@ $sidebarIcon = static function ($name) {
         'chart' => '<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
         'shield' => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
         'history' => '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+        'cart' => '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 8H6"/>',
+        'store' => '<path d="M3 9 5 3h14l2 6M3 9h18v1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M5 13v8h14v-8"/>',
+        'package' => '<path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+        'wrench' => '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/>',
+        'folder' => '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+        'receipt' => '<path d="M5 2v20l3-2 2 2 2-2 2 2 2-2 3 2V2l-3 2-2-2-2 2-2-2-2 2Z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+        'piggy' => '<path d="M19 9a7 7 0 0 0-7-4H9a7 7 0 0 0-6 7c0 2.2 1 4 2.6 5.3L6 21h3l.5-2h5l.5 2h3l.6-3.2A6 6 0 0 0 21 13h1V10h-2Z"/><path d="M15 10h.01"/>',
+        'landmark' => '<path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-7 10 7Z"/>',
+        'globe' => '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+        'bed' => '<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8M2 16h20M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4"/>',
+        'bell' => '<path d="M3 18h18M5 18a7 7 0 0 1 14 0M12 8V6M10 6h4"/>',
+        'sparkles' => '<path d="m12 3 1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8Z"/><path d="m19 15 .8 1.7 1.7.8-1.7.8L19 20l-.8-1.7-1.7-.8 1.7-.8Z"/>',
+        'utensils' => '<path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 0-3 2-3 5s1 4 3 4v9"/>',
+        'pos' => '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4M7 9h4"/>',
+        'chef' => '<path d="M6 13.9A4 4 0 0 1 7 6a5 5 0 0 1 10 0 4 4 0 0 1 1 7.9V20H6Z"/><path d="M6 17h12"/>',
+        'table' => '<path d="M3 8h18M5 8v12M19 8v12M8 8V5h8v3"/>',
+        'car' => '<path d="M5 17h14M3 13l2-6h14l2 6v4h-2a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H3Z"/>',
+        'route' => '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>',
+        'fuel' => '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 7h4"/>',
     ];
     $themeAttributes = in_array($name, ['moon', 'sun'], true) ? ' data-theme-icon="' . $name . '"' . ($name === 'sun' ? ' hidden' : '') : '';
     return '<svg' . $themeAttributes . ' width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? $paths['home']) . '</svg>';
@@ -111,6 +130,7 @@ $sidebarSections = [
     ],
     'HR3 · Operations' => array_merge($hr3Links, [
         ['Overtime & OB', '/overtime/requests.php', 'timer', '/overtime/', $canSee('overtime.request', 'overtime.approve', 'ob.request', 'ob.approve')],
+        ['Staffing Planner', '/staffing/planner.php', 'trending', '/staffing/', $canManage('schedule.manage')],
     ]),
     'HR4 · Payroll & HCM' => [
         ['Payroll', '/payroll/periods.php', 'banknote', '/payroll/', $canSee('payroll.run', 'payroll.approve', 'payroll.release')],
@@ -124,6 +144,41 @@ $sidebarSections = [
         ['Documents & Records', '/administrative/records.php', 'archive', '/administrative/records.php', $canSee('records.view', 'records.manage')],
         ['Legal', '/administrative/legal.php', 'scale', '/administrative/legal.php', $canSee('legal.view', 'legal.manage')],
         ['Visitors', '/administrative/visitors.php', 'badge', '/administrative/visitors.php', $canSee('visitor.register', 'visitor.manage')],
+    ],
+    'CORE1 · Hotel' => [
+        ['Front Desk', '/hotel/frontdesk.php', 'bell', '/hotel/frontdesk.php', $canSee('frontdesk.manage')],
+        ['Reservations', '/hotel/reservations.php', 'calendar', '/hotel/reservations.php', $canSee('reservation.manage')],
+        ['Rooms & Rates', '/hotel/rooms.php', 'bed', '/hotel/rooms.php', $canSee('room.view', 'room.manage')],
+        ['Housekeeping', '/hotel/housekeeping.php', 'sparkles', '/hotel/housekeeping.php', $canSee('housekeeping.view', 'housekeeping.manage')],
+        ['Guests & Feedback', '/hotel/guests.php', 'users', '/hotel/guests.php', $canSee('guest.manage')],
+        ['Website', '/hotel/website.php', 'globe', '/hotel/website.php', $canSee('room.manage')],
+    ],
+    'CORE2 · Restaurant' => [
+        ['POS', '/restaurant/pos.php', 'pos', '/restaurant/pos.php', $canSee('pos.use', 'pos.supervise')],
+        ['Kitchen Display', '/restaurant/kitchen.php', 'chef', '/restaurant/kitchen.php', $canSee('kitchen.view')],
+        ['Tables', '/restaurant/tables.php', 'table', '/restaurant/tables.php', $canSee('table.manage')],
+        ['Menu & Recipes', '/restaurant/menu.php', 'utensils', '/restaurant/menu.php', $canSee('menu.manage')],
+        ['Banquets & Events', '/restaurant/banquets.php', 'calendar', '/restaurant/banquets.php', $canSee('banquet.manage')],
+    ],
+    'LOG1 · Logistics' => [
+        ['Purchase Requests', '/logistics/requests.php', 'clipboard', '/logistics/requests.php', $canSee('purchase.request', 'purchase.approve', 'budget.check', 'purchase.order')],
+        ['Purchase Orders', '/logistics/orders.php', 'cart', '/logistics/orders.php', $canSee('purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage')],
+        ['Suppliers', '/logistics/suppliers.php', 'store', '/logistics/suppliers.php', $canSee('supplier.manage', 'purchase.order', 'payables.manage', 'logistics.documents.view')],
+        ['Inventory', '/logistics/inventory.php', 'package', '/logistics/inventory.php', $canSee('inventory.view', 'inventory.request', 'inventory.manage')],
+        ['Assets & Maintenance', '/logistics/assets.php', 'wrench', '/logistics/assets.php', $canSee('asset.view', 'asset.manage', 'maintenance.request', 'maintenance.manage')],
+        ['Logistics Documents', '/logistics/documents.php', 'folder', '/logistics/documents.php', $canSee('logistics.documents.view')],
+    ],
+    'LOG2 · Fleet' => [
+        ['Trips', '/fleet/trips.php', 'route', '/fleet/trips.php', $canSee('trip.request', 'trip.dispatch', 'trip.drive')],
+        ['Vehicles & Drivers', '/fleet/vehicles.php', 'car', '/fleet/vehicles.php', $canSee('vehicle.manage')],
+        ['Fuel & Costs', '/fleet/costs.php', 'fuel', '/fleet/costs.php', $canSee('fuel.manage', 'fleet.reports')],
+    ],
+    'FIN · Financials' => [
+        ['Payables & Payments', '/financials/payables.php', 'banknote', '/financials/payables.php', $canSee('payables.manage', 'disbursement.approve', 'disbursement.release')],
+        ['Receivables', '/financials/receivables.php', 'receipt', '/financials/receivables.php', $canSee('receivables.manage')],
+        ['General Ledger', '/financials/ledger.php', 'book', '/financials/ledger.php', $canSee('ledger.view', 'ledger.post')],
+        ['Budgets', '/financials/budgets.php', 'piggy', '/financials/budgets.php', $canSee('budget.view', 'budget.manage')],
+        ['Financial Reports', '/financials/reports.php', 'landmark', '/financials/reports.php', $canSee('fin.reports.view')],
     ],
     'Administration' => [
         ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php', $roles === 'Admin'],
@@ -163,13 +218,13 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
 <a class="skip-link" href="#app-page-content">Skip to main content</a>
 <div class="mobile-page-bar">
     <button id="mobile-menu-button" class="mobile-menu-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><?= $sidebarIcon('menu') ?></button>
-    <a class="mobile-workspace-brand" href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>"><strong>ATIERA</strong><span>People workspace</span></a>
+    <a class="mobile-workspace-brand" href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>"><strong>ATIERA</strong><span>Hotel &amp; Restaurant</span></a>
 </div>
 <aside id="sidebar" class="app-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
-        <a href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>" class="sidebar-brand-link" aria-label="HR workspace dashboard">
+        <a href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>" class="sidebar-brand-link" aria-label="ATIERA Hotel &amp; Restaurant dashboard">
             <span class="sidebar-brand-mark"><img src="<?= hr3_url() ?>/picture/logo2.png" alt="" width="36" height="36"></span>
-            <span class="sidebar-brand-copy"><strong>ATIERA</strong><span>People workspace</span></span>
+            <span class="sidebar-brand-copy"><strong>ATIERA</strong><span>Hotel &amp; Restaurant</span></span>
         </a>
         <button id="sidebar-mobile-close" class="sidebar-mobile-close" type="button" aria-label="Close navigation"><?= $sidebarIcon('close') ?></button>
         <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Collapse navigation" aria-controls="sidebar" aria-expanded="true"><?= $sidebarIcon('chevron') ?></button>

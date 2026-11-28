@@ -6,7 +6,7 @@ hr_require_any('role.assign', 'rbac.manage');
 $main = hr_main();
 $canManage = hr_can('rbac.manage');
 $roles = hr_all("SELECT role_id, name FROM $main.roles ORDER BY FIELD(name, 'Employee', 'Manager', 'Interviewer', 'Recruiter', 'Training Officer', 'HR3 Admin', 'Payroll Officer', 'Finance', 'Administrative Officer', 'Admin', 'Super Admin'), name");
-$permissions = hr_all("SELECT permission_id, name, module, description FROM $main.permissions WHERE name LIKE '%.%' ORDER BY FIELD(module, 'HR1', 'HR2', 'HR3', 'HR4', 'ADM', 'SYS'), name");
+$permissions = hr_all("SELECT permission_id, name, module, description FROM $main.permissions WHERE name LIKE '%.%' ORDER BY FIELD(module, 'HR1', 'HR2', 'HR3', 'HR4', 'ADM', 'CORE1', 'CORE2', 'LOG1', 'LOG2', 'FIN', 'SYS'), name");
 
 if (hr_is_post()) {
     hr_csrf_check();

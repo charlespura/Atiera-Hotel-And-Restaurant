@@ -249,6 +249,13 @@ try {
                 if (isset($record['employee_name']) && $result['scope'] === 'self' && $record['employee_name'] !== $ownName) $valid = false;
                 if (isset($record['employee_name']) && $result['scope'] === 'department' && !in_array($record['employee_name'], $departmentAndOwn, true)) $valid = false;
             }
+            // FIN payments: payroll, employee claim and final pay vouchers never show the amount or the employee.
+            if ($dataset === 'payments') {
+                foreach ($result['records'] ?? [] as $record) {
+                    if (in_array($record['payee_type'], ['Payroll', 'Employee claim', 'Final pay'], true) && $record['net_amount'] !== null) $valid = false;
+                    if (in_array($record['payee_type'], ['Employee claim', 'Final pay'], true) && $record['payee'] !== 'Employee (hidden)') $valid = false;
+                }
+            }
             $check($roleName . ' module ' . $dataset . ' reads safely within scope', $valid);
             $mine = $rbac->execute(HrModuleDataTools::NAME, ['dataset' => $dataset, 'self_only' => true]);
             $selfValid = ($mine['success'] ?? false) === true;
@@ -258,7 +265,7 @@ try {
             $check($roleName . ' module ' . $dataset . ' self_only stays mine', $selfValid);
         }
         if ($roleName === 'Super Admin') {
-            $check('Super Admin sees every module dataset', count($datasets) === 30);
+            $check('Super Admin sees every module dataset', count($datasets) === 52);
             $check('Super Admin HR3 scope is all departments', ChatbotAccess::fromIdentity($rbacIdentity)->overall() === 'all');
             $check('Super Admin gets global account totals', array_key_exists('global_account_totals', $rbac->execute('get_user_statistics', [])));
         }
