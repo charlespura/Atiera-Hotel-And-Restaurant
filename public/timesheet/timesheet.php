@@ -1240,46 +1240,6 @@ if(isset($_GET['export'])) {
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
 <style>
-/* Custom styles for export dropdown */
-.export-dropdown {
-    position: relative;
-    display: inline-block;
-}
-
-.export-dropdown-content {
-    display: none;
-    position: absolute;
-    right: 0;
-    background-color: white;
-    min-width: 160px;
-    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
-    z-index: 1;
-    border-radius: 0.5rem;
-    overflow: hidden;
-}
-
-.export-dropdown:hover .export-dropdown-content {
-    display: block;
-}
-
-.export-dropdown-content a {
-    color: #333;
-    padding: 12px 16px;
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: background-color 0.3s;
-}
-
-.export-dropdown-content a:hover {
-    background-color: #f1f5f9;
-}
-
-.export-dropdown-content a i {
-    width: 18px;
-    height: 18px;
-}
 .timesheet-highlight {
     outline: 2px solid #f59e0b;
     background-color: #fffbeb;
@@ -1330,36 +1290,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
          <div class="bg-white shadow-md rounded-2xl p-6 md:p-10 w-full mx-auto mt-6 mb-10">
     <div class="max-w-7xl mx-auto">
-        <div class="flex justify-between items-center mb-4">
+        <div class="mb-4">
             <h1 class="text-2xl font-bold flex items-center gap-2">
                 <i data-lucide="clock"></i>
                 Timesheet Management (<?= htmlspecialchars($role) ?>)
             </h1>
-            
-            <?php if (in_array($role, ['Admin', 'Manager'])): ?>
-            <!-- Export Dropdown -->
-            <div class="export-dropdown">
-                <button class="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700 transition">
-                    <i data-lucide="download" class="w-4 h-4"></i>
-                    Export Report
-                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                </button>
-                <div class="export-dropdown-content">
-                    <a href="?<?= http_build_query(array_merge($_GET, ['export' => 'pdf'])) ?>" target="_blank">
-                        <i data-lucide="file-text" class="w-4 h-4 text-red-500"></i>
-                        PDF Document
-                    </a>
-                    <a href="?<?= http_build_query(array_merge($_GET, ['export' => 'excel'])) ?>">
-                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-green-600"></i>
-                        Excel Spreadsheet
-                    </a>
-                    <a href="?<?= http_build_query(array_merge($_GET, ['export' => 'csv'])) ?>">
-                        <i data-lucide="table" class="w-4 h-4 text-blue-600"></i>
-                        CSV File
-                    </a>
-                </div>
-            </div>
-            <?php endif; ?>
         </div>
 
         <?php $canEdit = in_array($role, ['Manager', 'Admin']); ?>

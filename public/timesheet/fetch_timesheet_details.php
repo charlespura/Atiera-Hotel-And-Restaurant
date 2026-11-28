@@ -32,7 +32,7 @@ $role = hr3_role('timesheet');
 $employeeScope = $role === 'Employee' ? ' AND t.user_id = ?' : '';
 $detailsQuery = $mainConn->prepare("
     SELECT 
-        CONCAT(e.first_name, ' ', e.last_name) AS employee_name, 
+        COALESCE(NULLIF(TRIM(CONCAT_WS(' ', NULLIF(e.first_name, ''), NULLIF(e.last_name, ''))), ''), 'N/A') AS employee_name,
         d.name AS department_name,
         p.title AS position_title,
         SUM(t.total_hours) AS total_hours,
@@ -85,7 +85,7 @@ if ($details->num_rows === 0) {
   <tbody>
     <?php while ($emp = $details->fetch_assoc()): ?>
       <tr class="border-b hover:bg-gray-50">
-        <td class="px-4 py-3"><?= htmlspecialchars($emp['employee_name']) ?></td>
+        <td class="px-4 py-3"><?= htmlspecialchars((string) ($emp['employee_name'] ?? 'N/A'), ENT_QUOTES, 'UTF-8') ?></td>
         <td class="px-4 py-3"><?= htmlspecialchars($emp['department_name'] ?? 'N/A') ?></td>
         <td class="px-4 py-3"><?= htmlspecialchars($emp['position_title'] ?? 'N/A') ?></td>
         <td class="px-4 py-3 font-semibold text-gray-800 timesheet-details-number"><?= $emp['days_worked'] ?> days</td>

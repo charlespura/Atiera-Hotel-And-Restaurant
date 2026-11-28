@@ -105,13 +105,6 @@ $result = $shiftConn->query($sql);
     <!-- DataTables CSS -->
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 
-    <!-- Download PDF -->
-    <a id="downloadPdf" 
-       href="<?= hr3_url() ?>/shift/shiftSchedulereport.php" target="_blank"
-       class="inline-block bg-green-500 text-white px-4 py-2 rounded mt-3">
-       Download PDF
-    </a>
-
    <!-- Filters -->
 <div class="mb-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
   <input type="date" id="dateFilter" class="p-2 border rounded w-full" placeholder="Filter by Date">
@@ -200,44 +193,23 @@ $(document).ready(function () {
         var val = this.value;
         // Exact match for date
         table.column(0).search(val ? '^' + val + '$' : '', true, false).draw();
-        updatePdfLink();
     });
 
     $('#empFilter').on('keyup change', function () {
         table.column(1).search(this.value).draw();
-        updatePdfLink();
     });
 
     $('#shiftFilter').on('keyup change', function () {
         table.column(2).search(this.value).draw();
-        updatePdfLink();
     });
 
     $('#statusFilter').on('keyup change', function () {
         table.column(4).search(this.value).draw();
-        updatePdfLink();
     });
 
     $('#notesFilter').on('keyup change', function () {
         table.column(5).search(this.value).draw();
-        updatePdfLink();
     });
-
-    // --- Update PDF Link dynamically based on filters ---
-    function updatePdfLink() {
-        let baseUrl = '<?= hr3_url() ?>/shift/shiftSchedulereport.php';
-        let params = new URLSearchParams({
-            filter_date: $('#dateFilter').val(),
-            filter_emp: $('#empFilter').val(),
-            filter_shift: $('#shiftFilter').val(),
-            filter_status: $('#statusFilter').val(),
-            filter_notes: $('#notesFilter').val()
-        });
-        $('#downloadPdf').attr('href', baseUrl + '?' + params.toString());
-    }
-
-    // Initialize PDF link on page load
-    updatePdfLink();
 });
 </script>
 
@@ -308,13 +280,6 @@ $result = $shiftConn->query($sql);
     <!-- DataTables CSS -->
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 
-    <!-- Download PDF -->
-    <a id="downloadPdf" 
-       href="<?= hr3_url() ?>/shift/shiftSchedulereport.php" target="_blank"
-       class="inline-block bg-green-500 text-white px-4 py-2 rounded mt-3">
-       Download PDF
-    </a>
-
    <!-- Filters -->
 <div class="mb-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
   <input type="date" id="dateFilter" class="p-2 border rounded w-full" placeholder="Filter by Date">
@@ -403,44 +368,23 @@ $(document).ready(function () {
         var val = this.value;
         // Exact match for date
         table.column(0).search(val ? '^' + val + '$' : '', true, false).draw();
-        updatePdfLink();
     });
 
     $('#empFilter').on('keyup change', function () {
         table.column(1).search(this.value).draw();
-        updatePdfLink();
     });
 
     $('#shiftFilter').on('keyup change', function () {
         table.column(2).search(this.value).draw();
-        updatePdfLink();
     });
 
     $('#statusFilter').on('keyup change', function () {
         table.column(4).search(this.value).draw();
-        updatePdfLink();
     });
 
     $('#notesFilter').on('keyup change', function () {
         table.column(5).search(this.value).draw();
-        updatePdfLink();
     });
-
-    // --- Update PDF Link dynamically based on filters ---
-    function updatePdfLink() {
-        let baseUrl = '<?= hr3_url() ?>/shift/shiftSchedulereport.php';
-        let params = new URLSearchParams({
-            filter_date: $('#dateFilter').val(),
-            filter_emp: $('#empFilter').val(),
-            filter_shift: $('#shiftFilter').val(),
-            filter_status: $('#statusFilter').val(),
-            filter_notes: $('#notesFilter').val()
-        });
-        $('#downloadPdf').attr('href', baseUrl + '?' + params.toString());
-    }
-
-    // Initialize PDF link on page load
-    updatePdfLink();
 });
 </script>
 

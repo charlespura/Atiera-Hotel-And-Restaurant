@@ -388,7 +388,7 @@ if ($selected_department) {
         <option value="21" <?= ($_POST['duration_days'] ?? '') == '21' ? 'selected' : '' ?>>3 Weeks</option>
         <option value="30" <?= ($_POST['duration_days'] ?? '') == '30' ? 'selected' : '' ?>>1 Month</option>
     </select>
-       <button type="submit" class="bg-blue-500 text-white p-3 rounded-lg mt-4">Auto Balance Shifts</button>
+       <button type="submit" class="ui-button ui-button-primary mt-4">Auto Balance Shifts</button>
 </div>
 
 <script>
