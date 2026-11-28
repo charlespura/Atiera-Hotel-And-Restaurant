@@ -155,6 +155,17 @@ function hr3_notify_approvers(string $permission, ?string $departmentId, string 
  * Wording helpers
  * ==================================================================== */
 
+/** " Reason: No official receipt." (shortened to 160 characters, ends with a full stop); empty without text. */
+function hr3n_note(string $label, ?string $text): string
+{
+    $text = trim(preg_replace('/\s+/', ' ', (string) $text));
+    if ($text === '') {
+        return '';
+    }
+    $text = mb_strimwidth($text, 0, 160, '…');
+    return " $label: $text" . (preg_match('/[.!?…]$/u', $text) ? '' : '.');
+}
+
 /** "Wed, Nov 26" */
 function hr3n_day(string $date): string
 {
@@ -305,7 +316,7 @@ function hr3_notify_shift_request_submitted(?string $requestId, ?string $actor =
         if (!$request || !$info) {
             return 0;
         }
-        $note = trim((string) $request['notes']) !== '' ? ' Note: ' . mb_strimwidth(trim($request['notes']), 0, 160, '…') : '';
+        $note = hr3n_note('Note', $request['notes']);
         return hr3_notify_approvers('schedule.manage', $info[1], 'employee_shift_requests', $request['request_id'],
             'Shift request from ' . $info[2], $info[2] . ' asked for ' . hr3n_shift_request_text($request) . '.' . $note,
             ['actor' => $actor ?? hr3_actor() ?? $info[0]]);
@@ -414,7 +425,7 @@ function hr3_notify_leave_requested($leaveRequestId, ?string $actor = null): int
         if (!$info) {
             return 0;
         }
-        $reason = trim((string) $leave['reason']) !== '' ? ' Reason: ' . mb_strimwidth(trim($leave['reason']), 0, 160, '…') : '';
+        $reason = hr3n_note('Reason', $leave['reason']);
         return hr3_notify_approvers('leave.approve', $info[1], 'leave_requests', (string) $leave['leave_request_id'],
             'Leave request from ' . $info[2], $info[2] . ' requested ' . hr3n_leave_text($leave) . '.' . $reason,
             ['actor' => $actor ?? hr3_actor() ?? $info[0]]);
@@ -469,6 +480,105 @@ function hr3_notify_leave_balance(?string $employeeId, $leaveTypeId, $oldTotal, 
 }
 
 /* ======================================================================
+ * Claims
+ * ==================================================================== */
+
+/** A claim with its event type name, or null. */
+function hr3_claim(?string $claimId): ?array
+{
+    return hr3n_rows(hr3n_db('main'), 'SELECT c.claim_id, c.employee_id, c.reference_id, c.status, c.currency_code, c.total_amount, c.remarks,
+                                              c.cancelled_reason, t.event_name
+                                         FROM claims c LEFT JOIN claim_event_types t ON t.event_type_id = c.event_type_id
+                                        WHERE c.claim_id = ? LIMIT 1', [(string) $claimId])[0] ?? null;
+}
+
+/** "₱1,250.00", "USD 12.50" */
+function hr3n_money($amount, ?string $currency): string
+{
+    $currency = strtoupper(trim((string) $currency)) ?: 'PHP';
+    $amount = number_format((float) $amount, 2);
+    return $currency === 'PHP' ? "₱$amount" : "$currency $amount";
+}
+
+/** "claim 20261128093012 for ₱1,250.00 (Transportation)" */
+function hr3n_claim_text(array $claim): string
+{
+    $type = trim((string) ($claim['event_name'] ?? ''));
+    return 'claim ' . $claim['reference_id'] . ' for ' . hr3n_money($claim['total_amount'], $claim['currency_code']) . ($type !== '' ? " ($type)" : '');
+}
+
+/** Peso claims are paid from a payment voucher in FIN → Payments (fin_sync_hr_vouchers()); other currencies are marked paid in Claims. */
+function hr3n_claim_paid_in_fin(array $claim): bool
+{
+    return strtoupper(trim((string) $claim['currency_code']) ?: 'PHP') === 'PHP' && (float) $claim['total_amount'] > 0;
+}
+
+/** A submitted claim: tell the users with claims.approve for the employee's department. Drafts tell nobody. */
+function hr3_notify_claim_submitted(?string $claimId, ?string $actor = null): int
+{
+    try {
+        $claim = $claimId ? hr3_claim($claimId) : null;
+        if (!$claim || $claim['status'] !== 'Submitted') {
+            return 0;
+        }
+        $info = hr3_employee_info($claim['employee_id']);
+        if (!$info) {
+            return 0;
+        }
+        $purpose = hr3n_note('Purpose', $claim['remarks']);
+        return hr3_notify_approvers('claims.approve', $info[1], 'claims', (string) $claim['claim_id'],
+            'Claim from ' . $info[2], $info[2] . ' submitted ' . hr3n_claim_text($claim) . '.' . $purpose,
+            ['actor' => $actor ?? hr3_actor() ?? $info[0]]);
+    } catch (Throwable $error) {
+        error_log('HR3 claim notification failed: ' . $error->getMessage());
+        return 0;
+    }
+}
+
+/**
+ * An approved, rejected, paid or cancelled claim: tell the employee (with the reason when there is one).
+ * An approved claim also goes to whoever pays it. FIN → Payments sends its own "Claim paid" message, so it
+ * does not call this.
+ */
+function hr3_notify_claim_decided(?string $claimId, ?string $actor = null, ?string $reason = null): bool
+{
+    try {
+        $claim = $claimId ? hr3_claim($claimId) : null;
+        if (!$claim || !in_array($claim['status'], ['Approved', 'Rejected', 'Paid', 'Cancelled'], true)) {
+            return false;
+        }
+        $actor = $actor ?? hr3_actor();
+        $text = hr3n_claim_text($claim);
+        $reason = hr3n_note('Reason', $reason ?? $claim['cancelled_reason']);
+        $inFin = hr3n_claim_paid_in_fin($claim);
+        [$title, $message] = match ($claim['status']) {
+            'Approved' => ['Claim approved', "Your $text was approved." . ($inFin ? ' Finance will release the payment.' : '')],
+            'Rejected' => ['Claim not approved', "Your $text was not approved.$reason"],
+            'Paid' => ['Claim paid', "Your $text was paid."],
+            default => ['Claim cancelled', "Your $text was cancelled.$reason"],
+        };
+        $sent = hr3_notify_employee($claim['employee_id'], 'claims', (string) $claim['claim_id'], $title, $message, ['actor' => $actor]);
+
+        if ($claim['status'] === 'Approved') {
+            $info = hr3_employee_info($claim['employee_id']);
+            $about = ($info[2] ?? 'An employee') . "'s $text was approved.";
+            if ($inFin) {
+                // Like approved payroll: the voucher appears in FIN → Payments, where disbursement.release pays it.
+                hr3_notify_approvers('disbursement.release', null, 'fin_vouchers', (string) $claim['claim_id'],
+                    'Claim approved: ready to pay', "$about Pay it in FIN → Payments.", ['actor' => $actor]);
+            } else {
+                hr3_notify_approvers('claims.pay', $info[1] ?? null, 'claims', (string) $claim['claim_id'],
+                    'Claim approved: ready to pay', "$about Mark it paid in Claims after paying it.", ['actor' => $actor]);
+            }
+        }
+        return $sent;
+    } catch (Throwable $error) {
+        error_log('HR3 claim notification failed: ' . $error->getMessage());
+        return false;
+    }
+}
+
+/* ======================================================================
  * Sent at the end of the request: after transactions commit and balances are updated, so messages show the
  * final state, and a change that was rolled back sends nothing (the helpers re-read the saved status).
  * ==================================================================== */
@@ -499,4 +609,16 @@ function hr3_leave_requested($leaveRequestId, ?string $actor = null): void
 function hr3_leave_decided($leaveRequestId, ?string $actor = null): void
 {
     hr3_later('hr3_notify_leave_decided', [$leaveRequestId, $actor ?? hr3_actor()]);
+}
+
+/** A claim was submitted for approval. */
+function hr3_claim_submitted(?string $claimId, ?string $actor = null): void
+{
+    hr3_later('hr3_notify_claim_submitted', [$claimId, $actor ?? hr3_actor()]);
+}
+
+/** A claim was approved, rejected, paid or cancelled ($reason when it is not saved in cancelled_reason). */
+function hr3_claim_decided(?string $claimId, ?string $actor = null, ?string $reason = null): void
+{
+    hr3_later('hr3_notify_claim_decided', [$claimId, $actor ?? hr3_actor(), $reason]);
 }

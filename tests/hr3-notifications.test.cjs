@@ -27,7 +27,7 @@ test('the helper is self-contained and a failing notification never breaks the a
     assert.match(helper, /function hr3_notify\(\?string \$userId,[\s\S]*?if \(!\$userId \|\| \$userId === \(\$options\['actor'\] \?\? null\)\) \{\s*return false;/,
         'nobody is told about their own action');
     for (const fn of ['hr3_notify', 'hr3_notify_approvers', 'hr3_notify_schedule_week', 'hr3_notify_shift_request_submitted', 'hr3_notify_shift_request_decided',
-        'hr3_notify_leave_requested', 'hr3_notify_leave_decided', 'hr3_notify_leave_balance']) {
+        'hr3_notify_leave_requested', 'hr3_notify_leave_decided', 'hr3_notify_leave_balance', 'hr3_notify_claim_submitted', 'hr3_notify_claim_decided']) {
         const body = helper.slice(helper.indexOf(`function ${fn}(`), helper.indexOf('\n}\n', helper.indexOf(`function ${fn}(`)));
         assert.match(body, /catch \(Throwable \$error\)/, `${fn} logs failures instead of throwing`);
     }
@@ -148,6 +148,60 @@ test('leave requests go to leave approvers, and decisions and balances to the em
         'requests and decisions are sent at the end of the request, after the balance is updated and the transaction is committed');
 });
 
+test('claim messages read naturally', (t) => {
+    const out = runPhp(t, `
+        require getenv('HR_TEST_ROOT') . '/app/Support/hr3_notifications.php';
+        $claim = ['reference_id' => '20261128093012', 'total_amount' => '1250.00', 'currency_code' => 'PHP', 'event_name' => 'Transportation'];
+        echo json_encode([
+            hr3n_claim_text($claim),
+            hr3n_claim_text(['currency_code' => 'usd', 'total_amount' => '40.5', 'event_name' => null] + $claim),
+            hr3n_claim_paid_in_fin($claim),
+            hr3n_claim_paid_in_fin(['currency_code' => 'USD'] + $claim),
+            hr3n_claim_paid_in_fin(['total_amount' => '0.00'] + $claim),
+            hr3n_note('Reason', "No official   receipt"),
+            hr3n_note('Purpose', 'Taxi to the supplier!'),
+            hr3n_note('Reason', '  '),
+        ]);`);
+    if (!out) return;
+    assert.deepEqual(out, [
+        'claim 20261128093012 for ₱1,250.00 (Transportation)',
+        'claim 20261128093012 for USD 40.50',
+        true,
+        false,
+        false,
+        ' Reason: No official receipt.',
+        ' Purpose: Taxi to the supplier!',
+        '',
+    ]);
+});
+
+test('submitted claims go to claim approvers, and decisions to the employee, from every channel', () => {
+    const calls = {
+        // file: [submitted, decided]
+        'public/claims/claims.php': [1, 3],
+        'public/claims/viewAssignClaim.php': [1, 3],
+        'public/api/chatbotApi.php': [1, 5],
+        'public/mobileAppApi/mobile_claimsApi.php': [1, 5],
+    };
+    for (const [file, [submitted, decided]] of Object.entries(calls)) {
+        const source = read(file);
+        assert.match(source, /hr3_notifications\.php/, `${file} loads the helper`);
+        assert.equal((source.match(/hr3_claim_submitted\(/g) || []).length, submitted, `${file}: submitted claims`);
+        assert.equal((source.match(/hr3_claim_decided\(/g) || []).length, decided, `${file}: approvals, rejections, payments and cancellations`);
+    }
+    for (const file of ['public/api/chatbotApi.php', 'public/mobileAppApi/mobile_claimsApi.php']) {
+        assert.match(read(file), /\$changing = \$\w+->query\("SELECT claim_id FROM claims WHERE claim_id IN \(\$idsList\) AND \$statusFilter"\)[\s\S]*?foreach \(\$changing as \$row\) \{\s*hr3_claim_decided\(\$row\['claim_id'\]/,
+            `${file}: a bulk action tells only the employees whose claims it changed`);
+    }
+    assert.match(helper, /hr3_notify_approvers\('claims\.approve', \$info\[1\], 'claims'/);
+    assert.match(helper, /hr3_notify_approvers\('disbursement\.release', null, 'fin_vouchers'/, 'approved peso claims go to FIN → Payments, like approved payroll');
+    assert.match(helper, /hr3_notify_approvers\('claims\.pay', /, 'other currencies go to whoever marks claims paid');
+    assert.match(helper, /if \(!\$claim \|\| \$claim\['status'\] !== 'Submitted'\) \{\s*return 0;/, 'a draft tells nobody');
+    const fin = read('app/Support/fin.php');
+    assert.match(fin, /'Claim paid',/, 'FIN → Payments sends its own message with the payment method');
+    assert.doesNotMatch(fin, /hr3_claim_decided|hr3_notifications/, 'so it does not send a second one');
+});
+
 test('the migrations remove only the triggers the code replaces, and an imported migration is never edited', () => {
     for (const trigger of ['trg_employee_schedule_notify', 'trg_employee_schedule_update_notify', 'trg_shift_request_notify']) {
         assert.match(migration, new RegExp(`DROP TRIGGER IF EXISTS ${trigger};`));
@@ -161,7 +215,13 @@ test('the migrations remove only the triggers the code replaces, and an imported
     for (const sql of [migration, leave]) {
         assert.doesNotMatch(sql, /DROP TRIGGER IF EXISTS trg_(claim|timesheet|attendance)/, 'claims, timesheet and attendance triggers stay until their code is moved');
     }
+    const claims = read('database/migrations/20261204_claim_notifications_in_php.sql');
+    for (const trigger of ['trg_claim_notify', 'trg_claim_status_update_notify']) {
+        assert.match(claims, new RegExp(`DROP TRIGGER IF EXISTS ${trigger};`));
+    }
+    assert.doesNotMatch(claims, /DROP TRIGGER IF EXISTS trg_(claim_expense|timesheet|attendance)/, 'claim totals are a data rule; timesheet and attendance move later');
     const readme = read('README.md');
     assert.match(readme, /20261202_hr3_notifications_in_php\.sql/);
     assert.match(readme, /20261203_leave_notifications_in_php\.sql/);
+    assert.match(readme, /20261204_claim_notifications_in_php\.sql/);
 });

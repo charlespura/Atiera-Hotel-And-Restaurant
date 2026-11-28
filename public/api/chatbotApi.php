@@ -4830,6 +4830,7 @@ function submitClaim() {
     $stmt->bind_param("ss", $claimId, $employeeId);
     
     if ($stmt->execute() && $stmt->affected_rows > 0) {
+        hr3_claim_submitted($claimId, $GLOBALS['userId'] ?? null); // tell the approvers
         sendJsonResponse(['success' => true, 'message' => 'Claim submitted successfully']);
     } else {
         sendJsonResponse(['success' => false, 'error' => 'Failed to submit claim']);
@@ -4902,6 +4903,7 @@ function cancelClaim() {
     $stmt->bind_param("sss", $employeeId, $reason, $claimId);
     
     if ($stmt->execute() && $stmt->affected_rows > 0) {
+        hr3_claim_decided($claimId, $GLOBALS['userId'] ?? null); // tell the employee when someone else cancelled it
         sendJsonResponse(['success' => true, 'message' => 'Claim cancelled successfully']);
     } else {
         sendJsonResponse(['success' => false, 'error' => 'Failed to cancel claim']);
@@ -4978,6 +4980,7 @@ function approveClaim() {
         $commentStmt->bind_param("ssss", $commentId, $claimId, $employeeId, $commentText);
         $commentStmt->execute();
         
+        hr3_claim_decided($claimId, $GLOBALS['userId'] ?? null); // tell the employee, and whoever pays it
         sendJsonResponse(['success' => true, 'message' => 'Claim approved successfully']);
     } else {
         sendJsonResponse(['success' => false, 'error' => 'Database error: ' . $mainConn->error]);
@@ -5054,6 +5057,7 @@ function rejectClaim() {
         $commentStmt->bind_param("ssss", $commentId, $claimId, $employeeId, $commentText);
         $commentStmt->execute();
         
+        hr3_claim_decided($claimId, $GLOBALS['userId'] ?? null, $reason); // tell the employee, with the reason
         sendJsonResponse(['success' => true, 'message' => 'Claim rejected successfully']);
     } else {
         sendJsonResponse(['success' => false, 'error' => 'Database error: ' . $mainConn->error]);
@@ -5122,6 +5126,7 @@ function payClaim() {
         $commentStmt->bind_param("ssss", $commentId, $claimId, $employeeId, $commentText);
         $commentStmt->execute();
         
+        hr3_claim_decided($claimId, $GLOBALS['userId'] ?? null); // tell the employee
         sendJsonResponse(['success' => true, 'message' => 'Claim marked as paid successfully']);
     } else {
         sendJsonResponse(['success' => false, 'error' => 'Database error: ' . $mainConn->error]);
@@ -5216,18 +5221,17 @@ function bulkClaimAction() {
     
     $updateSql .= ", updated_at = NOW() WHERE claim_id IN ($idsList)";
     
-    switch ($bulkAction) {
-        case 'Approved':
-        case 'Rejected':
-            $updateSql .= " AND status = 'Submitted'";
-            break;
-        case 'Cancelled':
-            $updateSql .= " AND status IN ('Initiated', 'Submitted')";
-            break;
-    }
-    
+    // Approve and reject submitted claims; cancel drafts and submitted ones
+    $statusFilter = $bulkAction === 'Cancelled' ? "status IN ('Initiated', 'Submitted')" : "status = 'Submitted'";
+    $updateSql .= " AND $statusFilter";
+    // Only the claims this update changes get a message (the others were already decided)
+    $changing = $mainConn->query("SELECT claim_id FROM claims WHERE claim_id IN ($idsList) AND $statusFilter")->fetch_all(MYSQLI_ASSOC);
+
     if ($mainConn->query($updateSql)) {
         $affectedRows = $mainConn->affected_rows;
+        foreach ($changing as $row) {
+            hr3_claim_decided($row['claim_id'], $GLOBALS['userId'] ?? null, $bulkAction === 'Rejected' ? $remarks : null); // tell each employee
+        }
         sendJsonResponse(['success' => true, 'message' => "$affectedRows claim(s) $bulkAction successfully"]);
     } else {
         sendJsonResponse(['success' => false, 'error' => 'Database error: ' . $mainConn->error]);
