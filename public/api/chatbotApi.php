@@ -2250,28 +2250,34 @@ function cancelLeaveRequest() {
     }
     
     $mainConn->begin_transaction();
-    
+
     try {
+        // Only if the status is still the one checked above: a second tap must not return the days twice.
+        $updateStmt = $mainConn->prepare("
+            UPDATE leave_requests
+            SET status = 'Cancelled'
+            WHERE leave_request_id = ? AND status = ?
+        ");
+        $updateStmt->bind_param("is", $requestId, $request['status']);
+        $updateStmt->execute();
+        $changed = $updateStmt->affected_rows;
+        $updateStmt->close();
+        if ($changed !== 1) {
+            $mainConn->rollback();
+            sendJsonResponse(['success' => false, 'error' => 'This request was already changed. Refresh and try again.']);
+        }
+
         if ($request['status'] === 'Approved') {
             $updateStmt = $mainConn->prepare("
-                UPDATE employee_leave_balance 
-                SET used_days = used_days - ? 
+                UPDATE employee_leave_balance
+                SET used_days = GREATEST(used_days - ?, 0)
                 WHERE employee_id = ? AND leave_type_id = ?
             ");
             $updateStmt->bind_param("dsi", $request['total_days'], $request['employee_id'], $request['leave_type_id']);
             $updateStmt->execute();
             $updateStmt->close();
         }
-        
-        $updateStmt = $mainConn->prepare("
-            UPDATE leave_requests 
-            SET status = 'Cancelled'
-            WHERE leave_request_id = ?
-        ");
-        $updateStmt->bind_param("i", $requestId);
-        $updateStmt->execute();
-        $updateStmt->close();
-        
+
         $mainConn->commit();
         hr3_leave_decided($requestId, hr3_employee_info($employeeId)[0] ?? null); // tell the employee
         
@@ -2352,14 +2358,19 @@ function approveLeaveRequest() {
             UPDATE leave_requests 
             SET status = 'Approved', 
                 approved_by = ?, 
-                approved_date = NOW(), 
+                approved_date = NOW(),
                 reason = ?
-            WHERE leave_request_id = ?
+            WHERE leave_request_id = ? AND status = 'Pending'
         ");
         $updateStmt->bind_param("ssi", $approverId, $newRemarks, $requestId);
         $updateStmt->execute();
+        $changed = $updateStmt->affected_rows;
         $updateStmt->close();
-        
+        if ($changed !== 1) { // a second tap must not deduct the days twice
+            $mainConn->rollback();
+            sendJsonResponse(['success' => false, 'error' => 'This request was already decided. Refresh and try again.']);
+        }
+
         $balanceStmt = $mainConn->prepare("
             UPDATE employee_leave_balance 
             SET used_days = used_days + ? 
@@ -2450,13 +2461,17 @@ function rejectLeaveRequest() {
         UPDATE leave_requests 
         SET status = 'Rejected', 
             approved_by = ?, 
-            approved_date = NOW(), 
+            approved_date = NOW(),
             reason = ?
-        WHERE leave_request_id = ?
+        WHERE leave_request_id = ? AND status = 'Pending'
     ");
     $updateStmt->bind_param("ssi", $rejecterId, $newRemarks, $requestId);
-    
-    if ($updateStmt->execute()) {
+
+    if (!$updateStmt->execute()) {
+        sendJsonResponse(['success' => false, 'error' => 'Database error: ' . $mainConn->error]);
+    } elseif ($updateStmt->affected_rows !== 1) {
+        sendJsonResponse(['success' => false, 'error' => 'This request was already decided. Refresh and try again.']);
+    } else {
         hr3_leave_decided($requestId, $userId); // tell the employee
         sendJsonResponse([
             'success' => true,
@@ -2464,8 +2479,6 @@ function rejectLeaveRequest() {
             'request_id' => $requestId,
             'rejected_by' => $rejecterName
         ]);
-    } else {
-        sendJsonResponse(['success' => false, 'error' => 'Database error: ' . $mainConn->error]);
     }
     
     $updateStmt->close();
@@ -2544,9 +2557,10 @@ function bulkLeaveAction() {
             if ($bulkAction === 'Approved') {
                 $requestQuery = $mainConn->prepare("
                     SELECT employee_id, leave_type_id, total_days, status
-                    FROM leave_requests 
+                    FROM leave_requests
                     WHERE leave_request_id = ? AND status = 'Pending'
-                ");
+                    FOR UPDATE
+                "); // locked: a second run waits, then finds it approved and deducts nothing
                 $requestQuery->bind_param("i", $requestId);
                 $requestQuery->execute();
                 $request = $requestQuery->get_result()->fetch_assoc();
