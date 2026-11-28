@@ -1,52 +1,34 @@
 <?php
+/**
+ * QR sign-in, step 3: the waiting browser asks whether its QR was approved (generate_qr_login.php).
+ * Only that browser knows the ID. The sign-in token is handed out after approval, at most 60 seconds later,
+ * and never after it was used or denied.
+ */
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
+require_once __DIR__ . '/../../app/Support/login_security.php';
+
 header('Content-Type: application/json');
-require __DIR__ . '/../../app/Support/main_db_json.php';
+header('Cache-Control: no-store');
+include __DIR__ . '/../../config/database/main.php';
 
-date_default_timezone_set('Asia/Manila');
-
-$id = $_GET['id'] ?? null;
-if (!$id) {
+$id = (string) ($_GET['id'] ?? '');
+if (!preg_match('/^[a-f0-9]{32}$/', $id)) {
     echo json_encode(['success' => false, 'message' => 'Missing id']);
     exit;
 }
 
-$conn = null;
-try {
-    $conn = hr3_main_db_connect();
-} catch (Throwable $e) {
-    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
-    exit;
-}
+$row = hr3_auth_one($conn, 'SELECT user_id, used, denied_at, consumed_at, login_token,
+                                   expires_at > NOW() AS fresh, approved_at > NOW() - INTERVAL 60 SECOND AS recently_approved
+                              FROM qr_login_tokens WHERE id = ? LIMIT 1', [$id]);
 
-$stmt = $conn->prepare("
-    SELECT user_id, used, expires_at, login_token
-    FROM qr_login_tokens
-    WHERE id = ?
-    LIMIT 1
-");
-$stmt->bind_param("s", $id);
-$stmt->execute();
-$row = $stmt->get_result()->fetch_assoc();
-$stmt->close();
-
-if (!$row) {
-    echo json_encode(['success' => false, 'message' => 'Not found']);
-    exit;
-}
-
-if (strtotime($row['expires_at']) < time()) {
+if (!$row || $row['consumed_at'] !== null) {
     echo json_encode(['success' => true, 'approved' => false, 'expired' => true]);
-    exit;
+} elseif ($row['denied_at'] !== null) {
+    echo json_encode(['success' => true, 'approved' => false, 'denied' => true]);
+} elseif ((int) $row['used'] === 1 && !empty($row['user_id']) && ($row['fresh'] || $row['recently_approved'])) {
+    echo json_encode(['success' => true, 'approved' => true, 'token' => $row['login_token']]);
+} elseif (!$row['fresh']) {
+    echo json_encode(['success' => true, 'approved' => false, 'expired' => true]);
+} else {
+    echo json_encode(['success' => true, 'approved' => false]);
 }
-
-if ((int)$row['used'] === 1 && !empty($row['user_id']) && !empty($row['login_token'])) {
-    echo json_encode([
-        'success' => true,
-        'approved' => true,
-        'token' => $row['login_token']
-    ]);
-    exit;
-}
-
-echo json_encode(['success' => true, 'approved' => false]);

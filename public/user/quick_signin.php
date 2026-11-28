@@ -1,333 +1,264 @@
 <?php
+/**
+ * Approve a sign-in (profile menu): let a new browser sign in to YOUR account, from a browser where you are signed in.
+ *   Quick sign-in: type the 6-character code the new browser shows (user/generate_quick_code.php).
+ *   QR sign-in:    scan the QR code it shows with this phone's camera (user/generate_qr_login.php).
+ * Either way you first see "Is this you?" with the other browser's details (browser, IP address, how long ago),
+ * then Approve or Deny. The new browser then signs in once (quick_login_redirect.php / qr_login_redirect.php).
+ * Wrong codes are limited per session, so codes cannot be guessed from here.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php';
+require_once HR3_ROOT . '/app/Support/login_security.php';
 
-error_reporting(E_ALL);
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+include HR3_ROOT . '/config/database/main.php'; // sign-in tables live in the main database
+$db = $conn;
+$me = (string) $_SESSION['user_id'];
+$myName = (string) ($_SESSION['username'] ?? 'your account');
+
+const QUICK_REVIEW_SECONDS = 120;
+const QUICK_LOOKUP_LIMIT = 10; // wrong codes or QR scans per 10 minutes
+
+/** The request waiting for Approve / Deny, or null. ['type' => 'code'|'qr', 'id', 'at']. */
+function quick_review(): ?array
+{
+    $review = $_SESSION['quick_review'] ?? null;
+    if (!is_array($review) || $review['at'] < time() - QUICK_REVIEW_SECONDS) {
+        unset($_SESSION['quick_review']);
+        return null;
+    }
+    return $review;
 }
-include __DIR__ . '/../../config/database/main.php';
 
-// Manila timezone
-date_default_timezone_set('Asia/Manila');
-$conn->query("SET time_zone = '+08:00'");
+function quick_lookup_blocked(): bool
+{
+    $misses = array_filter($_SESSION['quick_misses'] ?? [], static fn ($t) => $t > time() - 600);
+    $_SESSION['quick_misses'] = array_values($misses);
+    return count($misses) >= QUICK_LOOKUP_LIMIT;
+}
 
-// Device A must be logged in
-$approver_id = $_SESSION['user_id'] ?? null;
-if (!$approver_id) die("You must be logged in to approve a Quick Sign-In.");
+function quick_miss(): void
+{
+    $_SESSION['quick_misses'][] = time();
+}
 
-// Message to show
-$message = '';
-$success = false;
-
-// Handle approval form
-if (isset($_POST['approve_code'])) {
-    $input_code = trim($_POST['code'] ?? '');
-
-    if (empty($input_code)) {
-        $message = "❌ Please enter a code.";
-    } else {
-        // Fetch active, unused codes
-        $stmt = $conn->prepare("
-            SELECT * FROM quick_login_codes
-            WHERE used = 0 AND expires_at >= NOW()
-            ORDER BY created_at DESC
-        ");
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $approved = false;
-
-        while ($row = $result->fetch_assoc()) {
-            if (hash('sha256', $input_code) === $row['code_hash']) {
-                // Assign user_id if unassigned
-                $user_id_to_login = $row['user_id'] ?? $approver_id;
-
-                // Mark code as used
-                $stmtUpd = $conn->prepare("UPDATE quick_login_codes SET used = 1, user_id = ? WHERE id = ?");
-                $stmtUpd->bind_param("ss", $user_id_to_login, $row['id']);
-                $stmtUpd->execute();
-                $stmtUpd->close();
-
-                // Fetch user info for Device B login
-                $stmtUser = $conn->prepare("
-                    SELECT user_id, username, is_verified
-                    FROM users
-                    WHERE user_id = ?
-                    LIMIT 1
-                ");
-                $stmtUser->bind_param("s", $user_id_to_login);
-                $stmtUser->execute();
-                $userB = $stmtUser->get_result()->fetch_assoc();
-                $stmtUser->close();
-
-                if ($userB) {
-                    // Auto-login Device B
-                    $_SESSION['user_id'] = $userB['user_id'];
-                    $_SESSION['username'] = $userB['username'];
-                    $_SESSION['is_verified'] = $userB['is_verified'];
-
-                    $message = "✅ Quick Sign-In approved! User '{$userB['username']}' is now logged in.";
-                    $success = true;
+if (hr_is_post()) {
+    hr_csrf_check();
+    $action = hr_in('action');
+    try {
+        if ($action === 'lookup_code' || $action === 'lookup_qr') {
+            unset($_SESSION['quick_review']);
+            if (quick_lookup_blocked()) {
+                hr_flash('danger', 'Too many codes that did not match. Wait 10 minutes and try again.');
+            } elseif ($action === 'lookup_code') {
+                $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', hr_in('code')));
+                $row = strlen($code) === 6 ? hr3_auth_one($db, 'SELECT id FROM quick_login_codes
+                    WHERE code_hash = ? AND used = 0 AND denied_at IS NULL AND consumed_at IS NULL AND expires_at > NOW() LIMIT 1', [hash('sha256', $code)]) : null;
+                if ($row) {
+                    $_SESSION['quick_review'] = ['type' => 'code', 'id' => $row['id'], 'at' => time()];
                 } else {
-                    $message = "❌ User not found.";
+                    quick_miss();
+                    hr_flash('danger', 'That code is wrong or expired. Codes work for 2 minutes: ask for a new one on the other screen.');
                 }
-
-                $approved = true;
-                break;
+            } else {
+                $payload = trim(hr_in('payload'));
+                $token = str_starts_with($payload, 'HR3QRLOGIN:') ? substr($payload, strlen('HR3QRLOGIN:')) : '';
+                $row = preg_match('/^[a-f0-9]{32}$/', $token) ? hr3_auth_one($db, 'SELECT id FROM qr_login_tokens
+                    WHERE qr_token_hash = ? AND used = 0 AND denied_at IS NULL AND consumed_at IS NULL AND expires_at > NOW() LIMIT 1', [hash('sha256', $token)]) : null;
+                if ($row) {
+                    $_SESSION['quick_review'] = ['type' => 'qr', 'id' => $row['id'], 'at' => time()];
+                } else {
+                    quick_miss();
+                    hr_flash('danger', 'That QR code is not an ATIERA sign-in code, or it expired. Make a new one on the other screen.');
+                }
+            }
+        } elseif ($action === 'approve' || $action === 'deny') {
+            $review = quick_review();
+            unset($_SESSION['quick_review']);
+            if (!$review) {
+                hr_flash('warning', 'That request expired. Ask for a new code on the other screen.');
+            } else {
+                $table = $review['type'] === 'qr' ? 'qr_login_tokens' : 'quick_login_codes';
+                $changed = $action === 'approve'
+                    ? hr3_auth_exec($db, "UPDATE $table SET used = 1, user_id = ?, approved_at = NOW()
+                                           WHERE id = ? AND used = 0 AND denied_at IS NULL AND consumed_at IS NULL AND expires_at > NOW()", [$me, $review['id']])
+                    : hr3_auth_exec($db, "UPDATE $table SET denied_at = NOW() WHERE id = ? AND used = 0 AND denied_at IS NULL", [$review['id']]);
+                if (!$changed) {
+                    hr_flash('warning', 'That request expired or was already answered.');
+                } elseif ($action === 'approve') {
+                    hr3_audit('auth.quick_signin.approved', ['module' => 'auth', 'target_user_id' => $me,
+                        'description' => 'Approved a ' . ($review['type'] === 'qr' ? 'QR' : 'Quick') . ' sign-in for another browser']);
+                    hr_flash('success', 'Approved. The other screen signs in to your account now.');
+                } else {
+                    hr3_audit('auth.quick_signin.denied', ['module' => 'auth', 'target_user_id' => $me,
+                        'description' => 'Denied a ' . ($review['type'] === 'qr' ? 'QR' : 'Quick') . ' sign-in request']);
+                    hr_flash('info', 'Denied. The other screen was told no.');
+                }
             }
         }
+    } catch (Throwable $error) {
+        error_log('Approve a sign-in failed: ' . $error->getMessage());
+        hr_flash('danger', 'Something went wrong. Please try again.');
+    }
+    hr_redirect(hr_self());
+}
 
-        if (!$approved) {
-            $message = "❌ Invalid or expired code.";
-        }
-
-        $stmt->close();
+$review = quick_review();
+$request = null;
+if ($review) {
+    $table = $review['type'] === 'qr' ? 'qr_login_tokens' : 'quick_login_codes';
+    $request = hr3_auth_one($db, "SELECT requester_ip, requester_user_agent, TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age,
+                                         GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), expires_at)) AS left_seconds
+                                    FROM $table WHERE id = ? AND used = 0 AND denied_at IS NULL AND expires_at > NOW()", [$review['id']]);
+    if (!$request) {
+        unset($_SESSION['quick_review']);
+        $review = null;
     }
 }
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>User Management | Quick Sign-In</title>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
-</head>
+<head><?php hr_head('Approve a sign-in'); ?></head>
 <body class="h-screen overflow-hidden">
-
 <div class="flex h-full">
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Approve a sign-in'); ?>
 
-    <div class="flex-1 flex flex-col overflow-y-auto">
-         <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Quick Sign-In</h2>
-            <!-- Right: Profile menu -->
-                <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-            </div>
-<div class="bg-white shadow-md rounded-2xl
-            p-4 sm:p-6 md:p-10
-            w-full max-w-4xl mx-auto
-            mt-4 sm:mt-6 mb-4 sm:mb-6">
-
-    <!-- Title -->
-    <h1 class="text-lg sm:text-xl md:text-2xl font-bold mb-2 sm:mb-3 text-center sm:text-left">
-        Approve Quick Sign-In
-    </h1>
-
-    <!-- Description -->
-    <p class="mb-4 text-xs sm:text-sm text-gray-600 text-center sm:text-left">
-        Enter the 6-digit code generated by the new device, or scan the QR from the login page:
-    </p>
-
-    <?php if (!empty($message)): ?>
-        <p class="mb-4 font-medium text-center sm:text-left
-           <?= $success ? 'text-green-700' : 'text-red-600' ?>">
-            <?= htmlspecialchars($message) ?>
-        </p>
-    <?php endif; ?>
-
-    <?php if (!$success): ?>
-        <!-- QR Scan -->
-        <div class="mb-4">
-            <button
-                type="button"
-                id="openQrCamBtn"
-                class="bg-indigo-600 hover:bg-indigo-700 transition text-white px-4 py-3 sm:py-2.5 rounded-lg w-full text-base sm:text-sm md:text-base font-semibold"
-            >
-                Open Camera (Scan QR)
-            </button>
-            <p class="mt-2 text-xs text-gray-500 text-center sm:text-left">
-                Tip: Login page → <span class="font-medium">QR Sign In</span> → scan here to approve the new device.
-            </p>
-        </div>
-
-        <form method="POST" class="space-y-4 sm:space-y-5">
-
-            <!-- Code Input -->
- <input
-    type="text"
-    name="code"
-    maxlength="6"
-    class="border rounded-lg w-full
-           px-3 py-3 sm:py-2.5
-           text-center font-mono
-           text-xl sm:text-lg md:text-xl
-           tracking-[0.4em]
-           focus:ring-2 focus:ring-green-500 focus:outline-none"
-    placeholder="123456"
-    required
-    oninput="this.value = this.value.toUpperCase().slice(0,6);"
-/>
-
-
-            <!-- Button -->
-            <button
-                type="submit"
-                name="approve_code"
-                class="bg-blue-600 hover:bg-blue-700 active:bg-green-800
-                       transition text-white
-                       px-4 py-3 sm:py-2.5
-                       rounded-lg w-full
-                       text-base sm:text-sm md:text-base
-                       font-semibold"
-            >
-                Approve
-            </button>
-
-        </form>
-    <?php endif; ?>
-</div>
-
-<!-- QR Camera Modal -->
-<div id="qrCamModal" class="ui-modal hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4" data-ui-modal aria-labelledby="qrCamModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div class="ui-modal-panel bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-    <div class="flex items-center justify-between px-4 py-3 border-b">
-      <h2 id="qrCamModalTitle" class="ui-modal-header font-semibold text-gray-800">Scan QR Sign-In</h2>
-      <button id="closeQrCamBtn" type="button" class="ui-button ui-button-secondary text-gray-500 hover:text-gray-800" data-ui-modal-close aria-label="Close dialog" title="Close dialog"><i data-lucide="x" aria-hidden="true"></i></button>
-    </div>
-    <div class="p-4 space-y-3">
-      <video id="qrVideo" class="w-full rounded-xl bg-black" playsinline muted></video>
-      <div id="qrScanStatus" class="text-sm text-gray-600">Point the camera at the QR code.</div>
-
-      <div class="pt-1">
-        <label class="block text-xs text-gray-500 mb-1">Fallback (paste QR payload)</label>
-        <input id="qrPayloadInput" type="text" class="border rounded-lg w-full px-3 py-2 text-sm font-mono" placeholder="HR3QRLOGIN:..." />
-        <button id="approvePayloadBtn" type="button" class="ui-button ui-button-primary mt-2 bg-green-600 hover:bg-green-700 transition text-white px-4 py-2 rounded-lg w-full text-sm font-semibold">
-          Approve Payload
-        </button>
-      </div>
-    </div>
+<?php if ($review && $request): ?>
+<section class="hr-card" style="max-width:640px">
+  <div class="hr-card-title">Is this you? <small>Only approve if you are in front of that screen right now</small></div>
+  <p>Approving signs in <strong>your account (<?= hr_e($myName) ?>)</strong> on:</p>
+  <dl class="hr-kv">
+    <dt>Browser</dt><dd><?= hr_e(hr3_auth_device_label((string) $request['requester_user_agent'])) ?></dd>
+    <dt>IP address</dt><dd><?= hr_e($request['requester_ip'] ?: 'Unknown') ?><?= $request['requester_ip'] === hr3_auth_ip() ? ' <span class="hr-badge hr-badge-success">same network as this device</span>' : '' ?></dd>
+    <dt>Asked</dt><dd><?= (int) $request['age'] ?> seconds ago · <?= $review['type'] === 'qr' ? 'QR code' : 'Quick sign-in code' ?></dd>
+  </dl>
+  <p class="hr-muted">If someone sent you this code or QR and asked you to approve it, press Deny: they are trying to get into your account.</p>
+  <div class="hr-actions">
+    <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><button class="ui-button ui-button-primary" name="action" value="approve" type="submit">Approve</button></form>
+    <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><button class="ui-button ui-button-danger" name="action" value="deny" type="submit">Deny</button></form>
   </div>
+  <p class="hr-muted">This question expires in <?= min((int) $request['left_seconds'], QUICK_REVIEW_SECONDS - (time() - $review['at'])) ?> seconds.</p>
+</section>
+<?php else: ?>
+<div class="hr-split">
+  <section class="hr-card">
+    <div class="hr-card-title">Enter a code <small>The other screen shows it after "Quick sign in"</small></div>
+    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="lookup_code">
+      <label class="hr-field"><span>6-character code</span>
+        <input name="code" maxlength="6" required autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"
+               style="font-family:ui-monospace,monospace;font-size:1.4rem;letter-spacing:.4em;text-transform:uppercase" placeholder="ABC234"></label>
+      <button class="ui-button ui-button-primary" type="submit">Continue</button>
+    </form>
+  </section>
+  <section class="hr-card">
+    <div class="hr-card-title">Scan QR code <small>The other screen shows it after "QR sign in"</small></div>
+    <p class="hr-muted">Point this phone's camera at the code. You will see the other browser's details before anything happens.</p>
+    <button type="button" class="ui-button ui-button-secondary" id="qrStart"><i data-lucide="scan-line"></i>Open camera</button>
+    <div id="qrScanner" hidden style="margin-top:12px">
+      <video id="qrVideo" playsinline muted style="width:100%;max-width:420px;border-radius:12px;background:#000"></video>
+      <canvas id="qrCanvas" hidden></canvas>
+      <p id="qrStatus" class="hr-muted" role="status">Starting the camera…</p>
+      <button type="button" class="ui-button ui-button-secondary" id="qrStop">Stop camera</button>
+    </div>
+    <form method="post" id="qrForm" hidden><?= hr_csrf_field() ?><input type="hidden" name="action" value="lookup_qr"><input type="hidden" name="payload" id="qrPayload"></form>
+  </section>
 </div>
+<?php endif; ?>
 
 <script>
-const qrCamModal = document.getElementById('qrCamModal');
-const openQrCamBtn = document.getElementById('openQrCamBtn');
-const closeQrCamBtn = document.getElementById('closeQrCamBtn');
-const qrVideo = document.getElementById('qrVideo');
-const qrScanStatus = document.getElementById('qrScanStatus');
-const qrPayloadInput = document.getElementById('qrPayloadInput');
-const approvePayloadBtn = document.getElementById('approvePayloadBtn');
+// Phone camera QR scanner: BarcodeDetector where the browser has it (Chrome, Android), otherwise jsQR (iPhone Safari).
+(function () {
+  const start = document.getElementById('qrStart');
+  if (!start) return;
+  const box = document.getElementById('qrScanner');
+  const video = document.getElementById('qrVideo');
+  const canvas = document.getElementById('qrCanvas');
+  const status = document.getElementById('qrStatus');
+  const form = document.getElementById('qrForm');
+  let stream = null, timer = null, detector = null;
 
-let qrStream = null;
-let qrScanTimer = null;
-let qrDetector = null;
-
-function showQrModal() {
-  qrCamModal.classList.remove('hidden');
-  qrCamModal.classList.add('flex');
-}
-
-function hideQrModal() {
-  qrCamModal.classList.add('hidden');
-  qrCamModal.classList.remove('flex');
-  stopQrCamera();
-}
-
-async function startQrCamera() {
-  qrScanStatus.textContent = 'Requesting camera permission...';
-  const constraints = { video: { facingMode: 'environment' }, audio: false };
-  qrStream = await navigator.mediaDevices.getUserMedia(constraints);
-  qrVideo.srcObject = qrStream;
-  await qrVideo.play();
-
-  if ('BarcodeDetector' in window) {
-    try {
-      qrDetector = new BarcodeDetector({ formats: ['qr_code'] });
-    } catch {
-      qrDetector = new BarcodeDetector();
-    }
-    qrScanStatus.textContent = 'Scanning...';
-    qrScanTimer = setInterval(scanFrame, 250);
-  } else {
-    qrScanStatus.textContent = 'QR scanning not supported on this browser. Use the fallback paste field.';
-  }
-}
-
-function stopQrCamera() {
-  if (qrScanTimer) clearInterval(qrScanTimer);
-  qrScanTimer = null;
-  if (qrStream) {
-    qrStream.getTracks().forEach(t => t.stop());
-  }
-  qrStream = null;
-  qrDetector = null;
-  if (qrVideo) qrVideo.srcObject = null;
-}
-
-async function scanFrame() {
-  if (!qrDetector || !qrVideo) return;
-  if (qrVideo.readyState < 2) return;
-  try {
-    const barcodes = await qrDetector.detect(qrVideo);
-    if (barcodes && barcodes.length) {
-      const payload = barcodes[0].rawValue || '';
-      if (payload) {
-        qrScanStatus.textContent = 'QR detected. Approving...';
-        await approveQrPayload(payload);
-      }
-    }
-  } catch (e) {
-    // ignore transient errors
-  }
-}
-
-async function approveQrPayload(payload) {
-  stopQrCamera();
-  try {
-    const res = await fetch('approve_qr_login.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ payload })
+  function loadJsQr() {
+    return new Promise((resolve, reject) => {
+      if (window.jsQR) return resolve();
+      const script = document.createElement('script');
+      script.src = <?= json_encode(hr3_url('/assets/vendor/jsqr/jsQR.js')) ?>;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('The QR reader could not load.'));
+      document.head.appendChild(script);
     });
-    const text = await res.text();
-    let data = null;
-    try { data = JSON.parse(text); } catch { data = { success: false, message: text || 'Invalid server response' }; }
-    if (!data.success) {
-      qrScanStatus.textContent = '❌ ' + (data.message || 'Approval failed');
+  }
+
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    box.hidden = true;
+    start.hidden = false;
+  }
+
+  function found(value) {
+    if (!value || !value.startsWith('HR3QRLOGIN:')) {
+      status.textContent = 'That is not an ATIERA sign-in code. Keep pointing at the code on the other screen.';
       return;
     }
-    qrScanStatus.textContent = '✅ Approved! The other device should log in now.';
-  } catch (err) {
-    qrScanStatus.textContent = '❌ Network error approving QR.';
+    stop();
+    document.getElementById('qrPayload').value = value;
+    form.submit();
   }
-}
 
-openQrCamBtn?.addEventListener('click', async () => {
-  showQrModal();
-  try {
-    await startQrCamera();
-  } catch (e) {
-    qrScanStatus.textContent = '❌ Camera not available. Use the fallback paste field.';
+  async function scan() {
+    if (video.readyState < 2) return;
+    if (detector) {
+      try {
+        const codes = await detector.detect(video);
+        if (codes.length) found(codes[0].rawValue || '');
+      } catch (error) { /* a frame that could not be read */ }
+      return;
+    }
+    const width = video.videoWidth, height = video.videoHeight;
+    if (!width || !height) return;
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(video, 0, 0, width, height);
+    const result = window.jsQR(context.getImageData(0, 0, width, height).data, width, height, { inversionAttempts: 'dontInvert' });
+    if (result) found(result.data);
   }
-});
 
-closeQrCamBtn?.addEventListener('click', hideQrModal);
-qrCamModal?.addEventListener('click', (e) => {
-  if (e.target === qrCamModal) hideQrModal();
-});
-
-approvePayloadBtn?.addEventListener('click', async () => {
-  const payload = (qrPayloadInput.value || '').trim();
-  if (!payload) {
-    qrScanStatus.textContent = '❌ Paste a payload first.';
-    return;
-  }
-  qrScanStatus.textContent = 'Approving...';
-  await approveQrPayload(payload);
-});
+  start.addEventListener('click', async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert('This browser cannot open the camera here. Use the 6-character code instead.');
+      return;
+    }
+    start.hidden = true;
+    box.hidden = false;
+    status.textContent = 'Starting the camera…';
+    try {
+      if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) {
+        detector = new BarcodeDetector({ formats: ['qr_code'] });
+      } else {
+        await loadJsQr();
+      }
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      video.srcObject = stream;
+      await video.play();
+      status.textContent = 'Point the camera at the QR code on the other screen.';
+      timer = setInterval(scan, 250);
+    } catch (error) {
+      stop();
+      alert(error && error.name === 'NotAllowedError'
+        ? 'Camera permission was refused. Allow the camera for this site, or use the 6-character code.'
+        : 'The camera could not start (' + (error && error.message ? error.message : 'unknown error') + '). Use the 6-character code instead.');
+    }
+  });
+  document.getElementById('qrStop').addEventListener('click', stop);
+  window.addEventListener('pagehide', stop);
+})();
 </script>
 
-
-        </main>
-    </div>
+<?php hr_shell_close(); ?>
 </div>
-
 </body>
 </html>

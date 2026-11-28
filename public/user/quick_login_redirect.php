@@ -1,66 +1,31 @@
 <?php
+/**
+ * Quick sign-in, last step: the approved browser opens this once. The link works one time only, within
+ * 2 minutes of the code being made (or 60 seconds after approval), and never after a denial.
+ */
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-session_start();
-date_default_timezone_set('Asia/Manila');
+require_once __DIR__ . '/../../app/Support/login_security.php';
 
-// ✅ Include main DB connection
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 include __DIR__ . '/../../config/database/main.php';
-if (!$conn) {
-    die("❌ Main database connection failed.");
-}
-$mainConn = $conn;
 
-// ✅ Include employee DB connection
-include __DIR__ . '/../../config/database/employee.php';
-if (!$conn) {
-    die("❌ Employee database connection failed.");
-}
-$empConn = $conn;
-
-// ✅ Include auth helper (finalizeLogin)
-require __DIR__ . '/../../app/Support/auth_helpers.php';
-
-// Get token from query string
-$token = $_GET['token'] ?? null;
-if (!$token) {
-    die("❌ Invalid token.");
+$token = (string) ($_GET['token'] ?? '');
+$used = preg_match('/^[a-f0-9]{32,64}$/', $token) === 1 && hr3_auth_exec($conn,
+    'UPDATE quick_login_codes SET consumed_at = NOW()
+      WHERE quick_login_token = ? AND used = 1 AND user_id IS NOT NULL AND consumed_at IS NULL AND denied_at IS NULL
+        AND (expires_at > NOW() OR approved_at > NOW() - INTERVAL 60 SECOND)', [$token]) === 1;
+if (!$used) {
+    header('Location: ' . hr3_url('/index.php?link=expired'), true, 303);
+    exit;
 }
 
-// Fetch token info (ignore "used" check)
-$stmt = $mainConn->prepare("
-    SELECT user_id
-    FROM quick_login_codes 
-    WHERE quick_login_token = ? 
-    LIMIT 1
-");
-$stmt->bind_param("s", $token);
-$stmt->execute();
-$code = $stmt->get_result()->fetch_assoc();
-$stmt->close();
-
-if (!$code || empty($code['user_id'])) {
-    die("❌ Token not associated with any user.");
+$code = hr3_auth_one($conn, 'SELECT user_id FROM quick_login_codes WHERE quick_login_token = ?', [$token]);
+try {
+    hr3_auth_complete_login($conn, (string) $code['user_id'], 'Quick sign-in');
+} catch (Throwable $error) {
+    error_log('Quick sign-in failed: ' . $error->getMessage());
+    header('Location: ' . hr3_url('/index.php?link=expired'), true, 303);
+    exit;
 }
-
-// Fetch user info
-$stmtUser = $mainConn->prepare("
-    SELECT u.user_id, u.username, r.name AS role_name,
-           e.employee_id, e.first_name, e.last_name
-    FROM users u
-    LEFT JOIN user_roles ur ON u.user_id = ur.user_id
-    LEFT JOIN roles r ON ur.role_id = r.role_id
-    LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = u.user_id
-    WHERE u.user_id = ? 
-    LIMIT 1
-");
-$stmtUser->bind_param("s", $code['user_id']);
-$stmtUser->execute();
-$user = $stmtUser->get_result()->fetch_assoc();
-$stmtUser->close();
-
-if (!$user) {
-    die("❌ User not found.");
-}
-
-// ✅ Finalize login using both connections
-finalizeLogin($user, $mainConn, false, false);
