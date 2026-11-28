@@ -76,19 +76,64 @@
     search?.setAttribute('aria-label', 'Search the HR workspace');
     if (search) search.placeholder = 'Search workspace…';
 
-    // Keep the existing 15 minute idle timeout on each native page.
+    // Sign out after 15 minutes without activity in any ATIERA tab, with a one-minute warning first.
+    // While someone is active, user/keepalive.php is called every few minutes so the server's own 15-minute
+    // timer (bootstrap/app.php) does not expire on a page that is being read. Tabs share the last activity
+    // through localStorage, so working in one tab keeps the others open.
     const logoutUrl = sidebar.querySelector('.sidebar-logout')?.href || new URL('../logout.php', window.location.href).href;
-    let idleTimer;
-    const resetIdle = () => {
-        clearTimeout(idleTimer);
-        idleTimer = setTimeout(() => { window.location.href = logoutUrl; }, 15 * 60 * 1000);
+    const keepaliveUrl = new URL('user/keepalive.php', logoutUrl).href;
+    const IDLE_MS = 15 * 60 * 1000, WARN_MS = 60 * 1000, PING_MS = 4 * 60 * 1000, KEY = 'atiera:lastActivity';
+    let lastLocal = Date.now(), lastPing = Date.now(), warning = null;
+    const lastActivity = () => {
+        try { return Math.max(lastLocal, Number(localStorage.getItem(KEY) || 0)); } catch (error) { return lastLocal; }
     };
+    const ping = () => {
+        lastPing = Date.now();
+        fetch(keepaliveUrl, { method: 'POST', credentials: 'same-origin', redirect: 'manual' })
+            .then(response => { if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 403) window.location.reload(); })
+            .catch(() => {});
+    };
+    const hideWarning = () => { warning?.remove(); warning = null; };
+    const showWarning = seconds => {
+        if (!warning) {
+            warning = document.createElement('div');
+            warning.className = 'hr-idle-warning';
+            warning.setAttribute('role', 'alertdialog');
+            warning.setAttribute('aria-labelledby', 'hrIdleText');
+            warning.innerHTML = '<p id="hrIdleText"><strong>Still there?</strong> For your security you will be signed out in <span data-idle-seconds></span> seconds.</p>'
+                + '<div><button type="button" class="ui-button ui-button-primary" data-idle-stay>Stay signed in</button> '
+                + '<a class="ui-button ui-button-secondary" href="' + logoutUrl + '">Sign out now</a></div>';
+            warning.querySelector('[data-idle-stay]').addEventListener('click', () => { markActive(true); });
+            document.body.appendChild(warning);
+            warning.querySelector('[data-idle-stay]').focus({ preventScroll: true });
+        }
+        warning.querySelector('[data-idle-seconds]').textContent = String(seconds);
+    };
+    const markActive = force => {
+        const now = Date.now();
+        if (!force && now - lastLocal < 1000) return;
+        lastLocal = now;
+        try { localStorage.setItem(KEY, String(now)); } catch (error) { /* private mode: this tab only */ }
+        hideWarning();
+        if (force || now - lastPing > PING_MS) ping();
+    };
+    const resetIdle = () => markActive(false);
+    setInterval(() => {
+        const idle = Date.now() - lastActivity();
+        if (idle >= IDLE_MS) {
+            window.location.href = logoutUrl + (logoutUrl.includes('?') ? '&' : '?') + 'timeout=1';
+        } else if (idle >= IDLE_MS - WARN_MS) {
+            showWarning(Math.ceil((IDLE_MS - idle) / 1000));
+        } else if (warning) {
+            hideWarning();
+        }
+    }, 1000);
     const watchActivity = target => {
         if (!target || target.__hrActivityBound) return;
         target.__hrActivityBound = true;
         ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'].forEach(name => target.addEventListener(name, resetIdle, { passive: true }));
     };
     watchActivity(document);
-    resetIdle();
+    markActive(false);
     window.HRSidebar = { close, watchActivity };
 })();

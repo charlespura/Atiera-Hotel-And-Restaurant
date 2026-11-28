@@ -84,6 +84,8 @@ function hr_notification_meta_map(): array
         'rest_orders' => ['CORE2 · Restaurant', 'utensils', 'warning'],
         'rest_table_bookings' => ['CORE2 · Restaurant', 'calendar-check', 'info'],
         'fleet_trips' => ['LOG2 · Fleet', 'car', 'accent'],
+        // Sign-in & security (app/Support/login_security.php): new sign-ins, 2FA and passkey changes
+        'account_security' => ['ATIERA · Security', 'shield-alert', 'danger'],
     ];
 }
 
@@ -127,7 +129,8 @@ function hr_notification_departments_sql(array $departments, string $column = 's
     if (!$departments) {
         return ['1 = 0', []];
     }
-    $listed = array_keys(hr_notification_meta_map());
+    // Types listed under another department; ATIERA's own listed types (account_security) stay in "Other".
+    $listed = array_keys(array_filter(hr_notification_meta_map(), static fn ($meta) => explode(' · ', $meta[0])[0] !== 'ATIERA'));
     $in = [];
     foreach ($departments as $department) {
         if ($department !== 'ATIERA') {

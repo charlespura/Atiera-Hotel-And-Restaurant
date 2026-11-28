@@ -3,7 +3,7 @@
 function hr3_prepare_page_response(string $html): string
 {
     $requestPath = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
-    if (preg_match('~/(?:quick_signin|clockin|clock|downloadApp)\.php$~i', $requestPath)) {
+    if (preg_match('~/(?:quick_signin|security|clockin|clock|downloadApp)\.php$~i', $requestPath)) {
         return $html;
     }
     // A token or action may already have been consumed by the PHP controller.

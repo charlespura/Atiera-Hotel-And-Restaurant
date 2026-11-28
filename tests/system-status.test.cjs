@@ -35,7 +35,7 @@ test('every department check is a table or column that a SQL file in the reposit
         }
         echo json_encode(['rows' => $rows, 'codes' => array_keys(hr3_system_departments())]);`);
     if (!out) return;
-    assert.deepEqual(out.codes, ['HR1', 'HR2', 'HR3', 'HR4', 'ADM', 'CORE1', 'CORE2', 'LOG1', 'LOG2', 'FIN', 'WEB'], 'all ten departments and the guest website');
+    assert.deepEqual(out.codes, ['HR1', 'HR2', 'HR3', 'HR4', 'ADM', 'CORE1', 'CORE2', 'LOG1', 'LOG2', 'FIN', 'WEB', 'AUTH'], 'all ten departments, the guest website and sign-in security');
     for (const [code, check, source] of out.rows) {
         assert.ok(source, `${code}: ${check} must be created by a SQL file (or be an existing page)`);
     }
