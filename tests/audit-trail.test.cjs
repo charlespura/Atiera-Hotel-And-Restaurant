@@ -105,10 +105,11 @@ test('before/after values keep only the fields that changed', (t) => {
 });
 
 test('every PHP entry point records changes in the audit trail', () => {
-    // Partials included by other pages and static pages that never change data.
+    // Partials included by other pages, static pages, and file servers that never change data.
     const exempt = new Set([
         'app-shell.php', 'firebase-config.php', 'fullscreen.php', 'notFound.php', 'skillAndTechnology.php',
         'include/downloadApp.php', 'user/privacyPolicy.php', 'user/terms.php',
+        'booking/photo.php', 'careers/file.php',
     ]);
     const missing = [];
     const walk = (directory) => {
