@@ -51,7 +51,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $updateStmt->bind_param("ss", $newHash, $user_id);
 
             if ($updateStmt->execute()) {
-                $message = "Password changed successfully. You will be logged out in 5 seconds.";
+                // Every other browser is signed out and "Remember me" stops everywhere (app/Support/login_security.php).
+                require_once HR3_ROOT . '/app/Support/login_security.php';
+                hr3_auth_after_password_change($conn, $user_id, true);
+                $message = "Password changed successfully. Your other sessions were signed out. You will be logged out in 5 seconds.";
                 $messageType = "success";
 
                 // Destroy session after 5 seconds

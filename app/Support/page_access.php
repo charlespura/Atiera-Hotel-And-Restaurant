@@ -100,6 +100,10 @@ function hr_enforce_page_access(?string $script = null): void
     if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
         session_start();
     }
+    // Signed out from another browser, by "Wasn't me" or a password change: the session is emptied, so the
+    // endpoint's own login check refuses it (app/Support/login_security.php).
+    require_once HR3_ROOT . '/app/Support/login_security.php';
+    hr3_auth_session_still_valid();
     if (empty($_SESSION['user_id'])) {
         return; // not signed in: the page's own login check applies
     }
