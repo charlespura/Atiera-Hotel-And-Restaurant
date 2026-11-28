@@ -16,6 +16,31 @@ if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
 
 $_hrThemeRoot = HR3_PUBLIC_ROOT;
 $_hrThemeBase = hr3_navigation_base_path($_SERVER, HR3_ROOT);
+$_hrPwaManifestFile = $_hrThemeRoot . '/manifest.webmanifest';
+$_hrPwaManifestUrl = $_hrThemeBase . '/manifest.webmanifest';
+if (is_file($_hrPwaManifestFile)) {
+    $_hrPwaManifestUrl .= '?v=' . filemtime($_hrPwaManifestFile);
+}
+$_hrPwaIconFile = $_hrThemeRoot . '/assets/pwa/apple-touch-icon.png';
+$_hrPwaIconUrl = $_hrThemeBase . '/assets/pwa/apple-touch-icon.png';
+if (is_file($_hrPwaIconFile)) {
+    $_hrPwaIconUrl .= '?v=' . filemtime($_hrPwaIconFile);
+}
+$_hrPwaScriptFile = $_hrThemeRoot . '/assets/js/pwa.js';
+$_hrPwaScriptUrl = $_hrThemeBase . '/assets/js/pwa.js';
+if (is_file($_hrPwaScriptFile)) {
+    $_hrPwaScriptUrl .= '?v=' . filemtime($_hrPwaScriptFile);
+}
+
+echo '<meta name="theme-color" content="#16110c">' . "\n";
+echo '<meta name="mobile-web-app-capable" content="yes">' . "\n";
+echo '<meta name="apple-mobile-web-app-capable" content="yes">' . "\n";
+// "default", not "black-translucent": pages do not use viewport-fit=cover, so a translucent bar would cover the top of the page.
+echo '<meta name="apple-mobile-web-app-status-bar-style" content="default">' . "\n";
+echo '<meta name="apple-mobile-web-app-title" content="ATIERA">' . "\n";
+echo '<link rel="manifest" href="' . htmlspecialchars($_hrPwaManifestUrl, ENT_QUOTES, 'UTF-8') . '">' . "\n";
+echo '<link rel="apple-touch-icon" href="' . htmlspecialchars($_hrPwaIconUrl, ENT_QUOTES, 'UTF-8') . '">' . "\n";
+echo '<script src="' . htmlspecialchars($_hrPwaScriptUrl, ENT_QUOTES, 'UTF-8') . '" defer></script>' . "\n";
 
 foreach ((require HR3_ROOT . '/config/assets.php') as $_hrThemeAsset) {
     $_hrThemeFile = $_hrThemeRoot . '/' . $_hrThemeAsset;
@@ -30,4 +55,16 @@ foreach ((require HR3_ROOT . '/config/assets.php') as $_hrThemeAsset) {
         echo '<link rel="stylesheet" href="' . $_hrThemeUrl . '">' . "\n";
     }
 }
-unset($_hrThemeRoot, $_hrThemeBase, $_hrThemeAsset, $_hrThemeFile, $_hrThemeUrl);
+unset(
+    $_hrThemeRoot,
+    $_hrThemeBase,
+    $_hrThemeAsset,
+    $_hrThemeFile,
+    $_hrThemeUrl,
+    $_hrPwaManifestFile,
+    $_hrPwaManifestUrl,
+    $_hrPwaIconFile,
+    $_hrPwaIconUrl,
+    $_hrPwaScriptFile,
+    $_hrPwaScriptUrl
+);

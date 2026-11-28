@@ -2,6 +2,7 @@
 Options -Indexes
 DirectoryIndex index.php
 RewriteEngine On
+AddType application/manifest+json .webmanifest
 
 RewriteRule (^|/)\. - [F,L]
 RewriteRule ^(?:app|bootstrap|database|docs|lib|resources|storage|tests|tools|node_modules|vendor)(?:/|$) - [F,L,NC]
