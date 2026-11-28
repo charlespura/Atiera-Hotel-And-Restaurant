@@ -75,7 +75,8 @@ function hr_notification_targets(string $source, bool $own): array
         'employee_schedules' => ['/shift/assignShift.php'],
         'claims' => ['/claims/claims.php', '/claims/employee_claims_list.php'],
         'timesheet' => ['/timesheet/timesheet.php'],
-        'attendance_anomalies' => $own ? ['/timeAndattendance/time.php'] : ['/timeAndattendance/timeAnomaly.php', '/timeAndattendance/time.php'],
+        // Reviewers' messages are personal too: the anomaly report for whoever may open it, else their attendance.
+        'attendance_anomalies' => ['/timeAndattendance/timeAnomaly.php', '/timeAndattendance/time.php'],
         'overtime_requests' => ['/overtime/requests.php'],
         'ob_requests' => ['/overtime/officialBusiness.php'],
         'document_requests' => ['/ess/documents.php'],

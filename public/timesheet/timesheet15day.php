@@ -33,6 +33,7 @@ date_default_timezone_set('Asia/Manila');
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $mainConn = $conn;
 
 // Auto-sync daily timesheet
@@ -58,7 +59,9 @@ ON DUPLICATE KEY UPDATE
     break_hours = VALUES(break_hours),
     updated_at = NOW()
 ";
+$timesheetsSince = $mainConn->query('SELECT NOW()')->fetch_row()[0]; // database time, to find the timesheets made below
 $mainConn->query($syncSql);
+hr3_timesheets_waiting($timesheetsSince); // approvers hear about new timesheets, at most once a day per department
 
 // --- FILTERS ---
 $filters = [];
@@ -268,6 +271,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
     }
 
     if (in_array($action, ['Approved', 'Rejected'], true) && !empty($periodStart) && !empty($periodEnd)) {
+        // The timesheets this changes, so each employee hears once about their own (not about ones already decided)
+        $changing = array_column(hr3n_rows(hr3n_db('main'), 'SELECT timesheet_id FROM timesheet WHERE period_start >= ? AND period_end <= ? AND status <> ?',
+            [$periodStart, $periodEnd, $action]), 'timesheet_id');
         $stmt = $mainConn->prepare("
             UPDATE hr3_maindbhr3.timesheet
             SET status = ?, updated_at = NOW()
@@ -275,6 +281,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
         ");
         $stmt->bind_param('sss', $action, $periodStart, $periodEnd);
         $stmt->execute();
+        hr3_timesheets_decided($changing); // one message per employee for the period
         hr3_audit('timesheet.period.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], ['description' => $action . " all timesheets from $periodStart to $periodEnd (" . $stmt->affected_rows . ' changed)', 'details' => ['period_start' => $periodStart, 'period_end' => $periodEnd, 'status' => $action, 'rows_changed' => $stmt->affected_rows]]);
 
         if ($stmt->affected_rows > 0) {

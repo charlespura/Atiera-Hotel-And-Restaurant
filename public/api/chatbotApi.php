@@ -5847,9 +5847,11 @@ function approveTimesheet() {
     
     $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, remarks = ?, updated_at = NOW() WHERE timesheet_id = ?");
     $newStatus = 'Approved';
+    $changing = hr3_timesheets_changing([$timesheetId], $newStatus);
     $stmt->bind_param('sss', $newStatus, $newRemarks, $timesheetId);
     
     if ($stmt->execute()) {
+        hr3_timesheets_decided($changing, $userId); // tell the employee
         sendJsonResponse([
             'success' => true,
             'message' => 'Timesheet approved successfully',
@@ -5923,9 +5925,11 @@ function rejectTimesheet() {
     
     $stmt = $mainConn->prepare("UPDATE timesheet SET status = ?, remarks = ?, updated_at = NOW() WHERE timesheet_id = ?");
     $newStatus = 'Rejected';
+    $changing = hr3_timesheets_changing([$timesheetId], $newStatus);
     $stmt->bind_param('sss', $newStatus, $newRemarks, $timesheetId);
     
     if ($stmt->execute()) {
+        hr3_timesheets_decided($changing, $userId, $remarks); // tell the employee, with the reason
         sendJsonResponse([
             'success' => true,
             'message' => 'Timesheet rejected successfully',
@@ -6005,9 +6009,11 @@ function bulkTimesheetAction() {
         $newRemarks = "CONCAT(COALESCE(remarks, ''), ' | ', '" . $mainConn->real_escape_string($actionNote) . "')";
     }
     
+    $changing = hr3_timesheets_changing($timesheetIds, $bulkAction, true); // the update changes only pending ones
     $updateSql = "UPDATE timesheet SET status = '$bulkAction', remarks = $newRemarks, updated_at = NOW() WHERE timesheet_id IN ($idsList) AND status NOT IN ('Approved', 'Rejected')";
     
     if ($mainConn->query($updateSql)) {
+        hr3_timesheets_decided($changing, $userId, $bulkAction === 'Rejected' ? $remarks : null); // one message per employee
         $affectedRows = $mainConn->affected_rows;
         sendJsonResponse(['success' => true, 'message' => "$affectedRows timesheet(s) $bulkAction successfully"]);
     } else {

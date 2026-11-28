@@ -11,7 +11,7 @@ HR3 notifications used to come from database triggers. Those triggers were never
 - could not tell who acted, so admins were told about their own changes;
 - sent everything to every admin.
 
-Each part moves to PHP with a migration that removes its triggers: [20261202](../database/migrations/20261202_hr3_notifications_in_php.sql) for Shift & Schedule, [20261203](../database/migrations/20261203_leave_notifications_in_php.sql) for Leave, [20261204](../database/migrations/20261204_claim_notifications_in_php.sql) for Claims. Import each one after updating the code; until then the trigger and the code both send. Data rules stay in the database: `trg_claim_expense_*` keep each claim's total equal to its expenses. A backup of the original triggers can be made with `SHOW CREATE TRIGGER` before importing.
+Each part moves to PHP with a migration that removes its triggers: [20261202](../database/migrations/20261202_hr3_notifications_in_php.sql) for Shift & Schedule, [20261203](../database/migrations/20261203_leave_notifications_in_php.sql) for Leave, [20261204](../database/migrations/20261204_claim_notifications_in_php.sql) for Claims, [20261205](../database/migrations/20261205_timesheet_attendance_notifications_in_php.sql) for Timesheets and attendance issues. No notification triggers are left; the only triggers are data rules. Import each one after updating the code; until then the trigger and the code both send. Data rules stay in the database: `trg_claim_expense_*` keep each claim's total equal to its expenses, and `user_audit_logs_no_update` stops anyone editing the audit trail. A backup of the original triggers can be made with `SHOW CREATE TRIGGER` before importing.
 
 ## Rules
 
@@ -56,6 +56,24 @@ Leave messages are sent at the end of the request, after the balance is updated,
 
 A draft (Initiated) tells nobody until it is submitted. FIN → Payments sends its own "Claim paid" message with the payment method, so it does not use these helpers; before, the trigger sent a second one. A bulk action tells only the employees whose claims it changed.
 
-## Still sent by database triggers
+## Timesheets
 
-Timesheet decisions and attendance issues. These triggers check the group switch in Settings → Notification Management themselves (they skip the notification when the group is off). They move to PHP in the next steps.
+| When | Who is told | Example | Alerts |
+|---|---|---|---|
+| New timesheets are made from attendance (when the Timesheets or 15-day page opens) | Users with `timesheet.approve` for the department, at most once a day per department | "New timesheets are waiting for approval in Kitchen: Ella Cruz (Mar 1–3)." | On |
+| Timesheets are approved or rejected: Timesheets page, 15-day period, mobile app, chatbot API | The employee, one message per employee | "Your 2 timesheets for Mar 1–2 (16.5 hours, 0.5 hours overtime) were approved." / "Your timesheet for Wed, Mar 3 (7.5 hours) was not approved. Reason: Clock-out is missing." | On |
+
+Only timesheets whose status really changes get a message, so approving one twice sends nothing. The online/local timesheet sync copies records and never notifies; the old trigger told the employee again for every copied change.
+
+## Attendance issues
+
+| When | Who is told | Example | Alerts |
+|---|---|---|---|
+| The anomaly check (Time Anomaly page) finds issues | The employee, one message per check | "Your attendance shows issues on Wed, Mar 3 (incomplete shift); Tue, Mar 2 (short shift, missing break) and Mon, Mar 1 (missing break). If this is wrong, request an attendance correction." | On when one issue is serious (score 30 or more), otherwise bell only |
+| A serious issue is found (score 30 or more) | Users with `attendance.view` for the department or for everyone, one message per department | "The attendance check found issues to review in Kitchen: Ella Cruz – Tue, Mar 2 (short shift, missing break)." | On |
+
+The trigger sent one message per issue (dozens after one check) to managers and admins by role name. Its "issue resolved" part never ran, because nothing updates an issue.
+
+## Same rules as the other departments
+
+HR1, HR2, HR4, Administrative, LOG1, FIN, CORE1, CORE2 and LOG2 call `hr_notify_permission()`; HR3 calls `hr3_notify_approvers()`. Both choose people by permission and department scope (`all`, or `department` in the employee's department), skip the person who did the action, stop at 200 people, and save through `app_notification_write()`, which applies the group alert switch. Every notification shows in the same bell and goes out by email, Discord and the mobile app the same way.

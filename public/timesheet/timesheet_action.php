@@ -7,6 +7,7 @@ header('Content-Type: application/json');
 error_reporting(E_ALL);
 
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
@@ -31,9 +32,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $conn->prepare(
                 "UPDATE timesheet SET status = ?, sync_status = '0' WHERE timesheet_id IN ($placeholders)"
             );
+            $changing = hr3_timesheets_changing($ids, $action);
             $params = array_merge([$action], $ids);
             $stmt->bind_param($types, ...$params);
             $stmt->execute();
+            hr3_timesheets_decided($changing); // one message per employee
             hr3_audit('timesheet.bulk.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], ['description' => $action . ' ' . count($ids) . ' timesheet(s)', 'details' => ['timesheet_ids' => $ids, 'status' => $action, 'rows_changed' => $stmt->affected_rows]]);
 
             echo json_encode(['status' => 'success', 'count' => count($ids), 'new_status' => $action]);
@@ -52,8 +55,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $stmt = $conn->prepare("UPDATE timesheet SET status = ?, sync_status = '0' WHERE timesheet_id = ?");
+        $changing = hr3_timesheets_changing([$timesheet_id], $action);
         $stmt->bind_param("ss", $action, $timesheet_id);
         $stmt->execute();
+        hr3_timesheets_decided($changing); // tell the employee
         hr3_audit('timesheet.timesheet.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], ['description' => $action . ' timesheet ' . $timesheet_id, 'details' => ['timesheet_id' => $timesheet_id, 'status' => $action, 'rows_changed' => $stmt->affected_rows]]);
 
         echo json_encode(['status' => 'success', 'new_status' => $action]);

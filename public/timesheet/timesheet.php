@@ -49,6 +49,7 @@ date_default_timezone_set('Asia/Manila');
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $mainConn = $conn;
 
 // Auto-sync daily timesheet
@@ -137,16 +138,20 @@ ON DUPLICATE KEY UPDATE
     updated_at = NOW();
 ";
 
+$timesheetsSince = $mainConn->query('SELECT NOW()')->fetch_row()[0]; // database time, to find the timesheets made below
 $mainConn->query($syncSql);
+hr3_timesheets_waiting($timesheetsSince); // approvers hear about new timesheets, at most once a day per department
 
 // Handle single Approve/Reject
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'], $_POST['timesheet_id'])) {
     $timesheet_id = $_POST['timesheet_id'];
     $action = $_POST['timesheet_action'];
 
+    $changing = hr3_timesheets_changing([$timesheet_id], (string) $action);
     $stmt = $mainConn->prepare("UPDATE timesheet SET status = ? WHERE timesheet_id = ?");
     $stmt->bind_param('ss', $action, $timesheet_id);
     $stmt->execute();
+    hr3_timesheets_decided($changing); // tell the employee
     hr3_audit('timesheet.timesheet.' . (['Approved' => 'approve', 'Rejected' => 'reject'][$action] ?? 'update'), ['description' => $action . ' timesheet ' . $timesheet_id, 'details' => ['timesheet_id' => $timesheet_id, 'status' => $action, 'rows_changed' => $stmt->affected_rows]]);
 }
 
@@ -160,7 +165,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['bulk_action'], $_POST
             return "'" . $mainConn->real_escape_string($id) . "'";
         }, $ids);
         $ids_list = implode(',', $escaped_ids);
+        $changing = hr3_timesheets_changing($ids, $bulk_action);
         $mainConn->query("UPDATE timesheet SET status='$bulk_action' WHERE timesheet_id IN ($ids_list)");
+        hr3_timesheets_decided($changing); // one message per employee
         hr3_audit('timesheet.bulk.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$bulk_action], ['description' => $bulk_action . ' ' . count($ids) . ' timesheet(s)', 'details' => ['timesheet_ids' => $ids, 'status' => $bulk_action, 'rows_changed' => $mainConn->affected_rows]]);
     }
 }
