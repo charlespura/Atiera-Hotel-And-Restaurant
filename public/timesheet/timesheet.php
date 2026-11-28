@@ -1290,11 +1290,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
          <div class="bg-white shadow-md rounded-2xl p-6 md:p-10 w-full mx-auto mt-6 mb-10">
     <div class="max-w-7xl mx-auto">
-        <div class="mb-4">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-bold flex items-center gap-2">
                 <i data-lucide="clock"></i>
                 Timesheet Management (<?= htmlspecialchars($role) ?>)
             </h1>
+
+            <?php if (in_array($role, ['Admin', 'Manager'])): ?>
+            <!-- Timesheet report: summary totals, department, position and approver, for the current filters.
+                 The table's own PDF / Excel buttons export only what the table shows. -->
+            <span class="flex flex-wrap items-center gap-2" aria-label="Timesheet report">
+                <?php foreach (['pdf' => ['file-text', 'Report PDF'], 'excel' => ['file-spreadsheet', 'Report Excel'], 'csv' => ['file', 'Report CSV']] as $format => [$icon, $label]): ?>
+                <a class="ui-action" href="?<?= htmlspecialchars(http_build_query(array_merge($_GET, ['export' => $format])), ENT_QUOTES) ?>"
+                   <?= $format === 'pdf' ? 'target="_blank" rel="noopener"' : '' ?>><i data-lucide="<?= $icon ?>" class="w-4 h-4"></i> <?= $label ?></a>
+                <?php endforeach; ?>
+            </span>
+            <?php endif; ?>
         </div>
 
         <?php $canEdit = in_array($role, ['Manager', 'Admin']); ?>
