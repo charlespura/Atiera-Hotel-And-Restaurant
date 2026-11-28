@@ -287,3 +287,10 @@ table.ui-table { width: 100%; border-collapse: collapse; border-spacing: 0; bord
 .hr-export-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin: 8px 0; font-size: 13px; }
 .hr-export-label { color: var(--muted); font-weight: 600; margin-right: 2px; }
 .hr-export-button { min-height: 32px; padding: 4px 12px !important; font-size: 13px; }
+
+/* "Still there?" one minute before the 15-minute idle sign-out (assets/js/sidebar.js) */
+.hr-idle-warning { position: fixed; z-index: 10050; right: 16px; bottom: 16px; left: 16px; max-width: 420px; margin-left: auto; padding: 16px 18px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-left: 4px solid #d97706; border-radius: 12px; box-shadow: 0 12px 32px rgba(10, 20, 40, .22); }
+.hr-idle-warning p { margin: 0 0 12px; line-height: 1.5; font-size: 14px; }
+.hr-idle-warning div { display: flex; flex-wrap: wrap; gap: 8px; }
+@media print { .hr-idle-warning { display: none; } }

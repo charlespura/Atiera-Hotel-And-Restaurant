@@ -262,11 +262,17 @@ $SEARCH_PAGES = [
         "url" => hr3_url('/settings/module_name.php'),
         "roles" => ["Admin"]
     ],
-        [
-        "title" => " Quick Sign In ",
-        "keywords" => ["Quick ", "Approve"],
+    [
+        "title" => "Approve a sign-in",
+        "keywords" => ["quick sign in", "qr", "scan", "approve", "code"],
         "url" => hr3_url('/user/quick_signin.php'),
-           "roles" => ["Admin", "Manager", "Employee"]
+        "roles" => ["Admin", "Manager", "Employee"]
+    ],
+    [
+        "title" => "Sign-in & security",
+        "keywords" => ["2fa", "two-factor", "authenticator", "passkey", "sessions", "devices", "sign out", "security", "recovery codes"],
+        "url" => hr3_url('/user/security.php'),
+        "roles" => ["Admin", "Manager", "Employee"]
     ],
 ];
 

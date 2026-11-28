@@ -92,6 +92,7 @@ function hr_notification_targets(string $source, bool $own): array
         'rest_orders' => ['/logistics/inventory.php', '/restaurant/pos.php'],
         'fleet_trips' => ['/fleet/trips.php'],
         'rest_table_bookings' => ['/restaurant/tables.php'],
+        'account_security' => ['/user/security.php'],
         // HR1 / HR2 / HR4
         'employees' => ['/onboarding/tasks.php', '/employee/employee.php'],
         'applications' => ['/applicants/pipeline.php'],

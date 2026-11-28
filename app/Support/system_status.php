@@ -51,6 +51,10 @@ function hr3_system_departments(): array
         'WEB' => ['Guest website', '/hotel/website.php',
             ['site_photos', 'booking_customers'],
             ['booking']],
+        // Not a department: staff sign-in for all of them (trusted browsers, sessions, passkeys, sign-in alerts).
+        'AUTH' => ['Sign-in security', '/user/security.php',
+            ['main:user_devices', 'main:user_sessions', 'main:user_passkeys', 'main:login_alerts'],
+            ['auth']],
     ];
 }
 

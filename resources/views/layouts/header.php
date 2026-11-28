@@ -305,14 +305,25 @@ if ($hrExportReport): ?>
               </div>
             </a>
             
+            <a href="<?= hr3_url() ?>/user/security.php"
+               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+                <i data-lucide="shield-check" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
+              </div>
+              <div class="min-w-0">
+                <span class="font-medium">Sign-in &amp; security</span>
+                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">2FA, passkeys, devices</p>
+              </div>
+            </a>
+
             <a href="<?= hr3_url() ?>/user/quick_signin.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="log-in" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
               </div>
               <div class="min-w-0">
-                <span class="font-medium">Quick Sign In</span>
-                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Quiz Sign In account</p>
+                <span class="font-medium">Approve a sign-in</span>
+                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Code or QR from another screen</p>
               </div>
             </a>
             

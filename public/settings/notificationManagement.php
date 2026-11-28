@@ -30,7 +30,7 @@ const NOTIFICATION_TYPES = [
     'hotel_feedback' => 'Guest feedback', 'facility_reservations' => 'Facility booking', 'purchase_requests' => 'Purchase request',
     'purchase_orders' => 'Purchase order', 'stock_requests' => 'Stock request', 'maintenance_orders' => 'Maintenance',
     'assets' => 'Asset', 'receiving_reports' => 'Delivery received', 'fin_vouchers' => 'Payment voucher',
-    'fin_journal' => 'Journal entry', 'rest_orders' => 'Restaurant order', 'fleet_trips' => 'Trip', 'test' => 'Test',
+    'fin_journal' => 'Journal entry', 'rest_orders' => 'Restaurant order', 'fleet_trips' => 'Trip', 'account_security' => 'Sign-in security', 'test' => 'Test',
     // HR1, HR2, HR4 and ADM
     'document_requests' => 'Document request', 'announcements' => 'Announcement', 'visitors' => 'Visitor',
     'applications' => 'Job application', 'interviews' => 'Interview', 'job_offers' => 'Job offer', 'job_requisitions' => 'Job requisition',
