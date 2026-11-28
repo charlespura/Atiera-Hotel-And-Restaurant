@@ -16,9 +16,16 @@ $results = [];
 
 if ($q !== '') {
     foreach ($SEARCH_PAGES as $page) {
+        // A malformed catalog entry should not turn every search into a PHP error.
+        if (!isset($page['title'], $page['url'], $page['keywords']) ||
+            !is_string($page['title']) || !is_string($page['url']) || !is_array($page['keywords'])) {
+            continue;
+        }
 
         // RBAC permission (new modules) or role-name check (existing HR3 pages)
-        $allowed = isset($page['permission']) ? hr_can($page['permission']) : in_array($roleForUrl($page['url']), $page['roles']);
+        $allowed = isset($page['permission'])
+            ? hr_can($page['permission'])
+            : (isset($page['roles']) && is_array($page['roles']) && in_array($roleForUrl($page['url']), $page['roles'], true));
         if (!$allowed) {
             continue;
         }
