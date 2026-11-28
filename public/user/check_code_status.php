@@ -1,42 +1,34 @@
 <?php
+/**
+ * Quick sign-in, step 3: the waiting browser asks whether its code was approved (generate_quick_code.php).
+ * Only that browser knows the code's ID. The sign-in token is handed out after approval, at most 60 seconds later,
+ * and never after it was used or denied.
+ */
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/navigation.php';
+require_once __DIR__ . '/../../app/Support/login_security.php';
 
 header('Content-Type: application/json');
+header('Cache-Control: no-store');
 include __DIR__ . '/../../config/database/main.php';
 
-date_default_timezone_set('UTC');
-
-$code_id = $_GET['id'] ?? null;
-
-if (!$code_id) {
+$id = (string) ($_GET['id'] ?? '');
+if (!preg_match('/^[a-f0-9]{32}$/', $id)) {
     echo json_encode(['success' => false, 'message' => 'Missing code ID']);
     exit;
 }
 
-$stmt = $conn->prepare("
-    SELECT user_id, used, expires_at, quick_login_token 
-    FROM quick_login_codes 
-    WHERE id = ? 
-    LIMIT 1
-");
-$stmt->bind_param("s", $code_id);
-$stmt->execute();
-$code = $stmt->get_result()->fetch_assoc();
-$stmt->close();
+$code = hr3_auth_one($conn, 'SELECT user_id, used, denied_at, consumed_at, quick_login_token,
+                                    expires_at > NOW() AS fresh, approved_at > NOW() - INTERVAL 60 SECOND AS recently_approved
+                               FROM quick_login_codes WHERE id = ? LIMIT 1', [$id]);
 
-if (!$code) {
-    echo json_encode(['success' => false, 'message' => 'Code not found']);
-} else if (strtotime($code['expires_at']) < time()) {
-    echo json_encode(['success' => false, 'approved' => false, 'message' => 'Code expired']);
-} else if ($code['used'] && $code['user_id']) {
-    // Approved: return token for cross-browser login
-    echo json_encode([
-        'success' => true,
-        'approved' => true,
-        'redirect' => hr3_url('/timesheet/dashboard.php'),
-        'token' => $code['quick_login_token']
-    ]);
+if (!$code || $code['consumed_at'] !== null) {
+    echo json_encode(['success' => false, 'approved' => false, 'expired' => true, 'message' => 'Code expired']);
+} elseif ($code['denied_at'] !== null) {
+    echo json_encode(['success' => true, 'approved' => false, 'denied' => true]);
+} elseif ($code['used'] && $code['user_id'] && ($code['fresh'] || $code['recently_approved'])) {
+    echo json_encode(['success' => true, 'approved' => true, 'token' => $code['quick_login_token']]);
+} elseif (!$code['fresh']) {
+    echo json_encode(['success' => false, 'approved' => false, 'expired' => true, 'message' => 'Code expired']);
 } else {
     echo json_encode(['success' => true, 'approved' => false]);
 }

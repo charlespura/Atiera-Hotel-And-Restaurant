@@ -1,69 +1,51 @@
 <?php
+/**
+ * Quick sign-in, step 1, on the browser that wants to sign in (the sign-in page's "Quick sign in").
+ * Makes a 6-character code that works for 2 minutes. Someone already signed in enters it on Approve a sign-in
+ * (user/quick_signin.php), sees this browser's details and approves or denies. This browser asks
+ * check_code_status.php every few seconds, then opens quick_login_redirect.php once.
+ */
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-session_start();
+require_once __DIR__ . '/../../app/Support/login_security.php';
+
+header('Content-Type: application/json');
+header('Cache-Control: no-store');
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['success' => false, 'message' => 'Use the sign-in page.']);
+    exit;
+}
+
 include __DIR__ . '/../../config/database/main.php';
 
-// Manila timezone
-date_default_timezone_set('Asia/Manila');
-$conn->query("SET time_zone = '+08:00'");
-
-// Force JSON response
-header('Content-Type: application/json');
-
-// Device B may not be logged in; user_id NULL initially
-$user_id = null;
-
 try {
-    /**
-     * 🧹 Cleanup expired or used quick login codes
-     */
-    $cleanup = $conn->prepare("
-        DELETE FROM quick_login_codes 
-        WHERE expires_at < NOW() OR used = 1
-    ");
-    $cleanup->execute();
-    $cleanup->close();
+    $ip = hr3_auth_ip();
+    if ($seconds = hr3_auth_ip_locked($conn, $ip)) {
+        echo json_encode(['success' => false, 'message' => 'Too many failed sign-ins from this network. Try again in ' . hr3_auth_minutes($seconds) . '.']);
+        exit;
+    }
+    // A few open codes per address is plenty; this keeps anyone from filling the table.
+    $open = hr3_auth_one($conn, 'SELECT COUNT(*) AS n FROM quick_login_codes WHERE requester_ip = ? AND expires_at > NOW() AND consumed_at IS NULL', [$ip]);
+    if ((int) ($open['n'] ?? 0) >= 5) {
+        echo json_encode(['success' => false, 'message' => 'Too many open codes from this network. Wait two minutes and try again.']);
+        exit;
+    }
+    // Expired codes go; approved ones stay until their browser has used them (deleting them broke a waiting sign-in).
+    $conn->query('DELETE FROM quick_login_codes WHERE expires_at < NOW() - INTERVAL 10 MINUTE');
 
-    /**
-     * 🔑 Generate 6-character alphanumeric code (A-Z, 0-9)
-     */
-    $characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    $characters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I: easy to read aloud and type
     $code = '';
     for ($i = 0; $i < 6; $i++) {
         $code .= $characters[random_int(0, strlen($characters) - 1)];
     }
-    $code_hash = hash('sha256', $code);
+    $id = bin2hex(random_bytes(16));
+    hr3_auth_run($conn, 'INSERT INTO quick_login_codes (id, user_id, code_hash, expires_at, created_at, used, quick_login_token, requester_ip, requester_user_agent)
+                         VALUES (?, NULL, ?, NOW() + INTERVAL 120 SECOND, NOW(), 0, ?, ?, ?)',
+        [$id, hash('sha256', $code), bin2hex(random_bytes(32)), $ip, hr3_auth_user_agent()]);
 
-    // Expires in 2 minutes
-    $expires_at = date('Y-m-d H:i:s', time() + 120);
-
-    // Generate a UUID for the code ID
-    $id = bin2hex(random_bytes(16)); // 32-character unique string
-
-    // Generate a unique quick_login_token
-    $token = bin2hex(random_bytes(16));
-
-    // Insert into database
-    $stmt = $conn->prepare("
-        INSERT INTO quick_login_codes (id, user_id, code_hash, expires_at, created_at, used, quick_login_token)
-        VALUES (?, ?, ?, ?, NOW(), 0, ?)
-    ");
-    $stmt->bind_param("sssss", $id, $user_id, $code_hash, $expires_at, $token);
-
-    if ($stmt->execute()) {
-        echo json_encode([
-            'success' => true,
-            'code' => $code,       // Show raw code to Device A (for sharing)
-            'id' => $id,
-            'token' => $token,
-            'expires_at' => $expires_at
-        ]);
-    } else {
-        echo json_encode(['success' => false, 'message' => 'Database insert failed.']);
-    }
-
-    $stmt->close();
-    $conn->close();
-} catch (Exception $e) {
-    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    echo json_encode(['success' => true, 'code' => $code, 'id' => $id, 'expires_at' => date('c', time() + 120)]);
+} catch (Throwable $error) {
+    error_log('Quick sign-in code failed: ' . $error->getMessage());
+    echo json_encode(['success' => false, 'message' => 'Quick sign-in is not available right now.']);
 }
