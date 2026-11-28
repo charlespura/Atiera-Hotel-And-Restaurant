@@ -1,303 +1,333 @@
 <?php
+/**
+ * Settings → Notification Management (administrators): every notification, with its alerts switch.
+ * "Alerts" are the email, Discord and mobile app messages; the bell inside ATIERA always shows a notification.
+ *   - One notification: turn its alerts off or on (only that notification).
+ *   - A group (admins, managers, employees, in notification_role_status): turning it off also turns off the
+ *     group's existing notifications. New ones start off too once
+ *     database/migrations/20261201_notification_role_alerts.sql is imported (trigger notifications_role_alerts).
+ * Rows show what people need (type, who it is about, who received it) instead of table names and IDs.
+ * Filters run in SQL; names are looked up once per table, not once per row.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // form token and flash messages
 
-error_reporting(E_ALL);
-
-include __DIR__ . '/../../config/database/main.php';
+include HR3_ROOT . '/config/database/main.php';
 $Main = $conn;
-
-include __DIR__ . '/../../config/database/employee.php';
+include HR3_ROOT . '/config/database/employee.php';
 $empConn = $conn;
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+if (strtolower((string) ($_SESSION['roles'] ?? '')) !== 'admin') {
+    hr_forbidden('Only administrators can manage notification alerts.');
 }
 
-/* -----------------------------
-   AUTH CHECK (ADMIN ONLY)
---------------------------------*/
-if (!isset($_SESSION['user_id']) || strtolower($_SESSION['roles']) !== 'admin') {
-    die('Access denied');
+const NOTIFICATION_GROUPS = ['admin' => 'Admins', 'manager' => 'Managers', 'employee' => 'Employees'];
+const NOTIFICATION_TYPES = [
+    'employee_schedules' => 'Schedule', 'employee_shift_requests' => 'Shift request', 'leave_requests' => 'Leave request',
+    'employee_leave_balance' => 'Leave balance', 'timesheet' => 'Timesheet', 'attendance_anomalies' => 'Attendance issue',
+    'claims' => 'Claim', 'overtime_requests' => 'Overtime', 'ob_requests' => 'Official business', 'employees' => 'Employee record',
+    'rest_table_bookings' => 'Table booking', 'hotel_reservations' => 'Room reservation', 'hotel_hk_tasks' => 'Housekeeping task',
+    'hotel_feedback' => 'Guest feedback', 'facility_reservations' => 'Facility booking', 'purchase_requests' => 'Purchase request',
+    'purchase_orders' => 'Purchase order', 'stock_requests' => 'Stock request', 'maintenance_orders' => 'Maintenance',
+    'assets' => 'Asset', 'receiving_reports' => 'Delivery received', 'fin_vouchers' => 'Payment voucher',
+    'fin_journal' => 'Journal entry', 'rest_orders' => 'Restaurant order', 'fleet_trips' => 'Trip', 'test' => 'Test',
+    // HR1, HR2, HR4 and ADM
+    'document_requests' => 'Document request', 'announcements' => 'Announcement', 'visitors' => 'Visitor',
+    'applications' => 'Job application', 'interviews' => 'Interview', 'job_offers' => 'Job offer', 'job_requisitions' => 'Job requisition',
+    'probation_reviews' => 'Probation review', 'appraisals' => 'Appraisal', 'my_appraisal' => 'My appraisal', 'recognitions' => 'Recognition',
+    'courses' => 'Course', 'training_sessions' => 'Training session', 'ess_change_requests' => 'Profile change request',
+    'employee_job_history' => 'Job change', 'payroll_periods' => 'Payroll', 'payslips' => 'Payslip',
+    'compensation_adjustments' => 'Pay adjustment', 'benefit_enrollments' => 'Benefit enrollment', 'separations' => 'Separation',
+];
+// Notification source => [table in the main database, its id column]: which employee the notification is about.
+const NOTIFICATION_EMPLOYEE_SOURCES = [
+    'employee_schedules' => ['employee_schedules', 'schedule_id'], 'leave_requests' => ['leave_requests', 'leave_request_id'],
+    'employee_shift_requests' => ['employee_shift_requests', 'request_id'], 'employee_leave_balance' => ['employee_leave_balance', 'id'],
+    'claims' => ['claims', 'claim_id'], 'attendance_anomalies' => ['attendance_anomalies', 'id'],
+];
+
+function notification_type_label(string $source): string
+{
+    return NOTIFICATION_TYPES[$source] ?? ucfirst(str_replace('_', ' ', $source));
 }
 
-/* -----------------------------
-   HANDLE GLOBAL ENABLE / DISABLE PER NOTIFICATION
---------------------------------*/
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['role_target'], $_POST['role_action'])) {
-    $role = $_POST['role_target'];
-    $action = $_POST['role_action'];
-    $new_status = $action === 'enable' ? 1 : 0;
-
-    $sql = "UPDATE notification_role_status SET is_enabled = ? WHERE recipient_role = ?";
-    $stmt = $Main->prepare($sql);
-    $stmt->bind_param("is", $new_status, $role);
-    $stmt->execute();
-
-    $sql2 = "UPDATE notifications SET is_enabled = ? WHERE recipient_role = ?";
-    $stmt2 = $Main->prepare($sql2);
-    $stmt2->bind_param("is", $new_status, $role);
-    $stmt2->execute();
-
-    header("Location: notificationManagement.php");
-    exit;
-}
-
-/* -----------------------------
-   HANDLE SINGLE NOTIFICATION ENABLE/DISABLE
---------------------------------*/
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['source_table'], $_POST['source_id'], $_POST['new_status'])) {
-    $source_table = $_POST['source_table'];
-    $source_id = $_POST['source_id'];
-    $new_status = $_POST['new_status'];
-
-    $sql = "UPDATE notifications SET is_enabled = ? WHERE source_table = ? AND source_id = ?";
-    $stmt = $Main->prepare($sql);
-    $stmt->bind_param("iss", $new_status, $source_table, $source_id);
-    $stmt->execute();
-
-    header("Location: notificationManagement.php");
-    exit;
-}
-
-/* -----------------------------
-   FETCH ALL NOTIFICATIONS
---------------------------------*/
-$sql = "SELECT * FROM notifications ORDER BY created_at DESC";
-$stmt = $Main->prepare($sql);
-$stmt->execute();
-$result = $stmt->get_result();
-$notifications = $result->fetch_all(MYSQLI_ASSOC);
-
-// Fetch employee and department info for each notification
-foreach ($notifications as &$notif) {
-    $employeeName = null;
-    $departmentName = null;
-
-    if (in_array($notif['source_table'], ['employees', 'leave_requests', 'employee_shift_requests'])) {
-        $query = '';
-        $params = [];
-        $types = '';
-
-        switch ($notif['source_table']) {
-            case 'employees':
-                // Direct employee lookup
-                $query = "SELECT CONCAT(e.first_name, ' ', COALESCE(e.middle_name, ''), ' ', e.last_name) as full_name,
-                                 d.name as department_name
-                          FROM employees e
-                          LEFT JOIN departments d ON e.department_id = d.department_id
-                          WHERE e.employee_id = ?";
-                $params = [$notif['source_id']];
-                $types = 's';
-                break;
-
-            case 'leave_requests':
-                // FIXED: Use leave_request_id instead of id
-                $query = "SELECT CONCAT(e.first_name, ' ', COALESCE(e.middle_name, ''), ' ', e.last_name) as full_name,
-                                 d.name as department_name
-                          FROM employees e
-                          LEFT JOIN departments d ON e.department_id = d.department_id
-                          WHERE e.employee_id = ?";
-
-                // Get employee_id from leave_requests using leave_request_id
-                $sql_leave = "SELECT employee_id FROM leave_requests WHERE leave_request_id = ?";
-                $stmt_leave = $Main->prepare($sql_leave);
-                $stmt_leave->bind_param("s", $notif['source_id']);
-                $stmt_leave->execute();
-                $result_leave = $stmt_leave->get_result();
-                if ($leave_data = $result_leave->fetch_assoc()) {
-                    $params = [$leave_data['employee_id']];
-                    $types = 's';
-                }
-                $stmt_leave->close();
-                break;
-
-            case 'employee_shift_requests':
-                // FIXED: Use request_id instead of id
-                $query = "SELECT CONCAT(e.first_name, ' ', COALESCE(e.middle_name, ''), ' ', e.last_name) as full_name,
-                                 d.name as department_name
-                          FROM employees e
-                          LEFT JOIN departments d ON e.department_id = d.department_id
-                          WHERE e.employee_id = ?";
-
-                // Get employee_id from employee_shift_requests using request_id
-                $sql_shift = "SELECT employee_id FROM employee_shift_requests WHERE request_id = ?";
-                $stmt_shift = $Main->prepare($sql_shift);
-                $stmt_shift->bind_param("s", $notif['source_id']);
-                $stmt_shift->execute();
-                $result_shift = $stmt_shift->get_result();
-                if ($shift_data = $result_shift->fetch_assoc()) {
-                    $params = [$shift_data['employee_id']];
-                    $types = 's';
-                }
-                $stmt_shift->close();
-                break;
-        }
-
-        if (!empty($query) && !empty($params)) {
-            try {
-                $stmtEmp = $empConn->prepare($query);
-                if ($stmtEmp) {
-                    $stmtEmp->bind_param($types, ...$params);
-                    $stmtEmp->execute();
-                    $resultEmp = $stmtEmp->get_result();
-                    if ($empData = $resultEmp->fetch_assoc()) {
-                        $employeeName = trim($empData['full_name']);
-                        $departmentName = $empData['department_name'];
-                    }
-                    $stmtEmp->close();
-                }
-            } catch (Exception $e) {
-                error_log("Error fetching employee data: " . $e->getMessage());
-            }
-        }
+/** Rows of "SELECT … WHERE column IN (…)" for a list of ids (none when the list is empty). */
+function notification_lookup(mysqli $db, string $sql, array $ids): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('strval', $ids), 'strlen')));
+    if (!$ids) {
+        return [];
     }
-
-    $notif['employee_name'] = $employeeName;
-    $notif['department_name'] = $departmentName;
+    $stmt = $db->prepare(sprintf($sql, implode(',', array_fill(0, count($ids), '?'))));
+    $stmt->bind_param(str_repeat('s', count($ids)), ...$ids);
+    $stmt->execute();
+    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+    return $rows;
 }
-unset($notif);
+
+$filterKeys = ['type', 'to', 'alerts', 'read', 'days'];
+$filters = array_intersect_key(array_map(static fn ($v) => is_string($v) ? trim($v) : '', $_GET), array_flip($filterKeys));
+$back = hr_self(array_filter($filters, 'strlen'));
+
+/* ---------- Alerts switches ---------- */
+if (hr_is_post()) {
+    hr_csrf_check();
+    $on = hr_in('alerts') === 'on' ? 1 : 0;
+    $group = hr_in('group');
+    $notificationId = filter_var(hr_in('notification_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (isset(NOTIFICATION_GROUPS[$group])) {
+        $stmt = $Main->prepare('INSERT INTO notification_role_status (recipient_role, is_enabled) VALUES (?, ?)
+                                ON DUPLICATE KEY UPDATE is_enabled = VALUES(is_enabled)');
+        $stmt->bind_param('si', $group, $on);
+        $stmt->execute();
+        $stmt = $Main->prepare('UPDATE notifications SET is_enabled = ? WHERE recipient_role = ?');
+        $stmt->bind_param('is', $on, $group);
+        $stmt->execute();
+        hr_flash('success', 'Alerts for ' . strtolower(NOTIFICATION_GROUPS[$group]) . ' are now ' . ($on ? 'on' : 'off') . '.');
+    } elseif ($notificationId) {
+        $stmt = $Main->prepare('UPDATE notifications SET is_enabled = ? WHERE notification_id = ?');
+        $stmt->bind_param('ii', $on, $notificationId);
+        $stmt->execute();
+        hr_flash('success', $on ? 'Alerts are on for that notification.' : 'Alerts are off for that notification. It still shows in the bell.');
+    }
+    hr_redirect($back);
+}
+
+/* ---------- Groups and filters ---------- */
+$groupOn = array_fill_keys(array_keys(NOTIFICATION_GROUPS), true);
+foreach ($Main->query('SELECT recipient_role, is_enabled FROM notification_role_status')->fetch_all(MYSQLI_ASSOC) as $row) {
+    $groupOn[$row['recipient_role']] = (bool) $row['is_enabled'];
+}
+$triggerInstalled = (bool) $Main->query("SELECT 1 FROM information_schema.triggers
+    WHERE trigger_schema = DATABASE() AND trigger_name = 'notifications_role_alerts'")->fetch_column();
+$typeCounts = $Main->query('SELECT source_table, COUNT(*) AS n FROM notifications GROUP BY source_table')->fetch_all(MYSQLI_ASSOC);
+usort($typeCounts, static fn ($a, $b) => strcmp(notification_type_label($a['source_table']), notification_type_label($b['source_table'])));
+
+$where = [];
+$types = '';
+$params = [];
+if (in_array($filters['type'] ?? '', array_column($typeCounts, 'source_table'), true)) {
+    $where[] = 'source_table = ?'; $types .= 's'; $params[] = $filters['type'];
+}
+if (isset(NOTIFICATION_GROUPS[$filters['to'] ?? ''])) {
+    $where[] = 'recipient_role = ?'; $types .= 's'; $params[] = $filters['to'];
+}
+if (in_array($filters['alerts'] ?? '', ['on', 'off'], true)) {
+    $where[] = 'is_enabled = ' . ($filters['alerts'] === 'on' ? 1 : 0);
+}
+if (in_array($filters['read'] ?? '', ['read', 'unread'], true)) {
+    $where[] = 'is_read = ' . ($filters['read'] === 'read' ? 1 : 0);
+}
+if (in_array($filters['days'] ?? '', ['7', '30', '90'], true)) {
+    $where[] = 'created_at >= NOW() - INTERVAL ' . (int) $filters['days'] . ' DAY';
+}
+const NOTIFICATION_PAGE_LIMIT = 1000;
+$stmt = $Main->prepare('SELECT * FROM notifications' . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+    . ' ORDER BY created_at DESC, notification_id DESC LIMIT ' . (NOTIFICATION_PAGE_LIMIT + 1));
+if ($types !== '') {
+    $stmt->bind_param($types, ...$params);
+}
+$stmt->execute();
+$notifications = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$limited = count($notifications) > NOTIFICATION_PAGE_LIMIT;
+$notifications = array_slice($notifications, 0, NOTIFICATION_PAGE_LIMIT);
+
+/* ---------- Who each notification is about, and who received it (one query per table) ---------- */
+$employeeOf = []; // "source|id" => employee_id
+$bySource = [];
+foreach ($notifications as $n) {
+    $bySource[$n['source_table']][] = $n['source_id'];
+}
+foreach (NOTIFICATION_EMPLOYEE_SOURCES as $source => [$table, $idColumn]) {
+    foreach (notification_lookup($Main, "SELECT `$idColumn` AS id, employee_id FROM `$table` WHERE `$idColumn` IN (%s)", $bySource[$source] ?? []) as $row) {
+        $employeeOf["$source|{$row['id']}"] = $row['employee_id'];
+    }
+}
+foreach ($bySource['employees'] ?? [] as $id) {
+    $employeeOf["employees|$id"] = $id;
+}
+$timesheetUsers = [];
+foreach (notification_lookup($Main, 'SELECT timesheet_id AS id, user_id FROM timesheet WHERE timesheet_id IN (%s)', $bySource['timesheet'] ?? []) as $row) {
+    $timesheetUsers["timesheet|{$row['id']}"] = $row['user_id'];
+}
+$recipientUsers = array_column(array_filter($notifications, static fn ($n) => $n['recipient_role'] === 'employee'), 'recipient_id');
+
+$people = [];       // employee_id => [name, department]
+$peopleByUser = []; // user_id => [name, department]
+$employeeSql = "SELECT e.employee_id, e.user_id, TRIM(CONCAT_WS(' ', e.first_name, e.last_name)) AS name, d.name AS department
+                  FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE %s IN (%%s)";
+foreach (notification_lookup($empConn, sprintf($employeeSql, 'e.employee_id'), array_values($employeeOf)) as $row) {
+    $people[$row['employee_id']] = [$row['name'], $row['department']];
+}
+foreach (notification_lookup($empConn, sprintf($employeeSql, 'e.user_id'), array_merge(array_values($timesheetUsers), $recipientUsers)) as $row) {
+    $peopleByUser[$row['user_id']] = [$row['name'], $row['department']];
+}
+$usernames = array_column(notification_lookup($Main, 'SELECT user_id, username FROM users WHERE user_id IN (%s)', $recipientUsers), 'username', 'user_id');
+$departmentNames = array_column(notification_lookup($empConn, 'SELECT department_id, name FROM departments WHERE department_id IN (%s)',
+    array_column($notifications, 'department_id')), 'name', 'department_id');
+
+$e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$about = static function (array $n) use ($employeeOf, $timesheetUsers, $people, $peopleByUser): ?array {
+    $key = $n['source_table'] . '|' . $n['source_id'];
+    if (isset($employeeOf[$key], $people[$employeeOf[$key]])) {
+        return $people[$employeeOf[$key]];
+    }
+    return isset($timesheetUsers[$key]) ? ($peopleByUser[$timesheetUsers[$key]] ?? null) : null;
+};
+$sentTo = static function (array $n) use ($peopleByUser, $usernames, $departmentNames): string {
+    return match ($n['recipient_role']) {
+        'admin' => 'Admins',
+        'manager' => 'Managers' . (isset($departmentNames[$n['department_id']]) ? ' · ' . $departmentNames[$n['department_id']] : ''),
+        default => $peopleByUser[$n['recipient_id']][0] ?? $usernames[$n['recipient_id']] ?? 'An employee',
+    };
+};
+$select = static function (string $name, array $options, string $label) use ($filters, $e): string {
+    $html = '<label class="hr-field"><span>' . $e($label) . '</span><select name="' . $e($name) . '">';
+    foreach ($options as $value => $text) {
+        $html .= '<option value="' . $e($value) . '"' . ((string) ($filters[$name] ?? '') === (string) $value ? ' selected' : '') . '>' . $e($text) . '</option>';
+    }
+    return $html . '</select></label>';
+};
+$typeOptions = ['' => 'All types'];
+foreach ($typeCounts as $row) {
+    $typeOptions[$row['source_table']] = notification_type_label($row['source_table']) . ' (' . (int) $row['n'] . ')';
+}
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Notification Management</title>
+<title>Settings | Notification Management</title>
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/hr-modules.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+<style>
+  .notif-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .notif-group { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .notif-group strong { display: block; color: var(--text); }
+  .notif-group form { margin: 0; }
+  .notif-title { font-weight: 600; color: var(--text); }
+  .notif-message { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 420px; font-size: 13px; color: var(--muted); }
+  #notificationsTable td { vertical-align: top; }
+  #notificationsTable td.notif-date { white-space: nowrap; }
+  .notif-filters .hr-field { min-width: 165px; }
+  .notif-flashes { display: grid; gap: 8px; margin-bottom: 16px; }
+  #notificationsTable tr.is-off td { opacity: .62; }
+  @media (max-width: 900px) { .notif-groups { grid-template-columns: 1fr; } }
+</style>
 </head>
 <body class="h-screen overflow-hidden bg-gray-50">
-
 <div class="flex h-full">
   <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
   <div class="flex-1 flex flex-col overflow-y-auto">
     <main class="p-6 space-y-6">
-
-      <div class="flex items-center justify-between border-b ">
-        <h2 class="text-xl font-semibold text-gray-800">Notification Management</h2>
+      <div class="flex items-center justify-between border-b">
+        <h2 class="text-xl font-semibold text-gray-800 mt-4">Settings | Notification Management</h2>
         <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
       </div>
 
       <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
 
-      <!-- Bulk Role Actions -->
-      <div class="mb-6">
-        <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">Bulk Actions by Role</h3>
-        <div class="flex flex-wrap gap-3">
-          <?php foreach(['admin','manager','employee'] as $role):
-              $roleName = ucfirst($role);
-          ?>
-          <div class="inline-flex rounded-lg border border-gray-200 divide-x divide-gray-200 overflow-hidden bg-white shadow-sm">
-            <span class="px-4 py-2 bg-gray-50 text-gray-700 text-sm font-medium"><?= $roleName ?></span>
-            <button onclick="openConfirmModal('role','<?= $role ?>','enable','Are you sure you want to enable all <?= $roleName ?> notifications?')" class="ui-button ui-button-secondary px-3 py-2 text-sm text-green-600 hover:bg-green-50 hover:text-green-700 transition-colors">Enable All</button>
-            <button onclick="openConfirmModal('role','<?= $role ?>','disable','Are you sure you want to disable all <?= $roleName ?> notifications?')" class="ui-button ui-button-secondary px-3 py-2 text-sm text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors">Disable All</button>
-          </div>
-          <?php endforeach; ?>
-        </div>
-      </div>
+      <div class="hr-page" style="max-width:none;margin-top:24px">
+        <?php if (!empty($_SESSION['hr_flash'])): ?><div class="notif-flashes"><?php hr_render_flashes(); ?></div><?php endif; ?>
 
-      <!-- Notifications Table -->
-      <div class="overflow-x-auto mt-6 p-0 sm:p-6 md:p-8 lg:p-10">
-        <table id="notificationsTable" class="ui-table min-w-90 border border-gray-300 rounded-lg text-sm">
-          <thead class="bg-gray-100 text-xs">
-            <tr>
-              <th class="px-2 py-1 border-b">ID</th>
-              <th class="px-2 py-1 border-b">Role</th>
-              <th class="px-2 py-1 border-b">Employee</th>
-              <th class="px-2 py-1 border-b">Department</th>
-              <th class="px-2 py-1 border-b">Source Table</th>
-              <th class="px-2 py-1 border-b">Source ID</th>
-              <th class="px-2 py-1 border-b">Title</th>
-              <th class="px-2 py-1 border-b">Message</th>
-              <th class="px-2 py-1 border-b">Read Status</th>
-              <th class="px-2 py-1 border-b">Enabled</th>
-              <th class="px-2 py-1 border-b">Created At</th>
-              <th class="px-2 py-1 border-b">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php foreach ($notifications as $notif): ?>
-            <tr class="<?= !$notif['is_enabled'] ? 'bg-gray-200 opacity-70' : '' ?>">
-              <td class="px-2 py-1 border-b"><?= $notif['notification_id'] ?></td>
-              <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['recipient_role']) ?></td>
-              <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['employee_name'] ?? '-') ?></td>
-              <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['department_name'] ?? '-') ?></td>
-              <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['source_table']) ?></td>
-              <td class="px-2 py-1 border-b"><span class="font-mono text-xs"><?= htmlspecialchars($notif['source_id']) ?></span></td>
-              <td class="px-2 py-1 border-b"><?= htmlspecialchars($notif['title']) ?></td>
-              <td class="px-2 py-1 border-b"><div class="max-w-xs truncate"><?= htmlspecialchars($notif['message']) ?></div></td>
-              <td class="px-2 py-1 border-b">
-                <span class="<?= $notif['is_read'] ? 'text-blue-600 font-semibold' : 'text-yellow-600 font-semibold' ?>">
-                  <?= $notif['is_read'] ? 'Read' : 'Unread' ?>
-                </span>
-              </td>
-              <td class="px-2 py-1 border-b">
-                <span class="<?= $notif['is_enabled'] ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold' ?>">
-                  <?= $notif['is_enabled'] ? 'Enabled' : 'Disabled' ?>
-                </span>
-              </td>
-              <td class="px-2 py-1 border-b"><?= date('M d, Y h:i A', strtotime($notif['created_at'])) ?></td>
-              <td class="px-2 py-1 border-b">
-                <button onclick="openConfirmModal('notif','<?= $notif['source_table'] ?>|<?= $notif['source_id'] ?>','<?= $notif['is_enabled'] ? 'disable' : 'enable' ?>','<?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?> this notification?')" class="ui-button ui-button-secondary px-1 py-0.5 text-[10px] rounded text-white <?= $notif['is_enabled'] ? 'bg-red-500' : 'bg-green-600' ?>"><?= $notif['is_enabled'] ? 'Disable' : 'Enable' ?></button>
-              </td>
-            </tr>
+        <section class="hr-card">
+          <h3 class="hr-card-title">Alerts by group
+            <small>Alerts are the email, Discord and mobile app messages. The bell inside ATIERA always shows every notification.</small>
+          </h3>
+          <div class="notif-groups">
+            <?php foreach (NOTIFICATION_GROUPS as $group => $label): $on = $groupOn[$group]; ?>
+              <div class="notif-group">
+                <div>
+                  <strong><?= $e($label) ?></strong>
+                  <span class="hr-badge hr-badge-<?= $on ? 'success' : 'neutral' ?>">Alerts <?= $on ? 'on' : 'off' ?></span>
+                </div>
+                <form method="post">
+                  <?= hr_csrf_field() ?>
+                  <input type="hidden" name="group" value="<?= $e($group) ?>">
+                  <input type="hidden" name="alerts" value="<?= $on ? 'off' : 'on' ?>">
+                  <button type="submit" class="ui-button ui-button-secondary"
+                          data-ui-confirm="Turn <?= $on ? 'off' : 'on' ?> alerts for <?= $e(strtolower($label)) ?>?"
+                          data-ui-confirm-message="<?= $on
+                              ? $e('No email, Discord or mobile alerts for notifications sent to ' . strtolower($label) . ', including the ones already there. They still show in the bell.')
+                              : $e('Every notification sent to ' . strtolower($label) . ' gets its alerts back, including ones turned off one by one.') ?>"
+                          data-ui-confirm-accept="Turn <?= $on ? 'off' : 'on' ?>" data-ui-confirm-tone="<?= $on ? 'danger' : 'primary' ?>">
+                    Turn <?= $on ? 'off' : 'on' ?>
+                  </button>
+                </form>
+              </div>
             <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
+          </div>
+          <?php if (!$triggerInstalled): ?>
+            <div class="hr-alert hr-alert-info" style="margin-top:16px">Turning a group off changes its existing notifications. To make new ones start off too,
+              import <code>database/migrations/20261201_notification_role_alerts.sql</code>.</div>
+          <?php endif; ?>
+        </section>
 
+        <section class="hr-card">
+          <h3 class="hr-card-title">Notifications
+            <small><?= count($notifications) ?> shown<?= $limited ? ', the newest ' . NOTIFICATION_PAGE_LIMIT . '. Use the filters to narrow them down' : '' ?>.</small>
+          </h3>
+          <form method="get" class="hr-filters notif-filters" style="margin-bottom:18px">
+            <?= $select('type', $typeOptions, 'Type') ?>
+            <?= $select('to', ['' => 'Everyone'] + NOTIFICATION_GROUPS, 'Sent to') ?>
+            <?= $select('alerts', ['' => 'On and off', 'on' => 'Alerts on', 'off' => 'Alerts off'], 'Alerts') ?>
+            <?= $select('read', ['' => 'Read and unread', 'unread' => 'Unread', 'read' => 'Read'], 'Read') ?>
+            <?= $select('days', ['' => 'Any time', '7' => 'Last 7 days', '30' => 'Last 30 days', '90' => 'Last 90 days'], 'Date') ?>
+            <button type="submit" class="ui-button ui-button-primary">Apply</button>
+            <?php if (array_filter($filters, 'strlen')): ?><a class="ui-button ui-button-secondary" href="notificationManagement.php">Clear</a><?php endif; ?>
+          </form>
+
+          <div class="ui-table-scroll">
+            <table id="notificationsTable" class="ui-table">
+              <thead>
+                <tr><th>Notification</th><th>Type</th><th>About</th><th>Sent to</th><th>Date</th><th>Read</th><th>Alerts</th><th><span class="sr-only">Action</span></th></tr>
+              </thead>
+              <tbody>
+                <?php foreach ($notifications as $n): $person = $about($n); $on = (bool) $n['is_enabled']; ?>
+                <tr class="<?= $on ? '' : 'is-off' ?>">
+                  <td><div class="notif-title"><?= $e($n['title']) ?></div><div class="notif-message" title="<?= $e($n['message']) ?>"><?= $e($n['message']) ?></div></td>
+                  <td><?= $e(notification_type_label($n['source_table'])) ?></td>
+                  <td><?php if ($person): ?><?= $e($person[0]) ?><?php if ($person[1]): ?><div class="hr-muted"><?= $e($person[1]) ?></div><?php endif; ?><?php else: ?><span class="hr-muted">—</span><?php endif; ?></td>
+                  <td><?= $e($sentTo($n)) ?></td>
+                  <td class="notif-date" data-order="<?= $e($n['created_at']) ?>"><?= $e(date('M j, Y', strtotime($n['created_at']))) ?><div class="hr-muted"><?= $e(date('g:i A', strtotime($n['created_at']))) ?></div></td>
+                  <td><span class="hr-badge hr-badge-<?= $n['is_read'] ? 'neutral' : 'info' ?>"><?= $n['is_read'] ? 'Read' : 'Unread' ?></span></td>
+                  <td><span class="hr-badge hr-badge-<?= $on ? 'success' : 'neutral' ?>"><?= $on ? 'On' : 'Off' ?></span></td>
+                  <td>
+                    <form method="post">
+                      <?= hr_csrf_field() ?>
+                      <input type="hidden" name="notification_id" value="<?= (int) $n['notification_id'] ?>">
+                      <input type="hidden" name="alerts" value="<?= $on ? 'off' : 'on' ?>">
+                      <button type="submit" class="ui-button ui-button-secondary" style="white-space:nowrap"
+                              aria-label="Turn <?= $on ? 'off' : 'on' ?> alerts for: <?= $e($n['title']) ?>">Turn <?= $on ? 'off' : 'on' ?></button>
+                    </form>
+                  </td>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </main>
   </div>
 </div>
 
-<!-- DataTables -->
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script>
-  $(document).ready(function () {
+  $(function () {
     $('#notificationsTable').DataTable({
-      pageLength: 10,
-      lengthMenu: [5,10,25,50],
-      order: [[10,'desc']],
-      columnDefs: [{ orderable: false, targets: [2,3,5,8,11] }],
-      responsive: true
+      pageLength: 25,
+      lengthMenu: [10, 25, 50, 100],
+      order: [[4, 'desc']],
+      columnDefs: [{ orderable: false, targets: [7] }],
+      language: { search: 'Search:', emptyTable: 'No notifications match these filters.' }
     });
   });
 </script>
-
-<!-- Confirm Modal -->
-<div id="confirmModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50" data-ui-modal aria-labelledby="confirmModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div id="confirmModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="ui-modal-header text-lg font-bold mb-4" id="confirmModalTitle">Confirm notification change</h2>
-    <p class="mb-6 text-gray-600" id="confirmModalMessage"></p>
-    <div class="ui-modal-footer flex justify-end space-x-3">
-      <button onclick="closeConfirmModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close type="button">Cancel</button>
-      <form id="confirmForm" method="POST"></form>
-    </div>
-  </div>
-</div>
-
-<script>
-function openConfirmModal(type,id,action,message){
-    document.getElementById('confirmModal').classList.remove('hidden');
-    document.getElementById('confirmModalMessage').innerText = message;
-    const modalContent = document.getElementById('confirmModalContent');
-    setTimeout(()=>{modalContent.classList.remove('scale-95','opacity-0');modalContent.classList.add('scale-100','opacity-100');},10);
-
-    const form = document.getElementById('confirmForm');
-    form.innerHTML = '';
-    if(type==='role'){
-        form.innerHTML = `<input type="hidden" name="role_action" value="${action}"><input type="hidden" name="role_target" value="${id}"><button type="submit" class="ui-button ${action==='enable'?'ui-button-primary':'ui-button-danger'} px-4 py-2 rounded ${action==='enable'?'bg-green-600 hover:bg-green-700':'bg-red-600 hover:bg-red-700'} text-white">Yes, ${action==='enable'?'Enable':'Disable'}</button>`;
-    }else if(type==='notif'){
-        const parts=id.split('|');
-        form.innerHTML = `<input type="hidden" name="source_table" value="${parts[0]}"><input type="hidden" name="source_id" value="${parts[1]}"><input type="hidden" name="new_status" value="${action==='enable'?1:0}"><button type="submit" class="ui-button ${action==='enable'?'ui-button-primary':'ui-button-danger'} px-4 py-2 rounded ${action==='enable'?'bg-green-600 hover:bg-green-700':'bg-red-600 hover:bg-red-700'} text-white">Yes, ${action==='enable'?'Enable':'Disable'}</button>`;
-    }
-}
-function closeConfirmModal(){const modalContent=document.getElementById('confirmModalContent');modalContent.classList.add('scale-95','opacity-0');modalContent.classList.remove('scale-100','opacity-100');document.getElementById('confirmModal').classList.add('hidden');}
-</script>
-
 </body>
 </html>
