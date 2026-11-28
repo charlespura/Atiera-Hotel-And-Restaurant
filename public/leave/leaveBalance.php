@@ -24,6 +24,7 @@ $messageType = '';
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $shiftConn = $conn;
 
 // ==========================
@@ -134,10 +135,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && 
 
                     if ($result && $result->num_rows > 0) {
                         // Update existing balance
+                        $existing = $result->fetch_assoc();
                         $stmtUpdate = $shiftConn->prepare("UPDATE employee_leave_balance SET total_days=? WHERE employee_id=? AND leave_type_id=?");
                         if ($stmtUpdate) {
                             $stmtUpdate->bind_param("isi", $total_days, $emp_id, $leave_type_id);
-                            $stmtUpdate->execute();
+                            if ($stmtUpdate->execute()) {
+                                hr3_notify_leave_balance($emp_id, $leave_type_id, $existing['total_days'], $total_days); // bell only
+                            }
                             $stmtUpdate->close();
                         }
                     } else {
@@ -145,7 +149,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && 
                         $stmtInsert = $shiftConn->prepare("INSERT INTO employee_leave_balance (employee_id, leave_type_id, total_days, used_days) VALUES (?, ?, ?, 0)");
                         if ($stmtInsert) {
                             $stmtInsert->bind_param("sii", $emp_id, $leave_type_id, $total_days);
-                            $stmtInsert->execute();
+                            if ($stmtInsert->execute()) {
+                                hr3_notify_leave_balance($emp_id, $leave_type_id, null, $total_days); // bell only
+                            }
                             $stmtInsert->close();
                         }
                     }

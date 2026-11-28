@@ -1,5 +1,5 @@
-// Settings → Notification Management (public/settings/notificationManagement.php) and the group alerts trigger
-// (database/migrations/20261201_notification_role_alerts.sql).
+// Settings → Notification Management (public/settings/notificationManagement.php) and the group alert switches
+// (database/migrations/20261201_notification_role_alerts.sql, applied by app/Support/notification_writer.php).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -40,12 +40,36 @@ test('filters run in SQL and names are looked up once per table, not once per ro
     assert.doesNotMatch(loop, /->prepare\(|->query\(|hr_one\(|hr_all\(/, 'no database query inside the table loop');
 });
 
-test('turning a group off also covers new notifications, through a trigger the page checks for', () => {
+test('turning a group off also covers new notifications: every notification is saved by one writer that checks the switch', () => {
     const migration = read('database/migrations/20261201_notification_role_alerts.sql');
     assert.match(migration, /USE hr3_maindbhr3;/);
     assert.match(migration, /INSERT IGNORE INTO notification_role_status \(recipient_role, is_enabled\) VALUES \('admin', 1\), \('manager', 1\), \('employee', 1\);/);
-    assert.match(migration, /DROP TRIGGER IF EXISTS notifications_role_alerts;\s*CREATE TRIGGER notifications_role_alerts BEFORE INSERT ON notifications FOR EACH ROW\s*SET NEW\.is_enabled = IF\(EXISTS \(SELECT 1 FROM notification_role_status s WHERE s\.recipient_role = NEW\.recipient_role AND s\.is_enabled = 0\), 0, NEW\.is_enabled\);/,
-        'one statement, so it imports without DELIMITER in phpMyAdmin and the mysql client');
-    assert.match(page, /trigger_name = 'notifications_role_alerts'/, 'the page says when the migration is still missing');
+    assert.doesNotMatch(migration, /CREATE TRIGGER/, 'the writer applies the switch, so no trigger is needed');
+    assert.match(read('database/migrations/20261203_leave_notifications_in_php.sql'), /DROP TRIGGER IF EXISTS notifications_role_alerts;/,
+        'databases that imported the earlier version of 20261201 lose the trigger through a new migration');
+
+    const writer = read('app/Support/notification_writer.php');
+    assert.match(writer, /\$isEnabled = \$alerts && app_notification_group_alerts_enabled\(/, 'alerts off when the group is off');
+    assert.match(writer, /\$row \? \(bool\) \$row\['is_enabled'\] : true/, 'a group without a saved switch keeps alerts on');
+    assert.match(read('app/Support/hr.php'), /app_notification_write\(hr_db\(\), hr_main\(\),/, 'hr_notify() uses the writer');
+    assert.match(read('app/Support/hr3_notifications.php'), /return app_notification_write\(/, 'hr3_notify() uses the writer');
+
+    const insertsElsewhere = [];
+    const walk = dir => {
+        for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+            const file = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                if (!['vendor', 'node_modules', 'uploads'].includes(entry.name)) walk(file);
+            } else if (file.endsWith('.php') && file !== path.join('app', 'Support', 'notification_writer.php')
+                && /INSERT\s+INTO[\s\S]{0,60}?\bnotifications\s*\(/i.test(read(file))) {
+                insertsElsewhere.push(file);
+            }
+        }
+    };
+    walk('app');
+    walk('public');
+    assert.deepEqual(insertsElsewhere, [], 'no code saves a notification without the writer (it would ignore the group switch)');
+
+    assert.doesNotMatch(page, /notifications_role_alerts/, 'the page no longer asks for the trigger');
     assert.match(read('README.md'), /20261201_notification_role_alerts\.sql/, 'the README lists the migration');
 });

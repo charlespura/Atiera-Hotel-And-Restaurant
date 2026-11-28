@@ -26,7 +26,8 @@ test('the helper is self-contained and a failing notification never breaks the a
     assert.doesNotMatch(helper, /require[^;]*Support\/hr\.php/, 'old HR3 pages include it: loading hr.php would change their time zone');
     assert.match(helper, /function hr3_notify\(\?string \$userId,[\s\S]*?if \(!\$userId \|\| \$userId === \(\$options\['actor'\] \?\? null\)\) \{\s*return false;/,
         'nobody is told about their own action');
-    for (const fn of ['hr3_notify', 'hr3_notify_approvers', 'hr3_notify_schedule_week', 'hr3_notify_shift_request_submitted', 'hr3_notify_shift_request_decided']) {
+    for (const fn of ['hr3_notify', 'hr3_notify_approvers', 'hr3_notify_schedule_week', 'hr3_notify_shift_request_submitted', 'hr3_notify_shift_request_decided',
+        'hr3_notify_leave_requested', 'hr3_notify_leave_decided', 'hr3_notify_leave_balance']) {
         const body = helper.slice(helper.indexOf(`function ${fn}(`), helper.indexOf('\n}\n', helper.indexOf(`function ${fn}(`)));
         assert.match(body, /catch \(Throwable \$error\)/, `${fn} logs failures instead of throwing`);
     }
@@ -95,10 +96,72 @@ test('approved requests are applied once, when approved', () => {
     }
 });
 
-test('the migration removes only the triggers the code replaces', () => {
+test('leave messages read naturally', (t) => {
+    const out = runPhp(t, `
+        require getenv('HR_TEST_ROOT') . '/app/Support/hr3_notifications.php';
+        $leave = ['leave_name' => 'Vacation Leave', 'start_date' => '2026-12-01', 'end_date' => '2026-12-03', 'total_days' => '3.00', 'days_left' => '12.00'];
+        echo json_encode([
+            hr3n_leave_text($leave),
+            hr3n_leave_text(['leave_name' => 'Sick', 'start_date' => '2026-12-30', 'end_date' => '2027-01-02', 'total_days' => '4.00']),
+            hr3n_leave_text(['leave_name' => 'Sick', 'start_date' => '2026-12-30', 'end_date' => null, 'total_days' => '0.50']),
+            hr3n_days_left($leave),
+            hr3n_days_left(['days_left' => '1.50'] + $leave),
+            hr3n_days_left(['days_left' => '0.00'] + $leave),
+            hr3n_days_left(['days_left' => null] + $leave),
+            hr3n_days('1.00'),
+        ]);`);
+    if (!out) return;
+    assert.deepEqual(out, [
+        'Vacation Leave for Dec 1–3 (3 days)',
+        'Sick leave for Dec 30 – Jan 2 (4 days)',
+        'Sick leave for Dec 30 (half a day)',
+        ' You have 12 days of Vacation Leave left.',
+        ' You have only 1.5 days of Vacation Leave left.',
+        ' You have no Vacation Leave left.',
+        '',
+        '1 day',
+    ]);
+});
+
+test('leave requests go to leave approvers, and decisions and balances to the employee, from every channel', () => {
+    const calls = {
+        // file: [requests filed, decisions, balances given or changed]
+        'public/leave/assignLeave.php': [2, 1, 0],
+        'public/leave/leaveBalance.php': [0, 0, 2],
+        'public/leave/employeeLeaveBalance.php': [0, 0, 1],
+        'public/api/chatbotApi.php': [2, 4, 3],
+        'public/mobileAppApi/mobile_leaveApi.php': [2, 4, 3],
+        'app/Services/Chatbot/HrActionTools.php': [0, 1, 0],
+        'app/Services/Chatbot/HrWorkflowTools.php': [1, 1, 0],
+    };
+    const count = (source, pattern) => (source.match(pattern) || []).length;
+    for (const [file, [requested, decided, balance]] of Object.entries(calls)) {
+        const source = read(file);
+        assert.match(source, /hr3_notifications\.php/, `${file} loads the helper`);
+        assert.equal(count(source, /hr3_leave_requested\(/g), requested, `${file}: new requests`);
+        assert.equal(count(source, /hr3_leave_decided\(/g), decided, `${file}: approvals, rejections and cancellations`);
+        assert.equal(count(source, /hr3_notify_leave_balance\(/g), balance, `${file}: balances`);
+    }
+    assert.match(helper, /hr3_notify_approvers\('leave\.approve', \$info\[1\], 'leave_requests'/);
+    assert.match(helper, /'actor' => \$actor \?\? hr3_actor\(\), 'alerts' => false/, 'balance messages are bell only');
+    assert.match(helper, /function hr3_later\([\s\S]*?register_shutdown_function\(/,
+        'requests and decisions are sent at the end of the request, after the balance is updated and the transaction is committed');
+});
+
+test('the migrations remove only the triggers the code replaces, and an imported migration is never edited', () => {
     for (const trigger of ['trg_employee_schedule_notify', 'trg_employee_schedule_update_notify', 'trg_shift_request_notify']) {
         assert.match(migration, new RegExp(`DROP TRIGGER IF EXISTS ${trigger};`));
     }
-    assert.doesNotMatch(migration, /DROP TRIGGER IF EXISTS trg_claim_expense/, 'claim totals are a data rule and stay');
-    assert.match(read('README.md'), /20261202_hr3_notifications_in_php\.sql/);
+    assert.doesNotMatch(migration, /trg_leave|notifications_role_alerts/,
+        '20261202 was already imported: new removals go in a new migration, or they never run on those databases');
+    const leave = read('database/migrations/20261203_leave_notifications_in_php.sql');
+    for (const trigger of ['trg_leave_request_notify', 'trg_leave_balance_notify', 'trg_leave_balance_initial_notify', 'notifications_role_alerts']) {
+        assert.match(leave, new RegExp(`DROP TRIGGER IF EXISTS ${trigger};`));
+    }
+    for (const sql of [migration, leave]) {
+        assert.doesNotMatch(sql, /DROP TRIGGER IF EXISTS trg_(claim|timesheet|attendance)/, 'claims, timesheet and attendance triggers stay until their code is moved');
+    }
+    const readme = read('README.md');
+    assert.match(readme, /20261202_hr3_notifications_in_php\.sql/);
+    assert.match(readme, /20261203_leave_notifications_in_php\.sql/);
 });

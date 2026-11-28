@@ -29,6 +29,7 @@ if (!isset($conn)) {
 $empConn = $conn;
 
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 if (!isset($conn)) {
     sendJsonResponse(['success' => false, 'error' => 'Main database connection failed']);
 }
@@ -544,6 +545,7 @@ function submitLeaveRequest($conn, $employeeId) {
   
    if ($stmt->execute()) {
        $requestId = $stmt->insert_id;
+       hr3_leave_requested($requestId, hr3_employee_info($employeeId)[0] ?? null); // tell the approvers
        $stmt->close();
       
        echo json_encode([
@@ -975,6 +977,7 @@ function cancelLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
         $updateStmt->close();
         
         $conn->commit();
+        hr3_leave_decided($requestId, hr3_employee_info($employeeId)[0] ?? null); // tell the employee
         
         sendJsonResponse([
             'success' => true,
@@ -1097,6 +1100,7 @@ function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmen
         $balanceStmt->close();
         
         $conn->commit();
+        hr3_leave_decided($requestId, $userId); // tell the employee, with the days left
         
         sendJsonResponse([
             'success' => true,
@@ -1198,6 +1202,7 @@ function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
     $updateStmt->bind_param("ssi", $rejecterId, $newRemarks, $requestId);
     
     if ($updateStmt->execute()) {
+        hr3_leave_decided($requestId, $userId); // tell the employee
         sendJsonResponse([
             'success' => true,
             'message' => 'Leave request rejected successfully',
@@ -1334,6 +1339,7 @@ function bulkLeaveAction($conn, $empConn, $employeeId, $role, $userDepartmentId,
                 
                 if ($updateStmt->execute() && $updateStmt->affected_rows > 0) {
                     $successCount++;
+                    hr3_leave_decided($requestId, $userId); // tell each employee
                 } else {
                     $failedIds[] = $requestId;
                 }
@@ -1508,6 +1514,7 @@ function assignLeave($conn, $empConn, $role, $userDepartmentId, $userId) {
     
     if ($stmt->execute()) {
         $requestId = $stmt->insert_id;
+        hr3_leave_requested($requestId, $userId); // approvers, or the employee when approved at once
         $stmt->close();
         
         // If auto-approved, update balance
@@ -1651,6 +1658,7 @@ function assignLeaveBalance($conn, $empConn, $role, $userDepartmentId) {
                 $updateStmt->bind_param("iii", $newTotal, $usedDays, $existingBalance['id']);
                 if ($updateStmt->execute()) {
                     $successCount++;
+                    hr3_notify_leave_balance($employee_id, $leave_type_id, $existingBalance['total_days'], $newTotal, $GLOBALS['userId'] ?? null); // bell only
                 }
                 $updateStmt->close();
             }
@@ -1664,6 +1672,7 @@ function assignLeaveBalance($conn, $empConn, $role, $userDepartmentId) {
                 $insertStmt->bind_param("sii", $employee_id, $leave_type_id, $total_days);
                 if ($insertStmt->execute()) {
                     $successCount++;
+                    hr3_notify_leave_balance($employee_id, $leave_type_id, null, $total_days, $GLOBALS['userId'] ?? null); // bell only
                 }
                 $insertStmt->close();
             }
@@ -1837,7 +1846,11 @@ function updateLeaveBalance($conn, $role) {
         $stmt->bind_param("ii", $total_days, $balance_id);
     }
     
+    $before = hr3n_rows(hr3n_db('main'), 'SELECT employee_id, leave_type_id, total_days FROM employee_leave_balance WHERE id = ?', [$balance_id])[0] ?? null;
     if ($stmt->execute()) {
+        if ($before) {
+            hr3_notify_leave_balance($before['employee_id'], $before['leave_type_id'], $before['total_days'], $total_days, $GLOBALS['userId'] ?? null); // bell only
+        }
         sendJsonResponse([
             'success' => true,
             'message' => 'Leave balance updated successfully',

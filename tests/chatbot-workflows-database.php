@@ -113,4 +113,9 @@ try {
     $check(str_contains($csv,"'=1+1"),'CSV formula injection was not neutralized.');
     $reject(static fn()=>$emp->execute('list_hr_workflows',['kind'=>'onboarding','scope'=>'all']),'not allowed');
     echo $checks . " chatbot employee workflows and scoped export database checks passed.\n";
-} finally { $main->close(); }
+} finally {
+    // Notifications are sent at shutdown on another connection, which sees the real tables: a temporary
+    // leave request would notify whoever owns the real request with that ID. Drop them so no HR record changes.
+    $GLOBALS['hr3_later'] = $GLOBALS['hr3_schedule_changes'] = [];
+    $main->close();
+}

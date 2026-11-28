@@ -4,8 +4,7 @@
  * "Alerts" are the email, Discord and mobile app messages; the bell inside ATIERA always shows a notification.
  *   - One notification: turn its alerts off or on (only that notification).
  *   - A group (admins, managers, employees, in notification_role_status): turning it off also turns off the
- *     group's existing notifications. New ones start off too once
- *     database/migrations/20261201_notification_role_alerts.sql is imported (trigger notifications_role_alerts).
+ *     group's existing notifications. New ones use the same group setting through the shared PHP writer.
  * Rows show what people need (type, who it is about, who received it) instead of table names and IDs.
  * Filters run in SQL; names are looked up once per table, not once per row.
  */
@@ -99,8 +98,6 @@ $groupOn = array_fill_keys(array_keys(NOTIFICATION_GROUPS), true);
 foreach ($Main->query('SELECT recipient_role, is_enabled FROM notification_role_status')->fetch_all(MYSQLI_ASSOC) as $row) {
     $groupOn[$row['recipient_role']] = (bool) $row['is_enabled'];
 }
-$triggerInstalled = (bool) $Main->query("SELECT 1 FROM information_schema.triggers
-    WHERE trigger_schema = DATABASE() AND trigger_name = 'notifications_role_alerts'")->fetch_column();
 $typeCounts = $Main->query('SELECT source_table, COUNT(*) AS n FROM notifications GROUP BY source_table')->fetch_all(MYSQLI_ASSOC);
 usort($typeCounts, static fn ($a, $b) => strcmp(notification_type_label($a['source_table']), notification_type_label($b['source_table'])));
 
@@ -266,10 +263,6 @@ foreach ($typeCounts as $row) {
               </div>
             <?php endforeach; ?>
           </div>
-          <?php if (!$triggerInstalled): ?>
-            <div class="hr-alert hr-alert-info" style="margin-top:16px">Turning a group off changes its existing notifications. To make new ones start off too,
-              import <code>database/migrations/20261201_notification_role_alerts.sql</code>.</div>
-          <?php endif; ?>
         </section>
 
         <section class="hr-card">

@@ -17,6 +17,7 @@
  * A failing notification is logged and never breaks the action that caused it.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once __DIR__ . '/notification_writer.php';
 
 /** Connection to the 'main' (HR3) or 'employee' database, from config/database/*.php. */
 function hr3n_db(string $which = 'main'): mysqli
@@ -88,19 +89,20 @@ function hr3_notify(?string $userId, string $source, string $sourceId, string $t
         return false;
     }
     try {
-        $stmt = hr3n_db('main')->prepare('INSERT INTO notifications (recipient_role, recipient_id, department_id, source_table, source_id, title, message, is_enabled)
-                                           VALUES (\'employee\', ?, ?, ?, ?, ?, ?, ?)');
-        $alerts = ($options['alerts'] ?? true) ? 1 : 0;
-        $department = $options['department'] ?? null;
-        $source = substr($source, 0, 50);
-        $sourceId = substr($sourceId, 0, 100);
-        $title = mb_substr($title, 0, 255);
-        $stmt->bind_param('ssssssi', $userId, $department, $source, $sourceId, $title, $message, $alerts);
-        $stmt->execute();
-        $stmt->close();
-        return true;
+        return app_notification_write(
+            hr3n_db('main'),
+            hr3n_db_name('main'),
+            'employee',
+            $userId,
+            $options['department'] ?? null,
+            $source,
+            $sourceId,
+            $title,
+            $message,
+            (bool) ($options['alerts'] ?? true)
+        );
     } catch (Throwable $error) {
-        error_log('HR3 notification failed: ' . $error->getMessage());
+        error_log('Notification write failed: ' . $error->getMessage());
         return false;
     }
 }
@@ -330,4 +332,171 @@ function hr3_notify_shift_request_decided(?string $requestId, bool $approved, ?s
         error_log('HR3 shift request notification failed: ' . $error->getMessage());
         return false;
     }
+}
+
+/* ======================================================================
+ * Leave
+ * ==================================================================== */
+
+/** A leave request with its type name and the days left in that balance, or null. */
+function hr3_leave_request($leaveRequestId): ?array
+{
+    return hr3n_rows(hr3n_db('main'), 'SELECT lr.leave_request_id, lr.employee_id, lr.leave_type_id, lr.start_date, lr.end_date, lr.total_days,
+                                              lr.status, lr.reason, lt.leave_name,
+                                              (SELECT b.total_days - b.used_days FROM employee_leave_balance b
+                                                WHERE b.employee_id = lr.employee_id AND b.leave_type_id = lr.leave_type_id ORDER BY b.id DESC LIMIT 1) AS days_left
+                                         FROM leave_requests lr LEFT JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id
+                                        WHERE lr.leave_request_id = ? LIMIT 1', [(string) $leaveRequestId])[0] ?? null;
+}
+
+/** "Vacation leave" (adds "leave" when the type name does not say it). */
+function hr3n_leave_type(?string $name): string
+{
+    $name = trim((string) $name) ?: 'Leave';
+    return stripos($name, 'leave') === false ? "$name leave" : $name;
+}
+
+/** "1 day", "2.5 days", "half a day" */
+function hr3n_days($days): string
+{
+    $days = (float) $days;
+    if ($days == 0.5) {
+        return 'half a day';
+    }
+    $text = rtrim(rtrim(number_format($days, 1, '.', ''), '0'), '.');
+    return $text . ($days == 1.0 ? ' day' : ' days');
+}
+
+/** "Vacation leave for Dec 1–3 (3 days)" */
+function hr3n_leave_text(array $leave): string
+{
+    $start = strtotime($leave['start_date']);
+    $end = strtotime($leave['end_date'] ?: $leave['start_date']);
+    if (date('Y-m-d', $start) === date('Y-m-d', $end)) {
+        $dates = date('M j', $start);
+    } elseif (date('Y-m', $start) === date('Y-m', $end)) {
+        $dates = date('M j', $start) . '–' . date('j', $end);
+    } else {
+        $dates = date('M j', $start) . ' – ' . date('M j', $end);
+    }
+    return hr3n_leave_type($leave['leave_name']) . ' for ' . $dates . ' (' . hr3n_days($leave['total_days']) . ')';
+}
+
+/** " You have 12 days of Vacation leave left." ("only" at 2 days or less, "no" at 0); empty without a balance. */
+function hr3n_days_left(array $leave): string
+{
+    if ($leave['days_left'] === null) {
+        return '';
+    }
+    $days = (float) $leave['days_left'];
+    $type = hr3n_leave_type($leave['leave_name']);
+    if ($days <= 0) {
+        return " You have no $type left.";
+    }
+    return ' You have ' . ($days <= 2 ? 'only ' : '') . hr3n_days($days) . " of $type left.";
+}
+
+/**
+ * A new leave request. Pending: tell the users with leave.approve for the employee's department.
+ * Already approved (filed by an Admin or Manager): tell the employee instead.
+ */
+function hr3_notify_leave_requested($leaveRequestId, ?string $actor = null): int
+{
+    try {
+        $leave = $leaveRequestId ? hr3_leave_request($leaveRequestId) : null;
+        if (!$leave) {
+            return 0;
+        }
+        if ($leave['status'] !== 'Pending') {
+            return hr3_notify_leave_decided($leaveRequestId, $actor) ? 1 : 0;
+        }
+        $info = hr3_employee_info($leave['employee_id']);
+        if (!$info) {
+            return 0;
+        }
+        $reason = trim((string) $leave['reason']) !== '' ? ' Reason: ' . mb_strimwidth(trim($leave['reason']), 0, 160, '…') : '';
+        return hr3_notify_approvers('leave.approve', $info[1], 'leave_requests', (string) $leave['leave_request_id'],
+            'Leave request from ' . $info[2], $info[2] . ' requested ' . hr3n_leave_text($leave) . '.' . $reason,
+            ['actor' => $actor ?? hr3_actor() ?? $info[0]]);
+    } catch (Throwable $error) {
+        error_log('HR3 leave notification failed: ' . $error->getMessage());
+        return 0;
+    }
+}
+
+/** A decided leave request: tell the employee, with the days left when it was approved. */
+function hr3_notify_leave_decided($leaveRequestId, ?string $actor = null): bool
+{
+    try {
+        $leave = $leaveRequestId ? hr3_leave_request($leaveRequestId) : null;
+        if (!$leave || !in_array($leave['status'], ['Approved', 'Rejected', 'Cancelled'], true)) {
+            return false;
+        }
+        $text = hr3n_leave_text($leave);
+        [$title, $message] = match ($leave['status']) {
+            'Approved' => ['Leave approved', "Your $text was approved." . hr3n_days_left($leave)],
+            'Rejected' => ['Leave not approved', "Your $text was not approved."],
+            default => ['Leave cancelled', "Your $text was cancelled."],
+        };
+        return hr3_notify_employee($leave['employee_id'], 'leave_requests', (string) $leave['leave_request_id'], $title, $message,
+            ['actor' => $actor ?? hr3_actor()]);
+    } catch (Throwable $error) {
+        error_log('HR3 leave notification failed: ' . $error->getMessage());
+        return false;
+    }
+}
+
+/**
+ * A leave balance was given or changed by HR (not by an approval, whose message already says what is left).
+ * Bell only. $oldTotal null = a new balance.
+ */
+function hr3_notify_leave_balance(?string $employeeId, $leaveTypeId, $oldTotal, $newTotal, ?string $actor = null): bool
+{
+    try {
+        if ($oldTotal !== null && (float) $oldTotal == (float) $newTotal) {
+            return false;
+        }
+        $type = hr3n_leave_type(hr3n_rows(hr3n_db('main'), 'SELECT leave_name FROM leave_types WHERE leave_type_id = ?', [(string) $leaveTypeId])[0]['leave_name'] ?? null);
+        [$title, $message] = $oldTotal === null
+            ? ['Leave balance added', 'You have ' . hr3n_days($newTotal) . " of $type."]
+            : ['Leave balance changed', "Your $type balance was changed from " . hr3n_days($oldTotal) . ' to ' . hr3n_days($newTotal) . '.'];
+        return hr3_notify_employee($employeeId, 'employee_leave_balance', $employeeId . ':' . $leaveTypeId, $title, $message,
+            ['actor' => $actor ?? hr3_actor(), 'alerts' => false]);
+    } catch (Throwable $error) {
+        error_log('HR3 leave balance notification failed: ' . $error->getMessage());
+        return false;
+    }
+}
+
+/* ======================================================================
+ * Sent at the end of the request: after transactions commit and balances are updated, so messages show the
+ * final state, and a change that was rolled back sends nothing (the helpers re-read the saved status).
+ * ==================================================================== */
+
+function hr3_later(string $notify, array $args): void
+{
+    static $registered = false;
+    $GLOBALS['hr3_later'][] = [$notify, $args];
+    if (!$registered) {
+        $registered = true;
+        register_shutdown_function(static function (): void {
+            $queue = $GLOBALS['hr3_later'] ?? [];
+            $GLOBALS['hr3_later'] = [];
+            foreach ($queue as [$notify, $args]) {
+                $notify(...$args);
+            }
+        });
+    }
+}
+
+/** A leave request was filed (pending, or approved at once by an Admin or Manager). */
+function hr3_leave_requested($leaveRequestId, ?string $actor = null): void
+{
+    hr3_later('hr3_notify_leave_requested', [$leaveRequestId, $actor ?? hr3_actor()]);
+}
+
+/** A leave request was approved, rejected or cancelled. */
+function hr3_leave_decided($leaveRequestId, ?string $actor = null): void
+{
+    hr3_later('hr3_notify_leave_decided', [$leaveRequestId, $actor ?? hr3_actor()]);
 }

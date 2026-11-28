@@ -11,6 +11,7 @@ require_once HR3_ROOT . '/app/Support/navigation.php';
 require_once HR3_ROOT . '/app/Support/rbac.php';
 require_once HR3_ROOT . '/app/Support/crypto.php';
 require_once HR3_ROOT . '/app/Support/env.php';
+require_once HR3_ROOT . '/app/Support/notification_writer.php';
 
 date_default_timezone_set('Asia/Manila');
 
@@ -413,7 +414,7 @@ function hr_contract_type_id(string $name): ?string
 }
 
 /* ======================================================================
- * Audit log and notifications (existing HR3 tables in the main database)
+ * Audit log and the shared ATIERA notification center
  * ==================================================================== */
 
 /**
@@ -433,13 +434,9 @@ function hr_audit(string $action, array $details = [], ?string $targetUserId = n
 function hr_notify(string $role, ?string $recipientUserId, ?string $departmentId, string $source, string $sourceId, string $title, string $message): void
 {
     try {
-        hr_exec(
-            'INSERT INTO ' . hr_main() . '.notifications (recipient_role, recipient_id, department_id, source_table, source_id, title, message)
-             VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [$role, $recipientUserId, $departmentId, substr($source, 0, 50), substr($sourceId, 0, 100), substr($title, 0, 255), $message]
-        );
+        app_notification_write(hr_db(), hr_main(), $role, $recipientUserId, $departmentId, $source, $sourceId, $title, $message);
     } catch (Throwable $error) {
-        error_log('HR notification failed: ' . $error->getMessage());
+        error_log('Notification write failed: ' . $error->getMessage());
     }
 }
 

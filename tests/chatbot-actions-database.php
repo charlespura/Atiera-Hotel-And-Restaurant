@@ -146,6 +146,9 @@ try {
     $reject(static fn() => $manager->execute('prepare_leave_approval', ['employee_name' => 'Sample One', 'date' => '2026-12-10']), 'Multiple pending');
     echo $checks . " chatbot temporary-table database checks passed.\n";
 } finally {
+    // Notifications are sent at shutdown on another connection, which sees the real tables: a temporary
+    // leave request 1 would notify whoever owns the real request 1. Drop them so no HR record changes.
+    $GLOBALS['hr3_later'] = $GLOBALS['hr3_schedule_changes'] = [];
     // Closing drops every temporary table automatically, including on failure.
     $main->close();
 }
