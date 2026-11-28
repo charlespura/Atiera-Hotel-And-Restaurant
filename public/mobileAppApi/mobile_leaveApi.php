@@ -950,11 +950,29 @@ function cancelLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
     $conn->begin_transaction();
     
     try {
+        // Only if the status is still the one checked above: a second tap must not refund the days twice.
+        $updateStmt = $conn->prepare("
+            UPDATE leave_requests
+            SET status = 'Cancelled'
+            WHERE leave_request_id = ? AND status = ?
+        ");
+        if (!$updateStmt) {
+            throw new Exception('Database prepare error: ' . $conn->error);
+        }
+        $updateStmt->bind_param("is", $requestId, $request['status']);
+        $updateStmt->execute();
+        $changed = $updateStmt->affected_rows;
+        $updateStmt->close();
+        if ($changed !== 1) {
+            $conn->rollback();
+            sendJsonResponse(['success' => false, 'error' => 'This request was already changed. Refresh and try again.']);
+        }
+
         // For approved leaves, need to refund balance
         if ($request['status'] === 'Approved') {
             $updateStmt = $conn->prepare("
-                UPDATE employee_leave_balance 
-                SET used_days = used_days - ? 
+                UPDATE employee_leave_balance
+                SET used_days = GREATEST(used_days - ?, 0)
                 WHERE employee_id = ? AND leave_type_id = ?
             ");
             if ($updateStmt) {
@@ -963,19 +981,7 @@ function cancelLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
                 $updateStmt->close();
             }
         }
-        
-        $updateStmt = $conn->prepare("
-            UPDATE leave_requests 
-            SET status = 'Cancelled'
-            WHERE leave_request_id = ?
-        ");
-        if (!$updateStmt) {
-            throw new Exception('Database prepare error: ' . $conn->error);
-        }
-        $updateStmt->bind_param("i", $requestId);
-        $updateStmt->execute();
-        $updateStmt->close();
-        
+
         $conn->commit();
         hr3_leave_decided($requestId, hr3_employee_info($employeeId)[0] ?? null); // tell the employee
         
@@ -1075,16 +1081,21 @@ function approveLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartmen
             UPDATE leave_requests 
             SET status = 'Approved', 
                 approved_by = ?, 
-                approved_date = NOW(), 
+                approved_date = NOW(),
                 reason = ?
-            WHERE leave_request_id = ?
+            WHERE leave_request_id = ? AND status = 'Pending'
         ");
         if (!$updateStmt) {
             throw new Exception('Database prepare error: ' . $conn->error);
         }
         $updateStmt->bind_param("ssi", $approverId, $newRemarks, $requestId);
         $updateStmt->execute();
+        $changed = $updateStmt->affected_rows;
         $updateStmt->close();
+        if ($changed !== 1) { // a second tap must not deduct the days twice
+            $conn->rollback();
+            sendJsonResponse(['success' => false, 'error' => 'This request was already decided. Refresh and try again.']);
+        }
         
         // Update leave balance - add used days
         $balanceStmt = $conn->prepare("
@@ -1194,14 +1205,18 @@ function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
             approved_by = ?, 
             approved_date = NOW(), 
             reason = ?
-        WHERE leave_request_id = ?
+        WHERE leave_request_id = ? AND status = 'Pending'
     ");
     if (!$updateStmt) {
         sendJsonResponse(['success' => false, 'error' => 'Database prepare error: ' . $conn->error]);
     }
     $updateStmt->bind_param("ssi", $rejecterId, $newRemarks, $requestId);
-    
-    if ($updateStmt->execute()) {
+
+    if (!$updateStmt->execute()) {
+        sendJsonResponse(['success' => false, 'error' => 'Database error: ' . $conn->error]);
+    } elseif ($updateStmt->affected_rows !== 1) {
+        sendJsonResponse(['success' => false, 'error' => 'This request was already decided. Refresh and try again.']);
+    } else {
         hr3_leave_decided($requestId, $userId); // tell the employee
         sendJsonResponse([
             'success' => true,
@@ -1212,8 +1227,6 @@ function rejectLeaveRequest($conn, $empConn, $employeeId, $role, $userDepartment
             'rejection_reason' => $rejectionReason,
             'remarks' => $newRemarks
         ]);
-    } else {
-        sendJsonResponse(['success' => false, 'error' => 'Database error: ' . $conn->error]);
     }
     
     $updateStmt->close();
@@ -1299,9 +1312,10 @@ function bulkLeaveAction($conn, $empConn, $employeeId, $role, $userDepartmentId,
             if ($bulkAction === 'Approved') {
                 $requestQuery = $conn->prepare("
                     SELECT employee_id, leave_type_id, total_days, status
-                    FROM leave_requests 
+                    FROM leave_requests
                     WHERE leave_request_id = ? AND status = 'Pending'
-                ");
+                    FOR UPDATE
+                "); // locked: a second run waits, then finds it approved and deducts nothing
                 if ($requestQuery) {
                     $requestQuery->bind_param("i", $requestId);
                     $requestQuery->execute();

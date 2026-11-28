@@ -27,7 +27,7 @@ updateModuleHeartbeat('Leave Management');
     document.addEventListener("DOMContentLoaded", () => lucide.createIcons());
     function openDeleteModal(id) {
       document.getElementById("deleteModal").classList.remove("hidden");
-      document.getElementById("confirmDeleteBtn").href = "?delete_id=" + id;
+      document.getElementById("confirmDeleteId").value = id;
     }
     function closeDeleteModal() {
       document.getElementById("deleteModal").classList.add("hidden");
@@ -86,6 +86,7 @@ include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once __DIR__ . '/../../app/Support/form_token.php'; // approve, reject and delete are forms with this token
 $shiftConn = $conn;
 
 // ==========================
@@ -420,12 +421,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request']))
 
 // ==========================
 // UPDATE STATUS (Approve/Reject/Cancel)
+// A form with the page's token, never a link: a refresh, a double click or the browser history must not
+// decide a request again (that deducted the days twice). Only a pending request can be decided.
 // ==========================
-if (isset($_GET['action']) && isset($_GET['id'])) {
-    $id = intval($_GET['id']);
-    $action = $_GET['action'];
+/** Managers may act only on their own department's requests (same rule as the mobile and chatbot APIs). */
+$leaveInScope = static function (string $employeeId) use ($roles, $approver): bool {
+    if ($roles === 'Admin') {
+        return true;
+    }
+    $theirs = hr3_employee_info($employeeId)[1] ?? null;
+    return $theirs !== null && $theirs === (hr3_employee_info($approver)[1] ?? null);
+};
 
-    if (in_array($action, ['Approved','Rejected','Cancelled'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['leave_action'], $_POST['id'])) {
+    $id = intval($_POST['id']);
+    $action = $_POST['leave_action'];
+
+    if (!hr3_form_token_valid()) {
+        $message = "This form expired. Refresh the page and try again.";
+        $messageType = "error";
+    } elseif (in_array($action, ['Approved','Rejected','Cancelled'], true)) {
         if ($approver) {
             // ✅ Get leave details first
             $stmt = $shiftConn->prepare("
@@ -438,20 +453,36 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
             $leaveData = $stmt->get_result()->fetch_assoc();
             $stmt->close();
 
-            if ($leaveData) {
+            if (!$leaveData || !$leaveInScope((string) $leaveData['employee_id'])) {
+                $message = "Leave request not found!";
+                $messageType = "error";
+            } else {
                 $employee_id = $leaveData['employee_id'];
                 $leave_type_id = $leaveData['leave_type_id'];
                 $days = $leaveData['total_days'];
 
-                // ✅ Update status in leave_requests
+                // ✅ Status and balance change together, and only while the request is still pending
+                $shiftConn->begin_transaction();
                 $stmt = $shiftConn->prepare("
                     UPDATE leave_requests 
                     SET status = ?, approved_by = ?, approved_date = NOW() 
-                    WHERE leave_request_id = ?
+                    WHERE leave_request_id = ? AND status = 'Pending'
                 ");
                 $stmt->bind_param("ssi", $action, $approver, $id);
-                if ($stmt->execute()) {
-                    // ✅ If approved → deduct from balance
+                $ok = $stmt->execute();
+                $changed = $stmt->affected_rows;
+                $stmt->close();
+
+                if (!$ok) {
+                    $shiftConn->rollback();
+                    $message = "Error updating leave request: " . $shiftConn->error;
+                    $messageType = "error";
+                } elseif ($changed !== 1) {
+                    $shiftConn->rollback();
+                    $message = "This leave request was already " . strtolower((string) $leaveData['status']) . ". Nothing was changed.";
+                    $messageType = "error";
+                } else {
+                    // ✅ If approved → deduct from balance (a pending request has not used any days yet)
                     if ($action === 'Approved') {
                         $stmtUpdate = $shiftConn->prepare("
                             UPDATE employee_leave_balance 
@@ -462,21 +493,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
                         $stmtUpdate->execute();
                         $stmtUpdate->close();
                     }
-
-                    // ✅ If rejected/cancelled → optionally reverse leave deduction
-                    if ($action === 'Cancelled' || $action === 'Rejected') {
-                        // Optional: uncomment if you want to *return* used days on cancel/reject
-                        /*
-                        $stmtReturn = $shiftConn->prepare("
-                            UPDATE employee_leave_balance 
-                            SET used_days = GREATEST(used_days - ?, 0)
-                            WHERE employee_id = ? AND leave_type_id = ?
-                        ");
-                        $stmtReturn->bind_param("dsi", $days, $employee_id, $leave_type_id);
-                        $stmtReturn->execute();
-                        $stmtReturn->close();
-                        */
-                    }
+                    $shiftConn->commit();
 
                     $message = "Leave request $action successfully!";
                     $messageType = "success";
@@ -487,14 +504,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
                         'before' => ['status' => $leaveData['status']],
                         'after' => ['status' => $action],
                     ]);
-                } else {
-                    $message = "Error updating leave request: " . $shiftConn->error;
-                    $messageType = "error";
                 }
-                $stmt->close();
-            } else {
-                $message = "Leave request not found!";
-                $messageType = "error";
             }
         } else {
             $message = "No approver logged in!";
@@ -506,20 +516,34 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
 
 
 // ==========================
-// DELETE REQUEST
+// DELETE REQUEST (a form with the page's token, like the status buttons)
 // ==========================
-if (isset($_GET['delete_id'])) {
-    $id = intval($_GET['delete_id']);
-    $stmt = $shiftConn->prepare("DELETE FROM leave_requests WHERE leave_request_id=?");
-    $stmt->bind_param("i", $id);
-    if ($stmt->execute()) {
-        $message = "Leave request deleted!";
-        $messageType = "success";
-    } else {
-        $message = "Error deleting request: " . $shiftConn->error;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
+    $id = intval($_POST['delete_id']);
+    $owner = $shiftConn->prepare("SELECT employee_id FROM leave_requests WHERE leave_request_id = ?");
+    $owner->bind_param("i", $id);
+    $owner->execute();
+    $ownerId = $owner->get_result()->fetch_assoc()['employee_id'] ?? null;
+    $owner->close();
+
+    if (!hr3_form_token_valid()) {
+        $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
+    } elseif ($ownerId === null || !$leaveInScope((string) $ownerId)) {
+        $message = "Leave request not found!";
+        $messageType = "error";
+    } else {
+        $stmt = $shiftConn->prepare("DELETE FROM leave_requests WHERE leave_request_id=?");
+        $stmt->bind_param("i", $id);
+        if ($stmt->execute()) {
+            $message = "Leave request deleted!";
+            $messageType = "success";
+        } else {
+            $message = "Error deleting request: " . $shiftConn->error;
+            $messageType = "error";
+        }
+        $stmt->close();
     }
-    $stmt->close();
 }
 
 // ==========================
@@ -990,22 +1014,24 @@ if(isset($empRes)){
               <td class="border px-3 py-2">
                 <div class="ui-actions flex gap-1 md:gap-2 justify-start">
                   <?php if ($r['status']=='Pending'): ?>
-                    <div class="flex gap-1">
-                      <a href="?action=Approved&id=<?= $r['leave_request_id'] ?>" 
+                    <form method="POST" class="flex gap-1" onsubmit="if (this.dataset.sent) return false; this.dataset.sent = '1';">
+                      <?= hr3_form_token_field() ?>
+                      <input type="hidden" name="id" value="<?= (int) $r['leave_request_id'] ?>">
+                      <button type="submit" name="leave_action" value="Approved"
                          class="px-2 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-xs whitespace-nowrap flex items-center gap-1 min-w-[60px] justify-center">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                         </svg>
                         Approve
-                      </a>
-                      <a href="?action=Rejected&id=<?= $r['leave_request_id'] ?>" 
+                      </button>
+                      <button type="submit" name="leave_action" value="Rejected"
                          class="px-2 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 text-xs whitespace-nowrap flex items-center gap-1 min-w-[60px] justify-center">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                         Reject
-                      </a>
-                    </div>
+                      </button>
+                    </form>
                   <?php endif; ?>
 
                   <!-- Trash Icon Button -->
@@ -1161,10 +1187,12 @@ if(isset($empRes)){
   <div class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
     <h2 class="ui-modal-title text-lg font-bold mb-4" id="assignLeave-deleteModal-title">Are you sure?</h2>
     <p class="mb-6 text-gray-600">The selected leave request will be permanently deleted. Continue?</p>
-    <div class="ui-modal-footer flex justify-end space-x-3">
+    <form method="POST" class="ui-modal-footer flex justify-end space-x-3">
+      <?= hr3_form_token_field() ?>
+      <input type="hidden" name="delete_id" id="confirmDeleteId" value="">
       <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
-      <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
-    </div>
+      <button id="confirmDeleteBtn" type="submit" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</button>
+    </form>
   </div>
 </div>
 
@@ -1172,8 +1200,7 @@ if(isset($empRes)){
 // Open modal with animation
 function openDeleteModal(id) {
     const modal = document.getElementById("deleteModal");
-    const confirmBtn = document.getElementById("confirmDeleteBtn");
-    confirmBtn.href = "?delete_id=" + id;
+    document.getElementById("confirmDeleteId").value = id;
 
     modal.classList.remove("hidden");
     setTimeout(() => {
