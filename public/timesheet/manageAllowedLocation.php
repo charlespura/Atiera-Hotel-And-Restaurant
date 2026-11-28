@@ -39,8 +39,9 @@ if (isset($_POST['save'])) {
 /* ======================
    HANDLE DELETE
 ====================== */
-if (isset($_GET['delete'])) {
-    $id = $_GET['delete'];
+// A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
+    $id = $_POST['delete'];
     $stmt = $conn->prepare("DELETE FROM office_locations WHERE id=?");
     $stmt->bind_param("i", $id);
     $stmt->execute();
@@ -142,7 +143,7 @@ $result = $conn->query("SELECT * FROM office_locations ORDER BY id DESC");
         <td>
             <div class="ui-actions">
             <a href="?edit=<?= $row['id'] ?>" class="ui-action ui-action-edit" data-ui-action="edit" title="Edit allowed location" aria-label="Edit allowed location"><i data-lucide="pencil" aria-hidden="true"></i> Edit</a>
-            <a href="?delete=<?= $row['id'] ?>" 
+            <a href="?delete=<?= $row['id'] ?>" data-hr-post 
                data-ui-confirm="Delete this location?" class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" title="Delete allowed location" aria-label="Delete allowed location"><i data-lucide="trash-2" aria-hidden="true"></i> <span class="sr-only">Delete allowed location</span></a>
             </div>
         </td>

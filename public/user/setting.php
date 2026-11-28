@@ -52,7 +52,8 @@ if (!$loggedInUserId) {
         include __DIR__ . '/../../config/database/main.php';
 
         // Handle disconnect action
-        if (isset($_GET['disconnect']) && $_GET['disconnect'] == $employee_id) {
+        // A POST with the form token (app/Support/csrf_guard.php): a link can no longer disconnect.
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['disconnect']) && $_POST['disconnect'] == $employee_id) {
             $delStmt = $conn->prepare("DELETE FROM employee_discord WHERE employee_id=?");
             $delStmt->bind_param("s", $employee_id);
             $delStmt->execute();
@@ -188,7 +189,7 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
               class="ui-button ui-button-secondary px-5 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold transition" data-ui-modal-close type="button">
         No, Keep Connected
       </button>
-      <a id="confirmDeleteBtn" href="#"
+      <a id="confirmDeleteBtn" href="#" data-hr-post
          class="ui-button ui-button-danger px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold transition">
         Yes, Disconnect
       </a>

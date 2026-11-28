@@ -21,14 +21,15 @@ $shiftConn = $conn;
 // Deleting or editing user accounts needs the RBAC permission user.manage (all scope).
 // Others who may open this page (department managers) can only view it.
 $canManageUsers = !empty($_SESSION['rbac_loaded']) ? hr_scope('user.manage') === 'all' : (($_SESSION['roles'] ?? '') === 'Admin');
-if (!$canManageUsers && (isset($_GET['delete']) || ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])))) {
+if (!$canManageUsers && (($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) || ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])))) {
     http_response_code(403);
     exit('You do not have permission to change user accounts.');
 }
 
 // ================== Handle Delete ==================
-if (isset($_GET['delete'])) {
-    $deleteId = $_GET['delete'];
+// A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
+    $deleteId = $_POST['delete'];
 
     // 1. Unlink employee
     $stmt = $empConn->prepare("UPDATE employees SET user_id = NULL WHERE user_id = ?");
@@ -536,7 +537,7 @@ $(document).ready(function() {
       <p class="mb-6 text-gray-600">The selected record will be permanently deleted.</p>
       <div class="ui-modal-footer flex justify-end space-x-3">
         <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close type="button">Cancel</button>
-        <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
+        <a id="confirmDeleteBtn" href="#" data-hr-post class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
       </div>
     </div>
   </div>
