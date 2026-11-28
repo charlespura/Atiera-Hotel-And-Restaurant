@@ -130,6 +130,7 @@ if (!isset($conn)) {
 $empConn = $conn;
 
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 if (!isset($conn)) {
     sendJsonResponse(['success' => false, 'error' => 'Main database connection failed']);
 }
@@ -3209,8 +3210,13 @@ function handleShiftRequest() {
     );
     
     if ($stmt->execute()) {
-        if ($status_id == $statusRow['status_id']) {
+        // Only requests from Admins and Managers are approved at once. (This compared the status with itself, so
+        // pending requests from employees were written into the schedule before anyone approved them.)
+        if (in_array($role, ['Admin', 'Manager'])) {
             applyShiftRequestToSchedule($request_id, $target_employee_id, $request_date, $request_type, $shift_id);
+            hr3_notify_shift_request_decided($request_id, true, $userId);
+        } else {
+            hr3_notify_shift_request_submitted($request_id, $userId);
         }
         
         sendJsonResponse([
@@ -3458,6 +3464,7 @@ function handleApproveShiftRequest() {
             $requestDetails['request_type'],
             $requestDetails['shift_id']
         );
+        hr3_notify_shift_request_decided($request_id, true, hr3_employee_info($employeeId)[0] ?? null);
         
         sendJsonResponse([
             'success' => true,
@@ -3506,6 +3513,7 @@ function handleRejectShiftRequest() {
     $stmt->bind_param("sss", $rejected_status_id, $employeeId, $request_id);
     
     if ($stmt->execute()) {
+        hr3_notify_shift_request_decided($request_id, false, hr3_employee_info($employeeId)[0] ?? null);
         sendJsonResponse([
             'success' => true,
             'message' => 'Request rejected'
@@ -4145,6 +4153,7 @@ function saveShiftSchedule() {
         $stmt->bind_param("ss", $employeeId, $workDate);
         
         if ($stmt->execute()) {
+            hr3_schedule_changed($employeeId, $workDate, $GLOBALS['userId'] ?? $_POST['user_id'] ?? $_GET['user_id'] ?? null);
             if ($bot_token) {
                 $discord_stmt = $mainConn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id = ?");
                 $discord_stmt->bind_param("s", $employeeId);
@@ -4180,6 +4189,7 @@ function saveShiftSchedule() {
         if ($stmt->execute()) {
             $affectedRows = $mainConn->affected_rows;
             $isUpdate = ($affectedRows === 2);
+            hr3_schedule_changed($employeeId, $workDate, $GLOBALS['userId'] ?? $_POST['user_id'] ?? $_GET['user_id'] ?? null);
             
             if ($bot_token) {
                 $shift_stmt = $mainConn->prepare("

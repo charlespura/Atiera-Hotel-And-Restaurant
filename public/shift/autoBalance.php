@@ -4,6 +4,7 @@ session_start();
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $shiftConn = $conn;
 
 // Get POST values
@@ -29,7 +30,9 @@ while($row = $shiftsResult->fetch_assoc()){
 function insertSchedule($shiftConn, $employee_id, $shift_id, $work_date) {
     $stmt = $shiftConn->prepare("INSERT INTO employee_schedules (employee_id, shift_id, work_date, status, created_at, updated_at) VALUES (?, ?, ?, 'scheduled', NOW(), NOW())");
     $stmt->bind_param("sss", $employee_id, $shift_id, $work_date);
-    $stmt->execute();
+    if ($stmt->execute()) {
+        hr3_schedule_changed($employee_id, $work_date); // one message per employee and week
+    }
 }
 
 // Track previous shift to avoid consecutive overnight shifts

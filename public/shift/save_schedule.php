@@ -6,6 +6,7 @@ error_reporting(E_ALL);
 ?>
 <?php
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 header('Content-Type: application/json');
 
 
@@ -125,6 +126,7 @@ if ($shift_id === null) {
     $stmt->bind_param("ss", $employee_id, $work_date);
     if ($stmt->execute()) {
         echo json_encode(["status"=>"success","message"=>"Schedule removed"]);
+        hr3_schedule_changed($employee_id, $work_date); // one message per employee and week, sent at the end
     } else {
         echo json_encode(["status"=>"error","message"=>$stmt->error]);
     }
@@ -160,6 +162,7 @@ if ($shift_id === null) {
 
     if ($stmt->execute()) {
         echo json_encode(["status"=>"success","message"=>"Schedule saved"]);
+        hr3_schedule_changed($employee_id, $work_date); // one message per employee and week, sent at the end
 
         // Fetch shift details
         $shift_stmt = $conn->prepare("

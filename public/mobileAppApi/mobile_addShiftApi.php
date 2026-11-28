@@ -14,6 +14,7 @@ include __DIR__ . '/../../config/database/employee.php'; // Employee DB
 $empConn = $conn;
 
 include __DIR__ . '/../../config/database/main.php';     // Shifts DB
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $shiftConn = $conn;
 
 // --------------------
@@ -549,6 +550,7 @@ function saveShiftAssignment() {
             
             // Log the action
             logShiftAction($targetEmployeeId, $workDate, null, $employeeId, 'removed');
+            hr3_schedule_changed($targetEmployeeId, $workDate, hr3_employee_info($employeeId)[0] ?? null);
             
             echo json_encode([
                 'success' => true,
@@ -580,6 +582,7 @@ function saveShiftAssignment() {
         if ($stmt->execute()) {
             // Log the action - this goes to a separate audit table
             logShiftAction($targetEmployeeId, $workDate, $shiftId, $employeeId, 'assigned');
+            hr3_schedule_changed($targetEmployeeId, $workDate, hr3_employee_info($employeeId)[0] ?? null);
             
             echo json_encode([
                 'success' => true,

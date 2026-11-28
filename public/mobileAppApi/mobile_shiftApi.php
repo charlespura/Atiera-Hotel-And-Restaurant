@@ -14,6 +14,7 @@ include __DIR__ . '/../../config/database/employee.php'; // Employee DB
 $empConn = $conn;
 
 include __DIR__ . '/../../config/database/main.php';     // Shifts DB
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $shiftConn = $conn;
 
 // --------------------
@@ -389,9 +390,13 @@ function handleShiftRequest() {
     );
     
     if ($stmt->execute()) {
-        // Auto-apply to schedule if approved
-        if ($status_id == $statusRow['status_id']) {
+        // Only requests from Admins and Managers are approved at once. (This compared the status with itself, so
+        // pending requests from employees were written into the schedule before anyone approved them.)
+        if (in_array($role, ['Admin', 'Manager'])) {
             applyRequestToSchedule($request_id, $target_employee_id, $request_date, $request_type, $shift_id);
+            hr3_notify_shift_request_decided($request_id, true, $userId);
+        } else {
+            hr3_notify_shift_request_submitted($request_id, $userId);
         }
         
         echo json_encode([
@@ -691,6 +696,7 @@ function handleApproveRequest() {
             $requestDetails['request_type'],
             $requestDetails['shift_id']
         );
+        hr3_notify_shift_request_decided($request_id, true, hr3_employee_info($employeeId)[0] ?? null);
         
         echo json_encode([
             'success' => true,
@@ -751,6 +757,7 @@ function handleRejectRequest() {
     $stmt->bind_param("sss", $rejected_status_id, $employeeId, $request_id);
     
     if ($stmt->execute()) {
+        hr3_notify_shift_request_decided($request_id, false, hr3_employee_info($employeeId)[0] ?? null);
         echo json_encode([
             'success' => true,
             'message' => 'Request rejected'

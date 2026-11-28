@@ -16,6 +16,7 @@ if (!$employeeId) {
 error_reporting(E_ALL);
 
 include __DIR__ . '/../../../config/database/main.php';
+require_once __DIR__ . '/../../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $shiftConn = $conn; // For clarity
 
 function loadEnv($path) {
@@ -125,6 +126,7 @@ function process_shift_request($shiftConn, $employeeId, $request_date, $request_
     );
 
     if ($stmt->execute()) {
+        hr3_notify_shift_request_submitted($request_id, hr3_employee_info($employeeId)[0] ?? null);
 
         $response["success"] = true;
         $response["message"] = "✅ Shift request submitted and marked *Pending*.";

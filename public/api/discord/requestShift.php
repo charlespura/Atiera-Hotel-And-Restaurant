@@ -4,6 +4,7 @@ error_reporting(E_ALL);
 header('Content-Type: application/json');
 
 include __DIR__ . '/../../../config/database/main.php';
+require_once __DIR__ . '/../../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 // Start session if needed
 if (session_status() === PHP_SESSION_NONE) {
@@ -119,7 +120,9 @@ $stmt = $conn->prepare("
     VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
 ");
 $stmt->bind_param("sssssss", $request_id, $employee_id, $shift_id, $request_date, $request_type_id, $status_id, $notes);
-$stmt->execute();
+if ($stmt->execute()) {
+    hr3_notify_shift_request_submitted($request_id, hr3_employee_info($employee_id)[0] ?? null);
+}
 $stmt->close();
 
 // Response
