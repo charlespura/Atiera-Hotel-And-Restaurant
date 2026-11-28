@@ -330,7 +330,7 @@ The purchasing, payment, budget and clearance scenarios are in [LOG1 and FIN, se
   - night differential that excludes breaks (it counts the whole clock-in to clock-out time between 10 PM and 6 AM)
 - **New hires get their full yearly leave entitlement**, not pro-rated. Final pay converts unused Vacation and Service Incentive leave.
 - **The account header** shows the person's highest role (for example *Training Officer* instead of *Employee*). Users with several roles see only that one.
-- **Demo data does not create bell notifications.** The demo SQL writes straight to the database, and leave and schedule notifications are now sent by the app. To see them, file, approve or change something in the app. The remove script still deletes notifications for demo people.
+- **Demo data does not create bell notifications.** The demo SQL writes straight to the database, and every HR3 notification is now sent by the app. To see them, file, approve or change something in the app. The remove script still deletes notifications for demo people.
 - **The dashboard follows permissions.** The view depends on the `attendance.view` scope: all → HR Dashboard, department → Department Dashboard, own → My Dashboard. The new **HR1–HR4 at a glance** cards appear per permission. The salary-total card needs `employee.sensitive.view` at department or all scope, so Managers no longer see it.
 - **Settings → Email Notification** is limited to HR administrators (`user.manage`). Before, any signed-in user could open the email logs or trigger a send.
 - **The new pages use HR3's shared components** (`ui-button`, `ui-action`, `ui-table`, the shared confirm dialog) and HR3's layout: the form panel on top, the list below.

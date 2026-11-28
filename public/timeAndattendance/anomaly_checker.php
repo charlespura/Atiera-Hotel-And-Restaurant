@@ -4,6 +4,8 @@ error_reporting(E_ALL);
 
 session_start();
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+$foundIssueIds = []; // new attendance_anomalies rows from this run
 
 // -----------------------------
 // Fetch attendance data straight from the database (attendance and schedules are in the
@@ -126,8 +128,14 @@ foreach ($attendanceData as $record) {
     $jsonAnomalies = json_encode($anomalies);
     $stmt->bind_param("ssssi", $employeeId, $workDate, $jsonAnomalies, $explanationText, $anomalyScore);
     $stmt->execute();
+    if ($stmt->affected_rows === 1) {
+        $foundIssueIds[] = $stmt->insert_id;
+    }
     $stmt->close();
 }
+
+// One message per employee, and one per department for serious issues (sent after the redirect is prepared)
+hr3_attendance_issues_found($foundIssueIds);
 
 // -----------------------------
 // Success message & redirect

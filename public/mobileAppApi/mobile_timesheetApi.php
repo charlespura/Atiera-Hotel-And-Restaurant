@@ -11,6 +11,7 @@ include __DIR__ . '/../../config/database/employee.php'; // Employee DB
 $empConn = $conn;
 
 include __DIR__ . '/../../config/database/main.php'; // Timesheet DB
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $mainConn = $conn;
 
 // --------------------
@@ -373,9 +374,11 @@ function approveTimesheet() {
     }
     
     $newStatus = 'Approved';
+    $changing = hr3_timesheets_changing([$timesheetId], $newStatus);
     $stmt->bind_param('sss', $newStatus, $newRemarks, $timesheetId);
     
     if ($stmt->execute()) {
+        hr3_timesheets_decided($changing, $userId); // tell the employee
         echo json_encode([
             'status' => 'success',
             'message' => 'Timesheet approved successfully',
@@ -471,9 +474,11 @@ function rejectTimesheet() {
     }
     
     $newStatus = 'Rejected';
+    $changing = hr3_timesheets_changing([$timesheetId], $newStatus);
     $stmt->bind_param('sss', $newStatus, $newRemarks, $timesheetId);
     
     if ($stmt->execute()) {
+        hr3_timesheets_decided($changing, $userId, $remarks); // tell the employee, with the reason
         echo json_encode([
             'status' => 'success',
             'message' => 'Timesheet rejected successfully',
@@ -564,9 +569,11 @@ function bulkTimesheetAction() {
         $newRemarks = "CONCAT(COALESCE(remarks, ''), ' | ', '" . $mainConn->real_escape_string($actionNote) . "')";
     }
     
+    $changing = hr3_timesheets_changing($timesheetIds, $bulkAction, true); // the update changes only pending ones
     $updateSql = "UPDATE timesheet SET status = '$bulkAction', remarks = $newRemarks, updated_at = NOW() WHERE timesheet_id IN ($idsList) AND status NOT IN ('Approved', 'Rejected')";
     
     if ($mainConn->query($updateSql)) {
+        hr3_timesheets_decided($changing, $userId, $bulkAction === 'Rejected' ? $remarks : null); // one message per employee
         $affectedRows = $mainConn->affected_rows;
         
         echo json_encode([

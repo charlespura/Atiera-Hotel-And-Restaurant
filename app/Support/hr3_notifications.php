@@ -89,6 +89,11 @@ function hr3_notify(?string $userId, string $source, string $sourceId, string $t
         return false;
     }
     try {
+        // 'once': this person already has this notification (same type and ID), e.g. today's "timesheets to approve".
+        if (!empty($options['once']) && hr3n_rows(hr3n_db('main'), 'SELECT 1 FROM notifications WHERE recipient_id = ? AND source_table = ? AND source_id = ? LIMIT 1',
+                [$userId, substr($source, 0, 50), substr($sourceId, 0, 100)])) {
+            return false;
+        }
         return app_notification_write(
             hr3n_db('main'),
             hr3n_db_name('main'),
@@ -381,16 +386,18 @@ function hr3n_days($days): string
 /** "Vacation leave for Dec 1–3 (3 days)" */
 function hr3n_leave_text(array $leave): string
 {
-    $start = strtotime($leave['start_date']);
-    $end = strtotime($leave['end_date'] ?: $leave['start_date']);
+    return hr3n_leave_type($leave['leave_name']) . ' for ' . hr3n_dates($leave['start_date'], $leave['end_date']) . ' (' . hr3n_days($leave['total_days']) . ')';
+}
+
+/** "Dec 1", "Dec 1–3", "Dec 30 – Jan 2" */
+function hr3n_dates(string $start, ?string $end = null): string
+{
+    $start = strtotime($start);
+    $end = strtotime($end ?: date('Y-m-d', $start));
     if (date('Y-m-d', $start) === date('Y-m-d', $end)) {
-        $dates = date('M j', $start);
-    } elseif (date('Y-m', $start) === date('Y-m', $end)) {
-        $dates = date('M j', $start) . '–' . date('j', $end);
-    } else {
-        $dates = date('M j', $start) . ' – ' . date('M j', $end);
+        return date('M j', $start);
     }
-    return hr3n_leave_type($leave['leave_name']) . ' for ' . $dates . ' (' . hr3n_days($leave['total_days']) . ')';
+    return date('Y-m', $start) === date('Y-m', $end) ? date('M j', $start) . '–' . date('j', $end) : date('M j', $start) . ' – ' . date('M j', $end);
 }
 
 /** " You have 12 days of Vacation leave left." ("only" at 2 days or less, "no" at 0); empty without a balance. */
@@ -579,6 +586,200 @@ function hr3_notify_claim_decided(?string $claimId, ?string $actor = null, ?stri
 }
 
 /* ======================================================================
+ * Timesheets and attendance issues
+ * ==================================================================== */
+
+/** A department's name, for "… in Kitchen"; empty when unknown. */
+function hr3n_department_name(?string $departmentId): string
+{
+    static $names = [];
+    if (!$departmentId) {
+        return '';
+    }
+    if (!array_key_exists($departmentId, $names)) {
+        $names[$departmentId] = (string) (hr3n_rows(hr3n_db('employee'), 'SELECT name FROM departments WHERE department_id = ? LIMIT 1', [$departmentId])[0]['name'] ?? '');
+    }
+    return $names[$departmentId];
+}
+
+/** "A, B and C", or "A, B, C, D and 3 more" after $show items. */
+function hr3n_list(array $items, int $show = 4, string $separator = ', '): string
+{
+    $more = count($items) - $show;
+    $items = array_slice(array_values($items), 0, $show);
+    if ($more > 0) {
+        return implode($separator, $items) . " and $more more";
+    }
+    $last = array_pop($items);
+    return $items ? implode($separator, $items) . " and $last" : (string) $last;
+}
+
+/** "8.5 hours", "1 hour" */
+function hr3n_hours($hours): string
+{
+    $hours = (float) $hours;
+    return rtrim(rtrim(number_format($hours, 2, '.', ''), '0'), '.') . ($hours == 1.0 ? ' hour' : ' hours');
+}
+
+/** Only real IDs, as strings. */
+function hr3n_ids(array $ids): array
+{
+    return array_values(array_unique(array_filter(array_map('strval', $ids), 'strlen')));
+}
+
+/**
+ * Timesheets made from attendance since $since (the database time before this request created them) are
+ * waiting for approval: tell the users with timesheet.approve for each department, at most once a day per
+ * department, since timesheets are made every working day (the Timesheets page lists them all).
+ */
+function hr3_notify_timesheets_waiting(?string $since, ?string $actor = null): int
+{
+    try {
+        if (!$since) {
+            return 0;
+        }
+        $employees = hr3n_db_name('employee');
+        $rows = hr3n_rows(hr3n_db('main'), "SELECT MIN(t.period_start) AS first_day, MAX(t.period_end) AS last_day, e.department_id,
+                                                   TRIM(CONCAT_WS(' ', e.first_name, e.last_name)) AS name
+                                              FROM timesheet t JOIN $employees.employees e ON e.user_id = t.user_id
+                                             WHERE t.created_at >= ? AND t.status = 'Pending'
+                                             GROUP BY t.user_id, e.department_id, e.first_name, e.last_name ORDER BY name", [$since]);
+        $byDepartment = [];
+        foreach ($rows as $row) {
+            $byDepartment[(string) $row['department_id']][] = $row['name'] . ' (' . hr3n_dates($row['first_day'], $row['last_day']) . ')';
+        }
+        $sent = 0;
+        foreach ($byDepartment as $departmentId => $people) {
+            $department = hr3n_department_name($departmentId ?: null);
+            $sent += hr3_notify_approvers('timesheet.approve', $departmentId ?: null, 'timesheet', 'waiting:' . $departmentId . ':' . date('Y-m-d'),
+                'Timesheets to approve', 'New timesheets are waiting for approval' . ($department !== '' ? " in $department" : '') . ': ' . hr3n_list($people) . '.',
+                ['actor' => $actor ?? hr3_actor(), 'once' => true]);
+        }
+        return $sent;
+    } catch (Throwable $error) {
+        error_log('HR3 timesheet notification failed: ' . $error->getMessage());
+        return 0;
+    }
+}
+
+/**
+ * The timesheets in $ids that are not $status yet ($onlyPending: and still Pending, for updates that skip
+ * decided ones). Call it before the update, so only real changes get a message.
+ */
+function hr3_timesheets_changing(array $ids, string $status, bool $onlyPending = false): array
+{
+    $ids = hr3n_ids($ids);
+    if (!$ids) {
+        return [];
+    }
+    try {
+        return array_column(hr3n_rows(hr3n_db('main'), 'SELECT timesheet_id FROM timesheet WHERE timesheet_id IN ('
+            . implode(',', array_fill(0, count($ids), '?')) . ') AND status <> ?' . ($onlyPending ? " AND status = 'Pending'" : ''), [...$ids, $status]), 'timesheet_id');
+    } catch (Throwable $error) {
+        error_log('HR3 timesheet lookup failed: ' . $error->getMessage());
+        return [];
+    }
+}
+
+/**
+ * Approved or rejected timesheets: one message per employee, e.g. "Your 3 timesheets for Nov 24–27 (25.5 hours)
+ * were approved." or "Your timesheet for Thu, Nov 27 (8 hours) was not approved. Reason: …"
+ */
+function hr3_notify_timesheets_decided(array $ids, ?string $actor = null, ?string $reason = null): int
+{
+    try {
+        $ids = hr3n_ids($ids);
+        if (!$ids) {
+            return 0;
+        }
+        $rows = hr3n_rows(hr3n_db('main'), 'SELECT timesheet_id, user_id, period_start, period_end, total_hours, overtime_hours, status
+                                               FROM timesheet WHERE timesheet_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ")
+                                                AND status IN ('Approved', 'Rejected') ORDER BY period_start", $ids);
+        $groups = [];
+        foreach ($rows as $row) {
+            $groups[$row['user_id'] . '|' . $row['status']][] = $row;
+        }
+        $sent = 0;
+        foreach ($groups as $group) {
+            $count = count($group);
+            $start = min(array_column($group, 'period_start'));
+            $end = max(array_column($group, 'period_end'));
+            $overtime = array_sum(array_column($group, 'overtime_hours'));
+            $what = ($count === 1 ? 'Your timesheet for ' : "Your $count timesheets for ") . ($start === $end ? hr3n_day($start) : hr3n_dates($start, $end))
+                . ' (' . hr3n_hours(array_sum(array_column($group, 'total_hours'))) . ($overtime > 0 ? ', ' . hr3n_hours($overtime) . ' overtime' : '') . ')';
+            $approved = $group[0]['status'] === 'Approved';
+            $sent += hr3_notify((string) $group[0]['user_id'], 'timesheet', (string) $group[0]['timesheet_id'],
+                $approved ? 'Timesheet approved' : 'Timesheet not approved',
+                $what . ($count === 1 ? ' was ' : ' were ') . ($approved ? 'approved.' : 'not approved.' . hr3n_note('Reason', $reason)),
+                ['actor' => $actor ?? hr3_actor()]) ? 1 : 0;
+        }
+        return $sent;
+    } catch (Throwable $error) {
+        error_log('HR3 timesheet notification failed: ' . $error->getMessage());
+        return 0;
+    }
+}
+
+/** "Thu, Nov 27 (short shift, missing break)" */
+function hr3n_attendance_issue(array $row): string
+{
+    $names = json_decode((string) $row['anomalies'], true);
+    $names = is_array($names) ? $names : [(string) $row['anomalies']];
+    return hr3n_day($row['work_date']) . ' (' . strtolower(implode(', ', $names)) . ')';
+}
+
+/**
+ * New attendance issues from the anomaly check. Each employee gets one message listing theirs (with alerts
+ * only when one is serious, score 30 or more; otherwise bell only). Serious issues also go, one message per
+ * department, to users with attendance.view for that department or for everyone.
+ */
+function hr3_notify_attendance_issues(array $ids, ?string $actor = null): int
+{
+    try {
+        $ids = hr3n_ids($ids);
+        if (!$ids) {
+            return 0;
+        }
+        $rows = hr3n_rows(hr3n_db('main'), 'SELECT id, employee_id, work_date, anomaly_score, anomalies FROM attendance_anomalies
+                                              WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY work_date DESC, id', $ids);
+        $actor = $actor ?? hr3_actor();
+        $byEmployee = [];
+        foreach ($rows as $row) {
+            $byEmployee[(string) $row['employee_id']][] = $row;
+        }
+        $sent = 0;
+        $byDepartment = [];
+        foreach ($byEmployee as $employeeId => $issues) {
+            $count = count($issues);
+            $serious = array_values(array_filter($issues, static fn (array $issue): bool => (int) $issue['anomaly_score'] >= 30));
+            $sent += hr3_notify_employee((string) $employeeId, 'attendance_anomalies', (string) $issues[0]['id'],
+                $count === 1 ? 'Attendance issue found' : "$count attendance issues found",
+                'Your attendance shows ' . ($count === 1 ? 'an issue on ' : 'issues on ') . hr3n_list(array_map('hr3n_attendance_issue', $issues), 5, '; ')
+                    . '. If this is wrong, request an attendance correction.',
+                ['actor' => $actor, 'alerts' => $serious !== []]) ? 1 : 0;
+
+            $info = hr3_employee_info((string) $employeeId);
+            if ($serious && $info) {
+                $department = (string) $info[1];
+                $byDepartment[$department]['first'] ??= (string) $serious[0]['id'];
+                $byDepartment[$department]['people'][] = $info[2] . ' – ' . (count($serious) === 1
+                    ? hr3n_attendance_issue($serious[0]) : count($serious) . ' issues, latest ' . hr3n_attendance_issue($serious[0]));
+            }
+        }
+        foreach ($byDepartment as $departmentId => $found) {
+            $department = hr3n_department_name($departmentId ?: null);
+            hr3_notify_approvers('attendance.view', $departmentId ?: null, 'attendance_anomalies', $found['first'],
+                'Attendance issues to review', 'The attendance check found issues to review' . ($department !== '' ? " in $department" : '') . ': '
+                    . hr3n_list($found['people'], 4, '; ') . '.', ['actor' => $actor]);
+        }
+        return $sent;
+    } catch (Throwable $error) {
+        error_log('HR3 attendance notification failed: ' . $error->getMessage());
+        return 0;
+    }
+}
+
+/* ======================================================================
  * Sent at the end of the request: after transactions commit and balances are updated, so messages show the
  * final state, and a change that was rolled back sends nothing (the helpers re-read the saved status).
  * ==================================================================== */
@@ -621,4 +822,26 @@ function hr3_claim_submitted(?string $claimId, ?string $actor = null): void
 function hr3_claim_decided(?string $claimId, ?string $actor = null, ?string $reason = null): void
 {
     hr3_later('hr3_notify_claim_decided', [$claimId, $actor ?? hr3_actor(), $reason]);
+}
+
+/** Timesheets were made from attendance since $since (database time taken just before, on the same connection). */
+function hr3_timesheets_waiting(?string $since, ?string $actor = null): void
+{
+    hr3_later('hr3_notify_timesheets_waiting', [$since, $actor ?? hr3_actor()]);
+}
+
+/** Timesheets were approved or rejected: pass hr3_timesheets_changing() from before the update. */
+function hr3_timesheets_decided(array $timesheetIds, ?string $actor = null, ?string $reason = null): void
+{
+    if ($timesheetIds) {
+        hr3_later('hr3_notify_timesheets_decided', [array_values($timesheetIds), $actor ?? hr3_actor(), $reason]);
+    }
+}
+
+/** The anomaly check saved new attendance issues (their attendance_anomalies IDs). */
+function hr3_attendance_issues_found(array $anomalyIds, ?string $actor = null): void
+{
+    if ($anomalyIds) {
+        hr3_later('hr3_notify_attendance_issues', [array_values($anomalyIds), $actor ?? hr3_actor()]);
+    }
 }

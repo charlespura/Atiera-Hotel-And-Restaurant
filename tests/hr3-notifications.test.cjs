@@ -27,7 +27,8 @@ test('the helper is self-contained and a failing notification never breaks the a
     assert.match(helper, /function hr3_notify\(\?string \$userId,[\s\S]*?if \(!\$userId \|\| \$userId === \(\$options\['actor'\] \?\? null\)\) \{\s*return false;/,
         'nobody is told about their own action');
     for (const fn of ['hr3_notify', 'hr3_notify_approvers', 'hr3_notify_schedule_week', 'hr3_notify_shift_request_submitted', 'hr3_notify_shift_request_decided',
-        'hr3_notify_leave_requested', 'hr3_notify_leave_decided', 'hr3_notify_leave_balance', 'hr3_notify_claim_submitted', 'hr3_notify_claim_decided']) {
+        'hr3_notify_leave_requested', 'hr3_notify_leave_decided', 'hr3_notify_leave_balance', 'hr3_notify_claim_submitted', 'hr3_notify_claim_decided',
+        'hr3_notify_timesheets_waiting', 'hr3_notify_timesheets_decided', 'hr3_notify_attendance_issues']) {
         const body = helper.slice(helper.indexOf(`function ${fn}(`), helper.indexOf('\n}\n', helper.indexOf(`function ${fn}(`)));
         assert.match(body, /catch \(Throwable \$error\)/, `${fn} logs failures instead of throwing`);
     }
@@ -202,6 +203,59 @@ test('submitted claims go to claim approvers, and decisions to the employee, fro
     assert.doesNotMatch(fin, /hr3_claim_decided|hr3_notifications/, 'so it does not send a second one');
 });
 
+test('timesheet and attendance messages read naturally', (t) => {
+    const out = runPhp(t, `
+        require getenv('HR_TEST_ROOT') . '/app/Support/hr3_notifications.php';
+        echo json_encode([
+            hr3n_list(['A']), hr3n_list(['A', 'B', 'C']), hr3n_list(['A', 'B', 'C', 'D', 'E', 'F'], 4),
+            hr3n_hours('8.50'), hr3n_hours(1), hr3n_dates('2027-03-01', '2027-03-03'), hr3n_dates('2027-03-30', '2027-04-02'),
+            hr3n_attendance_issue(['work_date' => '2027-03-02', 'anomalies' => '["Short Shift","Missing Break"]']),
+        ]);`);
+    if (!out) return;
+    assert.deepEqual(out, ['A', 'A, B and C', 'A, B, C, D and 2 more', '8.5 hours', '1 hour', 'Mar 1–3', 'Mar 30 – Apr 2',
+        'Tue, Mar 2 (short shift, missing break)']);
+});
+
+test('timesheets: new ones go to timesheet approvers once a day, decisions to the employee, from every channel', () => {
+    const calls = {
+        // file: [timesheets made, decisions]
+        'public/timesheet/timesheet.php': [1, 2],
+        'public/timesheet/timesheet15day.php': [1, 1],
+        'public/timesheet/timesheet_action.php': [0, 2],
+        'public/api/chatbotApi.php': [0, 3],
+        'public/mobileAppApi/mobile_timesheetApi.php': [0, 3],
+    };
+    for (const [file, [made, decided]] of Object.entries(calls)) {
+        const source = read(file);
+        assert.match(source, /hr3_notifications\.php/, `${file} loads the helper`);
+        assert.equal((source.match(/hr3_timesheets_waiting\(/g) || []).length, made, `${file}: new timesheets`);
+        assert.equal((source.match(/hr3_timesheets_decided\(/g) || []).length, decided, `${file}: approvals and rejections`);
+    }
+    for (const file of ['public/timesheet/timesheet.php', 'public/timesheet/timesheet15day.php']) {
+        assert.match(read(file), /\$timesheetsSince = \$mainConn->query\('SELECT NOW\(\)'\)->fetch_row\(\)\[0\];[^\n]*\n\$mainConn->query\(\$syncSql\);\nhr3_timesheets_waiting\(\$timesheetsSince\);/,
+            `${file}: the time is taken on the connection that makes the timesheets`);
+    }
+    for (const file of ['public/api/chatbotApi.php', 'public/mobileAppApi/mobile_timesheetApi.php']) {
+        assert.match(read(file), /hr3_timesheets_changing\(\$timesheetIds, \$bulkAction, true\)/, `${file}: bulk actions change only pending timesheets`);
+    }
+    for (const file of ['public/syncOnlineToLocal/timesheetOnlineToLocal.php', 'public/timesheet/timesheetSyncOnline.php', 'public/timesheet/timesheet_sync_api.php', 'public/timesheet/timesheetSync.php']) {
+        assert.doesNotMatch(read(file), /hr3_timesheets_|hr3_notifications/, `${file} only copies timesheets, so it never notifies`);
+    }
+    assert.match(helper, /hr3_notify_approvers\('timesheet\.approve', \$departmentId \?: null, 'timesheet', 'waiting:'[\s\S]*?'once' => true/, 'at most once a day per department');
+    assert.match(helper, /if \(!empty\(\$options\['once'\]\) && hr3n_rows\(/, "'once' skips a notification the person already has");
+});
+
+test('attendance issues: one message per employee per check, serious ones to attendance reviewers', () => {
+    const checker = read('public/timeAndattendance/anomaly_checker.php');
+    assert.match(checker, /\$foundIssueIds\[\] = \$stmt->insert_id;/);
+    assert.equal((checker.match(/hr3_attendance_issues_found\(\$foundIssueIds\);/g) || []).length, 1, 'one call after the whole check');
+    assert.match(helper, /'alerts' => \$serious !== \[\]/, 'small issues stay in the bell');
+    assert.match(helper, /\(int\) \$issue\['anomaly_score'\] >= 30/);
+    assert.match(helper, /hr3_notify_approvers\('attendance\.view', \$departmentId \?: null, 'attendance_anomalies'/);
+    assert.match(read('app/Support/notification_scope.php'), /'attendance_anomalies' => \['\/timeAndattendance\/timeAnomaly\.php', '\/timeAndattendance\/time\.php'\]/,
+        'reviewers open the anomaly report; others their own attendance');
+});
+
 test('the migrations remove only the triggers the code replaces, and an imported migration is never edited', () => {
     for (const trigger of ['trg_employee_schedule_notify', 'trg_employee_schedule_update_notify', 'trg_shift_request_notify']) {
         assert.match(migration, new RegExp(`DROP TRIGGER IF EXISTS ${trigger};`));
@@ -224,4 +278,10 @@ test('the migrations remove only the triggers the code replaces, and an imported
     assert.match(readme, /20261202_hr3_notifications_in_php\.sql/);
     assert.match(readme, /20261203_leave_notifications_in_php\.sql/);
     assert.match(readme, /20261204_claim_notifications_in_php\.sql/);
+    const last = read('database/migrations/20261205_timesheet_attendance_notifications_in_php.sql');
+    for (const trigger of ['trg_timesheet_status_notify', 'trg_attendance_anomaly_notify', 'trg_attendance_anomaly_update_notify']) {
+        assert.match(last, new RegExp(`DROP TRIGGER IF EXISTS ${trigger};`));
+    }
+    assert.doesNotMatch(last, /DROP TRIGGER IF EXISTS (trg_claim_expense|user_audit_logs)/, 'data rules stay');
+    assert.match(readme, /20261205_timesheet_attendance_notifications_in_php\.sql/);
 });
