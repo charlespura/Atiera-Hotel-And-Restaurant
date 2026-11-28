@@ -341,3 +341,13 @@ a.hr-tile:hover { border-color: var(--accent); }
   .cj-quick-list { grid-template-columns: minmax(0, 1fr); }
   .cj-quick-list dd { margin-bottom: 6px; }
 }
+
+/* Guest website photos in staff pages (CORE1 Rooms and Website, CORE2 outlets): app/Support/site.php */
+.site-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin: 8px 0 12px; }
+.site-photo-item { margin: 0; display: grid; gap: 6px; padding: 8px; border: 1px solid var(--color-border, rgba(127, 127, 127, 0.25)); border-radius: 12px; }
+.site-photo-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+.site-photo-item figcaption { font-size: 0.8rem; }
+.site-photo-item .hr-inline-form { flex-wrap: wrap; gap: 6px; }
+.site-photo-upload { margin-top: 4px; }
+.site-photo-row { display: flex; align-items: center; gap: 12px; }
+.site-photo-thumb { width: 64px; height: 46px; object-fit: cover; border-radius: 8px; flex: none; }
