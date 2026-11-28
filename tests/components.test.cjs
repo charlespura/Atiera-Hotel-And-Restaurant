@@ -693,3 +693,33 @@ test('money verification initially focuses the visible password and skips a hidd
     page.send(page.password, 'keydown', { key: 'Escape' });
     assert.ok(!page.dialog.classList.contains('hidden'));
 });
+
+test('a close button leaves dialogs that open with inline display or a class able to open again', () => {
+    // Like the keyboard-shortcuts dialog: opened with style.display, so a stray .hidden class
+    // (.ui-modal.hidden is display:none !important) would keep it closed for good.
+    const page = browser(({ element, body }) => {
+        const trigger = element('button', { id: 'openShortcuts' }, 'Shortcuts');
+        const dialog = element('div', { id: 'shortcutsModal', 'data-ui-modal': '' });
+        dialog.style.display = 'none';
+        const heading = element('h2', {}, 'Keyboard shortcuts');
+        const close = element('button', { 'data-ui-modal-close': '' }, '×');
+        dialog.append(heading, close);
+        body.append(trigger, dialog);
+        trigger.addEventListener('click', () => { dialog.style.display = 'block'; });
+        close.addEventListener('click', () => { dialog.style.display = 'none'; });
+        return { trigger, dialog, close };
+    });
+    const open = () => {
+        page.trigger.focus();
+        page.send(page.trigger, 'click');
+        page.notify({ type: 'attributes', target: page.dialog });
+    };
+    open();
+    assert.equal(page.dialog.getAttribute('aria-hidden'), 'false');
+    page.close.click();
+    page.notify({ type: 'attributes', target: page.dialog });
+    assert.equal(page.dialog.classList.contains('hidden'), false, 'the shared script must not add a class the page never removes');
+    assert.equal(page.dialog.getAttribute('aria-hidden'), 'true');
+    open();
+    assert.equal(page.dialog.getAttribute('aria-hidden'), 'false', 'the dialog opens a second time');
+});

@@ -300,9 +300,7 @@ function closeDeleteModal() {
     const modal = document.getElementById("deleteModal");
     modal.classList.add("opacity-0");
     modal.firstElementChild.classList.add("scale-90");
-    setTimeout(() => {
-        modal.classList.add("hidden");
-    }, 300); // match duration-300
+    modal.classList.add("hidden");
 }
 </script>
 

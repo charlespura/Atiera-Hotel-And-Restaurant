@@ -902,7 +902,7 @@ function populateDeleteModal(ids, count) {
 function closeDeleteModal() {
     const modal = document.getElementById('deleteModal');
     document.getElementById('deleteModalContent').classList.remove('scale-100', 'opacity-100');
-    setTimeout(() => modal.classList.add('hidden'), 300);
+    modal.classList.add('hidden');
 }
 </script>
 

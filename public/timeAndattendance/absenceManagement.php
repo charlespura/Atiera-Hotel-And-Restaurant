@@ -662,9 +662,7 @@ function closeEditModal() {
     const modalContent = document.getElementById('editModalContent');
     modalContent.classList.remove('scale-100', 'opacity-100');
     modalContent.classList.add('scale-95', 'opacity-0');
-    setTimeout(() => {
-        modal.classList.add('hidden');
-    }, 200);
+    modal.classList.add('hidden');
 }
 
 function openCreateModal() {
@@ -682,9 +680,7 @@ function closeCreateModal() {
     const modalContent = document.getElementById('createModalContent');
     modalContent.classList.remove('scale-100', 'opacity-100');
     modalContent.classList.add('scale-95', 'opacity-0');
-    setTimeout(() => {
-        modal.classList.add('hidden');
-    }, 200);
+    modal.classList.add('hidden');
 }
 
 function openRunModal() {
@@ -705,9 +701,7 @@ function closeRunModal() {
     const modalContent = document.getElementById('runModalContent');
     modalContent.classList.remove('scale-100', 'opacity-100');
     modalContent.classList.add('scale-95', 'opacity-0');
-    setTimeout(() => {
-        modal.classList.add('hidden');
-    }, 200);
+    modal.classList.add('hidden');
 }
 
 function runAbsenceDetectionConfirm() {

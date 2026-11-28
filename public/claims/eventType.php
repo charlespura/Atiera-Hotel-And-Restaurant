@@ -254,10 +254,7 @@ $events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at
     modalContent.style.opacity = '0';
     modalContent.style.transform = 'scale(0.95) translateY(10px)';
 
-    // Hide after animation finishes
-    setTimeout(() => {
-      modal.classList.add('hidden');
-    }, 200);
+    modal.classList.add('hidden');
   }
 </script>
 

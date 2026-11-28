@@ -838,9 +838,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 modalContent.classList.remove('scale-100', 'opacity-100');
                 modalContent.classList.add('scale-95', 'opacity-0');
                 
-                setTimeout(() => {
-                    modal.classList.add('hidden');
-                }, 300);
+                modal.classList.add('hidden');
             } else {
                 modal.classList.add('hidden');
             }
@@ -853,9 +851,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
             modalContent.classList.remove('scale-100', 'opacity-100');
             modalContent.classList.add('scale-95', 'opacity-0');
             
-            setTimeout(() => {
-                modal.classList.add('hidden');
-            }, 300);
+            modal.classList.add('hidden');
         }
 
         function closeDeleteTypeModal() {
@@ -865,9 +861,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
             modalContent.classList.remove('scale-100', 'opacity-100');
             modalContent.classList.add('scale-95', 'opacity-0');
             
-            setTimeout(() => {
-                modal.classList.add('hidden');
-            }, 300);
+            modal.classList.add('hidden');
         }
 
         // Shared components.js handles backdrop clicks and Escape through each

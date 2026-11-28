@@ -1879,7 +1879,7 @@ function closeActionModal() {
   modalContent.style.opacity = '0';
   modalContent.style.transform = 'scale(0.95) translateY(10px)';
 
-  setTimeout(() => modal.classList.add('hidden'), 200);
+  modal.classList.add('hidden');
 }
 
 // 🔹 Handle confirm button click

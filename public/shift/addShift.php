@@ -365,7 +365,7 @@ function openEditModal(id, code, name, start, end, breakMinutes, overnight){
 function closeEditModal(){
     const modal = document.getElementById('editModal');
     modal.children[0].classList.remove('scale-100','opacity-100');
-    setTimeout(()=> modal.classList.add('hidden'),300);
+    modal.classList.add('hidden');
 }
 
 function openDeleteModal(id, name){
@@ -379,7 +379,7 @@ function openDeleteModal(id, name){
 function closeDeleteModal(){
     const modal = document.getElementById('deleteModal');
     modal.children[0].classList.remove('scale-100','opacity-100');
-    setTimeout(()=> modal.classList.add('hidden'),300);
+    modal.classList.add('hidden');
 }
 </script>
 

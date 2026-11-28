@@ -236,10 +236,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
     modalContent.style.transform = 'scale(0.95)';
     modalContent.style.opacity = '0';
 
-    // Hide after animation completes
-    setTimeout(() => {
-      modal.classList.add('hidden');
-    }, 200);
+    modal.classList.add('hidden');
   }
 </script>
 

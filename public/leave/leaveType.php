@@ -405,7 +405,7 @@ function openModal(modalId) {
   }, 10);
 }
 
-// Generic function to close a modal with smooth animation
+// Generic function to close a modal immediately
 function closeModal(modalId) {
   const modal = document.getElementById(modalId);
   const content = modal.querySelector(".bg-white, #deleteModalContent");
@@ -413,9 +413,7 @@ function closeModal(modalId) {
   modal.classList.add("opacity-0");
   content.classList.add("scale-95");
 
-  setTimeout(() => {
-    modal.classList.add("hidden");
-  }, 300);
+  modal.classList.add("hidden");
 }
 
 // Open Delete Modal and set confirm link

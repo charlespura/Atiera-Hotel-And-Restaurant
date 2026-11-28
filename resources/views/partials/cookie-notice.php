@@ -159,10 +159,8 @@ function closeCookieModal() {
   cookieModalBox.classList.remove("scale-100", "opacity-100");
   cookieModalBox.classList.add("scale-95", "opacity-0");
 
-  setTimeout(() => {
-    cookieModal.classList.add("hidden");
-    cookieModal.classList.remove("flex");
-  }, 200);
+  cookieModal.classList.add("hidden");
+  cookieModal.classList.remove("flex");
 }
 
 // Update modal theme when dark mode changes

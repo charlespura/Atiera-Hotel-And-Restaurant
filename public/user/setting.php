@@ -502,7 +502,7 @@ function closeDisableModal() {
 
   modal.classList.add('opacity-0');
   content.classList.add('scale-95');
-  setTimeout(() => modal.classList.add('hidden'), 300);
+  modal.classList.add('hidden');
 }
 
 function confirmDisable() {
@@ -628,7 +628,7 @@ document.getElementById('disable-confirm-input')
     modalContent.style.opacity = '0';
     modalContent.style.transform = 'scale(0.95) translateY(10px)';
 
-    setTimeout(() => modal.classList.add('hidden'), 200);
+    modal.classList.add('hidden');
   }
 
   // ✅ Toast display if disconnect was successful

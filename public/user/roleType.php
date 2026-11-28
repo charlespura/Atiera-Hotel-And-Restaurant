@@ -305,7 +305,7 @@ include __DIR__ . '/userNavbar.php'; ?>
     editModalContent.classList.remove('scale-100');
     editModalContent.classList.add('scale-90');
 
-    setTimeout(() => editModal.classList.add('hidden'), 300);
+    editModal.classList.add('hidden');
   }
 
   // Close modal on clicking outside content
@@ -335,7 +335,7 @@ function openDeleteModal(roleId) {
     deleteModalContent.classList.remove('scale-100');
     deleteModalContent.classList.add('scale-90');
 
-    setTimeout(() => deleteModal.classList.add('hidden'), 300);
+    deleteModal.classList.add('hidden');
   }
 
   // Close modal on clicking outside content
