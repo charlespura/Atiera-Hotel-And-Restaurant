@@ -64,7 +64,7 @@ test('shared views, support code and configuration have a single canonical locat
         'bootstrap/app.php', 'bootstrap/paths.php', 'config/assets.php',
         'config/database/main.php', 'config/database/employee.php',
         'app/Support/auth_helpers.php', 'app/Support/main_db_json.php',
-        'app/Support/navigation.php', 'app/Support/employee_sync.php',
+        'app/Support/navigation.php',
         'app/Middleware/ensure-active-user.php',
         'app/Services/Mail/account-verification.php', 'app/Services/Mail/device-verification.php',
         'resources/views/layouts/header.php', 'resources/views/layouts/sidebar.php',
@@ -112,7 +112,7 @@ test('module page URLs and legacy bookmark targets still point to existing publi
         for (const name of names) assert.ok(fs.statSync(path.join(root, 'public', module, name + '.php')).isFile(), `${module}/${name}.php`);
     }
     for (const endpoint of ['include/getNotifications.php', 'include/updateFullscreenPref.php',
-        'employee/syncEmployee.php', 'api/employeesApi.php', 'config/heartbeat.php', 'config/heartbeatApi.php']) {
+        'config/heartbeat.php', 'config/heartbeatApi.php']) {
         assert.ok(fs.statSync(path.join(root, 'public', endpoint)).isFile(), `existing endpoint ${endpoint}`);
     }
 });

@@ -41,17 +41,6 @@ $employeeNavEdit = $employeeNavCan('employee.edit', 'all');
     <?php endif; ?>
 
     <?php if ($employeeNavEdit): ?>
-    <!-- Sync status stays below the navigation so it cannot stretch the tabs. -->
-    <div class="module-nav-sync relative">
-        <button id="syncEmployeeBtn" type="button" data-sync-url="syncEmployee.php" aria-describedby="employeeSyncStatus"
-            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white relative overflow-hidden group">
-            <i data-lucide="refresh-cw" class="w-4 h-4 text-amber-400 group-hover:text-amber-300 transition-colors z-10 relative"></i>
-            <span id="syncBtnText" class="z-10 relative">Sync Employees in 60s</span>
-            <!-- Progress bar -->
-            <div id="syncProgress" class="absolute left-0 top-0 h-full bg-green-500 opacity-30 w-0 transition-all"></div>
-        </button>
-    </div>
-
     <div class="module-nav-dropdown relative">
         <button id="configBtn" type="button" data-module-nav-toggle aria-controls="configMenu" aria-expanded="false"
             class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
@@ -77,10 +66,4 @@ $employeeNavEdit = $employeeNavCan('employee.edit', 'all');
     </div>
     <?php endif; ?>
 </nav>
-<?php if ($employeeNavEdit): ?>
-<span id="employeeSyncStatus" class="module-nav-meta employee-sync-status" role="status" aria-live="polite"></span>
 
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-<script src="../assets/js/employee-sync.js?v=<?= filemtime(__DIR__ . '/../assets/js/employee-sync.js') ?>" defer></script>
-<?php endif; ?>

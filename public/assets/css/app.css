@@ -245,8 +245,6 @@ body.app-page .app-page-content.attendance-workspace > main > * { margin-block: 
   white-space: normal;
 }
 .module-nav-sync { flex: 0 1 auto; max-width: 100%; }
-.module-nav #syncEmployeeBtn { max-width: 100%; }
-.module-nav #syncEmployeeBtn:disabled { cursor: wait; opacity: .7; }
 .module-nav-meta {
   display: block;
   margin: 8px 2px 0 !important;

@@ -108,7 +108,7 @@ test('every PHP entry point records changes in the audit trail', () => {
     // Partials included by other pages and static pages that never change data.
     const exempt = new Set([
         'app-shell.php', 'firebase-config.php', 'fullscreen.php', 'notFound.php', 'skillAndTechnology.php',
-        'api/claimsApprove.php', 'include/downloadApp.php', 'user/privacyPolicy.php', 'user/terms.php',
+        'include/downloadApp.php', 'user/privacyPolicy.php', 'user/terms.php',
     ]);
     const missing = [];
     const walk = (directory) => {
