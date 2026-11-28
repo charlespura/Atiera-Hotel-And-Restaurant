@@ -1,6 +1,15 @@
 <?php
+/**
+ * HR2 Training sessions. Connected to:
+ *   ADM  the room or hall is booked in Facilities (approved at once for facility managers, otherwise it waits
+ *        for the Administrative office); a clash with an approved booking is refused; cancelling releases it.
+ *   FIN  the estimated cost is checked against the paying department's 5800 Training and development budget
+ *        and committed (over budget needs budget.override and a reason); the trainer's bill recorded in FIN
+ *        Payables for this session turns the commitment into spending.
+ *   HR3  participants on approved leave that day are not added; shift clashes are shown.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once HR3_ROOT . '/app/Support/workforce.php'; // hr.php + FIN budget helpers + HR3 leave check
 hr_require_any('training.session.manage', 'training.attendance.mark');
 
 $me = hr_me();
@@ -47,11 +56,62 @@ if (hr_is_post()) {
             hr_flash('danger', 'Enter a title and an end time after the start time.');
             hr_redirect(hr_self());
         }
+        $startsAt = $start->format('Y-m-d H:i:00');
+        $endsAt = $end->format('Y-m-d H:i:00');
+        $capacity = hr_in('capacity') !== '' ? (int) hr_in('capacity') : null;
+        // ADM: the room or hall.
+        $facility = hr_in('facility_id') !== '' ? hr_one("SELECT * FROM facilities WHERE facility_id = ? AND type IN ('Room', 'Hall') AND is_active = 1", [hr_in('facility_id')]) : null;
+        if ($facility) {
+            $clash = hr_one("SELECT purpose FROM facility_reservations WHERE facility_id = ? AND status = 'Approved' AND start_at < ? AND end_at > ? LIMIT 1", [$facility['facility_id'], $endsAt, $startsAt]);
+            if ($clash) {
+                hr_flash('danger', $facility['name'] . ' is already booked then (' . $clash['purpose'] . '). Choose another room or time.');
+                hr_redirect(hr_self());
+            }
+            if ($capacity && $facility['capacity'] && $capacity > (int) $facility['capacity']) {
+                hr_flash('danger', $facility['name'] . ' holds up to ' . (int) $facility['capacity'] . ' people.');
+                hr_redirect(hr_self());
+            }
+            if (!$me['employee_id']) {
+                hr_flash('danger', 'Your account needs an employee record to book a room.');
+                hr_redirect(hr_self());
+            }
+        }
+        // FIN: the cost against the paying department's training budget.
+        $cost = fin_round(max(0, hr_num('estimated_cost')));
+        $department = hr_in('department_id') ?: ($me['department_id'] ?? '');
+        $reason = mb_substr(hr_in('budget_reason'), 0, 500);
+        $check = $cost > 0 && $department !== '' ? fin_budget_check((int) $start->format('Y'), $department, ['5800' => $cost]) : ['ok' => true, 'lines' => []];
+        if (!$check['ok'] && !(hr_can('budget.override') && mb_strlen($reason) >= 10)) {
+            hr_flash('danger', 'Over the FIN training budget: ' . fin_budget_summary($check) . '. ' . (hr_can('budget.override') ? 'Write the reason to approve it over budget.' : 'Ask Finance to raise the budget, or lower the cost.'));
+            hr_redirect(hr_self());
+        }
         $id = hr_uuid();
-        hr_exec('INSERT INTO training_sessions (session_id, title, description, trainer, location, starts_at, ends_at, capacity, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$id, hr_in('title'), hr_in('description') ?: null, hr_in('trainer') ?: null, hr_in('location') ?: null,
-             $start->format('Y-m-d H:i:00'), $end->format('Y-m-d H:i:00'), hr_in('capacity') !== '' ? (int) hr_in('capacity') : null, $me['user_id']]);
-        hr_flash('success', 'Session created. Add participants next.');
+        $approved = hr_can('facility.manage');
+        $reservationId = erp_tx(static function () use ($id, $facility, $startsAt, $endsAt, $capacity, $cost, $department, $check, $reason, $approved, $me) {
+            $reservationId = null;
+            if ($facility) {
+                $reservationId = hr_uuid();
+                hr_exec('INSERT INTO facility_reservations (reservation_id, facility_id, employee_id, purpose, start_at, end_at, attendees, status, requested_by, reviewed_by, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$reservationId, $facility['facility_id'], $me['employee_id'], mb_substr('Training: ' . hr_in('title'), 0, 255), $startsAt, $endsAt, $capacity,
+                     $approved ? 'Approved' : 'Pending', $me['user_id'], $approved ? $me['user_id'] : null, $approved ? date('Y-m-d H:i:s') : null]);
+            }
+            hr_exec('INSERT INTO training_sessions (session_id, title, description, trainer, location, starts_at, ends_at, capacity, created_by, facility_id, facility_reservation_id, department_id, estimated_cost, budget_override_reason)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [$id, hr_in('title'), hr_in('description') ?: null, hr_in('trainer') ?: null, hr_in('location') ?: ($facility['name'] ?? null), $startsAt, $endsAt, $capacity, $me['user_id'],
+                 $facility['facility_id'] ?? null, $reservationId, $department ?: null, $cost, $check['ok'] ? null : $reason]);
+            if ($cost > 0 && $department !== '') {
+                fin_budget_record('training_sessions', $id, 'Committed', (int) substr($startsAt, 0, 4), $department, ['5800' => $cost]);
+                if (!$check['ok']) {
+                    fin_budget_override('training_sessions', $id, $department, $check, $reason);
+                }
+            }
+            return $reservationId;
+        });
+        if ($facility && !$approved) {
+            hr_notify_permission('facility.manage', null, 'facility_reservations', $reservationId, 'Room for a training session', $facility['name'] . ' on ' . hr_date($startsAt, 'M j') . ' ' . date('g:i A', strtotime($startsAt)) . ': ' . hr_in('title') . '.');
+        }
+        hr_flash('success', 'Session created.' . ($facility ? ' ' . $facility['name'] . ($approved ? ' is booked.' : ' is requested from the Administrative office.') : '')
+            . ($cost > 0 ? ' ' . hr_money($cost) . ' is committed against the training budget.' : '') . ' Add participants next.');
         hr_redirect(hr_self(['id' => $id]));
     }
     if (!$session) {
@@ -61,6 +121,19 @@ if (hr_is_post()) {
     if ($action === 'add_participants') {
         hr_require('training.session.manage');
         $ids = array_values(array_filter((array) ($_POST['employees'] ?? []), 'is_string'));
+        // HR3: people on approved whole-day leave that day are not added.
+        $onLeave = [];
+        foreach ($ids as $k => $employeeId) {
+            $check = wf_check($employeeId, $session['starts_at'], $session['ends_at']);
+            if ($check['block']) {
+                $onLeave[] = $check['block'];
+                unset($ids[$k]);
+            }
+        }
+        $ids = array_values($ids);
+        if ($onLeave) {
+            hr_flash('warning', 'Not added: ' . implode(' ', $onLeave));
+        }
         $current = (int) hr_val('SELECT COUNT(*) FROM training_participants WHERE session_id = ?', [$session['session_id']]);
         if ($session['capacity'] && $current + count($ids) > (int) $session['capacity']) {
             hr_flash('danger', 'That would exceed the session capacity of ' . (int) $session['capacity'] . '.');
@@ -92,8 +165,17 @@ if (hr_is_post()) {
     }
     if (in_array($action, ['complete', 'cancel'], true)) {
         hr_require('training.session.manage');
-        hr_exec('UPDATE training_sessions SET status = ? WHERE session_id = ?', [$action === 'complete' ? 'Completed' : 'Cancelled', $session['session_id']]);
-        hr_flash('success', 'Session ' . ($action === 'complete' ? 'completed' : 'cancelled') . '.');
+        erp_tx(static function () use ($action, $session) {
+            hr_exec('UPDATE training_sessions SET status = ? WHERE session_id = ?', [$action === 'complete' ? 'Completed' : 'Cancelled', $session['session_id']]);
+            if ($action === 'cancel') {
+                // Release the ADM room and the FIN budget commitment.
+                if ($session['facility_reservation_id']) {
+                    hr_exec("UPDATE facility_reservations SET status = 'Cancelled', review_note = 'Training session cancelled' WHERE reservation_id = ? AND status IN ('Pending', 'Approved')", [$session['facility_reservation_id']]);
+                }
+                fin_budget_release('training_sessions', $session['session_id']);
+            }
+        });
+        hr_flash('success', 'Session ' . ($action === 'complete' ? 'completed. The cost stays committed until Finance records the trainer\'s bill.' : 'cancelled. Its room booking and budget commitment were released.'));
     }
     hr_redirect($self);
 }
@@ -122,7 +204,12 @@ $sessions = hr_all(
 <?php if ($session): ?>
   <div class="hr-card-title"><span><?= hr_e($session['title']) ?> <?= hr_badge($session['status']) ?></span><a class="hr-link" style="font-size:13px" href="<?= hr_e(hr_self()) ?>">← All sessions</a></div>
   <dl class="hr-kv"><dt>When</dt><dd><?= hr_datetime($session['starts_at']) ?> – <?= hr_date($session['ends_at'], 'g:i A') ?></dd><dt>Where</dt><dd><?= hr_e($session['location'] ?: '—') ?></dd>
-    <dt>Trainer</dt><dd><?= hr_e($session['trainer'] ?: '—') ?></dd><dt>Capacity</dt><dd><?= count($participants) ?><?= $session['capacity'] ? ' / ' . (int) $session['capacity'] : '' ?></dd></dl>
+    <dt>Trainer</dt><dd><?= hr_e($session['trainer'] ?: '—') ?></dd><dt>Capacity</dt><dd><?= count($participants) ?><?= $session['capacity'] ? ' / ' . (int) $session['capacity'] : '' ?></dd>
+    <?php if ($session['facility_reservation_id']): $booking = hr_one('SELECT r.status, f.name FROM facility_reservations r JOIN facilities f ON f.facility_id = r.facility_id WHERE r.reservation_id = ?', [$session['facility_reservation_id']]); ?>
+      <dt>Room (ADM)</dt><dd><?= hr_e($booking['name'] ?? '') ?> <?= hr_badge($booking['status'] ?? 'Cancelled') ?></dd><?php endif; ?>
+    <?php if ((float) $session['estimated_cost'] > 0): $bill = hr_one('SELECT bill_no, gross_amount, status FROM fin_bills WHERE training_session_id = ? AND status <> \'Void\' LIMIT 1', [$session['session_id']]); ?>
+      <dt>Cost (FIN)</dt><dd><?= hr_money($session['estimated_cost']) ?> estimated · <?= $bill ? 'billed ' . hr_e($bill['bill_no']) . ' ' . hr_money($bill['gross_amount']) . ' ' . hr_badge($bill['status'] === 'Open' ? 'Unpaid' : $bill['status']) : 'committed against the 5800 training budget' ?>
+        <?= $session['budget_override_reason'] ? '<br>' . hr_badge('Over budget') . ' <small class="hr-muted">' . hr_e($session['budget_override_reason']) . '</small>' : '' ?></dd><?php endif; ?></dl>
   <?php if ($session['description']): ?><p class="hr-muted"><?= hr_e($session['description']) ?></p><?php endif; ?>
   <?php if ($conflicts): ?><div class="hr-alert hr-alert-warning" style="margin:12px 0">HR3 schedule conflicts: <?= count($conflicts) ?> participant(s) have a shift during this session. Update their shift in <a href="<?= hr_e(hr3_url('/shift/assignShift.php')) ?>">Shift &amp; Schedule</a>.</div><?php endif; ?>
 
@@ -181,9 +268,16 @@ $sessions = hr_all(
     </div>
     <div class="hr-form-row">
       <label class="hr-field"><span>Trainer</span><input name="trainer" maxlength="128"></label>
-      <label class="hr-field"><span>Location</span><input name="location" maxlength="128"></label>
       <label class="hr-field"><span>Capacity</span><input type="number" name="capacity" min="1"></label>
     </div>
+    <label class="hr-field"><span>Room or hall (books ADM Facilities)</span><select name="facility_id"><?= hr_options_map(array_column(hr_all("SELECT facility_id, CONCAT(name, IF(capacity IS NULL, '', CONCAT(' · ', capacity, ' people'))) AS label FROM facilities WHERE type IN ('Room', 'Hall') AND is_active = 1 ORDER BY name"), 'label', 'facility_id'), null, true, 'No room needed / outside venue') ?></select></label>
+    <label class="hr-field"><span>Other location (outside venue, online)</span><input name="location" maxlength="128"></label>
+    <div class="hr-form-row">
+      <label class="hr-field"><span>Estimated cost (trainer fee, materials)</span><input type="number" name="estimated_cost" min="0" step="0.01" value="0"></label>
+      <label class="hr-field"><span>Paid by department (FIN budget)</span><select name="department_id"><?= hr_department_options($me['department_id']) ?></select></label>
+    </div>
+    <?php if (hr_can('budget.override')): ?><label class="hr-field"><span>Reason if over budget</span><input name="budget_reason" maxlength="500"></label><?php endif; ?>
+    <p class="hr-muted" style="margin:0">The cost is checked against the department's 5800 Training and development budget. Finance links the trainer's bill to this session in FIN Payables.</p>
     <button class="ui-button ui-button-primary" type="submit">Create session</button>
   </form>
 </aside>
