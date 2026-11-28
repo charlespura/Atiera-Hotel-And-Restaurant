@@ -208,9 +208,7 @@ function closeDeleteModal(){
     const modalContent = document.getElementById('deleteModalContent');
     modalContent.classList.add('scale-95','opacity-0');
     modalContent.classList.remove('scale-100','opacity-100');
-    setTimeout(() => {
-        document.getElementById('deleteModal').classList.add('hidden');
-    }, 200);
+    document.getElementById('deleteModal').classList.add('hidden');
 }
 </script>
 

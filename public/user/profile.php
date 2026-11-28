@@ -500,9 +500,7 @@ $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700'
       } else {
         modalContent.classList.add('translate-y-10', 'opacity-0');
       }
-      setTimeout(() => {
-        modal.classList.add('hidden', 'pointer-events-none');
-      }, 300);
+      modal.classList.add('hidden', 'pointer-events-none');
     }
 
     // Add click event to profile images

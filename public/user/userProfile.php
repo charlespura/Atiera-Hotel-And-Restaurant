@@ -436,9 +436,7 @@ $(document).ready(function() {
        } else {
            modalContent.classList.add('translate-y-10', 'opacity-0');
        }
-       setTimeout(() => {
-           modal.classList.add('hidden', 'pointer-events-none');
-       }, 300);
+       modal.classList.add('hidden', 'pointer-events-none');
    }
 
    document.querySelectorAll('.preview-img').forEach(img => {
@@ -607,9 +605,7 @@ $(document).ready(function() {
       const modal = document.getElementById("editModal");
       modal.classList.add("opacity-0");
       modal.firstElementChild.classList.add("scale-90");
-      setTimeout(() => {
-          modal.classList.add("hidden");
-      }, 300);
+      modal.classList.add("hidden");
   }
 
   // Delete Modal Functions
@@ -628,9 +624,7 @@ $(document).ready(function() {
       const modal = document.getElementById("deleteModal");
       modal.classList.add("opacity-0");
       modal.firstElementChild.classList.add("scale-90");
-      setTimeout(() => {
-          modal.classList.add("hidden");
-      }, 300);
+      modal.classList.add("hidden");
   }
 
   // Event Listeners for modals

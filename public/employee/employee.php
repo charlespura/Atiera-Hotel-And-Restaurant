@@ -485,9 +485,7 @@ if (session_status() === PHP_SESSION_NONE) {
             const modalContent = document.getElementById("deleteModalContent");
             modalContent.classList.remove("scale-100", "opacity-100");
             modalContent.classList.add("scale-95", "opacity-0");
-            setTimeout(() => {
-                modal.classList.add("hidden");
-            }, 200);
+            modal.classList.add("hidden");
         }
 
         // Confirm delete

@@ -296,7 +296,7 @@ function openConfirmModal(type,id,action,message){
         form.innerHTML = `<input type="hidden" name="source_table" value="${parts[0]}"><input type="hidden" name="source_id" value="${parts[1]}"><input type="hidden" name="new_status" value="${action==='enable'?1:0}"><button type="submit" class="ui-button ${action==='enable'?'ui-button-primary':'ui-button-danger'} px-4 py-2 rounded ${action==='enable'?'bg-green-600 hover:bg-green-700':'bg-red-600 hover:bg-red-700'} text-white">Yes, ${action==='enable'?'Enable':'Disable'}</button>`;
     }
 }
-function closeConfirmModal(){const modalContent=document.getElementById('confirmModalContent');modalContent.classList.add('scale-95','opacity-0');modalContent.classList.remove('scale-100','opacity-100');setTimeout(()=>{document.getElementById('confirmModal').classList.add('hidden');},200);}
+function closeConfirmModal(){const modalContent=document.getElementById('confirmModalContent');modalContent.classList.add('scale-95','opacity-0');modalContent.classList.remove('scale-100','opacity-100');document.getElementById('confirmModal').classList.add('hidden');}
 </script>
 
 </body>

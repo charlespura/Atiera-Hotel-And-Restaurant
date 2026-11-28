@@ -281,9 +281,7 @@ document.querySelectorAll('.deleteBtn').forEach(btn => {
 function closeDeleteModal() {
     const content = document.getElementById('deleteModalContent');
     content.classList.add('scale-95', 'opacity-0');
-    setTimeout(() => {
-        deleteModal.classList.add('hidden');
-    }, 200);
+    deleteModal.classList.add('hidden');
 }
 </script>
 
