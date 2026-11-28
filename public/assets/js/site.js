@@ -2,6 +2,18 @@
 (function () {
     'use strict';
 
+    // Guest mobile numbers: keep digits and one leading +, so a pasted "+63 917-123-4567" becomes "+639171234567".
+    // The server accepts 09XXXXXXXXX, +639XXXXXXXXX, or + and 8 to 15 digits for a number abroad.
+    document.querySelectorAll('[data-mobile]').forEach(function (input) {
+        var clean = function () {
+            var raw = input.value;
+            var next = (raw.trim().charAt(0) === '+' ? '+' : '') + raw.replace(/\D/g, '').slice(0, 15);
+            if (next !== raw) input.value = next; // only rewrite when needed, so the cursor does not jump
+        };
+        input.addEventListener('input', clean);
+        clean();
+    });
+
     // Mobile menu.
     var menu = document.querySelector('[data-site-menu]');
     var nav = document.getElementById('site-nav');
