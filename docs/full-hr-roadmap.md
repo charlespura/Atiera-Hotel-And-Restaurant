@@ -75,6 +75,8 @@ END  Resignation → Clearance → Final pay → Account deactivated → clock-i
 
 ## 4. How HR3 connects today
 
+> **Update 2026-11-27:** every API and importer in this table was removed. HR1 hires create employees directly, HR3 data reaches HR4 and FIN through the shared database, and Core 1/2 will be built in this system. See [LOG1 and FIN](log1-fin.md).
+
 | Direction | Data | File | Problem to fix |
 | --- | --- | --- | --- |
 | HR1 → HR3 | Hired employees | [syncEmployee.php](../public/employee/syncEmployee.php) (calls `hr1…/api/hr4_api.php`) | Insert-only. Later department or status changes never reach HR3 (see B19 in the [improvement guide](improvement-guide.md)). |
@@ -905,7 +907,7 @@ These are the hand-offs between subsystems. In the recommended single codebase, 
 
 ## 10. Fix in HR3 before connecting more systems
 
-- [ ] **API authentication** on [employeesApi.php](../public/api/employeesApi.php), [claimsApi.php](../public/api/claimsApi.php), [timesheetApi.php](../public/api/timesheetApi.php), [leaveApihr2.php](../public/api/leaveApihr2.php), [hr4ApiLeave.php](../public/api/hr4ApiLeave.php) and [core1ApiShift.php](../public/api/core1ApiShift.php). None of them check a login or API key today. (B01 in the improvement guide)
+- [x] ~~**API authentication** on employeesApi, claimsApi, timesheetApi, leaveApihr2, hr4ApiLeave and core1ApiShift.~~ Removed on 2026-11-27: all departments are built in this system and connect through the shared database. (B01 in the improvement guide)
 - [ ] **Server-side permission checks** on every approve, delete, export and role-assign endpoint. (B02)
 - [x] **SSO:** the Superadmin hub and `hr3/sso-login.php` were removed on 2026-11-21 (not used).
 - [ ] **One employee importer only.** Keep the validated [syncEmployee.php](../public/employee/syncEmployee.php) and retire [employeeNewhired.php](../public/employee/employeeNewhired.php), which shows errors, uses `die()` and turns off SSL verification. Make the import **upsert by `employee_code`** inside a transaction. (B19)

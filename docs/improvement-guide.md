@@ -47,6 +47,8 @@ The current PHP structure can support these repairs. Most work below improves fe
 
 ### B01. Check who is using each API
 
+> **Update 2026-11-27:** the integration APIs listed here were removed (every department is now built in this system, see [LOG1 and FIN](log1-fin.md)). What remains open is the mobile app API (`mobileAppApi/`) and `api/timesheetApiOnline.php`.
+
 **Confirmed code gaps · P0 urgent · Effort: large.** Whether an outside person can reach them on the deployed server still needs testing.
 
 - **What is wrong:** An API is a door used by the phone app or another system. Some doors accept a user ID without proving who sent it. Some also put that input directly into database commands.

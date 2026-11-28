@@ -15,7 +15,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `resources/views/` | Authentication, error and help templates; layout fragments; reusable components and partials. |
 | `resources/css/` | Editable Tailwind source. |
 | `public/assets/css/` | Browser stylesheets, including generated Tailwind and shared theme/component styles. |
-| `public/assets/js/` | Browser controllers for themes, navigation, components and employee sync. |
+| `public/assets/js/` | Browser controllers for themes, navigation and components. |
 | `public/assets/vendor/` | Bundled browser dependencies, including the QR-code script. |
 | `database/schema/` | Existing SQL schema snapshot, stored as `hr3.sql`. It is not an automatic migration runner. |
 | `storage/cache/mpdf/` | Generated PDF/font caches. |

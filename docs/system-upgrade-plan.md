@@ -435,15 +435,18 @@ The current payroll is a teaching implementation (see the testing guide's limita
 
 | From → To | What should flow | Status | Priority |
 | --- | --- | --- | --- |
-| HR4 payroll → FIN1 General Ledger and Disbursement | Payroll journal, net pay to release | Missing | P2 |
-| HR3 claims → FIN1 Disbursement | Approved claims to pay; "paid" status back | Missing | P2 |
-| HR1 requisitions → FIN1 Budget Management | Is there budget for this headcount? | Missing | P2 |
-| Core 1/2 → HR3 | Occupancy and event forecast for staffing | Partial (shift APIs exist for Core 1/2) | P3 |
-| Logistics → HR | Uniform and equipment issued to each employee, returned at clearance | Missing | P3 |
-| HR ↔ Administrative | Interview visitors done; training-room booking from HR2 sessions and disciplinary cases in Legal still to do | Partial | P3 |
-| SSO hub → all | Removed on Nov 21, 2026 (not used). Other departments keep their own logins | — | — |
+| HR4 payroll → FIN General Ledger and Disbursement | Payroll journal, net pay to release | **Done (Nov 27, 2026)**: released in FIN → Payments ([log1-fin.md](log1-fin.md)) | — |
+| HR3 claims → FIN Disbursement | Approved claims to pay; "paid" status back | **Done (Nov 27, 2026)** | — |
+| HR4 final pay → FIN Disbursement | Final pay of completed separations | **Done (Nov 27, 2026)** | — |
+| HR1 requisitions → FIN Budget Management | Is there budget for this headcount? | **Done (Nov 27, 2026)**: blocked over budget unless a Finance Manager overrides | — |
+| Logistics → HR | Uniform and equipment issued to each employee, returned at clearance | **Done (Nov 27, 2026)**: HR4 Logistics clearance area | — |
+| Core 1/2 → HR3 | Occupancy and event forecast for staffing | **Done (Nov 28, 2026)**: *Staffing outlook* card and the HR3 *Staffing planner*, which suggests free employees and assigns shifts ([department-links.md](department-links.md)) | — |
+| HR3 → LOG2, CORE1, LOG1 | Leave and shifts before assigning drivers, room attendants and technicians | **Done (Nov 28, 2026)**: approved leave blocks; no shift warns | — |
+| Core 1/2 ↔ FIN, LOG1, LOG2, ADM | Folios, sales, recipes, banquets, transfers, shared halls | **Done (Nov 28, 2026)** | — |
+| HR ↔ Administrative | Interview visitors, LOG1 suppliers ↔ ADM Legal contracts and HR2 training-room booking done (training cost also commits the FIN budget); disciplinary cases in Legal still to do | Partial | P3 |
+| SSO hub → all | Removed on Nov 21, 2026 (not used) | — | — |
 
-**One architecture decision to make with your team:** the hub sends HR1, HR2 and HR4 to their own websites, but this workspace now contains full HR1, HR2 and HR4 modules too. Decide whether this becomes the one HR system (point the hub's HR1/HR2/HR4 links here) or whether these modules connect to the other teams' systems through APIs. Don't keep two copies of the same employee data.
+**Architecture decision (made Nov 27, 2026):** this is the one system for all ten ATIERA departments (HR1–HR4, ADM, CORE1, CORE2, LOG1, LOG2, FIN; all built by Nov 28, 2026), built by one developer. Departments connect through the shared database and helper functions; the integration APIs for other teams were removed.
 
 ### 9.6 Interface
 
