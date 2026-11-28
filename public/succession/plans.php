@@ -23,9 +23,22 @@ if (hr_is_post()) {
             if (hr_in('employee_id') === '') {
                 throw new RuntimeException('Choose a candidate.');
             }
+            $readiness = in_array(hr_in('readiness'), ['Ready now', '1-2 years', '3+ years'], true) ? hr_in('readiness') : '1-2 years';
             hr_exec('INSERT INTO succession_candidates (plan_id, employee_id, readiness, development_plan) VALUES (?, ?, ?, ?)
                      ON DUPLICATE KEY UPDATE readiness = VALUES(readiness), development_plan = VALUES(development_plan)',
-                [$planId, hr_in('employee_id'), in_array(hr_in('readiness'), ['Ready now', '1-2 years', '3+ years'], true) ? hr_in('readiness') : '1-2 years', hr_in('development_plan') ?: null]);
+                [$planId, hr_in('employee_id'), $readiness, hr_in('development_plan') ?: null]);
+            // Succession plans are confidential: the candidate is not told. The head of the department that owns the
+            // key position is (department-scope succession.plan.view: the same people who can open this plan).
+            $candidate = hr_one("SELECT CONCAT(e.first_name, ' ', e.last_name) AS name, p.title AS position_title,
+                                        COALESCE(p.department_id, inc.department_id) AS plan_department_id
+                                   FROM employees e JOIN succession_plans sp ON sp.plan_id = ? JOIN positions p ON p.position_id = sp.position_id
+                                   LEFT JOIN employees inc ON inc.employee_id = sp.incumbent_employee_id
+                                  WHERE e.employee_id = ?", [$planId, hr_in('employee_id')]);
+            if ($candidate) {
+                hr_notify_permission('succession.plan.view', $candidate['plan_department_id'], 'succession_plans', $planId, 'Successor named',
+                    $candidate['name'] . ' is a successor for ' . $candidate['position_title'] . " (readiness: $readiness). See the development plan in HR2 Succession.",
+                    ['scope' => 'department', 'alerts' => false]);
+            }
             hr_flash('success', 'Candidate saved.');
         }
         if ($action === 'remove_candidate') {

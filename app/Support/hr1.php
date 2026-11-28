@@ -264,6 +264,9 @@ function hr1_hire(string $applicationId): array
         hr_audit('hr1.hire', ['application_id' => $applicationId, 'employee_id' => $result['employee_id'], 'employee_code' => $result['employee_code']], $result['user_id']);
         hr_notify_permission('schedule.manage', $result['department_id'], 'employees', $result['employee_id'], 'New hire ready for HR3 setup',
             $result['name'] . " ({$result['employee_code']}) was hired. Enroll their face for the time clock and assign a first shift.");
+        // The other areas (HR1, HR2, HR4, IT, the department head) hear about their checklist tasks; HR3 was just told above.
+        require_once __DIR__ . '/onboarding_notifications.php';
+        hr_notify_onboarding_assigned($result['employee_id'], null, ['HR3']);
         hr_send_link_email($result['email'], 'Welcome to ATIERA: set your password',
             'Welcome to the team! Set your password to sign in to the ATIERA staff portal. The link expires in 3 days.', 'Set my password', $result['reset_url']);
     }

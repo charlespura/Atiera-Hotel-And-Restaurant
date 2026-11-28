@@ -43,15 +43,18 @@ if (session_status() === PHP_SESSION_NONE) {
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
               </svg>
               <h1 class="text-xl font-semibold text-gray-800">Notifications</h1>
-              <span id="notifPageCount" class="text-xs bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full">0</span>
+              <span id="notifPageCount" class="text-xs bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full" title="Unread">0</span>
             </div>
-            <button id="markAllPageReadBtn" class="text-sm text-gray-600 hover:text-gray-800 transition-colors flex items-center space-x-1">
+            <button id="markAllPageReadBtn" type="button" class="text-sm text-gray-600 hover:text-gray-800 transition-colors flex items-center space-x-1">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
               </svg>
               <span>Mark all as read</span>
             </button>
           </div>
+
+          <!-- Filters: one chip per department that has notifications, plus unread only. -->
+          <div id="notifFilters" class="notif-filters" role="toolbar" aria-label="Filter notifications"></div>
 
           <div class="bg-white shadow-sm rounded-lg border border-gray-200">
             <div id="notifPageList" class="divide-y divide-gray-100">
@@ -61,98 +64,140 @@ if (session_status() === PHP_SESSION_NONE) {
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                   </svg>
                 </div>
-                <p class="text-gray-500 text-sm">No notifications yet</p>
+                <p id="emptyPageText" class="text-gray-500 text-sm">No notifications yet</p>
               </div>
             </div>
           </div>
+          <p class="text-xs text-gray-500 mt-3">Shows your latest 100 notifications.</p>
         </div>
       </main>
     </div>
   </div>
 
+  <style>
+    .notif-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .notif-filter { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; }
+    .notif-filter[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .notif-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .notif-page-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; cursor: pointer; border-left: 4px solid transparent; }
+    .notif-page-item:hover { background: var(--surface-muted); }
+    .notif-page-item.is-unread { background: var(--info-bg); border-left-color: var(--info-text); }
+    .notif-page-item .notification-icon { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .notif-page-item .notification-icon :is(i, svg) { width: 18px; height: 18px; }
+    .notif-page-title { font-size: 14px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+    .notif-page-message { margin-top: 2px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+    .notif-page-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .notif-page-new { padding: 1px 8px; border-radius: 6px; background: var(--info-bg); color: var(--info-text); font-weight: 600; }
+  </style>
+
   <script>
     document.addEventListener('DOMContentLoaded', function() {
       const notifPageList = document.getElementById('notifPageList');
       const emptyPageState = document.getElementById('emptyPageState');
+      const emptyPageText = document.getElementById('emptyPageText');
       const notifPageCount = document.getElementById('notifPageCount');
+      const notifFilters = document.getElementById('notifFilters');
       const markAllPageReadBtn = document.getElementById('markAllPageReadBtn');
+      const tones = ['info', 'success', 'warning', 'danger', 'purple', 'accent', 'neutral'];
+      let all = [];
+      let department = 'all';
+      let unreadOnly = false;
+
+      // Titles and messages include text people typed, so they are set as plain text only (never HTML).
+      function node(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined && text !== null) element.textContent = String(text);
+        return element;
+      }
 
       function timeAgo(dateString) {
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffMs = now - date;
-        const diffMins = Math.floor(diffMs / 60000);
-        const diffHours = Math.floor(diffMs / 3600000);
-        const diffDays = Math.floor(diffMs / 86400000);
-
+        const date = new Date(String(dateString || '').replace(' ', 'T'));
+        const diffMins = Math.floor((Date.now() - date) / 60000);
+        if (Number.isNaN(diffMins)) return '';
         if (diffMins < 1) return 'Just now';
         if (diffMins < 60) return `${diffMins}m ago`;
-        if (diffHours < 24) return `${diffHours}h ago`;
-        return `${diffDays}d ago`;
+        if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h ago`;
+        if (diffMins < 10080) return `${Math.floor(diffMins / 1440)}d ago`;
+        return date.toLocaleDateString();
+      }
+
+      function chip(label, pressed, onClick) {
+        const button = node('button', 'notif-filter', label);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(pressed));
+        button.addEventListener('click', onClick);
+        return button;
+      }
+
+      function renderFilters() {
+        notifFilters.innerHTML = '';
+        const departments = [...new Set(all.map(notif => notif.department || 'ATIERA'))];
+        if (department !== 'all' && !departments.includes(department)) department = 'all';
+        notifFilters.appendChild(chip('All', department === 'all', () => { department = 'all'; render(); }));
+        departments.forEach(name => {
+          const count = all.filter(notif => (notif.department || 'ATIERA') === name && notif.is_read == 0).length;
+          notifFilters.appendChild(chip(count ? `${name} (${count})` : name, department === name, () => { department = name; render(); }));
+        });
+        notifFilters.appendChild(chip('Unread only', unreadOnly, () => { unreadOnly = !unreadOnly; render(); }));
+      }
+
+      function item(notif) {
+        const unread = notif.is_read == 0;
+        const row = node('div', `notif-page-item${unread ? ' is-unread' : ''}`);
+        const icon = node('div', 'notification-icon');
+        icon.setAttribute('data-notif-tone', tones.includes(notif.tone) ? notif.tone : 'neutral');
+        const glyph = node('i');
+        glyph.setAttribute('data-lucide', /^[a-z0-9-]+$/.test(String(notif.icon || '')) ? notif.icon : 'bell');
+        icon.appendChild(glyph);
+
+        const body = node('div', 'flex-1 min-w-0');
+        if (notif.module) body.appendChild(node('p', 'notification-module', notif.module));
+        body.appendChild(node('div', 'notif-page-title', notif.title));
+        body.appendChild(node('p', 'notif-page-message', notif.message));
+        const meta = node('div', 'notif-page-meta');
+        meta.appendChild(node('span', '', timeAgo(notif.created_at)));
+        if (unread) meta.appendChild(node('span', 'notif-page-new', 'New'));
+        body.appendChild(meta);
+
+        row.appendChild(icon);
+        row.appendChild(body);
+        row.addEventListener('click', () => {
+          markAsRead(notif.notification_id);
+          // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
+          // so a click never leads to a page their role cannot open.
+          if (!notif.link) return;
+          const redirectUrl = `<?= hr3_url() ?>${notif.link}`;
+          if (window.HRNavigation) window.HRNavigation.navigate(redirectUrl);
+          else window.location.href = redirectUrl;
+        });
+        return row;
+      }
+
+      function render() {
+        renderFilters();
+        notifPageList.innerHTML = '';
+        notifPageCount.textContent = all.filter(notif => notif.is_read == 0).length;
+        const shown = all.filter(notif => (department === 'all' || (notif.department || 'ATIERA') === department)
+          && (!unreadOnly || notif.is_read == 0));
+        if (!shown.length) {
+          emptyPageText.textContent = all.length ? 'No notifications match this filter' : 'No notifications yet';
+          emptyPageState.style.display = 'block';
+          notifPageList.appendChild(emptyPageState);
+          return;
+        }
+        emptyPageState.style.display = 'none';
+        shown.forEach(notif => notifPageList.appendChild(item(notif)));
+        if (window.lucide && lucide.createIcons) lucide.createIcons();
       }
 
       async function loadNotifications() {
         try {
-          const res = await fetch('<?= hr3_url() ?>/include/getNotifications.php');
+          const res = await fetch('<?= hr3_url() ?>/include/getNotifications.php?limit=100');
           const data = await res.json();
-
-          notifPageList.innerHTML = '';
-          let unreadCount = 0;
-
-          if (!data || data.length === 0) {
-            emptyPageState.style.display = 'block';
-            notifPageCount.textContent = '0';
-            notifPageList.appendChild(emptyPageState);
-            return;
-          }
-
-          emptyPageState.style.display = 'none';
-
-          data.forEach((notif) => {
-            if (notif.is_read == 0) unreadCount++;
-
-            const item = document.createElement('div');
-            item.className = `px-4 py-3 hover:bg-gray-50 cursor-pointer transition-colors duration-150 ${notif.is_read == 0 ? 'bg-blue-50 border-l-4 border-blue-500' : 'border-l-4 border-transparent'}`;
-            item.innerHTML = `
-              <div class="flex items-start space-x-3">
-                <div class="flex-shrink-0">
-                  <div class="w-9 h-9 rounded-full flex items-center justify-center ${notif.is_read == 0 ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'}">
-                    ${notif.is_read == 0 ?
-                      '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' :
-                      '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
-                    }
-                  </div>
-                </div>
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-medium ${notif.is_read == 0 ? 'text-gray-900' : 'text-gray-700'} truncate">${notif.title}</div>
-                  <p class="text-xs text-gray-600 mt-1 line-clamp-2">${notif.message}</p>
-                  <div class="flex items-center justify-between mt-2">
-                    <span class="text-xs ${notif.is_read == 0 ? 'text-blue-600 font-medium' : 'text-gray-500'}">${timeAgo(notif.created_at)}</span>
-                    ${notif.is_read == 0 ?
-                      '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">New</span>' :
-                      ''
-                    }
-                  </div>
-                </div>
-              </div>
-            `;
-
-            item.onclick = () => {
-              markAsRead(notif.notification_id);
-
-              // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
-              // so a click never leads to a page their role cannot open.
-              if (!notif.link) return;
-              const redirectUrl = `<?= hr3_url() ?>${notif.link}`;
-
-              if (window.HRNavigation) window.HRNavigation.navigate(redirectUrl);
-              else window.location.href = redirectUrl;
-            };
-
-            notifPageList.appendChild(item);
-          });
-
-          notifPageCount.textContent = unreadCount;
+          if (!Array.isArray(data)) return; // server error: keep the current list
+          all = data;
+          render();
         } catch (err) {
           console.error('Error loading notifications:', err);
         }

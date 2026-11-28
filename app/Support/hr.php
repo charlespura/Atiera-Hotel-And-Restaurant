@@ -431,10 +431,10 @@ function hr_audit(string $action, array $details = [], ?string $targetUserId = n
  * Show a message in the header bell.
  * $role 'admin' (all admins), 'manager' (needs $departmentId), 'employee' (needs $recipientUserId).
  */
-function hr_notify(string $role, ?string $recipientUserId, ?string $departmentId, string $source, string $sourceId, string $title, string $message): void
+function hr_notify(string $role, ?string $recipientUserId, ?string $departmentId, string $source, string $sourceId, string $title, string $message, bool $alerts = true): void
 {
     try {
-        app_notification_write(hr_db(), hr_main(), $role, $recipientUserId, $departmentId, $source, $sourceId, $title, $message);
+        app_notification_write(hr_db(), hr_main(), $role, $recipientUserId, $departmentId, $source, $sourceId, $title, $message, $alerts);
     } catch (Throwable $error) {
         error_log('Notification write failed: ' . $error->getMessage());
     }
@@ -444,8 +444,15 @@ function hr_notify(string $role, ?string $recipientUserId, ?string $departmentId
  * RBAC notification: one personal bell notification for every active user whose permission
  * covers the event: scope "all", or scope "department" when the event is in their department.
  * The person who caused the event is not notified. Returns how many people were notified.
+ *
+ * Options:
+ *   'scope'  => 'department'  only people whose permission is limited to that department (the
+ *                             department head), not everyone with company-wide access.
+ *   'alerts' => false         bell only: no email or Discord alert.
+ *   'once'   => true          skip people who already have this notification (same type and ID),
+ *                             so a reminder job can run more than once a day safely.
  */
-function hr_notify_permission(string $permission, ?string $departmentId, string $source, string $sourceId, string $title, string $message): int
+function hr_notify_permission(string $permission, ?string $departmentId, string $source, string $sourceId, string $title, string $message, array $options = []): int
 {
     try {
         $main = hr_main();
@@ -458,16 +465,27 @@ function hr_notify_permission(string $permission, ?string $departmentId, string 
                LEFT JOIN employees e ON e.user_id = ur.user_id",
             [$permission]
         );
+        $onlyScope = $options['scope'] ?? null;
         $recipients = [];
         foreach ($rows as $row) {
             $covers = $row['scope'] === 'all'
                 || ($row['scope'] === 'department' && $departmentId !== null && $row['department_id'] === $departmentId);
-            if ($covers && $row['user_id'] !== ($_SESSION['user_id'] ?? null)) {
+            if ($covers && ($onlyScope === null || $row['scope'] === $onlyScope) && $row['user_id'] !== ($_SESSION['user_id'] ?? null)) {
                 $recipients[$row['user_id']] = true;
             }
         }
+        if (!empty($options['once']) && $recipients) {
+            $already = hr_all(
+                "SELECT DISTINCT recipient_id FROM $main.notifications WHERE source_table = ? AND source_id = ? AND recipient_role = 'employee'",
+                [substr($source, 0, 50), substr($sourceId, 0, 100)]
+            );
+            foreach ($already as $row) {
+                unset($recipients[$row['recipient_id']]);
+            }
+        }
+        $alerts = (bool) ($options['alerts'] ?? true);
         foreach (array_slice(array_keys($recipients), 0, 200) as $userId) {
-            hr_notify('employee', $userId, $departmentId, $source, $sourceId, $title, $message);
+            hr_notify('employee', $userId, $departmentId, $source, $sourceId, $title, $message, $alerts);
         }
         return count($recipients);
     } catch (Throwable $error) {

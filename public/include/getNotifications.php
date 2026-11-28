@@ -31,7 +31,11 @@ try {
         hr_refresh_session_access($Main);
     }
     [$where, $types, $params] = hr_notification_scope($Main);
-    $stmt = $Main->prepare("SELECT * FROM notifications WHERE $where ORDER BY created_at DESC LIMIT 20");
+    // The bell shows the latest 20; the notifications page asks for up to 100.
+    $limit = min(max((int) ($_GET['limit'] ?? 20), 1), 100);
+    $stmt = $Main->prepare("SELECT notification_id, recipient_role, recipient_id, department_id, source_table, source_id,
+                                   title, message, is_read, is_enabled, created_at
+                              FROM notifications WHERE $where ORDER BY created_at DESC LIMIT $limit");
     if ($types !== '') {
         $stmt->bind_param($types, ...$params);
     }
@@ -40,6 +44,8 @@ try {
     foreach ($rows as &$row) {
         // Where a click goes, decided on the server for this viewer (never a page they cannot open).
         $row['link'] = hr_notification_link($row);
+        // Department tag, icon and colour (the browser shows title and message as plain text only).
+        $row += hr_notification_meta((string) $row['source_table']);
     }
     unset($row);
     echo json_encode($rows);

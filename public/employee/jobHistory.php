@@ -36,7 +36,9 @@ if (hr_is_post() && $employee) {
             hr_notify('employee', $employee['user_id'], null, 'employee_job_history', $employee['employee_id'], "Your $type was recorded", 'Effective ' . hr_date($effective) . '.');
         }
         if ($departmentId !== $employee['department_id']) {
-            hr_notify('manager', null, $departmentId, 'employees', $employee['employee_id'], 'New team member', $employee['full_name'] . ' transferred to your department.');
+            // The new department's head (people who see that department's staff list, not company-wide HR).
+            hr_notify_permission('employee.view', $departmentId, 'employees', $employee['employee_id'], 'New team member',
+                $employee['full_name'] . ' transferred to your department, effective ' . hr_date($effective) . '.', ['scope' => 'department']);
         }
         hr_flash('success', "$type saved. HR3 schedules, leave approvals and timesheets now follow the new department.");
     }

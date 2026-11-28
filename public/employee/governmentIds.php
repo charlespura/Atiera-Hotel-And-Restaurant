@@ -21,7 +21,8 @@ if (hr_is_post()) {
     }
     // Numbers are encrypted at rest (app/Support/crypto.php); only this page and payroll decrypt them.
     $clean = static fn ($key) => hr_encrypt(preg_replace('/[^0-9A-Za-z-]/', '', hr_in($key)) ?: null);
-    hr_tx(function () use ($employeeId, $clean, $me) {
+    $tasksClosed = 0;
+    hr_tx(function () use ($employeeId, $clean, $me, &$tasksClosed) {
         hr_exec('INSERT INTO employee_government_ids (employee_id, sss_no, philhealth_no, pagibig_no, tin) VALUES (?, ?, ?, ?, ?)
                  ON DUPLICATE KEY UPDATE sss_no = VALUES(sss_no), philhealth_no = VALUES(philhealth_no), pagibig_no = VALUES(pagibig_no), tin = VALUES(tin)',
             [$employeeId, $clean('sss_no'), $clean('philhealth_no'), $clean('pagibig_no'), $clean('tin')]);
@@ -33,13 +34,17 @@ if (hr_is_post()) {
         // Integration: close the HR4 onboarding tasks once the data is complete.
         $ids = hr_one('SELECT * FROM employee_government_ids WHERE employee_id = ?', [$employeeId]);
         if ($ids['sss_no'] && $ids['philhealth_no'] && $ids['pagibig_no'] && $ids['tin']) {
-            hr_exec("UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE employee_id = ? AND completed_at IS NULL AND title LIKE '%government ID%'", [$me['user_id'], $employeeId]);
+            $tasksClosed += hr_exec("UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE employee_id = ? AND completed_at IS NULL AND title LIKE '%government ID%'", [$me['user_id'], $employeeId]);
         }
         if (hr_val('SELECT 1 FROM employee_bank_accounts WHERE employee_id = ?', [$employeeId])) {
-            hr_exec("UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE employee_id = ? AND completed_at IS NULL AND title LIKE '%bank account%'", [$me['user_id'], $employeeId]);
+            $tasksClosed += hr_exec("UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE employee_id = ? AND completed_at IS NULL AND title LIKE '%bank account%'", [$me['user_id'], $employeeId]);
         }
     });
     hr_audit('hr4.employee.government_ids', ['employee_id' => $employeeId], $employee['user_id']);
+    if ($tasksClosed) {
+        require_once HR3_ROOT . '/app/Support/onboarding_notifications.php';
+        hr_notify_onboarding_finished((string) $employeeId); // when the ID or bank task above was the last open one
+    }
     hr_flash('success', 'Saved. Payroll uses these details.');
     hr_redirect(hr_self(['employee' => $employeeId]));
 }

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
+require_once HR3_ROOT . '/app/Support/onboarding_notifications.php';
 hr_require('onboarding.task.view');
 
 $me = hr_me();
@@ -22,8 +23,11 @@ if (hr_is_post()) {
     if (in_array($action, ['complete', 'reopen'], true)) {
         hr_require('onboarding.task.complete', hr_target($employee));
         if ($action === 'complete') {
-            hr_exec('UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE task_id = ? AND employee_id = ? AND completed_at IS NULL',
+            $completed = hr_exec('UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE task_id = ? AND employee_id = ? AND completed_at IS NULL',
                 [$me['user_id'], hr_in('task_id'), $employeeId]);
+            if ($completed) {
+                hr_notify_onboarding_finished($employeeId); // only when this was the last open task
+            }
         } else {
             hr_exec('UPDATE onboarding_tasks SET completed_at = NULL, completed_by = NULL WHERE task_id = ? AND employee_id = ?', [hr_in('task_id'), $employeeId]);
         }
@@ -33,8 +37,10 @@ if (hr_is_post()) {
         if (hr_in('title') === '') {
             hr_flash('danger', 'Enter a task title.');
         } else {
+            $taskId = hr_uuid();
             hr_exec('INSERT INTO onboarding_tasks (task_id, employee_id, title, owner_area, due_date) VALUES (?, ?, ?, ?, ?)',
-                [hr_uuid(), $employeeId, mb_substr(hr_in('title'), 0, 200), in_array(hr_in('owner_area'), ['HR1', 'HR2', 'HR3', 'HR4', 'IT', 'Department'], true) ? hr_in('owner_area') : 'Department', hr_date_in('due_date')]);
+                [$taskId, $employeeId, mb_substr(hr_in('title'), 0, 200), in_array(hr_in('owner_area'), ['HR1', 'HR2', 'HR3', 'HR4', 'IT', 'Department'], true) ? hr_in('owner_area') : 'Department', hr_date_in('due_date')]);
+            hr_notify_onboarding_assigned($employeeId, [$taskId]); // the people who do that area's work
             hr_flash('success', 'Task added.');
         }
     }

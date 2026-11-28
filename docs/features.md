@@ -431,7 +431,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `mobileAppApi/mobile_leaveApi.php`
 - `mobileAppApi/mobile_claimsApi.php`
 - `mobileAppApi/mobile_profileApi.php`
-- `mobileAppApi/mobile_notificationApi.php`
 - `mobileAppApi/mobile_geoLocation.php`
 - `mobileAppApi/mobile_addShiftApi.php`
 - `mobileAppApi/mobile_getServerTimeApi.php`

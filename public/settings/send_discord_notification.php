@@ -47,7 +47,8 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
     if ($channel_id) {
         // Send message
         $url = "https://discord.com/api/v10/channels/$channel_id/messages";
-        $data = ['content' => $message];
+        // allowed_mentions: text people typed (reasons, guest comments) can never ping @everyone, @here or a role.
+        $data = ['content' => mb_substr($message, 0, 2000), 'allowed_mentions' => ['parse' => []]];
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_HTTPHEADER, [
             "Authorization: Bot $bot_token",
@@ -56,9 +57,11 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
         curl_setopt($ch, CURLOPT_POST, 1);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
         curl_exec($ch);
+        $messageCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
-        return true;
+        return $messageCode === 200;
     }
     return false;
 }

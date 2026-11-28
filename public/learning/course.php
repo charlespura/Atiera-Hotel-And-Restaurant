@@ -42,8 +42,11 @@ if (hr_is_post()) {
             $remaining = (int) hr_val("SELECT COUNT(*) FROM courses c LEFT JOIN course_enrollments x ON x.course_id = c.course_id AND x.employee_id = ?
                                         WHERE c.is_mandatory = 1 AND c.status = 'Published' AND (x.status IS NULL OR x.status <> 'Completed')", [$me['employee_id']]);
             if ($remaining === 0) {
-                hr_exec("UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE employee_id = ? AND action_url = '/learning/myLearning.php' AND completed_at IS NULL",
-                    [$me['user_id'], $me['employee_id']]);
+                if (hr_exec("UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE employee_id = ? AND action_url = '/learning/myLearning.php' AND completed_at IS NULL",
+                    [$me['user_id'], $me['employee_id']])) {
+                    require_once HR3_ROOT . '/app/Support/onboarding_notifications.php';
+                    hr_notify_onboarding_finished((string) $me['employee_id']); // only when that was the last open task
+                }
             }
             hr_flash('success', "Passed with $score%. Certificate $certificate is in My learning.");
         } else {

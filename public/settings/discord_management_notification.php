@@ -131,7 +131,8 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
     if ($channel_id) {
         // Send message
         $url = "https://discord.com/api/v10/channels/$channel_id/messages";
-        $data = ['content' => $message];
+        // allowed_mentions: text people typed (reasons, guest comments) can never ping @everyone, @here or a role.
+        $data = ['content' => mb_substr($message, 0, 2000), 'allowed_mentions' => ['parse' => []]];
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_HTTPHEADER, [
             "Authorization: Bot $bot_token",

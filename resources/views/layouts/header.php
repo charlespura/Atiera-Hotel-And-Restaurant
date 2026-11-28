@@ -222,6 +222,11 @@ if ($hrExportReport): ?>
               <span class="hidden sm:inline">Mark all read</span>
               <span class="sm:hidden">Mark read</span>
             </button>
+            <button id="notifAlertsBtn" type="button" class="notification-footer-action" aria-pressed="false" hidden
+                    title="Show a pop-up on this device when a new notification arrives while ATIERA is open">
+              <i data-lucide="bell-ring" class="w-3 h-3 sm:w-4 sm:h-4 notification-action-icon"></i>
+              <span id="notifAlertsLabel" class="hidden sm:inline">Turn on pop-up alerts</span>
+            </button>
             <a href="<?= hr3_url() ?>/settings/viewNotification.php" class="notification-footer-action">
               <span class="hidden sm:inline">View all</span>
               <span class="sm:hidden">All</span>
@@ -385,6 +390,15 @@ if ($hrExportReport): ?>
 #notifDropdown .notification-item.is-unread:hover { background: var(--accent-soft); }
 #notifDropdown .notification-icon { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
 #notifDropdown .notification-icon :is(i, svg) { width: 18px; height: 18px; }
+/* Colour per notification type (hr_notification_meta()); also used on the notifications page. */
+[data-notif-tone="info"] { background: var(--info-bg); color: var(--info-text); }
+[data-notif-tone="success"] { background: var(--success-bg); color: var(--success-text); }
+[data-notif-tone="warning"] { background: var(--warning-bg); color: var(--warning-text); }
+[data-notif-tone="danger"] { background: var(--danger-bg); color: var(--danger-text); }
+[data-notif-tone="purple"] { background: var(--purple-bg); color: var(--purple-text); }
+[data-notif-tone="accent"] { background: var(--accent-soft); color: var(--accent); }
+[data-notif-tone="neutral"] { background: var(--surface-muted); color: var(--muted); }
+.notification-module { margin: 0 0 2px; color: var(--muted); font-size: 10px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
 #notifDropdown .notification-title { margin: 0; color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 #notifDropdown .notification-message { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
 #notifDropdown .notification-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 9px; }
@@ -395,6 +409,7 @@ if ($hrExportReport): ?>
 #notifDropdown .notification-footer { padding: 10px 12px; background: var(--surface); border-top: 1px solid var(--border); }
 #notifDropdown .notification-footer-action { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 7px 10px; border-radius: 8px; color: var(--accent); font-size: 12px; font-weight: 600; transition: background-color .15s ease; }
 #notifDropdown .notification-action-icon { color: currentColor; }
+#notifDropdown .notification-footer-action[hidden] { display: none; }
 #notifDropdown :is(.notification-read-action, .notification-footer-action):hover { background: var(--accent-soft) !important; }
 #notifDropdown :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 640px) {
@@ -613,7 +628,15 @@ document.addEventListener("DOMContentLoaded", function() {
 
   // Load notifications
   loadNotifications();
-  
+
+  // Pop-up alerts switch (per browser)
+  const alertsButton = document.getElementById('notifAlertsBtn');
+  if (alertsButton) alertsButton.addEventListener('click', event => {
+    event.stopPropagation();
+    toggleBrowserAlerts();
+  });
+  updateBrowserAlertsButton();
+
   // Refresh every 30 seconds
   setInterval(loadNotifications, 30000);
   
@@ -633,18 +656,181 @@ const notifPing = document.getElementById('notifPing');
 const notifDropdownCount = document.getElementById('notifDropdownCount');
 const emptyState = document.getElementById('emptyState');
 
+// Notification titles and messages include text people typed (reasons, guest comments), so they are
+// only ever set with textContent, never as HTML. Icon, tone and department tag come from the server
+// (hr_notification_meta() in app/Support/notification_scope.php).
+const NOTIF_TONES = ['info', 'success', 'warning', 'danger', 'purple', 'accent', 'neutral'];
+
+function notifNode(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+function notifIcon(notif, glyphClass) {
+  const icon = notifNode('div', 'notification-icon');
+  icon.setAttribute('data-notif-tone', NOTIF_TONES.includes(notif.tone) ? notif.tone : 'neutral');
+  const glyph = notifNode('i', glyphClass);
+  glyph.setAttribute('data-lucide', /^[a-z0-9-]+$/.test(String(notif.icon || '')) ? notif.icon : 'bell');
+  icon.appendChild(glyph);
+  return icon;
+}
+
+function notifTimeAgo(dateString) {
+  const date = new Date(String(dateString || '').replace(' ', 'T'));
+  const diffMs = Date.now() - date;
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+  if (Number.isNaN(diffMins)) return '';
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return date.toLocaleDateString();
+}
+
+function openNotificationLink(notif) {
+  // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
+  // so a click never leads to a page their role cannot open.
+  if (!notif.link) return;
+  const redirectUrl = `<?= hr3_url() ?>${notif.link}`;
+  if (window.HRNavigation) window.HRNavigation.navigate(redirectUrl);
+  else window.location.href = redirectUrl;
+}
+
+/* Browser alerts: while ATIERA is open, new notifications that have alerts on (the same ones that go by
+   email and Discord) also pop up on the computer or phone. Each browser opts in once, from the bell. */
+const NOTIF_ALERTS_KEY = 'atiera.browserAlerts';
+let notifNewestSeen = null; // highest notification ID already loaded: the first load never pops up old ones
+
+function browserAlertsSupported() {
+  return typeof Notification !== 'undefined';
+}
+
+function browserAlertsOn() {
+  if (!browserAlertsSupported() || Notification.permission !== 'granted') return false;
+  try { return localStorage.getItem(NOTIF_ALERTS_KEY) !== 'off'; } catch (error) { return true; }
+}
+
+function updateBrowserAlertsButton() {
+  const button = document.getElementById('notifAlertsBtn');
+  const label = document.getElementById('notifAlertsLabel');
+  if (!button || !label) return;
+  // Hidden where the browser cannot show alerts, or where the person blocked them in the browser.
+  const usable = browserAlertsSupported() && Notification.permission !== 'denied';
+  button.hidden = !usable;
+  if (!usable) return;
+  const on = browserAlertsOn();
+  label.textContent = on ? 'Pop-up alerts on' : 'Turn on pop-up alerts';
+  button.setAttribute('aria-label', label.textContent); // the label is hidden on small screens
+  button.setAttribute('aria-pressed', String(on));
+}
+
+async function toggleBrowserAlerts() {
+  if (!browserAlertsSupported()) return;
+  let on = browserAlertsOn();
+  if (!on && Notification.permission === 'default') {
+    on = (await Notification.requestPermission()) === 'granted';
+  } else {
+    on = !on && Notification.permission === 'granted';
+  }
+  try { localStorage.setItem(NOTIF_ALERTS_KEY, on ? 'on' : 'off'); } catch (error) { /* per-browser setting only */ }
+  updateBrowserAlertsButton();
+}
+
+function showBrowserAlerts(list) {
+  const newest = list.reduce((max, notif) => Math.max(max, Number(notif.notification_id) || 0), 0);
+  if (notifNewestSeen === null) {
+    notifNewestSeen = newest;
+    return;
+  }
+  const fresh = list.filter(notif => (Number(notif.notification_id) || 0) > notifNewestSeen && notif.is_read == 0 && notif.is_enabled != 0);
+  notifNewestSeen = Math.max(notifNewestSeen, newest);
+  if (!fresh.length || !browserAlertsOn()) return;
+  fresh.slice(0, 3).forEach(notif => {
+    try {
+      // The tag stops two open tabs from showing the same alert twice.
+      const alert = new Notification(String(notif.title || 'ATIERA'), {
+        body: String(notif.message || ''),
+        tag: `atiera-notification-${notif.notification_id}`,
+        icon: '<?= hr3_url() ?>/picture/logo2.png'
+      });
+      alert.onclick = () => {
+        window.focus();
+        markAsRead(notif.notification_id);
+        openNotificationLink(notif);
+        alert.close();
+      };
+    } catch (error) {
+      // Some mobile browsers only allow alerts from an installed app; the bell still shows it.
+    }
+  });
+}
+
+/** Unread count on the installed ATIERA app icon (where the browser supports it). */
+function updateAppBadge(count) {
+  if (typeof navigator === 'undefined') return;
+  try {
+    if (count > 0 && navigator.setAppBadge) navigator.setAppBadge(count).catch(() => {});
+    else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+  } catch (error) { /* not supported */ }
+}
+
+function buildNotificationItem(notif) {
+  const unread = notif.is_read == 0;
+  const item = notifNode('div', `notification-item${unread ? ' is-unread' : ''}`);
+  const row = notifNode('div', 'flex items-start space-x-2 sm:space-x-3');
+  const iconWrap = notifNode('div', 'flex-shrink-0');
+  iconWrap.appendChild(notifIcon(notif, 'w-4 h-4 sm:w-5 sm:h-5'));
+
+  const body = notifNode('div', 'flex-1 min-w-0');
+  const head = notifNode('div', 'flex items-start justify-between');
+  const texts = notifNode('div');
+  if (notif.module) texts.appendChild(notifNode('p', 'notification-module', notif.module));
+  texts.appendChild(notifNode('p', 'notification-title', notif.title));
+  texts.appendChild(notifNode('p', 'notification-message line-clamp-2', notif.message));
+  head.appendChild(texts);
+  if (unread) head.appendChild(notifNode('span', 'notification-unread-label', 'New'));
+
+  const meta = notifNode('div', 'notification-meta');
+  meta.appendChild(notifNode('span', 'notification-time', notifTimeAgo(notif.created_at)));
+  if (unread) {
+    const readButton = notifNode('button', 'notification-read-action', 'Mark read');
+    readButton.type = 'button';
+    readButton.addEventListener('click', event => {
+      event.stopPropagation();
+      markAsRead(notif.notification_id);
+    });
+    meta.appendChild(readButton);
+  }
+  body.appendChild(head);
+  body.appendChild(meta);
+  row.appendChild(iconWrap);
+  row.appendChild(body);
+  item.appendChild(row);
+
+  item.onclick = () => {
+    markAsRead(notif.notification_id);
+    openNotificationLink(notif);
+  };
+  return item;
+}
+
 // Load notifications
 async function loadNotifications() {
   try {
     const res = await fetch('<?= hr3_url() ?>/include/getNotifications.php');
     const data = await res.json();
-    
+    if (!Array.isArray(data)) return; // server error: keep what the bell already shows
+
     if (notifList) {
       notifList.innerHTML = '';
     }
-    
+
     let unreadCount = 0;
-    
+
     if (data.length === 0) {
       if (emptyState && notifList) {
         emptyState.style.display = 'block';
@@ -653,102 +839,28 @@ async function loadNotifications() {
       if (notifDropdownCount) notifDropdownCount.textContent = '0';
     } else {
       if (emptyState) emptyState.style.display = 'none';
-      
-      const getNotificationIcon = (notif) => {
-        const sourceTable = String(notif.source_table || '').toLowerCase();
-        const icons = {
-          'employee_schedules': { icon: 'calendar', bg: 'bg-blue-100', color: 'text-blue-600' },
-          'employee_shift_requests': { icon: 'file-text', bg: 'bg-amber-100', color: 'text-amber-600' },
-          'claims': { icon: 'folder', bg: 'bg-purple-100', color: 'text-purple-600' },
-          'attendance_anomalies': { icon: 'alert-triangle', bg: 'bg-red-100', color: 'text-red-600' },
-          'timesheet': { icon: 'clock', bg: 'bg-green-100', color: 'text-green-600' },
-          'leave_requests': { icon: 'calendar', bg: 'bg-indigo-100', color: 'text-indigo-600' },
-          'employee_leave_balance': { icon: 'scale', bg: 'bg-teal-100', color: 'text-teal-600' }
-        };
-        return icons[sourceTable] || { icon: 'bell', bg: 'bg-gray-100', color: 'text-gray-600' };
-      };
-      
-      const timeAgo = (dateString) => {
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffMs = now - date;
-        const diffMins = Math.floor(diffMs / 60000);
-        const diffHours = Math.floor(diffMs / 3600000);
-        const diffDays = Math.floor(diffMs / 86400000);
-        
-        if (diffMins < 1) return 'Just now';
-        if (diffMins < 60) return `${diffMins}m ago`;
-        if (diffHours < 24) return `${diffHours}h ago`;
-        if (diffDays < 7) return `${diffDays}d ago`;
-        return date.toLocaleDateString();
-      };
-      
+
       data.forEach(notif => {
         if (notif.is_read == 0) unreadCount++;
-        const iconMeta = getNotificationIcon(notif);
-        
-        const notifItem = document.createElement('div');
-        notifItem.className = `notification-item${notif.is_read == 0 ? ' is-unread' : ''}`;
-        
-        notifItem.innerHTML = `
-          <div class="flex items-start space-x-2 sm:space-x-3">
-            <div class="flex-shrink-0">
-              <div class="notification-icon ${iconMeta.bg}">
-                <i data-lucide="${iconMeta.icon}" class="w-4 h-4 sm:w-5 sm:h-5 ${iconMeta.color}"></i>
-              </div>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-start justify-between">
-                <div>
-                  <p class="notification-title">${notif.title}</p>
-                  <p class="notification-message line-clamp-2">${notif.message}</p>
-                </div>
-                ${notif.is_read == 0 ? 
-                  '<span class="notification-unread-label">New</span>' :
-                  ''
-                }
-              </div>
-              <div class="notification-meta">
-                <span class="notification-time">${timeAgo(notif.created_at)}</span>
-                <button onclick="event.stopPropagation(); markAsRead('${notif.notification_id}')" class="notification-read-action">
-                  Mark read
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-        
-        notifItem.onclick = (e) => {
-          if (!e.target.closest('button')) {
-            markAsRead(notif.notification_id);
-            
-            // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
-            // so a click never leads to a page their role cannot open.
-            if (!notif.link) return;
-            const redirectUrl = `<?= hr3_url() ?>${notif.link}`;
-            
-            if (window.HRNavigation) window.HRNavigation.navigate(redirectUrl);
-            else window.location.href = redirectUrl;
-          }
-        };
-        
         if (notifList) {
-          notifList.appendChild(notifItem);
+          notifList.appendChild(buildNotificationItem(notif));
         }
       });
-      
+
       if (notifDropdownCount) {
         notifDropdownCount.textContent = unreadCount;
       }
-      
+
       // Initialize Lucide icons
       if (typeof lucide !== 'undefined' && lucide.createIcons) {
         lucide.createIcons();
       }
     }
-    
+
     // Update notification badge
     updateNotificationBadge(unreadCount);
+    updateAppBadge(unreadCount);
+    showBrowserAlerts(data);
     
   } catch (err) {
     console.error('Error loading notifications:', err);
