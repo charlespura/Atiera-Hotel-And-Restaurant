@@ -19,12 +19,34 @@ if (isset($_GET['ajax_filter'])) {
     // Get filter parameters
     $selected_department = $_GET['department'] ?? '';
     $selected_role = $_GET['role'] ?? '';
-    $week_start = $_GET['week_start'] ?? date('Y-m-d', strtotime('monday this week'));
+    $requested_week_start = (string) ($_GET['week_start'] ?? date('Y-m-d', strtotime('monday this week')));
+    $parsed_week_start = DateTimeImmutable::createFromFormat('!Y-m-d', $requested_week_start);
+    if (!$parsed_week_start || $parsed_week_start->format('Y-m-d') !== $requested_week_start) {
+        $parsed_week_start = new DateTimeImmutable('monday this week');
+    }
+    $week_start = $parsed_week_start->format('Y-m-d');
     $user_role = $_SESSION['roles'] ?? 'Employee';
     $user_department_id = $_SESSION['department_id'] ?? '';
-    
-    // For Managers, force their department
-    if ($user_role == 'Manager' && empty($selected_department)) {
+
+    // Only the Admin/Manager roster calls this endpoint; other roles must not read whole-department schedules.
+    if (!in_array($user_role, ['Admin', 'Manager'], true)) {
+        http_response_code(403);
+        echo json_encode(['error' => 'You do not have permission to view team rosters.']);
+        exit;
+    }
+
+    // Managers can only load rosters from their own department, even if a request is edited.
+    if ($user_role === 'Manager') {
+        if ($user_department_id === '') {
+            http_response_code(403);
+            echo json_encode(['error' => 'Your account is not linked to a department.']);
+            exit;
+        }
+        if ($selected_department !== '' && (string) $selected_department !== (string) $user_department_id) {
+            http_response_code(403);
+            echo json_encode(['error' => 'You can only view your own department.']);
+            exit;
+        }
         $selected_department = $user_department_id;
     }
     
@@ -368,6 +390,68 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     #zoomModal .ui-modal-header { flex: 0 0 auto; margin-bottom: 0; }
     #zoomContent { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; }
     #zoomContent > .schedule-table-scroll { flex: 1 1 auto; overflow: auto !important; overscroll-behavior: contain; }
+  
+
+        .shift-roster { max-width: 1600px; margin-inline: auto; }
+        .shift-roster .na-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-panel, 0 4px 18px rgb(15 23 42 / .05)); }
+        .shift-roster .na-filter { background: var(--surface-muted); border: 1px solid var(--border); border-radius: 14px; }
+        .shift-roster .na-field { display: grid; gap: 6px; min-width: 0; }
+        .shift-roster .na-field label { font-size: 13px; font-weight: 650; color: var(--text); }
+        .shift-roster .na-field select, .shift-roster .na-field input { min-height: 44px; width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 9px; color: var(--text); background: var(--surface); }
+        .shift-roster .na-field select:focus, .shift-roster .na-field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+        .shift-roster .na-stat { min-height: 104px; padding: 17px 19px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+        .shift-roster .na-stat-label { color: var(--muted); font-size: 12px; font-weight: 650; }
+        .shift-roster .na-stat-value { margin-top: 4px; color: var(--text); font-size: 27px; line-height: 1.2; font-weight: 750; font-variant-numeric: tabular-nums; }
+        .shift-roster .na-table-wrap { width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 12px; overscroll-behavior: contain; }
+        .shift-roster #assignScheduleTable { width: 100%; min-width: 1120px; border-collapse: separate; border-spacing: 0; color: var(--text); }
+        .shift-roster #assignScheduleTable th, .shift-roster #assignScheduleTable td { padding: 10px 8px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: center; vertical-align: middle; }
+        .shift-roster #assignScheduleTable th { position: sticky; top: 0; z-index: 2; background: var(--surface-muted); font-size: 13px; }
+        .shift-roster #assignScheduleTable tbody tr:last-child td { border-bottom: 0; }
+        .shift-roster #assignScheduleTable tr > :last-child { border-right: 0; }
+        .shift-roster #assignScheduleTable .na-employee-head, .shift-roster #assignScheduleTable .na-employee-cell { position: sticky; left: 0; z-index: 3; min-width: 220px; text-align: left; background: var(--surface); }
+        .shift-roster #assignScheduleTable .na-employee-head { z-index: 4; background: var(--surface-muted); }
+        .shift-roster #assignScheduleTable .na-day-head { min-width: 128px; }
+        .shift-roster .na-day-count { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; font-weight: 500; }
+        .shift-roster .na-employee-name { font-weight: 650; }
+        .shift-roster .na-employee-code { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+        .shift-roster .na-shift-select { min-height: 40px; width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); background: var(--surface); font-size: 12px; }
+        .shift-roster .na-shift-select.is-assigned { border-color: var(--info-border); background: var(--info-bg); }
+        .shift-roster .na-shift-select:disabled { cursor: not-allowed; opacity: .75; }
+        .shift-roster .na-cell-status { min-height: 15px; display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+        .shift-roster .na-cell-status.is-error { color: var(--danger-text); }
+        .shift-roster .na-cell-status.is-saved { color: var(--success-text); }
+        .shift-roster .na-note-button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; padding: 3px 7px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; font-size: 10px; cursor: pointer; }
+        .shift-roster .na-note-button:hover, .shift-roster .na-note-button.has-note { color: var(--accent); background: var(--accent-soft); }
+        .shift-roster .na-note-button svg { width: 13px; height: 13px; }
+        .shift-roster .na-table-wrap:fullscreen { padding: 18px; border: 0; border-radius: 0; background: var(--surface); }
+        .shift-roster .na-table-wrap:fullscreen #assignScheduleTable { min-width: 100%; }
+        .shift-roster .na-fullscreen-toolbar { display: none; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; color: var(--text); }
+        .shift-roster .na-table-wrap:fullscreen .na-fullscreen-toolbar { display: flex; }
+        .shift-roster .na-day-checks { display: flex; flex-wrap: wrap; gap: 7px; }
+        .shift-roster .na-day-check { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 68px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
+        .shift-roster .na-day-check:hover { border-color: var(--accent); background: var(--surface-muted); }
+        .shift-roster .na-day-check:focus-within { border-color: #64748b; box-shadow: 0 0 0 2px rgb(71 85 105 / .14); }
+        .shift-roster .na-day-check.is-selected { border-color: #64748b; background: color-mix(in srgb, #64748b 8%, var(--surface)); }
+        .shift-roster .na-day-check .na-checkbox { flex: 0 0 16px; width: 16px; height: 16px; margin: 0; accent-color: #475569; outline: none; outline-offset: 0; }
+        .shift-roster .na-day-check .na-checkbox:focus-visible { outline: none; }
+        .shift-roster .na-quick-actions { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(350px, 2fr) auto; gap: 14px; align-items: end; }
+        .shift-roster .na-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 650; cursor: pointer; }
+        .shift-roster .na-button:hover { background: var(--surface-muted); }
+        .shift-roster .na-button-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+        .shift-roster .na-button-primary:hover { filter: brightness(.96); background: var(--accent); }
+        .shift-roster .na-button:disabled { opacity: .55; cursor: not-allowed; }
+        .na-roster-modal .na-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 650; cursor: pointer; }
+        .na-roster-modal .na-button-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+        .na-roster-modal .na-button:disabled { opacity: .55; cursor: not-allowed; }
+        .shift-roster .na-empty { padding: 42px 18px; text-align: center; color: var(--muted); }
+        .shift-roster .na-empty strong { display: block; margin-bottom: 6px; color: var(--text); font-size: 17px; }
+        .shift-roster .na-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+        .shift-roster .na-week-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .shift-roster .na-checkbox { width: 17px; height: 17px; accent-color: var(--accent); }
+        @media (max-width: 900px) { .shift-roster .na-quick-actions { grid-template-columns: 1fr; } }
+        @media (max-width: 640px) { .shift-roster #assignScheduleTable { min-width: 1000px; } .shift-roster .na-card { border-radius: 14px; } }
+    
+
   </style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
@@ -520,296 +604,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             </div>
           </div>
 
-          <?php
-            // User info from session
-            $user_role = $_SESSION['roles'] ?? 'Employee';
-            $user_department_id = $_SESSION['department_id'] ?? '';
-            $user_department_name = $_SESSION['department_name'] ?? '';
-
-            // Filters from GET (for initial load)
-            $selected_department = '';
-            $selected_role = '';
-            $week_start_input = '';
-            $highlightEmployeeId = null;
-            $highlightDate = null;
-
-            // If coming from a notification, use schedule_id or employee_id to preselect filters
-            $scheduleId = isset($_GET['id']) ? trim($_GET['id']) : '';
-            if ($scheduleId !== '') {
-                $stmt = $shiftConn->prepare("
-                    SELECT es.employee_id, es.work_date, e.department_id, e.position_id
-                    FROM hr3_maindbhr3.employee_schedules es
-                    JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
-                    WHERE es.schedule_id = ? OR es.employee_id = ?
-                    ORDER BY (es.schedule_id = ?) DESC, es.work_date DESC
-                    LIMIT 1
-                ");
-                if ($stmt) {
-                    $stmt->bind_param("sss", $scheduleId, $scheduleId, $scheduleId);
-                    $stmt->execute();
-                    $res = $stmt->get_result();
-                    if ($row = $res->fetch_assoc()) {
-                        $selected_department = $row['department_id'];
-                        $selected_role = $row['position_id'];
-                        $week_start_input = date('Y-m-d', strtotime('monday this week', strtotime($row['work_date'])));
-                        $highlightEmployeeId = $row['employee_id'];
-                        $highlightDate = $row['work_date'];
-                    }
-                    $stmt->close();
-                }
-            }
-
-            if ($user_role == 'Manager' && $user_department_id && $selected_department && $selected_department !== $user_department_id) {
-                $selected_department = '';
-                $selected_role = '';
-                $week_start_input = '';
-                $highlightEmployeeId = null;
-                $highlightDate = null;
-            }
-
-            if ($selected_department === '') {
-                $selected_department = $_GET['department'] ?? ($user_role == 'Manager' ? $user_department_id : '');
-            }
-            if ($selected_role === '') {
-                $selected_role = $_GET['role'] ?? '';
-            }
-            if ($week_start_input === '') {
-                $week_start_input = $_GET['week_start'] ?? date('Y-m-d', strtotime('monday this week'));
-            }
-
-            // Departments
-            $departments = $empConn->query("SELECT department_id, name FROM departments ORDER BY name");
-
-            // Positions based on role & department
-            $roles_result = null; // mysqli_result once a department is chosen
-            $dept_for_positions = $user_role == 'Manager' ? $user_department_id : $selected_department;
-
-            if ($dept_for_positions) {
-                $roles_result = $empConn->query("
-                    SELECT DISTINCT p.position_id, p.title
-                    FROM positions p
-                    INNER JOIN employees e 
-                        ON e.position_id = p.position_id
-                    WHERE e.department_id = '{$dept_for_positions}'
-                    ORDER BY p.title
-                ");
-            }
-
-            // Employees filtered by department + position (for initial load)
-            $employees = [];
-            if ($selected_role) {
-                $employees = $empConn->query("
-                    SELECT employee_id, employee_code, CONCAT(first_name, ' ', last_name) AS fullname,
-                           department_id, position_id
-                    FROM employees
-                    WHERE department_id = '{$dept_for_positions}' AND position_id = '{$selected_role}'
-                    ORDER BY first_name
-                ");
-            }
-
-            // Week days
-            $week_start = date('Y-m-d', strtotime($week_start_input));
-            $week_end = date('Y-m-d', strtotime("$week_start +6 days"));
-            $days = [];
-            for ($i = 0; $i < 7; $i++) {
-                $days[] = date('Y-m-d', strtotime("$week_start +$i days"));
-            }
-
-            // Shifts
-            $shiftsArray = [];
-            $shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time");
-            while ($row = $shiftsResult->fetch_assoc()) {
-                $shiftsArray[$row['shift_id']] = $row;
-            }
-
-            // Existing schedules (for initial load)
-            $schedules = [];
-            $notes = [];
-            $leaves = [];
-
-            if ($selected_role && isset($employees) && $employees->num_rows > 0) {
-                // Get schedule data
-                $result = $shiftConn->query("
-                    SELECT employee_id, work_date, shift_id
-                    FROM employee_schedules
-                    WHERE work_date BETWEEN '$week_start' AND '$week_end'
-                ");
-                while ($row = $result->fetch_assoc()) {
-                    $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
-                }
-
-                // Get notes data
-                $resultNotes = $shiftConn->query("
-                    SELECT employee_id, work_date, notes
-                    FROM employee_schedules
-                    WHERE work_date BETWEEN '$week_start' AND '$week_end'
-                ");
-                while ($row = $resultNotes->fetch_assoc()) {
-                    $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
-                }
-
-                // Get approved leaves
-                if (!empty($days)) {
-                    $dayStart = $days[0];
-                    $dayEnd   = end($days);
-                    $resLeaves = $shiftConn->query("
-                        SELECT employee_id, start_date, end_date, status 
-                        FROM leave_requests 
-                        WHERE status = 'Approved'
-                          AND (
-                              (start_date BETWEEN '$dayStart' AND '$dayEnd') 
-                              OR (end_date BETWEEN '$dayStart' AND '$dayEnd') 
-                              OR ('$dayStart' BETWEEN start_date AND end_date)
-                          )
-                    ");
-                    while ($row = $resLeaves->fetch_assoc()) {
-                        $empId = $row['employee_id'];
-                        $start = strtotime($row['start_date']);
-                        $end   = strtotime($row['end_date']);
-                        while ($start <= $end) {
-                            $leaves[$empId][date('Y-m-d', $start)] = true;
-                            $start = strtotime('+1 day', $start);
-                        }
-                    }
-                }
-            }
-            
-            // Get holidays for initial load
-            $holidays_by_date = [];
-            if (!empty($days)) {
-                $holidaysRes = $shiftConn->query("
-                    SELECT h.*, ht.type_name, ht.color_code, ht.is_paid
-                    FROM holidays h
-                    JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
-                    WHERE h.holiday_date BETWEEN '$week_start' AND '$week_end'
-                    AND h.status = 'Active'
-                    ORDER BY h.holiday_date ASC
-                ");
-                
-                while ($row = $holidaysRes->fetch_assoc()) {
-                    $holidays_by_date[$row['holiday_date']] = $row;
-                }
-            }
-          ?>
-
-          <h2 class="page-heading text-2xl font-bold mt-6 mb-4">Role-Based Shift Scheduling</h2>
-
-          <!-- Filter Form with AJAX -->
-          <div id="filterFormContainer" class="filter-panel grid grid-cols-1 md:grid-cols-4 gap-4 items-end mb-6">
-            <!-- Department -->
-            <div>
-              <label for="departmentSelect" class="block text-sm font-medium text-gray-700 mb-1">Department</label>
-              <select name="department" id="departmentSelect"
-                      class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                      <?= $user_role == 'Manager' ? 'disabled' : '' ?>>
-                <option value="">Select department</option>
-                <?php 
-                $departments->data_seek(0); // Reset pointer
-                while ($d = $departments->fetch_assoc()): 
-                  $selected = ($user_role == 'Manager') ? ($d['department_id'] == $user_department_id) : ($selected_department == $d['department_id']);
-                ?>
-                  <option value="<?= $d['department_id'] ?>" <?= $selected ? 'selected' : '' ?>>
-                    <?= htmlspecialchars($d['name']) ?>
-                  </option>
-                <?php endwhile; ?>
-              </select>
-              <?php if ($user_role == 'Manager'): ?>
-                <input type="hidden" id="departmentHidden" value="<?= $user_department_id ?>">
-              <?php endif; ?>
-            </div>
-
-            <!-- Position -->
-            <div>
-              <label for="positionSelect" class="block text-sm font-medium text-gray-700 mb-1">Position</label>
-              <select name="role" id="positionSelect"
-                      class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
-                <option value="">Select position</option>
-                <?php 
-                if ($roles_result instanceof mysqli_result && $roles_result->num_rows > 0):
-                    $roles_result->data_seek(0); // Reset pointer
-                    while ($r = $roles_result->fetch_assoc()): ?>
-                  <option value="<?= $r['position_id'] ?>" <?= $selected_role == $r['position_id'] ? 'selected' : '' ?>>
-                    <?= htmlspecialchars($r['title']) ?>
-                  </option>
-                <?php endwhile; 
-                else: ?>
-                  <option value="">No positions available</option>
-                <?php endif; ?>
-              </select>
-            </div>
-
-            <!-- Week Start -->
-            <div>
-              <label for="weekStart" class="block text-sm font-medium text-gray-700 mb-1">Week Start</label>
-              <input type="date" name="week_start" id="weekStart"
-                     value="<?= htmlspecialchars($week_start) ?>"
-                     class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
-            </div>
-
-            <!-- PDF Report -->
-            <div id="pdfButtonContainer">
-              <?php if ($selected_role && isset($employees) && $employees->num_rows > 0): ?>
-              <button onclick="window.open('pdfreport.php?department=<?= $selected_department ?>&role=<?= $selected_role ?>&week_start=<?= $week_start ?>', '_blank')"
-                      class="w-full px-4 py-2 bg-green-600 text-white rounded-lg shadow hover:bg-green-700 transition">
-                View PDF Report
-              </button>
-              <?php endif; ?>
-            </div>
-          </div>
-
-          <!-- Loading indicator -->
-          <div id="loading" class="hidden text-center py-4">
-            <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-700"></div>
-            <p class="mt-2 text-gray-600">Loading schedule...</p>
-          </div>
-
-          <!-- Schedule Container (will be updated via AJAX) -->
-          <div id="scheduleContainer">
-            <?php if($selected_role && isset($employees) && $employees->num_rows > 0): ?>
-              <!-- Initial schedule table -->
-              <?php include __DIR__ . '/schedule_table_content.php'; ?>
-            <?php elseif($selected_role): ?>
-              <p class="text-gray-600 italic">No employees found for this role.</p>
-            <?php endif; ?>
-          </div>
-          <?php if (!empty($highlightEmployeeId) && !empty($highlightDate)): ?>
-          <script>
-            document.addEventListener('DOMContentLoaded', () => {
-              const target = document.querySelector('select[data-employee="<?= htmlspecialchars($highlightEmployeeId, ENT_QUOTES) ?>"][data-date="<?= htmlspecialchars($highlightDate, ENT_QUOTES) ?>"]');
-              if (target) {
-                const cell = target.closest('td');
-                if (cell) {
-                  cell.classList.add('schedule-highlight');
-                  cell.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-                }
-              }
-            });
-          </script>
-          <?php endif; ?>
-
-          <!-- Zoom Modal -->
-          <div id="zoomModal" class="ui-modal ui-modal-fullscreen fixed inset-0 hidden" data-ui-modal role="dialog" aria-modal="true" aria-labelledby="zoomScheduleTitle">
-            <div class="ui-modal-panel schedule-zoom-panel gap-3 sm:gap-4">
-              <div class="ui-modal-header">
-                <h2 id="zoomScheduleTitle" class="ui-modal-title">Expanded schedule</h2>
-                <button type="button" onclick="closeZoom()" data-ui-modal-close data-ui-modal-initial-focus class="ui-button ui-button-secondary">
-                  Close
-                </button>
-              </div>
-              <div id="zoomContent"></div>
-            </div>
-          </div>
-
-          <!-- Note Modal -->
-          <div id="noteModal" class="ui-modal modal" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="assignShift-noteModal-title">
-            <div class="ui-modal-panel modal-content">
-              <h4 id="assignShift-noteModal-title" class="ui-modal-title">Notes</h4>
-              <textarea id="noteText" style="width:100%;height:100px"></textarea>
-              <br><br>
-              <button onclick="saveNote()" type="button" class="ui-button ui-button-primary bg-blue-500 text-white px-4 py-2 rounded">Save</button>
-              <button onclick="closeNoteModal()" class="ui-button ui-button-secondary bg-gray-300 px-4 py-2 rounded" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
-            </div>
-          </div>
+          <?php include __DIR__ . '/../../resources/views/partials/shift-assignment-roster.php'; ?>
 
           <?php 
           else: 
@@ -1448,444 +1243,6 @@ function closeModal(event) {
     window.location.href = webcalUrl;
   }
 
-  // AJAX Filtering for Admin/Manager View
-  <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
-  
-  let currentEmployee = null;
-  let currentDate = null;
-  
-  document.addEventListener('DOMContentLoaded', function() {
-      // Get form elements
-      const departmentSelect = document.getElementById('departmentSelect');
-      const positionSelect = document.getElementById('positionSelect');
-      const weekStart = document.getElementById('weekStart');
-      const loading = document.getElementById('loading');
-      const scheduleContainer = document.getElementById('scheduleContainer');
-      const pdfButtonContainer = document.getElementById('pdfButtonContainer');
-      const zoomModal = document.getElementById('zoomModal');
-
-      // Schedule expansion keeps the live controls and their exact return position.
-      function initializeScheduleZoom() {
-          const content = document.getElementById('zoomContent');
-          let expanded = null;
-          // A transformed content panel must not become the fixed dialog's viewport.
-          document.body.appendChild(zoomModal);
-          // Notes remain above the expanded schedule in the same stacking context.
-          const noteModal = document.getElementById('noteModal');
-          if (noteModal) document.body.appendChild(noteModal);
-
-          window.openZoom = function (trigger) {
-              if (expanded) return;
-              const table = scheduleContainer.querySelector('#scheduleTable');
-              if (!table) return;
-              const scroller = table.closest('.schedule-table-scroll');
-              if (!scroller) return;
-              const placeholder = document.createComment('Schedule return position');
-              scroller.before(placeholder);
-              expanded = { scroller, placeholder, trigger, left: scroller.scrollLeft, top: scroller.scrollTop };
-              content.appendChild(scroller);
-              if (trigger) trigger.setAttribute('aria-expanded', 'true');
-              zoomModal.classList.remove('hidden');
-          };
-
-          window.closeZoom = function () {
-              zoomModal.classList.add('hidden');
-              if (!expanded) return;
-              const { scroller, placeholder, trigger, left, top } = expanded;
-              if (placeholder.isConnected) placeholder.replaceWith(scroller);
-              else scroller.remove();
-              scroller.scrollLeft = left;
-              scroller.scrollTop = top;
-              if (trigger && trigger.isConnected) trigger.setAttribute('aria-expanded', 'false');
-              expanded = null;
-          };
-      }
-      initializeScheduleZoom();
-
-      function clearSchedule() {
-          window.closeZoom();
-          scheduleContainer.innerHTML = '';
-      }
-
-      // Event listeners for filter changes
-      if (departmentSelect) {
-          departmentSelect.addEventListener('change', function() {
-              loadPositions(this.value);
-          });
-      }
-
-      if (positionSelect) {
-          positionSelect.addEventListener('change', loadSchedule);
-      }
-
-      if (weekStart) {
-          weekStart.addEventListener('change', loadSchedule);
-      }
-
-      // Load positions based on department
-      function loadPositions(departmentId, preserveSchedule = false) {
-          if (!departmentId) {
-              positionSelect.innerHTML = '<option value="">--Select Position--</option>';
-              clearSchedule();
-              pdfButtonContainer.innerHTML = '';
-              return;
-          }
-
-          // Show loading
-          loading.classList.remove('hidden');
-          if (!preserveSchedule) {
-              clearSchedule();
-          }
-
-          // Fetch positions via AJAX
-          fetch(`?ajax_filter=1&department=${encodeURIComponent(departmentId)}`)
-              .then(response => response.json())
-              .then(data => {
-                  // Update position dropdown
-                  const currentPosition = positionSelect.value;
-                  let options = '<option value="">--Select Position--</option>';
-                  if (data.roles && data.roles.length > 0) {
-                      data.roles.forEach(role => {
-                          options += `<option value="${role.position_id}">${role.title}</option>`;
-                      });
-                  } else {
-                      options += '<option value="">No positions available</option>';
-                  }
-                  positionSelect.innerHTML = options;
-                  if (currentPosition) {
-                      const hasCurrent = Array.from(positionSelect.options).some(opt => opt.value === currentPosition);
-                      if (hasCurrent) {
-                          positionSelect.value = currentPosition;
-                          loadSchedule();
-                      }
-                  }
-
-                  // Hide loading
-                  loading.classList.add('hidden');
-              })
-              .catch(error => {
-                  console.error('Error loading positions:', error);
-                  loading.classList.add('hidden');
-              });
-      }
-
-      // Load schedule based on filters
-      function loadSchedule() {
-          const department = document.getElementById('departmentHidden') ? 
-                            document.getElementById('departmentHidden').value : 
-                            departmentSelect.value;
-          const position = positionSelect.value;
-          const week = weekStart.value;
-
-          if (!department || !position || !week) {
-              clearSchedule();
-              pdfButtonContainer.innerHTML = '';
-              return;
-          }
-
-          // Show loading
-          loading.classList.remove('hidden');
-          clearSchedule();
-
-          // Fetch schedule via AJAX
-          fetch(`?ajax_filter=1&department=${encodeURIComponent(department)}&role=${encodeURIComponent(position)}&week_start=${encodeURIComponent(week)}`)
-              .then(response => response.json())
-              .then(data => {
-                  // Build the schedule table HTML
-                  let html = '';
-
-                  if (data.has_employees && data.employees && data.employees.length > 0) {
-                      // Add holiday banner if there are holidays
-                      if (data.holidays && Object.keys(data.holidays).length > 0) {
-                          html += `
-                          <div class="shift-holidays mb-4 p-3 rounded-lg">
-                              <h3 class="text-sm font-semibold text-gray-700 flex items-center mb-2">
-                                  <i data-lucide="calendar-check" class="w-4 h-4 mr-1 text-red-500"></i>
-                                  Holidays This Week:
-                              </h3>
-                              <div class="flex flex-wrap gap-2">`;
-                          
-                          Object.entries(data.holidays).forEach(([date, holiday]) => {
-                              const formattedDate = new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                              html += `
-                                  <div class="holiday-badge flex items-center px-3 py-1.5 rounded-full text-xs font-medium text-white shadow-sm" 
-                                       style="background-color: ${holiday.color_code}">
-                                      <span>${formattedDate}: ${holiday.holiday_name}</span>
-                                      ${holiday.is_paid ? '<span class="ml-2 px-1.5 py-0.5 bg-white/30 rounded-full text-[10px]">Paid</span>' : ''}
-                                  </div>`;
-                          });
-                          
-                          html += `</div></div>`;
-                      }
-
-                      // Build table header with days
-                      html += `
-                      <div class="flex justify-between items-center mb-2">
-                          <h2 class="font-semibold text-lg">Schedule</h2>
-                          <button type="button" onclick="openZoom(this)" aria-label="Expand schedule" aria-haspopup="dialog" aria-controls="zoomModal" aria-expanded="false" class="ui-action ui-action-view ui-action-icon">
-                              <div class="relative group">
-                                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-6 h-6 cursor-pointer">
-                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
-                                  </svg>
-                                  <span class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                                      Expand schedule
-                                  </span>
-                              </div>
-                          </button>
-                      </div>
-                      <div class="schedule-table-scroll bg-white shadow rounded-lg overflow-x-auto overflow-y-hidden p-2" tabindex="0" role="region" aria-label="Weekly schedule, scroll to see all days">
-                      <table id="scheduleTable" class="ui-table table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
-                          <thead>
-                              <tr class="bg-gray-100">
-                                  <th class="px-2 py-2 text-left font-semibold w-32">Employee</th>`;
-
-                      // Add day headers with holiday indicators
-                      data.week_days.forEach(day => {
-                          const dayName = new Date(day).toLocaleDateString('en-US', { weekday: 'short' });
-                          const monthDay = new Date(day).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit' });
-                          const isHoliday = data.holidays && data.holidays[day];
-                          const holiday = isHoliday ? data.holidays[day] : null;
-                          
-                          html += `
-                              <th class="px-1 py-2 text-center font-semibold w-[12%] ${isHoliday ? 'border-t-4' : ''}" 
-                                  ${isHoliday ? `style="border-top-color: ${holiday.color_code}"` : ''}>
-                                  <div class="text-xs sm:text-sm">
-                                      ${dayName}<br>
-                                      <span class="text-[10px] text-gray-500">${monthDay}</span>
-                                  </div>`;
-                          
-                          if (isHoliday) {
-                              html += `
-                                  <div class="text-[8px] sm:text-[10px] font-normal text-white mt-1 px-1 py-0.5 rounded truncate max-w-full holiday-badge"
-                                       style="background-color: ${holiday.color_code}; opacity: 0.9;">
-                                      ${holiday.holiday_name}
-                                  </div>`;
-                          }
-                          
-                          html += `</th>`;
-                      });
-
-                      html += `</tr></thead><tbody class="divide-y">`;
-
-                      // Add employee rows
-                      data.employees.forEach(emp => {
-                          html += `<tr>
-                              <td class="px-2 py-1 font-medium text-xs sm:text-sm whitespace-nowrap">${emp.fullname}</td>`;
-
-                          // Add schedule cells for each day
-                          data.week_days.forEach(day => {
-                              const shift_id = data.schedules[emp.employee_id] && data.schedules[emp.employee_id][day] ? data.schedules[emp.employee_id][day] : '';
-                              const note_text = data.notes[emp.employee_id] && data.notes[emp.employee_id][day] ? data.notes[emp.employee_id][day] : '';
-                              const isLeave = data.leaves[emp.employee_id] && data.leaves[emp.employee_id][day];
-                              const isHoliday = data.holidays && data.holidays[day];
-                              const holiday = isHoliday ? data.holidays[day] : null;
-                              
-                              // Determine cell style based on holiday
-                              const cellStyle = isHoliday && !isLeave ? `background-color: ${holiday.color_code}10;` : '';
-                              
-                              // Escape for JavaScript
-                              const escapedNote = note_text ? note_text.replace(/'/g, "\\'").replace(/"/g, '&quot;') : '';
-                              
-                              html += `
-                              <td class="px-1 py-1 text-center align-middle holiday-cell" style="${cellStyle}">
-                                  <div class="flex flex-col items-center gap-1">`;
-                              
-                              if (isHoliday && !isLeave) {
-                                  html += `
-                                      <div class="text-[8px] sm:text-[10px] font-medium text-gray-600 mb-1">
-                                          ${holiday.holiday_name}
-                                          ${holiday.is_paid ? '<span class="text-green-600">(Paid)</span>' : ''}
-                                      </div>`;
-                              }
-                              
-                              html += `
-                                      <select data-employee="${emp.employee_id}" data-date="${day}" onchange="saveShift(this)"
-                                          class="w-full text-[10px] sm:text-xs p-1 border rounded focus:ring-1 focus:ring-blue-500
-                                          ${isHoliday && !holiday.is_paid ? 'bg-gray-100' : ''}"
-                                          ${(isLeave || (isHoliday && !holiday.is_paid)) ? 'disabled' : ''}>`;
-                              
-                              if (isLeave) {
-                                  html += `<option value="" selected>On Leave</option>`;
-                              } else if (isHoliday && !holiday.is_paid) {
-                                  html += `<option value="" selected>Holiday (Unpaid)</option>`;
-                              } else {
-                                  html += `<option value="" ${shift_id === '' ? 'selected' : ''}>
-                                      ${isHoliday ? 'Holiday (Paid)' : 'Off'}
-                                  </option>`;
-                                  
-                                  if (data.shifts) {
-                                      Object.values(data.shifts).forEach(shift => {
-                                          const isSelected = shift_id === shift.shift_id;
-                                          const startTime = shift.start_time.substring(0,5);
-                                          const endTime = shift.end_time.substring(0,5);
-                                          html += `<option value="${shift.shift_id}" ${isSelected ? 'selected' : ''}>
-                                              ${shift.shift_code} (${startTime}-${endTime})
-                                          </option>`;
-                                      });
-                                  }
-                              }
-
-                              html += `</select>
-                                      <button type="button" class="ui-action-icon ui-action ui-action-edit text-blue-500 hover:text-blue-700 text-lg sm:text-base"
-                                          onclick="openNoteModal('${emp.employee_id}','${day}','${escapedNote}')" data-ui-action="edit" title="Edit shift note" aria-label="Edit shift note">
-                                          <i data-lucide="pencil" aria-hidden="true"></i>
-                                      </button>
-                                  </div>
-                              </td>`;
-                          });
-
-                          html += `</tr>`;
-                      });
-
-                      html += `</tbody></table></div>`;
-
-                      // Add legend if there are holidays
-                      if (data.holidays && Object.keys(data.holidays).length > 0) {
-                          const uniqueTypes = {};
-                          Object.values(data.holidays).forEach(holiday => {
-                              uniqueTypes[holiday.holiday_type_id] = holiday;
-                          });
-                          
-                          html += `
-                          <div class="mt-4 p-3 bg-gray-50 rounded-lg">
-                              <h4 class="text-xs font-semibold text-gray-700 mb-2 flex items-center">
-                                  <i data-lucide="info" class="w-3 h-3 mr-1"></i>
-                                  Holiday Legend:
-                              </h4>
-                              <div class="flex flex-wrap gap-3 text-xs">`;
-                          
-                          Object.values(uniqueTypes).forEach(holiday => {
-                              html += `
-                                  <div class="flex items-center gap-1">
-                                      <span class="w-3 h-3 rounded-full" style="background-color: ${holiday.color_code}"></span>
-                                      <span>${holiday.type_name}:</span>
-                                      <span class="text-gray-600">${holiday.is_paid ? 'Paid' : 'Unpaid'}</span>
-                                  </div>`;
-                          });
-                          
-                          html += `</div></div>`;
-                      }
-
-                      // Update PDF button
-                      pdfButtonContainer.innerHTML = `
-                          <button onclick="window.open('pdfreport.php?department=${department}&role=${position}&week_start=${week}', '_blank')"
-                                  class="w-full px-4 py-2 bg-green-600 text-white rounded-lg shadow hover:bg-green-700 transition">
-                              View PDF Report
-                          </button>`;
-                  } else {
-                      html = '<p class="text-gray-600 italic">No employees found for this role.</p>';
-                      pdfButtonContainer.innerHTML = '';
-                  }
-
-                  window.closeZoom();
-                  scheduleContainer.innerHTML = html;
-                  loading.classList.add('hidden');
-                  
-                  // Re-initialize lucide icons
-                  if (window.lucide) {
-                      lucide.createIcons();
-                  }
-                  
-              })
-              .catch(error => {
-                  console.error('Error loading schedule:', error);
-                  window.closeZoom();
-                  scheduleContainer.innerHTML = '<p class="text-red-600">Error loading schedule. Please try again.</p>';
-                  loading.classList.add('hidden');
-              });
-      }
-
-      // Load positions on page load if department is selected
-      if (departmentSelect && departmentSelect.value) {
-          loadPositions(departmentSelect.value, true);
-      }
-      
-  });
-
-  // Save shift function
-  function saveShift(select){
-      const employeeId = select.dataset.employee;
-      const workDate = select.dataset.date;
-      const shiftId = select.value;
-
-      fetch('save_schedule.php',{
-          method:'POST',
-          headers:{'Content-Type':'application/x-www-form-urlencoded'},
-          body:new URLSearchParams({employee_id:employeeId, work_date:workDate, shift_id:shiftId})
-      })
-      .then(res=>res.json())
-      .then(data=>{
-          if(data.status==="success") {
-              select.style.backgroundColor="#d4edda";
-              // Refresh dashboard stats after saving
-              refreshDashboardStats();
-          } else {
-              select.style.backgroundColor="#f8d7da";
-          }
-          setTimeout(()=>select.style.backgroundColor='',1000);
-      })
-      .catch(err=>{
-          select.style.backgroundColor="#f8d7da";
-          setTimeout(()=>select.style.backgroundColor='',1000);
-          alert("Error saving schedule");
-      });
-  }
-
-  // Note modal functions
-  function openNoteModal(employeeId, workDate, text){
-      currentEmployee = employeeId;
-      currentDate = workDate;
-      document.getElementById('noteText').value = text || '';
-      const modal = document.getElementById('noteModal');
-      modal.classList.add('show');
-  }
-  
-  function closeNoteModal(){
-      const modal = document.getElementById('noteModal');
-      modal.classList.remove('show');
-  }
-
-  function saveNote(){
-      const note = document.getElementById('noteText').value;
-
-      fetch('save_note.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-              employee_id: currentEmployee,
-              work_date: currentDate,
-              notes: note
-          })
-      })
-      .then(res => res.json())
-      .then(data => {
-          const modal = document.getElementById('noteModal');
-          const content = modal.querySelector('.modal-content');
-
-          // Create feedback message
-          const messageDiv = document.createElement('div');
-          messageDiv.className = (data.status === "success") 
-              ? "bg-green-100 text-green-700 p-2 rounded mt-2 text-sm"
-              : "bg-red-100 text-red-700 p-2 rounded mt-2 text-sm";
-          messageDiv.textContent = data.message;
-
-          content.appendChild(messageDiv);
-
-          // Remove message after 2s, then close modal
-          setTimeout(() => {
-              messageDiv.remove();
-              if (data.status === "success") {
-                  closeNoteModal();
-              }
-          }, 2000);
-      })
-      .catch(err => {
-          alert("❌ Error saving note: " + err);
-          closeNoteModal();
-      });
-  }
-  
-  <?php endif; ?>
   </script>
 </body>
 </html>
