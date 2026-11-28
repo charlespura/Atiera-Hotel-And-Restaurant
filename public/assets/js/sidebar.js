@@ -102,7 +102,7 @@
             warning.setAttribute('aria-labelledby', 'hrIdleText');
             warning.innerHTML = '<p id="hrIdleText"><strong>Still there?</strong> For your security you will be signed out in <span data-idle-seconds></span> seconds.</p>'
                 + '<div><button type="button" class="ui-button ui-button-primary" data-idle-stay>Stay signed in</button> '
-                + '<a class="ui-button ui-button-secondary" href="' + logoutUrl + '">Sign out now</a></div>';
+                + '<a class="ui-button ui-button-secondary" href="' + logoutUrl + '" data-hr-post>Sign out now</a></div>';
             warning.querySelector('[data-idle-stay]').addEventListener('click', () => { markActive(true); });
             document.body.appendChild(warning);
             warning.querySelector('[data-idle-stay]').focus({ preventScroll: true });
@@ -118,10 +118,15 @@
         if (force || now - lastPing > PING_MS) ping();
     };
     const resetIdle = () => markActive(false);
+    let signingOut = false;
     setInterval(() => {
         const idle = Date.now() - lastActivity();
         if (idle >= IDLE_MS) {
-            window.location.href = logoutUrl + (logoutUrl.includes('?') ? '&' : '?') + 'timeout=1';
+            if (signingOut) return;
+            signingOut = true;
+            // Sign-out is a POST with the form token (assets/js/csrf.js, app/Support/csrf_guard.php).
+            if (window.HR3Csrf) window.HR3Csrf.post(logoutUrl, { timeout: '1' });
+            else window.location.href = logoutUrl;
         } else if (idle >= IDLE_MS - WARN_MS) {
             showWarning(Math.ceil((IDLE_MS - idle) / 1000));
         } else if (warning) {

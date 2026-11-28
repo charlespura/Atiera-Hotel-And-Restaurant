@@ -83,6 +83,12 @@ class Browser {
     const token = this.token();
     return this.post('index.php', { _token: token, action: 'login', username, password, terms: 'on', ...extra });
   }
+  // Sign out: logout.php signs out only on a POST with the form token; its GET page asks "Sign out?".
+  logout() {
+    const page = this.get('logout.php');
+    const m = page.text.match(/name="_token" value="([a-f0-9]{64})"/);
+    return m ? this.post('logout.php', { _token: m[1] }) : page; // already signed out: the GET redirected
+  }
 }
 const sessionHash = (b) => crypto.createHash('sha256').update(b.jar.PHPSESSID).digest('hex');
 
@@ -141,17 +147,17 @@ try {
   });
   check('signed-in visitor of the login page goes to the dashboard', () => { const g = b.get('index.php'); assert.equal(g.status, 302); });
   check('captcha is also required after 2 failures for the account (wrong password + wrong code)', () => {
-    b.get('logout.php'); const v = b.login('zz_sec_emp'); assert.equal(v.status, 200); assert.match(v.text, /class="g-recaptcha/);
+    b.logout(); const v = b.login('zz_sec_emp'); assert.equal(v.status, 200); assert.match(v.text, /class="g-recaptcha/);
   });
   later();
   check('sign out keeps the browser trusted: next password sign-in needs no email code', () => {
-    b.get('logout.php'); const v = b.login('zz_sec_emp'); assert.equal(v.status, 303, v.text.slice(0, 200)); assert.match(v.location, /dashboard/);
+    b.logout(); const v = b.login('zz_sec_emp'); assert.equal(v.status, 303, v.text.slice(0, 200)); assert.match(v.location, /dashboard/);
     assert.equal(sql(`SELECT COUNT(*) n FROM login_alerts WHERE user_id='${EMP}'`)[0].n, '1', 'known browser: no new alert');
   });
 
   // ---------------------------------------------------------------- remember me
   console.log('\nRemember me');
-  b.get('logout.php');
+  b.logout();
   r = b.login('zz_sec_emp', 'Test-Pass-123', { remember: 'on' });
   const firstRemember = b.jar.remember_me;
   check('remember me issues a cookie tied to the trusted browser', () => { assert.equal(r.status, 303); assert.match(firstRemember || '', /^[a-f0-9]{32}\.[a-f0-9]{64}$/); });
@@ -192,8 +198,13 @@ try {
     const chat = c3.request('POST', 'api/chatbot.php', { json: { message: 'hello', csrf_token: chatToken } });
     assert.equal(chat.status, 401, chat.text.slice(0, 200));
     assert.match(chat.text, /This browser was signed out/);
-    const save = c3.post('shift/save_note.php', { employee_id: 'x', work_date: '2026-12-01', note: 'test' });
+    // With the page's form token, as assets/js/csrf.js sends it, so the ended-session check is what refuses it.
+    const formToken = (page.text.match(/name="csrf-token" content="([a-f0-9]{64})"/) || [])[1];
+    assert.ok(formToken, 'the page carries the form token');
+    const save = c3.post('shift/save_note.php', { _token: formToken, employee_id: 'x', work_date: '2026-12-01', note: 'test' });
     assert.equal(save.status, 401, save.text.slice(0, 200));
+    const forged = c3.post('shift/save_note.php', { employee_id: 'x', work_date: '2026-12-01', note: 'test' });
+    assert.ok([401, 403].includes(forged.status), 'without the token it is refused as well');
   });
 
   // ---------------------------------------------------------------- forced 2FA
@@ -229,7 +240,7 @@ try {
     const t = f.token('user/security.php'); f.post('user/security.php', { _token: t, action: '2fa_disable', code: fxText('totp', secret, '1') });
     assert.match(f.get('user/security.php').text, /cannot be turned off/); assert.equal(sql(`SELECT two_factor_enabled e FROM users WHERE user_id='${FIN}'`)[0].e, '1');
   });
-  f.get('logout.php');
+  f.logout();
   r = f.login('zz_sec_fin');
   check('trusted browser + 2FA on → authenticator step (window opens)', () => { assert.equal(r.status, 200); assert.match(r.text, /<div id="twoFAModal" class="fixed/); });
   check('the same authenticator code cannot be used twice', () => {
@@ -237,7 +248,7 @@ try {
   });
   check('a recovery code works once', () => {
     let t = f.token(); let v = f.post('index.php', { _token: t, action: 'verify_2fa', '2fa_code': '', recovery_code: recovery });
-    assert.equal(v.status, 303); f.get('logout.php'); f.login('zz_sec_fin');
+    assert.equal(v.status, 303); f.logout(); f.login('zz_sec_fin');
     t = f.token(); v = f.post('index.php', { _token: t, action: 'verify_2fa', '2fa_code': '', recovery_code: recovery }); assert.match(v.text, /That code did not work/);
   });
   later();

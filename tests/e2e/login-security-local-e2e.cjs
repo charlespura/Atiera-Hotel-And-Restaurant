@@ -101,12 +101,24 @@ try {
   check('the old remember-me cookie format is simply ignored and cleared', () => {
     const z = new Browser('10.99.1.4'); z.jar.remember_me = 'a'.repeat(64); const r = z.get('index.php'); assert.equal(r.status, 200); assert.ok(!z.jar.remember_me);
   });
-  check('keepalive needs POST and a signed-in session', () => {
-    assert.equal(a.request('POST', 'user/keepalive.php').json().success, true);
+  check('keepalive needs POST, the form token and a signed-in session', () => {
+    // The sidebar's ping sends the token in the X-CSRF-Token header (assets/js/csrf.js).
+    const token = a.token('user/setting.php');
+    assert.equal(a.request('POST', 'user/keepalive.php', { headers: { 'X-CSRF-Token': token } }).json().success, true);
+    assert.equal(a.request('POST', 'user/keepalive.php').status, 403, 'a POST without the token is refused');
     assert.equal(a.get('user/keepalive.php').status, 405);
     assert.equal(new Browser('10.99.1.5').request('POST', 'user/keepalive.php').status, 302);
   });
   check('Settings page links to Sign-in & security', () => { const r = a.get('user/setting.php'); assert.equal(r.status, 200); assert.match(r.text, /Open Sign-in &amp; security/); });
+  check('an old page carries the form token, loads csrf.js before page scripts, and posts its buttons', () => {
+    const r = a.get('user/setting.php'); assert.equal(r.status, 200);
+    assert.match(r.text, /<meta name="csrf-token" content="[a-f0-9]{64}">/);
+    assert.match(r.text, /assets\/js\/csrf\.js\?v=\d+"><\/script>/, 'csrf.js is not deferred');
+    const csrf = r.text.indexOf('assets/js/csrf.js'), runtime = r.text.indexOf('assets/js/page-runtime.js');
+    assert.ok(csrf > 0 && csrf < runtime, 'csrf.js loads before page-runtime.js keeps its copy of fetch()');
+    assert.match(r.text, /id="confirmDeleteBtn" href="#" data-hr-post/, 'Discord disconnect posts');
+    assert.match(r.text, /logout\.php" data-hr-post class="sidebar-logout"/, 'Sign out posts');
+  });
   check('Approve a sign-in page loads (camera scanner and code form)', () => { const r = a.get('user/quick_signin.php'); assert.equal(r.status, 200); assert.match(r.text, /Scan QR code/); assert.match(r.text, /jsQR\.js/); });
 } finally {
   console.log('Cleanup:', fxText('cleanup'));
