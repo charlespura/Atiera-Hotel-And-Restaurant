@@ -111,6 +111,7 @@ $sql = "
     WHERE n.recipient_role = 'employee' 
     AND n.recipient_id IS NOT NULL
     AND n.is_enabled = 1
+    AND n.created_at >= NOW() - INTERVAL 1 DAY
     AND ed.discord_id IS NOT NULL
     AND (np.is_discord_enabled = 1 OR np.is_discord_enabled IS NULL)
     AND NOT EXISTS (
@@ -124,7 +125,12 @@ $sql = "
 $result = $Main->query($sql);
 
 if ($result->num_rows > 0) {
+    $handled = [];
     while ($notification = $result->fetch_assoc()) {
+        if (isset($handled[$notification['notification_id']])) {
+            continue; // the preference join can match two rows for one person: send once
+        }
+        $handled[$notification['notification_id']] = true;
         $employee_id = $notification['recipient_id'];
         $discord_id = $notification['discord_id'];
         $notification_id = $notification['notification_id'];
@@ -149,6 +155,14 @@ if ($result->num_rows > 0) {
             $notification['message'] ?? null
         );
         
+        // Recorded after one attempt, sent or failed: the query above skips logged notifications, so the next run
+        // neither sends it again nor keeps retrying a DM that Discord refuses (blocked DMs, left the server).
+        $logStmt = $Main->prepare("INSERT INTO discord_notification_log (notification_id, sent_at, status) VALUES (?, NOW(), ?)");
+        if ($logStmt) {
+            $logStmt->bind_param('is', $notification_id, $logStatus);
+            $logStmt->execute();
+            $logStmt->close();
+        }
         if ($sent) {
             echo "Sent notification ID {$notification_id} to employee {$employee_id}\n";
         } else {

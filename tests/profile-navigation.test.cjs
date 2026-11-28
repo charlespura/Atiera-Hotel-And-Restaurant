@@ -314,6 +314,27 @@ test('empty notification refreshes reattach the existing empty-state node and re
   assert.equal(notifList.children[0], emptyState);
 });
 
+test('notification text people typed is shown as plain text, never as HTML', async () => {
+  const attack = '<img src=x onerror="alert(document.cookie)">';
+  const page = runProfile({ menus: true, notifications: [{
+    notification_id: 7, is_read: 0, is_enabled: 1, source_table: 'hotel_feedback',
+    title: `Low guest rating (1/5) ${attack}`, message: `RES-1: ${attack}`, created_at: new Date().toISOString(),
+    module: 'CORE1 · Guests', department: 'CORE1', icon: 'star" onmouseover="alert(1)', tone: 'warning" onclick="x'
+  }] });
+  await page.loadNotifications();
+  const nodes = [];
+  const walk = node => { nodes.push(node); (node.children || []).forEach(walk); };
+  walk(page.elements.notifList);
+  assert.ok(nodes.every(node => !node.html), 'no notification element is built from an HTML string');
+  const byClass = name => nodes.find(node => String(node.className || '').split(' ').includes(name));
+  assert.equal(byClass('notification-title').textContent, `Low guest rating (1/5) ${attack}`);
+  assert.equal(byClass('notification-message').textContent, `RES-1: ${attack}`);
+  assert.equal(byClass('notification-module').textContent, 'CORE1 · Guests');
+  assert.equal(byClass('notification-icon').getAttribute('data-notif-tone'), 'neutral', 'unknown tones fall back to neutral');
+  assert.equal(nodes.find(node => node.getAttribute && node.getAttribute('data-lucide')).getAttribute('data-lucide'), 'bell', 'unsafe icon names fall back to the bell');
+  assert.doesNotMatch(script, /\$\{notif\.(title|message)\}/, 'titles and messages are never put into HTML strings');
+});
+
 test('connection fragment retains offline refresh and online recovery without global handlers', () => {
   const connectionScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1];
   const events = {};

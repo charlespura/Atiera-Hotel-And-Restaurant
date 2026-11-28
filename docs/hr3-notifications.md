@@ -3,7 +3,7 @@
 Every department uses one notification table, one bell and the same alert switches. All notifications are saved through [app/Support/notification_writer.php](../app/Support/notification_writer.php):
 
 - The newer modules (HR1, HR2, HR4, Administrative, LOG1, FIN, CORE1, CORE2, LOG2) call `hr_notify()` and `hr_notify_permission()` from [app/Support/hr.php](../app/Support/hr.php).
-- The older HR3 pages, the mobile app API, the Discord bot and ATIERAbot call the helpers in [app/Support/hr3_notifications.php](../app/Support/hr3_notifications.php).
+- The older HR3 pages, the old mobile app API, the Discord bot and ATIERAbot call the helpers in [app/Support/hr3_notifications.php](../app/Support/hr3_notifications.php).
 
 HR3 notifications used to come from database triggers. Those triggers were never saved in this project, so a fresh install had no HR3 notifications. They also:
 
@@ -19,7 +19,7 @@ Each part moves to PHP with a migration that removes its triggers: [20261202](..
 - **Approvers** hear about work waiting for them: users whose HR3 permission covers the employee's department (scope `all`, or `department` in that department). Overtime & OB already worked this way.
 - **Nobody is told about their own action.** Mobile APIs and the Discord bot pass the acting user; web pages use the signed-in user.
 - **One message per action.** Schedule changes are merged into one message per employee and week. While that message is unread, less than 30 minutes old and not yet emailed or sent to Discord, later changes update it instead of adding another.
-- **Alerts:** a notification with alerts off stays in the bell only (no email, Discord or mobile app). Settings → Notification Management can turn alerts on or off per notification or per group. When a group is off, its new notifications start with alerts off; the writer checks this when it saves each one.
+- **Alerts:** a notification with alerts off stays in the bell only (no email, Discord or browser pop-up). Settings → Notification Management can turn alerts on or off per notification or per group. When a group is off, its new notifications start with alerts off; the writer checks this when it saves each one.
 - A notification that fails is logged and never stops the action that caused it.
 
 ## Shift & Schedule
@@ -76,4 +76,66 @@ The trigger sent one message per issue (dozens after one check) to managers and 
 
 ## Same rules as the other departments
 
-HR1, HR2, HR4, Administrative, LOG1, FIN, CORE1, CORE2 and LOG2 call `hr_notify_permission()`; HR3 calls `hr3_notify_approvers()`. Both choose people by permission and department scope (`all`, or `department` in the employee's department), skip the person who did the action, stop at 200 people, and save through `app_notification_write()`, which applies the group alert switch. Every notification shows in the same bell and goes out by email, Discord and the mobile app the same way.
+HR1, HR2, HR4, Administrative, LOG1, FIN, CORE1, CORE2 and LOG2 call `hr_notify_permission()`; HR3 calls `hr3_notify_approvers()`. Both choose people by permission and department scope (`all`, or `department` in the employee's department), skip the person who did the action, stop at 200 people, and save through `app_notification_write()`, which applies the group alert switch. Every notification shows in the same bell and goes out by email, Discord and browser pop-up the same way.
+
+Nothing sends to "every admin" or "every manager" by role name any more. The bell still shows old notifications that were sent that way.
+
+`hr_notify_permission()` takes these options:
+
+- `'scope' => 'department'`: only people whose permission is limited to that department (the department head), not everyone with company-wide access.
+- `'alerts' => false`: bell only.
+- `'once' => true`: skip people who already have this notification (same type and ID). The reminder job uses it, so running it twice a day sends nothing new.
+
+## Resignations and transfers
+
+| When | Who is told | Alerts |
+|---|---|---|
+| An employee files a resignation | Users with `separation.approve` (HR), and the department head (`separation.clearance.sign` with department scope) | On |
+| An employee is transferred to another department | The new department's head (`employee.view` with department scope) and the employee | On |
+
+## Onboarding (HR1)
+
+Each onboarding task belongs to an area. The people who do that area's work are told:
+
+| Area | Who |
+|---|---|
+| HR1 | `recruitment.hire` |
+| HR2 | `learning.course.manage` |
+| HR3 | `schedule.manage` |
+| HR4 | `payroll.run` |
+| IT | `user.manage` |
+| Department | The new hire's department head (`onboarding.task.complete` with department scope) |
+
+| When | Who is told | Example | Alerts |
+|---|---|---|---|
+| An applicant is hired and their checklist is made | Each area, one message for its tasks. HR3 already gets "New hire ready for HR3 setup", so it gets no second message. | "Onboarding for Ella Cruz (Kitchen): Enroll in payroll (due Dec 3) and Set up payroll bank account (due Dec 5)." | On |
+| HR adds a task by hand | That task's area | "Onboarding for Ella Cruz (Kitchen): Issue locker key (due Dec 4)." | On |
+| The last open task is completed (by hand, by finishing the required courses, or by saving government IDs and bank account) | `recruitment.hire` | "Ella Cruz (Kitchen) finished onboarding: all 9 tasks are done." | Off (bell only) |
+| Every morning (reminder job) | Each area, one message per department: tasks due tomorrow, due today or overdue | "Onboarding in Kitchen – Ella Cruz: Assign first shift (due tomorrow) and Enroll face (overdue since Dec 1)." | On when a task is due tomorrow or became overdue yesterday. Tasks that are only still overdue are listed again on Mondays, in the bell only, so nobody gets the same email every day. |
+
+The reminder job is `php tools/cron/notification_reminders.php` (add `--local` on XAMPP). Run it once every morning, for example at 7:00 AM. `--date=2026-12-01` runs it as if it were that day, for testing.
+
+## Competency and succession (HR2)
+
+| When | Who is told | Example | Alerts |
+|---|---|---|---|
+| An employee rates themselves | Their department head (`competency.assess` with department scope) | "Tess Cruz rated themselves on 5 competencies. Add your rating to complete the assessment." | On |
+| A manager or HR rates an employee | The employee | "Your manager rated 5 competencies. Below what your position needs: Food safety. Ask about training in HR2 Learning." | On |
+| Someone is named a successor | The head of the department that owns the key position (`succession.plan.view` with department scope) | "Tess Cruz is a successor for Head Chef (readiness: 1-2 years)." | Off (bell only) |
+
+Succession plans are confidential, so the candidate is not told and the message is never emailed or sent to Discord.
+
+## How notifications are shown
+
+- **Plain text only.** Titles and messages include text people typed, such as reasons and guest comments from the public booking site. The bell and the notifications page set them as plain text and never as HTML, so typed code cannot run in a staff member's browser. Email already escapes them. Discord messages cannot ping `@everyone`, `@here` or a role (`allowed_mentions`).
+- **Icon and department.** Each notification type has an icon, a colour and a department tag, such as "LOG1 · Purchasing". All of them are set in `hr_notification_meta()` in [app/Support/notification_scope.php](../app/Support/notification_scope.php). Add a new type there, in `hr_notification_targets()`, and in the type names on Settings → Notification Management.
+- **Notifications page.** It shows the latest 100 notifications, with a filter per department and an "Unread only" filter.
+- **Pop-up alerts.** Each browser can turn on "pop-up alerts" from the bell. While ATIERA is open, new notifications that have alerts on pop up on the computer or phone. The installed ATIERA web app also shows the unread count on its icon where the browser supports it.
+
+## Discord job
+
+There is one Discord job: `settings/process_discord_notifications_cron.php`. It records each attempt in `discord_notification_log`, so a notification is sent once and a refused DM is not retried every minute. It only sends notifications from the last day, so turning the job on does not send old ones. The old name, `settings/cron_send_discord_notifications.php`, now runs the same job. Its own copy had an empty send function and never delivered a message.
+
+## Mobile app
+
+The mobile app is no longer used. Its notifications API (`mobileAppApi/mobile_notificationApi.php`) was removed: it accepted any `user_id` without a login token, so anyone with a user ID could read that person's notifications. Phone users can open ATIERA in the browser or install it as a web app.

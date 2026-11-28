@@ -10,7 +10,7 @@
  *     department (scope "all", or "department" in that department), like hr_notify_permission().
  *   - Nobody is told about their own action ($actor).
  *   - One message per action. Schedule changes are merged into one message per employee per week.
- *   - 'alerts' => false keeps a notification in the bell only (no email, Discord or mobile alert).
+ *   - 'alerts' => false keeps a notification in the bell only (no email, Discord or pop-up alert).
  *
  * Self-contained on purpose: old HR3 pages, mobile APIs and the Discord bot include it, so it opens its own
  * database connections and does not load hr.php (which would change their time zone and helpers).

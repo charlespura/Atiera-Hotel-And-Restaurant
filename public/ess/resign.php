@@ -22,8 +22,10 @@ if (hr_is_post()) {
         $id = hr_uuid();
         hr_exec("INSERT INTO separations (separation_id, employee_id, type, reason, last_day, filed_by) VALUES (?, ?, 'Resignation', ?, ?, ?)",
             [$id, $me['employee_id'], hr_in('reason'), $lastDay, $me['user_id']]);
-        hr_notify('manager', null, $me['department_id'], 'separations', $id, 'Resignation filed', $me['name'] . ' filed a resignation. Last day ' . hr_date($lastDay) . '.');
-        hr_notify_permission('separation.approve', $me['department_id'], 'separations', $id, 'Resignation filed', $me['name'] . ' filed a resignation. Last day ' . hr_date($lastDay) . '.');
+        // HR approves the resignation; the department head (who signs the department clearance) is told too.
+        $text = $me['name'] . ' filed a resignation. Last day ' . hr_date($lastDay) . '.';
+        hr_notify_permission('separation.approve', $me['department_id'], 'separations', $id, 'Resignation filed', $text);
+        hr_notify_permission('separation.clearance.sign', $me['department_id'], 'separations', $id, 'Resignation filed', $text, ['scope' => 'department']);
         hr_flash('success', 'Resignation filed. HR will start your clearance.');
     }
     hr_redirect(hr_self());

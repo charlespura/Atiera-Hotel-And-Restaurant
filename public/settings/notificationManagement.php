@@ -1,7 +1,7 @@
 <?php
 /**
  * Settings → Notification Management (administrators): every notification, with its alerts switch.
- * "Alerts" are the email, Discord and mobile app messages; the bell inside ATIERA always shows a notification.
+ * "Alerts" are the email, Discord and browser pop-up messages; the bell inside ATIERA always shows a notification.
  *   - One notification: turn its alerts off or on (only that notification).
  *   - A group (admins, managers, employees, in notification_role_status): turning it off also turns off the
  *     group's existing notifications. New ones use the same group setting through the shared PHP writer.
@@ -37,6 +37,7 @@ const NOTIFICATION_TYPES = [
     'courses' => 'Course', 'training_sessions' => 'Training session', 'ess_change_requests' => 'Profile change request',
     'employee_job_history' => 'Job change', 'payroll_periods' => 'Payroll', 'payslips' => 'Payslip',
     'compensation_adjustments' => 'Pay adjustment', 'benefit_enrollments' => 'Benefit enrollment', 'separations' => 'Separation',
+    'onboarding_tasks' => 'Onboarding task', 'competency_assessments' => 'Competency rating', 'succession_plans' => 'Succession plan',
 ];
 // Notification source => [table in the main database, its id column]: which employee the notification is about.
 const NOTIFICATION_EMPLOYEE_SOURCES = [
@@ -238,7 +239,7 @@ foreach ($typeCounts as $row) {
 
         <section class="hr-card">
           <h3 class="hr-card-title">Alerts by group
-            <small>Alerts are the email, Discord and mobile app messages. The bell inside ATIERA always shows every notification.</small>
+            <small>Alerts are the email, Discord and browser pop-up messages. The bell inside ATIERA always shows every notification.</small>
           </h3>
           <div class="notif-groups">
             <?php foreach (NOTIFICATION_GROUPS as $group => $label): $on = $groupOn[$group]; ?>
@@ -254,7 +255,7 @@ foreach ($typeCounts as $row) {
                   <button type="submit" class="ui-button ui-button-secondary"
                           data-ui-confirm="Turn <?= $on ? 'off' : 'on' ?> alerts for <?= $e(strtolower($label)) ?>?"
                           data-ui-confirm-message="<?= $on
-                              ? $e('No email, Discord or mobile alerts for notifications sent to ' . strtolower($label) . ', including the ones already there. They still show in the bell.')
+                              ? $e('No email, Discord or pop-up alerts for notifications sent to ' . strtolower($label) . ', including the ones already there. They still show in the bell.')
                               : $e('Every notification sent to ' . strtolower($label) . ' gets its alerts back, including ones turned off one by one.') ?>"
                           data-ui-confirm-accept="Turn <?= $on ? 'off' : 'on' ?>" data-ui-confirm-tone="<?= $on ? 'danger' : 'primary' ?>">
                     Turn <?= $on ? 'off' : 'on' ?>

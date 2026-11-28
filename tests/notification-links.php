@@ -69,4 +69,27 @@ $check($link('hotel_hk_tasks', true) === null && $link('rest_orders', false) ===
 $_SESSION['permissions'] = ['housekeeping.view' => 'own'];
 $check($link('hotel_hk_tasks', true) === '/hotel/housekeeping.php', 'A room attendant opens their housekeeping list.');
 
+// HR1 onboarding, HR2 competency and succession: a notification about one employee opens that employee.
+$uuid = '0b6f5c1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e';
+$_SESSION['permissions'] = ['onboarding.task.view' => 'department', 'competency.assess' => 'department', 'succession.plan.view' => 'department'];
+$about = static fn (string $source, string $sourceId) => hr_notification_link(['source_table' => $source, 'source_id' => $sourceId, 'recipient_role' => 'employee', 'recipient_id' => 'me']);
+$check($about('onboarding_tasks', $uuid) === '/onboarding/tasks.php?employee=' . $uuid, 'An onboarding task notification opens that new hire\'s checklist.');
+$check($about('onboarding_tasks', 'reminder:2026-12-01:HR4:dept') === '/onboarding/tasks.php', 'A reminder for several people opens the onboarding list.');
+$check($about('competency_assessments', $uuid) === '/competency/assessments.php?employee=' . $uuid && $about('succession_plans', $uuid) === '/succession/plans.php', 'Competency and succession notifications open their pages.');
+$_SESSION['permissions'] = ['payslip.view' => 'own'];
+$check($about('onboarding_tasks', $uuid) === null && $about('succession_plans', $uuid) === null, 'No onboarding or succession link without those permissions.');
+
+// Every notification type has its own department tag, icon and colour; unknown types get the plain bell.
+$targets = (new ReflectionFunction('hr_notification_targets'))->getFileName();
+preg_match('/function hr_notification_targets.*?default => \[\],/s', file_get_contents($targets), $block);
+preg_match_all("/^\s*'([a-z_]+)' =>/m", $block[0], $sources);
+$check(count($sources[1]) > 40, 'Found the notification sources.');
+foreach ($sources[1] as $source) {
+    $meta = hr_notification_meta($source);
+    $check($meta['icon'] !== 'bell' && $meta['module'] !== 'ATIERA', "$source has its own icon and department tag.");
+    $check(in_array($meta['tone'], ['info', 'success', 'warning', 'danger', 'purple', 'accent', 'neutral'], true), "$source uses a known colour.");
+}
+$check(hr_notification_meta('LOG1_ignored_case_PURCHASE_REQUESTS')['icon'] === 'bell', 'Unknown sources get the plain bell.');
+$check(hr_notification_meta('PURCHASE_REQUESTS')['department'] === 'LOG1', 'Source names are matched without case; the department code feeds the filter.');
+
 echo $checks . " notification link checks passed.\n";

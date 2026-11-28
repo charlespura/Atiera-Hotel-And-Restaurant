@@ -16,16 +16,42 @@ $assessorType = $isSelf ? 'Self' : (hr_scope('competency.assess') === 'all' ? 'H
 if (hr_is_post()) {
     hr_csrf_check();
     $saved = 0;
-    hr_tx(function () use ($employeeId, $assessorType, $me, &$saved) {
+    $rated = [];
+    hr_tx(function () use ($employeeId, $assessorType, $me, &$saved, &$rated) {
         foreach ((array) ($_POST['level'] ?? []) as $competencyId => $level) {
             $level = (int) $level;
             if ($level >= 1 && $level <= 5 && hr_val('SELECT 1 FROM competencies WHERE competency_id = ?', [(string) $competencyId])) {
                 hr_exec('INSERT INTO competency_assessments (assessment_id, employee_id, competency_id, level, assessor_type, assessed_by, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
                     [hr_uuid(), $employeeId, (string) $competencyId, $level, $assessorType, $me['employee_id'], mb_substr(hr_in('notes'), 0, 500) ?: null]);
+                $rated[(string) $competencyId] = $level;
                 $saved++;
             }
         }
     });
+    if ($saved) {
+        $ratings = $saved === 1 ? '1 competency' : "$saved competencies";
+        if ($isSelf) {
+            // The department head adds the official rating.
+            hr_notify_permission('competency.assess', $employee['department_id'], 'competency_assessments', $employeeId, 'Self-assessment submitted',
+                $employee['full_name'] . " rated themselves on $ratings. Add your rating to complete the assessment.", ['scope' => 'department']);
+        } elseif ($employee['user_id']) {
+            // The employee hears the result, and which ratings are below what their position needs.
+            $below = [];
+            $required = 0; // rated competencies that this position requires
+            foreach (hr_all('SELECT c.competency_id, c.name, pc.required_level FROM competencies c
+                               JOIN position_competencies pc ON pc.competency_id = c.competency_id AND pc.position_id = ?', [(string) $employee['position_id']]) as $row) {
+                if (isset($rated[$row['competency_id']])) {
+                    $required++;
+                    if ($rated[$row['competency_id']] < (int) $row['required_level']) {
+                        $below[] = $row['name'];
+                    }
+                }
+            }
+            hr_notify('employee', $employee['user_id'], $employee['department_id'], 'competency_assessments', $employeeId, 'Your competencies were rated',
+                ($assessorType === 'HR' ? 'HR' : 'Your manager') . " rated $ratings."
+                . ($below ? ' Below what your position needs: ' . implode(', ', array_slice($below, 0, 4)) . (count($below) > 4 ? ' and ' . (count($below) - 4) . ' more' : '') . '. Ask about training in HR2 Learning.' : ($required ? ' All meet what your position needs.' : '')));
+        }
+    }
     hr_flash($saved ? 'success' : 'warning', $saved ? "$saved rating(s) saved as a $assessorType assessment." : 'Choose at least one rating.');
     hr_redirect(hr_self(['employee' => $employeeId]));
 }

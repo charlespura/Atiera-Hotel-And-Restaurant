@@ -46,7 +46,7 @@ function app_notification_group_alerts_enabled(mysqli $db, string $schema, strin
 
 /**
  * Save one notification for any ATIERA module.
- * $alerts=false keeps it in the in-app bell while suppressing email, Discord and mobile alerts.
+ * $alerts=false keeps it in the in-app bell while suppressing email, Discord and pop-up alerts.
  */
 function app_notification_write(
     mysqli $db,
