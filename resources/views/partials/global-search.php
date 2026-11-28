@@ -34,10 +34,12 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
                 id="inputSearch"
                 placeholder=" Global Search..."
                 autocomplete="off"
+                aria-controls="searchResults"
+                aria-haspopup="listbox"
+                aria-expanded="false"
                 class="w-full pl-7 pr-4 py-2 rounded-lg
                        bg-white text-gray-900 placeholder-gray-400
                        border border-gray-300
-                       focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30
                        focus:outline-none transition-all duration-200"
             >
         </div>
@@ -70,113 +72,169 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
     <!-- RESULTS DROPDOWN -->
     <div
         id="searchResults"
-        class="absolute left-0 right-0 mt-2 bg-gray-900/95 backdrop-blur-md
-               border border-gray-700/80 rounded-xl shadow-2xl z-50 overflow-hidden
-               opacity-0 transform -translate-y-2 pointer-events-none transition-all duration-300"
+        class="search-results-dropdown absolute left-0 right-0 mt-2 rounded-xl z-50 overflow-hidden
+               opacity-0 transform -translate-y-2 pointer-events-none"
         role="listbox"
         aria-labelledby="inputSearch"
     >
-        <div class="max-h-96 overflow-y-auto custom-scrollbar">
+        <div class="search-results-list custom-scrollbar">
             <!-- Results will be injected here -->
         </div>
         
 <!-- SEARCH FOOTER -->
-<div class="border-t border-gray-800 bg-gray-900/80 px-3 py-2 text-xs text-gray-400">
-  <div class="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center">
-
-    <div class="flex items-center justify-between sm:space-x-3 sm:justify-start">
-      <div class="flex items-center space-x-2">
-        <kbd class="px-1.5 py-0.5 bg-gray-800 rounded">↑↓</kbd>
-        <span class="hidden xs:inline">Navigate</span>
-      </div>
-
-      <div class="flex items-center space-x-2">
-        <kbd class="px-1.5 py-0.5 bg-gray-800 rounded">Enter</kbd>
-        <span class="hidden xs:inline">Select</span>
-      </div>
-
-      <div class="flex items-center space-x-2">
-        <kbd class="px-1.5 py-0.5 bg-gray-800 rounded">Esc</kbd>
-        <span class="hidden xs:inline">Close</span>
-      </div>
-    </div>
-
-  </div>
+<div class="search-results-footer" aria-hidden="true">
+  <span><kbd>↑↓</kbd><span>Navigate</span></span>
+  <span><kbd>Enter</kbd><span>Open</span></span>
+  <span><kbd>Esc</kbd><span>Close</span></span>
 </div>
 </div>
 
 </div>
 <style>
-/* Custom scrollbar for search results */
-.custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
+/* Search follows the active workspace theme and stays compact in the mobile drawer. */
+.app-sidebar .search-input {
+    border: 1px solid var(--border, #dce3ed);
+    border-radius: 9px;
+    background: var(--surface-muted, #eef2f7);
+    transition: border-color .15s ease, box-shadow .15s ease;
 }
-
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
+.app-sidebar .search-input:focus-within {
+    border-color: var(--accent, #244b85);
+    box-shadow: 0 0 0 3px var(--focus-ring, rgba(60, 110, 190, .2));
 }
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 3px;
-    transition: background 0.2s ease;
+.app-sidebar .search-input input,
+.app-sidebar .search-input input:focus {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
 }
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.2);
-}
-
-/* Smooth dropdown animations */
-#searchResults {
-    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+.app-sidebar .search-input input:focus-visible { outline: none; }
+.app-sidebar #searchResults {
+    z-index: 70;
+    max-width: 100%;
+    border: 1px solid var(--border, #dce3ed);
+    border-radius: 13px;
+    background: var(--surface, #fff);
+    color: var(--text, #17243b);
+    box-shadow: 0 14px 36px rgba(18, 35, 60, .16);
+    transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
     visibility: hidden;
 }
-
-#searchResults.show {
+.app-sidebar #searchResults.show {
     opacity: 1;
     transform: translateY(0);
     visibility: visible;
     pointer-events: auto;
 }
-
-/* Smooth result items animation */
+.search-results-list {
+    max-height: min(22rem, 42dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border, #dce3ed) transparent;
+}
+.search-results-list::-webkit-scrollbar { width: 5px; }
+.search-results-list::-webkit-scrollbar-track { background: transparent; }
+.search-results-list::-webkit-scrollbar-thumb { border-radius: 6px; background: var(--border, #dce3ed); }
 .search-result-item {
-    animation: slideIn 0.2s ease forwards;
-    opacity: 0;
-    transform: translateX(-10px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15px;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border, #dce3ed);
+    color: var(--text, #17243b);
+    text-decoration: none;
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: background-color .12s ease, color .12s ease;
 }
-
-@keyframes slideIn {
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
+.search-result-item:last-child { border-bottom: 0; }
+.search-result-item:hover,
+.search-result-item[aria-selected="true"] {
+    background: var(--surface-hover, #e7edf6);
+    color: var(--text, #17243b);
 }
-
-/* Staggered animation for result items */
-.search-result-item:nth-child(1) { animation-delay: 0.05s; }
-.search-result-item:nth-child(2) { animation-delay: 0.1s; }
-.search-result-item:nth-child(3) { animation-delay: 0.15s; }
-.search-result-item:nth-child(4) { animation-delay: 0.2s; }
-.search-result-item:nth-child(5) { animation-delay: 0.25s; }
-.search-result-item:nth-child(n+6) { animation-delay: 0.3s; }
-
-/* Glass morphism effect */
-.glass-effect {
-    background: rgba(17, 24, 39, 0.95);
-    backdrop-filter: blur(12px) saturate(180%);
-    -webkit-backdrop-filter: blur(12px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+.search-result-copy { min-width: 0; }
+.search-result-title {
+    display: block;
+    overflow: hidden;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 620;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
-
-/* Loading animation */
-@keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
+.search-result-category {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted, #5c6c82);
+    font-size: 10px;
+    letter-spacing: .045em;
+    line-height: 1.2;
+    text-transform: uppercase;
 }
-
-.loading-pulse {
-    animation: pulse 1.5s ease-in-out infinite;
+.search-result-arrow { width: 14px; height: 14px; color: var(--muted, #5c6c82); }
+.search-match {
+    padding: 0 .12em;
+    border-radius: 3px;
+    background: var(--accent-soft, #eaf0fa);
+    color: var(--accent-strong, #183867);
+    font-weight: 700;
+}
+.search-results-message {
+    padding: 20px 14px;
+    color: var(--muted, #5c6c82);
+    text-align: center;
+}
+.search-results-message strong { display: block; color: var(--text, #17243b); font-size: 13px; font-weight: 650; }
+.search-results-message span { display: block; margin-top: 3px; font-size: 11px; }
+.search-results-message svg { width: 24px; height: 24px; margin: 0 auto 7px; color: var(--muted, #5c6c82); }
+.search-results-message.is-error svg { color: var(--danger-text, #ac363e); }
+.search-loading-spinner {
+    width: 20px;
+    height: 20px;
+    margin: 0 auto 8px;
+    border: 2px solid var(--border, #dce3ed);
+    border-top-color: var(--accent, #244b85);
+    border-radius: 50%;
+    animation: search-spin .7s linear infinite;
+}
+@keyframes search-spin { to { transform: rotate(360deg); } }
+.search-results-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 36px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--border, #dce3ed);
+    background: var(--surface-muted, #eef2f7);
+    color: var(--muted, #5c6c82);
+    font-size: 10px;
+}
+.search-results-footer > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.search-results-footer kbd {
+    min-width: 20px;
+    padding: 2px 4px;
+    border: 1px solid var(--border, #dce3ed);
+    border-radius: 4px;
+    background: var(--surface, #fff);
+    color: var(--text, #17243b);
+    font: inherit;
+    line-height: 1.2;
+    text-align: center;
+}
+@media (max-width: 767px) {
+    .search-results-list { max-height: min(20rem, 42dvh); }
+    .search-result-item { min-height: 46px; padding: 7px 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .app-sidebar #searchResults, .search-result-item, .app-sidebar .search-input { transition: none; }
+    .search-loading-spinner { animation: none; }
 }
 </style>
 
@@ -186,10 +244,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const resultsBox = document.getElementById("searchResults");
     const searchLoading = document.getElementById("searchLoading");
     const clearSearch = document.getElementById("clearSearch");
-    const resultsContainer = resultsBox.querySelector('.max-h-96');
     
     // If component is not present on this page, exit safely
-    if (!inputSearch || !resultsBox) return;
+    if (!inputSearch || !resultsBox || !searchLoading || !clearSearch) return;
+    const resultsContainer = resultsBox.querySelector('.search-results-list');
+    if (!resultsContainer) return;
 
     let controller = null; // for aborting previous fetch
     let selectedIndex = -1; // for keyboard navigation
@@ -215,12 +274,14 @@ document.addEventListener("DOMContentLoaded", () => {
             resultsBox.classList.add('show');
             isDropdownVisible = true;
         }
+        inputSearch.setAttribute('aria-expanded', 'true');
     };
 
     // Hide dropdown with smooth animation
     const hideDropdown = () => {
         if (isDropdownVisible) {
             resultsBox.classList.remove('show');
+            inputSearch.setAttribute('aria-expanded', 'false');
             setTimeout(() => {
                 isDropdownVisible = false;
                 // Only clear if still hidden
@@ -235,9 +296,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const showLoading = () => {
         searchLoading.classList.remove("hidden");
         resultsContainer.innerHTML = `
-            <div class="flex flex-col items-center justify-center px-4 py-12">
-                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mb-3"></div>
-                <p class="text-gray-400">Searching...</p>
+            <div class="search-results-message" role="status">
+                <span class="search-loading-spinner" aria-hidden="true"></span>
+                <strong>Searching</strong>
             </div>
         `;
         showDropdown();
@@ -261,7 +322,26 @@ document.addEventListener("DOMContentLoaded", () => {
     const highlightText = (text, query) => {
         if (!query || !text) return text;
         const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-        return text.replace(regex, '<mark class="bg-blue-500/30 text-blue-300 rounded px-0.5">$1</mark>');
+        return text.replace(regex, '<mark class="search-match">$1</mark>');
+    };
+
+    const getResultCategory = (url) => {
+        try {
+            const segments = new URL(url, window.location.href).pathname.split('/').filter(Boolean);
+            const publicIndex = segments.lastIndexOf('public');
+            const module = publicIndex >= 0 ? segments[publicIndex + 1] : segments[segments.length - 2];
+            const labels = {
+                applicants: 'Applicants', timeAndattendance: 'Attendance', timeCheck: 'Clock in',
+                ess: 'Self-Service', rbac: 'Roles & Permissions', restaurant: 'Restaurant',
+                administrative: 'Administrative', financials: 'Financials', logistics: 'Logistics',
+                payroll: 'Payroll', benefits: 'Benefits', compensation: 'Compensation',
+                succession: 'Succession', recognition: 'Recognition', onboarding: 'Onboarding'
+            };
+            if (!module) return 'Workspace';
+            return labels[module] || module.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, letter => letter.toUpperCase());
+        } catch (_) {
+            return 'Workspace';
+        }
     };
 
     // Clear results and reset state
@@ -305,54 +385,28 @@ document.addEventListener("DOMContentLoaded", () => {
             
             if (!data.length) {
                 resultsContainer.innerHTML = `
-                    <div class="flex flex-col items-center justify-center px-4 py-12 text-gray-400">
-                        <svg class="h-16 w-16 mb-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <div class="search-results-message">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"/><path d="m16 16 4 4M8.5 11h5"/>
                         </svg>
-                        <p class="font-medium text-lg mb-1">No results found</p>
-                        <p class="text-sm">Try different keywords or check your spelling</p>
+                        <strong>No results found</strong>
+                        <span>Try another keyword</span>
                     </div>
                 `;
             } else {
                 resultsContainer.innerHTML = data.map((item, index) => `
                     <a href="${item.url}"
-                       class="search-result-item block px-5 py-4 border-b border-gray-800/50 last:border-b-0
-                              hover:bg-gray-800/70 transition-all duration-200
-                              ${index === 0 ? 'bg-gray-800/50' : ''}"
+                       class="search-result-item"
                        data-index="${index}"
                        role="option"
                        aria-selected="${index === 0 ? 'true' : 'false'}">
-                        <div class="flex items-start space-x-3">
-                            ${item.icon ? `
-                                <div class="flex-shrink-0 mt-1">
-                                    <div class="h-8 w-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                                        <span class="text-blue-400">${item.icon}</span>
-                                    </div>
-                                </div>
-                            ` : ''}
-                            <div class="flex-1 min-w-0">
-                                <div class="flex items-center justify-between mb-1">
-                                    <div class="font-medium text-white truncate text-base">
-                                        ${highlightText(item.title, query)}
-                                    </div>
-                                    ${item.badge ? `<span class="ml-2 px-2 py-1 text-xs bg-gray-800 rounded-full text-gray-300">${item.badge}</span>` : ''}
-                                </div>
-                                ${item.description ? `
-                                    <div class="text-sm text-gray-400 mb-2 line-clamp-2">
-                                        ${highlightText(item.description, query)}
-                                    </div>
-                                ` : ''}
-                                <div class="flex items-center space-x-3">
-                                    ${item.category ? `<span class="text-xs px-2.5 py-1 bg-gray-800/80 rounded-full text-gray-300">${item.category}</span>` : ''}
-                                    ${item.date ? `<span class="text-xs text-gray-500">${item.date}</span>` : ''}
-                                </div>
-                            </div>
-                            <div class="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <svg class="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                </svg>
-                            </div>
-                        </div>
+                        <span class="search-result-copy">
+                            <span class="search-result-title">${highlightText(item.title, query)}</span>
+                            <span class="search-result-category">${getResultCategory(item.url)}</span>
+                        </span>
+                        <svg class="search-result-arrow" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m9 18 6-6-6-6" />
+                        </svg>
                     </a>
                 `).join("");
                 
@@ -367,12 +421,12 @@ document.addEventListener("DOMContentLoaded", () => {
             if (err.name !== "AbortError") {
                 console.error("Search error:", err);
                 resultsContainer.innerHTML = `
-                    <div class="flex flex-col items-center justify-center px-4 py-12 text-red-400">
-                        <svg class="h-16 w-16 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.998-.833-2.732 0L4.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                    <div class="search-results-message is-error" role="alert">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/>
                         </svg>
-                        <p class="font-medium text-lg mb-1">Search failed</p>
-                        <p class="text-sm">Please try again later</p>
+                        <strong>Search unavailable</strong>
+                        <span>Please try again</span>
                     </div>
                 `;
                 showDropdown();
@@ -387,15 +441,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Update selected item styling
     const updateSelectedItem = () => {
         document.querySelectorAll('.search-result-item').forEach((item, index) => {
-            item.classList.toggle('bg-gray-800/50', index === selectedIndex);
             item.setAttribute('aria-selected', index === selectedIndex ? 'true' : 'false');
-            
-            // Add subtle scale effect to selected item
-            if (index === selectedIndex) {
-                item.style.transform = 'scale(1.01)';
-            } else {
-                item.style.transform = 'scale(1)';
-            }
         });
     };
 
@@ -502,15 +548,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Initialize clear button visibility
     updateClearButton();
-
-    // Add input focus effect
-    inputSearch.addEventListener('focus', () => {
-        inputSearch.parentElement.classList.add('ring-2', 'ring-blue-500/30');
-    });
-
-    inputSearch.addEventListener('blur', () => {
-        inputSearch.parentElement.classList.remove('ring-2', 'ring-blue-500/30');
-    });
 
     // Clear search on page refresh (optional)
     window.addEventListener('beforeunload', () => {
