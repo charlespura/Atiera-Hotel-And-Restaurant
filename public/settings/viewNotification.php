@@ -68,7 +68,9 @@ if (session_status() === PHP_SESSION_NONE) {
               </div>
             </div>
           </div>
-          <p class="text-xs text-gray-500 mt-3">Shows your latest 100 notifications.</p>
+          <div class="notif-more">
+            <button id="notifLoadMore" type="button" class="notif-more-button" hidden>Load more</button>
+          </div>
         </div>
       </main>
     </div>
@@ -88,6 +90,12 @@ if (session_status() === PHP_SESSION_NONE) {
     .notif-page-message { margin-top: 2px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
     .notif-page-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--muted); }
     .notif-page-new { padding: 1px 8px; border-radius: 6px; background: var(--info-bg); color: var(--info-text); font-weight: 600; }
+    .notif-page-day { padding: 8px 16px; background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .02em; }
+    .notif-more { display: flex; justify-content: center; margin-top: 12px; }
+    .notif-more-button { padding: 7px 18px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--accent); font-size: 13px; font-weight: 600; }
+    .notif-more-button:hover { background: var(--accent-soft); }
+    .notif-more-button:disabled { opacity: .6; cursor: progress; }
+    .notif-more-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
 
   <script>
@@ -98,10 +106,16 @@ if (session_status() === PHP_SESSION_NONE) {
       const notifPageCount = document.getElementById('notifPageCount');
       const notifFilters = document.getElementById('notifFilters');
       const markAllPageReadBtn = document.getElementById('markAllPageReadBtn');
+      const loadMoreButton = document.getElementById('notifLoadMore');
       const tones = ['info', 'success', 'warning', 'danger', 'purple', 'accent', 'neutral'];
-      let all = [];
+      const PAGE_SIZE = 50;
+      let items = [];          // loaded so far, newest first
+      let departments = {};    // code => {label, total, unread}, from the server (all notifications, not only loaded ones)
+      let unreadTotal = 0;
+      let hasMore = false;
       let department = 'all';
       let unreadOnly = false;
+      let loading = false;
 
       // Titles and messages include text people typed, so they are set as plain text only (never HTML).
       function node(tag, className, text) {
@@ -111,15 +125,33 @@ if (session_status() === PHP_SESSION_NONE) {
         return element;
       }
 
+      function parseDate(dateString) {
+        return new Date(String(dateString || '').replace(' ', 'T'));
+      }
+
       function timeAgo(dateString) {
-        const date = new Date(String(dateString || '').replace(' ', 'T'));
+        const date = parseDate(dateString);
         const diffMins = Math.floor((Date.now() - date) / 60000);
         if (Number.isNaN(diffMins)) return '';
         if (diffMins < 1) return 'Just now';
         if (diffMins < 60) return `${diffMins}m ago`;
         if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h ago`;
         if (diffMins < 10080) return `${Math.floor(diffMins / 1440)}d ago`;
-        return date.toLocaleDateString();
+        return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      }
+
+      /** "Today", "Yesterday", or "Mon, Nov 24" (with the year when it is not this year). */
+      function dayHeading(dateString) {
+        const date = parseDate(dateString);
+        if (Number.isNaN(date.getTime())) return 'Earlier';
+        const today = new Date();
+        const startOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const days = Math.round((startOf(today) - startOf(date)) / 86400000);
+        if (days === 0) return 'Today';
+        if (days === 1) return 'Yesterday';
+        const options = { weekday: 'short', month: 'short', day: 'numeric' };
+        if (date.getFullYear() !== today.getFullYear()) options.year = 'numeric';
+        return date.toLocaleDateString([], options);
       }
 
       function chip(label, pressed, onClick) {
@@ -132,14 +164,14 @@ if (session_status() === PHP_SESSION_NONE) {
 
       function renderFilters() {
         notifFilters.innerHTML = '';
-        const departments = [...new Set(all.map(notif => notif.department || 'ATIERA'))];
-        if (department !== 'all' && !departments.includes(department)) department = 'all';
-        notifFilters.appendChild(chip('All', department === 'all', () => { department = 'all'; render(); }));
-        departments.forEach(name => {
-          const count = all.filter(notif => (notif.department || 'ATIERA') === name && notif.is_read == 0).length;
-          notifFilters.appendChild(chip(count ? `${name} (${count})` : name, department === name, () => { department = name; render(); }));
+        const codes = Object.keys(departments);
+        if (department !== 'all' && !codes.includes(department)) department = 'all';
+        notifFilters.appendChild(chip('All', department === 'all', () => { department = 'all'; loadPage(true); }));
+        codes.forEach(code => {
+          const unread = Number(departments[code].unread) || 0;
+          notifFilters.appendChild(chip(unread ? `${code} (${unread})` : code, department === code, () => { department = code; loadPage(true); }));
         });
-        notifFilters.appendChild(chip('Unread only', unreadOnly, () => { unreadOnly = !unreadOnly; render(); }));
+        notifFilters.appendChild(chip('Unread only', unreadOnly, () => { unreadOnly = !unreadOnly; loadPage(true); }));
       }
 
       function item(notif) {
@@ -163,7 +195,7 @@ if (session_status() === PHP_SESSION_NONE) {
         row.appendChild(icon);
         row.appendChild(body);
         row.addEventListener('click', () => {
-          markAsRead(notif.notification_id);
+          markAsRead(notif);
           // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
           // so a click never leads to a page their role cannot open.
           if (!notif.link) return;
@@ -177,42 +209,75 @@ if (session_status() === PHP_SESSION_NONE) {
       function render() {
         renderFilters();
         notifPageList.innerHTML = '';
-        notifPageCount.textContent = all.filter(notif => notif.is_read == 0).length;
-        const shown = all.filter(notif => (department === 'all' || (notif.department || 'ATIERA') === department)
-          && (!unreadOnly || notif.is_read == 0));
-        if (!shown.length) {
-          emptyPageText.textContent = all.length ? 'No notifications match this filter' : 'No notifications yet';
+        notifPageCount.textContent = String(unreadTotal);
+        loadMoreButton.hidden = !hasMore;
+        if (!items.length) {
+          const anything = Object.keys(departments).length > 0;
+          emptyPageText.textContent = anything ? 'No notifications match this filter' : 'No notifications yet';
           emptyPageState.style.display = 'block';
           notifPageList.appendChild(emptyPageState);
           return;
         }
         emptyPageState.style.display = 'none';
-        shown.forEach(notif => notifPageList.appendChild(item(notif)));
+        let lastHeading = null;
+        items.forEach(notif => {
+          const heading = dayHeading(notif.created_at);
+          if (heading !== lastHeading) {
+            notifPageList.appendChild(node('div', 'notif-page-day', heading));
+            lastHeading = heading;
+          }
+          notifPageList.appendChild(item(notif));
+        });
         if (window.lucide && lucide.createIcons) lucide.createIcons();
       }
 
-      async function loadNotifications() {
+      /** reset: first page (with per-department totals); otherwise the next 50 after the last one shown. */
+      async function loadPage(reset) {
+        if (loading) return;
+        loading = true;
+        loadMoreButton.disabled = true;
+        const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
+        if (reset) params.set('summary', '1');
+        if (department !== 'all') params.set('department', department);
+        if (unreadOnly) params.set('unread', '1');
+        if (!reset && items.length) params.set('before', String(items[items.length - 1].notification_id));
         try {
-          const res = await fetch('<?= hr3_url() ?>/include/getNotifications.php?limit=100');
+          const res = await fetch(`<?= hr3_url() ?>/include/getNotifications.php?${params}`);
           const data = await res.json();
-          if (!Array.isArray(data)) return; // server error: keep the current list
-          all = data;
+          if (!data || !Array.isArray(data.items)) return; // server error: keep the current list
+          const seen = new Set(reset ? [] : items.map(notif => notif.notification_id));
+          items = (reset ? [] : items).concat(data.items.filter(notif => !seen.has(notif.notification_id)));
+          if (data.departments) departments = data.departments;
+          unreadTotal = Math.max(0, Number(data.unread) || 0);
+          hasMore = Boolean(data.has_more);
           render();
         } catch (err) {
           console.error('Error loading notifications:', err);
+        } finally {
+          loading = false;
+          loadMoreButton.disabled = false;
         }
       }
 
-      async function markAsRead(id) {
+      async function markAsRead(notif) {
+        if (notif.is_read != 0) return;
         try {
+          // keepalive: the click also opens the notification's page; the request still finishes.
           const res = await fetch('<?= hr3_url() ?>/include/markAsRead.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `id=${encodeURIComponent(id)}`
+            body: `id=${encodeURIComponent(notif.notification_id)}`,
+            keepalive: true
           });
           const data = await res.json();
           if (data.status === 'success') {
-            loadNotifications();
+            notif.is_read = 1;
+            unreadTotal = Math.max(0, unreadTotal - 1);
+            const counts = departments[notif.department || 'ATIERA'];
+            if (counts) counts.unread = Math.max(0, (Number(counts.unread) || 0) - 1);
+            if (unreadOnly) items = items.filter(other => other !== notif);
+            render();
+            if (typeof window.loadNotifications === 'function') window.loadNotifications(); // the bell
           }
         } catch (err) {
           console.error('Error marking as read:', err);
@@ -229,7 +294,8 @@ if (session_status() === PHP_SESSION_NONE) {
           try {
             const data = JSON.parse(text);
             if (data.status === 'success') {
-              loadNotifications();
+              loadPage(true);
+              if (typeof window.loadNotifications === 'function') window.loadNotifications();
             }
           } catch (parseError) {
             console.error('Failed to parse JSON response:', text);
@@ -245,8 +311,9 @@ if (session_status() === PHP_SESSION_NONE) {
           markAllAsRead();
         });
       }
+      loadMoreButton.addEventListener('click', () => loadPage(false));
 
-      loadNotifications();
+      loadPage(true);
     });
   </script>
 </body>

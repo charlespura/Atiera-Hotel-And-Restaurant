@@ -428,13 +428,14 @@ function hr_audit(string $action, array $details = [], ?string $targetUserId = n
 }
 
 /**
- * Show a message in the header bell.
- * $role 'admin' (all admins), 'manager' (needs $departmentId), 'employee' (needs $recipientUserId).
+ * Show a message in one person's header bell. $role must be 'employee' (with $recipientUserId): notifications
+ * are personal; to reach the people who approve or do something, use hr_notify_permission().
+ * $needsAction: work waiting for this person; it shows in the bell even if they turned the bell off for the department.
  */
-function hr_notify(string $role, ?string $recipientUserId, ?string $departmentId, string $source, string $sourceId, string $title, string $message, bool $alerts = true): void
+function hr_notify(string $role, ?string $recipientUserId, ?string $departmentId, string $source, string $sourceId, string $title, string $message, bool $alerts = true, bool $needsAction = false): void
 {
     try {
-        app_notification_write(hr_db(), hr_main(), $role, $recipientUserId, $departmentId, $source, $sourceId, $title, $message, $alerts);
+        app_notification_write(hr_db(), hr_main(), $role, $recipientUserId, $departmentId, $source, $sourceId, $title, $message, $alerts, $needsAction);
     } catch (Throwable $error) {
         error_log('Notification write failed: ' . $error->getMessage());
     }
@@ -451,6 +452,8 @@ function hr_notify(string $role, ?string $recipientUserId, ?string $departmentId
  *   'alerts' => false         bell only: no email or Discord alert.
  *   'once'   => true          skip people who already have this notification (same type and ID),
  *                             so a reminder job can run more than once a day safely.
+ *   'action' => false         news, not work waiting for them (default: work, which always shows in the bell
+ *                             even if the person turned the bell off for that department).
  */
 function hr_notify_permission(string $permission, ?string $departmentId, string $source, string $sourceId, string $title, string $message, array $options = []): int
 {
@@ -484,8 +487,9 @@ function hr_notify_permission(string $permission, ?string $departmentId, string 
             }
         }
         $alerts = (bool) ($options['alerts'] ?? true);
+        $needsAction = (bool) ($options['action'] ?? true);
         foreach (array_slice(array_keys($recipients), 0, 200) as $userId) {
-            hr_notify('employee', $userId, $departmentId, $source, $sourceId, $title, $message, $alerts);
+            hr_notify('employee', $userId, $departmentId, $source, $sourceId, $title, $message, $alerts, $needsAction);
         }
         return count($recipients);
     } catch (Throwable $error) {

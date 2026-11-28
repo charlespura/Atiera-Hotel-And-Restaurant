@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-// Marks as read every notification the signed-in user can see (and only those).
+// Marks as read every notification the signed-in user sees in the bell (their own, minus departments they hid).
 session_start();
 header('Content-Type: application/json');
 ini_set('display_errors', 0);
@@ -17,10 +17,9 @@ include __DIR__ . '/../../config/database/main.php';
 $Main = $conn;
 try {
     [$where, $types, $params] = hr_notification_scope($Main);
-    $stmt = $Main->prepare("UPDATE notifications SET is_read = 1 WHERE is_read = 0 AND $where");
-    if ($types !== '') {
-        $stmt->bind_param($types, ...$params);
-    }
+    [$bell, $bellTypes, $bellParams] = hr_notification_bell_filter($Main);
+    $stmt = $Main->prepare("UPDATE notifications SET is_read = 1 WHERE is_read = 0 AND $where AND $bell");
+    $stmt->bind_param($types . $bellTypes, ...$params, ...$bellParams);
     $stmt->execute();
     echo json_encode(['status' => 'success', 'count' => $stmt->affected_rows]);
     $stmt->close();

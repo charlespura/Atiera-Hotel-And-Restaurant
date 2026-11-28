@@ -77,7 +77,7 @@ function runProfile({ supported = true, denied = false, menus = false, notificat
     addEventListener(name, callback) { (documentEvents[name] ??= []).push(callback); }
   };
   const elements = {};
-  let notificationData = notifications;
+  let notificationData = { items: notifications, unread: notifications.filter(notif => notif.is_read == 0).length };
   function element(id, classes = []) {
     const classNames = new Set(classes);
     return {
@@ -170,7 +170,8 @@ function runProfile({ supported = true, denied = false, menus = false, notificat
     button, buttonEvents, document, documentEvents, elements, status, saves, dispatch,
     requests: () => requests, exits: () => exits,
     loadNotifications: () => context.loadNotifications(),
-    setNotifications(data) { notificationData = data; }
+    setNotifications(data) { notificationData = { items: data, unread: data.filter(notif => notif.is_read == 0).length }; },
+    setResponse(response) { notificationData = response; }
   };
 }
 
@@ -312,6 +313,30 @@ test('empty notification refreshes reattach the existing empty-state node and re
   await page.loadNotifications();
   assert.equal(notifList.children.length, 1, 'repeated empty refreshes must retain one empty state');
   assert.equal(notifList.children[0], emptyState);
+});
+
+test('the badge counts every unread notification, not only the 20 in the bell list', async () => {
+  const page = runProfile({ menus: true });
+  page.setResponse({ items: [{
+    notification_id: 3, is_read: 0, source_table: 'leave_requests', title: 'Leave filed', message: 'Tess filed leave.',
+    created_at: new Date().toISOString()
+  }], unread: 49, has_more: true });
+  await page.loadNotifications();
+  assert.equal(page.elements.notifList.children.length, 1);
+  assert.equal(page.elements.notifCount.textContent, 49, 'the server counts all unread notifications');
+  assert.equal(page.elements.notifDropdownCount.textContent, 49);
+  page.setResponse({ items: [], unread: 150 });
+  await page.loadNotifications();
+  assert.equal(page.elements.notifCount.textContent, '99+');
+  page.setResponse({ error: 'Notifications are unavailable right now.' });
+  await page.loadNotifications();
+  assert.equal(page.elements.notifCount.textContent, '99+', 'a server error keeps what the bell already shows');
+});
+
+test('the bell waits while the tab is in the background and marks a clicked notification read even when the page changes', () => {
+  assert.match(script, /if \(document\.visibilityState !== 'hidden'\) loadNotifications\(\);/);
+  assert.match(script, /document\.addEventListener\('visibilitychange', \(\) => \{/);
+  assert.match(script, /body: `id=\$\{encodeURIComponent\(id\)\}`,\s*keepalive: true/);
 });
 
 test('notification text people typed is shown as plain text, never as HTML', async () => {

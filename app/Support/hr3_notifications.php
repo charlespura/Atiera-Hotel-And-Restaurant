@@ -81,7 +81,7 @@ function hr3_employee_info(?string $employeeId): ?array
 
 /**
  * One personal notification. Options: actor (skipped as recipient), alerts (default true; false = bell only),
- * department. Returns false when nothing was written.
+ * department, action (work waiting for this person: always shows in the bell). Returns false when nothing was written.
  */
 function hr3_notify(?string $userId, string $source, string $sourceId, string $title, string $message, array $options = []): bool
 {
@@ -104,7 +104,8 @@ function hr3_notify(?string $userId, string $source, string $sourceId, string $t
             $sourceId,
             $title,
             $message,
-            (bool) ($options['alerts'] ?? true)
+            (bool) ($options['alerts'] ?? true),
+            (bool) ($options['action'] ?? false)
         );
     } catch (Throwable $error) {
         error_log('Notification write failed: ' . $error->getMessage());
@@ -127,6 +128,7 @@ function hr3_notify_employee(?string $employeeId, string $source, string $source
 /**
  * Notify everyone who can act on something: active users whose $permission has scope "all", or scope
  * "department" in $departmentId. The actor is skipped. Returns how many people were notified.
+ * It is work waiting for them, so it always shows in their bell (pass 'action' => false for news).
  */
 function hr3_notify_approvers(string $permission, ?string $departmentId, string $source, string $sourceId, string $title, string $message, array $options = []): int
 {
@@ -151,7 +153,7 @@ function hr3_notify_approvers(string $permission, ?string $departmentId, string 
     }
     $sent = 0;
     foreach (array_slice(array_keys($recipients), 0, 200) as $userId) {
-        $sent += hr3_notify((string) $userId, $source, $sourceId, $title, $message, $options + ['department' => $departmentId]) ? 1 : 0;
+        $sent += hr3_notify((string) $userId, $source, $sourceId, $title, $message, $options + ['department' => $departmentId, 'action' => true]) ? 1 : 0;
     }
     return $sent;
 }

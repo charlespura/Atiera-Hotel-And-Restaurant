@@ -1,69 +1,63 @@
 <?php
 /**
- * Which bell notifications the signed-in user may see (and mark as read).
+ * Which notifications the signed-in user may see, open and mark as read: their own. Every notification is
+ * personal (recipient_role 'employee', recipient_id = the user). The people who approve or do something are
+ * chosen by permission when it is sent (hr_notify_permission() in app/Support/hr.php, hr3_notify_approvers()).
+ * Old shared "every admin" / "every manager" rows became personal copies (20261206_notification_upgrade.sql).
  *
- *   everyone        their own notifications (recipient_role 'employee', recipient_id = user)
- *   Manager         + department notifications (recipient_role 'manager', department_id = theirs)
- *   Admin / Super Admin / HR3 Admin
- *                   + shared admin notifications (recipient_role 'admin')
- *
- * HR1/HR2/HR4 events are sent per person to the users whose permissions cover them
- * (hr_notify_permission() in app/Support/hr.php), so they arrive as "own" notifications.
+ * What the bell shows on top of that follows the person's Bell switches (hr_notification_bell_filter()).
  */
 require_once __DIR__ . '/rbac.php';
+require_once __DIR__ . '/notification_meta.php';
+require_once __DIR__ . '/notification_preferences.php';
 
-/** [SQL condition, bind types, params] for notifications visible to the current user. */
+/** [SQL condition, bind types, params] for the notifications addressed to the current user. */
 function hr_notification_scope(mysqli $mainConn): array
 {
     $userId = (string) ($_SESSION['user_id'] ?? '');
     if ($userId === '') {
         return ['1 = 0', '', []];
     }
-    $roles = $_SESSION['role_list'] ?? [];
-    if (!$roles) {
-        $roles = [(string) ($_SESSION['roles'] ?? 'Employee')]; // RBAC not loaded: legacy single role
-    }
+    return ["(recipient_role = 'employee' AND recipient_id = ?)", 's', [$userId]];
+}
 
-    // Respect the user's global "in-app notifications" switch for personal notifications.
-    $inApp = 1;
-    $pref = $mainConn->prepare('SELECT is_in_app_enabled FROM notification_preferences WHERE user_id = ? LIMIT 1');
-    if ($pref) {
-        $pref->bind_param('s', $userId);
-        $pref->execute();
-        $row = $pref->get_result()->fetch_assoc();
-        if ($row) {
-            $inApp = (int) $row['is_in_app_enabled'];
-        }
-        $pref->close();
+/**
+ * [SQL condition, bind types, params]: what the bell and the notifications page show of the user's own
+ * notifications. Departments the person turned the bell off for are left out, except work waiting for them
+ * (needs_action = 1), which always shows. Opening a notification from an email works either way.
+ */
+function hr_notification_bell_filter(mysqli $mainConn): array
+{
+    $userId = (string) ($_SESSION['user_id'] ?? '');
+    $hidden = $userId === '' ? [] : app_notification_bell_hidden_departments(app_notification_user_preferences($mainConn, $userId));
+    if (!$hidden) {
+        return ['1 = 1', '', []];
     }
+    [$sql, $params] = hr_notification_departments_sql($hidden);
+    $work = hr_notification_has_action_column($mainConn) ? 'needs_action = 1 OR ' : '';
+    return ["($work NOT $sql)", str_repeat('s', count($params)), $params];
+}
 
-    $parts = [];
-    $types = '';
-    $params = [];
-    if ($inApp) {
-        $parts[] = "(recipient_role = 'employee' AND recipient_id = ?)";
-        $types .= 's';
-        $params[] = $userId;
-    }
-    if (array_intersect(['Super Admin', 'Admin', 'HR3 Admin'], $roles)) {
-        $parts[] = "recipient_role = 'admin'";
-    }
-    if (in_array('Manager', $roles, true)) {
-        $departmentId = $_SESSION['department_id'] ?? null;
-        if ($departmentId) {
-            $parts[] = "(recipient_role = 'manager' AND department_id = ?)";
-            $types .= 's';
-            $params[] = (string) $departmentId;
+/** Whether 20261206_notification_upgrade.sql has added notifications.needs_action (checked once per request). */
+function hr_notification_has_action_column(mysqli $mainConn): bool
+{
+    static $has = null;
+    if ($has === null) {
+        try {
+            $result = $mainConn->query("SHOW COLUMNS FROM notifications LIKE 'needs_action'");
+            $has = $result && $result->num_rows > 0;
+        } catch (Throwable $error) {
+            $has = false;
         }
     }
-    return [$parts ? '(' . implode(' OR ', $parts) . ')' : '1 = 0', $types, $params];
+    return $has;
 }
 
 /**
  * Pages a notification can open, by source table, in order of preference. The first page the
  * viewer may open is used, so approvers land on the work page and everyone else on their own
- * self-service page. $own: the notification was addressed to this person (not a shared
- * admin/manager notification).
+ * self-service page. $own: the notification is about this person, not work waiting for them
+ * (needs_action = 0).
  */
 function hr_notification_targets(string $source, bool $own): array
 {
@@ -122,74 +116,6 @@ function hr_notification_targets(string $source, bool $own): array
         'succession_plans' => ['/succession/plans.php'],
         default => [],
     };
-}
-
-/**
- * How the bell shows a notification: department tag (e.g. "LOG1 · Purchasing"), department code for
- * the filter, Lucide icon and colour tone (info, success, warning, danger, purple, accent, neutral).
- * Decided here, on the server, so every department looks the same in the bell and on the notifications page.
- */
-function hr_notification_meta(string $source): array
-{
-    static $map = [
-        // HR1 Talent Acquisition
-        'job_requisitions' => ['HR1 · Recruitment', 'clipboard-list', 'info'],
-        'applications' => ['HR1 · Recruitment', 'user-plus', 'info'],
-        'interviews' => ['HR1 · Recruitment', 'messages-square', 'purple'],
-        'job_offers' => ['HR1 · Recruitment', 'handshake', 'success'],
-        'employees' => ['HR1 · Onboarding', 'users', 'accent'],
-        'onboarding_tasks' => ['HR1 · Onboarding', 'list-checks', 'warning'],
-        'probation_reviews' => ['HR1 · Performance', 'shield-check', 'purple'],
-        'appraisals' => ['HR1 · Performance', 'target', 'purple'],
-        'my_appraisal' => ['HR1 · Performance', 'target', 'purple'],
-        'recognitions' => ['HR1 · Recognition', 'award', 'success'],
-        // HR2 Talent Development
-        'competency_assessments' => ['HR2 · Competency', 'gauge', 'info'],
-        'courses' => ['HR2 · Learning', 'graduation-cap', 'info'],
-        'training_sessions' => ['HR2 · Training', 'presentation', 'info'],
-        'succession_plans' => ['HR2 · Succession', 'network', 'purple'],
-        'ess_change_requests' => ['Self-Service', 'user-cog', 'accent'],
-        'document_requests' => ['Self-Service', 'file-text', 'accent'],
-        // HR3 Workforce
-        'employee_schedules' => ['HR3 · Schedule', 'calendar-days', 'info'],
-        'employee_shift_requests' => ['HR3 · Schedule', 'calendar-clock', 'warning'],
-        'leave_requests' => ['HR3 · Leave', 'plane', 'purple'],
-        'employee_leave_balance' => ['HR3 · Leave', 'scale', 'accent'],
-        'claims' => ['HR3 · Claims', 'receipt', 'purple'],
-        'timesheet' => ['HR3 · Timesheets', 'clock', 'success'],
-        'attendance_anomalies' => ['HR3 · Attendance', 'triangle-alert', 'danger'],
-        'overtime_requests' => ['HR3 · Overtime', 'timer', 'warning'],
-        'ob_requests' => ['HR3 · Official business', 'briefcase', 'warning'],
-        // HR4 Compensation and HCM
-        'employee_job_history' => ['HR4 · Employees', 'history', 'accent'],
-        'payroll_periods' => ['HR4 · Payroll', 'wallet', 'success'],
-        'payslips' => ['HR4 · Payroll', 'banknote', 'success'],
-        'compensation_adjustments' => ['HR4 · Compensation', 'trending-up', 'success'],
-        'benefit_enrollments' => ['HR4 · Benefits', 'heart-pulse', 'danger'],
-        'separations' => ['HR4 · Separation', 'log-out', 'danger'],
-        // ADM Administrative
-        'facility_reservations' => ['ADM · Facilities', 'building-2', 'accent'],
-        'visitors' => ['ADM · Visitors', 'user-check', 'accent'],
-        'announcements' => ['Announcements', 'megaphone', 'info'],
-        // LOG1 Logistics and FIN Financials
-        'purchase_requests' => ['LOG1 · Purchasing', 'shopping-cart', 'warning'],
-        'purchase_orders' => ['LOG1 · Purchasing', 'file-check', 'warning'],
-        'stock_requests' => ['LOG1 · Inventory', 'package', 'warning'],
-        'receiving_reports' => ['LOG1 · Inventory', 'package-check', 'success'],
-        'maintenance_orders' => ['LOG1 · Assets', 'wrench', 'danger'],
-        'assets' => ['LOG1 · Assets', 'laptop', 'accent'],
-        'fin_vouchers' => ['FIN · Payables', 'banknote', 'success'],
-        'fin_journal' => ['FIN · Ledger', 'book-open', 'success'],
-        // CORE1 Hotel, CORE2 Restaurant, LOG2 Fleet
-        'hotel_reservations' => ['CORE1 · Reservations', 'bed-double', 'info'],
-        'hotel_hk_tasks' => ['CORE1 · Housekeeping', 'sparkles', 'info'],
-        'hotel_feedback' => ['CORE1 · Guests', 'star', 'warning'],
-        'rest_orders' => ['CORE2 · Restaurant', 'utensils', 'warning'],
-        'rest_table_bookings' => ['CORE2 · Restaurant', 'calendar-check', 'info'],
-        'fleet_trips' => ['LOG2 · Fleet', 'car', 'accent'],
-    ];
-    [$module, $icon, $tone] = $map[strtolower($source)] ?? ['ATIERA', 'bell', 'neutral'];
-    return ['module' => $module, 'department' => explode(' · ', $module)[0], 'icon' => $icon, 'tone' => $tone];
 }
 
 /** Whether the signed-in user may open a page: the module page's own permission check, or the page access gate rule. */
@@ -257,7 +183,8 @@ function hr_notification_page_allowed(string $path): bool
 function hr_notification_link(array $notification): ?string
 {
     $own = ($notification['recipient_role'] ?? '') === 'employee'
-        && (string) ($notification['recipient_id'] ?? '') === (string) ($_SESSION['user_id'] ?? '');
+        && (string) ($notification['recipient_id'] ?? '') === (string) ($_SESSION['user_id'] ?? '')
+        && empty($notification['needs_action']);
     $source = strtolower((string) ($notification['source_table'] ?? ''));
     foreach (hr_notification_targets($source, $own) as $path) {
         if (hr_notification_page_allowed($path)) {

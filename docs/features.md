@@ -332,21 +332,21 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `settings/discord_management_notification.php`
 - `settings/send_discord_notification.php`
 - `tools/cron/email_notifications.php`
-- `settings/cron_send_discord_notifications.php`
-- `settings/process_discord_notifications_cron.php`
+- `tools/cron/discord_notifications.php`
+- `tools/cron/notification_reminders.php`
+- `settings/process_discord_notifications_cron.php` (admins only from the web)
 - `settings/system_health.php`
 - `settings/module_name.php`
 - `settings/syncToCloud.php`
 
 ### Features
-- Admin notification management table.
-- Enable/disable notifications by role.
+- Admin notification management table, filtered by type, department, alerts, read state and date.
+- Alerts on/off per department, company-wide.
 - Enable/disable individual notifications.
-- User global notification preferences for:
-  - email
-  - in-app
-  - Discord
-- Notification inbox view.
+- Personal notification preferences: Bell, Email and Discord for everything and per department. Work waiting for the person always shows in the bell.
+- Bell with the real unread count; it pauses while the tab is in the background.
+- Notification inbox view: 50 at a time with "Load more", grouped by day, filtered by department or unread.
+- Old notifications deleted by the morning job (read after 180 days, unread after a year).
 - Mark single notification as read.
 - Mark all notifications as read.
 - Email notification processing and logging.

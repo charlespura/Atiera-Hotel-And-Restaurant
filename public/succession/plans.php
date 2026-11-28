@@ -37,7 +37,7 @@ if (hr_is_post()) {
             if ($candidate) {
                 hr_notify_permission('succession.plan.view', $candidate['plan_department_id'], 'succession_plans', $planId, 'Successor named',
                     $candidate['name'] . ' is a successor for ' . $candidate['position_title'] . " (readiness: $readiness). See the development plan in HR2 Succession.",
-                    ['scope' => 'department', 'alerts' => false]);
+                    ['scope' => 'department', 'alerts' => false, 'action' => false]);
             }
             hr_flash('success', 'Candidate saved.');
         }

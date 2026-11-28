@@ -63,7 +63,7 @@ $sql = "SELECT COUNT(*) as pending
         LEFT JOIN email_log el ON n.notification_id = el.notification_id
         WHERE n.is_enabled = 1
         AND el.log_id IS NULL
-        AND n.created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+        AND n.created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)"; // same window as the email job
 $result = $Main->query($sql);
 $pendingCount = $result->fetch_assoc()['pending'];
 ?>

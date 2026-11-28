@@ -102,7 +102,7 @@ function hr_notify_onboarding_finished(string $employeeId): int
         }
         return hr_notify_permission('recruitment.hire', $employee['department_id'], 'onboarding_tasks', $employeeId, 'Onboarding finished',
             $employee['name'] . ($employee['department_name'] ? ' (' . $employee['department_name'] . ')' : '')
-            . ' finished onboarding: all ' . (int) $counts['total'] . ' tasks are done.', ['alerts' => false]);
+            . ' finished onboarding: all ' . (int) $counts['total'] . ' tasks are done.', ['alerts' => false, 'action' => false]);
     } catch (Throwable $error) {
         error_log('Onboarding notification failed: ' . $error->getMessage());
         return 0;
