@@ -8,9 +8,6 @@ use PHPMailer\PHPMailer\Exception;
 
 function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "New Device", $expiryMinutes = 10) {
     try {
-        // Debug: Show current directory
-        error_log("Current directory: " . __DIR__);
-        
         // Load .env file - try multiple locations
         $possiblePaths = [
             HR3_ROOT,                              // project root
@@ -21,10 +18,8 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
         $envPath = null;
         foreach ($possiblePaths as $path) {
             $envFile = $path . '/.env';
-            error_log("Checking for .env at: " . $envFile);
             if (file_exists($envFile)) {
                 $envPath = $path;
-                error_log("✅ Found .env at: " . $envPath);
                 break;
             }
         }
@@ -37,11 +32,7 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
         // Load the environment file
         $dotenv = Dotenv\Dotenv::createImmutable($envPath);
         $dotenv->load();
-        
-        // Debug: Check if environment variables are loaded
-        error_log("MAIL_HOST: " . ($_ENV['MAIL_HOST'] ?? 'NOT SET'));
-        error_log("MAIL_USERNAME: " . ($_ENV['MAIL_USERNAME'] ?? 'NOT SET'));
-        
+
         // Get email configuration with fallbacks
         $mailHost = $_ENV['MAIL_HOST'] ?? getenv('MAIL_HOST');
         $mailUsername = $_ENV['MAIL_USERNAME'] ?? getenv('MAIL_USERNAME');
@@ -134,7 +125,6 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
         $mail->AltBody = "Device Verification Code: $verificationCode\n\nDevice: $deviceName\nTime: " . date('Y-m-d H:i:s') . "\nIP: " . ($_SERVER['REMOTE_ADDR'] ?? 'Unknown') . "\n\nEnter this code to verify your device. This device will be trusted for 10 days. Code expires in $expiryMinutes minutes.";
         
         $mail->send();
-        error_log("✅ Email sent successfully to: " . $email);
         return true;
     } catch (Exception $e) {
         error_log("❌ Mailer Error: {$mail->ErrorInfo}");

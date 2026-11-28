@@ -149,13 +149,14 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
       <!-- Inline attempt + info banners -->
       <div id="alert" class="alert alert-error hidden mb-2" role="alert"></div>
       <div id="info"  class="alert alert-info  hidden mb-4" role="status"></div>
-<!-- Include the reCAPTCHA v2 script in the head or before </body> -->
-
-
+<?php if ($showCaptcha): ?>
+<!-- reCAPTCHA appears after a couple of failed sign-ins from this network or for this name (LoginController.php). -->
 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
-
+<?php endif; ?>
 
 <form id="loginForm" class="auth-form" novalidate action="index.php" method="POST">
+  <?= hr3_form_token_field() ?>
+  <input type="hidden" name="action" value="login">
 
   <?php if (!empty($errors)): ?>
   <div class="alert alert-error" role="alert">
@@ -163,11 +164,14 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
       <p><?php echo htmlspecialchars($error); ?></p>
     <?php endforeach; ?>
   </div>
+  <?php elseif ($notice !== ''): ?>
+  <div class="alert alert-info" role="status"><p><?= htmlspecialchars($notice) ?></p></div>
   <?php endif; ?>
 
   <!-- Username -->
   <div class="field">
-    <input id="username" name="username" type="text" autocomplete="username"
+    <input id="username" name="username" type="text" autocomplete="username webauthn"
+      value="<?= htmlspecialchars($postedUsername, ENT_QUOTES, 'UTF-8') ?>"
       class="input peer" placeholder=" " required aria-describedby="userHelp">
     <label for="username" class="float-label">Email or username</label>
     <span class="icon-right pr-2" aria-hidden="true">
@@ -209,8 +213,10 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
 
   </div>
 
+  <?php if ($showCaptcha): ?>
   <!-- reCAPTCHA v2 Checkbox -->
   <div class="g-recaptcha auth-captcha" data-sitekey="<?= htmlspecialchars(hr3_env('RECAPTCHA_SITE_KEY', ''), ENT_QUOTES, 'UTF-8') ?>"></div>
+  <?php endif; ?>
 <!-- Terms & Conditions -->
 <div class="auth-checkbox-row auth-terms">
   <input type="checkbox" id="terms" name="terms" required checked>
@@ -251,6 +257,11 @@ document.querySelector("form").addEventListener("submit", function () {
 </script>
 
 <div class="auth-alternatives">
+  <!-- Passkey (Face ID, Touch ID, Windows Hello, security key): shown only where the browser supports passkeys -->
+  <button id="passkeySignInBtn" type="button" class="btn btn-outline auth-passkey" hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 9.5-4.9"/><circle cx="17.5" cy="14.5" r="2.5"/><path d="m19.3 16.3 2.7 2.7-1.5 1.5M20.5 18.5l-1 1"/></svg>
+    <span data-passkey-label>Sign in with a passkey</span>
+  </button>
   <!-- Quick Sign-In Button -->
   <button id="quickSignInBtn" type="button" class="btn btn-outline">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/></svg>
@@ -285,9 +296,9 @@ document.querySelector("form").addEventListener("submit", function () {
 <div id="deviceVerificationModal" class="modal hidden">
     <div class="modal-content">
         <div class="modal-header">
-              <h3 class="text-xl font-bold  text-slate-500 dark:text-slate-400 mb-4"> Device Verification</h3>
+              <h3 class="text-xl font-bold  text-slate-500 dark:text-slate-400 mb-4">Verify this browser</h3>
 
-          
+
             <button type="button" class="modal-close" onclick="closeDeviceModal()" aria-label="Close modal">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M18 6L6 18M6 6l12 12"/>
@@ -296,27 +307,26 @@ document.querySelector("form").addEventListener("submit", function () {
         </div>
 
         <div class="modal-body">
-            <?php if ($success_msg): ?>
-                <div class="alert alert-success">
-                    <?php echo htmlspecialchars($success_msg); ?>
-                </div>
+            <?php if ($loginStep === 'email' && $stepNotice !== ''): ?>
+                <div class="alert alert-success" role="status"><?= htmlspecialchars($stepNotice) ?></div>
             <?php endif; ?>
-            
-            <?php if (!empty($errors)): ?>
-                <div class="alert alert-error">
-                    <?php foreach ($errors as $error): ?>
+
+            <?php if ($loginStep === 'email' && !empty($stepErrors)): ?>
+                <div class="alert alert-error" role="alert">
+                    <?php foreach ($stepErrors as $error): ?>
                         <?php echo htmlspecialchars($error); ?><br>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
-            
+
             <p class="modal-description">
-                A verification code has been sent to your email address.
-                Enter the 6-digit code below to authorize this device for 
-                <strong class="highlight">10 days</strong>.
+                This browser has not been used with your account before, so we emailed you a 6-digit code.
+                Enter it below and this browser is trusted for
+                <strong class="highlight"><?= HR3_AUTH_DEVICE_DAYS ?> days</strong>.
             </p>
-            
-            <form method="POST" id="deviceVerificationForm">
+
+            <form method="POST" id="deviceVerificationForm" action="index.php">
+                <?= hr3_form_token_field() ?>
                 <input type="hidden" name="action" value="verify_device">
                 
                 <div class="code-inputs">
@@ -337,26 +347,28 @@ document.querySelector("form").addEventListener("submit", function () {
                 <input type="hidden" name="verification_code" id="fullCode">
                 
                 <button type="submit" id="verifyBtn" class="btn btn-primary btn-full">
-                    <span id="btnVerifyText">Verify Device</span>
+                    <span id="btnVerifyText">Verify and sign in</span>
                 </button>
-                
+
                 <div id="verificationStatus" class="status-message"></div>
             </form>
-            
+
             <div class="modal-footer">
-                <p class="resend-text">
-                    Didn't receive the code? 
-                    <a href="?resend=1" id="resendLink" class="resend-link">
-                        Resend Code
-                    </a>
-                    <span id="resendTimer" class="resend-timer hidden">
-                        (Wait <span id="waitTime">60</span>s)
-                    </span>
-                </p>
-                
                 <div id="countdown" class="countdown-timer">
                     <span class="countdown-label">Code expires in:</span>
-                    <span id="timer" class="countdown-time">10:00</span>
+                    <span id="deviceTimer" class="countdown-time" data-seconds="<?= (int) $codeSecondsLeft ?>">--:--</span>
+                </div>
+                <div class="auth-step-actions">
+                    <form method="POST" action="index.php">
+                        <?= hr3_form_token_field() ?>
+                        <input type="hidden" name="action" value="resend_code">
+                        <button type="submit" class="auth-link-button" id="resendLink">Send a new code</button>
+                    </form>
+                    <form method="POST" action="index.php">
+                        <?= hr3_form_token_field() ?>
+                        <input type="hidden" name="action" value="cancel">
+                        <button type="submit" class="auth-link-button">Use a different account</button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -470,10 +482,11 @@ function closeDeviceModal() {
 document.addEventListener('DOMContentLoaded', function() {
     const modal = document.getElementById('deviceVerificationModal');
     
-    // Show modal if needed
-    <?php if (isset($_SESSION['verification_user_id'])): ?>
+    // Show modal if needed (the controller keeps the second step in the session)
+    <?php if ($loginStep === 'email'): ?>
         modal.classList.add('active');
         document.body.style.overflow = 'hidden';
+        updateFullCode();
         
         // Start timer
         startCountdown();
@@ -489,9 +502,9 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function startCountdown() {
-    let timeLeft = 600; // 10 minutes in seconds
-    const timerElement = document.getElementById('timer');
+    const timerElement = document.getElementById('deviceTimer');
     const countdownElement = document.getElementById('countdown');
+    let timeLeft = Number(timerElement?.dataset.seconds || 0); // from the server: the code's real expiry
     
     function updateTimer() {
         const minutes = Math.floor(timeLeft / 60);
@@ -518,7 +531,7 @@ function startCountdown() {
             // Code expired
             if (countdownElement) {
                 countdownElement.innerHTML = 
-                    '<span class="text-red-600 font-semibold">Code expired. Please request a new one.</span>';
+                    '<span class="text-red-600 font-semibold">Code expired. Tap "Send a new code".</span>';
             }
             
             // Disable form
@@ -552,8 +565,10 @@ function startCountdown() {
     </p>
 
     <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">
-      Share this code with an approved device to login.
+      On a phone or computer where you are already signed in, open your profile menu →
+      <span class="font-medium">Approve a sign-in</span> and enter this code. You will see this browser's details before you approve.
     </p>
+    <p id="quickSignStatus" class="auth-sign-in-status" role="status"></p>
 
     <!-- Fixed Countdown - changed ID to avoid conflict -->
     <p id="quickSignCountdown" class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">--s</p>
@@ -615,6 +630,7 @@ btn.addEventListener('click', async () => {
 
         const codeId = data.id;
         codeEl.textContent = data.code;
+        document.getElementById('quickSignStatus').textContent = '';
         openModal();
 
         // Countdown timer - Fixed to show actual seconds
@@ -640,9 +656,16 @@ btn.addEventListener('click', async () => {
         if (pollTimer) clearInterval(pollTimer);
         
         pollTimer = setInterval(async () => {
-            const check = await fetch(`user/check_code_status.php?id=${codeId}`);
+            const check = await fetch(`user/check_code_status.php?id=${encodeURIComponent(codeId)}`);
             const status = await check.json();
 
+            if (status.denied) {
+                clearInterval(countdownTimer);
+                clearInterval(pollTimer);
+                countdownEl.textContent = '';
+                document.getElementById('quickSignStatus').textContent = 'This request was denied on the other device.';
+                return;
+            }
             if (status.approved) {
                 clearInterval(countdownTimer);
                 clearInterval(pollTimer);
@@ -674,6 +697,7 @@ modal.addEventListener('click', (e) => {
 });
 </script>
 
+<script src="<?= hr3_url('/assets/vendor/qrcode/qrcode-generator.js') ?>"></script>
 <!-- QR Sign-In Modal -->
 <div id="qrSignModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
   <div id="qrSignModalContent"
@@ -688,8 +712,10 @@ modal.addEventListener('click', (e) => {
     </div>
 
     <p class="text-sm text-gray-500 dark:text-gray-400 mt-3">
-      Open <span class="font-medium">Profile → Quick Sign In</span> on your trusted device, then scan this QR.
+      On a phone where you are already signed in, open your profile menu → <span class="font-medium">Approve a sign-in</span>
+      → <span class="font-medium">Scan QR code</span>, then check this browser's details and approve.
     </p>
+    <p id="qrSignStatus" class="auth-sign-in-status" role="status"></p>
 
     <p id="qrSignCountdown" class="text-sm font-medium text-gray-700 dark:text-gray-300 mt-2">--s</p>
 
@@ -736,14 +762,12 @@ function closeQrModal() {
 }
 
 function renderQr(payload) {
+  // Drawn in this browser (assets/vendor/qrcode/qrcode-generator.js): the sign-in token never goes to another website.
   qrBox.innerHTML = '';
-  const img = document.createElement('img');
-  img.alt = 'QR Code';
-  img.width = 220;
-  img.height = 220;
-  // Use remote image QR generator to avoid JS library issues
-  img.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(payload)}`;
-  qrBox.appendChild(img);
+  const qr = qrcode(0, 'M');
+  qr.addData(payload);
+  qr.make();
+  qrBox.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true, alt: 'QR code for signing in' });
 }
 
 qrBtn.addEventListener('click', async () => {
@@ -759,6 +783,7 @@ qrBtn.addEventListener('click', async () => {
     }
 
     renderQr(data.payload);
+    document.getElementById('qrSignStatus').textContent = '';
     openQrModal();
 
     // Countdown
@@ -780,6 +805,14 @@ qrBtn.addEventListener('click', async () => {
     qrPollTimer = setInterval(async () => {
       const check = await fetch(`user/check_qr_login_status.php?id=${encodeURIComponent(data.id)}`);
       const status = await check.json();
+      if (status && status.denied) {
+        clearInterval(qrCountdownTimer);
+        clearInterval(qrPollTimer);
+        qrCountdownEl.textContent = '';
+        qrBox.innerHTML = '';
+        document.getElementById('qrSignStatus').textContent = 'This request was denied on the other device.';
+        return;
+      }
       if (status && status.approved && status.token) {
         clearInterval(qrCountdownTimer);
         clearInterval(qrPollTimer);
@@ -807,13 +840,18 @@ $remaining = $step - ($currentUnixTime % $step);
 ?>
 
 <!-- 2FA Modal -->
-<div id="twoFAModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+<div id="twoFAModal" class="<?= $loginStep === '2fa' ? '' : 'hidden ' ?>fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="dialog" aria-modal="true" aria-labelledby="twoFATitle">
   <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg w-96">
-    <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-2 text-center">
+    <h2 id="twoFATitle" class="text-lg font-semibold text-gray-900 dark:text-white mb-2 text-center">
       Two-Factor Authentication
     </h2>
+    <p class="text-sm text-center text-gray-500 dark:text-gray-400 mb-3">Enter the 6-digit code from your authenticator app.</p>
+    <?php if ($loginStep === '2fa' && !empty($stepErrors)): ?>
+      <div class="alert alert-error" role="alert"><?php foreach ($stepErrors as $error): ?><?= htmlspecialchars($error) ?><br><?php endforeach; ?></div>
+    <?php endif; ?>
 
-    <form method="POST" action="" id="twoFAForm" class="space-y-4">
+    <form method="POST" action="index.php" id="twoFAForm" class="space-y-4">
+      <?= hr3_form_token_field() ?>
       <input type="hidden" name="action" value="verify_2fa">
       <input type="hidden" name="2fa_code" id="final2FACode">
       <input type="hidden" name="mode" id="authMode" value="otp">
@@ -865,13 +903,17 @@ $remaining = $step - ($currentUnixTime % $step);
 
       <!-- Buttons -->
       <div class="flex justify-end gap-2 pt-4">
-        <button type="button" onclick="document.getElementById('twoFAModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-gray-200 transition">
+        <button type="submit" form="cancelLoginForm" class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-gray-200 transition">
           Cancel
         </button>
         <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow transition">
           Verify
         </button>
       </div>
+    </form>
+    <form id="cancelLoginForm" method="POST" action="index.php" hidden>
+      <?= hr3_form_token_field() ?>
+      <input type="hidden" name="action" value="cancel">
     </form>
   </div>
 </div>
@@ -970,6 +1012,8 @@ $remaining = $step - ($currentUnixTime % $step);
     const switchToOTP = document.getElementById('switchToOTP');
 
     if (useRecovery) {
+      inputs.forEach(input => { input.value = ''; });
+      finalInput.value = '';
       otpWrapper.classList.add('hidden');
       recoveryWrapper.classList.remove('hidden');
       timerWrapper.classList.add('hidden');
@@ -989,6 +1033,44 @@ $remaining = $step - ($currentUnixTime % $step);
 </script>
 
 
+
+<script>
+// The authenticator-code window opens when the password was right and 2FA is on (LoginController.php).
+<?php if ($loginStep === '2fa'): ?>
+document.addEventListener('DOMContentLoaded', () => {
+  const first = document.querySelector('#twoFAModal .otp-box');
+  if (first) first.focus();
+});
+<?php endif; ?>
+</script>
+
+<script src="assets/js/passkeys.js?v=<?= filemtime(hr3_public_path('assets/js/passkeys.js')) ?>"></script>
+<script>
+// "Sign in with a passkey": shown only when this browser supports passkeys (assets/js/passkeys.js).
+(function () {
+  const button = document.getElementById('passkeySignInBtn');
+  if (!button || !window.AtieraPasskeys || !AtieraPasskeys.supported()) return;
+  button.hidden = false;
+  const label = button.querySelector('[data-passkey-label]');
+  const tokenInput = document.querySelector('#loginForm input[name="_token"]');
+  const alertBox = document.getElementById('alert');
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    label.textContent = 'Waiting for your passkey…';
+    alertBox.classList.add('hidden');
+    try {
+      const result = await AtieraPasskeys.signIn('user/passkey_login.php', tokenInput ? tokenInput.value : '');
+      label.textContent = 'Signing you in…';
+      window.location.href = result.redirect;
+    } catch (error) {
+      button.disabled = false;
+      label.textContent = 'Sign in with a passkey';
+      alertBox.textContent = AtieraPasskeys.message(error);
+      alertBox.classList.remove('hidden');
+    }
+  });
+})();
+</script>
 
   <!-- ===== Center Popup (success/goodbye only; slow animations) ===== -->
   <div id="popupBackdrop" class="hidden fixed inset-0 z-[60] bg-black/40 backdrop-blur-[2px] will-change-[opacity]"></div>

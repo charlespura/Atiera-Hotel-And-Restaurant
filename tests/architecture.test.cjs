@@ -63,7 +63,7 @@ test('shared views, support code and configuration have a single canonical locat
     const canonical = [
         'bootstrap/app.php', 'bootstrap/paths.php', 'config/assets.php',
         'config/database/main.php', 'config/database/employee.php',
-        'app/Support/auth_helpers.php', 'app/Support/main_db_json.php',
+        'app/Support/login_security.php', 'app/Support/session_security.php', 'app/Support/main_db_json.php',
         'app/Support/navigation.php',
         'app/Middleware/ensure-active-user.php',
         'app/Services/Mail/account-verification.php', 'app/Services/Mail/device-verification.php',
@@ -75,7 +75,8 @@ test('shared views, support code and configuration have a single canonical locat
     ];
     for (const file of canonical) assert.ok(fs.statSync(path.join(root, file)).isFile(), file);
     for (const obsolete of ['profile.php', 'loader.php', 'sidebar.php', 'userDelete.php', 'mailer.php',
-        'dbconnection', 'Mailer', 'helpers', 'src', 'css', 'js', 'hr3_databases.sql', 'text', 'config/GoogleAuthenticator-master']) {
+        'dbconnection', 'Mailer', 'helpers', 'src', 'css', 'js', 'hr3_databases.sql', 'text', 'config/GoogleAuthenticator-master',
+        'app/Support/auth_helpers.php', 'public/mobileAppApi', 'public/include/verify_device.php']) {
         assert.equal(fs.existsSync(path.join(root, obsolete)), false, `${obsolete} must not duplicate canonical source`);
     }
 });

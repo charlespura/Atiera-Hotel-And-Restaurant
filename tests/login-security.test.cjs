@@ -1,0 +1,182 @@
+// Staff sign-in security (docs/login-security.md). Source checks and PHP helpers that need no database.
+// The full flows (password, email code, 2FA, remember me, passkeys, Quick/QR, "wasn't me") are checked against
+// the local database by tests/e2e/login-security-e2e.cjs.
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const xamppPhp = '/Applications/XAMPP/xamppfiles/bin/php';
+const phpBinary = process.env.PHP_BINARY || (fs.existsSync(xamppPhp) ? xamppPhp : 'php');
+
+function runPhp(t, code) {
+    const result = spawnSync(phpBinary, ['-r', `require '${root}/app/Support/login_security.php'; ${code}`], { encoding: 'utf8' });
+    if (result.error?.code === 'ENOENT') {
+        t.skip('PHP is unavailable.');
+        return null;
+    }
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    return JSON.parse(result.stdout);
+}
+
+test('every sign-in method finishes in one place that gives the browser a new session ID', () => {
+    const service = read('app/Support/login_security.php');
+    const finish = service.slice(service.indexOf('function hr3_auth_complete_login'), service.indexOf('function hr3_auth_cleanup'));
+    assert.match(finish, /\$_SESSION = \[\];\s*session_regenerate_id\(true\);/, 'old session data is dropped and the ID replaced');
+    for (const [file, method] of [
+        ['app/Http/Controllers/Auth/LoginController.php', "'password'"], ['app/Http/Controllers/Auth/LoginController.php', "'email code'"],
+        ['app/Http/Controllers/Auth/LoginController.php', "'remember me'"], ['public/user/passkey_login.php', "'passkey'"],
+        ['public/user/quick_login_redirect.php', "'Quick sign-in'"], ['public/user/qr_login_redirect.php', "'QR code'"],
+    ]) {
+        assert.match(read(file), new RegExp(`hr3_auth_complete_login\\([^;]*${method}`), `${file} signs in through hr3_auth_complete_login with ${method}`);
+    }
+    assert.equal(fs.existsSync(path.join(root, 'app/Support/auth_helpers.php')), false, 'the second finalizeLogin() is gone');
+    assert.doesNotMatch(read('app/Http/Controllers/Auth/LoginController.php'), /function finalizeLogin/);
+});
+
+test('2FA is asked on every password sign-in when it is on, including on new browsers', () => {
+    const controller = read('app/Http/Controllers/Auth/LoginController.php');
+    const after = controller.slice(controller.indexOf('function hr3_login_after_password'), controller.indexOf('try {'));
+    assert.ok(after.indexOf("two_factor_enabled") < after.indexOf('hr3_auth_current_device'), 'the 2FA check comes before the trusted-browser shortcut');
+    assert.match(controller, /hr3_auth_check_second_factor\(/);
+    assert.doesNotMatch(controller, /echo "<script>[^"]*twoFAModal/, 'the window is opened by the view, not by a script printed before <html>');
+    assert.match(read('resources/views/auth/login.php'), /id="twoFAModal" class="<\?= \$loginStep === '2fa'/);
+});
+
+test('codes and tokens are never logged or stored in plain text', () => {
+    for (const file of ['app/Http/Controllers/Auth/LoginController.php', 'app/Support/login_security.php', 'app/Services/Mail/device-verification.php']) {
+        const source = read(file);
+        assert.doesNotMatch(source, /error_log\([^)]*\$(verificationCode|code|enteredCode|hashedCode|token|secret)\b/i, `${file} logs no codes`);
+        assert.doesNotMatch(source, /debug_verification_code|DEBUG:/, `${file} has no debug code output`);
+    }
+    const service = read('app/Support/login_security.php');
+    assert.match(service, /hash\('sha256', \$secret\)/, 'cookie secrets are stored as SHA-256');
+    assert.doesNotMatch(service + read('app/Http/Controllers/Auth/LoginController.php'), /remember_token|device_token\b/, 'the old plain-text columns are not used');
+});
+
+test('locks: the account and the IP address are checked separately, and wrong codes count', () => {
+    const controller = read('app/Http/Controllers/Auth/LoginController.php');
+    assert.match(controller, /hr3_auth_ip_locked\(\$mainConn, \$ip\)/);
+    assert.match(controller, /hr3_auth_account_locked\(\$mainConn, \$userId, \$postedUsername\)/);
+    assert.equal((controller.match(/hr3_auth_record_attempt\(\$mainConn, \$pending\['user_id'\], \$pending\['username'\], 'FAILED'\)/g) || []).length, 3,
+        'a wrong authenticator code, a wrong email code and a cancelled email code count toward the account lock');
+    const password = controller.indexOf('password_verify($password');
+    assert.ok(password > 0 && password < controller.indexOf("This account is turned off"), 'account state is only told after the right password');
+    assert.match(controller, /\$user\['password_hash'\] \?\? HR3_AUTH_DUMMY_HASH/, 'unknown names cost a password check too');
+});
+
+test('every sign-in form and endpoint checks a form token', () => {
+    const view = read('resources/views/auth/login.php');
+    assert.equal((view.match(/hr3_form_token_field\(\)/g) || []).length, 6, 'password, email code, resend, cancel, 2FA and its cancel');
+    assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /if \(\$action !== '' && !hr3_form_token_valid\(\)\)/);
+    for (const file of ['public/user/passkey_login.php', 'public/user/passkey_register.php']) {
+        assert.match(read(file), /hash_equals\(hr3_form_token\(\), \$token\)/, file);
+    }
+    for (const file of ['public/user/quick_signin.php', 'public/user/security.php']) {
+        assert.match(read(file), /hr_csrf_check\(\);/, file);
+    }
+    assert.equal(fs.existsSync(path.join(root, 'public/user/approve_qr_login.php')), false, 'the GET-able QR approval endpoint is gone');
+});
+
+test('Quick and QR sign-in links work once and only after approval on "Is this you?"', () => {
+    for (const [file, table] of [['public/user/quick_login_redirect.php', 'quick_login_codes'], ['public/user/qr_login_redirect.php', 'qr_login_tokens']]) {
+        const source = read(file);
+        assert.match(source, new RegExp(`UPDATE ${table} SET consumed_at = NOW\\(\\)[\\s\\S]*?consumed_at IS NULL AND denied_at IS NULL`), `${file} uses the link up`);
+        assert.match(source, /=== 1;/, `${file} signs in only when this request used it`);
+    }
+    const page = read('public/user/quick_signin.php');
+    assert.match(page, /Is this you\?/);
+    assert.match(page, /jsQR\.js/, 'iPhone Safari has no BarcodeDetector: jsQR reads the camera instead');
+    assert.match(page, /const QUICK_LOOKUP_LIMIT = 10;/, 'codes cannot be guessed from the approval page');
+    assert.doesNotMatch(read('public/user/generate_quick_code.php'), /'token' =>/, 'the sign-in token is not handed out before approval');
+});
+
+test('QR codes are drawn in the browser: no secret or token goes to a QR website', () => {
+    for (const dir of ['public', 'resources', 'app']) {
+        const files = fs.readdirSync(path.join(root, dir), { recursive: true }).filter(f => /\.(php|js)$/.test(f) && !String(f).includes('vendor'));
+        for (const file of files) {
+            assert.doesNotMatch(fs.readFileSync(path.join(root, dir, file), 'utf8'), /api\.qrserver\.com|chart\.googleapis\.com/, `${dir}/${file}`);
+        }
+    }
+    assert.ok(fs.existsSync(path.join(root, 'public/assets/vendor/qrcode/qrcode-generator.js')));
+    assert.ok(fs.existsSync(path.join(root, 'public/assets/vendor/jsqr/jsQR.js')));
+});
+
+test('signed-in pages end sessions signed out elsewhere and hold 2FA roles on the setup page', () => {
+    const bootstrap = read('bootstrap/app.php');
+    assert.match(bootstrap, /hr3_auth_check_session\(\$conn, \(string\) \$_SESSION\['user_id'\]\)/);
+    assert.match(bootstrap, /index\.php\?signedout=1/);
+    assert.match(bootstrap, /\['user\/security\.php', 'user\/keepalive\.php'\]/);
+    assert.match(read('bootstrap/paths.php'), /session_security\.php/, 'cookie settings are applied before any session starts');
+    const settings = read('app/Support/session_security.php');
+    for (const setting of ['use_strict_mode', 'cookie_httponly', 'cookie_samesite', 'use_only_cookies']) {
+        assert.match(settings, new RegExp(`session\\.${setting}`));
+    }
+    assert.match(read('public/user/changePassword.php'), /hr3_auth_after_password_change\(\$conn, \$user_id, true\)/);
+    assert.match(read('public/user/resetPassword.php'), /hr3_auth_after_password_change\(\$conn, \$user_id, false\)/);
+});
+
+test('the retired mobile app API is gone', () => {
+    assert.equal(fs.existsSync(path.join(root, 'public/mobileAppApi')), false);
+    assert.doesNotMatch(read('public/.htaccess'), /mobileAppApi/);
+});
+
+test('browser names read naturally', (t) => {
+    const out = runPhp(t, `echo json_encode(array_map('hr3_auth_device_label', [
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0',
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+        'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
+        'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0', '',
+    ]));`);
+    if (!out) return;
+    assert.deepEqual(out, ['Chrome on macOS', 'Edge on Windows', 'Safari on iPhone', 'Chrome on Android', 'Firefox on Linux', 'Browser on an unknown system']);
+});
+
+test('an authenticator code works once, within one step either side', (t) => {
+    const out = runPhp(t, `require_once HR3_ROOT . '/lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
+        $ga = new PHPGangsta_GoogleAuthenticator(); $secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'; $now = intdiv(time(), 30);
+        echo json_encode([
+            'now' => hr3_auth_totp_step($secret, $ga->getCode($secret, $now)) === $now,
+            'previous' => hr3_auth_totp_step($secret, $ga->getCode($secret, $now - 1)) === $now - 1,
+            'too_old' => hr3_auth_totp_step($secret, $ga->getCode($secret, $now - 3)),
+            'replayed' => hr3_auth_totp_step($secret, $ga->getCode($secret, $now), $now),
+            'later_after_use' => hr3_auth_totp_step($secret, $ga->getCode($secret, $now + 1), $now) === $now + 1,
+            'garbage' => hr3_auth_totp_step($secret, '12ab'),
+        ]);`);
+    if (!out) return;
+    assert.deepEqual(out, { now: true, previous: true, too_old: null, replayed: null, later_after_use: true, garbage: null });
+});
+
+test('shared demo accounts are recognised by their "demo." username', (t) => {
+    const out = runPhp(t, `echo json_encode(array_map('hr3_auth_is_demo_account', ['demo.finmanager', 'Demo.Admin', ' demo.payroll', 'demoadmin', 'admin.demo', '', null]));`);
+    if (!out) return;
+    assert.deepEqual(out, [true, true, true, false, false, false, false]);
+    const service = read('app/Support/login_security.php');
+    assert.match(service.slice(service.indexOf('function hr3_auth_2fa_required_roles')), /hr3_auth_is_demo_account\(\$user\['username'\]\)/);
+    assert.match(read('public/user/security.php'), /case '2fa_start':\s*if \(\$isDemo\)/);
+});
+
+test('cookie values must have the exact "<id>.<secret>" shape', (t) => {
+    const out = runPhp(t, `echo json_encode([
+        hr3_auth_split_cookie(str_repeat('a', 32) . '.' . str_repeat('b', 64)),
+        hr3_auth_split_cookie(str_repeat('a', 64)),
+        hr3_auth_split_cookie(str_repeat('A', 32) . '.' . str_repeat('b', 64)),
+        hr3_auth_split_cookie(['x']),
+    ]);`);
+    if (!out) return;
+    assert.deepEqual(out, [['a'.repeat(32), 'b'.repeat(64)], [null, null], [null, null], [null, null]]);
+});
+
+test('the migration can be imported twice', () => {
+    const sql = read('database/migrations/20261207_login_security.sql');
+    assert.doesNotMatch(sql, /CREATE TABLE (?!IF NOT EXISTS)/);
+    assert.doesNotMatch(sql, /ADD COLUMN (?!IF NOT EXISTS)/);
+    assert.doesNotMatch(sql, /ADD INDEX (?!IF NOT EXISTS)/);
+    for (const table of ['user_devices', 'user_sessions', 'user_passkeys', 'login_alerts']) {
+        assert.match(sql, new RegExp(`CREATE TABLE IF NOT EXISTS ${table} \\(`));
+    }
+});

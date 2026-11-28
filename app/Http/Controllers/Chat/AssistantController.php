@@ -134,6 +134,13 @@ try {
     if (!$user || !(int) $user['is_active']) {
         hr3_chatbot_json(['success' => false, 'error' => 'Your account is unavailable. Please log in again.'], 401);
     }
+    // Signed out from another browser, by "Wasn't me" or a password change (app/Support/login_security.php).
+    // Checked here, with the first database query, so cheap guards above still run before any database work.
+    require_once HR3_ROOT . '/app/Support/login_security.php';
+    if (hr3_auth_ready($mainConn) && hr3_auth_one($mainConn, 'SELECT 1 AS x FROM user_sessions WHERE session_hash = ? AND (ended_at IS NOT NULL OR user_id <> ?)',
+            [hr3_auth_session_hash(), $userId]) !== null) {
+        hr3_chatbot_json(['success' => false, 'error' => 'This browser was signed out. Please log in again.'], 401);
+    }
     $stmt = $empConn->prepare('SELECT e.employee_id, e.user_id, e.first_name, e.last_name, e.department_id, d.name AS department_name, p.title AS position_title FROM employees e LEFT JOIN departments d ON e.department_id = d.department_id LEFT JOIN positions p ON e.position_id = p.position_id WHERE e.user_id = ? AND e.employee_id = ? LIMIT 1');
     $stmt->bind_param('ss', $userId, $employeeId);
     $stmt->execute();

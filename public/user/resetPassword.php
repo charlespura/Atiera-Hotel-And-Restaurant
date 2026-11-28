@@ -48,6 +48,10 @@ if ($linkValid && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute();
         $stmt->close();
 
+        // Whoever knew the old password is signed out everywhere, and "Remember me" stops (app/Support/login_security.php).
+        require_once __DIR__ . '/../../app/Support/login_security.php';
+        hr3_auth_after_password_change($conn, $user_id, false);
+
         // The link works once.
         $stmt = $conn->prepare("DELETE FROM password_resets WHERE token=?");
         $stmt->bind_param("s", $token);
