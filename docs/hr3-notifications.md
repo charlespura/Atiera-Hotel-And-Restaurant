@@ -11,7 +11,7 @@ HR3 notifications used to come from database triggers. Those triggers were never
 - could not tell who acted, so admins were told about their own changes;
 - sent everything to every admin.
 
-Each part moves to PHP with a migration that removes its triggers: [20261202](../database/migrations/20261202_hr3_notifications_in_php.sql) for Shift & Schedule, [20261203](../database/migrations/20261203_leave_notifications_in_php.sql) for Leave. Import each one after updating the code; until then the trigger and the code both send. Data rules stay in the database: `trg_claim_expense_*` keep each claim's total equal to its expenses. A backup of the original triggers can be made with `SHOW CREATE TRIGGER` before importing.
+Each part moves to PHP with a migration that removes its triggers: [20261202](../database/migrations/20261202_hr3_notifications_in_php.sql) for Shift & Schedule, [20261203](../database/migrations/20261203_leave_notifications_in_php.sql) for Leave, [20261204](../database/migrations/20261204_claim_notifications_in_php.sql) for Claims. Import each one after updating the code; until then the trigger and the code both send. Data rules stay in the database: `trg_claim_expense_*` keep each claim's total equal to its expenses. A backup of the original triggers can be made with `SHOW CREATE TRIGGER` before importing.
 
 ## Rules
 
@@ -43,6 +43,19 @@ Saving only a note does not notify anyone. An approved request is applied to the
 
 Leave messages are sent at the end of the request, after the balance is updated, so an approval shows the days really left; a change that was rolled back sends nothing. An approval does not also send a balance message. New hires' first balances (created when HR1 hires an applicant) do not send one message per leave type.
 
+## Claims
+
+| When | Who is told | Example | Alerts |
+|---|---|---|---|
+| A claim is submitted: Claims page, mobile app, chatbot API | Users with `claims.approve` for the employee's department | "Tess Cruz submitted claim 20261128093012 for ₱1,250.00 (Transportation). Purpose: Taxi to the supplier." | On |
+| A claim is approved | The employee | "Your claim 20261128093012 for ₱1,250.00 (Transportation) was approved. Finance will release the payment." | On |
+| A peso claim is approved | Users with `disbursement.release` (it appears in FIN → Payments, like approved payroll) | "Tess Cruz's claim 20261128093012 for ₱1,250.00 (Transportation) was approved. Pay it in FIN → Payments." | On |
+| A claim in another currency is approved | Users with `claims.pay` for the employee's department | "… was approved. Mark it paid in Claims after paying it." | On |
+| A claim is rejected, or cancelled by someone else | The employee, with the reason | "Your claim 20261128093012 for ₱1,250.00 (Transportation) was not approved. Reason: No official receipt." | On |
+| A claim is marked paid in the mobile app or chatbot API | The employee | "Your claim 20261128093012 for ₱1,250.00 (Transportation) was paid." | On |
+
+A draft (Initiated) tells nobody until it is submitted. FIN → Payments sends its own "Claim paid" message with the payment method, so it does not use these helpers; before, the trigger sent a second one. A bulk action tells only the employees whose claims it changed.
+
 ## Still sent by database triggers
 
-Claims, timesheet decisions and attendance issues. These triggers check the group switch in Settings → Notification Management themselves (they skip the notification when the group is off). They move to PHP in the next steps.
+Timesheet decisions and attendance issues. These triggers check the group switch in Settings → Notification Management themselves (they skip the notification when the group is off). They move to PHP in the next steps.

@@ -14,6 +14,7 @@ include __DIR__ . '/../../config/database/employee.php'; // Employee DB
 $empConn = $conn;
 
 include __DIR__ . '/../../config/database/main.php';   // Claims DB (also has user roles)
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $claimsConn = $conn;
 
 // --------------------
@@ -718,6 +719,7 @@ function approveClaim($conn, $empConn, $employeeId, $role, $userDepartmentId, $c
         $commentStmt->bind_param("ssss", $commentId, $claimId, $employeeId, $commentText);
         $commentStmt->execute();
         
+        hr3_claim_decided($claimId, $GLOBALS['userId'] ?? null); // tell the employee, and whoever pays it
         echo json_encode([
             'success' => true,
             'message' => 'Claim approved successfully',
@@ -815,6 +817,7 @@ function rejectClaim($conn, $empConn, $employeeId, $role, $userDepartmentId, $ca
         $commentStmt->bind_param("ssss", $commentId, $claimId, $employeeId, $commentText);
         $commentStmt->execute();
         
+        hr3_claim_decided($claimId, $GLOBALS['userId'] ?? null, $reason); // tell the employee, with the reason
         echo json_encode([
             'success' => true,
             'message' => 'Claim rejected successfully',
@@ -900,6 +903,7 @@ function payClaim($conn, $empConn, $employeeId, $role, $canPay) {
         $commentStmt->bind_param("ssss", $commentId, $claimId, $employeeId, $commentText);
         $commentStmt->execute();
         
+        hr3_claim_decided($claimId, $GLOBALS['userId'] ?? null); // tell the employee
         echo json_encode([
             'success' => true,
             'message' => 'Claim marked as paid successfully',
@@ -989,6 +993,7 @@ function cancelClaim($conn, $empConn, $employeeId, $role, $userDepartmentId, $ca
     $stmt->bind_param("sss", $employeeId, $reason, $claimId);
     
     if ($stmt->execute() && $stmt->affected_rows > 0) {
+        hr3_claim_decided($claimId, $GLOBALS['userId'] ?? null); // tell the employee when someone else cancelled it
         echo json_encode([
             'success' => true,
             'message' => 'Claim cancelled successfully'
@@ -1106,20 +1111,18 @@ function bulkClaimAction($conn, $empConn, $employeeId, $role, $userDepartmentId,
     
     $updateSql .= ", updated_at = NOW() WHERE claim_id IN ($idsList)";
     
-    // Add status filters based on action
-    switch ($bulkAction) {
-        case 'Approved':
-        case 'Rejected':
-            $updateSql .= " AND status = 'Submitted'";
-            break;
-        case 'Cancelled':
-            $updateSql .= " AND status IN ('Initiated', 'Submitted')";
-            break;
-    }
-    
+    // Add status filters based on action: approve and reject submitted claims, cancel drafts and submitted ones
+    $statusFilter = $bulkAction === 'Cancelled' ? "status IN ('Initiated', 'Submitted')" : "status = 'Submitted'";
+    $updateSql .= " AND $statusFilter";
+    // Only the claims this update changes get a message (the others were already decided)
+    $changing = $conn->query("SELECT claim_id FROM claims WHERE claim_id IN ($idsList) AND $statusFilter")->fetch_all(MYSQLI_ASSOC);
+
     if ($conn->query($updateSql)) {
         $affectedRows = $conn->affected_rows;
-        
+        foreach ($changing as $row) {
+            hr3_claim_decided($row['claim_id'], $GLOBALS['userId'] ?? null, $bulkAction === 'Rejected' ? $remarks : null); // tell each employee
+        }
+
         echo json_encode([
             'success' => true,
             'message' => "$affectedRows claim(s) $bulkAction successfully",
@@ -1422,6 +1425,7 @@ function submitClaim($conn, $employeeId) {
     $stmt->bind_param("ss", $claimId, $employeeId);
     
     if ($stmt->execute() && $stmt->affected_rows > 0) {
+        hr3_claim_submitted($claimId, $GLOBALS['userId'] ?? null); // tell the approvers
         echo json_encode([
             'success' => true,
             'message' => 'Claim submitted successfully'

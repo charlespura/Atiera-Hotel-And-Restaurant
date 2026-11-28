@@ -7,6 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 error_reporting(E_ALL);
 
@@ -359,6 +360,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->bind_param("s", $claimId);
             if ($stmt->execute()) {
                 $message = 'Claim submitted successfully!';
+                hr3_claim_submitted($claimId); // tell the approvers
                 $messageType = 'success';
                 unset($_SESSION['created_claim_id']);
             } else {
@@ -394,6 +396,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if ($stmt->execute()) {
                     $message = 'Claim cancelled successfully.';
+                    hr3_claim_decided($claimId); // tell the employee when someone else cancelled it
                     $messageType = 'error'; // red
                     unset($_SESSION['created_claim_id']);
                 } else {
@@ -435,6 +438,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($stmt->execute()) {
                 // Use reference_id in the message
                 $message = "Claim {$referenceId} ({$employeeName}) approved successfully!";
+                hr3_claim_decided($claimId); // tell the employee, and whoever pays it
                 hr3_audit('claims.claim.approve', ['description' => "Approved claim {$referenceId} of {$employeeName}", 'details' => ['claim_id' => $claimId, 'reference_id' => $referenceId, 'employee_id' => $employeeId], 'before' => ['status' => $currentStatus], 'after' => ['status' => 'Approved']]);
                 $messageType = 'success';
                 unset($_SESSION['created_claim_id']);
@@ -467,6 +471,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($stmt->execute()) {
                 $message = 'Claim Rejected successfully.';
+                hr3_claim_decided($claimId); // tell the employee, with the reason
                 hr3_audit('claims.claim.reject', ['description' => 'Rejected claim ' . $claimId . ': ' . $rejectReason, 'details' => ['claim_id' => $claimId, 'reason' => $rejectReason], 'before' => ['status' => $currentStatus], 'after' => ['status' => 'Rejected']]);
                 $messageType = 'success';
                 unset($_SESSION['created_claim_id']);
