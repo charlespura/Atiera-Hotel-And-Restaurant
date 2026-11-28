@@ -1,6 +1,7 @@
 <?php
 /**
- * ADM Facilities reservation: rooms, halls, equipment and vehicles.
+ * ADM Facilities reservation: rooms, halls and equipment. Vehicles moved to LOG2 Fleet on 2026-11-28 (trip
+ * requests with a driver); halls are shared with CORE2 banquets, whose bookings appear here as approved.
  *   facility.reserve: book a facility (pending until approved). A booking that overlaps an
  *                     approved one is refused; attendees cannot exceed the capacity.
  *   facility.manage:  approve or reject bookings (re-checked for clashes), manage the facility list.
@@ -10,7 +11,7 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
 hr_require_any('facility.reserve', 'facility.manage');
 
-const FACILITY_TYPES = ['Room' => 'Room', 'Hall' => 'Hall', 'Equipment' => 'Equipment', 'Vehicle' => 'Vehicle'];
+const FACILITY_TYPES = ['Room' => 'Room', 'Hall' => 'Hall', 'Equipment' => 'Equipment'];
 $me = hr_me();
 $canManage = hr_can('facility.manage');
 
@@ -254,7 +255,8 @@ $editing = $canManage && hr_get('edit') !== '' ? hr_one('SELECT * FROM facilitie
         <label class="hr-field"><span>To</span><input type="time" name="end_time" required></label>
         <label class="hr-field"><span>People (optional)</span><input type="number" name="attendees" min="1"></label>
         <label class="hr-field"><span>Purpose</span><input name="purpose" required maxlength="255" placeholder="For example: Food safety training"></label>
-        <p class="hr-muted" style="margin:0"><?= $canManage ? 'Your bookings are approved at once when there is no clash.' : 'The Administrative office approves bookings. Clashes with approved bookings are refused.' ?></p>
+        <p class="hr-muted" style="margin:0"><?= $canManage ? 'Your bookings are approved at once when there is no clash.' : 'The Administrative office approves bookings. Clashes with approved bookings are refused.' ?>
+          Need a vehicle? <a class="hr-link" href="<?= hr_e(hr3_url('/fleet/trips.php?new=1')) ?>">Request a trip in LOG2 Fleet</a>.</p>
         <button class="ui-button ui-button-primary" type="submit"><?= $canManage ? 'Book' : 'Request booking' ?></button>
       </form>
     <?php endif; ?>
