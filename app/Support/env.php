@@ -24,7 +24,11 @@ function hr3_env(string $key, ?string $default = null): ?string
         $file = [];
         $path = HR3_ROOT . '/.env';
         $content = is_file($path) && is_readable($path) ? (string) file_get_contents($path) : '';
-        if ($content !== '') {
+        if ($content !== '' && !hr3_env_needs_dotenv($content)) {
+            // Every request reads .env (error settings below), so a plain KEY=value file is read without
+            // loading Composer and Dotenv (about 40 files). Dotenv is only loaded for syntax this reader lacks.
+            $file = hr3_env_parse_simple($content);
+        } elseif ($content !== '') {
             if (!class_exists('Dotenv\\Dotenv') && is_file(HR3_ROOT . '/vendor/autoload.php')) {
                 require_once HR3_ROOT . '/vendor/autoload.php';
             }
@@ -39,6 +43,38 @@ function hr3_env(string $key, ?string $default = null): ?string
 
     $value = $file[$key] ?? null;
     return ($value === null || $value === '') ? $default : (string) $value;
+}
+
+/**
+ * True when .env uses syntax hr3_env_parse_simple() might not read the way Dotenv does:
+ * "export KEY=…", ${VAR} references, backslashes, "#" or quotes inside a value, "$" inside quotes,
+ * or a quoted value that does not close on its own line (multi-line or followed by a comment).
+ * tests/env.test.cjs compares both readers on random values to keep this list complete.
+ */
+function hr3_env_needs_dotenv(string $content): bool
+{
+    foreach (preg_split('/\R/', $content) as $line) {
+        $line = trim($line);
+        if ($line === '' || $line[0] === '#') {
+            continue;
+        }
+        if (strpos($line, '=') === false || preg_match('/^export\s/', $line)) {
+            return true; // part of a multi-line value, or an exported variable
+        }
+        $value = trim(explode('=', $line, 2)[1]);
+        if (strpos($value, '${') !== false || strpos($value, '\\') !== false) {
+            return true;
+        }
+        $quote = $value[0] ?? '';
+        if ($quote === '"' || $quote === "'") {
+            if (strlen($value) < 2 || substr($value, -1) !== $quote || strpbrk(substr($value, 1, -1), "\"'#\$") !== false) {
+                return true; // multi-line, followed by a comment, or quotes, "#" or "$" inside
+            }
+        } elseif (strpbrk($value, "#\"'") !== false) {
+            return true; // Dotenv ends an unquoted value at "#", even without a space before it
+        }
+    }
+    return false;
 }
 
 /** KEY=value lines; "#" comments; optional surrounding quotes. */
