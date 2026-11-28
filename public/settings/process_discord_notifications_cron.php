@@ -1,5 +1,20 @@
 <?php
+/**
+ * The Discord job: sends each new notification (alerts on, last day) as a DM to people who connected Discord,
+ * once. The server's cron runs it every minute with php tools/cron/discord_notifications.php.
+ * Opened in a browser it runs only for a signed-in HR administrator (it used to run for anyone who opened the
+ * address, and its output lists notification and employee IDs).
+ */
+if (PHP_SAPI !== 'cli') {
+    require_once __DIR__ . '/../../bootstrap/app.php';
+    $discordJobAllowed = !empty($_SESSION['permissions']) ? hr_can('user.manage') : (($_SESSION['roles'] ?? '') === 'Admin');
+    if (!$discordJobAllowed) {
+        hr_forbidden('Only HR administrators can run the Discord job.');
+    }
+    header('Content-Type: text/plain; charset=utf-8');
+}
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
+require_once __DIR__ . '/../../app/Support/notification_preferences.php';
 error_reporting(E_ALL);
 ini_set('max_execution_time', 300); // 5 minutes max
 
@@ -25,7 +40,8 @@ if ($empDbName) {
 
 require_once __DIR__ . '/send_discord_notification.php';
 
-$bot_token = getenv('DISCORD_BOT_TOKEN');
+// hr3_env() reads the project's .env the same way from the web and from cron.
+$bot_token = hr3_env('DISCORD_BOT_TOKEN') ?: getenv('DISCORD_BOT_TOKEN');
 
 if (!$bot_token) {
     die("Missing Discord bot token\n");
@@ -134,7 +150,20 @@ if ($result->num_rows > 0) {
         $employee_id = $notification['recipient_id'];
         $discord_id = $notification['discord_id'];
         $notification_id = $notification['notification_id'];
-        
+
+        // Discord turned off for this notification's department (Settings → Notification Preferences):
+        // recorded as skipped, so the next run does not look at it again.
+        if (!app_notification_channel_on($Main, (string) $notification['recipient_id'], (string) $notification['source_table'], 'discord')) {
+            $skipStmt = $Main->prepare("INSERT INTO discord_notification_log (notification_id, sent_at, status) VALUES (?, NOW(), 'skipped')");
+            if ($skipStmt) {
+                $skipStmt->bind_param('i', $notification_id);
+                $skipStmt->execute();
+                $skipStmt->close();
+            }
+            echo "Skipped notification ID {$notification_id}: Discord is off for its department\n";
+            continue;
+        }
+
         // Format message based on source table
         $message = formatNotificationMessage($notification);
         

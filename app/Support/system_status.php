@@ -179,9 +179,9 @@ function hr3_system_email_status(mysqli $main): array
         static fn (string $key): bool => trim((string) hr3_env($key, '')) === ''));
     $status = ['missing' => $missing, 'waiting' => 0, 'oldest_waiting' => null, 'sent' => 0, 'failed' => 0, 'last_attempt' => null, 'last_error' => null, 'error' => null];
     try {
-        // Same rule as processEmailNotifications(): enabled, from the last 7 days, not yet sent or being sent.
+        // Same rule as processEmailNotifications(): enabled, from the last day, not yet sent or being sent.
         $queue = $main->query("SELECT COUNT(*) AS waiting, TIMESTAMPDIFF(SECOND, MIN(n.created_at), NOW()) AS oldest FROM notifications n
-            WHERE n.is_enabled = 1 AND n.created_at >= NOW() - INTERVAL 7 DAY
+            WHERE n.is_enabled = 1 AND n.created_at >= NOW() - INTERVAL 1 DAY
               AND NOT EXISTS (SELECT 1 FROM email_log el WHERE el.notification_id = n.notification_id AND el.status IN ('sent', 'pending'))")->fetch_assoc();
         $status['waiting'] = (int) $queue['waiting'];
         $status['oldest_waiting'] = $queue['oldest'] === null ? null : (int) $queue['oldest'];

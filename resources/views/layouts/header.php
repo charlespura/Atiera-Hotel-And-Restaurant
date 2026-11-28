@@ -637,8 +637,14 @@ document.addEventListener("DOMContentLoaded", function() {
   });
   updateBrowserAlertsButton();
 
-  // Refresh every 30 seconds
-  setInterval(loadNotifications, 30000);
+  // Refresh every 30 seconds while the tab is in front; a tab in the background does not ask the server.
+  // Coming back to the tab refreshes at once (unless it just did), so the count is never stale.
+  setInterval(() => {
+    if (document.visibilityState !== 'hidden') loadNotifications();
+  }, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - notifLastLoad > 10000) loadNotifications();
+  });
   
   // Handle orientation change
   window.addEventListener('orientationchange', function() {
@@ -658,7 +664,7 @@ const emptyState = document.getElementById('emptyState');
 
 // Notification titles and messages include text people typed (reasons, guest comments), so they are
 // only ever set with textContent, never as HTML. Icon, tone and department tag come from the server
-// (hr_notification_meta() in app/Support/notification_scope.php).
+// (hr_notification_meta() in app/Support/notification_meta.php).
 const NOTIF_TONES = ['info', 'success', 'warning', 'danger', 'purple', 'accent', 'neutral'];
 
 function notifNode(tag, className, text) {
@@ -818,30 +824,31 @@ function buildNotificationItem(notif) {
   return item;
 }
 
-// Load notifications
+// Load notifications: the latest 20, plus the number of all unread ones (the badge is not limited to 20).
+let notifLastLoad = 0;
 async function loadNotifications() {
+  notifLastLoad = Date.now();
   try {
     const res = await fetch('<?= hr3_url() ?>/include/getNotifications.php');
-    const data = await res.json();
-    if (!Array.isArray(data)) return; // server error: keep what the bell already shows
+    const response = await res.json();
+    if (!response || !Array.isArray(response.items)) return; // server error: keep what the bell already shows
+    const data = response.items;
+    const unreadCount = Math.max(0, Number(response.unread) || 0);
 
     if (notifList) {
       notifList.innerHTML = '';
     }
-
-    let unreadCount = 0;
 
     if (data.length === 0) {
       if (emptyState && notifList) {
         emptyState.style.display = 'block';
         notifList.appendChild(emptyState);
       }
-      if (notifDropdownCount) notifDropdownCount.textContent = '0';
+      if (notifDropdownCount) notifDropdownCount.textContent = String(unreadCount);
     } else {
       if (emptyState) emptyState.style.display = 'none';
 
       data.forEach(notif => {
-        if (notif.is_read == 0) unreadCount++;
         if (notifList) {
           notifList.appendChild(buildNotificationItem(notif));
         }
@@ -895,10 +902,13 @@ function updateNotificationBadge(count) {
 
 async function markAsRead(id) {
   try {
+    // keepalive: a click marks it read and opens its page at once; the request still finishes if that
+    // page replaces this one, so the notification does not stay "New".
     const res = await fetch('<?= hr3_url() ?>/include/markAsRead.php', {
       method: 'POST',
       headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-      body: `id=${encodeURIComponent(id)}`
+      body: `id=${encodeURIComponent(id)}`,
+      keepalive: true
     });
     const data = await res.json();
     if (data.status === 'success') {

@@ -34,7 +34,7 @@ test('the department-head option skips company-wide access, and reminders are se
     const hr = read('app/Support/hr.php');
     assert.match(hr, /\(\$onlyScope === null \|\| \$row\['scope'\] === \$onlyScope\)/);
     assert.match(hr, /if \(!empty\(\$options\['once'\]\) && \$recipients\)/);
-    assert.match(hr, /hr_notify\('employee', \$userId, \$departmentId, \$source, \$sourceId, \$title, \$message, \$alerts\)/);
+    assert.match(hr, /hr_notify\('employee', \$userId, \$departmentId, \$source, \$sourceId, \$title, \$message, \$alerts, \$needsAction\)/);
 });
 
 test('the mobile notifications API is gone: it trusted any user_id and no app uses it', () => {
@@ -44,10 +44,11 @@ test('the mobile notifications API is gone: it trusted any user_id and no app us
 test('the notifications page shows text as plain text and asks the server for icons and departments', () => {
     const page = read('public/settings/viewNotification.php');
     assert.doesNotMatch(page, /\$\{notif\.(title|message)\}/);
-    assert.match(page, /getNotifications\.php\?limit=100/);
+    assert.match(page, /getNotifications\.php\?\$\{params\}/);
+    assert.match(page, /const PAGE_SIZE = 50;/);
     assert.match(page, /element\.textContent = String\(text\)/);
     const endpoint = read('public/include/getNotifications.php');
-    assert.match(endpoint, /\$row \+= hr_notification_meta\(/);
+    assert.match(endpoint, /\$item \+= hr_notification_meta\(/);
     assert.match(endpoint, /\$limit = min\(max\(\(int\) \(\$_GET\['limit'\] \?\? 20\), 1\), 100\);/);
 });
 
@@ -83,7 +84,7 @@ test('competency ratings reach the employee or the department head; succession s
     assert.match(competency, /if \(\$isSelf\) \{[\s\S]*?hr_notify_permission\('competency\.assess', [\s\S]*?\['scope' => 'department'\]\)/);
     assert.match(competency, /hr_notify\('employee', \$employee\['user_id'\], [^;]*'Your competencies were rated'/);
     const succession = read('public/succession/plans.php');
-    assert.match(succession, /hr_notify_permission\('succession\.plan\.view', \$candidate\['plan_department_id'\], [\s\S]*?\['scope' => 'department', 'alerts' => false\]\)/);
+    assert.match(succession, /hr_notify_permission\('succession\.plan\.view', \$candidate\['plan_department_id'\], [\s\S]*?\['scope' => 'department', 'alerts' => false, 'action' => false\]\)/);
     assert.doesNotMatch(succession, /hr_notify\('employee'/, 'the candidate is not told');
 });
 

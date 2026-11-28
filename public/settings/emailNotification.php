@@ -23,6 +23,7 @@ require __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/../../app/Support/env.php';        // hr3_app_origin(): BASE_URL for links in emails
 require_once __DIR__ . '/../../app/Support/navigation.php'; // hr3_url(): the project folder
 
+require_once __DIR__ . '/../../app/Support/notification_preferences.php'; // per-department email switches
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 use Dotenv\Dotenv;
@@ -71,14 +72,15 @@ function processEmailNotifications($limit = 50) {
     ];
     
     try {
-        // Get unprocessed notifications that are enabled
+        // Unprocessed notifications with alerts on, from the last day only (like the Discord job): turning
+        // email back on after a pause does not email week-old notifications.
         $sql = "SELECT n.*, 
                 el.log_id as already_logged
                 FROM notifications n
                 LEFT JOIN email_log el ON n.notification_id = el.notification_id 
                     AND el.status IN ('sent', 'pending')
                 WHERE n.is_enabled = 1 
-                AND n.created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+                AND n.created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)
                 AND el.log_id IS NULL
                 ORDER BY n.created_at ASC
                 LIMIT ?";
@@ -132,60 +134,15 @@ function processEmailNotifications($limit = 50) {
     return $results;
 }
 /**
- * Get email recipients for a notification - WITH EMPLOYEE PREFERENCES CHECK
- *//**
- * Get email recipients for a notification - UPDATED for GLOBAL preferences
+ * Email recipient of a notification: the person it is addressed to, if they want email for everything and for
+ * the notification's department (Settings → Notification Preferences).
  */
 function getNotificationRecipients($notification, $Main, $empConn) {
     $recipients = [];
     
     try {
         switch ($notification['recipient_role']) {
-            case 'admin':
-                // Get all admin users
-                $sql = "SELECT u.user_id, u.email, u.username as name 
-                        FROM users u 
-                        INNER JOIN user_roles ur ON u.user_id = ur.user_id
-                        INNER JOIN roles r ON ur.role_id = r.role_id
-                        WHERE LOWER(r.name) = 'admin' 
-                        AND u.email IS NOT NULL 
-                        AND u.email != ''";
-                $result = $Main->query($sql);
-                if ($result) {
-                    while ($row = $result->fetch_assoc()) {
-                        $recipients[] = [
-                            'user_id' => $row['user_id'],
-                            'email' => $row['email'],
-                            'name' => $row['name'] ?: $row['username'],
-                            'role' => 'admin'
-                        ];
-                    }
-                }
-                break;
-                
-            case 'manager':
-                // Get all managers
-                $sql = "SELECT u.user_id, u.email, u.username as name 
-                        FROM users u 
-                        INNER JOIN user_roles ur ON u.user_id = ur.user_id
-                        INNER JOIN roles r ON ur.role_id = r.role_id
-                        WHERE LOWER(r.name) = 'manager' 
-                        AND u.email IS NOT NULL 
-                        AND u.email != ''";
-                
-                $result = $Main->query($sql);
-                if ($result) {
-                    while ($row = $result->fetch_assoc()) {
-                        $recipients[] = [
-                            'user_id' => $row['user_id'],
-                            'email' => $row['email'],
-                            'name' => $row['name'] ?: $row['username'],
-                            'role' => 'manager'
-                        ];
-                    }
-                }
-                break;
-                
+            // Every notification is personal; the old "every admin" / "every manager" rows became personal copies.
             case 'employee':
                 if (!empty($notification['recipient_id'])) {
                     $recipientId = trim($notification['recipient_id']);
@@ -246,6 +203,11 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                                  ($shouldSendEmail ? 'ENABLED' : 'DISABLED'));
                                     }
                                     $prefStmt->close();
+                                }
+                                // Email can also be off for just this notification's department.
+                                if ($shouldSendEmail && !app_notification_channel_on($Main, (string) $prefUserId, (string) $notification['source_table'], 'email')) {
+                                    $shouldSendEmail = false;
+                                    error_log("  - Email is off for this notification's department");
                                 }
                                 
                                 // Determine which email to use
@@ -323,7 +285,7 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                             'role' => 'employee'
                                         ], 
                                         'pending', 
-                                        'Email notifications disabled globally by user preference'
+                                        'Email is off for this person (Notification Preferences)'
                                     );
                                 }
                             }
@@ -358,6 +320,8 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                             }
                                             $prefStmt->close();
                                         }
+                                        $shouldSendEmail = $shouldSendEmail
+                                            && app_notification_channel_on($Main, (string) $recipientId, (string) $notification['source_table'], 'email');
                                         
                                         if ($shouldSendEmail && !empty($userRow['email'])) {
                                             $recipients[] = [

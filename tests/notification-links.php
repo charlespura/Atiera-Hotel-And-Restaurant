@@ -10,10 +10,12 @@ $check = static function (bool $pass, string $message) use (&$checks): void {
         throw new LogicException($message);
     }
 };
+// $own: about this person; otherwise work waiting for them (needs_action = 1). Every notification is addressed to them.
 $link = static fn (string $source, bool $own) => hr_notification_link([
     'source_table' => $source,
-    'recipient_role' => $own ? 'employee' : 'admin',
-    'recipient_id' => $own ? 'me' : null,
+    'recipient_role' => 'employee',
+    'recipient_id' => 'me',
+    'needs_action' => $own ? 0 : 1,
 ]);
 
 // An employee: own-scope self-service permissions only.
@@ -42,7 +44,7 @@ $_SESSION = ['user_id' => 'me', 'rbac_loaded' => true, 'role_list' => ['Admin', 
     'leave.view' => 'all', 'attendance.view' => 'all', 'benefits.manage' => 'all', 'benefits.enroll' => 'own',
     'separation.approve' => 'all', 'payroll.release' => 'all', 'recruitment.offer.approve' => 'all', 'overtime.approve' => 'all',
 ]];
-$check($link('employee_leave_balance', false) === '/leave/employeeLeaveBalance.php', 'Shared leave balance notifications open the management page for HR.');
+$check($link('employee_leave_balance', false) === '/leave/employeeLeaveBalance.php', 'Leave balance work for HR opens the management page.');
 $check($link('employee_leave_balance', true) === '/leave/leaveBalance.php', 'An HR user\'s own balance notification still opens their own page.');
 $check($link('attendance_anomalies', false) === '/timeAndattendance/timeAnomaly.php', 'HR opens the anomaly report.');
 $check($link('benefit_enrollments', true) === '/benefits/plans.php', 'Benefit administrators land on the plans page to approve.');
@@ -91,5 +93,29 @@ foreach ($sources[1] as $source) {
 }
 $check(hr_notification_meta('LOG1_ignored_case_PURCHASE_REQUESTS')['icon'] === 'bell', 'Unknown sources get the plain bell.');
 $check(hr_notification_meta('PURCHASE_REQUESTS')['department'] === 'LOG1', 'Source names are matched without case; the department code feeds the filter.');
+
+// Someone else's notification never counts as "own", whatever its flag says (an HR user who may open both pages).
+$_SESSION = ['user_id' => 'me', 'rbac_loaded' => true, 'role_list' => ['Admin', 'Employee'], 'permissions' => ['leave.view' => 'all']];
+$check(hr_notification_link(['source_table' => 'employee_leave_balance', 'recipient_role' => 'employee', 'recipient_id' => 'someone-else', 'needs_action' => 0])
+    === '/leave/employeeLeaveBalance.php', 'Only the addressee\'s own notification opens their own page.');
+
+// Departments: every listed type belongs to a known department; the SQL helper covers "Other" with NOT IN.
+$departments = hr_notification_departments();
+foreach (array_keys(hr_notification_meta_map()) as $source) {
+    $check(isset($departments[hr_notification_department($source)]) && hr_notification_department($source) !== 'ATIERA', "$source belongs to a department.");
+}
+[$sql, $params] = hr_notification_departments_sql(['HR3']);
+$check(str_contains($sql, 'source_table IN (') && in_array('leave_requests', $params, true) && !in_array('purchase_requests', $params, true), 'HR3 lists only HR3 types.');
+[$sql, $params] = hr_notification_departments_sql(['ATIERA']);
+$check(str_contains($sql, 'source_table NOT IN (') && count($params) === count(hr_notification_meta_map()), '"Other" is every type not listed.');
+$check(hr_notification_departments_sql(['nonsense'])[0] === '1 = 0', 'Unknown departments match nothing.');
+
+// Bell switches: off for everything hides every department; work still shows (needs_action, in the SQL filter).
+$prefs = ['bell' => true, 'email' => true, 'discord' => true, 'departments' => array_fill_keys(array_keys($departments), ['bell' => true, 'email' => true, 'discord' => true])];
+$check(app_notification_bell_hidden_departments($prefs) === [], 'Everything on hides nothing.');
+$prefs['departments']['LOG1']['bell'] = false;
+$check(app_notification_bell_hidden_departments($prefs) === ['LOG1'], 'One department off hides only that department.');
+$prefs['bell'] = false;
+$check(app_notification_bell_hidden_departments($prefs) === array_keys($departments), 'The bell off for everything hides every department.');
 
 echo $checks . " notification link checks passed.\n";

@@ -1,8 +1,9 @@
 <?php
 /**
- * Daily notification reminders (docs/hr3-notifications.md, "Onboarding").
- * Now: onboarding tasks that are due tomorrow, due today or overdue, sent to the people who do each area's work.
- * Safe to run more than once a day: each person gets at most one reminder per area and department a day.
+ * Daily notification job (docs/hr3-notifications.md, "Onboarding" and "Cleanup").
+ *   - Reminders: onboarding tasks that are due tomorrow, due today or overdue, sent to the people who do each
+ *     area's work. Safe to run more than once a day: each person gets at most one reminder per area and department a day.
+ *   - Cleanup: read notifications older than 180 days and unread ones older than 1 year are deleted, with their logs.
  *
  * Run every morning from cron, e.g. 7:00 AM:
  *   php tools/cron/notification_reminders.php            (live server database settings)
@@ -26,6 +27,16 @@ foreach ($args as $arg) {
 }
 
 require_once dirname(__DIR__, 2) . '/app/Support/onboarding_notifications.php';
+require_once dirname(__DIR__, 2) . '/app/Support/notification_cleanup.php';
 
 $reminded = hr_send_onboarding_reminders($today);
 echo '[' . date('Y-m-d H:i:s') . "] Onboarding reminders sent to $reminded people.\n";
+
+if ($today !== null) {
+    // A test run "as if it were" another day must never delete real notifications.
+    echo '[' . date('Y-m-d H:i:s') . "] Cleanup skipped (--date is for testing reminders).\n";
+} else {
+    include dirname(__DIR__, 2) . '/config/database/main.php';
+    $cleaned = app_notification_cleanup($conn);
+    echo '[' . date('Y-m-d H:i:s') . "] Cleanup: {$cleaned['read']} read and {$cleaned['unread']} unread old notifications deleted, {$cleaned['logs']} log rows.\n";
+}

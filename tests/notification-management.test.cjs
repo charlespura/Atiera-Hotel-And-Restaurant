@@ -1,5 +1,5 @@
-// Settings → Notification Management (public/settings/notificationManagement.php) and the group alert switches
-// (database/migrations/20261201_notification_role_alerts.sql, applied by app/Support/notification_writer.php).
+// Settings → Notification Management (public/settings/notificationManagement.php) and the department alert switches
+// (database/migrations/20261206_notification_upgrade.sql, applied by app/Support/notification_writer.php).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,7 +15,7 @@ test('alert switches need an administrator and the form token, and one switch ch
     assert.equal((page.match(/<\?= hr_csrf_field\(\) \?>/g) || []).length, 2, 'both forms carry the token');
     assert.match(page, /UPDATE notifications SET is_enabled = \? WHERE notification_id = \?/);
     assert.doesNotMatch(page, /WHERE source_table = \? AND source_id = \?/, 'turning off one row used to turn off every row with the same source');
-    assert.match(page, /ON DUPLICATE KEY UPDATE is_enabled = VALUES\(is_enabled\)/, 'the group switch is saved even if its row was missing');
+    assert.match(page, /ON DUPLICATE KEY UPDATE is_enabled = VALUES\(is_enabled\)/, 'the department switch is saved even if its row was missing');
 });
 
 test('rows are labelled for people: no table names or raw IDs, and every notification type has a name', () => {
@@ -28,19 +28,21 @@ test('rows are labelled for people: no table names or raw IDs, and every notific
     for (const source of sources) {
         assert.match(labels, new RegExp(`'${source}' => '`), `${source} has a readable name`);
     }
-    assert.match(page, /'admin' => 'Admins',\s*'manager' => 'Managers'/, '"Sent to" names the group or the person');
+    assert.doesNotMatch(page, /'admin' => 'Admins'|NOTIFICATION_GROUPS/, 'every notification is personal: no Admins / Managers groups');
+    assert.match(page, /\$sentTo = static fn \(array \$n\): string => \$peopleByUser\[\$n\['recipient_id'\]\]\[0\]/, '"Sent to" names the person');
+    assert.match(page, /\$departments\[hr_notification_department\(\$n\['source_table'\]\)\]/, 'each row shows its department');
 });
 
 test('filters run in SQL and names are looked up once per table, not once per row', () => {
     assert.match(page, /\$where\[\] = 'source_table = \?'/);
-    assert.match(page, /\$where\[\] = 'recipient_role = \?'/);
+    assert.match(page, /\$where\[\] = \$departmentSql;/, 'the department filter runs in SQL');
     assert.match(page, /LIMIT ' \. \(NOTIFICATION_PAGE_LIMIT \+ 1\)/, 'a very long history is capped and the page says so');
     assert.match(page, /function notification_lookup\(mysqli \$db, string \$sql, array \$ids\): array/);
     const loop = page.slice(page.indexOf('<?php foreach ($notifications as $n):'), page.indexOf('<?php endforeach; ?>', page.indexOf('<?php foreach ($notifications as $n):')));
     assert.doesNotMatch(loop, /->prepare\(|->query\(|hr_one\(|hr_all\(/, 'no database query inside the table loop');
 });
 
-test('turning a group off also covers new notifications: every notification is saved by one writer that checks the switch', () => {
+test('turning a department off also covers new notifications: every notification is saved by one writer that checks the switch', () => {
     const migration = read('database/migrations/20261201_notification_role_alerts.sql');
     assert.match(migration, /USE hr3_maindbhr3;/);
     assert.match(migration, /INSERT IGNORE INTO notification_role_status \(recipient_role, is_enabled\) VALUES \('admin', 1\), \('manager', 1\), \('employee', 1\);/);
@@ -49,8 +51,11 @@ test('turning a group off also covers new notifications: every notification is s
         'databases that imported the earlier version of 20261201 lose the trigger through a new migration');
 
     const writer = read('app/Support/notification_writer.php');
-    assert.match(writer, /\$isEnabled = \$alerts && app_notification_group_alerts_enabled\(/, 'alerts off when the group is off');
-    assert.match(writer, /\$row \? \(bool\) \$row\['is_enabled'\] : true/, 'a group without a saved switch keeps alerts on');
+    assert.match(writer, /\$isEnabled = \$alerts && app_notification_department_alerts_enabled\(/, 'alerts off when the department is off');
+    const prefs = read('app/Support/notification_preferences.php');
+    assert.match(prefs, /\$on = array_fill_keys\(array_keys\(hr_notification_departments\(\)\), true\);/, 'a department without a saved switch keeps alerts on');
+    assert.match(page, /INSERT INTO notification_department_status \(department, is_enabled, updated_by\)/);
+    assert.match(page, /UPDATE notifications SET is_enabled = \? WHERE \$departmentSql/, 'turning a department off also covers its existing notifications');
     assert.match(read('app/Support/hr.php'), /app_notification_write\(hr_db\(\), hr_main\(\),/, 'hr_notify() uses the writer');
     assert.match(read('app/Support/hr3_notifications.php'), /return app_notification_write\(/, 'hr3_notify() uses the writer');
 

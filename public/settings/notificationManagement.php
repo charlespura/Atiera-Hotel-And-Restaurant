@@ -3,13 +3,15 @@
  * Settings → Notification Management (administrators): every notification, with its alerts switch.
  * "Alerts" are the email, Discord and browser pop-up messages; the bell inside ATIERA always shows a notification.
  *   - One notification: turn its alerts off or on (only that notification).
- *   - A group (admins, managers, employees, in notification_role_status): turning it off also turns off the
- *     group's existing notifications. New ones use the same group setting through the shared PHP writer.
+ *   - A department (notification_department_status): turning it off also turns off that department's existing
+ *     notifications. New ones use the same switch through the shared PHP writer (app/Support/notification_writer.php).
+ *     Each person can also choose Bell / Email / Discord per department (Settings → Notification Preferences).
  * Rows show what people need (type, who it is about, who received it) instead of table names and IDs.
  * Filters run in SQL; names are looked up once per table, not once per row.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php'; // form token and flash messages
+require_once HR3_ROOT . '/app/Support/notification_preferences.php'; // departments and their alert switches
 
 include HR3_ROOT . '/config/database/main.php';
 $Main = $conn;
@@ -20,7 +22,6 @@ if (strtolower((string) ($_SESSION['roles'] ?? '')) !== 'admin') {
     hr_forbidden('Only administrators can manage notification alerts.');
 }
 
-const NOTIFICATION_GROUPS = ['admin' => 'Admins', 'manager' => 'Managers', 'employee' => 'Employees'];
 const NOTIFICATION_TYPES = [
     'employee_schedules' => 'Schedule', 'employee_shift_requests' => 'Shift request', 'leave_requests' => 'Leave request',
     'employee_leave_balance' => 'Leave balance', 'timesheet' => 'Timesheet', 'attendance_anomalies' => 'Attendance issue',
@@ -66,7 +67,8 @@ function notification_lookup(mysqli $db, string $sql, array $ids): array
     return $rows;
 }
 
-$filterKeys = ['type', 'to', 'alerts', 'read', 'days'];
+$filterKeys = ['type', 'department', 'alerts', 'read', 'days'];
+$departments = hr_notification_departments();
 $filters = array_intersect_key(array_map(static fn ($v) => is_string($v) ? trim($v) : '', $_GET), array_flip($filterKeys));
 $back = hr_self(array_filter($filters, 'strlen'));
 
@@ -74,17 +76,19 @@ $back = hr_self(array_filter($filters, 'strlen'));
 if (hr_is_post()) {
     hr_csrf_check();
     $on = hr_in('alerts') === 'on' ? 1 : 0;
-    $group = hr_in('group');
+    $department = hr_in('department');
     $notificationId = filter_var(hr_in('notification_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if (isset(NOTIFICATION_GROUPS[$group])) {
-        $stmt = $Main->prepare('INSERT INTO notification_role_status (recipient_role, is_enabled) VALUES (?, ?)
-                                ON DUPLICATE KEY UPDATE is_enabled = VALUES(is_enabled)');
-        $stmt->bind_param('si', $group, $on);
+    if (isset($departments[$department])) {
+        $adminId = (string) ($_SESSION['user_id'] ?? '');
+        $stmt = $Main->prepare('INSERT INTO notification_department_status (department, is_enabled, updated_by) VALUES (?, ?, ?)
+                                ON DUPLICATE KEY UPDATE is_enabled = VALUES(is_enabled), updated_by = VALUES(updated_by)');
+        $stmt->bind_param('sis', $department, $on, $adminId);
         $stmt->execute();
-        $stmt = $Main->prepare('UPDATE notifications SET is_enabled = ? WHERE recipient_role = ?');
-        $stmt->bind_param('is', $on, $group);
+        [$departmentSql, $departmentParams] = hr_notification_departments_sql([$department]);
+        $stmt = $Main->prepare("UPDATE notifications SET is_enabled = ? WHERE $departmentSql");
+        $stmt->bind_param('i' . str_repeat('s', count($departmentParams)), $on, ...$departmentParams);
         $stmt->execute();
-        hr_flash('success', 'Alerts for ' . strtolower(NOTIFICATION_GROUPS[$group]) . ' are now ' . ($on ? 'on' : 'off') . '.');
+        hr_flash('success', 'Alerts for ' . $departments[$department] . ' are now ' . ($on ? 'on' : 'off') . '.');
     } elseif ($notificationId) {
         $stmt = $Main->prepare('UPDATE notifications SET is_enabled = ? WHERE notification_id = ?');
         $stmt->bind_param('ii', $on, $notificationId);
@@ -94,11 +98,8 @@ if (hr_is_post()) {
     hr_redirect($back);
 }
 
-/* ---------- Groups and filters ---------- */
-$groupOn = array_fill_keys(array_keys(NOTIFICATION_GROUPS), true);
-foreach ($Main->query('SELECT recipient_role, is_enabled FROM notification_role_status')->fetch_all(MYSQLI_ASSOC) as $row) {
-    $groupOn[$row['recipient_role']] = (bool) $row['is_enabled'];
-}
+/* ---------- Department switches and filters ---------- */
+$departmentOn = app_notification_department_alerts($Main);
 $typeCounts = $Main->query('SELECT source_table, COUNT(*) AS n FROM notifications GROUP BY source_table')->fetch_all(MYSQLI_ASSOC);
 usort($typeCounts, static fn ($a, $b) => strcmp(notification_type_label($a['source_table']), notification_type_label($b['source_table'])));
 
@@ -108,8 +109,9 @@ $params = [];
 if (in_array($filters['type'] ?? '', array_column($typeCounts, 'source_table'), true)) {
     $where[] = 'source_table = ?'; $types .= 's'; $params[] = $filters['type'];
 }
-if (isset(NOTIFICATION_GROUPS[$filters['to'] ?? ''])) {
-    $where[] = 'recipient_role = ?'; $types .= 's'; $params[] = $filters['to'];
+if (isset($departments[$filters['department'] ?? ''])) {
+    [$departmentSql, $departmentParams] = hr_notification_departments_sql([$filters['department']]);
+    $where[] = $departmentSql; $types .= str_repeat('s', count($departmentParams)); array_push($params, ...$departmentParams);
 }
 if (in_array($filters['alerts'] ?? '', ['on', 'off'], true)) {
     $where[] = 'is_enabled = ' . ($filters['alerts'] === 'on' ? 1 : 0);
@@ -154,7 +156,7 @@ $timesheetUsers = [];
 foreach (notification_lookup($Main, 'SELECT timesheet_id AS id, user_id FROM timesheet WHERE timesheet_id IN (%s)', $bySource['timesheet'] ?? []) as $row) {
     $timesheetUsers["timesheet|{$row['id']}"] = $row['user_id'];
 }
-$recipientUsers = array_column(array_filter($notifications, static fn ($n) => $n['recipient_role'] === 'employee'), 'recipient_id');
+$recipientUsers = array_column($notifications, 'recipient_id'); // every notification is personal
 
 $people = [];       // employee_id => [name, department]
 $peopleByUser = []; // user_id => [name, department]
@@ -167,8 +169,6 @@ foreach (notification_lookup($empConn, sprintf($employeeSql, 'e.user_id'), array
     $peopleByUser[$row['user_id']] = [$row['name'], $row['department']];
 }
 $usernames = array_column(notification_lookup($Main, 'SELECT user_id, username FROM users WHERE user_id IN (%s)', $recipientUsers), 'username', 'user_id');
-$departmentNames = array_column(notification_lookup($empConn, 'SELECT department_id, name FROM departments WHERE department_id IN (%s)',
-    array_column($notifications, 'department_id')), 'name', 'department_id');
 
 $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $about = static function (array $n) use ($employeeOf, $timesheetUsers, $people, $peopleByUser): ?array {
@@ -178,13 +178,7 @@ $about = static function (array $n) use ($employeeOf, $timesheetUsers, $people, 
     }
     return isset($timesheetUsers[$key]) ? ($peopleByUser[$timesheetUsers[$key]] ?? null) : null;
 };
-$sentTo = static function (array $n) use ($peopleByUser, $usernames, $departmentNames): string {
-    return match ($n['recipient_role']) {
-        'admin' => 'Admins',
-        'manager' => 'Managers' . (isset($departmentNames[$n['department_id']]) ? ' · ' . $departmentNames[$n['department_id']] : ''),
-        default => $peopleByUser[$n['recipient_id']][0] ?? $usernames[$n['recipient_id']] ?? 'An employee',
-    };
-};
+$sentTo = static fn (array $n): string => $peopleByUser[$n['recipient_id']][0] ?? $usernames[$n['recipient_id']] ?? 'An employee';
 $select = static function (string $name, array $options, string $label) use ($filters, $e): string {
     $html = '<label class="hr-field"><span>' . $e($label) . '</span><select name="' . $e($name) . '">';
     foreach ($options as $value => $text) {
@@ -238,11 +232,11 @@ foreach ($typeCounts as $row) {
         <?php if (!empty($_SESSION['hr_flash'])): ?><div class="notif-flashes"><?php hr_render_flashes(); ?></div><?php endif; ?>
 
         <section class="hr-card">
-          <h3 class="hr-card-title">Alerts by group
-            <small>Alerts are the email, Discord and browser pop-up messages. The bell inside ATIERA always shows every notification.</small>
+          <h3 class="hr-card-title">Alerts by department
+            <small>Alerts are the email, Discord and browser pop-up messages. The bell inside ATIERA always shows every notification. Each person can also choose per department in Notification Preferences.</small>
           </h3>
           <div class="notif-groups">
-            <?php foreach (NOTIFICATION_GROUPS as $group => $label): $on = $groupOn[$group]; ?>
+            <?php foreach ($departments as $code => $label): $on = $departmentOn[$code] ?? true; ?>
               <div class="notif-group">
                 <div>
                   <strong><?= $e($label) ?></strong>
@@ -250,13 +244,13 @@ foreach ($typeCounts as $row) {
                 </div>
                 <form method="post">
                   <?= hr_csrf_field() ?>
-                  <input type="hidden" name="group" value="<?= $e($group) ?>">
+                  <input type="hidden" name="department" value="<?= $e($code) ?>">
                   <input type="hidden" name="alerts" value="<?= $on ? 'off' : 'on' ?>">
-                  <button type="submit" class="ui-button ui-button-secondary"
-                          data-ui-confirm="Turn <?= $on ? 'off' : 'on' ?> alerts for <?= $e(strtolower($label)) ?>?"
+                  <button type="submit" class="ui-button ui-button-secondary" aria-label="Turn <?= $on ? 'off' : 'on' ?> alerts for <?= $e($label) ?>"
+                          data-ui-confirm="Turn <?= $on ? 'off' : 'on' ?> alerts for <?= $e($label) ?>?"
                           data-ui-confirm-message="<?= $on
-                              ? $e('No email, Discord or pop-up alerts for notifications sent to ' . strtolower($label) . ', including the ones already there. They still show in the bell.')
-                              : $e('Every notification sent to ' . strtolower($label) . ' gets its alerts back, including ones turned off one by one.') ?>"
+                              ? $e('No email, Discord or pop-up alerts for ' . $label . ' notifications, for anyone, including the ones already there. They still show in the bell.')
+                              : $e('Every ' . $label . ' notification gets its alerts back, including ones turned off one by one. People who turned a channel off for themselves keep their choice.') ?>"
                           data-ui-confirm-accept="Turn <?= $on ? 'off' : 'on' ?>" data-ui-confirm-tone="<?= $on ? 'danger' : 'primary' ?>">
                     Turn <?= $on ? 'off' : 'on' ?>
                   </button>
@@ -272,7 +266,7 @@ foreach ($typeCounts as $row) {
           </h3>
           <form method="get" class="hr-filters notif-filters" style="margin-bottom:18px">
             <?= $select('type', $typeOptions, 'Type') ?>
-            <?= $select('to', ['' => 'Everyone'] + NOTIFICATION_GROUPS, 'Sent to') ?>
+            <?= $select('department', ['' => 'All departments'] + $departments, 'Department') ?>
             <?= $select('alerts', ['' => 'On and off', 'on' => 'Alerts on', 'off' => 'Alerts off'], 'Alerts') ?>
             <?= $select('read', ['' => 'Read and unread', 'unread' => 'Unread', 'read' => 'Read'], 'Read') ?>
             <?= $select('days', ['' => 'Any time', '7' => 'Last 7 days', '30' => 'Last 30 days', '90' => 'Last 90 days'], 'Date') ?>
@@ -289,7 +283,7 @@ foreach ($typeCounts as $row) {
                 <?php foreach ($notifications as $n): $person = $about($n); $on = (bool) $n['is_enabled']; ?>
                 <tr class="<?= $on ? '' : 'is-off' ?>">
                   <td><div class="notif-title"><?= $e($n['title']) ?></div><div class="notif-message" title="<?= $e($n['message']) ?>"><?= $e($n['message']) ?></div></td>
-                  <td><?= $e(notification_type_label($n['source_table'])) ?></td>
+                  <td><?= $e(notification_type_label($n['source_table'])) ?><div class="hr-muted"><?= $e($departments[hr_notification_department($n['source_table'])]) ?></div></td>
                   <td><?php if ($person): ?><?= $e($person[0]) ?><?php if ($person[1]): ?><div class="hr-muted"><?= $e($person[1]) ?></div><?php endif; ?><?php else: ?><span class="hr-muted">—</span><?php endif; ?></td>
                   <td><?= $e($sentTo($n)) ?></td>
                   <td class="notif-date" data-order="<?= $e($n['created_at']) ?>"><?= $e(date('M j, Y', strtotime($n['created_at']))) ?><div class="hr-muted"><?= $e(date('g:i A', strtotime($n['created_at']))) ?></div></td>
