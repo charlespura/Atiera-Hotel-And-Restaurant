@@ -111,7 +111,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
         <span>HOTEL &amp; RESTAURANT</span>
       </a>
       <div class="auth-brand-copy reveal">
-        <span class="auth-eyebrow">HUMAN RESOURCES · HR3</span>
+        <span class="auth-eyebrow">ATIERA TEAM WORKSPACE</span>
         <h1 id="brandHeading">Great hospitality.<br><span>Exceptional people.</span></h1>
         <p>Your people, your workplace, and your day.<br>All connected in one secure space.</p>
         <button type="button" class="demo-launch" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
@@ -131,7 +131,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
     <main class="auth-main">
       <div class="auth-toolbar">
         <a class="auth-mobile-brand" href="index.php" aria-label="ATIERA home"><img src="picture/logo.png" alt="ATIERA"></a>
-        <span class="auth-portal-label">HR3 WORKSPACE</span>
+        <span class="auth-portal-label">ATIERA WORKSPACE</span>
         <button id="modeBtn" type="button" class="auth-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Switch color theme" title="Switch color theme">
           <span data-theme-icon aria-hidden="true">☾</span><span data-theme-label>Dark mode</span>
         </button>
@@ -140,7 +140,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
         <div id="card" class="card auth-card reveal">
           <span class="auth-eyebrow auth-card-eyebrow">WELCOME TO ATIERA</span>
           <h2>Sign in to your workspace</h2>
-          <p class="auth-subtitle">Enter your administrator credentials to continue.</p>
+          <p class="auth-subtitle">Enter your assigned account credentials to continue.</p>
           <button type="button" class="demo-launch demo-launch-mobile" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
             <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
             <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
@@ -595,11 +595,8 @@ function closeModal() {
     modalContent.classList.remove('scale-100', 'opacity-100');
     modalContent.classList.add('scale-95', 'opacity-0');
 
-    // wait until animation ends
-    setTimeout(() => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-    }, 300);
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
 
     clearInterval(pollTimer);
     clearInterval(countdownTimer);
@@ -729,10 +726,8 @@ function closeQrModal() {
   qrModalContent.classList.remove('scale-100', 'opacity-100');
   qrModalContent.classList.add('scale-95', 'opacity-0');
 
-  setTimeout(() => {
-    qrModal.classList.add('hidden');
-    qrModal.classList.remove('flex');
-  }, 300);
+  qrModal.classList.add('hidden');
+  qrModal.classList.remove('flex');
 
   if (qrPollTimer) clearInterval(qrPollTimer);
   if (qrCountdownTimer) clearInterval(qrCountdownTimer);
@@ -1240,5 +1235,35 @@ localStorage.removeItem('chatHistory');
 
 
 <?php include HR3_ROOT . '/resources/views/components/system-demo.php'; ?>
+<script>
+(function () {
+  const widget = document.getElementById('a11yWidget');
+  const toggle = document.getElementById('a11yToggle');
+  if (!widget) return;
+
+  const modals = ['#cookieModal', '#deviceVerificationModal', '#quickSignModal', '#qrSignModal', '#twoFAModal', '#popupRoot', '#system-demo']
+    .map((selector) => document.querySelector(selector))
+    .filter(Boolean);
+
+  function isOpen(modal) {
+    if (modal.id === 'system-demo') return modal.open;
+    if (modal.id === 'deviceVerificationModal') return modal.classList.contains('active');
+    return !modal.classList.contains('hidden');
+  }
+
+  function syncAccessibilityButton() {
+    const modalOpen = modals.some(isOpen);
+    document.body.classList.toggle('auth-modal-open', modalOpen);
+    if (modalOpen && toggle) {
+      widget.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  const observer = new MutationObserver(syncAccessibilityButton);
+  modals.forEach((modal) => observer.observe(modal, { attributes: true, attributeFilter: ['class', 'open'] }));
+  syncAccessibilityButton();
+})();
+</script>
 </body>
 </html>
