@@ -1,0 +1,271 @@
+<?php
+/**
+ * System status: Settings → System status (public/settings/module_name.php) and the department summary on
+ * Settings → Monitoring & Maintenance (public/settings/system_health.php).
+ *   - Departments: are their database tables installed (and which SQL file to import if not), and when was
+ *     something last changed there (the audit trail).
+ *   - Email and Discord delivery: set up, waiting, sent and failed this week.
+ *   - .env settings the live server needs.
+ * Every age is worked out by MySQL (TIMESTAMPDIFF(…, NOW())). PHP and MySQL can run in different time zones,
+ * and comparing a MySQL time with PHP's time() made modules look online or offline at random.
+ */
+require_once __DIR__ . '/hr.php';
+
+/**
+ * code => [name, landing page, checks, audit trail modules]. A check is a table in the department database
+ * (hr_db()), "main:table" for the HR3 main database, or "table.column" for a column a later migration adds.
+ */
+function hr3_system_departments(): array
+{
+    return [
+        'HR1' => ['Recruitment & talent', '/recruitment/requisitions.php',
+            ['job_requisitions', 'applicants', 'onboarding_tasks', 'appraisals'],
+            ['recruitment', 'applicants', 'careers', 'onboarding', 'performance', 'recognition']],
+        'HR2' => ['Learning & development', '/learning/courses.php',
+            ['competencies', 'courses', 'training_sessions', 'succession_plans', 'training_sessions.facility_id'],
+            ['competency', 'learning', 'training', 'succession', 'ess']],
+        'HR3' => ['Workforce operations', '/timeAndattendance/time.php',
+            ['main:attendance', 'main:employee_schedules', 'main:leave_requests', 'main:timesheet', 'main:claims', 'overtime_requests', 'ob_requests'],
+            ['timeAndattendance', 'timeCheck', 'shift', 'timesheet', 'leave', 'claims', 'overtime', 'staffing']],
+        'HR4' => ['Payroll & HCM', '/payroll/periods.php',
+            ['salary_grades', 'payroll_periods', 'benefit_plans', 'separations'],
+            ['payroll', 'compensation', 'benefits', 'separation', 'analytics']],
+        'ADM' => ['Administrative', '/administrative/facilities.php',
+            ['facilities', 'records_documents', 'legal_matters', 'visitors'],
+            ['administrative']],
+        'CORE1' => ['Hotel', '/hotel/frontdesk.php',
+            ['hotel_room_types', 'hotel_rooms', 'hotel_reservations', 'hotel_hk_tasks'],
+            ['hotel', 'core1']],
+        'CORE2' => ['Restaurant', '/restaurant/pos.php',
+            ['rest_outlets', 'rest_menu_items', 'rest_orders', 'rest_events'],
+            ['restaurant', 'core2']],
+        'LOG1' => ['Logistics', '/logistics/requests.php',
+            ['suppliers', 'purchase_requests', 'purchase_orders', 'inventory_items', 'assets'],
+            ['logistics', 'log1']],
+        'LOG2' => ['Fleet', '/fleet/trips.php',
+            ['fleet_vehicles', 'fleet_drivers', 'fleet_trips'],
+            ['fleet', 'log2']],
+        'FIN' => ['Financials', '/financials/payables.php',
+            ['fin_accounts', 'fin_journal', 'fin_budgets', 'fin_vouchers'],
+            ['financials', 'fin']],
+        'WEB' => ['Guest website', '/hotel/website.php',
+            ['site_photos', 'booking_customers'],
+            ['booking']],
+    ];
+}
+
+/** "table" or "table.column" => the SQL file that first creates it (database/schema/hr3.sql, then the migrations in order). */
+function hr3_system_install_files(): array
+{
+    static $files = null;
+    if ($files !== null) {
+        return $files;
+    }
+    $files = [];
+    $schema = HR3_ROOT . '/database/schema/hr3.sql';
+    if (is_file($schema) && preg_match_all('/CREATE TABLE `?(\w+)/i', (string) file_get_contents($schema), $matches)) {
+        foreach ($matches[1] as $table) {
+            $files[$table] ??= 'database/schema/hr3.sql';
+        }
+    }
+    foreach (glob(HR3_ROOT . '/database/migrations/*.sql') ?: [] as $path) {
+        $file = 'database/migrations/' . basename($path);
+        $altering = null;
+        foreach (preg_split('/\R/', (string) file_get_contents($path)) as $line) {
+            if (preg_match('/CREATE TABLE IF NOT EXISTS\s+`?(\w+)/i', $line, $m)) {
+                $files[$m[1]] ??= $file;
+            }
+            if (preg_match('/ALTER TABLE\s+`?(\w+)/i', $line, $m)) {
+                $altering = $m[1];
+            }
+            if ($altering && preg_match('/ADD COLUMN IF NOT EXISTS\s+`?(\w+)/i', $line, $m)) {
+                $files[$altering . '.' . $m[1]] ??= $file;
+            }
+            if (str_contains($line, ';')) {
+                $altering = null;
+            }
+        }
+    }
+    return $files;
+}
+
+/** Installed table names (and "table.column" for the column checks) of one database. */
+function hr3_system_installed(callable $query, array $columnChecks): array
+{
+    $installed = [];
+    foreach ($query("SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE()") as $row) {
+        $installed[$row['name']] = true;
+    }
+    foreach ($columnChecks as $check) {
+        [$table, $column] = explode('.', $check, 2);
+        if (!empty($installed[$table]) && $query("SELECT column_name AS name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '"
+                . preg_replace('/\W/', '', $table) . "' AND column_name = '" . preg_replace('/\W/', '', $column) . "'")) {
+            $installed[$check] = true;
+        }
+    }
+    return $installed;
+}
+
+/**
+ * One row per department: state ready | setup | error, missing checks, the SQL files that install them,
+ * seconds since the last change in the audit trail (null: none) and the number of changes in the last 7 days.
+ */
+function hr3_system_department_status(mysqli $main): array
+{
+    $departments = hr3_system_departments();
+    $checks = array_merge(...array_column($departments, 2));
+    $columnChecks = array_filter($checks, static fn ($check) => str_contains($check, '.'));
+    try {
+        $employeeTables = hr3_system_installed(static fn (string $sql): array => hr_all($sql), $columnChecks);
+        $mainTables = hr3_system_installed(static fn (string $sql): array => $main->query($sql)->fetch_all(MYSQLI_ASSOC), []);
+        $error = null;
+    } catch (Throwable $exception) {
+        error_log('System status: database check failed: ' . $exception->getMessage());
+        $employeeTables = $mainTables = [];
+        $error = 'The database could not be checked. See storage/logs/php-errors.log.';
+    }
+
+    $activity = [];
+    try {
+        $result = $main->query('SELECT module, TIMESTAMPDIFF(SECOND, MAX(created_at), NOW()) AS age,
+                                       SUM(created_at >= NOW() - INTERVAL 7 DAY) AS week
+                                  FROM user_audit_logs GROUP BY module');
+        foreach ($result->fetch_all(MYSQLI_ASSOC) as $row) {
+            $activity[(string) $row['module']] = ['age' => (int) $row['age'], 'week' => (int) $row['week']];
+        }
+    } catch (Throwable $exception) {
+        error_log('System status: audit trail unavailable: ' . $exception->getMessage());
+    }
+
+    $files = hr3_system_install_files();
+    $rows = [];
+    foreach ($departments as $code => [$name, $page, $departmentChecks, $modules]) {
+        $missing = [];
+        foreach ($departmentChecks as $check) {
+            $inMain = str_starts_with($check, 'main:');
+            $key = $inMain ? substr($check, 5) : $check;
+            if (empty(($inMain ? $mainTables : $employeeTables)[$key])) {
+                $missing[] = $key;
+            }
+        }
+        $ages = [];
+        $week = 0;
+        foreach ($modules as $module) {
+            if (isset($activity[$module])) {
+                $ages[] = $activity[$module]['age'];
+                $week += $activity[$module]['week'];
+            }
+        }
+        $rows[] = [
+            'code' => $code, 'name' => $name, 'page' => $page,
+            'state' => $error ? 'error' : ($missing ? 'setup' : 'ready'),
+            'error' => $error,
+            'missing' => $missing,
+            'files' => array_values(array_unique(array_map(static fn ($check) => $files[$check] ?? 'database/migrations', $missing))),
+            'last_change' => $ages ? min($ages) : null,
+            'week_changes' => $week,
+        ];
+    }
+    return $rows;
+}
+
+/**
+ * Email delivery: state ok | warning | off, missing settings, waiting (and the oldest one's age, "stuck" after an hour),
+ * sent and failed (7 days), seconds since the last attempt.
+ */
+function hr3_system_email_status(mysqli $main): array
+{
+    $missing = array_values(array_filter(['MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD'],
+        static fn (string $key): bool => trim((string) hr3_env($key, '')) === ''));
+    $status = ['missing' => $missing, 'waiting' => 0, 'oldest_waiting' => null, 'sent' => 0, 'failed' => 0, 'last_attempt' => null, 'last_error' => null, 'error' => null];
+    try {
+        // Same rule as processEmailNotifications(): enabled, from the last 7 days, not yet sent or being sent.
+        $queue = $main->query("SELECT COUNT(*) AS waiting, TIMESTAMPDIFF(SECOND, MIN(n.created_at), NOW()) AS oldest FROM notifications n
+            WHERE n.is_enabled = 1 AND n.created_at >= NOW() - INTERVAL 7 DAY
+              AND NOT EXISTS (SELECT 1 FROM email_log el WHERE el.notification_id = n.notification_id AND el.status IN ('sent', 'pending'))")->fetch_assoc();
+        $status['waiting'] = (int) $queue['waiting'];
+        $status['oldest_waiting'] = $queue['oldest'] === null ? null : (int) $queue['oldest'];
+        $log = $main->query("SELECT SUM(status = 'sent' AND created_at >= NOW() - INTERVAL 7 DAY) AS sent,
+                                    SUM(status = 'failed' AND created_at >= NOW() - INTERVAL 7 DAY) AS failed,
+                                    TIMESTAMPDIFF(SECOND, MAX(created_at), NOW()) AS last_attempt FROM email_log")->fetch_assoc();
+        $status['sent'] = (int) $log['sent'];
+        $status['failed'] = (int) $log['failed'];
+        $status['last_attempt'] = $log['last_attempt'] === null ? null : (int) $log['last_attempt'];
+        if ($status['failed'] > 0) {
+            $status['last_error'] = $main->query("SELECT error_message FROM email_log WHERE status = 'failed' ORDER BY created_at DESC LIMIT 1")->fetch_column() ?: null;
+        }
+    } catch (Throwable $exception) {
+        error_log('System status: email log unavailable: ' . $exception->getMessage());
+        $status['error'] = 'The email log could not be read.';
+    }
+    // Waiting for over an hour means the scheduled email job (tools/cron/email_notifications.php) is not running.
+    $status['stuck'] = $status['oldest_waiting'] !== null && $status['oldest_waiting'] > 3600;
+    $status['state'] = $missing ? 'off' : (($status['failed'] > 0 || $status['stuck'] || $status['error']) ? 'warning' : 'ok');
+    return $status;
+}
+
+/** Discord delivery: state ok | warning | off, sent and failed (7 days), seconds since the last message. */
+function hr3_system_discord_status(mysqli $main): array
+{
+    $status = ['configured' => trim((string) hr3_env('DISCORD_BOT_TOKEN', '')) !== '', 'sent' => 0, 'failed' => 0, 'last_attempt' => null, 'error' => null];
+    try {
+        $log = $main->query("SELECT SUM(status = 'sent' AND created_at >= NOW() - INTERVAL 7 DAY) AS sent,
+                                    SUM(status <> 'sent' AND created_at >= NOW() - INTERVAL 7 DAY) AS failed,
+                                    TIMESTAMPDIFF(SECOND, MAX(created_at), NOW()) AS last_attempt FROM discord_log")->fetch_assoc();
+        $status['sent'] = (int) $log['sent'];
+        $status['failed'] = (int) $log['failed'];
+        $status['last_attempt'] = $log['last_attempt'] === null ? null : (int) $log['last_attempt'];
+    } catch (Throwable $exception) {
+        error_log('System status: Discord log unavailable: ' . $exception->getMessage());
+        $status['error'] = 'The Discord log could not be read.';
+    }
+    $status['state'] = !$status['configured'] ? 'off' : (($status['failed'] > 0 || $status['error']) ? 'warning' : 'ok');
+    return $status;
+}
+
+/** .env settings a live server needs: [label, ok, note]. Values are never shown. */
+function hr3_system_setting_checks(): array
+{
+    $local = hr3_is_local_env();
+    $logs = HR3_ROOT . '/storage/logs';
+    return [
+        ['BASE_URL', $local || trim((string) hr3_env('BASE_URL', '')) !== '',
+            $local ? 'Optional on this laptop. On the live server it is the address used in emailed links.' : 'The site address used in password reset and other emailed links.'],
+        ['APP_DEBUG off', $local || !hr3_is_debug(),
+            'Must be false on the live server, so visitors never see error details.'],
+        ['HR_DATA_KEY', trim((string) hr3_env('HR_DATA_KEY', '')) !== '',
+            'Encryption key for government ID and bank numbers. Keep a copy with your database backups.'],
+        ['Error log folder', is_dir($logs) && is_writable($logs),
+            'storage/logs must be writable so errors are recorded instead of shown.'],
+    ];
+}
+
+/** Old HR3 page visits (module_heartbeat): [name, seconds since the page was last opened]. */
+function hr3_system_page_visits(mysqli $main): array
+{
+    try {
+        return array_map(static fn (array $row): array => [$row['module_name'], $row['age'] === null ? null : (int) $row['age']],
+            $main->query('SELECT module_name, TIMESTAMPDIFF(SECOND, last_heartbeat, NOW()) AS age FROM module_heartbeat ORDER BY module_name')->fetch_all(MYSQLI_ASSOC));
+    } catch (Throwable $exception) {
+        error_log('System status: page visits unavailable: ' . $exception->getMessage());
+        return [];
+    }
+}
+
+/** 0 -> "Just now", 300 -> "5 minutes ago", null -> "Never". A negative age (clock skew) counts as now. */
+function hr3_status_ago(?int $seconds): string
+{
+    if ($seconds === null) {
+        return 'Never';
+    }
+    if ($seconds < 60) {
+        return 'Just now';
+    }
+    foreach ([[31536000, 'year'], [2592000, 'month'], [86400, 'day'], [3600, 'hour'], [60, 'minute']] as [$size, $unit]) {
+        if ($seconds >= $size) {
+            $count = intdiv($seconds, $size);
+            return $count . ' ' . $unit . ($count === 1 ? '' : 's') . ' ago';
+        }
+    }
+    return 'Just now';
+}
