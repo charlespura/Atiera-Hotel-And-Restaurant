@@ -41,6 +41,11 @@ echo '<meta name="apple-mobile-web-app-title" content="ATIERA">' . "\n";
 echo '<link rel="manifest" href="' . htmlspecialchars($_hrPwaManifestUrl, ENT_QUOTES, 'UTF-8') . '">' . "\n";
 echo '<link rel="apple-touch-icon" href="' . htmlspecialchars($_hrPwaIconUrl, ENT_QUOTES, 'UTF-8') . '">' . "\n";
 echo '<script src="' . htmlspecialchars($_hrPwaScriptUrl, ENT_QUOTES, 'UTF-8') . '" defer></script>' . "\n";
+// This session's form token, which assets/js/csrf.js adds to every POST (app/Support/csrf_guard.php checks it).
+if (session_status() === PHP_SESSION_ACTIVE) {
+    require_once HR3_ROOT . '/app/Support/form_token.php';
+    echo '<meta name="csrf-token" content="' . htmlspecialchars(hr3_form_token(), ENT_QUOTES, 'UTF-8') . '">' . "\n";
+}
 
 foreach ((require HR3_ROOT . '/config/assets.php') as $_hrThemeAsset) {
     $_hrThemeFile = $_hrThemeRoot . '/' . $_hrThemeAsset;
@@ -50,7 +55,9 @@ foreach ((require HR3_ROOT . '/config/assets.php') as $_hrThemeAsset) {
     }
     $_hrThemeUrl = htmlspecialchars($_hrThemeUrl, ENT_QUOTES, 'UTF-8');
     if (substr($_hrThemeAsset, -3) === '.js') {
-        echo '<script src="' . $_hrThemeUrl . '"' . ($_hrThemeAsset !== 'assets/js/theme.js' ? ' defer' : '') . '></script>' . "\n";
+        // theme.js (no flash of the wrong theme) and csrf.js (before any page script sends a request) run at once.
+        $_hrThemeNow = in_array($_hrThemeAsset, ['assets/js/theme.js', 'assets/js/csrf.js'], true);
+        echo '<script src="' . $_hrThemeUrl . '"' . ($_hrThemeNow ? '' : ' defer') . '></script>' . "\n";
     } else {
         echo '<link rel="stylesheet" href="' . $_hrThemeUrl . '">' . "\n";
     }
@@ -61,6 +68,7 @@ unset(
     $_hrThemeAsset,
     $_hrThemeFile,
     $_hrThemeUrl,
+    $_hrThemeNow,
     $_hrPwaManifestFile,
     $_hrPwaManifestUrl,
     $_hrPwaIconFile,

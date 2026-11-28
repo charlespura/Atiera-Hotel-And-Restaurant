@@ -67,6 +67,11 @@ if (isset($conn) && $conn instanceof mysqli) {
     unset($hr3SessionState, $sessionError, $hr3Script, $hr3Page);
 }
 
+// Form token (CSRF): every POST from a signed-in session must carry this session's token
+// (app/Support/csrf_guard.php; public/assets/js/csrf.js adds it in the browser).
+require_once HR3_ROOT . '/app/Support/csrf_guard.php';
+hr3_csrf_guard();
+
 // Roles and permissions (all roles, widest scope per permission). The active-user
 // check above leaves the main database connection in $conn.
 require_once HR3_ROOT . '/app/Support/rbac.php';

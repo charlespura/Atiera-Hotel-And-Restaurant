@@ -803,7 +803,6 @@ function hr_head(string $title): void
     echo '<meta charset="UTF-8">' . "\n";
     echo '<meta name="viewport" content="width=device-width, initial-scale=1.0">' . "\n";
     echo '<title>' . hr_e($title) . ' | ATIERA</title>' . "\n";
-    echo '<meta name="csrf-token" content="' . hr_e(hr_csrf_token()) . '">' . "\n";
     echo '<link rel="icon" type="image/png" href="' . hr_e(hr3_url('/picture/logo2.png')) . '">' . "\n";
     echo '<script src="https://unpkg.com/lucide@latest"></script>' . "\n";
     include HR3_ROOT . '/resources/views/partials/assets.php';

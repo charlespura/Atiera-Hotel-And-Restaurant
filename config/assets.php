@@ -7,6 +7,7 @@ return [
     'assets/css/sidebar.css',
     'assets/css/components.css',
     'assets/js/theme.js',
+    'assets/js/csrf.js',
     'assets/js/page-runtime.js',
     'assets/js/ui.js',
     'assets/js/sidebar.js',
