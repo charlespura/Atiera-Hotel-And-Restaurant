@@ -12,8 +12,9 @@
 
 /* Chart series color (validated: lightness, chroma and 3:1 contrast on both app surfaces).
    The app's accent token is tuned for text/buttons and fails the chart lightness band. */
-:root { --hr-series-1: #2a78d6; }
-:root[data-theme="dark"], [data-theme="dark"] .hr-page, .dark .hr-page { --hr-series-1: #3987e5; }
+/* Chart series in fixed order (validated: CVD-safe adjacent pairs, light and dark). Light aqua is under 3:1, so charts using it keep a legend and a table view. */
+:root { --hr-series-1: #2a78d6; --hr-series-2: #eb6834; --hr-series-3: #1baf7a; }
+:root[data-theme="dark"], [data-theme="dark"] .hr-page, .dark .hr-page { --hr-series-1: #3987e5; --hr-series-2: #d95926; --hr-series-3: #199e70; }
 .hr-chart { position: relative; height: 260px; }
 .hr-chart-data { margin-top: 10px; font-size: 13px; }
 .hr-chart-data summary { cursor: pointer; color: var(--muted); }
