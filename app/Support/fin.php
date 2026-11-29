@@ -464,20 +464,28 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                     throw new RuntimeException('This payroll is no longer approved in HR4.');
                 }
                 $byDept = hr_all("SELECT e.department_id, SUM(ps.gross_pay) gross, SUM(ps.sss) sss, SUM(ps.philhealth) ph, SUM(ps.pagibig) pi,
-                                         SUM(ps.withholding_tax) tax, SUM(ps.total_deductions) ded, SUM(ps.net_pay) net
+                                         SUM(ps.withholding_tax) tax, SUM(ps.total_deductions) ded, SUM(ps.net_pay) net,
+                                         SUM(ps.sss_er + ps.sss_ec) sss_er, SUM(ps.philhealth_er) ph_er, SUM(ps.pagibig_er) pi_er
                                     FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id
                                    WHERE ps.period_id = ? GROUP BY e.department_id", [$period['period_id']]);
                 $expense = $period['run_type'] === '13th Month' ? '5105' : '5100';
                 $lines = [];
-                $totals = ['sss' => 0, 'ph' => 0, 'pi' => 0, 'tax' => 0, 'ded' => 0, 'net' => 0, 'gross' => 0];
+                $totals = ['sss' => 0, 'ph' => 0, 'pi' => 0, 'tax' => 0, 'ded' => 0, 'net' => 0, 'gross' => 0, 'sss_er' => 0, 'ph_er' => 0, 'pi_er' => 0];
                 $usage = [];
+                $employerUsage = [];
                 foreach ($byDept as $row) {
                     $lines[] = fin_dr($expense, $row['gross'], $row['department_id'], $period['name']);
+                    // Employer share of SSS (with EC), PhilHealth and Pag-IBIG: an expense on top of gross pay.
+                    $employer = fin_round((float) $row['sss_er'] + (float) $row['ph_er'] + (float) $row['pi_er']);
+                    if ($employer > 0) {
+                        $lines[] = fin_dr('5110', $employer, $row['department_id'], 'Employer contributions · ' . $period['name']);
+                    }
                     foreach ($totals as $key => $_) {
                         $totals[$key] += (float) $row[$key];
                     }
                     if ($row['department_id']) {
                         $usage[$row['department_id']] = ($usage[$row['department_id']] ?? 0) + (float) $row['gross'];
+                        $employerUsage[$row['department_id']] = ($employerUsage[$row['department_id']] ?? 0) + $employer;
                     }
                 }
                 $other = $totals['ded'] - $totals['sss'] - $totals['ph'] - $totals['pi'] - $totals['tax'];
@@ -489,11 +497,17 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                     fin_cr('2110', $totals['sss'], null, 'SSS employee share'), fin_cr('2120', $totals['ph'], null, 'PhilHealth employee share'),
                     fin_cr('2130', $totals['pi'], null, 'Pag-IBIG employee share'), fin_cr('2140', $totals['tax'], null, 'Withholding tax on compensation'),
                     fin_cr('2160', $other + $gap, null, 'Other deductions'), fin_cr($cashAccount, $totals['net'], null, 'Net pay'));
+                foreach ([['2110', 'sss_er', 'SSS employer share and EC'], ['2120', 'ph_er', 'PhilHealth employer share'], ['2130', 'pi_er', 'Pag-IBIG employer share']] as [$account, $key, $memo]) {
+                    if ($totals[$key] > 0) {
+                        $lines[] = fin_cr($account, $totals[$key], null, $memo);
+                    }
+                }
                 fin_post('Payroll', $period['period_id'], $today, 'Payroll released: ' . $period['name'], $lines, 'Posted', $userId);
                 hr_exec("UPDATE payroll_periods SET status = 'Released', released_by = ?, released_at = NOW() WHERE period_id = ?", [$userId, $period['period_id']]);
                 hr_exec("DELETE FROM fin_budget_usage WHERE source = 'fin_vouchers' AND source_id = ?", [$v['voucher_id']]);
                 foreach ($usage as $departmentId => $amount) {
-                    fin_budget_record('fin_vouchers', $v['voucher_id'], 'Actual', $year, (string) $departmentId, [$expense => $amount], false);
+                    fin_budget_record('fin_vouchers', $v['voucher_id'], 'Actual', $year, (string) $departmentId,
+                        array_filter([$expense => $amount, '5110' => $employerUsage[$departmentId] ?? 0]), false);
                 }
                 foreach (hr_all('SELECT ps.payslip_id, ps.net_pay, e.user_id FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id WHERE ps.period_id = ? AND e.user_id IS NOT NULL', [$period['period_id']]) as $row) {
                     hr_notify('employee', $row['user_id'], null, 'payslips', $row['payslip_id'], 'Your payslip is ready',

@@ -32,6 +32,7 @@ $settings = hr_all('SELECT * FROM payroll_settings ORDER BY setting_key');
 $brackets = hr_all('SELECT * FROM tax_brackets ORDER BY lower_bound');
 $example = 18000;
 $gov = hr4_statutory($example);
+$employer = hr4_employer_shares($example);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -68,6 +69,7 @@ $gov = hr4_statutory($example);
       <div class="hr-card-title">Example: <?= hr_money($example) ?>/month</div>
       <dl class="hr-kv"><dt>SSS</dt><dd><?= hr_money($gov['sss']) ?> per payslip</dd><dt>PhilHealth</dt><dd><?= hr_money($gov['philhealth']) ?></dd><dt>Pag-IBIG</dt><dd><?= hr_money($gov['pagibig']) ?></dd>
         <dt>Tax</dt><dd><?= hr_money(hr4_withholding_tax($example / 2 - array_sum($gov))) ?></dd></dl>
+      <p class="hr-muted" style="margin:10px 0 0">Employer share on top, per payslip: SSS <?= hr_money($employer['sss_er']) ?> + EC <?= hr_money($employer['sss_ec']) ?>, PhilHealth <?= hr_money($employer['philhealth_er']) ?>, Pag-IBIG <?= hr_money($employer['pagibig_er']) ?>.</p>
     </section>
     <?php if ($canEdit): ?><button class="ui-button ui-button-primary" type="submit">Save rates</button><?php endif; ?>
   </aside>

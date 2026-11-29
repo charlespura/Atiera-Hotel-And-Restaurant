@@ -49,7 +49,7 @@ Direct bills without a PO (electricity, water, services) are checked against the
 | Parts used on a work order | 5300 Repairs and maintenance, by department | Inventory |
 | Count difference, spoilage | 5910 Inventory losses and adjustments | Inventory (or the reverse) |
 | Opening stock | Inventory | 3000 Owner's capital |
-| HR4 payroll released | 5100 (or 5105 for 13th month) gross pay, by department | 2110 SSS, 2120 PhilHealth, 2130 Pag-IBIG, 2140 withholding tax, 2160 other deductions, cash/bank (net pay) |
+| HR4 payroll released | 5100 (or 5105 for 13th month) gross pay and 5110 employer contributions (SSS with EC, PhilHealth, Pag-IBIG employer share), by department | 2110 SSS, 2120 PhilHealth, 2130 Pag-IBIG (employee and employer shares), 2140 withholding tax, 2160 other deductions, cash/bank (net pay) |
 | HR3 claim paid | 5140 Employee reimbursements, by department | Cash/bank |
 | HR4 final pay | 5100, by department | Cash/bank |
 | Sales invoice | 1110 Accounts receivable | Revenue lines by department, 2200 Output VAT |
