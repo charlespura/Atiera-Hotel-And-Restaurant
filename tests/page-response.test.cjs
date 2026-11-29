@@ -55,7 +55,8 @@ test('page response preserves JSON data and non-JavaScript script elements byte 
 });
 
 test('page response provides only approved page routes with the correct deployment prefix', () => {
-    for (const [documentRoot, prefix] of [[path.dirname(root), '/AtieraHotelAndRestaurant'], [path.join(root, 'public'), '']]) {
+    // The project folder's own name is the prefix (AtieraHotelAndRestaurant under XAMPP, the repository name in CI).
+    for (const [documentRoot, prefix] of [[path.dirname(root), '/' + path.basename(root)], [path.join(root, 'public'), '']]) {
         const output = prepare(shell(), documentRoot);
         const match = output.match(/<script type="application\/json" id="hr-navigation-options">(.*?)<\/script>/s);
         assert.ok(match);

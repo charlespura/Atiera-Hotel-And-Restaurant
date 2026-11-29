@@ -100,14 +100,17 @@ $check(hr_notification_link(['source_table' => 'employee_leave_balance', 'recipi
     === '/leave/employeeLeaveBalance.php', 'Only the addressee\'s own notification opens their own page.');
 
 // Departments: every listed type belongs to a known department; the SQL helper covers "Other" with NOT IN.
+// System-wide types labelled "ATIERA · …" (sign-in security) are listed on purpose and stay in "Other".
 $departments = hr_notification_departments();
-foreach (array_keys(hr_notification_meta_map()) as $source) {
-    $check(isset($departments[hr_notification_department($source)]) && hr_notification_department($source) !== 'ATIERA', "$source belongs to a department.");
+$systemWide = static fn (array $meta): bool => explode(' · ', $meta[0])[0] === 'ATIERA';
+foreach (hr_notification_meta_map() as $source => $meta) {
+    $check(isset($departments[hr_notification_department($source)]) && ($systemWide($meta) || hr_notification_department($source) !== 'ATIERA'), "$source belongs to a department.");
 }
 [$sql, $params] = hr_notification_departments_sql(['HR3']);
 $check(str_contains($sql, 'source_table IN (') && in_array('leave_requests', $params, true) && !in_array('purchase_requests', $params, true), 'HR3 lists only HR3 types.');
 [$sql, $params] = hr_notification_departments_sql(['ATIERA']);
-$check(str_contains($sql, 'source_table NOT IN (') && count($params) === count(hr_notification_meta_map()), '"Other" is every type not listed.');
+$departmentTypes = count(array_filter(hr_notification_meta_map(), static fn (array $meta): bool => !$systemWide($meta)));
+$check(str_contains($sql, 'source_table NOT IN (') && count($params) === $departmentTypes, '"Other" is every type not listed under a department.');
 $check(hr_notification_departments_sql(['nonsense'])[0] === '1 = 0', 'Unknown departments match nothing.');
 
 // Bell switches: off for everything hides every department; work still shows (needs_action, in the SQL filter).

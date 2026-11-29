@@ -88,7 +88,7 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 | 12 | ~~Encrypt government IDs and bank accounts at rest~~ **Done (Nov 21, 2026)** | AES-256-GCM, key `HR_DATA_KEY` in `.env` | §9.2 |
 | 13 | Chatbot tools for HR1/HR2/HR4 | It explains those modules but can't read their records | §9.3 |
 | 14 | Connect payroll and claims to FIN1 Financials | Today money leaves HR without a ledger entry | §9.5 |
-| 15 | Automated browser tests and a CI pipeline | `deploy.yml` was deleted; nothing checks a release | §10 |
+| 15 | Automated browser tests and a ~~CI pipeline~~ (**CI done Nov 29, 2026**) | Browser tests for the main flows are still missing | §10 |
 
 ---
 
@@ -465,7 +465,7 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | Improvement | Status | Priority | Effort |
 | --- | --- | --- | --- |
 | **Browser tests** for the main flows (apply → hire → payroll → separation) with demo accounts | Missing | P1 | M |
-| **CI pipeline** (GitHub Actions) running `npm test`, PHP tests and PHP lint on every push | Missing (`deploy.yml` was deleted) | P1 | S |
+| **CI pipeline** (GitHub Actions) running `npm test`, PHP tests and PHP lint on every push | Done (Nov 29, 2026): [ci.yml](../.github/workflows/ci.yml), which also installs a new database from every migration and seed | — | — |
 | Staging server for testing before production | Missing | P2 | M |
 | Migration runner that records which SQL files ran (instead of importing by hand) | Missing | P2 | M |
 | **Automatic daily database backup** plus a tested restore | Missing | P1 | S |
