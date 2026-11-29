@@ -25,6 +25,12 @@
     $scope = static fn (string $permission) => hr_scope_filter($permission, 'e');
 
     try {
+        // Owner / GM dashboard: all departments on one screen (app/Support/executive.php).
+        if (hr_can('executive.dashboard.view')) {
+            $roomsActive = max(1, (int) hr_val('SELECT COUNT(*) FROM hotel_rooms WHERE is_active = 1'));
+            $inHouse = (int) hr_val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Checked in'");
+            $card('GM dashboard', round($inHouse / $roomsActive * 100) . '%', 'Occupancy tonight · every department on one screen', '/executive/dashboard.php', 'layout-dashboard', 'text-blue-500');
+        }
         // My approvals (app/Support/approvals.php): everything waiting for my decision, all departments.
         if (array_intersect_key($_SESSION['permissions'], array_flip(HR_APPROVAL_PERMISSIONS))) {
             require_once dirname(__DIR__, 3) . '/app/Support/approvals.php';

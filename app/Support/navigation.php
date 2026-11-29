@@ -93,6 +93,7 @@ function hr3_navigation_pages(): array
         'overtime' => ['requests', 'officialBusiness'],
         'announcements' => ['board'],
         'approvals' => ['inbox'],
+        'executive' => ['dashboard'],
         // ADM Administrative department
         'administrative' => ['facilities', 'records', 'legal', 'visitors'],
         // LOG1 Logistics 1 and FIN Financials

@@ -107,6 +107,7 @@ function hr_export_reports(): array
         'budgets' => ['Budgets', 'FIN', 'password', ['financials/budgets.php']],
         'financial_reports' => ['Financial statements and tax reports', 'FIN', 'confirm', ['financials/reports.php']],
         // System
+        'executive_dashboard' => ['Owner / GM dashboard tables', 'SYS', 'password', ['executive/dashboard.php']],
         'user_accounts' => ['User accounts and roles', 'SYS', 'password', ['rbac/assignments.php', 'user/userProfile.php']],
         'sign_in_log' => ['Sign-in log', 'SYS', 'password', ['user/userLog.php']],
         'audit_trail' => ['Audit trail', 'SYS', 'confirm', []],

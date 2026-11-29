@@ -34,6 +34,7 @@ function hr_module_pages(): array
         'overtime' => ['Overtime requests', ['overtime', 'ot', 'obertaym', 'extra hours', 'file overtime'], '/overtime/requests.php', 'overtime.request'],
         'official_business' => ['Official business', ['official business', 'ob', 'field work', 'out of office'], '/overtime/officialBusiness.php', 'ob.request'],
         'staffing_planner' => ['Staffing planner (staff needed from occupancy and banquets)', ['staffing', 'manpower plan', 'how many staff', 'occupancy', 'short staff'], '/staffing/planner.php', 'schedule.manage'],
+        'gm_dashboard' => ['Owner / GM dashboard (all departments)', ['gm', 'general manager', 'owner', 'occupancy', 'adr', 'revpar', 'executive', 'kpi'], '/executive/dashboard.php', 'executive.dashboard.view'],
         'my_approvals' => ['My approvals (everything waiting for my decision)', ['approval', 'approve', 'inbox', 'pending', 'backup approver', 'delegate'], '/approvals/inbox.php', 'ess.profile.update'],
         'announcements' => ['Announcements and policies', ['announcement', 'memo', 'policy', 'handbook', 'acknowledge'], '/announcements/board.php', 'ess.profile.update'],
         // HR4: compensation, payroll, benefits and separation
