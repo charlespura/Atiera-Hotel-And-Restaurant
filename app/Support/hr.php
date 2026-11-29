@@ -690,6 +690,7 @@ function hr_module_tabs_config(): array
             ['/ess/profileRequests.php', 'Profile requests', 'user', ['ess.profile.update', 'ess.request.approve']],
             ['/ess/documents.php', 'Documents', 'file-text', ['document.request', 'document.manage']],
             ['/ess/payslips.php', 'My payslips', 'wallet', ['payslip.view']],
+            ['/loans/myLoans.php', 'My loans', 'hand-coins', ['loan.request']],
             ['/benefits/myBenefits.php', 'My benefits', 'heart', ['benefits.enroll']],
             ['/diagnostics/requests.php', 'Check-ups', 'stethoscope', ['diagnostic.request']],
             ['/performance/myAppraisal.php', 'My appraisal', 'clipboard-check', ['performance.self']],
@@ -752,6 +753,10 @@ function hr_module_tabs_config(): array
         'payroll' => ['Payroll', [
             ['/payroll/periods.php', 'Payroll periods', 'wallet', ['payroll.run', 'payroll.approve', 'payroll.release']],
             ['/payroll/contributions.php', 'Rates and tax table', 'percent', ['payroll.run', 'payroll.approve']],
+        ]],
+        'loans' => ['Loans', [
+            ['/loans/requests.php', 'Loans and cash advances', 'hand-coins', ['loan.approve', 'loan.manage']],
+            ['/loans/myLoans.php', 'My loans', 'wallet', ['loan.request']],
         ]],
         'compensation' => ['Compensation', [
             ['/compensation/grades.php', 'Salary grades', 'layers', ['compensation.manage', 'compensation.approve']],

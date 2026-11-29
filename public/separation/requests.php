@@ -233,11 +233,15 @@ $list = hr_all(
         <dt>Unused leave</dt><dd><?= hr_money($finalPay['leave_pay']) ?> <small class="hr-muted"><?= hr_e($finalPay['leave_days']) ?> convertible day(s)</small></dd>
         <dt>13th month (pro-rated)</dt><dd><?= hr_money($finalPay['thirteenth_month']) ?></dd>
         <dt>Less deductions</dt><dd>−<?= hr_money($finalPay['other_deductions']) ?></dd>
+        <?php if (($finalPay['loan_balance'] ?? 0) > 0): ?>
+          <dt>Less loans and cash advances</dt><dd>−<?= hr_money($finalPay['loan_deduction']) ?>
+            <?php if ($finalPay['loan_deduction'] < $finalPay['loan_balance']): ?><small class="hr-muted"><?= hr_money($finalPay['loan_balance'] - $finalPay['loan_deduction']) ?> more is owed than final pay covers</small><?php endif; ?></dd>
+        <?php endif; ?>
         <dt><strong>Total</strong></dt><dd><strong><?= hr_money($finalPay['total']) ?></strong></dd>
       </dl>
       <?php if ($canApprove && $separation['status'] === 'Clearance'): ?>
         <form method="post" class="hr-inline-form" style="margin-top:10px"><?= hr_csrf_field() ?><input type="hidden" name="id" value="<?= hr_e($separation['separation_id']) ?>"><input type="hidden" name="action" value="deductions">
-          <input class="hr-input" type="number" step="0.01" min="0" name="other_deductions" value="<?= hr_e($separation['other_deductions']) ?>" title="Loans, unreturned items"><button class="ui-action">Update deductions</button></form>
+          <input class="hr-input" type="number" step="0.01" min="0" name="other_deductions" value="<?= hr_e($separation['other_deductions']) ?>" title="Unreturned items and other deductions (loans in HR4 Loans are deducted automatically)"><button class="ui-action">Update deductions</button></form>
       <?php endif; ?>
       <?php if ($separation['status'] === 'Completed' && (float) $separation['final_pay_amount'] > 0): ?>
         <p style="margin:10px 0 0"><?= $separation['final_pay_paid_at'] ? hr_badge('Paid') . ' by FIN on ' . hr_datetime($separation['final_pay_paid_at'])

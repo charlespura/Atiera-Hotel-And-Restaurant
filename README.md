@@ -7,7 +7,7 @@ One system for ATIERA Hotel & Restaurant. It has **10 subsystems (HR1–HR4, Adm
 | **HR1 Talent acquisition** | Careers portal, requisitions and job postings, applicant tracking, pre-employment requirements and hiring, onboarding, probation, recognition | 7 |
 | **HR2 Talent development** | Competencies, online courses (LMS), training sessions, succession planning, employee self-service (with COE, BIR 2316 and payslip-copy requests), announcements and policies | 6 |
 | **HR3 Workforce operations** | Time and attendance, shifts, timesheets, leave (with half-day), claims, overtime and official business requests, user management, HR dashboard | 8 |
-| **HR4 Compensation and HR intelligence** | 201 file and encrypted government IDs, payroll and payslips with a 13th-month run, salary grades and adjustments, benefits/HMO, diagnostic check-up scheduling, resignation and clearance, HR analytics | 7 |
+| **HR4 Compensation and HR intelligence** | 201 file and encrypted government IDs, payroll and payslips with a 13th-month run, loans and cash advances, salary grades and adjustments, benefits/HMO, diagnostic check-up scheduling, resignation and clearance, HR analytics | 7 |
 | **ADM Administrative** | Facilities reservation, documents and records (archiving), legal management (contracts, permits, cases), visitor management | 4 |
 | **CORE1 Hotel** | Front desk and guest folio with night audit, reservations and online booking requests, rooms and seasonal rates, housekeeping, guests and feedback | 5 |
 | **CORE2 Restaurant** | POS (dine-in, take-out, room service, charge to room), kitchen display, tables and bookings, menu and recipes, banquets and events | 5 |
@@ -240,7 +240,7 @@ Screenshots use demo data only (the `database/seeds/20261120_full_hr_demo.sql` s
 | # | Module | What it does | Main users |
 | --- | --- | --- | --- |
 | 1 | 201 file and government IDs | Job history (hire, transfer, promotion, salary change) and masked SSS, PhilHealth, Pag-IBIG, TIN and bank details | HR, payroll |
-| 2 | Payroll and payslips | Payroll periods computed from HR3, contribution and tax tables with the employer share of SSS (with EC), PhilHealth and Pag-IBIG, compute → approve → release, printable payslips, yearly 13th-month run | Payroll officers, finance, employees |
+| 2 | Payroll and payslips | Payroll periods computed from HR3, contribution and tax tables with the employer share of SSS (with EC), PhilHealth and Pag-IBIG, compute → approve → release, printable payslips, yearly 13th-month run, cash advances and salary loans (FIN pays them out, payroll deducts the installments) and SSS / Pag-IBIG loan amortizations | Payroll officers, finance, employees |
 | 3 | Compensation | Salary grades with ranges and salary adjustments with approval | HR, payroll |
 | 4 | Benefits | Benefit plans (HMO, insurance), enrollment requests with dependents | HR, employees |
 | 5 | Diagnostic scheduling | Annual physical exam / executive check-up: request → HR approval with an auto-generated referral slip emailed to the partner clinic → clinic confirmation, reschedule or transfer → routing slip upload → clinic SOA, with utilization and billing reports ([guide](docs/diagnostic-scheduling.md)) | Employees, HR |

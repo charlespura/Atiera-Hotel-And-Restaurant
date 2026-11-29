@@ -61,6 +61,7 @@ function hr_notification_meta_map(): array
         'employee_job_history' => ['HR4 · Employees', 'history', 'accent'],
         'payroll_periods' => ['HR4 · Payroll', 'wallet', 'success'],
         'payslips' => ['HR4 · Payroll', 'banknote', 'success'],
+        'employee_loans' => ['HR4 · Loans', 'hand-coins', 'warning'],
         'compensation_adjustments' => ['HR4 · Compensation', 'trending-up', 'success'],
         'benefit_enrollments' => ['HR4 · Benefits', 'heart-pulse', 'danger'],
         'diag_requests' => ['HR4 · Diagnostics', 'stethoscope', 'info'],

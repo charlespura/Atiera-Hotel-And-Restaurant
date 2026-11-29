@@ -10,12 +10,13 @@
  *   unpaid leave     APPROVED leave_requests of unpaid leave types (leave_types.is_paid = 0)
  *   night diff,      attendance clock-in/out: hours between 10 PM and 6 AM; hours worked on
  *   holiday pay      Regular / Special Non-Working holidays from the HR3 holidays table
- *   deductions       SSS, PhilHealth, Pag-IBIG, BIR withholding tax (payroll_settings, tax_brackets)
- *                    and active HR4 benefit enrollments (employee share)
+ *   deductions       SSS, PhilHealth, Pag-IBIG, BIR withholding tax (payroll_settings, tax_brackets),
+ *                    active HR4 benefit enrollments (employee share) and loan installments (app/Support/loans.php)
  *   employer share   SSS (with EC), PhilHealth and Pag-IBIG paid by ATIERA on top (hr4_employer_shares)
  * This is a teaching implementation: verify rates and rules with an accountant before real use.
  */
 require_once __DIR__ . '/hr.php';
+require_once __DIR__ . '/loans.php';
 
 function hr4_overlap_days(string $aStart, string $aEnd, string $bStart, string $bEnd): int
 {
@@ -212,10 +213,15 @@ function hr4_compute_period(string $periodId): array
                                                WHERE b.employee_id = ? AND b.status = 'Active' AND p.is_active = 1", [$emp['employee_id']]) / 2, 2);
             $tax = hr4_withholding_tax($gross - $gov['sss'] - $gov['philhealth'] - $gov['pagibig']);
             $deductions = round($gov['sss'] + $gov['philhealth'] + $gov['pagibig'] + $tax + $benefits, 2);
+            // Loan and cash advance installments (app/Support/loans.php), never more than the pay that is left.
+            $loanLines = loan_payroll_deductions($emp['employee_id'], $period, max(0, $gross - $deductions));
+            $loans = round(array_sum($loanLines), 2);
+            $deductions = round($deductions + $loans, 2);
             $net = round($gross - $deductions, 2);
 
+            $payslipId = hr_uuid();
             hr4_insert_payslip([
-                'payslip_id' => hr_uuid(), 'period_id' => $periodId, 'employee_id' => $emp['employee_id'], 'monthly_salary' => $monthly,
+                'payslip_id' => $payslipId, 'period_id' => $periodId, 'employee_id' => $emp['employee_id'], 'monthly_salary' => $monthly,
                 'regular_hours' => max(0, (float) $ts['total'] - $workedOt), 'overtime_hours' => $paidOt, 'night_diff_hours' => $nightHours,
                 'holiday_hours' => round($holidayHours, 2), 'late_minutes' => (int) $ts['late'], 'undertime_hours' => (float) $ts['ut'],
                 'unpaid_leave_days' => $unpaidDays, 'basic_pay' => $basic, 'overtime_pay' => $overtimePay, 'night_diff_pay' => $nightPay,
@@ -223,9 +229,13 @@ function hr4_compute_period(string $periodId): array
                 'sss' => $gov['sss'], 'philhealth' => $gov['philhealth'], 'pagibig' => $gov['pagibig'],
                 'sss_msc' => $employer['msc'], 'sss_er' => $employer['sss_er'], 'sss_ec' => $employer['sss_ec'],
                 'philhealth_er' => $employer['philhealth_er'], 'pagibig_er' => $employer['pagibig_er'],
-                'withholding_tax' => $tax, 'benefit_deductions' => $benefits, 'total_deductions' => $deductions, 'net_pay' => $net,
-                'timesheet_count' => (int) $ts['n'],
+                'withholding_tax' => $tax, 'benefit_deductions' => $benefits, 'loan_deductions' => $loans,
+                'total_deductions' => $deductions, 'net_pay' => $net, 'timesheet_count' => (int) $ts['n'],
             ]);
+            foreach ($loanLines as $loanId => $amount) {
+                hr_exec('INSERT INTO employee_loan_deductions (deduction_id, loan_id, payslip_id, period_id, amount) VALUES (?, ?, ?, ?, ?)',
+                    [hr_uuid(), $loanId, $payslipId, $periodId, $amount]);
+            }
             $totals['count']++;
             $totals['gross'] += $gross;
             $totals['net'] += $net;
@@ -346,6 +356,9 @@ function hr4_payslip_html(array $p): string
         . ($p['unpaid_leave_deduction'] > 0 ? $row('Less: unpaid leave', -$p['unpaid_leave_deduction'], $p['unpaid_leave_days'] . ' day(s)') : '');
     $deductions = $row('SSS', $p['sss']) . $row('PhilHealth', $p['philhealth']) . $row('Pag-IBIG', $p['pagibig'])
         . $row('Withholding tax', $p['withholding_tax']) . ($p['benefit_deductions'] > 0 ? $row('HMO / benefits', $p['benefit_deductions']) : '');
+    foreach ((array) ($p['loan_lines'] ?? []) as $loan) {
+        $deductions .= $row($loan['loan_type'], $loan['amount'], $loan['loan_no'] . ($loan['reference_no'] ? ' · ' . $loan['reference_no'] : ''));
+    }
     $employerTotal = (float) ($p['sss_er'] ?? 0) + (float) ($p['sss_ec'] ?? 0) + (float) ($p['philhealth_er'] ?? 0) + (float) ($p['pagibig_er'] ?? 0);
     $employer = $employerTotal > 0
         ? '<p style="font-size:13px;color:#555;margin-top:12px">Paid by ATIERA for you, not deducted: SSS ' . hr_money((float) $p['sss_er'] + (float) $p['sss_ec'])
@@ -364,7 +377,7 @@ function hr4_payslip_html(array $p): string
 
 function hr4_payslip(string $payslipId): ?array
 {
-    return hr_one(
+    $payslip = hr_one(
         "SELECT ps.*, pp.name AS period_name, pp.run_type, pp.start_date, pp.end_date, pp.pay_date, pp.status AS period_status,
                 CONCAT(e.first_name, ' ', e.last_name) AS employee_name, e.employee_code, e.department_id, e.user_id,
                 d.name AS department_name, p.title AS position_title
@@ -373,9 +386,13 @@ function hr4_payslip(string $payslipId): ?array
           WHERE ps.payslip_id = ?",
         [$payslipId]
     );
+    if ($payslip && (float) ($payslip['loan_deductions'] ?? 0) > 0) {
+        $payslip['loan_lines'] = loan_payslip_lines($payslipId);
+    }
+    return $payslip;
 }
 
-/** Final pay estimate: unpaid salary to last day, convertible leave, pro-rated 13th month, minus deductions. */
+/** Final pay estimate: unpaid salary to last day, convertible leave, pro-rated 13th month, minus deductions and company loans still owed. */
 function hr4_final_pay(array $separation, array $employee): array
 {
     $monthly = (float) $employee['salary_amount'];
@@ -401,12 +418,16 @@ function hr4_final_pay(array $separation, array $employee): array
                                        WHERE ps.employee_id = ? AND pp.status = 'Released' AND pp.run_type = '13th Month' AND YEAR(pp.end_date) = ?", [$employee['employee_id'], (int) $year]);
     $thirteenth = round(max(0, ($basicThisYear + $finalSalary) / 12 - $thirteenthPaid), 2);
     $other = (float) $separation['other_deductions'];
-    $total = round(max(0, $finalSalary + $leavePay + $thirteenth - $other), 2);
+    $beforeLoans = round(max(0, $finalSalary + $leavePay + $thirteenth - $other), 2);
+    // Cash advances and salary loans still owed come off the final pay (as far as it goes).
+    $loanBalance = round(array_sum(array_column(loan_open_company_balances($employee['employee_id']), 'balance')), 2);
+    $loanDeduction = round(min($loanBalance, $beforeLoans), 2);
+    $total = round($beforeLoans - $loanDeduction, 2);
     return [
         'unpaid_days' => $unpaidDays, 'salary_from' => $from, 'final_salary' => $finalSalary,
         'leave_days' => $leaveDays, 'leave_pay' => $leavePay,
         'basic_this_year' => $basicThisYear, 'thirteenth_month' => $thirteenth,
-        'other_deductions' => $other, 'total' => $total,
+        'other_deductions' => $other, 'loan_balance' => $loanBalance, 'loan_deduction' => $loanDeduction, 'total' => $total,
     ];
 }
 
@@ -434,10 +455,19 @@ function hr4_complete_separation(array $separation, array $employee, array $fina
             hr_exec("UPDATE users SET is_active = 0 WHERE user_id = ?", [$employee['user_id']]);
         }
         hr_exec("DELETE FROM employee_schedules WHERE employee_id = ? AND work_date > ?", [$employee['employee_id'], $separation['last_day']]);
+        loan_settle_final_pay($separation['separation_id'], $employee['employee_id'], (float) ($finalPay['loan_deduction'] ?? 0));
         hr_exec("INSERT INTO employee_job_history (history_id, employee_id, change_type, from_department_id, from_position_id, from_salary, effective_date, remarks, changed_by)
                  VALUES (?, ?, 'Separation', ?, ?, ?, ?, ?, ?)",
             [hr_uuid(), $employee['employee_id'], $employee['department_id'], $employee['position_id'], $employee['salary_amount'], $separation['last_day'],
              $separation['type'] . ': ' . mb_substr($separation['reason'], 0, 400), $_SESSION['user_id'] ?? null]);
     });
+    // Final pay that went entirely to loans has no FIN payment, so the settlement is booked here
+    // (otherwise FIN posts it when it releases the final pay).
+    $loanSettled = round((float) ($finalPay['loan_deduction'] ?? 0), 2);
+    if ((float) $finalPay['total'] <= 0 && $loanSettled > 0) {
+        require_once __DIR__ . '/fin.php';
+        fin_post('Final pay', $separation['separation_id'], date('Y-m-d'), 'Final pay of ' . trim(($employee['first_name'] ?? '') . ' ' . ($employee['last_name'] ?? '')) . ' used for loans owed',
+            [fin_dr('5100', $loanSettled, $employee['department_id'] ?? null, 'Final pay'), fin_cr('1120', $loanSettled, null, 'Loans settled from final pay')], 'Posted', $_SESSION['user_id'] ?? null);
+    }
     hr_audit('hr4.separation.complete', ['separation_id' => $separation['separation_id'], 'employee_id' => $employee['employee_id'], 'final_pay' => $finalPay['total']], $employee['user_id']);
 }

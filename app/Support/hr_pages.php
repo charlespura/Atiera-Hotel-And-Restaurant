@@ -37,6 +37,8 @@ function hr_module_pages(): array
         'announcements' => ['Announcements and policies', ['announcement', 'memo', 'policy', 'handbook', 'acknowledge'], '/announcements/board.php', 'ess.profile.update'],
         // HR4: compensation, payroll, benefits and separation
         'payslips' => ['My payslips', ['payslip', 'salary', 'pay'], '/ess/payslips.php', 'payslip.view'],
+        'my_loans' => ['My loans and cash advances', ['loan', 'cash advance', 'vale', 'salary loan', 'borrow'], '/loans/myLoans.php', 'loan.request'],
+        'loans' => ['Loans and cash advances (HR)', ['loan', 'cash advance', 'sss loan', 'pag-ibig loan', 'amortization'], '/loans/requests.php', 'loan.manage'],
         'resignation' => ['Resignation', ['resign', 'resignation', 'quit'], '/ess/resign.php', 'separation.request'],
         'my_benefits' => ['My benefits', ['benefits', 'hmo', 'insurance'], '/benefits/myBenefits.php', 'benefits.enroll'],
         'job_history' => ['201 file and job history', ['201', 'job history', 'transfer', 'promotion'], '/employee/jobHistory.php', 'employee.status.change'],

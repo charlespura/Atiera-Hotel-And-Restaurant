@@ -127,7 +127,7 @@ $sidebarSections = [
         ['Learning (LMS)', '/learning/courses.php', 'book', '/learning/', $canSee('learning.course.enroll', 'learning.course.manage')],
         ['Training', '/training/sessions.php', 'graduation', '/training/', $canSee('training.session.manage', 'training.attendance.mark')],
         ['Succession', '/succession/plans.php', 'trending', '/succession/', $canSee('succession.plan.view')],
-        ['Self-Service', '/ess/home.php', 'id-card', '/ess/|/benefits/myBenefits.php', $canSee('ess.profile.update')],
+        ['Self-Service', '/ess/home.php', 'id-card', '/ess/|/benefits/myBenefits.php|/loans/myLoans.php', $canSee('ess.profile.update')],
     ],
     'HR3 · Operations' => array_merge($hr3Links, [
         ['Overtime & OB', '/overtime/requests.php', 'timer', '/overtime/', $canSee('overtime.request', 'overtime.approve', 'ob.request', 'ob.approve')],
@@ -135,6 +135,7 @@ $sidebarSections = [
     ]),
     'HR4 · Payroll & HCM' => [
         ['Payroll', '/payroll/periods.php', 'banknote', '/payroll/', $canSee('payroll.run', 'payroll.approve', 'payroll.release')],
+        ['Loans & Advances', '/loans/requests.php', 'wallet', '/loans/requests.php', $canSee('loan.approve', 'loan.manage')],
         ['Compensation', '/compensation/grades.php', 'percent', '/compensation/', $canSee('compensation.manage', 'compensation.approve')],
         ['Benefits', '/benefits/plans.php', 'heart', '/benefits/plans.php', $canSee('benefits.manage')],
         ['Diagnostic Scheduling', '/diagnostics/requests.php', 'stethoscope', '/diagnostics/', $canSee('diagnostic.request', 'diagnostic.approve', 'diagnostic.setup', 'diagnostic.bill')],
