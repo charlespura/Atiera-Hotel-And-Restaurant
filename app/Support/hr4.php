@@ -12,6 +12,7 @@
  *   holiday pay      Regular / Special Non-Working holidays from the HR3 holidays table
  *   deductions       SSS, PhilHealth, Pag-IBIG, BIR withholding tax (payroll_settings, tax_brackets)
  *                    and active HR4 benefit enrollments (employee share)
+ *   employer share   SSS (with EC), PhilHealth and Pag-IBIG paid by ATIERA on top (hr4_employer_shares)
  * This is a teaching implementation: verify rates and rules with an accountant before real use.
  */
 require_once __DIR__ . '/hr.php';
@@ -48,6 +49,25 @@ function hr4_statutory(float $monthly): array
     ];
 }
 
+/**
+ * Employer share of SSS (with EC), PhilHealth and Pag-IBIG for ONE semi-monthly payslip, and the SSS monthly
+ * salary credit (msc) used. Same bases as hr4_statutory(). Paid by ATIERA on top of the salary, never deducted.
+ */
+function hr4_employer_shares(float $monthly): array
+{
+    $msc = min(hr_setting('sss_msc_max', 35000), max(hr_setting('sss_msc_min', 5000), round($monthly / 500) * 500));
+    $philhealthBase = min(hr_setting('philhealth_ceiling', 100000), max(hr_setting('philhealth_floor', 10000), $monthly));
+    $pagibigBase = min(hr_setting('pagibig_max_base', 10000), $monthly);
+    $ec = $msc >= hr_setting('sss_ec_threshold', 15000) ? hr_setting('sss_ec_high', 30) : hr_setting('sss_ec_low', 10);
+    return [
+        'msc' => (float) $msc,
+        'sss_er' => round($msc * hr_setting('sss_employer_rate', 0.10) / 2, 2),
+        'sss_ec' => round($ec / 2, 2),
+        'philhealth_er' => round($philhealthBase * hr_setting('philhealth_employer_rate', 0.025) / 2, 2),
+        'pagibig_er' => round($pagibigBase * hr_setting('pagibig_employer_rate', 0.02) / 2, 2),
+    ];
+}
+
 /** BIR semi-monthly withholding tax for a taxable amount. */
 function hr4_withholding_tax(float $taxable): float
 {
@@ -58,7 +78,12 @@ function hr4_withholding_tax(float $taxable): float
     return round(max(0, (float) $bracket['base_tax'] + ($taxable - (float) $bracket['lower_bound']) * (float) $bracket['rate']), 2);
 }
 
-/** Compute (or recompute) every payslip of an Open/Computed period. */
+/** Insert one payslip row from [column => value] (the column names are fixed strings in this file, never input). */
+function hr4_insert_payslip(array $row): void
+{
+    hr_exec('INSERT INTO payslips (' . implode(', ', array_keys($row)) . ') VALUES (' . implode(', ', array_fill(0, count($row), '?')) . ')', array_values($row));
+}
+
 /**
  * Hours of late/undertime that are excused in a period: on each date with approved official business
  * (its hours) or approved half-day leave (half a working day), up to that day's late + undertime
@@ -88,6 +113,7 @@ function hr4_excused_hours(string $employeeId, string $userId, string $start, st
     return round($total, 2);
 }
 
+/** Compute (or recompute) every payslip of an Open/Computed period. */
 function hr4_compute_period(string $periodId): array
 {
     $period = hr_one("SELECT * FROM payroll_periods WHERE period_id = ? AND status IN ('Open', 'Computed')", [$periodId]);
@@ -181,20 +207,25 @@ function hr4_compute_period(string $periodId): array
             $gross = round(max(0, $basic + $overtimePay + $nightPay + $holidayPay - $lateUndertime - $unpaid), 2);
 
             $gov = $employedDays > 0 ? hr4_statutory($monthly) : ['sss' => 0, 'philhealth' => 0, 'pagibig' => 0];
+            $employer = $employedDays > 0 ? hr4_employer_shares($monthly) : ['msc' => 0, 'sss_er' => 0, 'sss_ec' => 0, 'philhealth_er' => 0, 'pagibig_er' => 0];
             $benefits = round((float) hr_val("SELECT COALESCE(SUM(p.employee_share), 0) FROM benefit_enrollments b JOIN benefit_plans p ON p.plan_id = b.plan_id
                                                WHERE b.employee_id = ? AND b.status = 'Active' AND p.is_active = 1", [$emp['employee_id']]) / 2, 2);
             $tax = hr4_withholding_tax($gross - $gov['sss'] - $gov['philhealth'] - $gov['pagibig']);
             $deductions = round($gov['sss'] + $gov['philhealth'] + $gov['pagibig'] + $tax + $benefits, 2);
             $net = round($gross - $deductions, 2);
 
-            hr_exec('INSERT INTO payslips (payslip_id, period_id, employee_id, monthly_salary, regular_hours, overtime_hours, night_diff_hours, holiday_hours,
-                                           late_minutes, undertime_hours, unpaid_leave_days, basic_pay, overtime_pay, night_diff_pay, holiday_pay,
-                                           late_undertime_deduction, unpaid_leave_deduction, gross_pay, sss, philhealth, pagibig, withholding_tax,
-                                           benefit_deductions, total_deductions, net_pay, timesheet_count)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [hr_uuid(), $periodId, $emp['employee_id'], $monthly, max(0, (float) $ts['total'] - $workedOt), $paidOt, $nightHours, round($holidayHours, 2),
-                 (int) $ts['late'], (float) $ts['ut'], $unpaidDays, $basic, $overtimePay, $nightPay, $holidayPay, $lateUndertime, $unpaid, $gross,
-                 $gov['sss'], $gov['philhealth'], $gov['pagibig'], $tax, $benefits, $deductions, $net, (int) $ts['n']]);
+            hr4_insert_payslip([
+                'payslip_id' => hr_uuid(), 'period_id' => $periodId, 'employee_id' => $emp['employee_id'], 'monthly_salary' => $monthly,
+                'regular_hours' => max(0, (float) $ts['total'] - $workedOt), 'overtime_hours' => $paidOt, 'night_diff_hours' => $nightHours,
+                'holiday_hours' => round($holidayHours, 2), 'late_minutes' => (int) $ts['late'], 'undertime_hours' => (float) $ts['ut'],
+                'unpaid_leave_days' => $unpaidDays, 'basic_pay' => $basic, 'overtime_pay' => $overtimePay, 'night_diff_pay' => $nightPay,
+                'holiday_pay' => $holidayPay, 'late_undertime_deduction' => $lateUndertime, 'unpaid_leave_deduction' => $unpaid, 'gross_pay' => $gross,
+                'sss' => $gov['sss'], 'philhealth' => $gov['philhealth'], 'pagibig' => $gov['pagibig'],
+                'sss_msc' => $employer['msc'], 'sss_er' => $employer['sss_er'], 'sss_ec' => $employer['sss_ec'],
+                'philhealth_er' => $employer['philhealth_er'], 'pagibig_er' => $employer['pagibig_er'],
+                'withholding_tax' => $tax, 'benefit_deductions' => $benefits, 'total_deductions' => $deductions, 'net_pay' => $net,
+                'timesheet_count' => (int) $ts['n'],
+            ]);
             $totals['count']++;
             $totals['gross'] += $gross;
             $totals['net'] += $net;
@@ -315,6 +346,12 @@ function hr4_payslip_html(array $p): string
         . ($p['unpaid_leave_deduction'] > 0 ? $row('Less: unpaid leave', -$p['unpaid_leave_deduction'], $p['unpaid_leave_days'] . ' day(s)') : '');
     $deductions = $row('SSS', $p['sss']) . $row('PhilHealth', $p['philhealth']) . $row('Pag-IBIG', $p['pagibig'])
         . $row('Withholding tax', $p['withholding_tax']) . ($p['benefit_deductions'] > 0 ? $row('HMO / benefits', $p['benefit_deductions']) : '');
+    $employerTotal = (float) ($p['sss_er'] ?? 0) + (float) ($p['sss_ec'] ?? 0) + (float) ($p['philhealth_er'] ?? 0) + (float) ($p['pagibig_er'] ?? 0);
+    $employer = $employerTotal > 0
+        ? '<p style="font-size:13px;color:#555;margin-top:12px">Paid by ATIERA for you, not deducted: SSS ' . hr_money((float) $p['sss_er'] + (float) $p['sss_ec'])
+          . ' (incl. EC ' . hr_money($p['sss_ec']) . '), PhilHealth ' . hr_money($p['philhealth_er']) . ', Pag-IBIG ' . hr_money($p['pagibig_er'])
+          . ' · total ' . hr_money($employerTotal) . '.</p>'
+        : '';
     return '<div class="hr-doc" data-ui-table-ignore>'
         . '<table><tr><td><strong style="font-size:18px">ATIERA Hotel &amp; Restaurant</strong><br>Payslip · ' . hr_e($p['period_name']) . '</td>'
         . '<td class="hr-num">Pay date: ' . hr_date($p['pay_date']) . '<br>' . hr_date($p['start_date']) . ' – ' . hr_date($p['end_date']) . '</td></tr></table>'
@@ -322,7 +359,7 @@ function hr4_payslip_html(array $p): string
         . 'Monthly salary ' . hr_money($p['monthly_salary']) . ' · ' . (int) $p['timesheet_count'] . ' approved HR3 timesheet(s)</p>'
         . '<table><tr><th colspan="2">Earnings</th></tr>' . $earnings . '<tr><th>Gross pay</th><th class="hr-num">' . hr_money($p['gross_pay']) . '</th></tr></table><br>'
         . '<table><tr><th colspan="2">Deductions</th></tr>' . $deductions . '<tr><th>Total deductions</th><th class="hr-num">' . hr_money($p['total_deductions']) . '</th></tr></table>'
-        . '<p style="font-size:20px;text-align:right;margin-top:16px"><strong>Net pay ' . hr_money($p['net_pay']) . '</strong></p></div>';
+        . '<p style="font-size:20px;text-align:right;margin-top:16px"><strong>Net pay ' . hr_money($p['net_pay']) . '</strong></p>' . $employer . '</div>';
 }
 
 function hr4_payslip(string $payslipId): ?array

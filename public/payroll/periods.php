@@ -141,7 +141,8 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
   <div class="hr-grid hr-grid-4">
     <div class="hr-stat"><div class="hr-stat-label">Employees</div><div class="hr-stat-value"><?= count($payslips) ?></div></div>
     <div class="hr-stat"><div class="hr-stat-label">Gross pay</div><div class="hr-stat-value"><?= hr_money($sum('gross_pay')) ?></div></div>
-    <div class="hr-stat"><div class="hr-stat-label">Statutory + tax</div><div class="hr-stat-value"><?= hr_money($sum('sss') + $sum('philhealth') + $sum('pagibig') + $sum('withholding_tax')) ?></div></div>
+    <div class="hr-stat"><div class="hr-stat-label">Statutory + tax</div><div class="hr-stat-value"><?= hr_money($sum('sss') + $sum('philhealth') + $sum('pagibig') + $sum('withholding_tax')) ?></div>
+      <div class="hr-stat-note">Employer share on top: <?= hr_money($sum('sss_er') + $sum('sss_ec') + $sum('philhealth_er') + $sum('pagibig_er')) ?></div></div>
     <div class="hr-stat"><div class="hr-stat-label">Net pay</div><div class="hr-stat-value"><?= hr_money($sum('net_pay')) ?></div></div>
   </div>
   <?php endif; ?>
