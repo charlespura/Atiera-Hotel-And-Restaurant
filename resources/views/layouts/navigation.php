@@ -112,6 +112,7 @@ $sidebarSections = [
     'Workspace' => [
         ['Dashboard', $dashboardPath, 'home', '/timesheet/dashboard.php|/timesheet/employee_dashboard.php', true],
         ['Announcements', '/announcements/board.php', 'megaphone', '/announcements/', true],
+        ['My Approvals', '/approvals/inbox.php', 'clipboard', '/approvals/', function_exists('hr_can') && (bool) array_intersect_key($_SESSION['permissions'] ?? [], array_flip(HR_APPROVAL_PERMISSIONS))],
         ['Employee', '/employee/employee.php', 'users', '/employee/', !empty($_SESSION['permissions']) ? $canManage('employee.view') : $roles !== 'Employee'],
     ],
     'HR1 · Recruitment' => [

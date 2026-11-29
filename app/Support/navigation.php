@@ -92,6 +92,7 @@ function hr3_navigation_pages(): array
         'timeAndattendance' => ['time', 'timeAnomaly', 'absenceManagement', 'cctvMonitoring'],
         'overtime' => ['requests', 'officialBusiness'],
         'announcements' => ['board'],
+        'approvals' => ['inbox'],
         // ADM Administrative department
         'administrative' => ['facilities', 'records', 'legal', 'visitors'],
         // LOG1 Logistics 1 and FIN Financials

@@ -78,7 +78,7 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 | 2 | Convert old HR3 pages' inner role checks to permissions | The page gate stops wrong pages; inside a page, data is still filtered by old role names | §6 |
 | 3 | ~~Applicant forgot password~~ **Done (Nov 21, 2026)** | Careers sign-in → Forgot password? | §4.1 |
 | 4 | Email the applicant when an interview is scheduled | Today only offers are emailed; interviews show only on the portal | §4.3 |
-| 5 | One approval engine plus a "My approvals" inbox | Every module approves differently; approvers must visit many pages | §3.1 |
+| 5 | One approval engine plus a ~~"My approvals" inbox~~ (**inbox, backups and escalation done Nov 29, 2026**) | Configurable approval levels per request type are still to do | §3.1 |
 | 6 | Payroll: ~~13th-month run~~ (**done Nov 21, 2026**), ~~loans and cash advances~~ (**done Nov 29, 2026**) | Done: [payroll-upgrades.md](payroll-upgrades.md) | §7.1 |
 | 7 | ~~Government remittance reports (SSS, PhilHealth, Pag-IBIG, BIR)~~ **Done (Nov 29, 2026)** | Payroll → Remittances ([payroll-upgrades.md](payroll-upgrades.md#remittance-reports)) | §7.1 |
 | 8 | Leave accrual and pro-rating | New hires get the full year's leave on day one (known limitation) | §6.2 |
@@ -96,7 +96,7 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 
 ### 3.1 One approval engine for every request
 
-**Partial · P1 · L.** Each module now has its own approve/reject buttons and rules (leave, claims, timesheets, requisitions, offers, probation, adjustments, payroll, separation, profile changes, benefits).
+**Partial · P1 · L.** Each module now has its own approve/reject buttons and rules (leave, claims, timesheets, requisitions, offers, probation, adjustments, payroll, separation, profile changes, benefits). **Done (Nov 29, 2026):** the "My approvals" inbox for every department, backup approvers while on leave and escalation after 3 days ([approvals.md](approvals.md)). Still to do: the approval rules table (levels and amount limits as settings) and approving from email.
 
 - One `approval_rules` table: request type, department, level 1/2/3 approver (role or person), amount limits (for example claims over ₱5,000 need Finance).
 - **Delegation:** when an approver is on approved leave, their approvals go to a named backup automatically.

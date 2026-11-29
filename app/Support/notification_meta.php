@@ -88,6 +88,9 @@ function hr_notification_meta_map(): array
         'fleet_trips' => ['LOG2 · Fleet', 'car', 'accent'],
         // Sign-in & security (app/Support/login_security.php): new sign-ins, 2FA and passkey changes
         'account_security' => ['ATIERA · Security', 'shield-alert', 'danger'],
+        // My approvals (app/Support/approvals.php): escalations and backup approver changes
+        'approval_escalations' => ['ATIERA · Approvals', 'inbox', 'warning'],
+        'approval_delegations' => ['ATIERA · Approvals', 'user-check', 'info'],
     ];
 }
 
