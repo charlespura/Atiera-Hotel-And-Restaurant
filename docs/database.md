@@ -39,7 +39,7 @@ PROD_DB_NAME=atiera_db
 
 Docker does steps 1–2 by itself on the first start (`MARIADB_DATABASE: atiera_db` in [docker-compose.yml](../docker-compose.yml)).
 
-Known gap, older than the merge: on a brand-new database, `20261207_login_security.sql` stops because no SQL file in the repository creates the `users.login_verification_code` / `login_verification_expires_at` columns and some sign-in device columns it expects. Existing databases have them.
+Checked on 2026-11-29: a brand-new database built this way runs every migration and every demo seed without an error, and has every table and column of the working database. The only differences are leftovers the code no longer uses: three old tables (`holiday_observances`, `report_passwords`, `sso_used_tokens`) exist only in the working database, and the old `users.firebase_uid` column only in a new one. Columns and tables that were once added by hand come from `20261124_hr3_core_columns.sql` and `20261124_hr3_core_tables.sql`.
 
 ## Moving the live server
 
