@@ -74,10 +74,12 @@ jobs:
         options: >-
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=30
-    env:
-      DB: ${{ job.services.mariadb.id }}
     steps:
       - uses: actions/checkout@v4
+
+      # The job context (the MariaDB container's ID) exists only inside steps, not in the job's own env.
+      - name: Remember the database container
+        run: echo "DB=${{ job.services.mariadb.id }}" >> "$GITHUB_ENV"
 
       - name: Import the schema snapshot
         run: docker exec -i "$DB" mariadb -uroot atiera_db < database/schema/atiera_db.sql
