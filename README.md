@@ -428,6 +428,8 @@ Then run `php tools/encrypt-sensitive-data.php --init` once. It creates the encr
 
 Then sign in with your Admin account and assign roles under *System → Roles & Permissions*. Run `php tools/cron/hr1_retention.php` daily to delete applications rejected more than a year ago, as the applicant consent text promises. Run `php tools/cron/notification_reminders.php` every morning (onboarding reminders, and old notifications deleted: read after 180 days, unread after a year) and `php tools/cron/discord_notifications.php` every minute (Discord DMs).
 
+Every push to `main` is checked by GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It runs a PHP syntax check of every file, `npm test` and the offline PHP checks. It also installs a brand-new `atiera_db` from the schema, every migration (twice) and every demo seed.
+
 ---
 
 ## AI chatbot functions and role permissions

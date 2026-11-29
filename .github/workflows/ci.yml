@@ -1,0 +1,106 @@
+# Checks every push to main (and every pull request): PHP syntax, the test suite, and that a brand-new
+# atiera_db installs from database/schema + every migration (twice, since migrations must be safe to rerun)
+# + every demo seed. Nothing is deployed from here.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: PHP lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2' # same as the Docker image and XAMPP
+          extensions: mysqli, mbstring, gd, zip, intl, bcmath, openssl, sodium
+          tools: composer:v2
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install PHP packages
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: PHP syntax check (every tracked .php file)
+        run: |
+          status=0
+          git ls-files -z '*.php' | xargs -0 -n 1 -P 4 php -l > lint.log 2>&1 || status=$?
+          grep -v '^No syntax errors' lint.log || true
+          exit $status
+
+      - name: Test suite (npm test)
+        run: npm test
+
+      - name: Offline PHP checks
+        run: |
+          for check in chatbot-access chatbot-actions chatbot-assistant chatbot-budget-workflow chatbot-clock \
+                       chatbot-groq-client chatbot-knowledge chatbot-navigation chatbot-provider-budget chatbot-quality \
+                       chatbot-quick-replies chatbot-reply-guard hr3-module-roles navigation-offline notification-links; do
+            echo "::group::$check"
+            php "tests/$check.php"
+            echo "::endgroup::"
+          done
+
+  database:
+    name: Fresh database install
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:10.11 # same as docker-compose.yml
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MARIADB_DATABASE: atiera_db
+          TZ: Asia/Manila
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      DB: ${{ job.services.mariadb.id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Import the schema snapshot
+        run: docker exec -i "$DB" mariadb -uroot atiera_db < database/schema/atiera_db.sql
+
+      - name: Apply every migration, then apply them all again
+        run: |
+          for pass in 1 2; do
+            for migration in database/migrations/*.sql; do
+              echo "pass $pass: $(basename "$migration")"
+              docker exec -i "$DB" mariadb -uroot atiera_db < "$migration"
+            done
+          done
+
+      - name: Load every demo seed
+        run: |
+          for seed in $(ls database/seeds/*.sql | grep -v '_remove\.sql$'); do
+            echo "$(basename "$seed")"
+            docker exec -i "$DB" mariadb -uroot atiera_db < "$seed"
+          done
+
+      - name: Count the installed tables
+        run: |
+          tables=$(docker exec "$DB" mariadb -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'atiera_db'")
+          echo "atiera_db has $tables tables"
+          test "$tables" -ge 170
+
