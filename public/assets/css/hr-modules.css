@@ -351,3 +351,65 @@ a.hr-tile:hover { border-color: var(--accent); }
 .site-photo-upload { margin-top: 4px; }
 .site-photo-row { display: flex; align-items: center; gap: 12px; }
 .site-photo-thumb { width: 64px; height: 46px; object-fit: cover; border-radius: 8px; flex: none; }
+
+/* HR4 Diagnostic Scheduling (public/diagnostics/): request header, 5-step tracker, details grid, action panels */
+.dg-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dg-title { margin: 0 0 6px; font-size: 18px; font-weight: 600; color: var(--text); }
+.dg-title span { color: var(--accent); }
+.dg-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; margin: 0 0 16px; padding: 18px 8px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-panel, none); }
+.dg-step { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; font-size: 13px; color: var(--muted); }
+.dg-step:not(:first-child)::before { content: ""; position: absolute; top: 15px; right: 50%; width: 100%; height: 2px; background: var(--border); z-index: 0; }
+.dg-step.is-done:not(:first-child)::before, .dg-step.is-current:not(:first-child)::before { background: var(--success-border); }
+.dg-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-weight: 700; background: var(--surface-muted); border: 2px solid var(--border); color: var(--muted); }
+.dg-step.is-done .dg-dot { background: var(--success-text); border-color: var(--success-text); color: #fff; }
+.dg-step.is-current .dg-dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+.dg-step.is-returned .dg-dot { background: var(--danger-text); border-color: var(--danger-text); color: #fff; }
+.dg-step.is-current, .dg-step.is-done, .dg-step.is-returned { color: var(--text); font-weight: 600; }
+.dg-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
+.dg-facts-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dg-facts dt { font-size: 12px; color: var(--muted); }
+.dg-facts dd { margin: 2px 0 0; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.dg-facts .dg-wide { grid-column: 1 / -1; }
+.dg-file { display: inline-flex; align-items: center; gap: 6px; color: var(--success-text); font-weight: 600; text-decoration: none; }
+.dg-file:hover { text-decoration: underline; }
+.dg-panel { border-left: 4px solid var(--accent); }
+.dg-panel-warm { background: var(--warning-bg); border-color: var(--warning-border); border-left-color: var(--warning-text); }
+.dg-panel-mint { background: var(--success-bg); border-color: var(--success-border); border-left-color: var(--success-text); }
+.dg-panel-indigo { background: var(--info-bg); border-color: var(--info-border); border-left-color: var(--info-text); }
+.dg-panel p { margin: 0 0 12px; font-size: 14px; }
+.dg-panel > form.hr-actions { display: inline-flex; margin: 0 8px 8px 0; vertical-align: top; }
+.dg-more { display: inline-block; margin: 0 8px 8px 0; vertical-align: top; }
+.dg-more[open] { display: block; margin-top: 4px; }
+.dg-more > summary { list-style: none; cursor: pointer; }
+.dg-more > summary::-webkit-details-marker { display: none; }
+.dg-subform { margin-top: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.dg-receipt { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; border-color: var(--success-border); }
+.dg-receipt-icon svg { width: 44px; height: 44px; color: var(--success-text); }
+.dg-receipt-body { flex: 1 1 260px; min-width: 0; }
+.dg-receipt-body strong { font-size: 16px; }
+.dg-receipt-body ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+.dg-receipt-ref { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; }
+.dg-receipt-ref code { padding: 4px 8px; border-radius: 6px; background: var(--surface-muted); font-weight: 700; }
+.dg-copy { min-height: 32px; padding: 4px 10px; }
+.dg-toolbar { align-items: end; }
+.dg-toolbar .dg-search { flex: 1 1 260px; }
+.dg-toolbar .dg-create { margin-left: auto; }
+.dg-form-3 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+.dg-form .hr-field input[readonly] { background: var(--surface-muted); color: var(--muted); cursor: default; }
+.dg-ct { display: inline-flex; align-items: center; gap: 8px; }
+.dg-nowrap { white-space: nowrap; }
+.dg-list th, .dg-list td { padding-left: 10px; padding-right: 10px; }
+.dg-list .hr-badge { white-space: normal; line-height: 1.3; border-radius: 8px; }
+.dg-form .dg-ok { color: var(--success-text); }
+.dg-note { font-size: 13px; }
+.dg-form-actions { justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 14px; }
+.dg-signature { display: block; max-height: 64px; max-width: 220px; margin-top: 8px; padding: 6px; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
+.dg-print-only { display: none; }
+@media (max-width: 900px) { .dg-facts, .dg-facts-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .dg-steps { padding: 14px 4px 10px; }
+  .dg-step { font-size: 11px; gap: 6px; }
+  .dg-facts, .dg-facts-5, .dg-form-3 { grid-template-columns: minmax(0, 1fr); }
+  .dg-toolbar .dg-create { margin-left: 0; }
+}
+@media print { .dg-print-only { display: block; } .dg-steps, .dg-facts { break-inside: avoid; } }

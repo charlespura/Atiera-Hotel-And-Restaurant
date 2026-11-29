@@ -68,6 +68,7 @@ function hr_export_reports(): array
         'payroll' => ['Payroll register', 'HR4', 'confirm', ['payroll/periods.php']],
         'compensation' => ['Salary grades and adjustments', 'HR4', 'confirm', ['compensation/grades.php', 'compensation/adjustments.php']],
         'benefits' => ['Benefit plans and enrollments', 'HR4', 'password', ['benefits/plans.php']],
+        'diagnostics' => ['Diagnostic scheduling and SOA ledger (CSV / Excel buttons)', 'HR4', 'password', []],
         'separation' => ['Separations and clearance', 'HR4', 'password', ['separation/requests.php']],
         'analytics' => ['HR analytics', 'HR4', 'none', ['analytics/overview.php']],
         'payslips' => ['My payslips', 'ESS', 'password', ['ess/payslips.php']],

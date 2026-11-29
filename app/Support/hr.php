@@ -266,12 +266,14 @@ function hr_datetime(?string $value): string
 
 const HR_BADGE_TONES = [
     'success' => ['Approved', 'Active', 'Verified', 'Completed', 'Hired', 'Accepted', 'Released', 'Published', 'Cleared', 'Present', 'Ready now', 'Done', 'Regularize', 'Hire', 'Ready', 'Acknowledged', 'Inside',
-                  'Accredited', 'Received', 'Paid', 'Posted', 'Matched', 'In use', 'Within budget', 'Good'],
+                  'Accredited', 'Received', 'Paid', 'Posted', 'Matched', 'In use', 'Within budget', 'Good', 'Billed / Closed'],
     'warning' => ['Pending', 'Submitted', 'Due', 'Pending Approval', 'Screening', 'Scheduled', 'Computed', 'Clearance', 'Enrolled', 'Invited', 'Assessment', 'Hold', 'Medium', '1-2 years', 'Required', 'Conflict', 'Expected', 'Filed late', 'Self-review', 'Manager review',
-                  'Budget check', 'Pending approval', 'Partially received', 'Partially issued', 'Partially paid', 'Unpaid', 'In progress', 'Under repair', 'Low stock', 'Fair'],
+                  'Budget check', 'Pending approval', 'Partially received', 'Partially issued', 'Partially paid', 'Unpaid', 'In progress', 'Under repair', 'Low stock', 'Fair',
+                  'For Approval'],
     'danger'  => ['Rejected', 'Declined', 'Terminated', 'Failed', 'Absent', 'Cancelled', 'Expired', 'No-show', 'Withdrawn', 'Returned', 'High', 'Reject', 'Do not regularize', 'Overdue',
                   'Blacklisted', 'Urgent', 'Over budget', 'Out of stock', 'Poor', 'Lost'],
-    'info'    => ['New', 'Shortlisted', 'Interview', 'Offer', 'Sent', 'Open', 'Draft', 'Low', '3+ years', 'Goal setting', 'Issued', 'Ordered', 'In storage', 'Repair', 'Preventive'],
+    'info'    => ['New', 'Shortlisted', 'Interview', 'Offer', 'Sent', 'Open', 'Draft', 'Low', '3+ years', 'Goal setting', 'Issued', 'Ordered', 'In storage', 'Repair', 'Preventive',
+                  'Approved - Pending Confirmation', 'Confirmed / Endorsed'],
     'purple'  => ['Filled', 'Closed', 'Waived', 'Archived', 'Left', 'Disposed', 'Inactive', 'Void'],
 ];
 
@@ -519,6 +521,15 @@ function hr_send_link_email(string $to, string $subject, string $intro, string $
 
 function hr_send_mail(string $to, string $subject, string $html): bool
 {
+    return hr_send_mail_to([$to], [], $subject, $html);
+}
+
+/**
+ * Send one email to several people. $attachments: [absolute file path => file name shown in the email].
+ * Returns false (and logs why) when mail is not configured or sending fails.
+ */
+function hr_send_mail_to(array $to, array $cc, string $subject, string $html, array $attachments = []): bool
+{
     try {
         require_once HR3_ROOT . '/vendor/autoload.php';
         if (class_exists('Dotenv\\Dotenv')) {
@@ -540,7 +551,15 @@ function hr_send_mail(string $to, string $subject, string $html): bool
         $mail->Port = (int) (($_ENV['MAIL_PORT'] ?? getenv('MAIL_PORT')) ?: 587);
         $mail->CharSet = 'UTF-8';
         $mail->setFrom($user, ($_ENV['MAIL_FROM_NAME'] ?? getenv('MAIL_FROM_NAME')) ?: 'ATIERA HR');
-        $mail->addAddress($to);
+        foreach ($to as $address) {
+            $mail->addAddress($address);
+        }
+        foreach ($cc as $address) {
+            $mail->addCC($address);
+        }
+        foreach ($attachments as $path => $name) {
+            $mail->addAttachment($path, $name);
+        }
         $mail->isHTML(true);
         $mail->Subject = $subject;
         $mail->Body = $html;
@@ -687,6 +706,7 @@ function hr_module_tabs_config(): array
             ['/ess/documents.php', 'Documents', 'file-text', ['document.request', 'document.manage']],
             ['/ess/payslips.php', 'My payslips', 'wallet', ['payslip.view']],
             ['/benefits/myBenefits.php', 'My benefits', 'heart', ['benefits.enroll']],
+            ['/diagnostics/requests.php', 'Check-ups', 'stethoscope', ['diagnostic.request']],
             ['/performance/myAppraisal.php', 'My appraisal', 'clipboard-check', ['performance.self']],
             ['/employee/governmentIds.php', 'Government IDs', 'shield', ['employee.sensitive.view']],
             ['/ess/resign.php', 'Resignation', 'log-out', ['separation.request']],
@@ -755,6 +775,13 @@ function hr_module_tabs_config(): array
         'benefits' => ['Benefits', [
             ['/benefits/plans.php', 'Plans and enrollments', 'heart', ['benefits.manage']],
             ['/benefits/myBenefits.php', 'My benefits', 'user', ['benefits.enroll']],
+            ['/diagnostics/requests.php', 'Diagnostic scheduling', 'stethoscope', ['diagnostic.approve', 'diagnostic.bill']],
+        ]],
+        'diagnostics' => ['Diagnostic Scheduling', [
+            ['/diagnostics/requests.php', 'Schedule requests', 'list', ['diagnostic.request', 'diagnostic.approve', 'diagnostic.bill']],
+            ['/diagnostics/new.php', 'New scheduling form', 'calendar-plus', ['diagnostic.request']],
+            ['/diagnostics/setup.php', 'Clinic setup', 'map-pin', ['diagnostic.setup']],
+            ['/diagnostics/reports.php', 'Reports & billing', 'receipt', ['diagnostic.bill']],
         ]],
         'separation' => ['Separation', [
             ['/separation/requests.php', 'Separation requests', 'log-out', ['separation.clearance.sign', 'separation.approve']],

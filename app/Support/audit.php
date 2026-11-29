@@ -70,7 +70,7 @@ function hr3_audit_module_labels(): array
         'careers' => 'Careers portal', 'onboarding' => 'Onboarding', 'performance' => 'Performance',
         'recognition' => 'Recognition', 'competency' => 'Competencies', 'learning' => 'Learning',
         'training' => 'Training', 'succession' => 'Succession', 'ess' => 'Self-service', 'payroll' => 'Payroll',
-        'compensation' => 'Compensation', 'benefits' => 'Benefits', 'separation' => 'Separation',
+        'compensation' => 'Compensation', 'benefits' => 'Benefits', 'diagnostics' => 'Diagnostic scheduling', 'separation' => 'Separation',
         'analytics' => 'HR analytics', 'announcements' => 'Announcements', 'administrative' => 'Administrative',
         'logistics' => 'LOG1 Logistics', 'financials' => 'FIN Financials', 'log1' => 'LOG1 Logistics', 'fin' => 'FIN Financials',
         'hotel' => 'CORE1 Hotel', 'core1' => 'CORE1 Hotel', 'restaurant' => 'CORE2 Restaurant', 'core2' => 'CORE2 Restaurant', 'fleet' => 'LOG2 Fleet', 'log2' => 'LOG2 Fleet', 'booking' => 'Booking page', 'staffing' => 'Staffing planner',

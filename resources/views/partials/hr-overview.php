@@ -106,6 +106,12 @@
         if (hr_can('benefits.manage')) {
             $approvals['benefit enrollment'] = [(int) hr_val("SELECT COUNT(*) FROM benefit_enrollments WHERE status = 'Pending'"), '/benefits/plans.php'];
         }
+        if (hr_can('diagnostic.approve')) {
+            $approvals['check-up request'] = [(int) hr_val("SELECT COUNT(*) FROM diag_requests WHERE status IN ('For Approval', 'Approved - Pending Confirmation') AND employee_id <> ?", [$empId]), '/diagnostics/requests.php'];
+        }
+        if (hr_can('diagnostic.bill')) {
+            $approvals['check-up SOA'] = [(int) hr_val("SELECT COUNT(*) FROM diag_requests WHERE status = 'Completed'"), '/diagnostics/requests.php?status=Completed'];
+        }
         if (hr_can('ess.request.approve')) {
             [$sql, $params] = $scope('ess.request.approve');
             $approvals['profile change'] = [(int) hr_val("SELECT COUNT(*) FROM ess_change_requests r JOIN employees e ON e.employee_id = r.employee_id WHERE r.status = 'Pending' AND r.employee_id <> ? AND $sql", [$empId, ...$params]), '/ess/profileRequests.php'];
