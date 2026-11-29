@@ -66,13 +66,12 @@ function hr4_withholding_tax(float $taxable): float
  */
 function hr4_excused_hours(string $employeeId, string $userId, string $start, string $end, float $hoursPerDay): float
 {
-    $main = hr_main();
     $excuse = [];
     foreach (hr_all("SELECT work_date, SUM(hours) AS hours FROM ob_requests WHERE employee_id = ? AND status = 'Approved' AND work_date BETWEEN ? AND ? GROUP BY work_date",
                  [$employeeId, $start, $end]) as $row) {
         $excuse[$row['work_date']] = (float) $row['hours'];
     }
-    foreach (hr_all("SELECT start_date FROM $main.leave_requests WHERE employee_id = ? AND status = 'Approved' AND half_day IS NOT NULL AND start_date BETWEEN ? AND ?",
+    foreach (hr_all("SELECT start_date FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND half_day IS NOT NULL AND start_date BETWEEN ? AND ?",
                  [$employeeId, $start, $end]) as $row) {
         $excuse[$row['start_date']] = ($excuse[$row['start_date']] ?? 0) + $hoursPerDay / 2;
     }
@@ -82,7 +81,7 @@ function hr4_excused_hours(string $employeeId, string $userId, string $start, st
     $dates = array_keys($excuse);
     $marks = implode(', ', array_fill(0, count($dates), '?'));
     $total = 0.0;
-    foreach (hr_all("SELECT period_start, SUM(late_minutes) / 60 + SUM(undertime_hours) AS short FROM $main.timesheet
+    foreach (hr_all("SELECT period_start, SUM(late_minutes) / 60 + SUM(undertime_hours) AS short FROM timesheet
                       WHERE user_id = ? AND status = 'Approved' AND period_start IN ($marks) GROUP BY period_start", [$userId, ...$dates]) as $row) {
         $total += min((float) $row['short'], $excuse[$row['period_start']]);
     }
@@ -98,7 +97,6 @@ function hr4_compute_period(string $periodId): array
     if (($period['run_type'] ?? 'Regular') === '13th Month') {
         return hr4_compute_thirteenth_month($period);
     }
-    $main = hr_main();
     $start = $period['start_date'];
     $end = $period['end_date'];
     $periodDays = hr4_overlap_days($start, $end, $start, $end);
@@ -107,7 +105,7 @@ function hr4_compute_period(string $periodId): array
     $otNeedsApproval = hr_setting('overtime_requires_approval', 0) >= 1;
 
     $holidays = [];
-    foreach (hr_all("SELECT h.holiday_date, t.type_name FROM $main.holidays h JOIN $main.holiday_types t ON t.holiday_type_id = h.holiday_type_id
+    foreach (hr_all("SELECT h.holiday_date, t.type_name FROM holidays h JOIN holiday_types t ON t.holiday_type_id = h.holiday_type_id
                       WHERE h.status = 'Active' AND h.holiday_date BETWEEN ? AND ?", [$start, $end]) as $row) {
         if (stripos($row['type_name'], 'Regular') !== false) {
             $holidays[$row['holiday_date']] = 'regular';
@@ -122,7 +120,7 @@ function hr4_compute_period(string $periodId): array
         [$end, $start]
     );
 
-    return hr_tx(function () use ($period, $periodId, $employees, $start, $end, $periodDays, $workDays, $hoursPerDay, $holidays, $main, $otNeedsApproval) {
+    return hr_tx(function () use ($period, $periodId, $employees, $start, $end, $periodDays, $workDays, $hoursPerDay, $holidays, $otNeedsApproval) {
         hr_exec('DELETE FROM payslips WHERE period_id = ?', [$periodId]);
         $totals = ['count' => 0, 'gross' => 0.0, 'net' => 0.0, 'unapproved_ot_hours' => 0.0];
         foreach ($employees as $emp) {
@@ -134,11 +132,11 @@ function hr4_compute_period(string $periodId): array
 
             $ts = hr_one("SELECT COUNT(*) n, COALESCE(SUM(total_hours), 0) total, COALESCE(SUM(overtime_hours), 0) ot,
                                  COALESCE(SUM(undertime_hours), 0) ut, COALESCE(SUM(late_minutes), 0) late
-                            FROM $main.timesheet WHERE user_id = ? AND status = 'Approved' AND period_start BETWEEN ? AND ?",
+                            FROM timesheet WHERE user_id = ? AND status = 'Approved' AND period_start BETWEEN ? AND ?",
                 [(string) $emp['user_id'], $start, $end]);
 
             $unpaidDays = 0;
-            foreach (hr_all("SELECT lr.start_date, lr.end_date, lr.half_day FROM $main.leave_requests lr JOIN $main.leave_types lt ON lt.leave_type_id = lr.leave_type_id
+            foreach (hr_all("SELECT lr.start_date, lr.end_date, lr.half_day FROM leave_requests lr JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id
                               WHERE lr.employee_id = ? AND lr.status = 'Approved' AND lt.is_paid = 0 AND lr.start_date <= ? AND lr.end_date >= ?",
                          [$emp['employee_id'], $end, $start]) as $leave) {
                 $days = hr4_overlap_days($start, $end, $leave['start_date'], $leave['end_date']);
@@ -148,7 +146,7 @@ function hr4_compute_period(string $periodId): array
             $nightHours = 0.0;
             $holidayPay = 0.0;
             $holidayHours = 0.0;
-            foreach (hr_all("SELECT clock_in, clock_out, hours_worked FROM $main.attendance
+            foreach (hr_all("SELECT clock_in, clock_out, hours_worked FROM attendance
                               WHERE user_id = ? AND clock_out IS NOT NULL AND clock_in BETWEEN ? AND ?",
                          [(string) $emp['user_id'], "$start 00:00:00", "$end 23:59:59"]) as $att) {
                 $in = strtotime($att['clock_in']);
@@ -222,7 +220,6 @@ function hr4_compute_thirteenth_month(array $period): array
     $year = (int) substr($period['end_date'], 0, 4);
     $yearStart = "$year-01-01";
     $yearEnd = "$year-12-31";
-    $main = hr_main();
     $daily = static fn (float $monthly) => $monthly / hr_setting('work_days_per_month', 22);
     $exempt = hr_setting('thirteenth_month_tax_exempt', 90000);
 
@@ -243,7 +240,7 @@ function hr4_compute_thirteenth_month(array $period): array
     $employees = hr_all('SELECT employee_id, salary_amount, hire_date, end_date FROM employees
                           WHERE status IN (1, 2) AND salary_amount > 0 AND (hire_date IS NULL OR hire_date <= ?)', [$yearEnd]);
 
-    return hr_tx(function () use ($period, $employees, $halves, $year, $yearStart, $yearEnd, $main, $daily, $exempt) {
+    return hr_tx(function () use ($period, $employees, $halves, $year, $yearStart, $yearEnd, $daily, $exempt) {
         hr_exec('DELETE FROM payslips WHERE period_id = ?', [$period['period_id']]);
         $totals = ['count' => 0, 'gross' => 0.0, 'net' => 0.0, 'unapproved_ot_hours' => 0.0];
         foreach ($employees as $emp) {
@@ -252,7 +249,7 @@ function hr4_compute_thirteenth_month(array $period): array
                                               FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
                                              WHERE ps.employee_id = ? AND pp.run_type = 'Regular' AND pp.status = 'Released' AND pp.end_date BETWEEN ? AND ?",
                 [$emp['employee_id'], $yearStart, $yearEnd]);
-            $unpaidLeave = hr_all("SELECT lr.start_date, lr.end_date, lr.half_day FROM $main.leave_requests lr JOIN $main.leave_types lt ON lt.leave_type_id = lr.leave_type_id
+            $unpaidLeave = hr_all("SELECT lr.start_date, lr.end_date, lr.half_day FROM leave_requests lr JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id
                                     WHERE lr.employee_id = ? AND lr.status = 'Approved' AND lt.is_paid = 0 AND lr.start_date <= ? AND lr.end_date >= ?",
                 [$emp['employee_id'], $yearEnd, $yearStart]);
             $empStart = max($yearStart, $emp['hire_date'] ?: $yearStart);
@@ -344,7 +341,6 @@ function hr4_payslip(string $payslipId): ?array
 /** Final pay estimate: unpaid salary to last day, convertible leave, pro-rated 13th month, minus deductions. */
 function hr4_final_pay(array $separation, array $employee): array
 {
-    $main = hr_main();
     $monthly = (float) $employee['salary_amount'];
     $daily = $monthly / hr_setting('work_days_per_month', 22);
     $lastPaid = hr_val("SELECT MAX(pp.end_date) FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
@@ -354,8 +350,8 @@ function hr4_final_pay(array $separation, array $employee): array
     $unpaidDays = $from <= $separation['last_day'] ? hr4_overlap_days($from, $separation['last_day'], $from, $separation['last_day']) : 0;
     $finalSalary = round($unpaidDays * $monthly * 12 / 365, 2);
 
-    $leaveDays = (float) hr_val("SELECT COALESCE(SUM(GREATEST(b.total_days - b.used_days, 0)), 0) FROM $main.employee_leave_balance b
-                                   JOIN $main.leave_types t ON t.leave_type_id = b.leave_type_id
+    $leaveDays = (float) hr_val("SELECT COALESCE(SUM(GREATEST(b.total_days - b.used_days, 0)), 0) FROM employee_leave_balance b
+                                   JOIN leave_types t ON t.leave_type_id = b.leave_type_id
                                   WHERE b.employee_id = ? AND t.is_paid = 1 AND (t.leave_name LIKE '%Vacation%' OR t.leave_name LIKE '%Service Incentive%')",
         [$employee['employee_id']]);
     $leavePay = round($leaveDays * $daily, 2);
@@ -380,11 +376,10 @@ function hr4_final_pay(array $separation, array $employee): array
 /** Things HR3 must close before the HR3 clearance item can be signed. */
 function hr4_hr3_clearance_issues(array $employee): array
 {
-    $main = hr_main();
     $issues = [];
-    $pendingLeave = (int) hr_val("SELECT COUNT(*) FROM $main.leave_requests WHERE employee_id = ? AND status = 'Pending'", [$employee['employee_id']]);
-    $pendingTimesheets = (int) hr_val("SELECT COUNT(*) FROM $main.timesheet WHERE user_id = ? AND status = 'Pending'", [(string) $employee['user_id']]);
-    $openClaims = (int) hr_val("SELECT COUNT(*) FROM $main.claims WHERE employee_id = ? AND status IN ('Initiated', 'Submitted', 'Approved')", [$employee['employee_id']]);
+    $pendingLeave = (int) hr_val("SELECT COUNT(*) FROM leave_requests WHERE employee_id = ? AND status = 'Pending'", [$employee['employee_id']]);
+    $pendingTimesheets = (int) hr_val("SELECT COUNT(*) FROM timesheet WHERE user_id = ? AND status = 'Pending'", [(string) $employee['user_id']]);
+    $openClaims = (int) hr_val("SELECT COUNT(*) FROM claims WHERE employee_id = ? AND status IN ('Initiated', 'Submitted', 'Approved')", [$employee['employee_id']]);
     if ($pendingLeave) $issues[] = "$pendingLeave pending leave request(s)";
     if ($pendingTimesheets) $issues[] = "$pendingTimesheets timesheet(s) not yet approved";
     if ($openClaims) $issues[] = "$openClaims claim(s) not yet paid or closed";
@@ -394,15 +389,14 @@ function hr4_hr3_clearance_issues(array $employee): array
 /** Close the employment: status Terminated, account deactivated (blocks HR3 login and clock-in), future shifts removed. */
 function hr4_complete_separation(array $separation, array $employee, array $finalPay): void
 {
-    $main = hr_main();
-    hr_tx(function () use ($separation, $employee, $finalPay, $main) {
+    hr_tx(function () use ($separation, $employee, $finalPay) {
         hr_exec("UPDATE separations SET status = 'Completed', final_pay_amount = ?, final_pay_breakdown = ?, completed_by = ?, completed_at = NOW() WHERE separation_id = ?",
             [$finalPay['total'], json_encode($finalPay), $_SESSION['user_id'] ?? null, $separation['separation_id']]);
         hr_exec('UPDATE employees SET status = 4, end_date = ? WHERE employee_id = ?', [$separation['last_day'], $employee['employee_id']]);
         if ($employee['user_id']) {
-            hr_exec("UPDATE $main.users SET is_active = 0 WHERE user_id = ?", [$employee['user_id']]);
+            hr_exec("UPDATE users SET is_active = 0 WHERE user_id = ?", [$employee['user_id']]);
         }
-        hr_exec("DELETE FROM $main.employee_schedules WHERE employee_id = ? AND work_date > ?", [$employee['employee_id'], $separation['last_day']]);
+        hr_exec("DELETE FROM employee_schedules WHERE employee_id = ? AND work_date > ?", [$employee['employee_id'], $separation['last_day']]);
         hr_exec("INSERT INTO employee_job_history (history_id, employee_id, change_type, from_department_id, from_position_id, from_salary, effective_date, remarks, changed_by)
                  VALUES (?, ?, 'Separation', ?, ?, ?, ?, ?, ?)",
             [hr_uuid(), $employee['employee_id'], $employee['department_id'], $employee['position_id'], $employee['salary_amount'], $separation['last_day'],

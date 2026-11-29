@@ -228,7 +228,7 @@ $deptFilter = ($roles === 'Manager' && !empty($userDeptId))
 $totalClaimsRes = $claimConn->query("
     SELECT COUNT(*) AS total
     FROM claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    JOIN employees e ON e.employee_id = c.employee_id
     WHERE 1=1 $deptFilter
 ");
 $totalClaims = $totalClaimsRes->fetch_assoc()['total'] ?? 0;
@@ -236,7 +236,7 @@ $totalClaims = $totalClaimsRes->fetch_assoc()['total'] ?? 0;
 $pendingClaimsRes = $claimConn->query("
     SELECT COUNT(*) AS total
     FROM claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.status='Submitted' $deptFilter
 ");
 $pendingClaims = $pendingClaimsRes->fetch_assoc()['total'] ?? 0;
@@ -244,7 +244,7 @@ $pendingClaims = $pendingClaimsRes->fetch_assoc()['total'] ?? 0;
 $approvedClaimsRes = $claimConn->query("
     SELECT COUNT(*) AS total
     FROM claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.status='Approved' $deptFilter
 ");
 $approvedClaims = $approvedClaimsRes->fetch_assoc()['total'] ?? 0;
@@ -252,7 +252,7 @@ $approvedClaims = $approvedClaimsRes->fetch_assoc()['total'] ?? 0;
 $paidClaimsRes = $claimConn->query("
     SELECT COUNT(*) AS total
     FROM claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.status='Paid' $deptFilter
 ");
 $paidClaims = $paidClaimsRes->fetch_assoc()['total'] ?? 0;
@@ -260,7 +260,7 @@ $paidClaims = $paidClaimsRes->fetch_assoc()['total'] ?? 0;
 $cancelledClaimsRes = $claimConn->query("
     SELECT COUNT(*) AS total
     FROM claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.status='Cancelled' $deptFilter
 ");
 $cancelledClaims = $cancelledClaimsRes->fetch_assoc()['total'] ?? 0;
@@ -268,7 +268,7 @@ $cancelledClaims = $cancelledClaimsRes->fetch_assoc()['total'] ?? 0;
 $totalAmountRes = $claimConn->query("
     SELECT IFNULL(SUM(c.total_amount),0) AS total
     FROM claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    JOIN employees e ON e.employee_id = c.employee_id
     WHERE 1=1 $deptFilter
 ");
 $totalAmount = $totalAmountRes->fetch_assoc()['total'] ?? 0;
@@ -277,7 +277,7 @@ $today = date("Y-m-d");
 $upcomingClaimsRes = $claimConn->prepare("
     SELECT COUNT(*) AS total
     FROM claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.created_at >= ? AND c.status IN ('Submitted','Approved') $deptFilter
 ");
 $upcomingClaimsRes->bind_param("s", $today);
@@ -707,9 +707,9 @@ $sql = "
         SUM(CASE WHEN c.status = 'Cancelled' THEN 1 ELSE 0 END) AS cancelled_claims,
         SUM(CASE WHEN c.status = 'Initiated' THEN 1 ELSE 0 END) AS initiated_claims,
         IFNULL(SUM(c.total_amount), 0) AS total_amount
-    FROM hr3_maindbhr3.claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
-    LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
+    FROM claims c
+    JOIN employees e ON e.employee_id = c.employee_id
+    LEFT JOIN departments d ON e.department_id = d.department_id
     WHERE 1=1
 ";
 
@@ -1670,7 +1670,7 @@ function goBack() {
                 <option value="">All Departments</option>
                 <?php
                 // Fetch departments from database
-                $deptQuery = "SELECT department_id, name FROM hr3_employeedbhr3.departments ORDER BY name";
+                $deptQuery = "SELECT department_id, name FROM departments ORDER BY name";
                 $deptResult = $empConn->query($deptQuery);
                 while ($dept = $deptResult->fetch_assoc()):
                     $selected = ($filters['department_id'] == $dept['department_id']) ? 'selected' : '';

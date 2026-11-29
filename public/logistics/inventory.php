@@ -411,7 +411,7 @@ $low = hr_get('low') === '1';
     $itemFilter = hr_get('item');
     $moves = hr_all('SELECT m.*, i.name, i.unit, s.name AS storeroom, d.name AS department_name, u.username FROM stock_movements m JOIN inventory_items i ON i.item_id = m.item_id
                        JOIN storerooms s ON s.storeroom_id = m.storeroom_id LEFT JOIN departments d ON d.department_id = m.department_id
-                       LEFT JOIN ' . hr_main() . '.users u ON u.user_id = m.created_by' . ($itemFilter !== '' ? ' WHERE m.item_id = ?' : '') . ' ORDER BY m.created_at DESC LIMIT 300',
+                       LEFT JOIN users u ON u.user_id = m.created_by' . ($itemFilter !== '' ? ' WHERE m.item_id = ?' : '') . ' ORDER BY m.created_at DESC LIMIT 300',
         $itemFilter !== '' ? [$itemFilter] : []); ?>
   <section class="hr-card">
     <div class="hr-card-title">Inventory</div>

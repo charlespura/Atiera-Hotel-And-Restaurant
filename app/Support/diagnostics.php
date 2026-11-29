@@ -10,7 +10,7 @@
  *   4 Check-up Completed   the employee enters the actual check-up date and uploads the routing slip → Completed
  *   5 HR Billed            HR encodes the clinic's statement of account (SOA)                        → Billed / Closed
  *
- * Tables (employee database): diag_branches, diag_packages, diag_requests, diag_request_events; settings live
+ * Tables: diag_branches, diag_packages, diag_requests, diag_request_events; settings live
  * in erp_settings (diag_*). Migration: database/migrations/20261208_diagnostic_scheduling.sql.
  * Guide: docs/diagnostic-scheduling.md.
  */
@@ -283,7 +283,7 @@ function diag_events(string $requestId): array
     return hr_all("SELECT ev.*, COALESCE(NULLIF(TRIM(CONCAT(e.first_name, ' ', e.last_name)), ''), u.username) AS actor
                      FROM diag_request_events ev
                      LEFT JOIN employees e ON e.user_id = ev.actor_id
-                     LEFT JOIN " . hr_main() . ".users u ON u.user_id = ev.actor_id
+                     LEFT JOIN users u ON u.user_id = ev.actor_id
                     WHERE ev.request_id = ? ORDER BY ev.created_at, ev.event_id", [$requestId]);
 }
 

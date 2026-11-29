@@ -14,7 +14,6 @@ hr_require('schedule.manage');
 
 $me = hr_me();
 $all = hr_scope('schedule.manage') === 'all';
-$main = hr_main();
 $start = hr_date_in('start') ?: date('Y-m-d');
 $areas = wf_staffing_areas();
 $mayPlan = static fn (string $departmentId): bool => $departmentId !== '' && ($all || $departmentId === ($me['department_id'] ?? null));
@@ -45,7 +44,7 @@ if (hr_is_post()) {
         if ($action === 'assign') {
             $date = hr_date_in('date');
             $area = $areas[hr_in('area')] ?? null;
-            $shift = hr_one("SELECT * FROM $main.shifts WHERE shift_id = ?", [hr_in('shift_id')]);
+            $shift = hr_one("SELECT * FROM shifts WHERE shift_id = ?", [hr_in('shift_id')]);
             $department = $area ? erp_setting($area[1]) : '';
             $ids = array_values(array_filter((array) ($_POST['employees'] ?? []), 'is_string'));
             if (!$date || $date < date('Y-m-d') || !$area || !$shift || !$ids) {
@@ -60,7 +59,7 @@ if (hr_is_post()) {
                 if (!isset($free[$employeeId])) {
                     continue; // scheduled meanwhile, on leave, or not in this department
                 }
-                if (hr_exec("INSERT IGNORE INTO $main.employee_schedules (employee_id, shift_id, work_date, status, notes) VALUES (?, ?, ?, 'scheduled', ?)",
+                if (hr_exec("INSERT IGNORE INTO employee_schedules (employee_id, shift_id, work_date, status, notes) VALUES (?, ?, ?, 'scheduled', ?)",
                     [$employeeId, $shift['shift_id'], $date, 'Staffing planner: ' . $area[0] . ' (' . $area[2] . ')']) > 0) {
                     hr3_schedule_changed($employeeId, $date); // the employee is told about their new shift
                 }
@@ -78,7 +77,7 @@ if (hr_is_post()) {
 }
 
 $plan = wf_staffing(7, $start);
-$shifts = array_column(hr_all("SELECT shift_id, CONCAT(name, ' ', TIME_FORMAT(start_time, '%H:%i'), '–', TIME_FORMAT(end_time, '%H:%i')) AS label FROM $main.shifts ORDER BY start_time"), 'label', 'shift_id');
+$shifts = array_column(hr_all("SELECT shift_id, CONCAT(name, ' ', TIME_FORMAT(start_time, '%H:%i'), '–', TIME_FORMAT(end_time, '%H:%i')) AS label FROM shifts ORDER BY start_time"), 'label', 'shift_id');
 $pickDate = hr_date_in('date');
 $pickArea = isset($areas[hr_get('area')]) ? hr_get('area') : null;
 $missing = array_filter($areas, static fn ($a) => erp_setting($a[1]) === '');

@@ -84,9 +84,9 @@ function getNoShiftEmployees($empConn, $shiftConn, $start_date, $end_date, $empl
                 e.department_id,
                 d.name AS department_name,
                 p.title AS position_title
-            FROM hr3_employeedbhr3.employees e
-            LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-            LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
+            FROM employees e
+            LEFT JOIN departments d ON e.department_id = d.department_id
+            LEFT JOIN positions p ON e.position_id = p.position_id
             WHERE 1=1
         ";
 
@@ -124,7 +124,7 @@ function getNoShiftEmployees($empConn, $shiftConn, $start_date, $end_date, $empl
 
             $scheduleSql = "
                 SELECT employee_id, work_date
-                FROM hr3_maindbhr3.employee_schedules
+                FROM employee_schedules
                 WHERE work_date BETWEEN '" . $shiftConn->real_escape_string($start_date) . "'
                                   AND '" . $shiftConn->real_escape_string($end_date) . "'
                   AND employee_id IN (" . implode(',', $escapedIds) . ")

@@ -4,7 +4,6 @@
 -- The HR3 leave/shift checks for LOG2 drivers, CORE1 room attendants and LOG1 technicians need no tables.
 -- Import after 20261128_core1_core2_log2.sql. Safe to run more than once.
 SET NAMES utf8mb4;
-USE hr3_employeedbhr3;
 
 ALTER TABLE training_sessions
   ADD COLUMN IF NOT EXISTS facility_id char(36) DEFAULT NULL,             -- ADM room or hall

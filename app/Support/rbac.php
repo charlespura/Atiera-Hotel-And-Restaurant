@@ -45,8 +45,7 @@ function hr_load_access(mysqli $mainConn, string $userId): array
     }
     $stmt->close();
 
-    $employeeDb = hr_rbac_employee_db_name();
-    $dept = $mainConn->prepare("SELECT employee_id, department_id FROM `$employeeDb`.employees WHERE user_id = ? LIMIT 1");
+    $dept = $mainConn->prepare('SELECT employee_id, department_id FROM employees WHERE user_id = ? LIMIT 1');
     $dept->bind_param('s', $userId);
     $dept->execute();
     $employee = $dept->get_result()->fetch_assoc() ?: [];
@@ -58,17 +57,6 @@ function hr_load_access(mysqli $mainConn, string $userId): array
         'employee_id' => $employee['employee_id'] ?? null,
         'department_id' => $employee['department_id'] ?? null,
     ];
-}
-
-function hr_rbac_employee_db_name(): string
-{
-    static $name = null;
-    if ($name === null) {
-        $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/employee.php';
-        $name = preg_replace('/[^A-Za-z0-9_]/', '', $config['db'] ?? 'hr3_employeedbhr3');
-    }
-    return $name;
 }
 
 /** The single role string old HR3 pages read. Deterministic even with several roles. */

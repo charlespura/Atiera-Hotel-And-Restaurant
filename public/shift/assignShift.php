@@ -248,7 +248,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     $schedRes = $shiftConn->prepare("
         SELECT COUNT(DISTINCT es.employee_id) AS total_sched
         FROM employee_schedules es
-        JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+        JOIN employees e ON e.employee_id = es.employee_id
         WHERE es.work_date = ? $deptFilter
     ");
     $schedRes->bind_param("s", $today);
@@ -272,7 +272,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     $weekRes = $shiftConn->query("
         SELECT DISTINCT es.employee_id
         FROM employee_schedules es
-        JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+        JOIN employees e ON e.employee_id = es.employee_id
         WHERE es.work_date BETWEEN '$week_start' AND '$week_end' $deptFilter
     ");
 

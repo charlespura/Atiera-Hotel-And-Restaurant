@@ -11,7 +11,6 @@
 --      Email log rows of the shared notifications go with them (email_log deletes with its notification).
 -- Import it after updating the code. Safe to run more than once.
 SET NAMES utf8mb4;
-USE hr3_maindbhr3;
 
 -- 1 and 2. Every notification is personal, so the bell reads "this person's latest" and "this person's unread".
 ALTER TABLE notifications
@@ -73,7 +72,7 @@ SELECT 'employee', m.user_id, n.department_id, n.source_table, n.source_id, n.ti
           FROM user_roles ur
           JOIN roles r ON r.role_id = ur.role_id AND r.name = 'Manager'
           JOIN users u ON u.user_id = ur.user_id AND u.is_active = 1
-          JOIN hr3_employeedbhr3.employees e ON e.user_id = ur.user_id) m ON m.department_id = n.department_id
+          JOIN employees e ON e.user_id = ur.user_id) m ON m.department_id = n.department_id
  WHERE n.recipient_role = 'manager';
 
 DELETE FROM notifications WHERE recipient_role IN ('admin', 'manager');

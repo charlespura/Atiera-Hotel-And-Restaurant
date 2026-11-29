@@ -6,7 +6,6 @@
 -- (employee.view at "all" scope). They still see their own record through the Employee
 -- role, and employee pickers in their HR1/HR2 forms do not need this permission.
 -- =====================================================================
-USE hr3_maindbhr3;
 
 DELETE rp FROM role_permissions rp
   JOIN roles r ON r.role_id = rp.role_id

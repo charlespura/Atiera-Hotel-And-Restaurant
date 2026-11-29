@@ -37,9 +37,9 @@ SELECT
     d.name AS department_name,
     p.title AS position_title
 FROM attendance_anomalies a
-LEFT JOIN hr3_employeedbhr3.employees e ON a.employee_id = e.employee_id
-LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
+LEFT JOIN employees e ON a.employee_id = e.employee_id
+LEFT JOIN departments d ON e.department_id = d.department_id
+LEFT JOIN positions p ON e.position_id = p.position_id
 ";
 
 if ($where) $sql .= " WHERE " . implode(" AND ", $where);

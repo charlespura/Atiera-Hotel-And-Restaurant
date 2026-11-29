@@ -388,7 +388,7 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
   </div>
 
 <?php elseif ($view): $lines = po_lines($view['po_id']);
-    $rrs = hr_all('SELECT rr.*, s.name AS storeroom, u.username FROM receiving_reports rr JOIN storerooms s ON s.storeroom_id = rr.storeroom_id LEFT JOIN ' . hr_main() . '.users u ON u.user_id = rr.received_by WHERE rr.po_id = ? ORDER BY rr.created_at', [$view['po_id']]);
+    $rrs = hr_all('SELECT rr.*, s.name AS storeroom, u.username FROM receiving_reports rr JOIN storerooms s ON s.storeroom_id = rr.storeroom_id LEFT JOIN users u ON u.user_id = rr.received_by WHERE rr.po_id = ? ORDER BY rr.created_at', [$view['po_id']]);
     $bills = hr_all('SELECT bill_id, bill_no, supplier_invoice_no, gross_amount, status FROM fin_bills WHERE po_id = ? ORDER BY created_at', [$view['po_id']]); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← Purchase orders</a></p>
   <div class="hr-split hr-split-form">

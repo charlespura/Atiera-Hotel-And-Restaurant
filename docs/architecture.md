@@ -17,7 +17,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `public/assets/css/` | Browser stylesheets, including generated Tailwind and shared theme/component styles. |
 | `public/assets/js/` | Browser controllers for themes, navigation and components. |
 | `public/assets/vendor/` | Bundled browser dependencies, including the QR-code script. |
-| `database/schema/` | Existing SQL schema snapshot, stored as `hr3.sql`. It is not an automatic migration runner. |
+| `database/schema/` | SQL schema snapshot of the one database, stored as `atiera_db.sql` (see [database.md](database.md)). It is not an automatic migration runner. |
 | `storage/cache/mpdf/` | Generated PDF/font caches. |
 | `storage/reports/` | Temporary CSV, Excel, ZIP and report artifacts. |
 | `lib/` | Bundled PHP dependencies outside Composer, currently the Google Authenticator library. |

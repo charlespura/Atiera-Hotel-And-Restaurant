@@ -74,8 +74,7 @@ if ($user_role === 'Manager' && $user_department_id) {
 }
 
 /* ---------------- MAIN QUERY ---------------- */
-// Note: absences table is in main database (hr3_maindbhr3)
-// employees, departments, positions are in employee database (hr3_employeedbhr3)
+// absences, employees, departments and positions are all in the one database (atiera_db)
 $sql = "
 SELECT 
     a.*,
@@ -88,11 +87,11 @@ SELECT
     lr.status as leave_status,
     lr.reason as leave_reason
 FROM absences a
-LEFT JOIN hr3_employeedbhr3.employees e 
+LEFT JOIN employees e 
     ON a.employee_id = e.employee_id
-LEFT JOIN hr3_employeedbhr3.departments d 
+LEFT JOIN departments d 
     ON e.department_id = d.department_id
-LEFT JOIN hr3_employeedbhr3.positions p 
+LEFT JOIN positions p 
     ON e.position_id = p.position_id
 LEFT JOIN employee_schedules es 
     ON a.schedule_id = es.schedule_id
@@ -148,7 +147,7 @@ $attendanceToday = 0;
 $hoursWorkedToday = 0.0;
 $todayDate = date('Y-m-d');
 
-$employeeCountResult = $empConn->query("SELECT COUNT(*) AS total FROM hr3_employeedbhr3.employees WHERE status = 1");
+$employeeCountResult = $empConn->query("SELECT COUNT(*) AS total FROM employees WHERE status = 1");
 if ($employeeCountResult) {
     $employeeCount = (int) ($employeeCountResult->fetch_assoc()['total'] ?? 0);
 }
@@ -254,7 +253,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_create'])) {
 
 /* Get employees for dropdown from employee database */
 $empQuery = "SELECT employee_id, CONCAT(first_name, ' ', last_name) as full_name, employee_code 
-             FROM hr3_employeedbhr3.employees WHERE status = 1 ORDER BY first_name";
+             FROM employees WHERE status = 1 ORDER BY first_name";
 $empResult = $empConn->query($empQuery);
 $employees = [];
 while ($empRow = $empResult->fetch_assoc()) {

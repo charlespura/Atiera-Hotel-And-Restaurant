@@ -3,10 +3,9 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
 hr_require_any('role.assign', 'rbac.manage');
 
-$main = hr_main();
 $canManage = hr_can('rbac.manage');
-$roles = hr_all("SELECT role_id, name FROM $main.roles ORDER BY FIELD(name, 'Employee', 'Manager', 'Interviewer', 'Recruiter', 'Training Officer', 'HR3 Admin', 'Payroll Officer', 'Finance', 'Administrative Officer', 'Admin', 'Super Admin'), name");
-$permissions = hr_all("SELECT permission_id, name, module, description FROM $main.permissions WHERE name LIKE '%.%' ORDER BY FIELD(module, 'HR1', 'HR2', 'HR3', 'HR4', 'ADM', 'CORE1', 'CORE2', 'LOG1', 'LOG2', 'FIN', 'SYS'), name");
+$roles = hr_all("SELECT role_id, name FROM roles ORDER BY FIELD(name, 'Employee', 'Manager', 'Interviewer', 'Recruiter', 'Training Officer', 'HR3 Admin', 'Payroll Officer', 'Finance', 'Administrative Officer', 'Admin', 'Super Admin'), name");
+$permissions = hr_all("SELECT permission_id, name, module, description FROM permissions WHERE name LIKE '%.%' ORDER BY FIELD(module, 'HR1', 'HR2', 'HR3', 'HR4', 'ADM', 'CORE1', 'CORE2', 'LOG1', 'LOG2', 'FIN', 'SYS'), name");
 
 if (hr_is_post()) {
     hr_csrf_check();
@@ -23,13 +22,13 @@ if (hr_is_post()) {
         hr_redirect(hr_self(['role' => $roleId]));
     }
     $changes = 0;
-    hr_tx(function () use ($permissions, $roleId, $main, &$changes) {
+    hr_tx(function () use ($permissions, $roleId, &$changes) {
         foreach ($permissions as $perm) {
             $scope = $_POST['scope'][$perm['permission_id']] ?? '';
             if (in_array($scope, ['own', 'department', 'all'], true)) {
-                $changes += hr_exec("INSERT INTO $main.role_permissions (role_id, permission_id, scope) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE scope = VALUES(scope)", [$roleId, $perm['permission_id'], $scope]) > 0 ? 1 : 0;
+                $changes += hr_exec("INSERT INTO role_permissions (role_id, permission_id, scope) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE scope = VALUES(scope)", [$roleId, $perm['permission_id'], $scope]) > 0 ? 1 : 0;
             } else {
-                $changes += hr_exec("DELETE FROM $main.role_permissions WHERE role_id = ? AND permission_id = ?", [$roleId, $perm['permission_id']]);
+                $changes += hr_exec("DELETE FROM role_permissions WHERE role_id = ? AND permission_id = ?", [$roleId, $perm['permission_id']]);
             }
         }
     });
@@ -39,7 +38,7 @@ if (hr_is_post()) {
 }
 
 $grants = [];
-foreach (hr_all("SELECT role_id, permission_id, scope FROM $main.role_permissions") as $row) {
+foreach (hr_all("SELECT role_id, permission_id, scope FROM role_permissions") as $row) {
     $grants[$row['role_id']][$row['permission_id']] = $row['scope'];
 }
 $editRole = hr_get('role');

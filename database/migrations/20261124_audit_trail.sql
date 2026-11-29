@@ -6,7 +6,6 @@
 -- imported (the extra fields then go into `details`), so the import order does not matter.
 -- Safe to import more than once.
 -- =====================================================================
-USE hr3_maindbhr3;
 
 ALTER TABLE user_audit_logs
   ADD COLUMN IF NOT EXISTS action_group varchar(16) DEFAULT NULL COMMENT 'create | update | delete | approve | reject | login | logout | other' AFTER action,

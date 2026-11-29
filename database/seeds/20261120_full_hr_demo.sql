@@ -16,9 +16,8 @@ SET NAMES utf8mb4;
 SET @pw = '$2y$10$UARLBg9r5.lUfXSY0zUJku8BIMlEOalV6/.bH7M8eXfZJ6JECU21i'; -- Demo@12345
 
 -- ---------------------------------------------------------------------
--- Departments, positions, salary grades  (hr3_employeedbhr3)
+-- Departments, positions, salary grades  (atiera_db)
 -- ---------------------------------------------------------------------
-USE hr3_employeedbhr3;
 
 INSERT IGNORE INTO departments (department_id, code, name, description) VALUES
   ('demo-dept-kitchen', 'DEMO-KIT', 'Kitchen (Demo)',         'Demo department for testing'),
@@ -42,9 +41,8 @@ INSERT IGNORE INTO salary_grades (grade_id, code, name, min_salary, max_salary) 
   (UUID(), 'SG-4', 'Manager',               40000, 60000);
 
 -- ---------------------------------------------------------------------
--- Staff accounts  (hr3_maindbhr3)
+-- Staff accounts  (atiera_db)
 -- ---------------------------------------------------------------------
-USE hr3_maindbhr3;
 
 INSERT IGNORE INTO users (user_id, username, email, password_hash, is_active, is_verified, consent_accepted_at, created_at) VALUES
   ('demo-user-admin',       'demo.admin',       'admin@demo.atiera.test',       @pw, 1, 1, NOW(), NOW()),
@@ -91,9 +89,8 @@ SELECT d.user_id, r.role_id
   JOIN roles r ON r.name = d.role;
 
 -- ---------------------------------------------------------------------
--- Employee records linked to the accounts  (hr3_employeedbhr3)
+-- Employee records linked to the accounts  (atiera_db)
 -- ---------------------------------------------------------------------
-USE hr3_employeedbhr3;
 
 INSERT IGNORE INTO employees (employee_id, employee_code, first_name, last_name, gender, personal_email, phone, hire_date,
                               department_id, position_id, contract_type_id, status, salary_currency, salary_amount, user_id)
@@ -189,9 +186,8 @@ INSERT IGNORE INTO benefit_plans (plan_id, name, provider, type, coverage, emplo
   ('demo-plan-life', 'Group Life Insurance', 'Sample Insurer',      'Insurance', 'PHP 300,000 life coverage.', 0, 200);
 
 -- ---------------------------------------------------------------------
--- HR3 data for payroll testing: Nov 1-15, 2026 (hr3_maindbhr3)
+-- HR3 data for payroll testing: Nov 1-15, 2026 (atiera_db)
 -- ---------------------------------------------------------------------
-USE hr3_maindbhr3;
 
 INSERT IGNORE INTO shifts (shift_id, shift_code, name, start_time, end_time, break_minutes, is_overnight)
 VALUES ('demo-shift-night', 'DEMO-NIGHT', 'Night (Demo)', '22:00:00', '06:00:00', 60, 1),
@@ -220,7 +216,7 @@ SELECT 'demo-emp-employee', leave_type_id, '2026-11-12', '2026-11-12', 1, 'Appro
 -- Leave balances for the demo employees.
 INSERT INTO employee_leave_balance (employee_id, leave_type_id, total_days, used_days, created_at, updated_at)
 SELECT e.employee_id, lt.leave_type_id, COALESCE(lt.max_days_per_year, 0), 0, NOW(), NOW()
-  FROM hr3_employeedbhr3.employees e
+  FROM employees e
   JOIN leave_types lt ON lt.gender = 'Both' OR lt.gender = e.gender
  WHERE e.employee_id LIKE 'demo-emp-%'
    AND NOT EXISTS (SELECT 1 FROM employee_leave_balance b WHERE b.employee_id = e.employee_id AND b.leave_type_id = lt.leave_type_id);

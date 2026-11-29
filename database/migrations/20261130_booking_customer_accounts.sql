@@ -1,7 +1,6 @@
 -- Optional, email-verified guest accounts for the public booking website.
 -- Safe to run more than once; install after 20261129_booking_site.sql.
 SET NAMES utf8mb4;
-USE hr3_employeedbhr3;
 
 CREATE TABLE IF NOT EXISTS booking_customers (
   customer_id char(36) NOT NULL,

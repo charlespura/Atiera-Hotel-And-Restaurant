@@ -66,9 +66,9 @@ Filters: date from / to on the schedule date ("Date to" earlier than "Date from"
 ## Install
 
 ```sh
-mysql -u root < database/migrations/20261208_diagnostic_scheduling.sql
+mysql -u root atiera_db < database/migrations/20261208_diagnostic_scheduling.sql
 # optional demo data (needs the HR demo seed):
-mysql -u root < database/seeds/20261208_diagnostic_demo.sql
+mysql -u root atiera_db < database/seeds/20261208_diagnostic_demo.sql
 ```
 
 Both are safe to run more than once. Signed-in users get the new permissions on their next page load, so there is no need to sign out. To try it with the demo accounts (password `Demo@12345`): sign in as `demo.employee` (Ella, Kitchen Steward, Package C) to file a request, then as `demo.admin` (Hana, HR Manager) to approve, endorse and bill it. Hana is also the signatory, so a request Hana files herself must be approved by another admin, and it is signed by the General Manager. Live servers need `MAIL_*` in `.env` for the clinic emails.

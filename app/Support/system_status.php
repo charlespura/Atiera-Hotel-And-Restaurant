@@ -13,7 +13,7 @@ require_once __DIR__ . '/hr.php';
 
 /**
  * code => [name, landing page, checks, audit trail modules]. A check is a table in the department database
- * (hr_db()), "main:table" for the HR3 main database, or "table.column" for a column a later migration adds.
+ * (hr_db()), "main:table" for an older HR3 table (checked on the main connection; the same database since the merge), or "table.column" for a column a later migration adds.
  */
 function hr3_system_departments(): array
 {
@@ -58,7 +58,7 @@ function hr3_system_departments(): array
     ];
 }
 
-/** "table" or "table.column" => the SQL file that first creates it (database/schema/hr3.sql, then the migrations in order). */
+/** "table" or "table.column" => the SQL file that first creates it (database/schema/atiera_db.sql, then the migrations in order). */
 function hr3_system_install_files(): array
 {
     static $files = null;
@@ -66,10 +66,10 @@ function hr3_system_install_files(): array
         return $files;
     }
     $files = [];
-    $schema = HR3_ROOT . '/database/schema/hr3.sql';
+    $schema = HR3_ROOT . '/database/schema/atiera_db.sql';
     if (is_file($schema) && preg_match_all('/CREATE TABLE `?(\w+)/i', (string) file_get_contents($schema), $matches)) {
         foreach ($matches[1] as $table) {
-            $files[$table] ??= 'database/schema/hr3.sql';
+            $files[$table] ??= 'database/schema/atiera_db.sql';
         }
     }
     foreach (glob(HR3_ROOT . '/database/migrations/*.sql') ?: [] as $path) {

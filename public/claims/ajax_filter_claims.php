@@ -27,8 +27,6 @@ $empConn = $conn;
 include __DIR__ . '/../../config/database/main.php';
 $claimConn = $conn;
 
-$employeeDB = 'hr3_employeedbhr3';
-$claimsDB   = 'hr3_maindbhr3';
 
 // ==========================
 // GET MANAGER DEPARTMENT
@@ -72,7 +70,7 @@ $hasEventTypes = $eventTypesCheck && $eventTypesCheck->num_rows > 0;
 $eventSelect = $hasEventTypes ? "et.event_name AS event_name" : "'General' AS event_name";
 $eventColumn = $hasEventTypes ? "et.event_name" : "c.event_type_id";
 $eventJoin   = $hasEventTypes
-    ? "LEFT JOIN {$claimsDB}.claim_event_types et ON c.event_type_id = et.event_type_id"
+    ? "LEFT JOIN claim_event_types et ON c.event_type_id = et.event_type_id"
     : "";
 
 // ==========================
@@ -89,8 +87,8 @@ $query = "
         c.status,
         c.total_amount,
         CONCAT(e.first_name, ' ', e.last_name) AS employee_name
-    FROM {$claimsDB}.claims c
-    JOIN {$employeeDB}.employees e ON c.employee_id = e.employee_id
+    FROM claims c
+    JOIN employees e ON c.employee_id = e.employee_id
     $eventJoin
     WHERE 1=1
 ";

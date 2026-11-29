@@ -111,11 +111,11 @@ function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $depa
             sh.start_time as shift_start,
             TIMEDIFF(a.clock_in, CONCAT(s.work_date, ' ', sh.start_time)) as late_minutes,
             TIME(a.clock_in) as clock_in_time
-        FROM hr3_maindbhr3.attendance a
-        JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
-        JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
-        LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-        JOIN hr3_maindbhr3.shifts sh ON s.shift_id = sh.shift_id
+        FROM attendance a
+        JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+        JOIN employees e ON s.employee_id = e.employee_id
+        LEFT JOIN departments d ON e.department_id = d.department_id
+        JOIN shifts sh ON s.shift_id = sh.shift_id
         WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 60 DAY)
     ";
     
@@ -394,11 +394,11 @@ function getAIPredictions($mainConn, $empConn, $employee_id = null) {
             TIME(a.clock_in) as clock_in_time,
             sh.start_time as shift_start,
             TIMESTAMPDIFF(MINUTE, CONCAT(s.work_date, ' ', sh.start_time), a.clock_in) as minutes_late
-        FROM hr3_maindbhr3.employee_schedules s
-        JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
-        LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-        LEFT JOIN hr3_maindbhr3.attendance a ON s.schedule_id = a.schedule_id
-        JOIN hr3_maindbhr3.shifts sh ON s.shift_id = sh.shift_id
+        FROM employee_schedules s
+        JOIN employees e ON s.employee_id = e.employee_id
+        LEFT JOIN departments d ON e.department_id = d.department_id
+        LEFT JOIN attendance a ON s.schedule_id = a.schedule_id
+        JOIN shifts sh ON s.shift_id = sh.shift_id
         WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
     ";
     
@@ -694,8 +694,8 @@ function getPeakHourPredictions($mainConn) {
             HOUR(clock_in) as hour,
             COUNT(*) as attendance_count,
             DAYNAME(work_date) as day_name
-        FROM hr3_maindbhr3.attendance a
-        JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
+        FROM attendance a
+        JOIN employee_schedules s ON a.schedule_id = s.schedule_id
         WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
         GROUP BY HOUR(clock_in), DAYNAME(work_date)
         ORDER BY attendance_count DESC
@@ -745,10 +745,10 @@ function getRealTimeHeatmap($mainConn, $empConn) {
                 AND a.break_out IS NULL 
                 THEN e.employee_id 
             END) as on_break
-        FROM hr3_employeedbhr3.departments d
-        LEFT JOIN hr3_employeedbhr3.employees e ON d.department_id = e.department_id
-        LEFT JOIN hr3_maindbhr3.employee_schedules s ON e.employee_id = s.employee_id AND s.work_date = CURDATE()
-        LEFT JOIN hr3_maindbhr3.attendance a ON s.schedule_id = a.schedule_id
+        FROM departments d
+        LEFT JOIN employees e ON d.department_id = e.department_id
+        LEFT JOIN employee_schedules s ON e.employee_id = s.employee_id AND s.work_date = CURDATE()
+        LEFT JOIN attendance a ON s.schedule_id = a.schedule_id
         WHERE d.name IS NOT NULL
         GROUP BY d.department_id
     ";
@@ -1203,7 +1203,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           $schedRes = $mainConn->prepare("
               SELECT COUNT(*) AS total_sched
               FROM employee_schedules es
-              JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+              JOIN employees e ON e.employee_id = es.employee_id
               WHERE es.work_date = ? $deptFilter
           ");
           $schedRes->bind_param("s", $today);
@@ -1216,7 +1216,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
               SELECT COUNT(*) AS total_att
               FROM attendance a
               JOIN employee_schedules es ON a.schedule_id = es.schedule_id
-              JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+              JOIN employees e ON e.employee_id = es.employee_id
               WHERE es.work_date = ? $deptFilter
           ");
           $attRes->bind_param("s", $today);
@@ -1229,7 +1229,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
               SELECT SUM(a.hours_worked) AS total_hours
               FROM attendance a
               JOIN employee_schedules es ON a.schedule_id = es.schedule_id
-              JOIN hr3_employeedbhr3.employees e ON e.employee_id = es.employee_id
+              JOIN employees e ON e.employee_id = es.employee_id
               WHERE es.work_date = ? $deptFilter
           ");
           $hoursRes->bind_param("s", $today);
@@ -1294,7 +1294,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
               <select id="employee-select" name="employee_id" class="w-full border rounded-lg p-2" required>
                 <option value="">Select Employee</option>
                 <?php
-                $empSql = "SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM hr3_employeedbhr3.employees WHERE 1=1";
+                $empSql = "SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM employees WHERE 1=1";
                 if ($roles === 'Manager' && $userDeptId) {
                     $empSql .= " AND department_id = '" . $empConn->real_escape_string($userDeptId) . "'";
                 }
@@ -1358,12 +1358,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             a.clock_out_image,
             a.hours_worked,
             a.remarks
-        FROM hr3_maindbhr3.attendance a
-        JOIN hr3_maindbhr3.users u ON a.user_id = u.user_id
-        JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
-        JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
-        LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-        LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
+        FROM attendance a
+        JOIN users u ON a.user_id = u.user_id
+        JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+        JOIN employees e ON s.employee_id = e.employee_id
+        LEFT JOIN departments d ON e.department_id = d.department_id
+        LEFT JOIN positions p ON e.position_id = p.position_id
         " . ($deptFilter ? "WHERE e.department_id = '" . $empConn->real_escape_string($userDeptId) . "'" : "") . "
         ORDER BY e.employee_id ASC, s.work_date DESC
         ";
@@ -1537,10 +1537,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
               $sqlCheck = "
                   SELECT a.attendance_id, a.break_in, a.break_out, a.clock_in,
                          s.work_date, s.shift_id, sh.start_time, sh.end_time, sh.break_minutes
-                  FROM hr3_maindbhr3.attendance a
-                  JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
-                  JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
-                  JOIN hr3_maindbhr3.shifts sh ON s.shift_id = sh.shift_id
+                  FROM attendance a
+                  JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+                  JOIN employees e ON s.employee_id = e.employee_id
+                  JOIN shifts sh ON s.shift_id = sh.shift_id
                   WHERE e.employee_id = ? AND a.clock_out IS NULL
                   ORDER BY a.clock_in DESC
                   LIMIT 1
@@ -1572,7 +1572,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                               echo "<div class='text-red-500'>This shift does not allow a break.</div>";
                           } else {
                               $now = date('Y-m-d H:i:s');
-                              $sqlUpdate = "UPDATE hr3_maindbhr3.attendance SET break_in=? WHERE attendance_id=? LIMIT 1";
+                              $sqlUpdate = "UPDATE attendance SET break_in=? WHERE attendance_id=? LIMIT 1";
                               $stmtUpdate = $mainConn->prepare($sqlUpdate);
                               $stmtUpdate->bind_param("ss", $now, $attendance['attendance_id']);
                               $stmtUpdate->execute();
@@ -1594,7 +1594,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                               }
 
                               $sqlUpdate = "
-                                  UPDATE hr3_maindbhr3.attendance 
+                                  UPDATE attendance 
                                   SET break_out=?, break_violation=?, break_over_minutes=?
                                   WHERE attendance_id=? LIMIT 1
                               ";
@@ -1632,13 +1632,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
               sh.start_time AS shift_start,
               sh.end_time AS shift_end,
               sh.break_minutes
-          FROM hr3_maindbhr3.attendance a
-          JOIN hr3_maindbhr3.users u ON a.user_id = u.user_id
-          JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
-          JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
-          LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-          LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
-          LEFT JOIN hr3_maindbhr3.shifts sh ON s.shift_id = sh.shift_id
+          FROM attendance a
+          JOIN users u ON a.user_id = u.user_id
+          JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+          JOIN employees e ON s.employee_id = e.employee_id
+          LEFT JOIN departments d ON e.department_id = d.department_id
+          LEFT JOIN positions p ON e.position_id = p.position_id
+          LEFT JOIN shifts sh ON s.shift_id = sh.shift_id
           WHERE e.employee_id = ?
           ORDER BY s.work_date DESC, a.clock_in DESC
           ";
@@ -1650,9 +1650,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           // Fetch latest attendance for live display
           $sqlToday = "
           SELECT a.attendance_id, a.clock_in, a.clock_out, a.break_in, a.break_out
-          FROM hr3_maindbhr3.attendance a
-          JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
-          JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
+          FROM attendance a
+          JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+          JOIN employees e ON s.employee_id = e.employee_id
           WHERE e.employee_id = ?
           ORDER BY a.clock_in DESC
           LIMIT 1

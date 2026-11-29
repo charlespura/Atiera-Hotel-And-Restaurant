@@ -1,6 +1,7 @@
 -- MariaDB dump 10.19  Distrib 10.4.28-MariaDB, for osx10.10 (x86_64)
 --
--- Host: localhost    Database: hr3_maindbhr3
+-- Host: localhost    Database: atiera_db (the former hr3_maindbhr3 and hr3_employeedbhr3, merged on 2026-11-29)
+-- Import into an empty database: mysql -u root atiera_db < database/schema/atiera_db.sql
 -- ------------------------------------------------------
 -- Server version	10.4.28-MariaDB
 
@@ -15,13 +16,6 @@
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
---
--- Current Database: `hr3_maindbhr3`
---
-
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `hr3_maindbhr3` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */;
-
-USE `hr3_maindbhr3`;
 
 --
 -- Table structure for table `anomaly_explanations`
@@ -408,9 +402,9 @@ CREATE TABLE `claims` (
   KEY `fk_claim_currency` (`currency_code`),
   KEY `fk_claim_employee` (`employee_id`),
   KEY `fk_claim_cancelled_by` (`cancelled_by`),
-  CONSTRAINT `fk_claim_cancelled_by` FOREIGN KEY (`cancelled_by`) REFERENCES `hr3_employeedbhr3`.`employees` (`employee_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_claim_cancelled_by` FOREIGN KEY (`cancelled_by`) REFERENCES `employees` (`employee_id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_claim_currency` FOREIGN KEY (`currency_code`) REFERENCES `currencies` (`currency_code`) ON DELETE SET NULL ON UPDATE CASCADE,
-  CONSTRAINT `fk_claim_employee` FOREIGN KEY (`employee_id`) REFERENCES `hr3_employeedbhr3`.`employees` (`employee_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_claim_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`employee_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_claim_event_type` FOREIGN KEY (`event_type_id`) REFERENCES `claim_event_types` (`event_type_id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -498,7 +492,7 @@ CREATE TABLE `employee_leave_balance` (
   PRIMARY KEY (`id`),
   KEY `fk_emp` (`employee_id`),
   KEY `fk_leave_type` (`leave_type_id`),
-  CONSTRAINT `fk_emp` FOREIGN KEY (`employee_id`) REFERENCES `hr3_employeedbhr3`.`employees` (`employee_id`),
+  CONSTRAINT `fk_emp` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`employee_id`),
   CONSTRAINT `fk_leave_type` FOREIGN KEY (`leave_type_id`) REFERENCES `leave_types` (`leave_type_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -532,7 +526,7 @@ CREATE TABLE `employee_schedules` (
   PRIMARY KEY (`schedule_id`),
   UNIQUE KEY `unique_schedule` (`employee_id`,`work_date`),
   KEY `shift_id` (`shift_id`),
-  CONSTRAINT `employee_schedules_ibfk_1` FOREIGN KEY (`employee_id`) REFERENCES `hr3_employeedbhr3`.`employees` (`employee_id`) ON DELETE CASCADE,
+  CONSTRAINT `employee_schedules_ibfk_1` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`employee_id`) ON DELETE CASCADE,
   CONSTRAINT `employee_schedules_ibfk_2` FOREIGN KEY (`shift_id`) REFERENCES `shifts` (`shift_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -572,11 +566,11 @@ CREATE TABLE `employee_shift_requests` (
   KEY `request_type_id` (`request_type_id`),
   KEY `status_id` (`status_id`),
   KEY `approver_id` (`approver_id`),
-  CONSTRAINT `employee_shift_requests_ibfk_1` FOREIGN KEY (`employee_id`) REFERENCES `hr3_employeedbhr3`.`employees` (`employee_id`) ON DELETE CASCADE,
+  CONSTRAINT `employee_shift_requests_ibfk_1` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`employee_id`) ON DELETE CASCADE,
   CONSTRAINT `employee_shift_requests_ibfk_2` FOREIGN KEY (`shift_id`) REFERENCES `shifts` (`shift_id`) ON DELETE SET NULL,
   CONSTRAINT `employee_shift_requests_ibfk_3` FOREIGN KEY (`request_type_id`) REFERENCES `request_types` (`type_id`),
   CONSTRAINT `employee_shift_requests_ibfk_4` FOREIGN KEY (`status_id`) REFERENCES `request_statuses` (`status_id`),
-  CONSTRAINT `employee_shift_requests_ibfk_5` FOREIGN KEY (`approver_id`) REFERENCES `hr3_employeedbhr3`.`employees` (`employee_id`) ON DELETE SET NULL
+  CONSTRAINT `employee_shift_requests_ibfk_5` FOREIGN KEY (`approver_id`) REFERENCES `employees` (`employee_id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -613,8 +607,8 @@ CREATE TABLE `leave_requests` (
   KEY `employee_id` (`employee_id`),
   KEY `approved_by` (`approved_by`),
   KEY `leave_type_id` (`leave_type_id`),
-  CONSTRAINT `leave_requests_ibfk_1` FOREIGN KEY (`employee_id`) REFERENCES `hr3_employeedbhr3`.`employees` (`employee_id`),
-  CONSTRAINT `leave_requests_ibfk_2` FOREIGN KEY (`approved_by`) REFERENCES `hr3_employeedbhr3`.`employees` (`employee_id`),
+  CONSTRAINT `leave_requests_ibfk_1` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`employee_id`),
+  CONSTRAINT `leave_requests_ibfk_2` FOREIGN KEY (`approved_by`) REFERENCES `employees` (`employee_id`),
   CONSTRAINT `leave_requests_ibfk_3` FOREIGN KEY (`leave_type_id`) REFERENCES `leave_types` (`leave_type_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=51 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -1113,13 +1107,6 @@ SET character_set_client = utf8;
   1 AS `updated_at` */;
 SET character_set_client = @saved_cs_client;
 
---
--- Current Database: `hr3_employeedbhr3`
---
-
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `hr3_employeedbhr3` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */;
-
-USE `hr3_employeedbhr3`;
 
 --
 -- Table structure for table `contract_types`
@@ -1305,7 +1292,7 @@ CREATE TABLE `employees` (
   CONSTRAINT `employees_ibfk_3` FOREIGN KEY (`position_id`) REFERENCES `positions` (`position_id`) ON DELETE SET NULL,
   CONSTRAINT `employees_ibfk_4` FOREIGN KEY (`contract_type_id`) REFERENCES `contract_types` (`contract_type_id`) ON DELETE SET NULL,
   CONSTRAINT `employees_ibfk_5` FOREIGN KEY (`status`) REFERENCES `employee_statuses` (`status_id`),
-  CONSTRAINT `fk_employee_user` FOREIGN KEY (`user_id`) REFERENCES `hr3_maindbhr3`.`users` (`user_id`)
+  CONSTRAINT `fk_employee_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1317,32 +1304,6 @@ LOCK TABLES `employees` WRITE;
 /*!40000 ALTER TABLE `employees` DISABLE KEYS */;
 INSERT INTO `employees` VALUES ('68a01f412773c','4343','Juan','','Dela Cruz','sd','2025-08-26','Male','user1@demo.atiera.test','09170000001','2025-08-30','2025-08-20','baf13578-74f8-11f0-8e44-d63e92cd2847','baf1c000-74f8-11f0-8e44-d63e92cd2847','baf09e38-74f8-11f0-8e44-d63e92cd2847',1,'PHP',35000.00,'2025-08-16 14:03:45','2025-09-25 00:32:22','68b291ad33a3d'),('68a020d1553ff','022343','Pedro','','Santos','sd4','2025-08-18','Male','user3@demo.atiera.test','09170000003','2025-08-22','2025-08-19','baf11cbe-74f8-11f0-8e44-d63e92cd2847','baf1b336-74f8-11f0-8e44-d63e92cd2847','baf09e38-74f8-11f0-8e44-d63e92cd2847',1,'PHP',30000.00,'2025-08-16 14:10:25','2025-10-06 19:23:08','68e3a698e2778'),('68a877cec2226','emp12','Maria','','Reyes','maria','2025-08-28','Female','user5@demo.atiera.test','09170000004','2025-08-12','2025-08-22','baf11cbe-74f8-11f0-8e44-d63e92cd2847','baf1b336-74f8-11f0-8e44-d63e92cd2847','baf09e38-74f8-11f0-8e44-d63e92cd2847',1,'PHP',30000.00,'2025-08-22 21:59:42','2025-09-25 00:20:32','68bff33203cca'),('68aa92346fc12','002556','Ana','','Garcia','','2025-08-24','Female','user2@demo.atiera.test','09170000006','2025-08-11','2025-09-09','baf13514-74f8-11f0-8e44-d63e92cd2847','baf1ba5c-74f8-11f0-8e44-d63e92cd2847','baf088ee-74f8-11f0-8e44-d63e92cd2847',1,'PHP',25000.00,'2025-08-24 12:16:52','2025-10-06 19:31:11','68e3a87abeba2'),('68b8078622457','12345','jose','','ramos','jose','2025-09-10','Male','user4@demo.atiera.test','09170000007','2025-09-03','2025-09-17','baf11cbe-74f8-11f0-8e44-d63e92cd2847','baf1b336-74f8-11f0-8e44-d63e92cd2847','baf088ee-74f8-11f0-8e44-d63e92cd2847',1,'PHP',5000.00,'2025-09-03 17:16:54','2025-10-06 19:16:11','68e3a4efb7dd7');
 /*!40000 ALTER TABLE `employees` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `permissions`
---
-
-DROP TABLE IF EXISTS `permissions`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `permissions` (
-  `permission_id` char(36) NOT NULL,
-  `name` varchar(128) NOT NULL,
-  `description` text DEFAULT NULL,
-  PRIMARY KEY (`permission_id`),
-  UNIQUE KEY `name` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `permissions`
---
-
-LOCK TABLES `permissions` WRITE;
-/*!40000 ALTER TABLE `permissions` DISABLE KEYS */;
-INSERT INTO `permissions` VALUES ('baf2c49c-74f8-11f0-8e44-d63e92cd2847','employees:view','View employee records'),('baf2cbae-74f8-11f0-8e44-d63e92cd2847','employees:edit','Edit employee records'),('baf2cbf4-74f8-11f0-8e44-d63e92cd2847','users:manage','Create/disable user accounts'),('baf2cc26-74f8-11f0-8e44-d63e92cd2847','roles:assign','Assign roles to users');
-/*!40000 ALTER TABLE `permissions` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -1375,46 +1336,6 @@ INSERT INTO `positions` VALUES ('baf1b336-74f8-11f0-8e44-d63e92cd2847','CHEF','C
 UNLOCK TABLES;
 
 --
--- Table structure for table `users`
---
-
-DROP TABLE IF EXISTS `users`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `users` (
-  `user_id` char(36) NOT NULL,
-  `username` varchar(64) NOT NULL,
-  `email` varchar(254) NOT NULL,
-  `password_hash` text NOT NULL,
-  `is_active` tinyint(1) DEFAULT 1,
-  `is_system` tinyint(1) DEFAULT 0,
-  `last_login` datetime DEFAULT NULL,
-  `created_at` datetime DEFAULT current_timestamp(),
-  `created_by` char(36) DEFAULT NULL,
-  PRIMARY KEY (`user_id`),
-  UNIQUE KEY `username` (`username`),
-  UNIQUE KEY `email` (`email`),
-  KEY `created_by` (`created_by`),
-  CONSTRAINT `users_ibfk_1` FOREIGN KEY (`created_by`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `users`
---
-
-LOCK TABLES `users` WRITE;
-/*!40000 ALTER TABLE `users` DISABLE KEYS */;
-/*!40000 ALTER TABLE `users` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Current Database: `hr3_maindbhr3`
---
-
-USE `hr3_maindbhr3`;
-
---
 -- Final view structure for view `vw_claims_with_employee`
 --
 
@@ -1427,16 +1348,11 @@ USE `hr3_maindbhr3`;
 /*!50001 SET collation_connection      = utf8mb4_unicode_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
-/*!50001 VIEW `vw_claims_with_employee` AS select `c`.`claim_id` AS `claim_id`,`c`.`reference_id` AS `reference_id`,`et`.`event_name` AS `event_type`,`c`.`status` AS `status`,`c`.`currency_code` AS `currency_code`,`c`.`remarks` AS `remarks`,`c`.`total_amount` AS `total_amount`,`e`.`employee_code` AS `employee_code`,concat(`e`.`first_name`,' ',`e`.`last_name`) AS `employee_name`,`e`.`department_id` AS `department_id`,`c`.`cancelled_by` AS `cancelled_by`,`c`.`cancelled_reason` AS `cancelled_reason`,`c`.`cancelled_at` AS `cancelled_at`,`c`.`created_at` AS `created_at`,`c`.`updated_at` AS `updated_at` from ((`hr3_maindbhr3`.`claims` `c` join `hr3_employeedbhr3`.`employees` `e` on(`e`.`employee_id` = `c`.`employee_id`)) left join `hr3_maindbhr3`.`claim_event_types` `et` on(`et`.`event_type_id` = `c`.`event_type_id`)) */;
+/*!50001 VIEW `vw_claims_with_employee` AS select `c`.`claim_id` AS `claim_id`,`c`.`reference_id` AS `reference_id`,`et`.`event_name` AS `event_type`,`c`.`status` AS `status`,`c`.`currency_code` AS `currency_code`,`c`.`remarks` AS `remarks`,`c`.`total_amount` AS `total_amount`,`e`.`employee_code` AS `employee_code`,concat(`e`.`first_name`,' ',`e`.`last_name`) AS `employee_name`,`e`.`department_id` AS `department_id`,`c`.`cancelled_by` AS `cancelled_by`,`c`.`cancelled_reason` AS `cancelled_reason`,`c`.`cancelled_at` AS `cancelled_at`,`c`.`created_at` AS `created_at`,`c`.`updated_at` AS `updated_at` from ((`claims` `c` join `employees` `e` on(`e`.`employee_id` = `c`.`employee_id`)) left join `claim_event_types` `et` on(`et`.`event_type_id` = `c`.`event_type_id`)) */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
 
---
--- Current Database: `hr3_employeedbhr3`
---
-
-USE `hr3_employeedbhr3`;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

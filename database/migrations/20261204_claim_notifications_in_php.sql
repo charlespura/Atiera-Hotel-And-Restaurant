@@ -4,7 +4,6 @@
 -- Import it after updating the code: until then the triggers and the code both send claim notifications.
 -- Safe to run more than once.
 SET NAMES utf8mb4;
-USE hr3_maindbhr3;
 
 -- Claims: a submitted claim goes to users with claims.approve for the employee's department; approvals,
 -- rejections, payments and cancellations go to the employee; an approved claim also goes to whoever pays it

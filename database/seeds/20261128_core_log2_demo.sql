@@ -9,7 +9,6 @@
 SET NAMES utf8mb4;
 SET @pw = '$2y$10$UARLBg9r5.lUfXSY0zUJku8BIMlEOalV6/.bH7M8eXfZJ6JECU21i'; -- Demo@12345
 
-USE hr3_employeedbhr3;
 INSERT IGNORE INTO departments (department_id, code, name, description) VALUES
   ('demo-dept-housekeeping', 'DEMO-HSK', 'Housekeeping (Demo)', 'Room cleaning and linen'),
   ('demo-dept-fnb', 'DEMO-FNB', 'Food & Beverage (Demo)', 'Restaurant, bar, room service and banquets');
@@ -24,7 +23,6 @@ INSERT IGNORE INTO positions (position_id, code, title, grade, default_hours_per
   ('demo-pos-dispatcher', 'DEMO-DSP', 'Fleet Dispatcher', 'SG-2', 48, 'demo-dept-logistics'),
   ('demo-pos-driver', 'DEMO-DRV', 'Driver', 'SG-1', 48, 'demo-dept-logistics');
 
-USE hr3_maindbhr3;
 INSERT IGNORE INTO users (user_id, username, email, password_hash, is_active, is_verified, consent_accepted_at, created_at)
 SELECT CONCAT('demo-user-', u.k), CONCAT('demo.', u.k), CONCAT(u.k, '@demo.atiera.test'), @pw, 1, 1, NOW(), NOW()
   FROM (SELECT 'frontdesk' k UNION ALL SELECT 'housekeeping' UNION ALL SELECT 'attendant' UNION ALL SELECT 'restaurant' UNION ALL SELECT 'server'
@@ -50,7 +48,6 @@ INSERT IGNORE INTO user_roles (user_id, role_id)
 SELECT CONCAT('demo-user-', u.k), r.role_id FROM (SELECT 'frontdesk' k UNION ALL SELECT 'housekeeping' UNION ALL SELECT 'attendant' UNION ALL SELECT 'restaurant'
         UNION ALL SELECT 'server' UNION ALL SELECT 'cook' UNION ALL SELECT 'banquet' UNION ALL SELECT 'dispatcher' UNION ALL SELECT 'driver') u JOIN roles r ON r.name = 'Employee';
 
-USE hr3_employeedbhr3;
 INSERT IGNORE INTO employees (employee_id, employee_code, first_name, last_name, gender, personal_email, phone, hire_date, department_id, position_id, contract_type_id, status, salary_currency, salary_amount, user_id)
 SELECT e.id, e.code, e.fn, e.ln, e.g, CONCAT(e.k, '@demo.atiera.test'), '09170000000', '2024-08-01', e.dept, e.pos, (SELECT contract_type_id FROM contract_types WHERE name = 'Regular' LIMIT 1), 1, 'PHP', e.salary, CONCAT('demo-user-', e.k)
   FROM (SELECT 'demo-emp-frontdesk' id, 'DEMO-015' code, 'Faye' fn, 'Front Desk (Demo)' ln, 'Female' g, 'frontdesk' k, 'demo-dept-front' dept, 'demo-pos-frontdesk-officer' pos, 22000 salary
@@ -202,7 +199,6 @@ INSERT IGNORE INTO fin_budget_usage (usage_id, fiscal_year, department_id, accou
 UPDATE erp_settings SET value = 'demo-dept-housekeeping' WHERE setting_key = 'staffing_dept_housekeeping' AND value = '';
 UPDATE erp_settings SET value = 'demo-dept-front' WHERE setting_key = 'staffing_dept_frontoffice' AND value = '';
 UPDATE erp_settings SET value = 'demo-dept-fnb' WHERE setting_key = 'staffing_dept_fnb' AND value = '';
-USE hr3_maindbhr3;
 INSERT IGNORE INTO employee_schedules (schedule_id, employee_id, shift_id, work_date, status, notes) VALUES
   ('demo-sched-c1', 'demo-emp-driver', 'demo-shift-day', CURDATE(), 'scheduled', 'Demo'),
   ('demo-sched-c2', 'demo-emp-driver', 'demo-shift-day', DATE_ADD(CURDATE(), INTERVAL 1 DAY), 'scheduled', 'Demo'),
@@ -215,7 +211,6 @@ SELECT 'demo-emp-driver', leave_type_id, DATE_ADD(CURDATE(), INTERVAL 3 DAY), DA
   FROM leave_types WHERE leave_name = 'Vacation Leave'
    AND NOT EXISTS (SELECT 1 FROM leave_requests WHERE employee_id = 'demo-emp-driver' AND reason = 'Demo vacation (driver)')
  LIMIT 1;
-USE hr3_employeedbhr3;
 
 -- =====================================================================
 -- Guest website: photos for the demo room types (sample photos shipped with the system) and one online

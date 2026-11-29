@@ -154,8 +154,8 @@ if (hr_can('ledger.view')) {
     $tabs['gl'] = ['Account ledger', null];
 }
 $tab = erp_current_tab($tabs);
-$view = hr_get('id') !== '' && hr_can('ledger.view') ? hr_one('SELECT j.*, c.username AS preparer, a.username AS poster FROM fin_journal j LEFT JOIN ' . hr_main() . '.users c ON c.user_id = j.created_by
-                                                                LEFT JOIN ' . hr_main() . '.users a ON a.user_id = j.approved_by WHERE j.entry_id = ?', [hr_get('id')]) : null;
+$view = hr_get('id') !== '' && hr_can('ledger.view') ? hr_one('SELECT j.*, c.username AS preparer, a.username AS poster FROM fin_journal j LEFT JOIN users c ON c.user_id = j.created_by
+                                                                LEFT JOIN users a ON a.user_id = j.approved_by WHERE j.entry_id = ?', [hr_get('id')]) : null;
 $from = hr_date_in('from') ?: date('Y-m-01');
 $to = hr_date_in('to') ?: date('Y-m-d');
 $departments = hr_department_options(null, true);

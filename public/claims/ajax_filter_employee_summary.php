@@ -19,8 +19,6 @@ $empConn = $conn;  // Save employee DB connection
 include __DIR__ . '/../../config/database/main.php';
 $claimConn = $conn;  // Save main DB connection
 
-$employeeDB = 'hr3_employeedbhr3';
-$claimsDB   = 'hr3_maindbhr3';
 
 $amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true;
 
@@ -70,9 +68,9 @@ $query = "
         SUM(CASE WHEN c.status = 'Cancelled' THEN 1 ELSE 0 END) AS cancelled_claims,
         SUM(CASE WHEN c.status = 'Initiated' THEN 1 ELSE 0 END) AS initiated_claims,
         IFNULL(SUM(c.total_amount), 0) AS total_amount
-    FROM {$claimsDB}.claims c
-    JOIN {$employeeDB}.employees e ON e.employee_id = c.employee_id
-    LEFT JOIN {$employeeDB}.departments d ON e.department_id = d.department_id
+    FROM claims c
+    JOIN employees e ON e.employee_id = c.employee_id
+    LEFT JOIN departments d ON e.department_id = d.department_id
     WHERE 1=1
 ";
 
@@ -114,7 +112,7 @@ if (!empty($filters['department_id'])) {
 }
 
 if (!empty($filters['event_type'])) {
-    $query .= " AND c.event_type_id IN (SELECT event_type_id FROM {$claimsDB}.claim_event_types WHERE event_name = ?)";
+    $query .= " AND c.event_type_id IN (SELECT event_type_id FROM claim_event_types WHERE event_name = ?)";
     $params[] = $filters['event_type'];
     $types .= "s";
 }

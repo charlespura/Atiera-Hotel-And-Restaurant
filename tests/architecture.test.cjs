@@ -71,7 +71,7 @@ test('shared views, support code and configuration have a single canonical locat
         'resources/views/components/connection-status.php', 'resources/views/components/chatbot.php',
         'resources/views/partials/global-search.php', 'resources/views/partials/keyboard-shortcuts.php',
         'resources/css/tailwind.css', 'lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php',
-        'database/schema/hr3.sql'
+        'database/schema/atiera_db.sql'
     ];
     for (const file of canonical) assert.ok(fs.statSync(path.join(root, file)).isFile(), file);
     for (const obsolete of ['profile.php', 'loader.php', 'sidebar.php', 'userDelete.php', 'mailer.php',

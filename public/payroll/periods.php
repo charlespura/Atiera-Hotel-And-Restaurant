@@ -92,10 +92,10 @@ if ($period) {
                           FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
                          WHERE ps.period_id = ? ORDER BY d.name, name", [$period['period_id']]);
     $sum = static fn ($key) => array_sum(array_column($payslips, $key));
-    $people = hr_all('SELECT user_id, username FROM ' . hr_main() . '.users WHERE user_id IN (?, ?, ?)',
+    $people = hr_all('SELECT user_id, username FROM users WHERE user_id IN (?, ?, ?)',
         [(string) $period['computed_by'], (string) $period['approved_by'], (string) $period['released_by']]);
     $names = array_column($people, 'username', 'user_id');
-    $pendingTimesheets = (int) hr_val('SELECT COUNT(*) FROM ' . hr_main() . ".timesheet WHERE status = 'Pending' AND period_start BETWEEN ? AND ?", [$period['start_date'], $period['end_date']]);
+    $pendingTimesheets = (int) hr_val('SELECT COUNT(*) FROM ' . "timesheet WHERE status = 'Pending' AND period_start BETWEEN ? AND ?", [$period['start_date'], $period['end_date']]);
 }
 $periods = hr_all("SELECT pp.*, (SELECT COUNT(*) FROM payslips ps WHERE ps.period_id = pp.period_id) AS slips,
                           (SELECT COALESCE(SUM(net_pay), 0) FROM payslips ps WHERE ps.period_id = pp.period_id) AS net

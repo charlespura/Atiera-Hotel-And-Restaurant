@@ -41,7 +41,7 @@ test('every department check is a table or column that a SQL file in the reposit
     }
     const byCheck = Object.fromEntries(out.rows.map(([, check, source]) => [check, source]));
     assert.equal(byCheck['training_sessions.facility_id'], 'database/migrations/20261128_department_links.sql', 'a column check names the migration that adds it');
-    assert.equal(byCheck.attendance, 'database/schema/hr3.sql');
+    assert.equal(byCheck.attendance, 'database/schema/atiera_db.sql');
 });
 
 test('ages read as plain words', (t) => {

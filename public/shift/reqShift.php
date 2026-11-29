@@ -340,7 +340,7 @@ if ($roles === 'Employee') {
         LEFT JOIN shifts s ON r.shift_id = s.shift_id
         LEFT JOIN request_types rt ON r.request_type_id = rt.type_id
         LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
-        LEFT JOIN hr3_employeedbhr3.employees e ON e.employee_id = r.employee_id
+        LEFT JOIN employees e ON e.employee_id = r.employee_id
         WHERE 1=1
             $deptFilter
             $requestFilter
@@ -399,7 +399,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
         SELECT COUNT(*) AS total
         FROM employee_shift_requests r
         JOIN request_statuses rs ON r.status_id = rs.status_id
-        JOIN hr3_employeedbhr3.employees e ON e.employee_id = r.employee_id
+        JOIN employees e ON e.employee_id = r.employee_id
         WHERE rs.status_name = 'pending'
             $deptFilter
     ");

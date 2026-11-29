@@ -82,7 +82,7 @@ if (hr_is_post()) {
 }
 
 $ratings = log_supplier_ratings();
-$view = hr_get('id') !== '' ? hr_one('SELECT s.*, u.username AS reviewer FROM suppliers s LEFT JOIN ' . hr_main() . '.users u ON u.user_id = s.reviewed_by WHERE s.supplier_id = ?', [hr_get('id')]) : null;
+$view = hr_get('id') !== '' ? hr_one('SELECT s.*, u.username AS reviewer FROM suppliers s LEFT JOIN users u ON u.user_id = s.reviewed_by WHERE s.supplier_id = ?', [hr_get('id')]) : null;
 $editing = $canManage && hr_get('edit') !== '' ? (hr_get('edit') === 'new' ? [] : hr_one('SELECT * FROM suppliers WHERE supplier_id = ?', [hr_get('edit')])) : null;
 
 if ($view) {

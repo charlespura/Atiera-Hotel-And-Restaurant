@@ -244,7 +244,7 @@ $departments = hr_department_options(null, true);
 
 <?php elseif ($tab === 'collections'):
     $collections = hr_all('SELECT c.*, cu.name AS customer, i.invoice_no, u.username FROM fin_collections c JOIN fin_customers cu ON cu.customer_id = c.customer_id
-                             LEFT JOIN fin_invoices i ON i.invoice_id = c.invoice_id LEFT JOIN ' . hr_main() . '.users u ON u.user_id = c.received_by ORDER BY c.created_at DESC LIMIT 300'); ?>
+                             LEFT JOIN fin_invoices i ON i.invoice_id = c.invoice_id LEFT JOIN users u ON u.user_id = c.received_by ORDER BY c.created_at DESC LIMIT 300'); ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Receivables</div>

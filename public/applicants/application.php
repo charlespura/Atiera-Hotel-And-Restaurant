@@ -194,7 +194,7 @@ foreach ($offers as $offer) {
     }
 }
 $docs = array_column(hr_all('SELECT * FROM applicant_documents WHERE application_id = ?', [$appId]), null, 'doc_type');
-$history = hr_all("SELECT h.*, u.username FROM application_stage_history h LEFT JOIN " . hr_main() . ".users u ON u.user_id = h.changed_by
+$history = hr_all("SELECT h.*, u.username FROM application_stage_history h LEFT JOIN users u ON u.user_id = h.changed_by
                     WHERE h.application_id = ? ORDER BY h.changed_at DESC", [$appId]);
 $docsDone = $docs && !array_filter(array_keys(CAREERS_REQUIRED_DOCS), static fn ($t) => !in_array($docs[$t]['status'] ?? 'Pending', ['Verified', 'Waived'], true));
 $offerAccepted = $activeOffer && $activeOffer['status'] === 'Accepted';

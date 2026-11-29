@@ -19,7 +19,7 @@
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 require_once __DIR__ . '/notification_writer.php';
 
-/** Connection to the 'main' (HR3) or 'employee' database, from config/database/*.php. */
+/** A connection to the database (atiera_db). 'main' and 'employee' are the same database since the merge; each keeps its own connection. */
 function hr3n_db(string $which = 'main'): mysqli
 {
     static $connections = [];
@@ -30,18 +30,6 @@ function hr3n_db(string $which = 'main'): mysqli
         $connections[$which]->set_charset('utf8mb4');
     }
     return $connections[$which];
-}
-
-/** Quoted database name, for queries that join both databases. */
-function hr3n_db_name(string $which): string
-{
-    static $names = [];
-    if (!isset($names[$which])) {
-        $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/' . ($which === 'employee' ? 'employee' : 'main') . '.php';
-        $names[$which] = '`' . preg_replace('/[^A-Za-z0-9_]/', '', (string) $config['db']) . '`';
-    }
-    return $names[$which];
 }
 
 /** Rows of a prepared query on a connection (all parameters as strings). */
@@ -96,7 +84,6 @@ function hr3_notify(?string $userId, string $source, string $sourceId, string $t
         }
         return app_notification_write(
             hr3n_db('main'),
-            hr3n_db_name('main'),
             'employee',
             $userId,
             $options['department'] ?? null,
@@ -133,14 +120,12 @@ function hr3_notify_employee(?string $employeeId, string $source, string $source
 function hr3_notify_approvers(string $permission, ?string $departmentId, string $source, string $sourceId, string $title, string $message, array $options = []): int
 {
     try {
-        $main = hr3n_db_name('main');
-        $employees = hr3n_db_name('employee');
-        $rows = hr3n_rows(hr3n_db('main'), "SELECT ur.user_id, rp.scope, e.department_id
-              FROM $main.user_roles ur
-              JOIN $main.role_permissions rp ON rp.role_id = ur.role_id
-              JOIN $main.permissions p ON p.permission_id = rp.permission_id AND p.name = ?
-              JOIN $main.users u ON u.user_id = ur.user_id AND u.is_active = 1
-              LEFT JOIN $employees.employees e ON e.user_id = ur.user_id", [$permission]);
+        $rows = hr3n_rows(hr3n_db('main'), 'SELECT ur.user_id, rp.scope, e.department_id
+              FROM user_roles ur
+              JOIN role_permissions rp ON rp.role_id = ur.role_id
+              JOIN permissions p ON p.permission_id = rp.permission_id AND p.name = ?
+              JOIN users u ON u.user_id = ur.user_id AND u.is_active = 1
+              LEFT JOIN employees e ON e.user_id = ur.user_id', [$permission]);
     } catch (Throwable $error) {
         error_log('HR3 approver lookup failed: ' . $error->getMessage());
         return 0;
@@ -640,10 +625,9 @@ function hr3_notify_timesheets_waiting(?string $since, ?string $actor = null): i
         if (!$since) {
             return 0;
         }
-        $employees = hr3n_db_name('employee');
         $rows = hr3n_rows(hr3n_db('main'), "SELECT MIN(t.period_start) AS first_day, MAX(t.period_end) AS last_day, e.department_id,
                                                    TRIM(CONCAT_WS(' ', e.first_name, e.last_name)) AS name
-                                              FROM timesheet t JOIN $employees.employees e ON e.user_id = t.user_id
+                                              FROM timesheet t JOIN employees e ON e.user_id = t.user_id
                                              WHERE t.created_at >= ? AND t.status = 'Pending'
                                              GROUP BY t.user_id, e.department_id, e.first_name, e.last_name ORDER BY name", [$since]);
         $byDepartment = [];

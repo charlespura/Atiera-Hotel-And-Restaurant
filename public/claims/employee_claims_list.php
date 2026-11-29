@@ -31,9 +31,9 @@ $query = "
         SUM(CASE WHEN c.status = 'Paid' THEN 1 ELSE 0 END) AS paid_claims,
         SUM(CASE WHEN c.status = 'Rejected' THEN 1 ELSE 0 END) AS rejected_claims,
         IFNULL(SUM(c.total_amount), 0) AS total_amount
-    FROM hr3_employeedbhr3.employees e
-    LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-    LEFT JOIN hr3_maindbhr3.claims c ON e.employee_id = c.employee_id
+    FROM employees e
+    LEFT JOIN departments d ON e.department_id = d.department_id
+    LEFT JOIN claims c ON e.employee_id = c.employee_id
     WHERE e.status IN (1, 2) -- status is numeric: 1 Active, 2 On Leave
 ";
 

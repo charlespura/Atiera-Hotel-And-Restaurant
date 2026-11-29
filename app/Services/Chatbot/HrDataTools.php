@@ -13,7 +13,6 @@ class HrDataTools
     private mysqli $mainConn;
     private mysqli $empConn;
     private array $identity;
-    private string $employeeDatabase;
     private string $basePath;
     /** Scope of the tool being run; set per tool from its RBAC permission. */
     private string $scope;
@@ -42,12 +41,6 @@ class HrDataTools
         $this->access = ChatbotAccess::fromIdentity($identity);
         $this->scope = $this->access->overall();
 
-        // Use the configured connection rather than a hard-coded database name.
-        $database = $this->rows($empConn, 'SELECT DATABASE() AS database_name')[0]['database_name'] ?? '';
-        if (!is_string($database) || $database === '') {
-            throw new RuntimeException('The employee database is unavailable.');
-        }
-        $this->employeeDatabase = '`' . str_replace('`', '``', $database) . '`';
         $this->modules = new HrModuleDataTools($empConn, $identity, $this->access);
     }
 
@@ -277,7 +270,7 @@ class HrDataTools
     {
         [$conditions, $params] = $this->access($arguments);
         $where = ' WHERE ' . implode(' AND ', $conditions);
-        $employee = $this->employeeDatabase . '.employees e';
+        $employee = 'employees e';
         $counts = $this->rows($this->mainConn, 'SELECT COUNT(*) AS employee_linked_accounts, COALESCE(SUM(u.is_active = 1), 0) AS active_linked_accounts, COALESCE(SUM(u.is_verified = 1), 0) AS verified_linked_accounts FROM users u JOIN ' . $employee . ' ON e.user_id = u.user_id' . $where, $params)[0];
         $discord = $this->rows($this->mainConn, 'SELECT COUNT(DISTINCT e.employee_id) AS total FROM employee_discord ed JOIN ' . $employee . ' ON e.employee_id = ed.employee_id' . $where, $params)[0];
         $counts['discord_connected_employees'] = $discord['total'];
@@ -305,7 +298,7 @@ class HrDataTools
         }
         [$conditions, $params] = $this->access($arguments);
         $range = $this->dateRange($arguments, false);
-        $employee = $this->employeeDatabase . '.employees e';
+        $employee = 'employees e';
         $dateColumn = $mode === 'top' ? 'l.login_time' : 'u.last_login';
         if ($range !== null) {
             $conditions[] = 'DATE(' . $dateColumn . ') BETWEEN ? AND ?';
@@ -348,7 +341,7 @@ class HrDataTools
         $conditions[] = 'NOT EXISTS (SELECT 1 FROM employee_schedules es WHERE es.employee_id = e.employee_id AND es.shift_id IS NOT NULL AND es.work_date BETWEEN ? AND ?)';
         $params[] = $range['start_date'];
         $params[] = $range['end_date'];
-        $result = $this->listing($this->mainConn, "CONCAT(e.first_name, ' ', e.last_name) AS employee_name", 'FROM ' . $this->employeeDatabase . '.employees e', $conditions, $params, 'e.first_name, e.last_name, e.employee_id', $arguments);
+        $result = $this->listing($this->mainConn, "CONCAT(e.first_name, ' ', e.last_name) AS employee_name", 'FROM ' . 'employees e', $conditions, $params, 'e.first_name, e.last_name, e.employee_id', $arguments);
         $result['date_range'] = $range;
         $result['meaning'] = 'Employees with zero assigned shifts in the entire inclusive date range.';
         $navigation = new ChatbotNavigation($this->basePath);
@@ -368,7 +361,7 @@ class HrDataTools
     {
         [$conditions, $params] = $this->access($arguments);
         $range = $this->dateRange($arguments, in_array($name, ['get_attendance', 'get_schedules', 'get_absences'], true));
-        $employee = $this->employeeDatabase . '.employees e';
+        $employee = 'employees e';
         $fields = "CONCAT(e.first_name, ' ', e.last_name) AS employee_name, ";
         $statusColumn = null;
         $summaryFields = null;

@@ -5,7 +5,6 @@
 -- 20261203_leave_notifications_in_php.sql removes that trigger from databases that have it.
 -- Safe to run more than once.
 SET NAMES utf8mb4;
-USE hr3_maindbhr3;
 
 INSERT IGNORE INTO notification_role_status (recipient_role, is_enabled) VALUES ('admin', 1), ('manager', 1), ('employee', 1);
 

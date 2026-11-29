@@ -6,7 +6,6 @@
 -- Import it after updating the code: until then the triggers and the code both send these notifications.
 -- Safe to run more than once.
 SET NAMES utf8mb4;
-USE hr3_maindbhr3;
 
 -- Timesheets: new timesheets go to users with timesheet.approve for the department (at most once a day per
 -- department); approvals and rejections go to the employee, one message per employee.

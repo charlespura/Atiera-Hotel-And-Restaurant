@@ -25,18 +25,6 @@ require_once __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 
 // Build a fully-qualified employees table reference for cross-DB joins.
-$empDbName = null;
-$empDbResult = $empConn->query("SELECT DATABASE()");
-if ($empDbResult) {
-    $empDbRow = $empDbResult->fetch_row();
-    $empDbName = $empDbRow[0] ?? null;
-    $empDbResult->free();
-}
-$employeesTable = $empConn->real_escape_string('employees');
-$employeesTableRef = $employeesTable;
-if ($empDbName) {
-    $employeesTableRef = $empConn->real_escape_string($empDbName) . "." . $employeesTable;
-}
 
 require_once __DIR__ . '/send_discord_notification.php';
 
@@ -120,7 +108,7 @@ $sql = "
         np.is_discord_enabled,
         COALESCE(np.is_discord_enabled, 1) as discord_preference
     FROM notifications n
-    LEFT JOIN $employeesTableRef e ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
+    LEFT JOIN employees e ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
     LEFT JOIN employee_discord ed ON ed.employee_id = e.employee_id
     LEFT JOIN notification_preferences np 
         ON np.employee_id = e.employee_id OR np.user_id = n.recipient_id OR np.user_id = e.user_id

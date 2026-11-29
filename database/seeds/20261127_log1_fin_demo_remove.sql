@@ -2,7 +2,6 @@
 -- (purchase orders on demo requests, receipts, bills, vouchers and their journal entries).
 -- Run before 20261120_full_hr_demo_remove.sql, which removes the demo people and accounts.
 SET NAMES utf8mb4;
-USE hr3_employeedbhr3;
 
 -- Purchase orders made from demo requests or with demo suppliers, and everything after them.
 CREATE TEMPORARY TABLE demo_pos AS SELECT po_id FROM purchase_orders WHERE pr_id LIKE 'demo-%' OR supplier_id LIKE 'demo-%';
@@ -26,7 +25,7 @@ DELETE FROM fin_vouchers WHERE voucher_id IN (SELECT voucher_id FROM demo_vouche
 DELETE v FROM fin_vouchers v WHERE v.status <> 'Released' AND (
      (v.source_type = 'payroll_periods' AND NOT EXISTS (SELECT 1 FROM payroll_periods p WHERE p.period_id = v.source_id))
   OR (v.source_type = 'separations' AND NOT EXISTS (SELECT 1 FROM separations s WHERE s.separation_id = v.source_id))
-  OR (v.source_type = 'claims' AND NOT EXISTS (SELECT 1 FROM hr3_maindbhr3.claims c WHERE c.claim_id = v.source_id)));
+  OR (v.source_type = 'claims' AND NOT EXISTS (SELECT 1 FROM claims c WHERE c.claim_id = v.source_id)));
 DELETE FROM fin_bills WHERE bill_id IN (SELECT bill_id FROM demo_bills);
 DELETE FROM receiving_reports WHERE rr_id IN (SELECT rr_id FROM demo_rrs);
 DELETE FROM purchase_orders WHERE po_id IN (SELECT po_id FROM demo_pos);

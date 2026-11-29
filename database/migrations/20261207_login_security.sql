@@ -10,7 +10,6 @@
 --   8. The old plain-text remember-me and device tokens stop working (everyone signs in once more).
 -- Import it after updating the code. Safe to run more than once.
 SET NAMES utf8mb4;
-USE hr3_maindbhr3;
 
 -- 1. Trusted browsers. browser_id and the secret live in the atiera_device cookie; several accounts can trust
 --    the same browser (a shared front-desk computer), each with its own row.

@@ -6,8 +6,6 @@
 -- After importing, run once:  php tools/encrypt-sensitive-data.php --init   (creates HR_DATA_KEY in .env and encrypts existing rows)
 SET NAMES utf8mb4;
 
-USE hr3_maindbhr3;
-
 -- ---- Permissions ----
 INSERT IGNORE INTO permissions (permission_id, name, module, description) VALUES
   (UUID(), 'document.request',    'HR2', 'Request a COE, BIR 2316 or payslip copy'),
@@ -41,8 +39,6 @@ WHERE r.name IN ('Admin', 'Super Admin');
 ALTER TABLE leave_requests
   MODIFY COLUMN total_days decimal(5,2) DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS half_day enum('AM','PM') DEFAULT NULL AFTER end_date;
-
-USE hr3_employeedbhr3;
 
 -- ---- Applicant password reset (HR1 careers portal) ----
 ALTER TABLE applicants

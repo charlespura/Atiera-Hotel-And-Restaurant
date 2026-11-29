@@ -38,7 +38,7 @@ $mainConn = $conn;
 
 // Auto-sync daily timesheet
 $syncSql = "
-INSERT INTO hr3_maindbhr3.timesheet (
+INSERT INTO timesheet (
     timesheet_id, user_id, schedule_id, period_start, period_end, total_hours, break_hours, status
 )
 SELECT 
@@ -50,7 +50,7 @@ SELECT
     SUM(a.hours_worked) AS total_hours,
     IFNULL(SUM(TIMESTAMPDIFF(MINUTE, a.break_in, a.break_out)) / 60, 0) AS break_hours,
     'Pending' AS status
-FROM hr3_maindbhr3.attendance a
+FROM attendance a
 WHERE a.clock_in IS NOT NULL
 GROUP BY a.user_id, a.schedule_id, DATE(a.clock_in)
 ON DUPLICATE KEY UPDATE
@@ -133,10 +133,10 @@ SELECT
         ELSE 'Approved'
     END AS status
 
-FROM hr3_maindbhr3.timesheet t
-INNER JOIN hr3_employeedbhr3.employees e ON t.user_id = e.user_id
-LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
+FROM timesheet t
+INNER JOIN employees e ON t.user_id = e.user_id
+LEFT JOIN departments d ON e.department_id = d.department_id
+LEFT JOIN positions p ON e.position_id = p.position_id
 $where
 GROUP BY 
     t.user_id,
@@ -149,8 +149,8 @@ ORDER BY
 $res = $mainConn->query($sql);
 
 // Fetch all departments and positions
-$deptRes = $mainConn->query("SELECT department_id, name FROM hr3_employeedbhr3.departments");
-$posRes = $mainConn->query("SELECT position_id, title FROM hr3_employeedbhr3.positions");
+$deptRes = $mainConn->query("SELECT department_id, name FROM departments");
+$posRes = $mainConn->query("SELECT position_id, title FROM positions");
 // Function to generate PDF HTML
 function generateTimesheetHTML($res) {
     $totalWorkedHours = 0; // Initialize cumulative total
@@ -275,7 +275,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
         $changing = array_column(hr3n_rows(hr3n_db('main'), 'SELECT timesheet_id FROM timesheet WHERE period_start >= ? AND period_end <= ? AND status <> ?',
             [$periodStart, $periodEnd, $action]), 'timesheet_id');
         $stmt = $mainConn->prepare("
-            UPDATE hr3_maindbhr3.timesheet
+            UPDATE timesheet
             SET status = ?, updated_at = NOW()
             WHERE period_start >= ? AND period_end <= ?
         ");
@@ -316,7 +316,7 @@ $periodSql = "
             ELSE LAST_DAY(period_start)
         END AS period_end_15,
         GROUP_CONCAT(DISTINCT status) AS statuses
-    FROM hr3_maindbhr3.timesheet
+    FROM timesheet
     $periodScope
     GROUP BY period_start_15, period_end_15
     ORDER BY period_start_15 DESC

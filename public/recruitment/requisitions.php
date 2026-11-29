@@ -99,8 +99,8 @@ $requisitions = hr_all(
        LEFT JOIN departments d ON d.department_id = r.department_id
        LEFT JOIN positions p ON p.position_id = r.position_id
        LEFT JOIN contract_types c ON c.contract_type_id = r.contract_type_id
-       LEFT JOIN ' . hr_main() . '.users u ON u.user_id = r.requested_by
-       LEFT JOIN ' . hr_main() . '.user_profiles up ON up.user_id = r.requested_by
+       LEFT JOIN users u ON u.user_id = r.requested_by
+       LEFT JOIN user_profiles up ON up.user_id = r.requested_by
       WHERE ' . implode(' AND ', $where) . '
       ORDER BY FIELD(r.status, "Pending", "Approved", "Rejected", "Cancelled"), r.created_at DESC
       LIMIT 200',

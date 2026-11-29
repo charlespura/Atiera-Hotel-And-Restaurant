@@ -7,8 +7,8 @@
 -- phpMyAdmin: open the Import tab WITHOUT selecting a database, choose this file, Go.
 -- Terminal:   mysql -u root < database/migrations/20261120_full_hr_modules.sql
 --
--- Part 1 writes to hr3_maindbhr3 (roles, permissions, SSO).
--- Parts 2-4 write to hr3_employeedbhr3 (same database as employees,
+-- Part 1 writes to atiera_db (roles, permissions, SSO).
+-- Parts 2-4 write to atiera_db (same database as employees,
 -- departments and positions, so foreign keys and the hire transaction work).
 --
 -- Optional demo accounts and sample data: database/seeds/20261120_full_hr_demo.sql
@@ -16,9 +16,8 @@
 SET NAMES utf8mb4;
 
 -- =====================================================================
--- PART 1. RBAC AND SSO  (hr3_maindbhr3)
+-- PART 1. RBAC AND SSO  (atiera_db)
 -- =====================================================================
-USE hr3_maindbhr3;
 
 ALTER TABLE permissions
   ADD COLUMN IF NOT EXISTS module varchar(16) NOT NULL DEFAULT 'SYS' AFTER name;
@@ -195,11 +194,9 @@ SELECT ur.user_id, sa.role_id
   JOIN roles a  ON a.role_id = ur.role_id AND a.name = 'Admin'
   JOIN roles sa ON sa.name = 'Super Admin';
 
-
 -- =====================================================================
--- PART 2. HR1 TALENT ACQUISITION  (hr3_employeedbhr3)
+-- PART 2. HR1 TALENT ACQUISITION  (atiera_db)
 -- =====================================================================
-USE hr3_employeedbhr3;
 
 -- The employee sync already writes this column; older copies of the schema may not have it.
 ALTER TABLE positions ADD COLUMN IF NOT EXISTS department_id varchar(36) DEFAULT NULL;
@@ -443,9 +440,8 @@ INSERT IGNORE INTO onboarding_templates (template_id, title, owner_area, days_af
   (UUID(), 'Set up payroll bank account',                       'HR4',        5,  '/employee/governmentIds.php', 90),
   (UUID(), 'Complete mandatory training courses',               'HR2',        14, '/learning/myLearning.php',    100);
 
-
 -- =====================================================================
--- PART 3. HR2 TALENT DEVELOPMENT  (hr3_employeedbhr3)
+-- PART 3. HR2 TALENT DEVELOPMENT  (atiera_db)
 -- =====================================================================
 
 CREATE TABLE IF NOT EXISTS competencies (
@@ -613,9 +609,8 @@ INSERT IGNORE INTO competencies (competency_id, name, category, description) VAL
   (UUID(), 'Coaching Others',        'Leadership', 'Trains and gives feedback to team members'),
   (UUID(), 'Shift Planning',         'Leadership', 'Plans staffing and tasks for a shift');
 
-
 -- =====================================================================
--- PART 4. HR4 COMPENSATION, PAYROLL AND CORE HCM  (hr3_employeedbhr3)
+-- PART 4. HR4 COMPENSATION, PAYROLL AND CORE HCM  (atiera_db)
 -- =====================================================================
 
 CREATE TABLE IF NOT EXISTS employee_job_history (

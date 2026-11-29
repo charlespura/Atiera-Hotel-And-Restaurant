@@ -15,7 +15,6 @@ const OT_MAX_DAYS_AHEAD = HR3_REQUEST_MAX_DAYS_AHEAD;
 const OT_MAX_HOURS = 12;
 
 $me = hr_me();
-$main = hr_main();
 
 function overtime_locked(string $date): bool
 {

@@ -3,7 +3,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
 hr_require('analytics.view');
 
-$main = hr_main();
 // Managers see their department; HR admins see everything.
 $deptOnly = hr_scope('analytics.view') !== 'all';
 $dept = $_SESSION['department_id'] ?? '';
@@ -31,10 +30,10 @@ $acceptance = $offers && $offers['answered'] ? round($offers['accepted'] / $offe
 $byDept = hr_all("SELECT COALESCE(d.name, 'No department') AS label, COUNT(*) n FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id
                    WHERE e.status IN (1, 2)$e GROUP BY d.name ORDER BY n DESC LIMIT 12", $p);
 
-$attendance30 = (int) hr_val("SELECT COUNT(*) FROM $main.attendance a JOIN employees e ON e.user_id = a.user_id WHERE a.clock_in >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)$e", $p);
-$anomalies30 = (int) hr_val("SELECT COUNT(*) FROM $main.attendance_anomalies x JOIN employees e ON e.employee_id = x.employee_id WHERE x.work_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)$e", $p);
-$late30 = (int) hr_val("SELECT COALESCE(SUM(t.late_minutes), 0) FROM $main.timesheet t JOIN employees e ON e.user_id = t.user_id WHERE t.period_start >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)$e", $p);
-$leave30 = (float) hr_val("SELECT COALESCE(SUM(l.total_days), 0) FROM $main.leave_requests l JOIN employees e ON e.employee_id = l.employee_id WHERE l.status = 'Approved' AND l.start_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)$e", $p);
+$attendance30 = (int) hr_val("SELECT COUNT(*) FROM attendance a JOIN employees e ON e.user_id = a.user_id WHERE a.clock_in >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)$e", $p);
+$anomalies30 = (int) hr_val("SELECT COUNT(*) FROM attendance_anomalies x JOIN employees e ON e.employee_id = x.employee_id WHERE x.work_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)$e", $p);
+$late30 = (int) hr_val("SELECT COALESCE(SUM(t.late_minutes), 0) FROM timesheet t JOIN employees e ON e.user_id = t.user_id WHERE t.period_start >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)$e", $p);
+$leave30 = (float) hr_val("SELECT COALESCE(SUM(l.total_days), 0) FROM leave_requests l JOIN employees e ON e.employee_id = l.employee_id WHERE l.status = 'Approved' AND l.start_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)$e", $p);
 
 $training = hr_one("SELECT COUNT(*) total, SUM(x.status = 'Completed') done FROM course_enrollments x JOIN employees e ON e.employee_id = x.employee_id WHERE e.status IN (1, 2)$e", $p);
 $completion = $training && $training['total'] ? round($training['done'] / $training['total'] * 100) : null;

@@ -389,9 +389,8 @@ function fin_void_voucher(string $sourceType, string $sourceId, string $why): vo
  */
 function fin_sync_hr_vouchers(): void
 {
-    $main = hr_main();
     try {
-        erp_tx(static function () use ($main) {
+        erp_tx(static function () {
             // HR4 payroll: Approved periods wait for release in FIN.
             foreach (hr_all("SELECT pp.period_id, pp.name, pp.run_type, COUNT(ps.payslip_id) AS slips, COALESCE(SUM(ps.gross_pay), 0) AS gross, COALESCE(SUM(ps.net_pay), 0) AS net
                                FROM payroll_periods pp JOIN payslips ps ON ps.period_id = pp.period_id
@@ -406,24 +405,24 @@ function fin_sync_hr_vouchers(): void
 
             // HR3 claims (PHP only): Approved claims wait for payment.
             foreach (hr_all("SELECT c.claim_id, c.reference_id, c.total_amount, e.department_id, CONCAT(e.first_name, ' ', e.last_name) AS name
-                               FROM $main.claims c JOIN employees e ON e.employee_id = c.employee_id
+                               FROM claims c JOIN employees e ON e.employee_id = c.employee_id
                               WHERE c.status = 'Approved' AND c.total_amount > 0 AND COALESCE(c.currency_code, 'PHP') = 'PHP'") as $c) {
                 fin_upsert_voucher('claims', $c['claim_id'], 'Employee claim', $c['name'], $c['department_id'], 'Claim ' . $c['reference_id'] . ' reimbursement', (float) $c['total_amount'], 0.0);
             }
-            foreach (hr_all("SELECT v.source_id, c.status FROM fin_vouchers v JOIN $main.claims c ON c.claim_id = v.source_id
+            foreach (hr_all("SELECT v.source_id, c.status FROM fin_vouchers v JOIN claims c ON c.claim_id = v.source_id
                               WHERE v.source_type = 'claims' AND v.status = 'Approved' AND c.status NOT IN ('Approved', 'Paid')") as $v) {
                 fin_void_voucher('claims', $v['source_id'], 'The claim is now ' . $v['status'] . ' in HR3.');
             }
             // Claims marked Paid outside FIN (the mobile app) since FIN went live: record the payment so the
             // ledger is complete, even when no voucher was created while the claim was Approved.
             foreach (hr_all("SELECT c.claim_id, c.reference_id, c.total_amount, e.department_id, CONCAT(e.first_name, ' ', e.last_name) AS name
-                               FROM $main.claims c JOIN employees e ON e.employee_id = c.employee_id
+                               FROM claims c JOIN employees e ON e.employee_id = c.employee_id
                                LEFT JOIN fin_vouchers v ON v.source_type = 'claims' AND v.source_id = c.claim_id
                               WHERE c.status = 'Paid' AND v.voucher_id IS NULL AND c.paid_at >= ? AND c.total_amount > 0
                                 AND COALESCE(c.currency_code, 'PHP') = 'PHP'", [erp_setting('fin_go_live', date('Y-m-d'))]) as $c) {
                 fin_upsert_voucher('claims', $c['claim_id'], 'Employee claim', $c['name'], $c['department_id'], 'Claim ' . $c['reference_id'] . ' reimbursement', (float) $c['total_amount'], 0.0);
             }
-            foreach (hr_all("SELECT v.* FROM fin_vouchers v JOIN $main.claims c ON c.claim_id = v.source_id
+            foreach (hr_all("SELECT v.* FROM fin_vouchers v JOIN claims c ON c.claim_id = v.source_id
                               WHERE v.source_type = 'claims' AND v.status = 'Approved' AND c.status = 'Paid'") as $v) {
                 fin_release_voucher($v, 'Bank transfer', 'Paid in the mobile app', '1010', true);
             }
@@ -447,10 +446,9 @@ function fin_sync_hr_vouchers(): void
  */
 function fin_release_voucher(array $voucher, string $method, string $reference, string $cashAccount, bool $external = false): void
 {
-    $main = hr_main();
     $userId = $_SESSION['user_id'] ?? null;
     $today = date('Y-m-d');
-    erp_tx(static function () use ($voucher, $method, $reference, $cashAccount, $external, $main, $userId, $today) {
+    erp_tx(static function () use ($voucher, $method, $reference, $cashAccount, $external, $userId, $today) {
         $v = hr_one('SELECT * FROM fin_vouchers WHERE voucher_id = ? FOR UPDATE', [$voucher['voucher_id']]);
         if (!$v || $v['status'] !== 'Approved') {
             throw new RuntimeException('Only an approved voucher can be released.');
@@ -505,14 +503,14 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                 break;
 
             case 'claims':
-                $claim = hr_one("SELECT c.*, e.department_id, e.user_id FROM $main.claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.claim_id = ? FOR UPDATE", [$v['source_id']]);
+                $claim = hr_one("SELECT c.*, e.department_id, e.user_id FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.claim_id = ? FOR UPDATE", [$v['source_id']]);
                 if (!$claim || !in_array($claim['status'], $external ? ['Paid'] : ['Approved'], true)) {
                     throw new RuntimeException('This claim is no longer approved in HR3.');
                 }
                 fin_post('Claim', $claim['claim_id'], $today, 'Claim ' . $claim['reference_id'] . ' paid to ' . $v['payee_name'],
                     [fin_dr('5140', $claim['total_amount'], $claim['department_id'], 'Claim ' . $claim['reference_id']), fin_cr($cashAccount, $claim['total_amount'])], 'Posted', $userId);
                 if (!$external) {
-                    hr_exec("UPDATE $main.claims SET status = 'Paid', paid_by = ?, paid_at = NOW() WHERE claim_id = ? AND status = 'Approved'",
+                    hr_exec("UPDATE claims SET status = 'Paid', paid_by = ?, paid_at = NOW() WHERE claim_id = ? AND status = 'Approved'",
                         [mb_substr((string) ($_SESSION['user_name'] ?? 'Finance'), 0, 100), $claim['claim_id']]);
                     if ($claim['user_id']) {
                         hr_notify('employee', $claim['user_id'], null, 'claims', $claim['claim_id'], 'Claim paid',

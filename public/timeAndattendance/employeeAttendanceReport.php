@@ -47,12 +47,12 @@ SELECT
     a.break_over_minutes,
     a.hours_worked,
     a.remarks
-FROM hr3_maindbhr3.attendance a
-JOIN hr3_maindbhr3.users u ON a.user_id = u.user_id
-JOIN hr3_maindbhr3.employee_schedules s ON a.schedule_id = s.schedule_id
-JOIN hr3_employeedbhr3.employees e ON s.employee_id = e.employee_id
-LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
+FROM attendance a
+JOIN users u ON a.user_id = u.user_id
+JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+JOIN employees e ON s.employee_id = e.employee_id
+LEFT JOIN departments d ON e.department_id = d.department_id
+LEFT JOIN positions p ON e.position_id = p.position_id
 WHERE 1=1
 ";
 

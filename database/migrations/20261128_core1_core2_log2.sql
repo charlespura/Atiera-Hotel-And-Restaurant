@@ -5,8 +5,6 @@
 -- Import after 20261127_logistics1_financials.sql. Safe to run more than once.
 SET NAMES utf8mb4;
 
-USE hr3_maindbhr3;
-
 INSERT IGNORE INTO roles (role_id, name, description) VALUES
   (UUID(), 'Front Desk Officer',      'CORE1: reservations, check-in and check-out, folios, night audit'),
   (UUID(), 'Housekeeping Supervisor', 'CORE1: assigns and inspects room cleaning, sets rooms out of order'),
@@ -79,8 +77,6 @@ SELECT r.role_id, p.permission_id, 'all' FROM roles r JOIN permissions p ON p.na
 INSERT IGNORE INTO role_permissions (role_id, permission_id, scope)
 SELECT r.role_id, p.permission_id, 'all' FROM roles r JOIN permissions p ON p.module IN ('CORE1', 'CORE2', 'LOG2')
 WHERE r.name IN ('Admin', 'Super Admin');
-
-USE hr3_employeedbhr3;
 
 INSERT IGNORE INTO erp_settings (setting_key, value, description) VALUES
   ('hotel_checkin_time',     '14:00', 'Standard check-in time'),

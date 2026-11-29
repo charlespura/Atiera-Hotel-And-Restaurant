@@ -5,8 +5,6 @@
 -- See docs/diagnostic-scheduling.md. Import after 20261207_login_security.sql. Safe to run more than once.
 SET NAMES utf8mb4;
 
-USE hr3_maindbhr3;
-
 INSERT IGNORE INTO permissions (permission_id, name, module, description) VALUES
   (UUID(), 'diagnostic.request', 'HR4', 'File diagnostic / annual physical exam schedule requests'),
   (UUID(), 'diagnostic.approve', 'HR4', 'Approve, return, reschedule and endorse diagnostic requests'),
@@ -23,8 +21,6 @@ INSERT IGNORE INTO role_permissions (role_id, permission_id, scope)
 SELECT r.role_id, p.permission_id, 'all' FROM roles r
 JOIN permissions p ON p.name IN ('diagnostic.request', 'diagnostic.approve', 'diagnostic.setup', 'diagnostic.bill')
 WHERE r.name IN ('Admin', 'Super Admin');
-
-USE hr3_employeedbhr3;
 
 -- Partner diagnostic clinics (one row per branch). The branch email receives the referral slip.
 CREATE TABLE IF NOT EXISTS diag_branches (

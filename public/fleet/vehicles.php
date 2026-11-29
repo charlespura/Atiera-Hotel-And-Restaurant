@@ -83,7 +83,7 @@ if (hr_is_post()) {
                 [$employee['employee_id'], $license, in_array(hr_in('license_type'), ['Professional', 'Non-professional'], true) ? hr_in('license_type') : 'Professional', $expiry,
                  hr_in('is_active') === '0' ? 0 : 1, mb_substr(hr_in('notes'), 0, 255) ?: null]);
             hr_audit('log2.driver.save', ['employee_id' => $employee['employee_id']], $employee['user_id']);
-            hr_flash('success', $employee['full_name'] . ' saved as a driver.' . (!hr_val("SELECT 1 FROM " . hr_main() . ".user_roles ur JOIN " . hr_main() . ".roles r ON r.role_id = ur.role_id WHERE ur.user_id = ? AND r.name = 'Driver'", [(string) $employee['user_id']])
+            hr_flash('success', $employee['full_name'] . ' saved as a driver.' . (!hr_val("SELECT 1 FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = ? AND r.name = 'Driver'", [(string) $employee['user_id']])
                 ? ' Give their account the Driver role in Roles & Permissions so they can see their trips.' : ''));
             $back = ['tab' => 'drivers'];
         }

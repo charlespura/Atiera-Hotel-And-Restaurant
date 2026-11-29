@@ -35,8 +35,8 @@ Your project already has the main pieces:
 
 There are useful details to keep:
 
-- The database already prevents two schedule rows for the same employee and date (`database/schema/hr3.sql:533`).
-- Claims already have automatic total calculations in database rules called **triggers** (`database/schema/hr3.sql:314–379`). Check that these rules are installed before adding another calculation.
+- The database already prevents two schedule rows for the same employee and date (`database/schema/atiera_db.sql:527`).
+- Claims already have automatic total calculations in database rules called **triggers** (`database/schema/atiera_db.sql:308–373`). Check that these rules are installed before adding another calculation.
 - Mobile leave cancellation already returns approved leave days inside a **transaction**: related changes succeed together or are undone together (`mobileAppApi/mobile_leaveApi.php:943–972`). Reuse that idea for the web version.
 - Employee import already handles several connection failures safely (`app/Support/employee_sync.php:3–81`; `tests/employee-sync-offline.php:61–104`).
 - Private-folder access rules already exist in `.htaccess:12–14,36–38,51–58`. Check that the deployed server actually follows them.
@@ -115,7 +115,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** It is like a recipe missing ingredients. Your current copy may work while a teammate's fresh installation fails.
 - **What to do:** Prepare a complete setup and ordered update files using fake demo data. Include both databases, required lookup values, existing claim-total rules, and the QR setup. Add appropriate rules against duplicate attendance/balances after checking existing data. Protect attendance history when a schedule is cancelled or deleted.
 - **Done when:** A teammate builds a fresh test database from the provided files. Main workflows use valid tables/fields. Duplicate submissions do not create duplicate records. Cancelling a schedule with attendance cannot silently erase the attendance.
-- **Where in code:** Compare `database/schema/hr3.sql:101–109,391–415,600–619,896–914,1054–1077` with `timeAndattendance/anomaly_checker.php:112–117`, `api/claimsApi.php:224–226`, `leave/assignLeave.php:370–382`, `timesheet/timesheet_action.php:51`, and `user/createUser.php:129–135`. QR: `docs/qr_login_schema.sql:4–19`. History deletion: `database/schema/hr3.sql:76–80`; `mobileAppApi/mobile_shiftApi.php:417–445`.
+- **Where in code:** Compare `database/schema/atiera_db.sql:95–103,385–409,594–613,890–908,1048–1071` with `timeAndattendance/anomaly_checker.php:112–117`, `api/claimsApi.php:224–226`, `leave/assignLeave.php:370–382`, `timesheet/timesheet_action.php:51`, and `user/createUser.php:129–135`. QR: `docs/qr_login_schema.sql:4–19`. History deletion: `database/schema/atiera_db.sql:70–74`; `mobileAppApi/mobile_shiftApi.php:417–445`.
 
 ### B08. Let employees clock out correctly, including night shifts
 
@@ -185,7 +185,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A draft is not ready for approval. A reviewed amount should stay the same. PHP 100 plus USD 100 cannot become one meaningful total of 200.
 - **What to do:** Agree one path: draft/Initiated → Submitted → Approved or Rejected; Approved → Paid. Define allowed cancellations and corrections. Require valid positive money amounts and expense dates. Protect status changes from double processing and record the authenticated payer/time/reference. Verify the existing claim-total triggers. Show totals per currency, or use PHP-only demo settings.
 - **Done when:** Web/mobile refuse empty, zero, negative, or invalid claims. Submitted/approved/paid items cannot change silently. Repeated payment records one change. Sample expenses 0.10 + 0.20 give 0.30 in details, totals, and reports. Different currencies stay separate and each total explains which statuses it includes.
-- **Where in code:** `claims/claims.php:336–349,394–415,482–497`; `mobileAppApi/mobile_claimsApi.php:672,1396–1415,1542–1566,1198–1213`; `api/claimsApi.php:200–228`; `claims/employee_claims_detail.php:205–224`; `database/schema/hr3.sql:314–379`.
+- **Where in code:** `claims/claims.php:336–349,394–415,482–497`; `mobileAppApi/mobile_claimsApi.php:672,1396–1415,1542–1566,1198–1213`; `api/claimsApi.php:200–228`; `claims/employee_claims_detail.php:205–224`; `database/schema/atiera_db.sql:308–373`.
 
 ### B15. Wait until the right time before saying someone is absent or their shift is incomplete
 
@@ -319,7 +319,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** If hours or leave days change, you can answer who changed them, what changed, and why.
 - **What to do:** Record the original value, new value, reason, actor, reviewer, and time. Keep permissions on the history. Exclude secrets and unnecessary face information.
 - **Done when:** Approved corrections show their history and trigger the right review/calculation once. Rejected requests change no attendance. Authorized people can inspect history without exposing private information.
-- **Evidence:** Manual changes: `timeAndattendance/time.php:804–847`. Existing audit table: `database/schema/hr3.sql:934–945`. Approvals: `timesheet/timesheet_action.php:51–53`; `leave/assignLeave.php:439–455`.
+- **Evidence:** Manual changes: `timeAndattendance/time.php:804–847`. Existing audit table: `database/schema/atiera_db.sql:928–939`. Approvals: `timesheet/timesheet_action.php:51–53`; `leave/assignLeave.php:439–455`.
 
 ### A02. Add a simple “ready for demo?” check to system health
 
@@ -341,7 +341,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Some future hotel schedules may need a meal break and other breaks recorded separately.
 - **What to do:** Confirm the actual need first. Later add separate break records, decide paid/unpaid rules, and use the shared time calculator. Preserve old records.
 - **Done when:** Several breaks, an unfinished break, and a night-shift break calculate correctly. Overlapping breaks are refused. Old records/reports still work.
-- **Evidence:** `database/schema/hr3.sql:60–75` stores one `break_in`/`break_out` pair.
+- **Evidence:** `database/schema/atiera_db.sql:54–69` stores one `break_in`/`break_out` pair.
 
 ### F02. Keep next year's leave balance separate from this year's
 
@@ -351,7 +351,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Giving next year's days should not erase the story of this year's leave.
 - **What to do:** For the defense, explain the supported current-year/manual-reset policy. Later store balances by employee, leave type, and period, using only the hotel's agreed allocation/carryover rules.
 - **Done when:** Two years' balances remain separate. Repeating a year-end allocation does not give days twice. Old approvals still match their period, and opening a page never resets a balance.
-- **Evidence:** `database/schema/hr3.sql:490–503,639–645` has balances and annual type limits but no balance-period field.
+- **Evidence:** `database/schema/atiera_db.sql:484–497,633–639` has balances and annual type limits but no balance-period field.
 
 ## 6. A prioritized implementation checklist
 

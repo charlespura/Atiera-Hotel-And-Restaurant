@@ -115,7 +115,7 @@ $claimsData = $shiftConn->query("
         IFNULL(SUM(c.total_amount),0) as total_amount,
         IFNULL(SUM(CASE WHEN c.status = 'Approved' THEN c.total_amount ELSE 0 END),0) as approved_amount
     FROM claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    JOIN employees e ON e.employee_id = c.employee_id
     WHERE 1=1 $deptFilter
 ")->fetch_assoc();
 
@@ -140,7 +140,7 @@ $leaveData = $shiftConn->query("
         SUM(CASE WHEN lr.status = 'Cancelled' THEN 1 ELSE 0 END) as cancelled,
         IFNULL(SUM(lr.total_days),0) as total_days
     FROM leave_requests lr
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    JOIN employees e ON e.employee_id = lr.employee_id
     WHERE 1=1 $deptFilter
 ")->fetch_assoc();
 
@@ -157,35 +157,35 @@ $totalLeaveDays = $leaveData['total_days'] ?? 0;
 $totalAnomalies = $shiftConn->query("
     SELECT COUNT(*) AS c
     FROM attendance_anomalies aa
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = aa.employee_id
+    JOIN employees e ON e.employee_id = aa.employee_id
     WHERE 1=1 $deptFilter
 ")->fetch_assoc()['c'] ?? 0;
 
 $criticalAnomalies = $shiftConn->query("
     SELECT COUNT(*) AS c
     FROM attendance_anomalies aa
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = aa.employee_id
+    JOIN employees e ON e.employee_id = aa.employee_id
     WHERE aa.anomaly_score >= 70 $deptFilter
 ")->fetch_assoc()['c'] ?? 0;
 
 $totalAttendance = $shiftConn->query("
     SELECT COUNT(*) AS c
     FROM attendance a
-    JOIN hr3_employeedbhr3.employees e ON e.user_id = a.user_id
+    JOIN employees e ON e.user_id = a.user_id
     WHERE 1=1 $deptFilter
 ")->fetch_assoc()['c'] ?? 0;
 
 $attendanceToday = $shiftConn->query("
     SELECT COUNT(DISTINCT a.user_id) AS c
     FROM attendance a
-    JOIN hr3_employeedbhr3.employees e ON e.user_id = a.user_id
+    JOIN employees e ON e.user_id = a.user_id
     WHERE DATE(a.clock_in) = CURDATE() $deptFilter
 ")->fetch_assoc()['c'] ?? 0;
 
 $avgHoursToday = $shiftConn->query("
     SELECT IFNULL(AVG(a.hours_worked),0) AS avg_hours
     FROM attendance a
-    JOIN hr3_employeedbhr3.employees e ON e.user_id = a.user_id
+    JOIN employees e ON e.user_id = a.user_id
     WHERE DATE(a.clock_in) = CURDATE() $deptFilter
 ")->fetch_assoc()['avg_hours'] ?? 0;
 
@@ -200,7 +200,7 @@ $attendanceQuery = $shiftConn->query("
         DATE(a.clock_in) AS d, 
         COUNT(DISTINCT a.user_id) AS unique_employees
     FROM attendance a
-    JOIN hr3_employeedbhr3.employees e ON e.user_id = a.user_id
+    JOIN employees e ON e.user_id = a.user_id
     WHERE a.clock_in >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
     AND a.clock_in < CURDATE()
     AND 1=1 $deptFilter
@@ -233,7 +233,7 @@ $claimsTrendQuery = $shiftConn->query("
         c.status, 
         COUNT(*) AS total
     FROM claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
     AND 1=1 $deptFilter
     GROUP BY DATE(c.created_at), c.status
@@ -270,7 +270,7 @@ $monthlyLeaveQuery = $shiftConn->query("
         COUNT(*) as total_requests,
         SUM(lr.total_days) as total_days
     FROM leave_requests lr
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    JOIN employees e ON e.employee_id = lr.employee_id
     WHERE lr.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
     AND 1=1 $deptFilter
     GROUP BY DATE_FORMAT(lr.created_at, '%Y-%m')
@@ -323,7 +323,7 @@ $recentActivity = $shiftConn->query("
         CONCAT('Submitted claim - ', c.currency_code, ' ', FORMAT(c.total_amount, 0)) as description,
         c.status
     FROM claims c
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = c.employee_id
+    JOIN employees e ON e.employee_id = c.employee_id
     WHERE 1=1 $deptFilter
     ORDER BY c.created_at DESC
     LIMIT 3)
@@ -335,7 +335,7 @@ $recentActivity = $shiftConn->query("
         CONCAT('Requested ', lr.total_days, ' days leave') as description,
         lr.status
     FROM leave_requests lr
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    JOIN employees e ON e.employee_id = lr.employee_id
     WHERE 1=1 $deptFilter
     ORDER BY lr.created_at DESC
     LIMIT 3)
@@ -347,7 +347,7 @@ $recentActivity = $shiftConn->query("
         CONCAT('Clocked in at ', TIME_FORMAT(a.clock_in, '%h:%i %p')) as description,
         'Present' as status
     FROM attendance a
-    JOIN hr3_employeedbhr3.employees e ON e.user_id = a.user_id
+    JOIN employees e ON e.user_id = a.user_id
     WHERE 1=1 $deptFilter
     ORDER BY a.clock_in DESC
     LIMIT 3)
@@ -363,7 +363,7 @@ $topPerformers = $shiftConn->query("
         e.first_name,
         e.last_name,
         COUNT(a.attendance_id) as attendance_count
-    FROM hr3_employeedbhr3.employees e
+    FROM employees e
     LEFT JOIN attendance a ON a.user_id = e.user_id 
         AND a.clock_in >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
     WHERE 1=1 $deptFilter
@@ -383,7 +383,7 @@ $upcomingLeave = $shiftConn->query("
         lt.leave_name,
         CONCAT(e.first_name, ' ', e.last_name) as employee_name
     FROM leave_requests lr
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    JOIN employees e ON e.employee_id = lr.employee_id
     JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id
     WHERE lr.start_date >= CURDATE()
     AND lr.status = 'Approved'

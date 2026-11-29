@@ -23,11 +23,13 @@ services:
     environment:
       # Matches the app's local credentials (root, no password). Development only.
       MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+      # The one database every department uses (LOCAL_DB_NAME in .env). The init files below are imported into it.
+      MARIADB_DATABASE: atiera_db
       TZ: Asia/Manila
     volumes:
       - db-data:/var/lib/mysql
       - db-socket:/run/mysqld
-      - ./database/schema/hr3.sql:/docker-entrypoint-initdb.d/01-hr3.sql:ro
+      - ./database/schema/atiera_db.sql:/docker-entrypoint-initdb.d/01-atiera_db.sql:ro
       - ./docker/mariadb/02-migrations.sh:/docker-entrypoint-initdb.d/02-migrations.sh:ro
       - ./database/migrations:/hr3-migrations:ro
     ports:
