@@ -16,10 +16,8 @@ require_once HR3_ROOT . '/app/Support/notification_writer.php';
 date_default_timezone_set('Asia/Manila');
 
 /* ======================================================================
- * Database
- * All new tables live in the employee database. Main-database tables
- * (users, leave, timesheets, attendance...) are referenced as hr_main().table
- * on the same connection: both databases are on the same server.
+ * Database: every department's tables live in one database (atiera_db,
+ * config/database/connection.php), so queries use plain table names.
  * ==================================================================== */
 
 function hr_db(): mysqli
@@ -34,18 +32,6 @@ function hr_db(): mysqli
     $db = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
     $db->set_charset('utf8mb4');
     return $db;
-}
-
-/** Quoted name of the main database, e.g. `hr3_maindbhr3`. */
-function hr_main(): string
-{
-    static $name = null;
-    if ($name === null) {
-        $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/main.php';
-        $name = '`' . preg_replace('/[^A-Za-z0-9_]/', '', $config['db'] ?? 'hr3_maindbhr3') . '`';
-    }
-    return $name;
 }
 
 function hr_q(string $sql, array $params = []): mysqli_stmt
@@ -335,7 +321,7 @@ function hr_employee(?string $employeeId): ?array
            LEFT JOIN positions p ON p.position_id = e.position_id
            LEFT JOIN contract_types c ON c.contract_type_id = e.contract_type_id
            LEFT JOIN employee_statuses s ON s.status_id = e.status
-           LEFT JOIN " . hr_main() . ".users u ON u.user_id = e.user_id
+           LEFT JOIN users u ON u.user_id = e.user_id
           WHERE e.employee_id = ?",
         [$employeeId]
     );
@@ -437,7 +423,7 @@ function hr_audit(string $action, array $details = [], ?string $targetUserId = n
 function hr_notify(string $role, ?string $recipientUserId, ?string $departmentId, string $source, string $sourceId, string $title, string $message, bool $alerts = true, bool $needsAction = false): void
 {
     try {
-        app_notification_write(hr_db(), hr_main(), $role, $recipientUserId, $departmentId, $source, $sourceId, $title, $message, $alerts, $needsAction);
+        app_notification_write(hr_db(), $role, $recipientUserId, $departmentId, $source, $sourceId, $title, $message, $alerts, $needsAction);
     } catch (Throwable $error) {
         error_log('Notification write failed: ' . $error->getMessage());
     }
@@ -460,13 +446,12 @@ function hr_notify(string $role, ?string $recipientUserId, ?string $departmentId
 function hr_notify_permission(string $permission, ?string $departmentId, string $source, string $sourceId, string $title, string $message, array $options = []): int
 {
     try {
-        $main = hr_main();
         $rows = hr_all(
             "SELECT ur.user_id, rp.scope, e.department_id
-               FROM $main.user_roles ur
-               JOIN $main.role_permissions rp ON rp.role_id = ur.role_id
-               JOIN $main.permissions p ON p.permission_id = rp.permission_id AND p.name = ?
-               JOIN $main.users u ON u.user_id = ur.user_id AND u.is_active = 1
+               FROM user_roles ur
+               JOIN role_permissions rp ON rp.role_id = ur.role_id
+               JOIN permissions p ON p.permission_id = rp.permission_id AND p.name = ?
+               JOIN users u ON u.user_id = ur.user_id AND u.is_active = 1
                LEFT JOIN employees e ON e.user_id = ur.user_id",
             [$permission]
         );
@@ -481,7 +466,7 @@ function hr_notify_permission(string $permission, ?string $departmentId, string 
         }
         if (!empty($options['once']) && $recipients) {
             $already = hr_all(
-                "SELECT DISTINCT recipient_id FROM $main.notifications WHERE source_table = ? AND source_id = ? AND recipient_role = 'employee'",
+                "SELECT DISTINCT recipient_id FROM notifications WHERE source_table = ? AND source_id = ? AND recipient_role = 'employee'",
                 [substr($source, 0, 50), substr($sourceId, 0, 100)]
             );
             foreach ($already as $row) {

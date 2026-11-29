@@ -11,16 +11,11 @@ interface HrActionStore
 final class MysqlHrActionStore implements HrActionStore
 {
     private mysqli $main;
-    private string $employeeDatabase;
 
+    /** $employees is kept for callers that pass both connections; every table is in the same database. */
     public function __construct(mysqli $main, mysqli $employees)
     {
         $this->main = $main;
-        $result = $employees->query('SELECT DATABASE() AS name');
-        $database = $result->fetch_assoc()['name'] ?? '';
-        $result->free();
-        if (!is_string($database) || $database === '') throw new RuntimeException('The employee database is unavailable.');
-        $this->employeeDatabase = '`' . str_replace('`', '``', $database) . '`';
     }
 
     private function statement(mysqli $connection, string $sql, array $parameters): mysqli_stmt
@@ -42,10 +37,7 @@ final class MysqlHrActionStore implements HrActionStore
 
     public function read(string $sql, array $parameters = [], bool $employees = false): array
     {
-        // Employee locks must share the transaction used for schedule/leave
-        // writes, even though the employee table lives in another database.
-        // These names are fixed application tables, never model-supplied SQL.
-        $sql = preg_replace('/\b(FROM|JOIN) (employees|departments|positions)\b/', '$1 ' . $this->employeeDatabase . '.$2', $sql);
+        // Employee locks share the transaction used for schedule/leave writes (one connection, one database).
         $statement = $this->statement($this->main, $sql, $parameters);
         try { return $statement->get_result()->fetch_all(MYSQLI_ASSOC); }
         finally { $statement->close(); }

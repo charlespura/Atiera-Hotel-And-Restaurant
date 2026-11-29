@@ -234,7 +234,7 @@ $today = date("Y-m-d");
 $sql = "
     SELECT e.first_name, e.last_name, lr.start_date, lr.end_date, lt.leave_name
     FROM leave_requests lr
-    JOIN hr3_employeedbhr3.employees e ON lr.employee_id = e.employee_id
+    JOIN employees e ON lr.employee_id = e.employee_id
     LEFT JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
     WHERE lr.status = 'Approved'
       AND '$today' BETWEEN lr.start_date AND lr.end_date

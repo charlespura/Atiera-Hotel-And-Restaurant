@@ -3,8 +3,6 @@
 -- Import after 20261120_full_hr_modules.sql. Safe to run more than once.
 SET NAMES utf8mb4;
 
-USE hr3_maindbhr3;
-
 INSERT IGNORE INTO roles (role_id, name, description) VALUES
   (UUID(), 'Administrative Officer', 'ADM: facilities, documents and records, legal, visitors');
 
@@ -32,8 +30,6 @@ WHERE r.name = 'Manager';
 INSERT IGNORE INTO role_permissions (role_id, permission_id, scope)
 SELECT r.role_id, p.permission_id, 'all' FROM roles r JOIN permissions p ON p.module = 'ADM'
 WHERE r.name IN ('Administrative Officer', 'Admin', 'Super Admin');
-
-USE hr3_employeedbhr3;
 
 -- ---- Facilities reservation ----
 CREATE TABLE IF NOT EXISTS facilities (

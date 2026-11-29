@@ -4,7 +4,6 @@ require_once HR3_ROOT . '/app/Support/hr.php';
 hr_require_any('role.assign', 'rbac.manage');
 
 const RBAC_BUILT_IN = ['Super Admin', 'Admin', 'Manager', 'Employee', 'Recruiter', 'Interviewer', 'Training Officer', 'HR3 Admin', 'Payroll Officer', 'Finance'];
-$main = hr_main();
 $canManage = hr_can('rbac.manage');
 
 if (hr_is_post()) {
@@ -17,20 +16,20 @@ if (hr_is_post()) {
             if ($name === '' || strlen($name) > 64) {
                 throw new RuntimeException('Enter a role name (up to 64 characters).');
             }
-            hr_exec("INSERT INTO $main.roles (role_id, name, description) VALUES (?, ?, ?)", [hr_uuid(), $name, hr_in('description') ?: null]);
+            hr_exec("INSERT INTO roles (role_id, name, description) VALUES (?, ?, ?)", [hr_uuid(), $name, hr_in('description') ?: null]);
             hr_audit('rbac.role.create', ['name' => $name]);
             hr_flash('success', "Role \"$name\" created. Give it permissions in the matrix.");
         }
         if ($action === 'describe') {
-            hr_exec("UPDATE $main.roles SET description = ? WHERE role_id = ?", [hr_in('description') ?: null, hr_in('role_id')]);
+            hr_exec("UPDATE roles SET description = ? WHERE role_id = ?", [hr_in('description') ?: null, hr_in('role_id')]);
             hr_flash('success', 'Description saved.');
         }
         if ($action === 'delete') {
-            $role = hr_one("SELECT * FROM $main.roles WHERE role_id = ?", [hr_in('role_id')]);
+            $role = hr_one("SELECT * FROM roles WHERE role_id = ?", [hr_in('role_id')]);
             if (!$role || in_array($role['name'], RBAC_BUILT_IN, true)) {
                 throw new RuntimeException('Built-in roles cannot be deleted.');
             }
-            hr_exec("DELETE FROM $main.roles WHERE role_id = ?", [$role['role_id']]);
+            hr_exec("DELETE FROM roles WHERE role_id = ?", [$role['role_id']]);
             hr_audit('rbac.role.delete', ['name' => $role['name']]);
             hr_flash('info', 'Role deleted. Users who had it lost its permissions.');
         }
@@ -42,9 +41,9 @@ if (hr_is_post()) {
     hr_redirect(hr_self());
 }
 
-$roles = hr_all("SELECT r.*, (SELECT COUNT(*) FROM $main.user_roles ur WHERE ur.role_id = r.role_id) AS users,
-                        (SELECT COUNT(*) FROM $main.role_permissions rp JOIN $main.permissions p ON p.permission_id = rp.permission_id WHERE rp.role_id = r.role_id AND p.name LIKE '%.%') AS perms
-                   FROM $main.roles r ORDER BY FIELD(r.name, 'Super Admin', 'Admin', 'Manager', 'Employee') DESC, r.name");
+$roles = hr_all("SELECT r.*, (SELECT COUNT(*) FROM user_roles ur WHERE ur.role_id = r.role_id) AS users,
+                        (SELECT COUNT(*) FROM role_permissions rp JOIN permissions p ON p.permission_id = rp.permission_id WHERE rp.role_id = r.role_id AND p.name LIKE '%.%') AS perms
+                   FROM roles r ORDER BY FIELD(r.name, 'Super Admin', 'Admin', 'Manager', 'Employee') DESC, r.name");
 ?>
 <!DOCTYPE html>
 <html lang="en">

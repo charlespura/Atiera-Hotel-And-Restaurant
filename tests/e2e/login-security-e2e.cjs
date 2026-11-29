@@ -22,12 +22,11 @@ const sql = (q) => fx('sql', q);
 
 const db = fx('env');
 const tempUser = fx('dbuser');
-db.user = db.euser = tempUser.user; db.pass = db.epass = tempUser.pass;
+db.user = tempUser.user; db.pass = tempUser.pass;
 const env = {
   ...process.env,
   APP_ENV: 'production', APP_DEBUG: 'false', HR3_AUDIT_DISABLED: '1',
-  PROD_MAIN_DB_HOST: db.host, PROD_MAIN_DB_USER: db.user, PROD_MAIN_DB_PASS: db.pass, PROD_MAIN_DB_NAME: db.name,
-  PROD_EMP_DB_HOST: db.ehost, PROD_EMP_DB_USER: db.euser, PROD_EMP_DB_PASS: db.epass, PROD_EMP_DB_NAME: db.ename,
+  PROD_DB_HOST: db.host, PROD_DB_USER: db.user, PROD_DB_PASS: db.pass, PROD_DB_NAME: db.name,
   MAIL_HOST: '127.0.0.1', MAIL_PORT: '1', MAIL_USERNAME: 'nobody@example.invalid', MAIL_PASSWORD: 'x',
   RECAPTCHA_SECRET_KEY: 'test-secret-not-real', GROQ_API_CHATBOT: 'not-a-real-key', RECAPTCHA_SITE_KEY: 'test-site-key', BASE_URL: 'http://localhost',
 };

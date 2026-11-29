@@ -397,9 +397,9 @@ Details: [docs/report-exports.md](docs/report-exports.md).
 
 ---
 
-## Install the HR1–HR4 database
+## Install the database
 
-Import these files in phpMyAdmin (or with the `mysql` client) after the HR3 schema `database/schema/hr3.sql`:
+Every department's tables are in **one database, `atiera_db`** ([docs/database.md](docs/database.md); until 2026-11-29 there were two, `hr3_maindbhr3` and `hr3_employeedbhr3`). Create it with `utf8mb4_general_ci`, import the schema snapshot `database/schema/atiera_db.sql`, then the files below, always **with `atiera_db` selected**: in phpMyAdmin click `atiera_db` first and then **Import**; with the `mysql` client run `mysql -u root atiera_db < <file>`. The SQL files have no `USE` line, so they go into the selected database:
 
 1. `database/migrations/20261120_full_hr_modules.sql`: all HR1, HR2 and HR4 tables, roles, permissions and default settings.
 2. `database/migrations/20261121_overtime_requests.sql`: the HR3 overtime requests table, its permissions and the payroll setting.
@@ -614,7 +614,7 @@ npm test
 
 The second Composer command installs the existing legacy shift exporter's separate dependencies.
 
-All passwords, API keys and database settings live in `.env`, never in the code. Copy [.env.example](.env.example) to `.env` and fill it in. On your own computer set `APP_ENV=local`; this turns on local conveniences (the `LOCAL_*` database settings, no reCAPTCHA, email links shown on screen). On the live server set `APP_ENV=production`, or leave it out, so the `PROD_*` settings and every login check apply. The environment is never guessed from the web address. The schema snapshot is `database/schema/hr3.sql`; dependency installation does not create or migrate the database. Keep environment files and service account keys out of source control and outside `public/`.
+All passwords, API keys and database settings live in `.env`, never in the code. Copy [.env.example](.env.example) to `.env` and fill it in. On your own computer set `APP_ENV=local`; this turns on local conveniences (the `LOCAL_DB_*` database settings, no reCAPTCHA, email links shown on screen). On the live server set `APP_ENV=production`, or leave it out, so the `PROD_DB_*` settings and every login check apply. The environment is never guessed from the web address. The one database is `atiera_db` and its schema snapshot is `database/schema/atiera_db.sql`; dependency installation does not create or migrate the database. Keep environment files and service account keys out of source control and outside `public/`.
 
 Tailwind source lives in `resources/css/tailwind.css`; the build writes `public/assets/css/tailwind.css`. `config/assets.php` declares browser URLs relative to the public root, in load order. Use `hr3_path()` for private project files, `hr3_public_path()` for browser files on disk, and `hr3_storage_path()` for runtime files. These helpers create filesystem paths, not URLs.
 
@@ -640,9 +640,9 @@ docker compose up -d --build
 | phpMyAdmin | http://localhost:8081  |
 | MariaDB    | `127.0.0.1:3307` (user `root`, no password) |
 
-- On the first start, MariaDB loads `database/schema/hr3.sql` and then `database/migrations/*.sql`. That only happens while the `db-data` volume is empty. To reload the schema from scratch, run `docker compose down -v` (this **deletes** the Docker database), then `docker compose up -d`.
+- On the first start, MariaDB creates `atiera_db` and loads `database/schema/atiera_db.sql` and then `database/migrations/*.sql` into it. That only happens while the `db-data` volume is empty. To reload the schema from scratch, run `docker compose down -v` (this **deletes** the Docker database), then `docker compose up -d`.
 - The project folder is mounted into the container, so code edits show up immediately. `.env`, `firebase-admin-key.json` and `vision-api-sa.json` are read from the project root as usual. They are excluded from the image.
-- The app reaches the database as `localhost` through MariaDB's shared Unix socket, so the `LOCAL_*` database settings in `.env` work unchanged. The `.env` must contain `APP_ENV=local` (see [.env.example](.env.example)); without it the app uses the production settings.
+- The app reaches the database as `localhost` through MariaDB's shared Unix socket, so the `LOCAL_DB_*` settings in `.env` work unchanged. The `.env` must contain `APP_ENV=local` (see [.env.example](.env.example)); without it the app uses the production settings.
 - Change ports with `HR3_HTTP_PORT`, `HR3_PMA_PORT` or `HR3_DB_PORT`, e.g. `HR3_HTTP_PORT=9000 docker compose up -d`.
 - Missing `vendor/` folders are installed automatically when the container starts. Run CLI tools inside the container, e.g. `docker compose exec app php tools/migrate-chatbot-workflows.php`.
 - Logs: `docker compose logs -f app`. Stop: `docker compose down`.

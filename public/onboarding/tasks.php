@@ -60,7 +60,7 @@ $people = hr_all(
     $params
 );
 $tasks = $employee ? hr_all(
-    "SELECT t.*, u.username AS completed_by_name FROM onboarding_tasks t LEFT JOIN " . hr_main() . ".users u ON u.user_id = t.completed_by
+    "SELECT t.*, u.username AS completed_by_name FROM onboarding_tasks t LEFT JOIN users u ON u.user_id = t.completed_by
       WHERE t.employee_id = ? ORDER BY t.completed_at IS NOT NULL, t.due_date, t.title",
     [$employeeId]
 ) : [];

@@ -242,8 +242,8 @@ if (hr_can('payables.manage')) {
 }
 $tab = erp_current_tab($tabs);
 $voucherView = hr_get('voucher') !== '' ? hr_one('SELECT v.*, d.name AS department_name, p.username AS preparer, a.username AS approver, r.username AS releaser FROM fin_vouchers v
-                                                     LEFT JOIN departments d ON d.department_id = v.department_id LEFT JOIN ' . hr_main() . '.users p ON p.user_id = v.prepared_by
-                                                     LEFT JOIN ' . hr_main() . '.users a ON a.user_id = v.approved_by LEFT JOIN ' . hr_main() . '.users r ON r.user_id = v.released_by
+                                                     LEFT JOIN departments d ON d.department_id = v.department_id LEFT JOIN users p ON p.user_id = v.prepared_by
+                                                     LEFT JOIN users a ON a.user_id = v.approved_by LEFT JOIN users r ON r.user_id = v.released_by
                                                     WHERE v.voucher_id = ? OR (v.source_type = "fin_bills" AND v.source_id = ?)', [hr_get('voucher'), hr_get('voucher')]) : null;
 $billView = $tab === 'bills' && hr_get('id') !== '' ? bill_load(hr_get('id')) : null;
 $releaseForm = static function (array $v): string {

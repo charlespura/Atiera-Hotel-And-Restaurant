@@ -3,8 +3,6 @@
 -- Import after 20261120_full_hr_modules.sql. Safe to run more than once.
 SET NAMES utf8mb4;
 
-USE hr3_maindbhr3;
-
 INSERT IGNORE INTO permissions (permission_id, name, module, description) VALUES
   (UUID(), 'overtime.request', 'HR3', 'File overtime requests'),
   (UUID(), 'overtime.approve', 'HR3', 'Approve or reject overtime requests');
@@ -26,8 +24,6 @@ WHERE r.name = 'HR3 Admin';
 INSERT IGNORE INTO role_permissions (role_id, permission_id, scope)
 SELECT r.role_id, p.permission_id, 'all' FROM roles r JOIN permissions p ON p.name IN ('overtime.request', 'overtime.approve')
 WHERE r.name IN ('Admin', 'Super Admin');
-
-USE hr3_employeedbhr3;
 
 CREATE TABLE IF NOT EXISTS overtime_requests (
   request_id   char(36) NOT NULL,

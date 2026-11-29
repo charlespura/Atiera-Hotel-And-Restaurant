@@ -138,7 +138,7 @@ try {
     $stmt->execute();
         $stmt = $mainConn->prepare("
             INSERT INTO user_profiles (user_id, first_name, last_name)
-            SELECT ?, first_name, last_name FROM hr3_employeedbhr3.employees WHERE employee_id = ?
+            SELECT ?, first_name, last_name FROM employees WHERE employee_id = ?
         ");
         $stmt->bind_param("ss", $user_id, $employee_id);
         $stmt->execute();
@@ -916,7 +916,7 @@ if (!isset($_SESSION['roles'])) {
         <!-- EMPLOYEE AREA -->
         <?php
         // Assume session stores the logged-in user's ID and role
-        include __DIR__ . '/../../config/database/main.php'; // hr3_maindbhr3
+        include __DIR__ . '/../../config/database/main.php'; // atiera_db
         $mainConn = $conn;
 
         $user_id = $_SESSION['user_id'];

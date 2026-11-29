@@ -3,7 +3,6 @@
 -- Import it after updating the code: until then the old triggers and the code both send leave notifications.
 -- Safe to run more than once.
 SET NAMES utf8mb4;
-USE hr3_maindbhr3;
 
 -- Leave: requests go to users with leave.approve for the employee's department; approvals, rejections and
 -- cancellations go to the employee (approvals say how many days are left); balances given or changed by HR

@@ -5,7 +5,6 @@
 -- Each section removes the triggers whose notifications the code now sends. Safe to run more than once.
 -- Data rules stay: trg_claim_expense_* keep each claim's total equal to its expenses.
 SET NAMES utf8mb4;
-USE hr3_maindbhr3;
 
 -- Shift & Schedule: one message per employee and week; shift requests go to schedule managers, decisions to the employee.
 DROP TRIGGER IF EXISTS trg_employee_schedule_notify;

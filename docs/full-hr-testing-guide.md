@@ -9,10 +9,10 @@ The design behind them is in [full-hr-roadmap.md](full-hr-roadmap.md).
 
 On this Mac, all of this is **already done**. Repeat it on another computer or server.
 
-1. **Back up both databases**: `hr3_maindbhr3` and `hr3_employeedbhr3`.
+1. **Back up the database**: `atiera_db` (every department is in this one database, see [database.md](database.md)).
 2. **Import the tables:** [database/migrations/20261120_full_hr_modules.sql](../database/migrations/20261120_full_hr_modules.sql).
-   - phpMyAdmin: open **Import** without selecting a database, choose the file, then click **Go**.
-   - Terminal: `mysql -u root < database/migrations/20261120_full_hr_modules.sql`
+   - phpMyAdmin: click **atiera_db** first, then open **Import**, choose the file and click **Go**.
+   - Terminal: `mysql -u root atiera_db < database/migrations/20261120_full_hr_modules.sql`
    - It creates 39 tables, 7 roles and 65 permissions.
    - Existing **Admin** accounts also get **Super Admin**.
    - It's safe to run more than once.

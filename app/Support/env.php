@@ -2,7 +2,7 @@
 /**
  * Settings from .env, for code that must not keep secrets in source files.
  *
- *   hr3_env('PROD_MAIN_DB_PASS')      // value, or the default when missing/empty
+ *   hr3_env('PROD_DB_PASS')           // value, or the default when missing/empty
  *   hr3_is_local_env()                // true only when .env says APP_ENV=local
  *
  * Real environment variables (Apache SetEnv, Docker, hosting panel) win over the file.

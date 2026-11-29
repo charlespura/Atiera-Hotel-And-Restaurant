@@ -2,7 +2,6 @@
 -- requests that CORE2 staff confirm; outlet details shown online; hotel details staff can edit.
 -- Safe to run more than once.
 SET NAMES utf8mb4;
-USE hr3_employeedbhr3;
 
 -- Photos. file = 'asset:<name>.jpg' for the sample photos shipped in public/assets/site/photos/, or a path in
 -- private storage (site/YYYY/<random>.jpg) for photos uploaded by staff, served by /booking/photo.php.

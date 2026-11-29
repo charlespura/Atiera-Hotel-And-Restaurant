@@ -50,7 +50,7 @@ $history = $employee ? hr_all(
        FROM employee_job_history h
        LEFT JOIN departments fd ON fd.department_id = h.from_department_id LEFT JOIN departments td ON td.department_id = h.to_department_id
        LEFT JOIN positions fp ON fp.position_id = h.from_position_id LEFT JOIN positions tp ON tp.position_id = h.to_position_id
-       LEFT JOIN " . hr_main() . ".users u ON u.user_id = h.changed_by
+       LEFT JOIN users u ON u.user_id = h.changed_by
       WHERE h.employee_id = ? ORDER BY h.effective_date DESC, h.created_at DESC", [$employeeId]) : [];
 $documents = $employee ? hr_all('SELECT * FROM employee_documents WHERE employee_id = ? ORDER BY uploaded_at DESC', [$employeeId]) : [];
 $canSensitive = $employee && hr_can('employee.sensitive.view', hr_target($employee));

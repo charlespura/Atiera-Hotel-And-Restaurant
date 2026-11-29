@@ -8,8 +8,6 @@
 -- phpMyAdmin: Import tab WITHOUT selecting a database. Terminal: mysql -u root < this file
 SET NAMES utf8mb4;
 
-USE hr3_maindbhr3;
-
 INSERT IGNORE INTO permissions (permission_id, name, module, description) VALUES
   (UUID(), 'performance.self',   'HR1', 'Do my own appraisal self-review'),
   (UUID(), 'performance.review', 'HR1', 'Set KPI goals and rate employees in appraisals'),
@@ -29,8 +27,6 @@ WHERE r.name = 'Manager';
 INSERT IGNORE INTO role_permissions (role_id, permission_id, scope)
 SELECT r.role_id, p.permission_id, 'all' FROM roles r JOIN permissions p ON p.name IN ('performance.self', 'performance.review', 'performance.manage')
 WHERE r.name IN ('Admin', 'Super Admin');
-
-USE hr3_employeedbhr3;
 
 CREATE TABLE IF NOT EXISTS appraisal_cycles (
   cycle_id     char(36) NOT NULL,

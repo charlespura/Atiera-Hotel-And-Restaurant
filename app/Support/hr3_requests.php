@@ -30,8 +30,7 @@ function hr3_hours(float $hours): string
 /** The employee's scheduled shift on a date (code, start, end, break), or null. */
 function hr3_shift_on(string $employeeId, string $date): ?array
 {
-    $main = hr_main();
-    return hr_one("SELECT s.shift_code, s.start_time, s.end_time, s.break_minutes FROM $main.employee_schedules es JOIN $main.shifts s ON s.shift_id = es.shift_id
+    return hr_one("SELECT s.shift_code, s.start_time, s.end_time, s.break_minutes FROM employee_schedules es JOIN shifts s ON s.shift_id = es.shift_id
                     WHERE es.employee_id = ? AND es.work_date = ? LIMIT 1", [$employeeId, $date]);
 }
 
@@ -41,9 +40,8 @@ function hr3_clock_on(?string $userId, string $date): ?array
     if (!$userId) {
         return null;
     }
-    $main = hr_main();
     return hr_one("SELECT MIN(clock_in) AS first_in, MAX(clock_out) AS last_out, SUM(hours_worked) AS worked
-                     FROM $main.attendance WHERE user_id = ? AND DATE(clock_in) = ?", [$userId, $date]);
+                     FROM attendance WHERE user_id = ? AND DATE(clock_in) = ?", [$userId, $date]);
 }
 
 /** "Shift D 8:00 AM–5:00 PM<br>Clocked 8:02 AM–9:10 PM · 12 h worked" for the approval tables (HTML-safe). */

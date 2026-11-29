@@ -48,7 +48,7 @@ test('the Discord job runs from the server cron or for an HR administrator, neve
 
 test('the migration adds indexes, the work flag and the department tables, and turns shared rows into personal copies', () => {
     const migration = read('database/migrations/20261206_notification_upgrade.sql');
-    assert.match(migration, /USE hr3_maindbhr3;/);
+    assert.doesNotMatch(migration, /^USE /m, 'migrations import into whichever database is selected (atiera_db)');
     for (const index of ['idx_notifications_recipient (recipient_id, created_at)', 'idx_notifications_unread (recipient_id, is_read)',
         'idx_notifications_source (source_table, source_id)', 'idx_notifications_created (created_at)']) {
         assert.ok(migration.includes(`ADD INDEX IF NOT EXISTS ${index}`), index);
@@ -57,7 +57,7 @@ test('the migration adds indexes, the work flag and the department tables, and t
     assert.match(migration, /CREATE TABLE IF NOT EXISTS notification_department_status/);
     assert.match(migration, /CREATE TABLE IF NOT EXISTS notification_department_preferences/);
     assert.match(migration, /r\.name IN \('Super Admin', 'Admin', 'HR3 Admin'\)/, 'admin copies go to everyone who saw admin notifications');
-    assert.match(migration, /JOIN hr3_employeedbhr3\.employees e ON e\.user_id = ur\.user_id\) m ON m\.department_id = n\.department_id/, 'manager copies go to that department\'s managers');
+    assert.match(migration, /JOIN employees e ON e\.user_id = ur\.user_id\) m ON m\.department_id = n\.department_id/, 'manager copies go to that department\'s managers');
     assert.match(migration, /n\.is_read, 0, 1, n\.created_at/, 'copies keep read state and date, are bell only and open the work page');
     assert.match(migration, /START TRANSACTION;[\s\S]*DELETE FROM notifications WHERE recipient_role IN \('admin', 'manager'\);\s*COMMIT;/);
     // Department codes in the migration match the code.

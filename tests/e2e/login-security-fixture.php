@@ -75,15 +75,12 @@ if ($cmd === 'setup') {
     $pass = bin2hex(random_bytes(12));
     $main->query("DROP USER IF EXISTS 'hr3_e2e'@'localhost'");
     $main->query("CREATE USER 'hr3_e2e'@'localhost' IDENTIFIED BY '$pass'");
-    foreach ([hr3_env('LOCAL_MAIN_DB_NAME'), hr3_env('LOCAL_EMP_DB_NAME')] as $name) {
-        $main->query('GRANT ALL PRIVILEGES ON `' . str_replace('`', '', $name) . "`.* TO 'hr3_e2e'@'localhost'");
-    }
+    $main->query('GRANT ALL PRIVILEGES ON `' . str_replace('`', '', hr3_env('LOCAL_DB_NAME', 'atiera_db')) . "`.* TO 'hr3_e2e'@'localhost'");
     echo json_encode(['user' => 'hr3_e2e', 'pass' => $pass]);
 } elseif ($cmd === 'dbuser_drop') {
     $main->query("DROP USER IF EXISTS 'hr3_e2e'@'localhost'");
     echo json_encode(['dropped' => true]);
 } elseif ($cmd === 'env') {
     // DB settings for the production-mode run (printed only to the harness, never logged)
-    echo json_encode(['host' => hr3_env('LOCAL_MAIN_DB_HOST'), 'user' => hr3_env('LOCAL_MAIN_DB_USER'), 'pass' => hr3_env('LOCAL_MAIN_DB_PASS'), 'name' => hr3_env('LOCAL_MAIN_DB_NAME'),
-        'ehost' => hr3_env('LOCAL_EMP_DB_HOST'), 'euser' => hr3_env('LOCAL_EMP_DB_USER'), 'epass' => hr3_env('LOCAL_EMP_DB_PASS'), 'ename' => hr3_env('LOCAL_EMP_DB_NAME')]);
+    echo json_encode(['host' => hr3_env('LOCAL_DB_HOST', 'localhost'), 'user' => hr3_env('LOCAL_DB_USER'), 'pass' => hr3_env('LOCAL_DB_PASS'), 'name' => hr3_env('LOCAL_DB_NAME', 'atiera_db')]);
 }

@@ -237,9 +237,8 @@ function careers_company_facts(): array
 {
     $facts = ['benefits' => [], 'courses' => 0, 'departments' => 0];
     try {
-        $main = hr_main();
         $facts['benefits'] = array_column(hr_all('SELECT name FROM benefit_plans WHERE is_active = 1 ORDER BY name LIMIT 4'), 'name');
-        $paidLeave = array_column(hr_all("SELECT leave_name FROM $main.leave_types WHERE is_paid = 1 AND leave_name IN ('Vacation Leave', 'Sick Leave', 'Service Incentive Leave') ORDER BY leave_type_id"), 'leave_name');
+        $paidLeave = array_column(hr_all("SELECT leave_name FROM leave_types WHERE is_paid = 1 AND leave_name IN ('Vacation Leave', 'Sick Leave', 'Service Incentive Leave') ORDER BY leave_type_id"), 'leave_name');
         if ($paidLeave) {
             $facts['benefits'][] = 'Paid ' . strtolower(implode(', ', $paidLeave));
         }

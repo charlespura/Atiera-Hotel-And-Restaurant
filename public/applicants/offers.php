@@ -22,7 +22,7 @@ $offers = hr_all(
        JOIN job_requisitions jr ON jr.requisition_id = jp.requisition_id
        LEFT JOIN departments d ON d.department_id = jr.department_id
        LEFT JOIN positions p ON p.position_id = o.position_id
-       LEFT JOIN " . hr_main() . ".users u ON u.user_id = o.created_by
+       LEFT JOIN users u ON u.user_id = o.created_by
       WHERE $where
       ORDER BY FIELD(o.status, 'Pending Approval', 'Sent', 'Accepted', 'Declined', 'Rejected', 'Withdrawn', 'Expired'), o.created_at DESC LIMIT 200",
     $params

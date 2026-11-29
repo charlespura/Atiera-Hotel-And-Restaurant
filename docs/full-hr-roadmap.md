@@ -1,5 +1,7 @@
 # Full HR System Plan: HR1 → HR4 Connected to HR3, with RBAC
 
+> **Update 2026-11-29:** the two databases this plan mentions (`hr3_maindbhr3` and `hr3_employeedbhr3`) were merged into one database, `atiera_db` ([database.md](database.md)). Table names are unchanged; the database prefixes in the examples below no longer apply.
+
 Checked against this repository on 2026-11-20. Links are relative to this `docs/` folder.
 
 > **Status (2026-11-20): built.** Every module in §2, the RBAC in §6 and the sidebar in §13 now exist and are installed on the local database.

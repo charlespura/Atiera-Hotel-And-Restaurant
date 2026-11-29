@@ -2,7 +2,6 @@
 -- records and accounts. Run it FIRST, then 20261127_log1_fin_demo_remove.sql, 20261121_administrative_demo_remove.sql
 -- and 20261120_full_hr_demo_remove.sql (that last one removes the demo people, positions and departments).
 SET NAMES utf8mb4;
-USE hr3_employeedbhr3;
 
 CREATE TEMPORARY TABLE demo_res AS
   SELECT reservation_id FROM hotel_reservations WHERE reservation_id LIKE 'demo-%' OR guest_id LIKE 'demo-%' OR created_by LIKE 'demo-user-%' OR room_id LIKE 'demo-%' OR type_id LIKE 'demo-%';
@@ -28,7 +27,7 @@ DELETE FROM site_photos WHERE photo_id LIKE 'demo-%' OR (owner_type = 'room_type
 DELETE FROM hotel_room_types WHERE type_id LIKE 'demo-%';
 
 DELETE FROM rest_orders WHERE order_id IN (SELECT order_id FROM demo_orders);   -- lines go with them
-DELETE FROM hr3_maindbhr3.notifications WHERE source_table = 'rest_table_bookings' AND source_id IN (SELECT booking_id FROM rest_table_bookings WHERE booking_id LIKE 'demo-%' OR email LIKE '%@demo.atiera.test');
+DELETE FROM notifications WHERE source_table = 'rest_table_bookings' AND source_id IN (SELECT booking_id FROM rest_table_bookings WHERE booking_id LIKE 'demo-%' OR email LIKE '%@demo.atiera.test');
 DELETE FROM rest_table_bookings WHERE booking_id LIKE 'demo-%' OR created_by LIKE 'demo-user-%' OR email LIKE '%@demo.atiera.test';
 DELETE FROM rest_tables WHERE table_id LIKE 'demo-%';
 DELETE FROM rest_menu_items WHERE menu_item_id LIKE 'demo-%';                    -- recipes go with them
@@ -49,15 +48,15 @@ CREATE TEMPORARY TABLE demo_sessions AS SELECT session_id, facility_reservation_
 UPDATE fin_bills SET training_session_id = NULL WHERE training_session_id IN (SELECT session_id FROM demo_sessions);
 DELETE FROM fin_budget_usage WHERE source = 'training_sessions' AND source_id IN (SELECT session_id FROM demo_sessions);
 DELETE FROM fin_budget_overrides WHERE source = 'training_sessions' AND source_id IN (SELECT session_id FROM demo_sessions);
-DELETE FROM hr3_maindbhr3.notifications WHERE source_table = 'facility_reservations' AND source_id IN (SELECT facility_reservation_id FROM demo_sessions);
+DELETE FROM notifications WHERE source_table = 'facility_reservations' AND source_id IN (SELECT facility_reservation_id FROM demo_sessions);
 DELETE FROM facility_reservations WHERE reservation_id IN (SELECT facility_reservation_id FROM demo_sessions);
 DELETE FROM training_participants WHERE session_id IN (SELECT session_id FROM demo_sessions);
 DELETE FROM training_sessions WHERE session_id IN (SELECT session_id FROM demo_sessions);
 
 UPDATE erp_settings SET value = '' WHERE setting_key = 'hotel_department_id' AND value LIKE 'demo-%';
 UPDATE erp_settings SET value = '' WHERE setting_key IN ('staffing_dept_housekeeping', 'staffing_dept_frontoffice', 'staffing_dept_fnb') AND value LIKE 'demo-%';
-DELETE FROM hr3_maindbhr3.notifications WHERE source_table = 'employee_schedules' AND source_id LIKE 'demo-sched-c%';
-DELETE FROM hr3_maindbhr3.employee_schedules WHERE schedule_id LIKE 'demo-sched-c%';
-DELETE FROM hr3_maindbhr3.leave_requests WHERE employee_id = 'demo-emp-driver' AND reason = 'Demo vacation (driver)';
+DELETE FROM notifications WHERE source_table = 'employee_schedules' AND source_id LIKE 'demo-sched-c%';
+DELETE FROM employee_schedules WHERE schedule_id LIKE 'demo-sched-c%';
+DELETE FROM leave_requests WHERE employee_id = 'demo-emp-driver' AND reason = 'Demo vacation (driver)';
 -- Budgets, customers, collections and invoices of demo departments and customers are removed by
 -- 20261127_log1_fin_demo_remove.sql; people, positions and departments by 20261120_full_hr_demo_remove.sql.

@@ -130,7 +130,7 @@ $totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
 $totalLeavesRes = $shiftConn->query("
     SELECT COUNT(*) AS total 
     FROM leave_requests lr
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    JOIN employees e ON e.employee_id = lr.employee_id
     WHERE 1=1 $deptFilter
 ");
 $totalLeaves = $totalLeavesRes->fetch_assoc()['total'] ?? 0;
@@ -139,7 +139,7 @@ $totalLeaves = $totalLeavesRes->fetch_assoc()['total'] ?? 0;
 $pendingLeavesRes = $shiftConn->query("
     SELECT COUNT(*) AS total 
     FROM leave_requests lr
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    JOIN employees e ON e.employee_id = lr.employee_id
     WHERE lr.status='Pending' $deptFilter
 ");
 $pendingLeaves = $pendingLeavesRes->fetch_assoc()['total'] ?? 0;
@@ -148,7 +148,7 @@ $pendingLeaves = $pendingLeavesRes->fetch_assoc()['total'] ?? 0;
 $approvedLeavesRes = $shiftConn->query("
     SELECT COUNT(*) AS total 
     FROM leave_requests lr
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    JOIN employees e ON e.employee_id = lr.employee_id
     WHERE lr.status='Approved' $deptFilter
 ");
 $approvedLeaves = $approvedLeavesRes->fetch_assoc()['total'] ?? 0;
@@ -157,7 +157,7 @@ $approvedLeaves = $approvedLeavesRes->fetch_assoc()['total'] ?? 0;
 $rejectedLeavesRes = $shiftConn->query("
     SELECT COUNT(*) AS total 
     FROM leave_requests lr
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    JOIN employees e ON e.employee_id = lr.employee_id
     WHERE lr.status='Rejected' $deptFilter
 ");
 $rejectedLeaves = $rejectedLeavesRes->fetch_assoc()['total'] ?? 0;
@@ -167,7 +167,7 @@ $today = date("Y-m-d");
 $upcomingLeavesRes = $shiftConn->prepare("
     SELECT COUNT(*) AS total 
     FROM leave_requests lr
-    JOIN hr3_employeedbhr3.employees e ON e.employee_id = lr.employee_id
+    JOIN employees e ON e.employee_id = lr.employee_id
     WHERE lr.start_date >= ? AND lr.status='Approved' $deptFilter
 ");
 $upcomingLeavesRes->bind_param("s", $today);
@@ -554,7 +554,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
 // Employees (include gender)
 $employees = $shiftConn->query("
     SELECT employee_id, first_name, last_name, gender 
-    FROM hr3_employeedbhr3.employees 
+    FROM employees 
     ORDER BY first_name
 ")->fetch_all(MYSQLI_ASSOC);
 
@@ -574,8 +574,8 @@ $requests = $shiftConn->query("
            a.first_name AS approver_first, a.last_name AS approver_last
     FROM leave_requests lr
     JOIN leave_types lt ON lr.leave_type_id=lt.leave_type_id
-    JOIN hr3_employeedbhr3.employees e ON lr.employee_id=e.employee_id
-    LEFT JOIN hr3_employeedbhr3.employees a ON lr.approved_by=a.employee_id
+    JOIN employees e ON lr.employee_id=e.employee_id
+    LEFT JOIN employees a ON lr.approved_by=a.employee_id
     ORDER BY lr.created_at DESC
 ")->fetch_all(MYSQLI_ASSOC);
 
@@ -593,7 +593,7 @@ $requestedId = isset($_GET['id']) ? intval($_GET['id']) : null;
 $userDeptId = null;
 if($role === 'Manager'){
     // Get manager's department
-    $stmtDept = $mainConn->prepare("SELECT department_id FROM hr3_employeedbhr3.employees WHERE user_id=? LIMIT 1");
+    $stmtDept = $mainConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
     $stmtDept->bind_param("s", $userId);
     $stmtDept->execute();
     $resDept = $stmtDept->get_result();
@@ -608,10 +608,10 @@ $sql = "
 SELECT lr.leave_request_id, e.first_name AS emp_first, e.last_name AS emp_last,
        lt.leave_name, lr.start_date, lr.end_date, lr.total_days, lr.half_day, lr.status,
        a.first_name AS approver_first, a.last_name AS approver_last, lr.attachment
-FROM hr3_maindbhr3.leave_requests lr
-JOIN hr3_employeedbhr3.employees e ON lr.employee_id = e.employee_id
-LEFT JOIN hr3_employeedbhr3.employees a ON lr.approved_by = a.employee_id
-JOIN hr3_maindbhr3.leave_types lt ON lr.leave_type_id = lt.leave_type_id
+FROM leave_requests lr
+JOIN employees e ON lr.employee_id = e.employee_id
+LEFT JOIN employees a ON lr.approved_by = a.employee_id
+JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
 ";
 
 
@@ -669,7 +669,7 @@ $role      = trim($roleArray[0]);
 // Get department ID if manager
 $userDeptId = null;
 if($role === 'Manager'){
-    $stmtDept = $mainConn->prepare("SELECT department_id FROM hr3_employeedbhr3.employees WHERE user_id=? LIMIT 1");
+    $stmtDept = $mainConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
     $stmtDept->bind_param("s", $userId);
     $stmtDept->execute();
     $resDept = $stmtDept->get_result();
@@ -687,8 +687,8 @@ if($role === 'Admin'){
         e.first_name,
         e.last_name,
         e.gender
-    FROM hr3_employeedbhr3.employees e
-    JOIN hr3_employeedbhr3.contract_types ct
+    FROM employees e
+    JOIN contract_types ct
         ON ct.contract_type_id = e.contract_type_id
     WHERE ct.name = 'Regular'
     ORDER BY e.first_name
@@ -701,8 +701,8 @@ if($role === 'Admin'){
         e.first_name,
         e.last_name,
         e.gender
-    FROM hr3_employeedbhr3.employees e
-    JOIN hr3_employeedbhr3.contract_types ct
+    FROM employees e
+    JOIN contract_types ct
         ON ct.contract_type_id = e.contract_type_id
     WHERE e.department_id = ?
       AND ct.name = 'Regular'
@@ -1359,7 +1359,7 @@ $requests = $shiftConn->query("
            a.first_name AS approver_first, a.last_name AS approver_last
     FROM leave_requests lr
     JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
-    LEFT JOIN hr3_employeedbhr3.employees a ON lr.approved_by = a.employee_id
+    LEFT JOIN employees a ON lr.approved_by = a.employee_id
     WHERE lr.employee_id = '{$employeeId}'
     ORDER BY lr.created_at DESC
 ")->fetch_all(MYSQLI_ASSOC);
@@ -1370,7 +1370,7 @@ $requests = $shiftConn->query("
 // Get logged-in employee's gender
 $employeeGenderResult = $shiftConn->query("
     SELECT gender 
-    FROM hr3_employeedbhr3.employees 
+    FROM employees 
     WHERE employee_id = '{$employeeId}'
 ")->fetch_assoc();
 

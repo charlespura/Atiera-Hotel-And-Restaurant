@@ -135,7 +135,7 @@ if (hr_is_post()) {
 // Certificate of Employment (printable) for completed separations.
 $coe = $separation && $separation['status'] === 'Completed' && hr_get('coe') === '1';
 
-$items = $separation ? array_column(hr_all("SELECT c.*, u.username FROM clearance_items c LEFT JOIN " . hr_main() . ".users u ON u.user_id = c.signed_by WHERE c.separation_id = ?", [$separation['separation_id']]), null, 'area') : [];
+$items = $separation ? array_column(hr_all("SELECT c.*, u.username FROM clearance_items c LEFT JOIN users u ON u.user_id = c.signed_by WHERE c.separation_id = ?", [$separation['separation_id']]), null, 'area') : [];
 $exit = $separation ? hr_one('SELECT * FROM exit_interviews WHERE separation_id = ?', [$separation['separation_id']]) : null;
 $finalPay = $separation && $separation['status'] !== 'Completed' ? hr4_final_pay($separation, $employee) : ($separation ? json_decode((string) $separation['final_pay_breakdown'], true) : null);
 $hr3Issues = $employee ? hr4_hr3_clearance_issues($employee) : [];

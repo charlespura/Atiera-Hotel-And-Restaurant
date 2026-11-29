@@ -66,7 +66,7 @@ foreach ($rows as $r) {
 $detail = hr_get('department') !== '' && hr_get('account') !== '' && ($allDepartments || hr_get('department') === ($me['department_id'] ?? null))
     ? hr_all('SELECT * FROM fin_budget_usage WHERE fiscal_year = ? AND department_id = ? AND account_code = ? ORDER BY created_at DESC LIMIT 200', [$year, hr_get('department'), hr_get('account')]) : null;
 $overrides = hr_all('SELECT o.*, d.name AS department_name, u.username FROM fin_budget_overrides o LEFT JOIN departments d ON d.department_id = o.department_id
-                       LEFT JOIN ' . hr_main() . ".users u ON u.user_id = o.approved_by WHERE YEAR(o.created_at) = ?" . ($allDepartments ? '' : ' AND o.department_id = ?') . ' ORDER BY o.created_at DESC LIMIT 50',
+                       LEFT JOIN ' . "users u ON u.user_id = o.approved_by WHERE YEAR(o.created_at) = ?" . ($allDepartments ? '' : ' AND o.department_id = ?') . ' ORDER BY o.created_at DESC LIMIT 50',
     $allDepartments ? [$year] : [$year, $me['department_id'] ?? '']);
 
 /** Link to the record behind a budget usage row. */

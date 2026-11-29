@@ -30,10 +30,10 @@ use Dotenv\Dotenv;
 
 // Database connections
 include __DIR__ . '/../../config/database/main.php';
-$Main = $conn;  // Main database (hr3_maindbhr3)
+$Main = $conn;  // Database connection (atiera_db)
 
 include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;  // Employee database (hr3_employeedbhr3)
+$empConn = $conn;  // Same database (atiera_db), second connection
 
 // Load environment variables
 $possiblePaths = [
@@ -736,7 +736,7 @@ if (isset($_GET['diagnose'])) {
     $testId = '68b291ad33a3d';
     
     // Check in employees table (using employee database connection)
-    echo "<h4>Checking employees table (hr3_employeedbhr3):</h4>";
+    echo "<h4>Checking employees table:</h4>";
     $sql = "SELECT * FROM employees WHERE employee_id = ?";
     $stmt = $empConn->prepare($sql);  // Using $empConn
     if ($stmt) {
@@ -768,7 +768,7 @@ if (isset($_GET['diagnose'])) {
     }
     
     // Check in users table (using main database connection)
-    echo "<h4>Checking users table (hr3_maindbhr3):</h4>";
+    echo "<h4>Checking users table:</h4>";
     $sql = "SELECT * FROM users WHERE user_id = ?";
     $stmt = $Main->prepare($sql);  // Using $Main
     if ($stmt) {
@@ -802,7 +802,7 @@ if (isset($_GET['diagnose'])) {
     
     // Section 2: Check all employees with emails
     echo "<div class='section'>";
-    echo "<h3>📧 All Employees with Email Addresses (hr3_employeedbhr3)</h3>";
+    echo "<h3>📧 All Employees with Email Addresses</h3>";
     $sql = "SELECT 
             employee_id,
             CONCAT(first_name, ' ', last_name) as full_name,

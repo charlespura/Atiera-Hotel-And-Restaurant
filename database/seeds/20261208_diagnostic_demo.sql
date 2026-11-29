@@ -9,7 +9,6 @@
 -- Sample requests cover every status, so the list, the request page and Reports & billing have data.
 -- Dates are relative to the day you import it.
 SET NAMES utf8mb4;
-USE hr3_employeedbhr3;
 
 -- The referral slip prints the patient's age, so the demo people need a date of birth (only where none is set).
 UPDATE employees SET dob = CASE employee_id
@@ -66,7 +65,7 @@ SELECT s.request_id, e.employee_id, e.department_id, b.branch_id, s.schedule_dat
   JOIN diag_packages pk ON pk.code = s.package_code
   LEFT JOIN positions p ON p.position_id = e.position_id
   LEFT JOIN departments d ON d.department_id = e.department_id
-  LEFT JOIN hr3_maindbhr3.users u ON u.user_id = e.user_id
+  LEFT JOIN users u ON u.user_id = e.user_id
  ORDER BY s.created_at; -- running numbers follow the filing order
 
 -- Ref #: DS + filing date + department code + running number (the same rule as diag_ref_no()).

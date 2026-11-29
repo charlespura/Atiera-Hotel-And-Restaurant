@@ -224,9 +224,8 @@ function hr3_audit_user_lookup(string $userId): ?array
         return null;
     }
     try {
-        $employeeDb = hr3_audit_employee_db_name();
         $sql = "SELECT u.username, TRIM(CONCAT(IFNULL(e.first_name, ''), ' ', IFNULL(e.last_name, ''))) AS full_name
-                  FROM users u LEFT JOIN `$employeeDb`.employees e ON e.user_id = u.user_id
+                  FROM users u LEFT JOIN employees e ON e.user_id = u.user_id
                  WHERE u.user_id = ? LIMIT 1";
         $stmt = $db->prepare($sql);
         if ($stmt) {
@@ -260,8 +259,7 @@ function hr3_audit_employee_name($employeeId): string
     if ($db) {
         $mode = (new mysqli_driver())->report_mode;
         mysqli_report(MYSQLI_REPORT_OFF);
-        $employeeDb = hr3_audit_employee_db_name();
-        $stmt = $db->prepare("SELECT TRIM(CONCAT(first_name, ' ', last_name)) FROM `$employeeDb`.employees WHERE employee_id = ? LIMIT 1");
+        $stmt = $db->prepare("SELECT TRIM(CONCAT(first_name, ' ', last_name)) FROM employees WHERE employee_id = ? LIMIT 1");
         if ($stmt) {
             $stmt->bind_param('s', $employeeId);
             if ($stmt->execute()) {
@@ -275,17 +273,6 @@ function hr3_audit_employee_name($employeeId): string
         mysqli_report($mode);
     }
     return $cache[$employeeId];
-}
-
-function hr3_audit_employee_db_name(): string
-{
-    static $name = null;
-    if ($name === null) {
-        $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/employee.php';
-        $name = preg_replace('/[^A-Za-z0-9_]/', '', $config['db'] ?? 'hr3_employeedbhr3');
-    }
-    return $name;
 }
 
 /* ======================================================================

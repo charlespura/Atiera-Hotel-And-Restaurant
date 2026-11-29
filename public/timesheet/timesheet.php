@@ -55,7 +55,7 @@ $mainConn = $conn;
 // Auto-sync daily timesheet
 // ✅ Auto-sync daily timesheet (with Overnight Shift Handling)
 $syncSql = "
-INSERT INTO hr3_maindbhr3.timesheet (
+INSERT INTO timesheet (
     timesheet_id, user_id, schedule_id, period_start, period_end,
     total_hours, break_hours, overtime_hours, undertime_hours, status
 )
@@ -124,9 +124,9 @@ SELECT
 
     'Pending' AS status
 
-FROM hr3_maindbhr3.attendance a
-LEFT JOIN hr3_maindbhr3.employee_schedules es ON a.schedule_id = es.schedule_id
-LEFT JOIN hr3_maindbhr3.shifts s ON es.shift_id = s.shift_id
+FROM attendance a
+LEFT JOIN employee_schedules es ON a.schedule_id = es.schedule_id
+LEFT JOIN shifts s ON es.shift_id = s.shift_id
 WHERE a.clock_in IS NOT NULL
 GROUP BY a.user_id, a.schedule_id, DATE(a.clock_in)
 ON DUPLICATE KEY UPDATE
@@ -183,10 +183,10 @@ SELECT
     lr.end_date,
     lt.leave_name,
     lt.is_paid
-FROM hr3_maindbhr3.leave_requests lr
-JOIN hr3_employeedbhr3.employees e 
+FROM leave_requests lr
+JOIN employees e 
     ON lr.employee_id = e.employee_id
-JOIN hr3_maindbhr3.leave_types lt 
+JOIN leave_types lt 
     ON lr.leave_type_id = lt.leave_type_id
 WHERE lr.status = 'Approved'
 ";
@@ -325,10 +325,10 @@ SELECT
     CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
     d.name AS department_name,
     p.title AS position_title
-FROM hr3_maindbhr3.timesheet t
-INNER JOIN hr3_employeedbhr3.employees e ON t.user_id = e.user_id
-LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
+FROM timesheet t
+INNER JOIN employees e ON t.user_id = e.user_id
+LEFT JOIN departments d ON e.department_id = d.department_id
+LEFT JOIN positions p ON e.position_id = p.position_id
 $where
 ORDER BY t.period_start DESC
 ";
@@ -336,8 +336,8 @@ ORDER BY t.period_start DESC
 $res = $mainConn->query($sql);
 
 // Fetch all departments and positions
-$deptRes = $mainConn->query("SELECT department_id, name FROM hr3_employeedbhr3.departments");
-$posRes = $mainConn->query("SELECT position_id, title FROM hr3_employeedbhr3.positions");
+$deptRes = $mainConn->query("SELECT department_id, name FROM departments");
+$posRes = $mainConn->query("SELECT position_id, title FROM positions");
 
 // Function to generate PDF HTML
 function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') {
@@ -1140,10 +1140,10 @@ if(isset($_GET['export'])) {
         CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
         d.name AS department_name,
         p.title AS position_title
-    FROM hr3_maindbhr3.timesheet t
-    INNER JOIN hr3_employeedbhr3.employees e ON t.user_id = e.user_id
-    LEFT JOIN hr3_employeedbhr3.departments d ON e.department_id = d.department_id
-    LEFT JOIN hr3_employeedbhr3.positions p ON e.position_id = p.position_id
+    FROM timesheet t
+    INNER JOIN employees e ON t.user_id = e.user_id
+    LEFT JOIN departments d ON e.department_id = d.department_id
+    LEFT JOIN positions p ON e.position_id = p.position_id
     $where
     ORDER BY t.period_start DESC
     ";
@@ -1338,13 +1338,13 @@ $endDate        = $_GET['end_date'] ?? '';
 <?php
 // For admin, fetch all positions
 if ($role === 'Admin') {
-    $posSql = "SELECT position_id, title FROM hr3_employeedbhr3.positions";
+    $posSql = "SELECT position_id, title FROM positions";
 } else {
     // Manager: fetch only positions of employees in their department
     $posSql = "
         SELECT DISTINCT p.position_id, p.title
-        FROM hr3_employeedbhr3.positions p
-        JOIN hr3_employeedbhr3.employees e 
+        FROM positions p
+        JOIN employees e 
           ON e.position_id = p.position_id
         WHERE e.department_id = ?
     ";

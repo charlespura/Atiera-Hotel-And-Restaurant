@@ -11,8 +11,7 @@ if (!hr_can('audit.view') && !hr_has_role('Super Admin', 'Admin')) {
     hr_forbidden('Only administrators can open the audit trail.');
 }
 
-$main = hr_main();
-$ready = (bool) hr_one("SHOW COLUMNS FROM $main.user_audit_logs LIKE 'action_group'");
+$ready = (bool) hr_one("SHOW COLUMNS FROM user_audit_logs LIKE 'action_group'");
 
 /* ---------------- Filters ---------------- */
 $validDate = static fn (string $value): bool => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && strtotime($value) !== false;
@@ -89,7 +88,7 @@ if ($ready && in_array($export, ['csv', 'pdf', 'xlsx'], true)) {
     require_once HR3_ROOT . '/app/Support/export.php';
     $hrExport = hr_export_begin('audit_trail', $export, 'Audit trail');
     $limit = $export === 'pdf' ? 2000 : 20000;
-    $rows = hr_all("SELECT $columns FROM $main.user_audit_logs l WHERE $whereSql ORDER BY l.created_at DESC LIMIT $limit", $params);
+    $rows = hr_all("SELECT $columns FROM user_audit_logs l WHERE $whereSql ORDER BY l.created_at DESC LIMIT $limit", $params);
     $table = [];
     foreach ($rows as $row) {
         $table[] = [date('Y-m-d H:i:s', strtotime($row['created_at'])), $who($row) . ($row['actor_role'] ? "\n" . $row['actor_role'] : ''),
@@ -109,7 +108,7 @@ if ($ready && in_array($export, ['csv', 'pdf', 'xlsx'], true)) {
 $entry = null;
 $names = ['employee' => [], 'user' => []];
 if ($ready && hr_get('id') !== '') {
-    $entry = hr_one("SELECT $columns, l.details FROM $main.user_audit_logs l WHERE l.audit_id = ?", [hr_get('id')]);
+    $entry = hr_one("SELECT $columns, l.details FROM user_audit_logs l WHERE l.audit_id = ?", [hr_get('id')]);
     if ($entry) {
         $entry['details'] = json_decode((string) $entry['details'], true) ?: [];
         // Show names next to the IDs in the entry.
@@ -128,7 +127,7 @@ if ($ready && hr_get('id') !== '') {
         $userIds = array_values(array_filter(array_unique([$entry['actor_user_id'], $entry['target_user_id']])));
         if ($userIds) {
             foreach (hr_all("SELECT u.user_id, u.username, TRIM(CONCAT(IFNULL(e.first_name, ''), ' ', IFNULL(e.last_name, ''))) AS name
-                               FROM $main.users u LEFT JOIN employees e ON e.user_id = u.user_id
+                               FROM users u LEFT JOIN employees e ON e.user_id = u.user_id
                               WHERE u.user_id IN (" . implode(',', array_fill(0, count($userIds), '?')) . ')', $userIds) as $row) {
                 $names['user'][$row['user_id']] = ($row['name'] !== '' ? $row['name'] : $row['username']) . ' (@' . $row['username'] . ')';
             }
@@ -149,18 +148,18 @@ if ($ready) {
                             COALESCE(SUM(l.action_group = 'login' AND l.status = 'success'), 0) AS logins,
                             COALESCE(SUM(l.action_group IN ('approve', 'reject')), 0) AS decisions,
                             COALESCE(SUM(l.status = 'failed'), 0) AS failed
-                       FROM $main.user_audit_logs l WHERE $whereSql", $params) ?: $stats;
+                       FROM user_audit_logs l WHERE $whereSql", $params) ?: $stats;
     $total = (int) $stats['total'];
     $pages = max(1, (int) ceil($total / $perPage));
     $page = min($page, $pages);
-    $rows = hr_all("SELECT $columns FROM $main.user_audit_logs l WHERE $whereSql ORDER BY l.created_at DESC, l.audit_id LIMIT $perPage OFFSET " . (($page - 1) * $perPage), $params);
+    $rows = hr_all("SELECT $columns FROM user_audit_logs l WHERE $whereSql ORDER BY l.created_at DESC, l.audit_id LIMIT $perPage OFFSET " . (($page - 1) * $perPage), $params);
 
     foreach (hr_all("SELECT u.user_id, u.username, TRIM(CONCAT(IFNULL(e.first_name, ''), ' ', IFNULL(e.last_name, ''))) AS name
-                       FROM $main.users u LEFT JOIN employees e ON e.user_id = u.user_id ORDER BY name, u.username") as $u) {
+                       FROM users u LEFT JOIN employees e ON e.user_id = u.user_id ORDER BY name, u.username") as $u) {
         $users[$u['user_id']] = ($u['name'] !== '' ? $u['name'] . ' · ' : '') . '@' . $u['username'];
     }
     $modules = hr3_audit_module_labels();
-    foreach (hr_all("SELECT DISTINCT module FROM $main.user_audit_logs WHERE module IS NOT NULL AND module <> ''") as $m) {
+    foreach (hr_all("SELECT DISTINCT module FROM user_audit_logs WHERE module IS NOT NULL AND module <> ''") as $m) {
         $modules[$m['module']] = $modules[$m['module']] ?? hr3_audit_module_label($m['module']);
     }
     asort($modules);

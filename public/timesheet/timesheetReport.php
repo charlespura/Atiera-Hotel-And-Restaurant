@@ -27,7 +27,7 @@ $role      = trim($roleArray[0]);
 // For Manager, get department ID
 $userDeptId = null;
 if($role === 'Manager'){
-    $stmtDept = $mainConn->prepare("SELECT department_id FROM hr3_employeedbhr3.employees WHERE user_id=? LIMIT 1");
+    $stmtDept = $mainConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
     $stmtDept->bind_param("s", $userId);
     $stmtDept->execute();
     $resDept = $stmtDept->get_result();
@@ -42,9 +42,9 @@ date_default_timezone_set('Asia/Manila');
 // Fetch employees for autocomplete
 $employeeList = [];
 if($role == 'Admin'){
-    $empRes = $mainConn->query("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM hr3_employeedbhr3.employees ORDER BY first_name");
+    $empRes = $mainConn->query("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM employees ORDER BY first_name");
 } elseif($role == 'Manager' && $userDeptId){
-    $stmt = $mainConn->prepare("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM hr3_employeedbhr3.employees WHERE department_id=? ORDER BY first_name");
+    $stmt = $mainConn->prepare("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM employees WHERE department_id=? ORDER BY first_name");
     $stmt->bind_param("s", $userDeptId);
     $stmt->execute();
     $empRes = $stmt->get_result();
@@ -84,8 +84,8 @@ if(!empty($where)) $whereSQL = 'WHERE '.implode(' AND ', $where);
 // Fetch timesheet
 $sql = "
 SELECT t.*, CONCAT(e.first_name,' ',e.last_name) AS employee_name
-FROM hr3_maindbhr3.timesheet t
-INNER JOIN hr3_employeedbhr3.employees e ON t.user_id = e.user_id
+FROM timesheet t
+INNER JOIN employees e ON t.user_id = e.user_id
 $whereSQL
 ORDER BY t.period_start DESC
 ";

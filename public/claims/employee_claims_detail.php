@@ -217,8 +217,8 @@ $claimsQuery = "
         c.status,
         c.total_amount,
         c.remarks
-    FROM hr3_maindbhr3.claims c
-    LEFT JOIN hr3_maindbhr3.claim_event_types et ON c.event_type_id = et.event_type_id
+    FROM claims c
+    LEFT JOIN claim_event_types et ON c.event_type_id = et.event_type_id
     WHERE c.employee_id = ?
     ORDER BY c.created_at DESC
 ";

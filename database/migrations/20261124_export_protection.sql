@@ -7,7 +7,6 @@
 --                           stored encrypted with HR_DATA_KEY so an admin can look it up
 -- See docs/report-exports.md. Safe to import more than once.
 -- =====================================================================
-USE hr3_maindbhr3;
 
 CREATE TABLE IF NOT EXISTS report_export_settings (
   report_key  varchar(64) NOT NULL,

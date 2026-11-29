@@ -1,5 +1,5 @@
 -- =====================================================================
--- HR3 tables that the code uses but that were missing from database/schema/hr3.sql
+-- HR3 tables that the code uses but that were missing from the schema snapshot (database/schema/atiera_db.sql)
 -- and from every migration, so a fresh install (or Docker) did not create them:
 -- sign-in logging, notifications, holidays, absences, office locations, email and
 -- Discord logs, and system-health heartbeats.
@@ -9,7 +9,6 @@
 -- CREATE TABLE IF NOT EXISTS: an existing table is never changed, so this is safe to
 -- import on a database that already has them. Safe to import more than once.
 -- =====================================================================
-USE hr3_maindbhr3;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- Sign-in history and sign-in methods

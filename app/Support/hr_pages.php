@@ -46,6 +46,10 @@ function hr_module_pages(): array
         'salary_grades' => ['Salary grades', ['salary grade', 'pay scale', 'compensation'], '/compensation/grades.php', 'compensation.manage'],
         'salary_adjustments' => ['Salary adjustments', ['raise', 'increase', 'salary adjustment'], '/compensation/adjustments.php', 'compensation.manage'],
         'benefit_plans' => ['Benefit plans', ['hmo plan', 'benefit plan', 'enrollment'], '/benefits/plans.php', 'benefits.manage'],
+        'diagnostic_requests' => ['Digital diagnostic scheduling (check-up requests)', ['diagnostic', 'check-up', 'checkup', 'medical exam', 'ape', 'annual physical', 'laboratory', 'x-ray', 'referral slip'], '/diagnostics/requests.php', 'diagnostic.request'],
+        'diagnostic_new' => ['New diagnostic scheduling form', ['schedule check-up', 'book check-up', 'scheduling form', 'new diagnostic'], '/diagnostics/new.php', 'diagnostic.request'],
+        'diagnostic_setup' => ['Diagnostic clinic setup (branches and packages)', ['clinic', 'diagnostic center', 'clinic branch', 'diagnostic package'], '/diagnostics/setup.php', 'diagnostic.setup'],
+        'diagnostic_billing' => ['Diagnostic reports and billing (SOA)', ['soa', 'statement of account', 'clinic billing', 'diagnostic billing'], '/diagnostics/reports.php', 'diagnostic.bill'],
         'separations' => ['Separations and clearance', ['separation', 'clearance', 'final pay', 'offboarding', 'exit'], '/separation/requests.php', 'separation.clearance.sign'],
         'analytics' => ['HR analytics', ['analytics', 'turnover', 'headcount', 'time to hire'], '/analytics/overview.php', 'analytics.view'],
         // ADM: Administrative department

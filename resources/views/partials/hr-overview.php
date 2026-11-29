@@ -12,7 +12,6 @@
     require_once dirname(__DIR__, 3) . '/app/Support/log1.php'; // LOG1 / FIN cards
     require_once dirname(__DIR__, 3) . '/app/Support/core2.php'; // CORE1 / CORE2 cards (loads core1.php)
     require_once dirname(__DIR__, 3) . '/app/Support/log2.php';  // LOG2 cards
-    $main = hr_main();
     $me = hr_me();
     $dept = (string) ($me['department_id'] ?? '');
     $empId = (string) ($me['employee_id'] ?? '');

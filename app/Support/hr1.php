@@ -98,20 +98,19 @@ function hr1_review_document(string $documentId, string $decision, string $remar
 /** HR3 attendance facts for an employee since a date: used by probation reviews. */
 function hr1_attendance_summary(array $employee, string $from): array
 {
-    $main = hr_main();
     $to = date('Y-m-d');
     $userId = $employee['user_id'] ?? '';
     $empId = $employee['employee_id'];
     return [
         'from' => $from,
         'to' => $to,
-        'scheduled_days' => (int) hr_val("SELECT COUNT(*) FROM $main.employee_schedules WHERE employee_id = ? AND work_date BETWEEN ? AND ?", [$empId, $from, $to]),
-        'days_present' => (int) hr_val("SELECT COUNT(DISTINCT DATE(clock_in)) FROM $main.attendance WHERE user_id = ? AND clock_in BETWEEN ? AND ?", [$userId, $from . ' 00:00:00', $to . ' 23:59:59']),
-        'late_minutes' => (int) hr_val("SELECT COALESCE(SUM(late_minutes), 0) FROM $main.timesheet WHERE user_id = ? AND period_start >= ?", [$userId, $from]),
-        'undertime_hours' => (float) hr_val("SELECT COALESCE(SUM(undertime_hours), 0) FROM $main.timesheet WHERE user_id = ? AND period_start >= ?", [$userId, $from]),
-        'anomalies' => (int) hr_val("SELECT COUNT(*) FROM $main.attendance_anomalies WHERE employee_id = ? AND work_date >= ?", [$empId, $from]),
-        'absences' => (int) hr_val("SELECT COUNT(*) FROM $main.absences WHERE employee_id = ? AND absence_date >= ?", [$empId, $from]),
-        'leave_days' => (float) hr_val("SELECT COALESCE(SUM(total_days), 0) FROM $main.leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date >= ?", [$empId, $from]),
+        'scheduled_days' => (int) hr_val("SELECT COUNT(*) FROM employee_schedules WHERE employee_id = ? AND work_date BETWEEN ? AND ?", [$empId, $from, $to]),
+        'days_present' => (int) hr_val("SELECT COUNT(DISTINCT DATE(clock_in)) FROM attendance WHERE user_id = ? AND clock_in BETWEEN ? AND ?", [$userId, $from . ' 00:00:00', $to . ' 23:59:59']),
+        'late_minutes' => (int) hr_val("SELECT COALESCE(SUM(late_minutes), 0) FROM timesheet WHERE user_id = ? AND period_start >= ?", [$userId, $from]),
+        'undertime_hours' => (float) hr_val("SELECT COALESCE(SUM(undertime_hours), 0) FROM timesheet WHERE user_id = ? AND period_start >= ?", [$userId, $from]),
+        'anomalies' => (int) hr_val("SELECT COUNT(*) FROM attendance_anomalies WHERE employee_id = ? AND work_date >= ?", [$empId, $from]),
+        'absences' => (int) hr_val("SELECT COUNT(*) FROM absences WHERE employee_id = ? AND absence_date >= ?", [$empId, $from]),
+        'leave_days' => (float) hr_val("SELECT COALESCE(SUM(total_days), 0) FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date >= ?", [$empId, $from]),
     ];
 }
 
@@ -133,8 +132,7 @@ function hr1_next_employee_code(): string
  */
 function hr1_hire(string $applicationId): array
 {
-    $main = hr_main();
-    $result = hr_tx(function () use ($applicationId, $main) {
+    $result = hr_tx(function () use ($applicationId) {
         $app = hr_one('SELECT application_id FROM applications WHERE application_id = ? FOR UPDATE', [$applicationId]);
         if (!$app) {
             throw new RuntimeException('Application not found.');
@@ -162,7 +160,7 @@ function hr1_hire(string $applicationId): array
         if ($missing) {
             throw new RuntimeException('Requirements not complete: ' . implode(', ', $missing) . '. Verify or waive each one first.');
         }
-        if (hr_val("SELECT 1 FROM $main.users WHERE email = ?", [$app['email']])) {
+        if (hr_val("SELECT 1 FROM users WHERE email = ?", [$app['email']])) {
             throw new RuntimeException('A staff account with the email ' . $app['email'] . ' already exists.');
         }
 
@@ -171,17 +169,17 @@ function hr1_hire(string $applicationId): array
         $code = hr1_next_employee_code();
         $username = strtolower(preg_replace('/[^a-z0-9]/i', '', $app['first_name'] . '.' . $app['last_name'])) ?: 'employee';
         $base = $username;
-        for ($i = 2; hr_val("SELECT 1 FROM $main.users WHERE username = ?", [$username]); $i++) {
+        for ($i = 2; hr_val("SELECT 1 FROM users WHERE username = ?", [$username]); $i++) {
             $username = $base . $i;
         }
 
         // Staff login account (password is set by the new hire through the reset link).
-        hr_exec("INSERT INTO $main.users (user_id, username, email, password_hash, is_active, is_verified, created_at, created_by)
+        hr_exec("INSERT INTO users (user_id, username, email, password_hash, is_active, is_verified, created_at, created_by)
                  VALUES (?, ?, ?, ?, 1, 1, NOW(), ?)",
             [$userId, $username, $app['email'], password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), $_SESSION['user_id'] ?? null]);
-        hr_exec("INSERT INTO $main.user_profiles (user_id, first_name, last_name, phone) VALUES (?, ?, ?, ?)",
+        hr_exec("INSERT INTO user_profiles (user_id, first_name, last_name, phone) VALUES (?, ?, ?, ?)",
             [$userId, $app['first_name'], $app['last_name'], $app['phone']]);
-        hr_exec("INSERT INTO $main.user_roles (user_id, role_id, assigned_by) SELECT ?, role_id, ? FROM $main.roles WHERE name = 'Employee'",
+        hr_exec("INSERT INTO user_roles (user_id, role_id, assigned_by) SELECT ?, role_id, ? FROM roles WHERE name = 'Employee'",
             [$userId, $_SESSION['user_id'] ?? null]);
 
         // Employee master record: this is what makes the new hire appear in HR3.
@@ -211,8 +209,8 @@ function hr1_hire(string $applicationId): array
         }
 
         // HR3 leave balances: yearly entitlement for each leave type that applies to the employee's gender.
-        hr_exec("INSERT INTO $main.employee_leave_balance (employee_id, leave_type_id, total_days, used_days, created_at, updated_at)
-                 SELECT ?, leave_type_id, COALESCE(max_days_per_year, 0), 0, NOW(), NOW() FROM $main.leave_types
+        hr_exec("INSERT INTO employee_leave_balance (employee_id, leave_type_id, total_days, used_days, created_at, updated_at)
+                 SELECT ?, leave_type_id, COALESCE(max_days_per_year, 0), 0, NOW(), NOW() FROM leave_types
                   WHERE gender = 'Both' OR gender = ?",
             [$employeeId, $app['gender'] ?? '']);
 
@@ -253,7 +251,7 @@ function hr1_hire(string $applicationId): array
 
         // One-time "set your password" link, using the existing reset page.
         $token = bin2hex(random_bytes(32));
-        hr_exec("INSERT INTO $main.password_resets (user_id, token, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 3 DAY))", [$userId, $token]);
+        hr_exec("INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 3 DAY))", [$userId, $token]);
 
         return ['employee_id' => $employeeId, 'user_id' => $userId, 'employee_code' => $code, 'already' => false,
                 'reset_url' => hr_absolute_url('/user/resetPassword.php?token=' . $token), 'email' => $app['email'],

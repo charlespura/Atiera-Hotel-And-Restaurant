@@ -11,18 +11,6 @@ include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 
 // Build a fully-qualified employees table reference for cross-DB joins.
-$empDbName = null;
-$empDbResult = $empConn->query("SELECT DATABASE()");
-if ($empDbResult) {
-    $empDbRow = $empDbResult->fetch_row();
-    $empDbName = $empDbRow[0] ?? null;
-    $empDbResult->free();
-}
-$employeesTable = $empConn->real_escape_string('employees');
-$employeesTableRef = $employeesTable;
-if ($empDbName) {
-    $employeesTableRef = $empConn->real_escape_string($empDbName) . "." . $employeesTable;
-}
 
 // Check if user is logged in
 if (!isset($_SESSION['user_id'])) {
@@ -215,7 +203,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $notifSql = "
                 SELECT n.*, ed.discord_id, ed.username, e.first_name, e.last_name
                 FROM " . $Main->real_escape_string('notifications') . " n
-                INNER JOIN " . $employeesTableRef . " e
+                INNER JOIN employees e
                     ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
                 INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed
                     ON ed.employee_id = e.employee_id
@@ -276,7 +264,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pendingSql = "
             SELECT n.notification_id
             FROM " . $Main->real_escape_string('notifications') . " n
-            INNER JOIN " . $employeesTableRef . " e
+            INNER JOIN employees e
                 ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
             INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed
                 ON ed.employee_id = e.employee_id
@@ -303,7 +291,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $notifSql = "
                 SELECT n.*, ed.discord_id, ed.username, e.first_name, e.last_name
                 FROM " . $Main->real_escape_string('notifications') . " n
-                INNER JOIN " . $employeesTableRef . " e
+                INNER JOIN employees e
                     ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
                 INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed
                     ON ed.employee_id = e.employee_id
@@ -362,7 +350,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $testSql = "
                 SELECT ed.discord_id, ed.username, e.first_name, e.last_name
                 FROM " . $Main->real_escape_string('employee_discord') . " ed
-                INNER JOIN " . $employeesTableRef . " e ON e.employee_id = ed.employee_id
+                INNER JOIN employees e ON e.employee_id = ed.employee_id
                 WHERE ed.employee_id = ?
             ";
             $testStmt = $Main->prepare($testSql);
@@ -401,7 +389,7 @@ $discordUsersSql = "
         ed.username as discord_username,
         ed.created_at as discord_connected_at,
         COALESCE(np.is_discord_enabled, 1) as discord_notifications_enabled
-    FROM " . $employeesTableRef . " e
+    FROM employees e
     INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed ON ed.employee_id = e.employee_id
     LEFT JOIN " . $Main->real_escape_string('notification_preferences') . " np ON np.employee_id = e.employee_id
     WHERE ed.discord_id IS NOT NULL
@@ -428,7 +416,7 @@ $pendingNotificationsSql = "
         ed.username,
         CASE WHEN dnl.notification_id IS NOT NULL THEN 1 ELSE 0 END as already_sent_to_discord
     FROM " . $Main->real_escape_string('notifications') . " n
-    INNER JOIN " . $employeesTableRef . " e
+    INNER JOIN employees e
         ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
     INNER JOIN " . $Main->real_escape_string('employee_discord') . " ed
         ON ed.employee_id = e.employee_id
@@ -456,7 +444,7 @@ $sentHistorySql = "
         e.last_name
     FROM discord_notification_log dnl
     INNER JOIN " . $Main->real_escape_string('notifications') . " n ON n.notification_id = dnl.notification_id
-    INNER JOIN " . $employeesTableRef . " e
+    INNER JOIN employees e
         ON e.employee_id = n.recipient_id OR e.user_id = n.recipient_id
     ORDER BY dnl.sent_at DESC
     LIMIT 50

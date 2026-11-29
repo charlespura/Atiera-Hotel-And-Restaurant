@@ -11,8 +11,6 @@
 -- =====================================================================
 SET NAMES utf8mb4;
 
-USE hr3_employeedbhr3;
-
 ALTER TABLE applicants
   ADD COLUMN IF NOT EXISTS resume_path        varchar(255) DEFAULT NULL COMMENT 'Saved resume, private file path',
   ADD COLUMN IF NOT EXISTS resume_name        varchar(255) DEFAULT NULL COMMENT 'Original file name, shown to the applicant',

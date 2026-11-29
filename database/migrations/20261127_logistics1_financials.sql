@@ -5,8 +5,6 @@
 -- Import after 20261121_administrative_module.sql. Safe to run more than once.
 SET NAMES utf8mb4;
 
-USE hr3_maindbhr3;
-
 -- ---------------------------------------------------------------------
 -- Roles and permissions
 -- ---------------------------------------------------------------------
@@ -101,8 +99,6 @@ PREPARE hb_cleanup FROM @sql; EXECUTE hb_cleanup; DEALLOCATE PREPARE hb_cleanup;
 ALTER TABLE claims
   ADD COLUMN IF NOT EXISTS paid_by varchar(100) DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS paid_at datetime DEFAULT NULL;
-
-USE hr3_employeedbhr3;
 
 -- ---------------------------------------------------------------------
 -- Links into existing HR and ADM tables

@@ -44,7 +44,7 @@ test('filters run in SQL and names are looked up once per table, not once per ro
 
 test('turning a department off also covers new notifications: every notification is saved by one writer that checks the switch', () => {
     const migration = read('database/migrations/20261201_notification_role_alerts.sql');
-    assert.match(migration, /USE hr3_maindbhr3;/);
+    assert.doesNotMatch(migration, /^USE /m, 'migrations import into whichever database is selected (atiera_db)');
     assert.match(migration, /INSERT IGNORE INTO notification_role_status \(recipient_role, is_enabled\) VALUES \('admin', 1\), \('manager', 1\), \('employee', 1\);/);
     assert.doesNotMatch(migration, /CREATE TRIGGER/, 'the writer applies the switch, so no trigger is needed');
     assert.match(read('database/migrations/20261203_leave_notifications_in_php.sql'), /DROP TRIGGER IF EXISTS notifications_role_alerts;/,
@@ -56,7 +56,7 @@ test('turning a department off also covers new notifications: every notification
     assert.match(prefs, /\$on = array_fill_keys\(array_keys\(hr_notification_departments\(\)\), true\);/, 'a department without a saved switch keeps alerts on');
     assert.match(page, /INSERT INTO notification_department_status \(department, is_enabled, updated_by\)/);
     assert.match(page, /UPDATE notifications SET is_enabled = \? WHERE \$departmentSql/, 'turning a department off also covers its existing notifications');
-    assert.match(read('app/Support/hr.php'), /app_notification_write\(hr_db\(\), hr_main\(\),/, 'hr_notify() uses the writer');
+    assert.match(read('app/Support/hr.php'), /app_notification_write\(hr_db\(\), \$role,/, 'hr_notify() uses the writer');
     assert.match(read('app/Support/hr3_notifications.php'), /return app_notification_write\(/, 'hr3_notify() uses the writer');
 
     const insertsElsewhere = [];

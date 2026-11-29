@@ -19,29 +19,16 @@ require_once __DIR__ . '/notification_meta.php';
 /** Channel name => column in both preference tables. */
 const APP_NOTIFICATION_CHANNELS = ['bell' => 'is_in_app_enabled', 'email' => 'is_email_enabled', 'discord' => 'is_discord_enabled'];
 
-/** "`db`." for a trusted database name, or "" to use the connection's own database. */
-function app_notification_schema_prefix(?string $schema): string
-{
-    if ($schema === null || $schema === '') {
-        return '';
-    }
-    $schema = trim($schema, '`');
-    if (!preg_match('/^[A-Za-z0-9_]+$/D', $schema)) {
-        throw new InvalidArgumentException('Invalid notification database name.');
-    }
-    return '`' . $schema . '`.';
-}
-
 /** Company-wide alert switches: department code => on. Departments without a saved row are on. */
-function app_notification_department_alerts(mysqli $db, ?string $schema = null): array
+function app_notification_department_alerts(mysqli $db): array
 {
-    $key = spl_object_id($db) . '|' . $schema;
+    $key = spl_object_id($db);
     if (isset($GLOBALS['app_notification_department_cache'][$key])) {
         return $GLOBALS['app_notification_department_cache'][$key];
     }
     $on = array_fill_keys(array_keys(hr_notification_departments()), true);
     try {
-        $result = $db->query('SELECT department, is_enabled FROM ' . app_notification_schema_prefix($schema) . 'notification_department_status');
+        $result = $db->query('SELECT department, is_enabled FROM notification_department_status');
         foreach ($result ? $result->fetch_all(MYSQLI_ASSOC) : [] as $row) {
             if (isset($on[$row['department']])) {
                 $on[$row['department']] = (bool) $row['is_enabled'];
@@ -69,9 +56,9 @@ function app_notification_preferences_reset(): void
  *    'departments' => ['HR3' => ['bell' => bool, 'email' => bool, 'discord' => bool], …]]
  * Everything is on until the person turns it off.
  */
-function app_notification_user_preferences(mysqli $db, string $userId, ?string $schema = null): array
+function app_notification_user_preferences(mysqli $db, string $userId): array
 {
-    $cacheKey = spl_object_id($db) . '|' . $schema . '|' . $userId;
+    $cacheKey = spl_object_id($db) . '|' . $userId;
     if (isset($GLOBALS['app_notification_prefs_cache'][$cacheKey])) {
         return $GLOBALS['app_notification_prefs_cache'][$cacheKey];
     }
@@ -79,9 +66,8 @@ function app_notification_user_preferences(mysqli $db, string $userId, ?string $
     foreach (array_keys(hr_notification_departments()) as $department) {
         $prefs['departments'][$department] = ['bell' => true, 'email' => true, 'discord' => true];
     }
-    $prefix = app_notification_schema_prefix($schema);
     try {
-        $stmt = $db->prepare("SELECT is_in_app_enabled, is_email_enabled, is_discord_enabled FROM {$prefix}notification_preferences WHERE user_id = ? LIMIT 1");
+        $stmt = $db->prepare('SELECT is_in_app_enabled, is_email_enabled, is_discord_enabled FROM notification_preferences WHERE user_id = ? LIMIT 1');
         $stmt->bind_param('s', $userId);
         $stmt->execute();
         if ($row = $stmt->get_result()->fetch_assoc()) {
@@ -94,7 +80,7 @@ function app_notification_user_preferences(mysqli $db, string $userId, ?string $
         error_log('Notification preferences unavailable: ' . $error->getMessage());
     }
     try {
-        $stmt = $db->prepare("SELECT department, is_in_app_enabled, is_email_enabled, is_discord_enabled FROM {$prefix}notification_department_preferences WHERE user_id = ?");
+        $stmt = $db->prepare('SELECT department, is_in_app_enabled, is_email_enabled, is_discord_enabled FROM notification_department_preferences WHERE user_id = ?');
         $stmt->bind_param('s', $userId);
         $stmt->execute();
         foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
@@ -115,9 +101,9 @@ function app_notification_user_preferences(mysqli $db, string $userId, ?string $
 }
 
 /** Whether a person wants a notification of this type on a channel ('bell', 'email' or 'discord'). */
-function app_notification_channel_on(mysqli $db, string $userId, string $source, string $channel, ?string $schema = null): bool
+function app_notification_channel_on(mysqli $db, string $userId, string $source, string $channel): bool
 {
-    $prefs = app_notification_user_preferences($db, $userId, $schema);
+    $prefs = app_notification_user_preferences($db, $userId);
     return $prefs[$channel] && ($prefs['departments'][hr_notification_department($source)][$channel] ?? true);
 }
 

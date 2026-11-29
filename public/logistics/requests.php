@@ -272,7 +272,7 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
 
 <?php if ($view): $lines = pr_lines($view['pr_id']); $check = $checks[$view['pr_id']] ?? null;
     $po = hr_one("SELECT po_id, po_no, status FROM purchase_orders WHERE pr_id = ? AND status <> 'Cancelled' ORDER BY created_at DESC LIMIT 1", [$view['pr_id']]);
-    $names = array_column(hr_all('SELECT user_id, username FROM ' . hr_main() . '.users WHERE user_id IN (?, ?)', [(string) $view['manager_by'], (string) $view['budget_by']]), 'username', 'user_id'); ?>
+    $names = array_column(hr_all('SELECT user_id, username FROM users WHERE user_id IN (?, ?)', [(string) $view['manager_by'], (string) $view['budget_by']]), 'username', 'user_id'); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← Purchase requests</a></p>
   <div class="hr-split hr-split-form">
     <section class="hr-card">

@@ -44,10 +44,10 @@ $detailsQuery = $mainConn->prepare("
           WHEN SUM(CASE WHEN t.status = 'Pending' THEN 1 ELSE 0 END) > 0 THEN 'Pending'
           ELSE 'Approved'
         END AS status
-    FROM hr3_maindbhr3.timesheet t
-    LEFT JOIN hr3_employeedbhr3.employees e ON e.user_id = t.user_id
-    LEFT JOIN hr3_employeedbhr3.departments d ON d.department_id = e.department_id
-    LEFT JOIN hr3_employeedbhr3.positions p ON p.position_id = e.position_id
+    FROM timesheet t
+    LEFT JOIN employees e ON e.user_id = t.user_id
+    LEFT JOIN departments d ON d.department_id = e.department_id
+    LEFT JOIN positions p ON p.position_id = e.position_id
     WHERE DATE(t.period_start) BETWEEN ? AND ?$employeeScope
     GROUP BY t.user_id, e.first_name, e.last_name, d.name, p.title
     ORDER BY e.last_name ASC

@@ -4,9 +4,8 @@ require_once HR3_ROOT . '/app/Support/hr.php';
 hr_require_any('role.assign', 'rbac.manage');
 
 const RBAC_PROTECTED = ['Admin', 'Super Admin'];
-$main = hr_main();
 $me = hr_me();
-$roles = hr_all("SELECT role_id, name FROM $main.roles ORDER BY name");
+$roles = hr_all("SELECT role_id, name FROM roles ORDER BY name");
 $roleNames = array_column($roles, 'name', 'role_id');
 
 if (hr_is_post()) {
@@ -15,7 +14,7 @@ if (hr_is_post()) {
     $roleId = hr_in('role_id');
     $action = hr_in('action');
     $roleName = $roleNames[$roleId] ?? null;
-    $user = hr_one("SELECT user_id, username FROM $main.users WHERE user_id = ?", [$userId]);
+    $user = hr_one("SELECT user_id, username FROM users WHERE user_id = ?", [$userId]);
     try {
         if (!$user || !$roleName || !in_array($action, ['add', 'remove'], true)) {
             throw new RuntimeException('Choose a user and a role.');
@@ -26,13 +25,13 @@ if (hr_is_post()) {
         if ($action === 'remove' && $userId === $me['user_id'] && $roleName === 'Super Admin') {
             throw new RuntimeException('You cannot remove your own Super Admin role (you would lock yourself out).');
         }
-        if ($action === 'remove' && $roleName === 'Super Admin' && (int) hr_val("SELECT COUNT(*) FROM $main.user_roles WHERE role_id = ?", [$roleId]) <= 1) {
+        if ($action === 'remove' && $roleName === 'Super Admin' && (int) hr_val("SELECT COUNT(*) FROM user_roles WHERE role_id = ?", [$roleId]) <= 1) {
             throw new RuntimeException('At least one Super Admin must remain.');
         }
         if ($action === 'add') {
-            hr_exec("INSERT IGNORE INTO $main.user_roles (user_id, role_id, assigned_by) VALUES (?, ?, ?)", [$userId, $roleId, $me['user_id']]);
+            hr_exec("INSERT IGNORE INTO user_roles (user_id, role_id, assigned_by) VALUES (?, ?, ?)", [$userId, $roleId, $me['user_id']]);
         } else {
-            hr_exec("DELETE FROM $main.user_roles WHERE user_id = ? AND role_id = ?", [$userId, $roleId]);
+            hr_exec("DELETE FROM user_roles WHERE user_id = ? AND role_id = ?", [$userId, $roleId]);
         }
         hr_audit('rbac.role.' . $action, ['role' => $roleName, 'username' => $user['username']], $userId);
         hr_flash('success', ($action === 'add' ? 'Added ' : 'Removed ') . "$roleName " . ($action === 'add' ? 'to ' : 'from ') . $user['username'] . '. It applies on their next click.');
@@ -51,13 +50,13 @@ if ($search !== '') {
     array_push($params, "%$search%", "%$search%", "%$search%");
 }
 if ($roleFilter !== '') {
-    $where[] = "EXISTS (SELECT 1 FROM $main.user_roles x WHERE x.user_id = u.user_id AND x.role_id = ?)";
+    $where[] = "EXISTS (SELECT 1 FROM user_roles x WHERE x.user_id = u.user_id AND x.role_id = ?)";
     $params[] = $roleFilter;
 }
 $users = hr_all(
     "SELECT u.user_id, u.username, u.email, u.is_active, CONCAT(e.first_name, ' ', e.last_name) AS name, d.name AS department_name,
-            (SELECT GROUP_CONCAT(r.role_id ORDER BY r.name) FROM $main.user_roles ur JOIN $main.roles r ON r.role_id = ur.role_id WHERE ur.user_id = u.user_id) AS role_ids
-       FROM $main.users u LEFT JOIN employees e ON e.user_id = u.user_id LEFT JOIN departments d ON d.department_id = e.department_id
+            (SELECT GROUP_CONCAT(r.role_id ORDER BY r.name) FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = u.user_id) AS role_ids
+       FROM users u LEFT JOIN employees e ON e.user_id = u.user_id LEFT JOIN departments d ON d.department_id = e.department_id
       WHERE " . implode(' AND ', $where) . ' ORDER BY u.username LIMIT 200',
     $params
 );

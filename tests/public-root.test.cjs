@@ -81,7 +81,7 @@ test('Apache serves public assets, preserves authentication and blocks private f
     }
     for (const route of ['/.env', '/.git/config', '/composer.json', '/package-lock.json', '/firebase-admin-key.json',
         '/vision-api-sa.json', '/app/Support/navigation.php', '/bootstrap/paths.php', '/config/database/main.php',
-        '/config/assets.php', '/config/heartbeatApi.php/extra', '/config/heartbeat.php.bak', '/database/schema/hr3.sql',
+        '/config/assets.php', '/config/heartbeatApi.php/extra', '/config/heartbeat.php.bak', '/database/schema/atiera_db.sql',
         '/storage/reports/', '/resources/views/auth/login.php', '/tests/public-root.test.cjs', '/tools/cron/email_notifications.php',
         '/vendor/autoload.php', '/lib/shift/vendor/autoload.php', '/shift/vendor/autoload.php', '/HRSuperadmin/config.php',
         '/hr3/config.php', '/uploads/test.php', '/uploads/test.PHP.jpg', '/claims/uploads/test.phtml', '/picture/test.phar']) {

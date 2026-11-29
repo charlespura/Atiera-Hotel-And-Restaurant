@@ -5,13 +5,11 @@
 SET NAMES utf8mb4;
 SET @pw = '$2y$10$UARLBg9r5.lUfXSY0zUJku8BIMlEOalV6/.bH7M8eXfZJ6JECU21i'; -- Demo@12345
 
-USE hr3_employeedbhr3;
 INSERT IGNORE INTO departments (department_id, code, name, description) VALUES
   ('demo-dept-admin', 'DEMO-ADM', 'Administration (Demo)', 'Facilities, records, legal and front desk');
 INSERT IGNORE INTO positions (position_id, code, title, grade, default_hours_per_week, department_id) VALUES
   ('demo-pos-adminofficer', 'DEMO-ADMO', 'Administrative Officer', 'SG-2', 48, 'demo-dept-admin');
 
-USE hr3_maindbhr3;
 INSERT IGNORE INTO users (user_id, username, email, password_hash, is_active, is_verified, consent_accepted_at, created_at) VALUES
   ('demo-user-adminofficer', 'demo.adminofficer', 'adminofficer@demo.atiera.test', @pw, 1, 1, NOW(), NOW());
 INSERT IGNORE INTO user_profiles (user_id, first_name, last_name, timezone, locale) VALUES
@@ -19,7 +17,6 @@ INSERT IGNORE INTO user_profiles (user_id, first_name, last_name, timezone, loca
 INSERT IGNORE INTO user_roles (user_id, role_id)
 SELECT 'demo-user-adminofficer', role_id FROM roles WHERE name IN ('Administrative Officer', 'Employee');
 
-USE hr3_employeedbhr3;
 INSERT IGNORE INTO employees (employee_id, employee_code, first_name, last_name, gender, personal_email, phone, hire_date,
                               department_id, position_id, contract_type_id, status, salary_currency, salary_amount, user_id)
 SELECT 'demo-emp-adminofficer', 'DEMO-010', 'Aida', 'Admin Officer (Demo)', 'Female', 'adminofficer@demo.atiera.test', '09170000000', '2024-08-01',

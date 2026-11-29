@@ -27,7 +27,7 @@ function training_shift_conflicts(array $session, array $employeeIds): array
     $marks = implode(',', array_fill(0, count($employeeIds), '?'));
     $rows = hr_all(
         'SELECT es.employee_id, es.work_date, s.name, s.start_time, s.end_time, s.is_overnight
-           FROM ' . hr_main() . '.employee_schedules es JOIN ' . hr_main() . ".shifts s ON s.shift_id = es.shift_id
+           FROM employee_schedules es JOIN ' . "shifts s ON s.shift_id = es.shift_id
           WHERE es.work_date BETWEEN DATE_SUB(?, INTERVAL 1 DAY) AND ? AND es.employee_id IN ($marks)",
         [date('Y-m-d', $start), date('Y-m-d', $end), ...$employeeIds]
     );

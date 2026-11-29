@@ -4,13 +4,12 @@ require_once HR3_ROOT . '/app/Support/hr.php';
 hr_require('ess.profile.update');
 
 $me = hr_me();
-$main = hr_main();
 $employee = hr_employee($me['employee_id']);
 $empId = $me['employee_id'] ?? '';
 
-$balances = hr_all("SELECT t.leave_name, b.total_days, b.used_days FROM $main.employee_leave_balance b JOIN $main.leave_types t ON t.leave_type_id = b.leave_type_id
+$balances = hr_all("SELECT t.leave_name, b.total_days, b.used_days FROM employee_leave_balance b JOIN leave_types t ON t.leave_type_id = b.leave_type_id
                      WHERE b.employee_id = ? AND b.total_days > 0 ORDER BY t.leave_type_id", [$empId]);
-$shifts = hr_all("SELECT es.work_date, s.name, s.start_time, s.end_time FROM $main.employee_schedules es JOIN $main.shifts s ON s.shift_id = es.shift_id
+$shifts = hr_all("SELECT es.work_date, s.name, s.start_time, s.end_time FROM employee_schedules es JOIN shifts s ON s.shift_id = es.shift_id
                    WHERE es.employee_id = ? AND es.work_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY) ORDER BY es.work_date LIMIT 7", [$empId]);
 $payslip = hr_one("SELECT ps.payslip_id, ps.net_pay, pp.name, pp.pay_date FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
                     WHERE ps.employee_id = ? AND pp.status = 'Released' ORDER BY pp.end_date DESC LIMIT 1", [$empId]);

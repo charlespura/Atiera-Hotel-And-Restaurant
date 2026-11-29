@@ -16,9 +16,8 @@ require_once __DIR__ . '/core1.php';
 /** Approved leave of an employee touching any day from $from to $to (YYYY-MM-DD), or null. */
 function wf_leave(string $employeeId, string $from, ?string $to = null): ?array
 {
-    $main = hr_main();
-    return hr_one("SELECT l.start_date, l.end_date, l.half_day, COALESCE(t.leave_name, 'Leave') AS leave_type FROM $main.leave_requests l
-                    LEFT JOIN $main.leave_types t ON t.leave_type_id = l.leave_type_id
+    return hr_one("SELECT l.start_date, l.end_date, l.half_day, COALESCE(t.leave_name, 'Leave') AS leave_type FROM leave_requests l
+                    LEFT JOIN leave_types t ON t.leave_type_id = l.leave_type_id
                     WHERE l.employee_id = ? AND l.status = 'Approved' AND l.start_date <= ? AND l.end_date >= ? ORDER BY l.half_day IS NOT NULL LIMIT 1",
         [$employeeId, $to ?? $from, $from]);
 }
@@ -26,10 +25,9 @@ function wf_leave(string $employeeId, string $from, ?string $to = null): ?array
 /** The HR3 shift that overlaps $from–$to (datetimes), or null. Overnight shifts run into the next day. */
 function wf_shift(string $employeeId, string $from, string $to): ?array
 {
-    $main = hr_main();
     $start = strtotime($from);
     $end = strtotime($to);
-    foreach (hr_all("SELECT es.work_date, s.name, s.start_time, s.end_time, s.is_overnight FROM $main.employee_schedules es JOIN $main.shifts s ON s.shift_id = es.shift_id
+    foreach (hr_all("SELECT es.work_date, s.name, s.start_time, s.end_time, s.is_overnight FROM employee_schedules es JOIN shifts s ON s.shift_id = es.shift_id
                       WHERE es.employee_id = ? AND es.work_date BETWEEN DATE_SUB(?, INTERVAL 1 DAY) AND ?", [$employeeId, date('Y-m-d', $start), date('Y-m-d', $end)]) as $row) {
         $shiftStart = strtotime($row['work_date'] . ' ' . $row['start_time']);
         $shiftEnd = strtotime($row['work_date'] . ' ' . $row['end_time']);
@@ -117,7 +115,6 @@ function wf_staffing_areas(): array
 function wf_staffing(int $days = 7, ?string $start = null): array
 {
     $start = $start ?? date('Y-m-d');
-    $main = hr_main();
     $perAttendant = max(1, erp_amount_setting('staffing_rooms_per_attendant', 14));
     $perAgent = max(1, erp_amount_setting('staffing_arrivals_per_agent', 20));
     $perServer = max(1, erp_amount_setting('staffing_guests_per_server', 15));
@@ -140,7 +137,7 @@ function wf_staffing(int $days = 7, ?string $start = null): array
         $areas = [];
         foreach (wf_staffing_areas() as $key => [$label, $setting]) {
             $dept = erp_setting($setting);
-            $scheduled = $dept === '' ? 0 : (int) hr_val("SELECT COUNT(*) FROM $main.employee_schedules es JOIN employees e ON e.employee_id = es.employee_id
+            $scheduled = $dept === '' ? 0 : (int) hr_val("SELECT COUNT(*) FROM employee_schedules es JOIN employees e ON e.employee_id = es.employee_id
                                                           WHERE es.work_date = ? AND es.shift_id IS NOT NULL AND e.department_id = ?", [$d, $dept]);
             $areas[$key] = ['label' => $label, 'department_id' => $dept, 'need' => $need[$key], 'scheduled' => $scheduled, 'gap' => max(0, $need[$key] - $scheduled)];
         }
@@ -153,10 +150,9 @@ function wf_staffing(int $days = 7, ?string $start = null): array
 /** Active employees of a department who are free on $date: not scheduled and not on whole-day approved leave. */
 function wf_free_employees(string $departmentId, string $date): array
 {
-    $main = hr_main();
     return hr_all("SELECT e.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS name, p.title AS position FROM employees e LEFT JOIN positions p ON p.position_id = e.position_id
                     WHERE e.department_id = ? AND e.status IN (1, 2)
-                      AND NOT EXISTS (SELECT 1 FROM $main.employee_schedules es WHERE es.employee_id = e.employee_id AND es.work_date = ? AND es.shift_id IS NOT NULL)
-                      AND NOT EXISTS (SELECT 1 FROM $main.leave_requests l WHERE l.employee_id = e.employee_id AND l.status = 'Approved' AND l.half_day IS NULL AND ? BETWEEN l.start_date AND l.end_date)
+                      AND NOT EXISTS (SELECT 1 FROM employee_schedules es WHERE es.employee_id = e.employee_id AND es.work_date = ? AND es.shift_id IS NOT NULL)
+                      AND NOT EXISTS (SELECT 1 FROM leave_requests l WHERE l.employee_id = e.employee_id AND l.status = 'Approved' AND l.half_day IS NULL AND ? BETWEEN l.start_date AND l.end_date)
                     ORDER BY name", [$departmentId, $date, $date]);
 }

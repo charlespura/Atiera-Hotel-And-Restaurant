@@ -316,13 +316,12 @@ function hr3_auth_find_user(mysqli $db, string $login): ?array
 /** Everything the session needs about a person: names, main role, employee record and department. */
 function hr3_auth_load_user(mysqli $db, string $userId): ?array
 {
-    $employeeDb = hr3_audit_employee_db_name();
     return hr3_auth_one($db, "SELECT u.user_id, u.username, u.email, u.is_active, u.two_factor_enabled,
                                      (SELECT r.name FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = u.user_id ORDER BY r.name LIMIT 1) AS role_name,
                                      e.employee_id, e.first_name, e.last_name, d.department_id, d.name AS department_name
                                 FROM users u
-                                LEFT JOIN `$employeeDb`.employees e ON e.user_id = u.user_id
-                                LEFT JOIN `$employeeDb`.departments d ON d.department_id = e.department_id
+                                LEFT JOIN employees e ON e.user_id = u.user_id
+                                LEFT JOIN departments d ON d.department_id = e.department_id
                                WHERE u.user_id = ? LIMIT 1", [$userId]);
 }
 
@@ -817,8 +816,7 @@ function hr3_auth_notify(mysqli $db, string $userId, string $sourceId, string $t
 {
     try {
         require_once HR3_ROOT . '/app/Support/notification_writer.php';
-        $schema = (string) ($db->query('SELECT DATABASE()')->fetch_row()[0] ?? 'hr3_maindbhr3');
-        app_notification_write($db, $schema, 'employee', $userId, null, 'account_security', $sourceId, $title, $message, false);
+        app_notification_write($db, 'employee', $userId, null, 'account_security', $sourceId, $title, $message, false);
     } catch (Throwable $error) {
         error_log('Security notification failed: ' . $error->getMessage());
     }

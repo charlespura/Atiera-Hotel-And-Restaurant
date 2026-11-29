@@ -12,7 +12,6 @@ SET NAMES utf8mb4;
 SET @pw = '$2y$10$UARLBg9r5.lUfXSY0zUJku8BIMlEOalV6/.bH7M8eXfZJ6JECU21i'; -- Demo@12345
 SET @y = YEAR(CURDATE());
 
-USE hr3_employeedbhr3;
 INSERT IGNORE INTO departments (department_id, code, name, description) VALUES
   ('demo-dept-logistics', 'DEMO-LOG', 'Logistics (Demo)', 'Purchasing, storerooms and assets');
 INSERT IGNORE INTO positions (position_id, code, title, grade, default_hours_per_week, department_id) VALUES
@@ -20,7 +19,6 @@ INSERT IGNORE INTO positions (position_id, code, title, grade, default_hours_per
   ('demo-pos-storekeeper', 'DEMO-STK', 'Storekeeper', 'SG-2', 48, 'demo-dept-logistics'),
   ('demo-pos-finmanager', 'DEMO-FMG', 'Finance Manager', 'SG-4', 40, 'demo-dept-finance');
 
-USE hr3_maindbhr3;
 INSERT IGNORE INTO users (user_id, username, email, password_hash, is_active, is_verified, consent_accepted_at, created_at) VALUES
   ('demo-user-procurement', 'demo.procurement', 'procurement@demo.atiera.test', @pw, 1, 1, NOW(), NOW()),
   ('demo-user-inventory',   'demo.inventory',   'inventory@demo.atiera.test',   @pw, 1, 1, NOW(), NOW()),
@@ -43,7 +41,6 @@ SELECT d.user_id, r.role_id
         SELECT 'demo-user-finmanager', 'Employee') d
   JOIN roles r ON r.name = d.role;
 
-USE hr3_employeedbhr3;
 INSERT IGNORE INTO employees (employee_id, employee_code, first_name, last_name, gender, personal_email, phone, hire_date,
                               department_id, position_id, contract_type_id, status, salary_currency, salary_amount, user_id)
 SELECT e.employee_id, e.code, e.first_name, e.last_name, e.gender, e.email, '09170000000', '2024-08-01', e.dept, e.pos,
