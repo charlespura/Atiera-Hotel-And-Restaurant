@@ -63,6 +63,7 @@ function hr_notification_meta_map(): array
         'payslips' => ['HR4 · Payroll', 'banknote', 'success'],
         'compensation_adjustments' => ['HR4 · Compensation', 'trending-up', 'success'],
         'benefit_enrollments' => ['HR4 · Benefits', 'heart-pulse', 'danger'],
+        'diag_requests' => ['HR4 · Diagnostics', 'stethoscope', 'info'],
         'separations' => ['HR4 · Separation', 'log-out', 'danger'],
         // ADM Administrative
         'facility_reservations' => ['ADM · Facilities', 'building-2', 'accent'],

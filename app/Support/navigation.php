@@ -47,7 +47,7 @@ function hr3_navigation_base_path(array $server, ?string $siteRoot = null): stri
     $directory = dirname($script);
     $modules = ['shift', 'leave', 'claims', 'timesheet', 'timeAndattendance', 'timeCheck', 'employee', 'settings', 'user', 'include',
         'careers', 'recruitment', 'applicants', 'onboarding', 'performance', 'recognition', 'competency', 'learning', 'training',
-        'succession', 'ess', 'overtime', 'announcements', 'verify', 'administrative', 'logistics', 'financials', 'hotel', 'restaurant', 'fleet', 'booking', 'staffing', 'payroll', 'compensation', 'benefits', 'separation', 'analytics', 'rbac'];
+        'succession', 'ess', 'overtime', 'announcements', 'verify', 'administrative', 'logistics', 'financials', 'hotel', 'restaurant', 'fleet', 'booking', 'staffing', 'payroll', 'compensation', 'benefits', 'diagnostics', 'separation', 'analytics', 'rbac'];
     if (in_array(basename($directory), $modules, true)) {
         $directory = dirname($directory);
     }
@@ -79,6 +79,7 @@ function hr3_navigation_pages(): array
         'payroll' => ['periods', 'contributions'],
         'compensation' => ['grades', 'adjustments'],
         'benefits' => ['plans', 'myBenefits'],
+        'diagnostics' => ['requests', 'new', 'setup', 'reports'],
         'separation' => ['requests'],
         'analytics' => ['overview'],
         // Roles and permissions

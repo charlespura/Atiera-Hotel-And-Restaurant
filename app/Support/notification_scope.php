@@ -111,6 +111,7 @@ function hr_notification_targets(string $source, bool $own): array
         'payslips' => ['/ess/payslips.php'],
         'compensation_adjustments' => ['/compensation/adjustments.php'],
         'benefit_enrollments' => ['/benefits/plans.php', '/benefits/myBenefits.php'],
+        'diag_requests' => ['/diagnostics/requests.php'],
         'separations' => ['/separation/requests.php', '/ess/resign.php'],
         'onboarding_tasks' => ['/onboarding/tasks.php'],
         'competency_assessments' => ['/competency/assessments.php'],
@@ -162,6 +163,7 @@ function hr_notification_page_allowed(string $path): bool
         '/compensation/adjustments.php' => ['compensation.manage', 'compensation.approve'],
         '/benefits/plans.php' => ['benefits.manage'],
         '/benefits/myBenefits.php' => ['benefits.enroll'],
+        '/diagnostics/requests.php' => ['diagnostic.request', 'diagnostic.approve', 'diagnostic.bill'],
         '/separation/requests.php' => ['separation.clearance.sign', 'separation.approve'],
     ];
     if (isset($modulePages[$path])) {
@@ -194,6 +196,10 @@ function hr_notification_link(array $notification): ?string
             if (in_array($source, ['onboarding_tasks', 'competency_assessments'], true)
                 && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $sourceId)) {
                 $path .= '?employee=' . rawurlencode($sourceId);
+            }
+            // A diagnostic check-up notification opens that request.
+            if ($source === 'diag_requests' && preg_match('/^[0-9a-f-]{36}$/i', $sourceId)) {
+                $path .= '?id=' . rawurlencode($sourceId);
             }
             return $path;
         }
