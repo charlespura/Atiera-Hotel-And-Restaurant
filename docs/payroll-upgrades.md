@@ -1,4 +1,4 @@
-# Payroll: employer shares, loans and service charge
+# Payroll: employer shares, loans, service charge, remittances and year-end tax
 
 These features extend HR4 payroll ([app/Support/hr4.php](../app/Support/hr4.php)). Payroll still runs **compute → approve → release in FIN**. Each feature below adds to that flow; none adds a new place where money is paid.
 
@@ -95,3 +95,40 @@ The Service Charge Law gives 100% of the service charge collected to the covered
 - The share is a taxable earning on the payslip ("Service charge share, N days worked"). The period page and the Service charge page show who got what.
 
 **3. FIN books it.** Releasing the payroll debits **2170** for the shares. Salary expense 5100 stays salary only. The 2170 balance is always the service charge still waiting to be shared.
+
+## Remittance reports
+
+Migration: `database/migrations/20261212_remittances_year_end.sql` · Rules: [app/Support/remittances.php](../app/Support/remittances.php) · Page: **Payroll → Remittances** ([payroll/remittances.php](../public/payroll/remittances.php)), also under FIN as *Government Remittances* for accountants.
+
+Every report is built from **released** payslips only, and a payroll belongs to the month its period ends in. Payrolls of that month that are not released yet are named in a warning and left out.
+
+| Tab | Agency layout | Columns |
+| --- | --- | --- |
+| SSS contributions (R3) | Contribution collection list | SS number, name, MSC, SS employee and employer share, EC, MPF employee and employer share (the part of the credit above ₱20,000), total |
+| SSS loans | Loan collection list | SS number, name, loan type, loan number, amount deducted |
+| PhilHealth RF-1 | Remittance report | PIN, last / first name, M.I., monthly basic salary, personal and employer share |
+| Pag-IBIG MCRF | Membership contribution remittance | MID number, name, monthly compensation (up to ₱10,000), employee and employer share |
+| Pag-IBIG loans | STLRF | MID number, name, loan type, loan number, amount |
+| BIR 1601-C | Monthly return | Lines 14 to 27 (total compensation, non-taxable 13th month and contributions, taxable compensation, tax withheld, year-end adjustment, tax to remit), with a per-employee schedule |
+| Alphalist (year) | 1604-C schedule | TIN, name, employment dates, gross, non-taxable 13th month, contributions, taxable, tax due, withheld, year-end adjustment, difference |
+
+- Every table has **PDF / Excel** buttons. These go through the protected exports (report *Government remittances*, identity confirmed) and carry the export ID and the name of whoever made the file.
+- Use them to fill in the agencies' online forms. The system does not make the SSS R3 text file or the BIR alphalist DAT file.
+- The HR head keeps the employer's registered name, address, TIN, RDO, and the SSS, PhilHealth and Pag-IBIG employer numbers in **Employer details**.
+- Full government ID numbers show only to people with company-wide `employee.sensitive.view` (payroll officer, Admin). Everyone else sees them masked. A missing number is marked *missing*.
+
+## Year-end tax adjustment
+
+The **last regular payroll of December** (the period ending December 31) settles each employee's income tax for the year. Setting: `year_end_adjustment`.
+
+**Taxable for the year:**
+
+- every regular payroll of the year (gross minus the employee's SSS, PhilHealth and Pag-IBIG), plus
+- 13th-month pay above the ₱90,000 ceiling.
+
+**How the adjustment works:**
+
+- **Tax due** comes from the annual TRAIN table (`annual_tax_brackets`, editable on Rates and tax table). Withheld means every other payroll of the year plus this one.
+- The difference is withheld now, or refunded. The payslip shows "Year-end tax adjustment" or "Year-end tax refund" and a note with the figures. A refund is never more than was withheld.
+- FIN credits 2140 with the tax plus the adjustment.
+- After this payroll, the alphalist shows a difference of zero. Employees who left during the year are settled in their final pay instead.

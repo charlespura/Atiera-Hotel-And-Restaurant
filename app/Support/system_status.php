@@ -28,7 +28,7 @@ function hr3_system_departments(): array
             ['main:attendance', 'main:employee_schedules', 'main:leave_requests', 'main:timesheet', 'main:claims', 'overtime_requests', 'ob_requests'],
             ['timeAndattendance', 'timeCheck', 'shift', 'timesheet', 'leave', 'claims', 'overtime', 'staffing']],
         'HR4' => ['Payroll & HCM', '/payroll/periods.php',
-            ['salary_grades', 'payroll_periods', 'benefit_plans', 'separations', 'diag_requests', 'payslips.sss_er', 'employee_loans', 'service_charge_pools'],
+            ['salary_grades', 'payroll_periods', 'benefit_plans', 'separations', 'diag_requests', 'payslips.sss_er', 'employee_loans', 'service_charge_pools', 'annual_tax_brackets'],
             ['payroll', 'compensation', 'benefits', 'diagnostics', 'separation', 'analytics', 'loans']],
         'ADM' => ['Administrative', '/administrative/facilities.php',
             ['facilities', 'records_documents', 'legal_matters', 'visitors'],

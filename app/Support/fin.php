@@ -477,7 +477,7 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                     throw new RuntimeException('This payroll is no longer approved in HR4.');
                 }
                 $byDept = hr_all("SELECT e.department_id, SUM(ps.gross_pay) gross, SUM(ps.sss) sss, SUM(ps.philhealth) ph, SUM(ps.pagibig) pi,
-                                         SUM(ps.withholding_tax) tax, SUM(ps.total_deductions) ded, SUM(ps.net_pay) net,
+                                         SUM(ps.withholding_tax + ps.tax_adjustment) tax, SUM(ps.total_deductions) ded, SUM(ps.net_pay) net,
                                          SUM(ps.sss_er + ps.sss_ec) sss_er, SUM(ps.philhealth_er) ph_er, SUM(ps.pagibig_er) pi_er, SUM(ps.service_charge) sc
                                     FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id
                                    WHERE ps.period_id = ? GROUP BY e.department_id", [$period['period_id']]);

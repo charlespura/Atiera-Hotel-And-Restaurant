@@ -45,6 +45,7 @@ function hr_module_pages(): array
         'government_ids' => ['Government IDs', ['government id', 'sss', 'philhealth', 'pag-ibig', 'tin', 'bank'], '/employee/governmentIds.php', 'employee.sensitive.view'],
         'payroll_periods' => ['Payroll periods', ['payroll', 'payrun', 'compute pay'], '/payroll/periods.php', 'payroll.run'],
         'service_charge' => ['Service charge sharing (RA 11360)', ['service charge', 'ra 11360', 'tip', 'sc share'], '/payroll/serviceCharge.php', 'payroll.run'],
+        'remittances' => ['Government remittances (SSS R3, PhilHealth RF-1, Pag-IBIG MCRF, BIR 1601-C, alphalist)', ['remittance', 'r3', 'rf-1', 'mcrf', '1601-c', 'alphalist', 'contribution report'], '/payroll/remittances.php', 'payroll.run'],
         'payroll_rates' => ['Payroll rates and tax table', ['tax', 'contribution', 'sss rate', 'withholding'], '/payroll/contributions.php', 'payroll.run'],
         'salary_grades' => ['Salary grades', ['salary grade', 'pay scale', 'compensation'], '/compensation/grades.php', 'compensation.manage'],
         'salary_adjustments' => ['Salary adjustments', ['raise', 'increase', 'salary adjustment'], '/compensation/adjustments.php', 'compensation.manage'],
