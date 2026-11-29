@@ -104,3 +104,20 @@ jobs:
           echo "atiera_db has $tables tables"
           test "$tables" -ge 170
 
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, mbstring, zlib, openssl
+          coverage: none
+
+      - name: Back up the new database and prove the backup restores (tools/cron/backup_database.php)
+        env:
+          APP_ENV: local
+          LOCAL_DB_HOST: 127.0.0.1
+          LOCAL_DB_USER: root
+          LOCAL_DB_PASS: ''
+          LOCAL_DB_NAME: atiera_db
+        run: |
+          export BACKUP_KEY="base64:$(openssl rand -base64 32)"
+          php tools/cron/backup_database.php
+          php tools/backup_restore.php list

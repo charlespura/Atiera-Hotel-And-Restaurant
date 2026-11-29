@@ -239,6 +239,8 @@ function hr3_system_setting_checks(): array
             'Must be false on the live server, so visitors never see error details.'],
         ['HR_DATA_KEY', trim((string) hr3_env('HR_DATA_KEY', '')) !== '',
             'Encryption key for government ID and bank numbers. Keep a copy with your database backups.'],
+        ['Backup key', trim((string) hr3_env('BACKUP_KEY', '')) !== '' || trim((string) hr3_env('HR_DATA_KEY', '')) !== '',
+            'BACKUP_KEY (or HR_DATA_KEY when it is not set) encrypts the daily database backups. Keep a copy off this server: without it no backup can be read.'],
         ['Error log folder', is_dir($logs) && is_writable($logs),
             'storage/logs must be writable so errors are recorded instead of shown.'],
     ];
