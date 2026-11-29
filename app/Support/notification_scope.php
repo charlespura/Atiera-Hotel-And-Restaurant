@@ -109,6 +109,7 @@ function hr_notification_targets(string $source, bool $own): array
         'employee_job_history' => ['/employee/jobHistory.php', '/ess/home.php'],
         'payroll_periods' => ['/payroll/periods.php'],
         'payslips' => ['/ess/payslips.php'],
+        'employee_loans' => $own ? ['/loans/myLoans.php'] : ['/loans/requests.php', '/loans/myLoans.php'],
         'compensation_adjustments' => ['/compensation/adjustments.php'],
         'benefit_enrollments' => ['/benefits/plans.php', '/benefits/myBenefits.php'],
         'diag_requests' => ['/diagnostics/requests.php'],

@@ -79,7 +79,7 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 | 3 | ~~Applicant forgot password~~ **Done (Nov 21, 2026)** | Careers sign-in → Forgot password? | §4.1 |
 | 4 | Email the applicant when an interview is scheduled | Today only offers are emailed; interviews show only on the portal | §4.3 |
 | 5 | One approval engine plus a "My approvals" inbox | Every module approves differently; approvers must visit many pages | §3.1 |
-| 6 | Payroll: ~~13th-month run~~ (**done Nov 21, 2026**), loans and cash advances | Loans and cash advances are still missing | §7.1 |
+| 6 | Payroll: ~~13th-month run~~ (**done Nov 21, 2026**), ~~loans and cash advances~~ (**done Nov 29, 2026**) | Done: [payroll-upgrades.md](payroll-upgrades.md) | §7.1 |
 | 7 | Government remittance reports (SSS, PhilHealth, Pag-IBIG, BIR) | Payroll is not complete until contributions can be filed | §7.1 |
 | 8 | Leave accrual and pro-rating | New hires get the full year's leave on day one (known limitation) | §6.2 |
 | 9 | ~~Overtime request and pre-approval~~ **Done (Nov 21, 2026)** | HR3 → Overtime; payroll pays only approved overtime | §6.3 |
@@ -262,7 +262,7 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 | --- | --- | --- | --- |
 | **Document requests:** COE, BIR 2316, payslip copy, with a verification code ([public/ess/documents.php](../public/ess/documents.php)) | Done (Nov 21, 2026) | — | — |
 | Overtime request: **File overtime** shortcut on the Self-Service home | Done (Nov 21, 2026) | — | — |
-| Loan and cash advance request (see §7.1) | Missing | P2 | M |
+| Loan and cash advance request: Self-Service → My loans ([public/loans/myLoans.php](../public/loans/myLoans.php)) | Done (Nov 29, 2026) | — | — |
 | More fields in profile change requests: address, civil status, emergency contact, dependents (today only mobile number, personal email and preferred name) | Partial | P2 | S |
 | Announcements and policy acknowledgment ([public/announcements/board.php](../public/announcements/board.php)) | Done (Nov 21, 2026) | — | — |
 | Same Self-Service pages in the mobile app | Missing | P2 | L |
@@ -331,7 +331,7 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | Improvement | Status | Priority | Effort |
 | --- | --- | --- | --- |
 | **13th-month pay run** (December, from basic pay earned in the year) | Done (Nov 21, 2026) | — | — |
-| **Loans and cash advances:** SSS and Pag-IBIG salary loans, company advances, with installments deducted each period | Missing | P1 | M |
+| **Loans and cash advances:** SSS and Pag-IBIG salary loans, company advances, with installments deducted each period ([payroll-upgrades.md](payroll-upgrades.md)) | Done (Nov 29, 2026) | — | — |
 | **Government remittance reports:** SSS R3 / contribution list, PhilHealth RF-1, Pag-IBIG MCRF, BIR 1601-C | Missing | P1 | L |
 | Year-end tax: annualized withholding, BIR 2316 per employee, alphalist | Missing | P2 | L |
 | **Service charge distribution** (hotel and restaurant: 100% to covered employees, RA 11360) | Missing | P2 | M |
@@ -382,7 +382,7 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | **8.2 Employee relations and discipline** | Incident report → notice to explain → hearing → decision, following DOLE's twin-notice rule | HR4 Core HR, or Administrative Legal | P2 | L |
 | **8.3 Announcements and policies** | Done (Nov 21, 2026): memos, policies, acknowledgment tracking | HR2 | — | — |
 | **8.4 Overtime and official business** | Done (Nov 21, 2026) | HR3 | — | — |
-| **8.5 Loans and cash advances** | Requests, approval, installment schedule, payroll deduction | HR4 | P1 | M |
+| **8.5 Loans and cash advances** | Done (Nov 29, 2026): requests, approval, FIN payout, installment schedule, payroll deduction, final pay | HR4 | — | — |
 | **8.6 Health and safety** | Workplace incidents, first aid, safety trainings, health cards | HR3/HR4, with Administrative Legal | P3 | M |
 | **8.7 Employee surveys** | Engagement and pulse surveys with anonymous results | HR2 | P3 | M |
 | **8.8 Manpower planning** | Yearly headcount and cost plan per department, linked to requisitions and the FIN1 budget | HR1 + FIN1 | P3 | L |

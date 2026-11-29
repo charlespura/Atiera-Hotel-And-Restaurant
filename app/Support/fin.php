@@ -6,12 +6,13 @@
  *   fin_post()                               the ONE place a journal entry is written; every module that
  *                                            moves money calls it, so the books always match the modules
  *   fin_budget_*()                           budget check, commitments and actual spending
- *   fin_sync_hr_vouchers()                   approved payroll, claims and final pay become payment vouchers
+ *   fin_sync_hr_vouchers()                   approved payroll, claims, final pay and company loans become payment vouchers
  *   fin_release_voucher()                    paying a voucher updates HR / LOG1 and posts the entry
  *
  * Tables: database/migrations/20261127_logistics1_financials.sql (employee database).
  */
 require_once __DIR__ . '/hr.php';
+require_once __DIR__ . '/loans.php';
 
 const FIN_ACCOUNT_TYPES = ['Asset', 'Liability', 'Equity', 'Revenue', 'Expense'];
 const FIN_PAY_METHODS = ['Bank transfer', 'Check', 'Cash', 'E-wallet'];
@@ -427,6 +428,18 @@ function fin_sync_hr_vouchers(): void
                 fin_release_voucher($v, 'Bank transfer', 'Paid in the mobile app', '1010', true);
             }
 
+            // HR4 company loans and cash advances: approved ones wait for the money to be paid out.
+            foreach (hr_all("SELECT l.loan_id, l.loan_no, l.loan_type, l.principal, e.department_id, CONCAT(e.first_name, ' ', e.last_name) AS name
+                               FROM employee_loans l JOIN employees e ON e.employee_id = l.employee_id
+                              WHERE l.status = 'Approved' AND l.released_at IS NULL AND l.loan_type IN ('Cash advance', 'Salary loan')") as $l) {
+                fin_upsert_voucher('employee_loans', $l['loan_id'], 'Employee loan', $l['name'], $l['department_id'],
+                    $l['loan_type'] . ' ' . $l['loan_no'] . ' to ' . $l['name'], (float) $l['principal'], 0.0);
+            }
+            foreach (hr_all("SELECT v.source_id, l.status FROM fin_vouchers v JOIN employee_loans l ON l.loan_id = v.source_id
+                              WHERE v.source_type = 'employee_loans' AND v.status IN ('Approved', 'Pending approval') AND l.status <> 'Approved'") as $v) {
+                fin_void_voucher('employee_loans', $v['source_id'], 'The loan is now ' . $v['status'] . ' in HR4.');
+            }
+
             // HR4 final pay of completed separations.
             foreach (hr_all("SELECT s.separation_id, s.final_pay_amount, e.department_id, CONCAT(e.first_name, ' ', e.last_name) AS name
                                FROM separations s JOIN employees e ON e.employee_id = s.employee_id
@@ -488,7 +501,13 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                         $employerUsage[$row['department_id']] = ($employerUsage[$row['department_id']] ?? 0) + $employer;
                     }
                 }
-                $other = $totals['ded'] - $totals['sss'] - $totals['ph'] - $totals['pi'] - $totals['tax'];
+                // Loan installments: company loans reduce Advances to employees (1120); SSS and Pag-IBIG loans are
+                // owed to the agency until remitted (2115, 2135).
+                $loanLines = loan_period_by_account($period['period_id']);
+                $other = $totals['ded'] - $totals['sss'] - $totals['ph'] - $totals['pi'] - $totals['tax'] - array_sum($loanLines);
+                foreach ($loanLines as $account => $amount) {
+                    $lines[] = fin_cr($account, $amount, null, ['1120' => 'Loan and cash advance installments', '2115' => 'SSS loan amortizations', '2135' => 'Pag-IBIG loan amortizations'][$account]);
+                }
                 $gap = fin_round($totals['gross'] - $totals['ded'] - $totals['net']);
                 if (abs($gap) > 1) {
                     throw new RuntimeException('Payslip totals do not add up (gross − deductions ≠ net by ' . hr_money($gap) . '). Recompute the payroll in HR4.');
@@ -513,7 +532,24 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                     hr_notify('employee', $row['user_id'], null, 'payslips', $row['payslip_id'], 'Your payslip is ready',
                         $period['name'] . ': net pay ' . hr_money($row['net_pay']) . '. Open Self-Service > My payslips.');
                 }
+                loan_close_paid_after_release($period['period_id']);
                 hr_audit('hr4.payroll.release', ['period_id' => $period['period_id'], 'voucher_no' => $v['voucher_no']]);
+                break;
+
+            case 'employee_loans':
+                $loan = hr_one("SELECT l.*, e.department_id, e.user_id FROM employee_loans l JOIN employees e ON e.employee_id = l.employee_id WHERE l.loan_id = ? FOR UPDATE", [$v['source_id']]);
+                if (!$loan || $loan['status'] !== 'Approved' || $loan['released_at']) {
+                    throw new RuntimeException('This loan is no longer approved in HR4.');
+                }
+                fin_post('Employee loan', $loan['loan_id'], $today, $loan['loan_type'] . ' ' . $loan['loan_no'] . ' to ' . $v['payee_name'],
+                    [fin_dr('1120', $loan['principal'], $loan['department_id'], $loan['loan_type'] . ' ' . $loan['loan_no']), fin_cr($cashAccount, $loan['principal'])], 'Posted', $userId);
+                // Payrolls ending from today deduct the installments.
+                hr_exec("UPDATE employee_loans SET status = 'Active', released_at = NOW(), start_date = ? WHERE loan_id = ?", [$today, $loan['loan_id']]);
+                if ($loan['user_id']) {
+                    hr_notify('employee', $loan['user_id'], null, 'employee_loans', $loan['loan_id'], 'Loan released',
+                        $loan['loan_type'] . ' ' . $loan['loan_no'] . ' of ' . hr_money($loan['principal']) . ' was paid to you by ' . strtolower($method)
+                        . '. Each payroll from now on deducts ' . hr_money($loan['installment']) . ' until it is paid.');
+                }
                 break;
 
             case 'claims':
@@ -541,10 +577,14 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                 if (!$separation || $separation['status'] !== 'Completed' || $separation['final_pay_paid_at']) {
                     throw new RuntimeException('This final pay is not waiting for payment.');
                 }
+                // A cash advance or salary loan taken off the final pay was still pay earned: it settles Advances to employees.
+                $loanSettled = fin_round((float) (json_decode((string) $separation['final_pay_breakdown'], true)['loan_deduction'] ?? 0));
+                $earned = fin_round((float) $separation['final_pay_amount'] + $loanSettled);
                 fin_post('Final pay', $separation['separation_id'], $today, 'Final pay of ' . $v['payee_name'],
-                    [fin_dr('5100', $separation['final_pay_amount'], $separation['department_id'], 'Final pay'), fin_cr($cashAccount, $separation['final_pay_amount'])], 'Posted', $userId);
+                    [fin_dr('5100', $earned, $separation['department_id'], 'Final pay'), fin_cr('1120', $loanSettled, null, 'Loans settled from final pay'),
+                     fin_cr($cashAccount, $separation['final_pay_amount'])], 'Posted', $userId);
                 hr_exec('UPDATE separations SET final_pay_paid_at = NOW() WHERE separation_id = ?', [$separation['separation_id']]);
-                fin_budget_record('fin_vouchers', $v['voucher_id'], 'Actual', $year, (string) $separation['department_id'], ['5100' => (float) $separation['final_pay_amount']]);
+                fin_budget_record('fin_vouchers', $v['voucher_id'], 'Actual', $year, (string) $separation['department_id'], ['5100' => $earned]);
                 break;
 
             case 'fin_bills':

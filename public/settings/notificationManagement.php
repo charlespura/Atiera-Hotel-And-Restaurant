@@ -36,7 +36,7 @@ const NOTIFICATION_TYPES = [
     'applications' => 'Job application', 'interviews' => 'Interview', 'job_offers' => 'Job offer', 'job_requisitions' => 'Job requisition',
     'probation_reviews' => 'Probation review', 'appraisals' => 'Appraisal', 'my_appraisal' => 'My appraisal', 'recognitions' => 'Recognition',
     'courses' => 'Course', 'training_sessions' => 'Training session', 'ess_change_requests' => 'Profile change request',
-    'employee_job_history' => 'Job change', 'payroll_periods' => 'Payroll', 'payslips' => 'Payslip',
+    'employee_job_history' => 'Job change', 'payroll_periods' => 'Payroll', 'payslips' => 'Payslip', 'employee_loans' => 'Loan or cash advance',
     'compensation_adjustments' => 'Pay adjustment', 'benefit_enrollments' => 'Benefit enrollment', 'diag_requests' => 'Diagnostic check-up', 'separations' => 'Separation',
     'onboarding_tasks' => 'Onboarding task', 'competency_assessments' => 'Competency rating', 'succession_plans' => 'Succession plan',
 ];
