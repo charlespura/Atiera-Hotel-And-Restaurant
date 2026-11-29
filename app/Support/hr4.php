@@ -13,10 +13,12 @@
  *   deductions       SSS, PhilHealth, Pag-IBIG, BIR withholding tax (payroll_settings, tax_brackets),
  *                    active HR4 benefit enrollments (employee share) and loan installments (app/Support/loans.php)
  *   employer share   SSS (with EC), PhilHealth and Pag-IBIG paid by ATIERA on top (hr4_employer_shares)
+ *   service charge   share of the CORE2 service charge by days worked, for covered staff (app/Support/service_charge.php)
  * This is a teaching implementation: verify rates and rules with an accountant before real use.
  */
 require_once __DIR__ . '/hr.php';
 require_once __DIR__ . '/loans.php';
+require_once __DIR__ . '/service_charge.php';
 
 function hr4_overlap_days(string $aStart, string $aEnd, string $bStart, string $bEnd): int
 {
@@ -150,6 +152,8 @@ function hr4_compute_period(string $periodId): array
     return hr_tx(function () use ($period, $periodId, $employees, $start, $end, $periodDays, $workDays, $hoursPerDay, $holidays, $otNeedsApproval) {
         hr_exec('DELETE FROM payslips WHERE period_id = ?', [$periodId]);
         $totals = ['count' => 0, 'gross' => 0.0, 'net' => 0.0, 'unapproved_ot_hours' => 0.0];
+        // RA 11360: 100% of the service charge available goes to covered staff, by days worked.
+        $serviceCharges = sc_distribution($period, $employees);
         foreach ($employees as $emp) {
             $monthly = (float) $emp['salary_amount'];
             $daily = $monthly / $workDays;
@@ -205,7 +209,8 @@ function hr4_compute_period(string $periodId): array
             $excused = hr4_excused_hours($emp['employee_id'], (string) $emp['user_id'], $start, $end, $hoursPerDay);
             $lateUndertime = round(max(0, (float) $ts['late'] / 60 + (float) $ts['ut'] - $excused) * $hourly, 2);
             $unpaid = round($unpaidDays * $daily, 2);
-            $gross = round(max(0, $basic + $overtimePay + $nightPay + $holidayPay - $lateUndertime - $unpaid), 2);
+            $serviceCharge = $serviceCharges['shares'][$emp['employee_id']] ?? ['amount' => 0.0, 'days' => 0];
+            $gross = round(max(0, $basic + $overtimePay + $nightPay + $holidayPay - $lateUndertime - $unpaid) + $serviceCharge['amount'], 2);
 
             $gov = $employedDays > 0 ? hr4_statutory($monthly) : ['sss' => 0, 'philhealth' => 0, 'pagibig' => 0];
             $employer = $employedDays > 0 ? hr4_employer_shares($monthly) : ['msc' => 0, 'sss_er' => 0, 'sss_ec' => 0, 'philhealth_er' => 0, 'pagibig_er' => 0];
@@ -225,7 +230,8 @@ function hr4_compute_period(string $periodId): array
                 'regular_hours' => max(0, (float) $ts['total'] - $workedOt), 'overtime_hours' => $paidOt, 'night_diff_hours' => $nightHours,
                 'holiday_hours' => round($holidayHours, 2), 'late_minutes' => (int) $ts['late'], 'undertime_hours' => (float) $ts['ut'],
                 'unpaid_leave_days' => $unpaidDays, 'basic_pay' => $basic, 'overtime_pay' => $overtimePay, 'night_diff_pay' => $nightPay,
-                'holiday_pay' => $holidayPay, 'late_undertime_deduction' => $lateUndertime, 'unpaid_leave_deduction' => $unpaid, 'gross_pay' => $gross,
+                'holiday_pay' => $holidayPay, 'service_charge' => $serviceCharge['amount'], 'service_charge_days' => $serviceCharge['days'],
+                'late_undertime_deduction' => $lateUndertime, 'unpaid_leave_deduction' => $unpaid, 'gross_pay' => $gross,
                 'sss' => $gov['sss'], 'philhealth' => $gov['philhealth'], 'pagibig' => $gov['pagibig'],
                 'sss_msc' => $employer['msc'], 'sss_er' => $employer['sss_er'], 'sss_ec' => $employer['sss_ec'],
                 'philhealth_er' => $employer['philhealth_er'], 'pagibig_er' => $employer['pagibig_er'],
@@ -240,6 +246,8 @@ function hr4_compute_period(string $periodId): array
             $totals['gross'] += $gross;
             $totals['net'] += $net;
         }
+        sc_save_pool($serviceCharges['pool']);
+        $totals['service_charge'] = $serviceCharges['pool']['distributed'];
         hr_exec("UPDATE payroll_periods SET status = 'Computed', computed_by = ?, computed_at = NOW(), approved_by = NULL, approved_at = NULL WHERE period_id = ?",
             [$_SESSION['user_id'] ?? null, $periodId]);
         return $totals;
@@ -352,6 +360,7 @@ function hr4_payslip_html(array $p): string
         . ($p['overtime_pay'] > 0 ? $row('Overtime', $p['overtime_pay'], $p['overtime_hours'] . ' h') : '')
         . ($p['night_diff_pay'] > 0 ? $row('Night differential', $p['night_diff_pay'], $p['night_diff_hours'] . ' h') : '')
         . ($p['holiday_pay'] > 0 ? $row('Holiday premium', $p['holiday_pay'], $p['holiday_hours'] . ' h') : '')
+        . ((float) ($p['service_charge'] ?? 0) > 0 ? $row('Service charge share', $p['service_charge'], rtrim(rtrim((string) $p['service_charge_days'], '0'), '.') . ' day(s) worked') : '')
         . ($p['late_undertime_deduction'] > 0 ? $row('Less: late / undertime', -$p['late_undertime_deduction'], $p['late_minutes'] . ' min late, ' . $p['undertime_hours'] . ' h undertime') : '')
         . ($p['unpaid_leave_deduction'] > 0 ? $row('Less: unpaid leave', -$p['unpaid_leave_deduction'], $p['unpaid_leave_days'] . ' day(s)') : '');
     $deductions = $row('SSS', $p['sss']) . $row('PhilHealth', $p['philhealth']) . $row('Pag-IBIG', $p['pagibig'])

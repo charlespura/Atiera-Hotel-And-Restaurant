@@ -76,7 +76,7 @@ function hr3_navigation_pages(): array
         'succession' => ['plans'],
         'ess' => ['home', 'profileRequests', 'documents', 'payslips', 'resign'],
         // HR4 Compensation and HCM
-        'payroll' => ['periods', 'contributions'],
+        'payroll' => ['periods', 'contributions', 'serviceCharge'],
         'loans' => ['requests', 'myLoans'],
         'compensation' => ['grades', 'adjustments'],
         'benefits' => ['plans', 'myBenefits'],

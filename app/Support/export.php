@@ -67,6 +67,7 @@ function hr_export_reports(): array
         'employees' => ['Employee masterlist and job history', 'HR4', 'password', ['employee/employee.php', 'employee/jobHistory.php']],
         'payroll' => ['Payroll register', 'HR4', 'confirm', ['payroll/periods.php']],
         'loans' => ['Loans and cash advances', 'HR4', 'password', ['loans/requests.php']],
+        'service_charge' => ['Service charge sharing', 'HR4', 'password', ['payroll/serviceCharge.php']],
         'compensation' => ['Salary grades and adjustments', 'HR4', 'confirm', ['compensation/grades.php', 'compensation/adjustments.php']],
         'benefits' => ['Benefit plans and enrollments', 'HR4', 'password', ['benefits/plans.php']],
         'diagnostics' => ['Diagnostic scheduling and SOA ledger (CSV / Excel buttons)', 'HR4', 'password', []],

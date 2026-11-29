@@ -177,6 +177,7 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
       </tbody><tfoot>
         <tr><th colspan="2">Subtotal</th><th class="hr-num"><?= hr_money($order['subtotal']) ?></th><th colspan="2"></th></tr>
         <?php if ((float) $order['discount'] > 0): ?><tr><th colspan="2">Discount <small class="hr-muted"><?= hr_e($order['discount_reason'] ?? '') ?></small></th><th class="hr-num">−<?= hr_money($order['discount']) ?></th><th colspan="2"></th></tr><?php endif; ?>
+        <?php if ((float) $order['service_charge'] > 0): ?><tr><th colspan="2">Service charge <?= hr_e(rtrim(rtrim(number_format(sc_rate() * 100, 2), '0'), '.')) ?>% <small class="hr-muted">goes to the staff (RA 11360)</small></th><th class="hr-num"><?= hr_money($order['service_charge']) ?></th><th colspan="2"></th></tr><?php endif; ?>
         <tr><th colspan="2">Total (VAT included)</th><th class="hr-num"><?= hr_money($order['total']) ?></th><th colspan="2"><small class="hr-muted">VAT <?= hr_money(fin_vat_split((float) $order['total'])[1]) ?></small></th></tr>
       </tfoot></table></div>
       <?php if ($order['status'] !== 'Open'): ?><p class="hr-muted"><?= hr_e($order['payment_method'] ?? '') ?> · <?= hr_datetime($order['closed_at']) ?><?= $order['void_reason'] ? ' · Void: ' . hr_e($order['void_reason']) : '' ?><?= $order['stock_note'] ? '<br>' . hr_e($order['stock_note']) : '' ?></p>
@@ -228,7 +229,7 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
 
 <?php elseif ($tab === 'sales'):
     $day = hr_date_in('day') ?: date('Y-m-d');
-    $rows = hr_all("SELECT o.outlet_id, ou.name, COUNT(*) AS orders, SUM(o.covers) AS covers, SUM(o.total) AS total, SUM(o.discount) AS discounts
+    $rows = hr_all("SELECT o.outlet_id, ou.name, COUNT(*) AS orders, SUM(o.covers) AS covers, SUM(o.total - o.service_charge) AS total, SUM(o.discount) AS discounts, SUM(o.service_charge) AS service_charge
                       FROM rest_orders o JOIN rest_outlets ou ON ou.outlet_id = o.outlet_id WHERE o.status IN ('Paid', 'Charged to room') AND DATE(o.closed_at) = ? GROUP BY o.outlet_id", [$day]);
     $methods = hr_all("SELECT payment_method, COUNT(*) n, SUM(total) total FROM rest_orders WHERE status IN ('Paid', 'Charged to room') AND DATE(closed_at) = ? GROUP BY payment_method", [$day]);
     $top = hr_all("SELECT l.name, SUM(l.qty) qty, SUM(l.qty * l.unit_price) amount FROM rest_order_lines l JOIN rest_orders o ON o.order_id = l.order_id
@@ -236,9 +237,9 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
     $voids = hr_one("SELECT COUNT(*) n, COALESCE(SUM(l.qty * l.unit_price), 0) amount FROM rest_order_lines l JOIN rest_orders o ON o.order_id = l.order_id WHERE l.kitchen_status = 'Void' AND DATE(o.opened_at) = ?", [$day]);
     $sum = array_sum(array_column($rows, 'total')); $covers = array_sum(array_column($rows, 'covers')); ?>
   <div class="hr-grid hr-grid-4">
-    <?= erp_stat('Sales', hr_money($sum), 'VAT included') ?>
+    <?= erp_stat('Sales', hr_money($sum), 'VAT included, without service charge') ?>
     <?= erp_stat('Covers', (string) $covers, $covers ? 'Average ' . hr_money($sum / $covers) . ' per guest' : '') ?>
-    <?= erp_stat('Discounts', hr_money(array_sum(array_column($rows, 'discounts')))) ?>
+    <?= erp_stat('Discounts', hr_money(array_sum(array_column($rows, 'discounts'))), 'Service charge for staff: ' . hr_money(array_sum(array_column($rows, 'service_charge')))) ?>
     <?= erp_stat('Voided dishes', (string) (int) $voids['n'], hr_money($voids['amount'])) ?>
   </div>
   <section class="hr-card">

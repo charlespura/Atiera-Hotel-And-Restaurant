@@ -334,7 +334,7 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | **Loans and cash advances:** SSS and Pag-IBIG salary loans, company advances, with installments deducted each period ([payroll-upgrades.md](payroll-upgrades.md)) | Done (Nov 29, 2026) | — | — |
 | **Government remittance reports:** SSS R3 / contribution list, PhilHealth RF-1, Pag-IBIG MCRF, BIR 1601-C | Missing | P1 | L |
 | Year-end tax: annualized withholding, BIR 2316 per employee, alphalist | Missing | P2 | L |
-| **Service charge distribution** (hotel and restaurant: 100% to covered employees, RA 11360) | Missing | P2 | M |
+| **Service charge distribution** (hotel and restaurant: 100% to covered employees, RA 11360) | Done (Nov 29, 2026): [payroll-upgrades.md](payroll-upgrades.md#service-charge-ra-11360) | — | — |
 | Bank payroll file export (the bank's upload format) | Missing | P2 | S |
 | Payroll journal entry sent to FIN1 General Ledger | Missing | P2 | M |
 | Variance report before approval (this period vs last period, per employee) | Missing | P1 | S |

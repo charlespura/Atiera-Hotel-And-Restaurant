@@ -7,7 +7,7 @@ Built on 2026-11-28, after [LOG1 and FIN](log1-fin.md). Like every other departm
 - [app/Support/log2.php](../app/Support/log2.php): vehicle and driver clash checks, registration, insurance and license checks, fuel posting.
 - [app/Support/booking.php](../app/Support/booking.php) and [app/Support/site.php](../app/Support/site.php): the guest website (its own session, no staff login) and its photos and hotel details. See [booking-site.md](booking-site.md).
 
-Tables, roles and permissions: [20261128_core1_core2_log2.sql](../database/migrations/20261128_core1_core2_log2.sql). Guest prices (rooms, menu, transfers, banquets) include VAT; FIN splits it out (`fin_vat_split()`).
+Tables, roles and permissions: [20261128_core1_core2_log2.sql](../database/migrations/20261128_core1_core2_log2.sql). Guest prices (rooms, menu, transfers, banquets) include VAT; FIN splits it out (`fin_vat_split()`). Dine-in and room-service bills and banquets add a 10% service charge (VAT-able) that belongs to the staff ([payroll-upgrades.md](payroll-upgrades.md#service-charge-ra-11360)).
 
 ## 1. CORE1 Hotel
 
@@ -53,11 +53,11 @@ The ADM "Hotel service van" and any future van bookings were moved here by the m
 | Folio payment | Cash/bank | 1100 |
 | Bill to company | 1110 AR city ledger | 1100 (and a FIN invoice for collection) |
 | Cancellation or no-show fee | 2300 | 4900 Other income |
-| Restaurant sale paid | Cash/bank | 4100 + 4110 + 2200 |
-| Restaurant sale charged to room | 1100 (folio line) | 4100 + 4110 + 2200 |
+| Restaurant sale paid | Cash/bank | 4100 + 4110 + 2200 (+ 2170 Service charges payable on dine-in and room service) |
+| Restaurant sale charged to room | 1100 (folio line) | 4100 + 4110 + 2200 (+ 2170) |
 | Recipe ingredients used | 5000 Cost of food / 5010 Cost of beverage (outlet department) | Inventory |
 | Banquet deposit | Cash/bank | 2300 |
-| Banquet billed | 1110 | 4200 Banquet revenue + 2200 |
+| Banquet billed | 1110 | 4200 Banquet revenue + 2170 service charge + 2200 |
 | Banquet deposit applied | 2300 | 1110 |
 | Fuel | 5600 Transportation and fuel (department) | Petty cash or bank |
 

@@ -3,6 +3,7 @@
  * CORE2 Restaurant helpers: order totals and closing a sale.
  * Closing a sale (paid or charged to a room) does three things at once:
  *   1. revenue   paid:   Dr cash/bank                Cr 4100 Food / 4110 Beverage revenue + 2200 Output VAT
+ *                        (+ Cr 2170 Service charges payable on dine-in and room service, app/Support/service_charge.php)
  *                room:   the CORE1 folio line posts Dr 1100 AR guests, same credits
  *   2. stock     each dish's recipe ingredients leave the outlet's LOG1 storeroom (weighted average cost)
  *   3. cost      Dr 5000/5010 cost of sales (outlet department)   Cr inventory
@@ -10,6 +11,7 @@
  * order and the storekeeper is told, so the count can be corrected.
  */
 require_once __DIR__ . '/core1.php';
+require_once __DIR__ . '/service_charge.php';
 
 const REST_CATEGORIES = ['Breakfast', 'Appetizers', 'Soups and salads', 'Mains', 'Desserts', 'Coffee and tea', 'Drinks', 'Alcohol'];
 const REST_PAY_METHODS = ['Cash', 'Card', 'E-wallet'];
@@ -29,16 +31,22 @@ function rest_lines(string $orderId): array
     return hr_all('SELECT * FROM rest_order_lines WHERE order_id = ? ORDER BY created_at', [$orderId]);
 }
 
-/** Recompute an open order's subtotal and total from its lines (void lines excluded). */
+/**
+ * Recompute an open order's subtotal, service charge and total from its lines (void lines excluded).
+ * Total = subtotal - discount + service charge (dine-in and room service only; VAT included).
+ */
 function rest_recalc(string $orderId): array
 {
     $subtotal = fin_round((float) hr_val("SELECT COALESCE(SUM(qty * unit_price), 0) FROM rest_order_lines WHERE order_id = ? AND kitchen_status <> 'Void'", [$orderId]));
-    $discount = min($subtotal, (float) hr_val('SELECT discount FROM rest_orders WHERE order_id = ?', [$orderId]));
-    hr_exec('UPDATE rest_orders SET subtotal = ?, discount = ?, total = ? WHERE order_id = ?', [$subtotal, $discount, fin_round($subtotal - $discount), $orderId]);
-    return ['subtotal' => $subtotal, 'discount' => $discount, 'total' => fin_round($subtotal - $discount)];
+    $order = hr_one('SELECT discount, order_type FROM rest_orders WHERE order_id = ?', [$orderId]);
+    $discount = min($subtotal, (float) ($order['discount'] ?? 0));
+    $serviceCharge = sc_applies_to_order((string) ($order['order_type'] ?? '')) ? sc_amount($subtotal - $discount) : 0.0;
+    $total = fin_round($subtotal - $discount + $serviceCharge);
+    hr_exec('UPDATE rest_orders SET subtotal = ?, discount = ?, service_charge = ?, total = ? WHERE order_id = ?', [$subtotal, $discount, $serviceCharge, $total, $orderId]);
+    return ['subtotal' => $subtotal, 'discount' => $discount, 'service_charge' => $serviceCharge, 'total' => $total];
 }
 
-/** VAT-inclusive sales per kind after the discount, spread proportionally: ['Food' => x, 'Beverage' => y]. */
+/** VAT-inclusive sales per kind after the discount (service charge excluded), spread proportionally: ['Food' => x, 'Beverage' => y]. */
 function rest_sales_by_kind(array $order): array
 {
     $byKind = ['Food' => 0.0, 'Beverage' => 0.0];
@@ -48,9 +56,10 @@ function rest_sales_by_kind(array $order): array
         }
     }
     $subtotal = array_sum($byKind);
-    $factor = $subtotal > 0 ? ((float) $order['total']) / $subtotal : 0;
+    $sales = (float) $order['total'] - (float) ($order['service_charge'] ?? 0);
+    $factor = $subtotal > 0 ? $sales / $subtotal : 0;
     $food = fin_round($byKind['Food'] * $factor);
-    return ['Food' => $food, 'Beverage' => fin_round((float) $order['total'] - $food)];
+    return ['Food' => $food, 'Beverage' => fin_round($sales - $food)];
 }
 
 /**
@@ -71,6 +80,9 @@ function rest_close_sale(array $order, string $mode, array $opts): void
         $order = array_merge($order, $totals);
         $sales = rest_sales_by_kind($order);
         $dept = $order['department_id'];
+        // Service charge: the staff's money (2170), VAT-able. Its part without VAT is kept for payroll.
+        [$scNet, $scVat] = fin_vat_split((float) $order['service_charge']);
+        hr_exec('UPDATE rest_orders SET service_charge_net = ? WHERE order_id = ?', [$scNet, $order['order_id']]);
         $userId = $_SESSION['user_id'] ?? null;
 
         if ($mode === 'room') {
@@ -79,7 +91,8 @@ function rest_close_sale(array $order, string $mode, array $opts): void
                 throw new RuntimeException('Choose a guest who is checked in.');
             }
             hotel_folio_post($res, 'Restaurant', $order['outlet'] . ' · ' . $order['order_no'], $order['total'],
-                ['source' => 'rest_orders', 'source_id' => $order['order_id'], 'revenue' => [['4100', $sales['Food'], $dept], ['4110', $sales['Beverage'], $dept]]]);
+                ['source' => 'rest_orders', 'source_id' => $order['order_id'], 'revenue' => array_values(array_filter([['4100', $sales['Food'], $dept], ['4110', $sales['Beverage'], $dept],
+                    ['2170', (float) $order['service_charge'], null]], static fn (array $part): bool => $part[1] > 0))]);
             hr_exec("UPDATE rest_orders SET status = 'Charged to room', reservation_id = ?, payment_method = 'Room charge', closed_by = ?, closed_at = NOW() WHERE order_id = ?",
                 [$res['reservation_id'], $userId, $order['order_id']]);
         } else {
@@ -99,7 +112,8 @@ function rest_close_sale(array $order, string $mode, array $opts): void
             [$bevNet, $bevVat] = fin_vat_split($sales['Beverage']);
             fin_post('POS sale', $order['order_id'], date('Y-m-d'), $order['order_no'] . ' · ' . $order['outlet'] . ' · ' . $method, [
                 fin_dr($cash, $order['total'], null, $method . ' ' . ($opts['reference'] ?? '')),
-                fin_cr('4100', $foodNet, $dept, 'Food sales'), fin_cr('4110', $bevNet, $dept, 'Beverage sales'), fin_cr('2200', $foodVat + $bevVat, null, 'Output VAT'),
+                fin_cr('4100', $foodNet, $dept, 'Food sales'), fin_cr('4110', $bevNet, $dept, 'Beverage sales'), fin_cr('2200', $foodVat + $bevVat + $scVat, null, 'Output VAT'),
+                fin_cr('2170', $scNet, null, 'Service charge for staff (RA 11360)'),
             ], 'Posted', $userId);
             hr_exec("UPDATE rest_orders SET status = 'Paid', payment_method = ?, amount_tendered = ?, reference_no = ?, closed_by = ?, closed_at = NOW() WHERE order_id = ?",
                 [$method, fin_round($tendered), mb_substr((string) ($opts['reference'] ?? ''), 0, 64) ?: null, $userId, $order['order_id']]);
