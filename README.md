@@ -426,9 +426,9 @@ Every department's tables are in **one database, `atiera_db`** ([docs/database.m
 
 Then run `php tools/encrypt-sensitive-data.php --init` once. It creates the encryption key `HR_DATA_KEY` in `.env` and encrypts the government ID and bank numbers already stored. **Back up that key with your database backups and copy it to the production server's `.env`**: without it the encrypted numbers cannot be read.
 
-Then sign in with your Admin account and assign roles under *System → Roles & Permissions*. Run `php tools/cron/hr1_retention.php` daily to delete applications rejected more than a year ago, as the applicant consent text promises. Run `php tools/cron/notification_reminders.php` every morning (onboarding reminders, and old notifications deleted: read after 180 days, unread after a year) and `php tools/cron/discord_notifications.php` every minute (Discord DMs).
+Then sign in with your Admin account and assign roles under *System → Roles & Permissions*. Run `php tools/cron/hr1_retention.php` daily to delete applications rejected more than a year ago, as the applicant consent text promises. Run `php tools/cron/notification_reminders.php` every morning (onboarding reminders, and old notifications deleted: read after 180 days, unread after a year) and `php tools/cron/discord_notifications.php` every minute (Discord DMs). Run `php tools/cron/backup_database.php` every night: it saves an encrypted copy of `atiera_db` (14 daily and 8 weekly copies are kept) and restores it into a test database to prove it works ([docs/backups.md](docs/backups.md)).
 
-Every push to `main` is checked by GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It runs a PHP syntax check of every file, `npm test` and the offline PHP checks. It also installs a brand-new `atiera_db` from the schema, every migration (twice) and every demo seed.
+Every push to `main` is checked by GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It runs a PHP syntax check of every file, `npm test` and the offline PHP checks. It also installs a brand-new `atiera_db` from the schema, every migration (twice) and every demo seed, then backs it up and restores it.
 
 ---
 

@@ -8,6 +8,7 @@
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/system_status.php';
+require_once HR3_ROOT . '/app/Support/backup.php';
 
 include HR3_ROOT . '/config/database/main.php';
 $Main = $conn;
@@ -17,6 +18,9 @@ $email = hr3_system_email_status($Main);
 $discord = hr3_system_discord_status($Main);
 $settings = hr3_system_setting_checks();
 $visits = hr3_system_page_visits($Main);
+$backupHealth = backup_health();
+$backupStatus = backup_status();
+$backupFiles = backup_list();
 
 $ready = count(array_filter($departments, static fn ($d) => $d['state'] === 'ready'));
 $changesThisWeek = array_sum(array_column($departments, 'week_changes'));
@@ -118,6 +122,23 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section class="hr-card">
+          <?php [$backupText, $backupBadge] = ['ok' => ['Protected', 'success'], 'warning' => ['Needs attention', 'warning'], 'off' => ['Not set up', 'neutral']][$backupHealth['state']];
+                $lastTest = $backupStatus['restore_test'] ?? null; ?>
+          <h3 class="hr-card-title">Database backups <span class="hr-badge hr-badge-<?= $backupBadge ?>"><?= $backupText ?></span>
+            <small>Encrypted daily copies of <?= $e(backup_config()['db']) ?>; each one is restored into a test database to prove it works.</small></h3>
+          <?php foreach ($backupHealth['messages'] as $message): ?>
+            <div class="hr-alert hr-alert-warning" style="margin-bottom:10px"><?= $e($message) ?></div>
+          <?php endforeach; ?>
+          <dl class="hr-kv">
+            <dt>Newest copy</dt><dd><?= $backupFiles ? $e(hr3_status_ago(time() - $backupFiles[0]['time']) . ' · ' . backup_size($backupFiles[0]['bytes'])) : 'None yet' ?></dd>
+            <dt>Copies kept</dt><dd><?= count(array_filter($backupFiles, static fn ($f) => $f['folder'] === 'daily')) ?> daily (up to <?= BACKUP_KEEP_DAILY ?>) · <?= count(array_filter($backupFiles, static fn ($f) => $f['folder'] === 'weekly')) ?> weekly (up to <?= BACKUP_KEEP_WEEKLY ?>)</dd>
+            <dt>Last restore test</dt><dd><?= $lastTest ? $e(($lastTest['ok'] ? 'Passed' : 'Failed') . ' · ' . hr3_status_ago(time() - (int) strtotime($lastTest['at'])) . ' · ' . $lastTest['tables'] . ' tables, ' . number_format((int) $lastTest['rows']) . ' rows') : 'Not run yet' ?></dd>
+          </dl>
+          <p class="hr-muted" style="margin:12px 0 0">Back up now, test a restore or download the newest copy on <a class="hr-link" href="system_health.php">Monitoring &amp; Maintenance</a>.
+            Daily job: <code>php tools/cron/backup_database.php</code>.</p>
         </section>
 
         <div class="hr-grid hr-grid-2 status-grid-2">

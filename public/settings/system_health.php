@@ -1,9 +1,53 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/system_status.php';
+require_once HR3_ROOT . '/app/Support/backup.php';
+require_once HR3_ROOT . '/app/Support/form_token.php';
+require_once HR3_ROOT . '/app/Support/audit.php';
 
 error_reporting(E_ALL);
 date_default_timezone_set('Asia/Manila');
+
+// Backups (app/Support/backup.php): back up now, test the newest copy, or download it to keep off the server.
+// The form token is checked by the shared CSRF guard (bootstrap/app.php); the page itself is for administrators only.
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['backup_action'] ?? '', ['backup', 'test', 'download'], true)) {
+    @set_time_limit(300);
+    $who = (string) ($_SESSION['user_name'] ?? $_SESSION['username'] ?? 'administrator');
+    if ($_POST['backup_action'] === 'download') {
+        $newest = backup_list()[0] ?? null;
+        if ($newest) {
+            hr3_audit('system.backup.download', ['module' => 'settings', 'description' => 'Downloaded the encrypted backup ' . $newest['name'],
+                'details' => ['file' => $newest['folder'] . '/' . $newest['name'], 'bytes' => $newest['bytes']]]);
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            header('Content-Type: application/octet-stream');
+            header('Content-Disposition: attachment; filename="' . $newest['name'] . '"');
+            header('Content-Length: ' . $newest['bytes']);
+            header('Cache-Control: no-store');
+            header('X-Content-Type-Options: nosniff');
+            readfile($newest['path']);
+            exit;
+        }
+        $_SESSION['backup_flash'] = [false, 'There is no backup to download yet.'];
+    } elseif ($_POST['backup_action'] === 'backup') {
+        $entry = backup_run($who);
+        hr3_audit('system.backup.create', ['module' => 'settings', 'status' => $entry['ok'] ? 'success' : 'failed',
+            'description' => $entry['ok'] ? 'Made a database backup' : 'Database backup failed', 'details' => ['file' => $entry['file'], 'error' => $entry['error']]]);
+        $_SESSION['backup_flash'] = $entry['ok']
+            ? [true, 'Backup saved: ' . backup_size($entry['bytes']) . ', ' . $entry['tables'] . ' tables, ' . number_format($entry['rows']) . ' rows.']
+            : [false, 'Backup failed: ' . $entry['error']];
+    } else {
+        $entry = backup_restore_test(null, $who);
+        hr3_audit('system.backup.restore_test', ['module' => 'settings', 'status' => $entry['ok'] ? 'success' : 'failed',
+            'description' => $entry['ok'] ? 'Restore test passed' : 'Restore test failed', 'details' => ['file' => $entry['file'], 'error' => $entry['error']]]);
+        $_SESSION['backup_flash'] = $entry['ok']
+            ? [true, 'Restore test passed: ' . $entry['tables'] . ' tables and ' . number_format($entry['rows']) . ' rows came back, then the test database was emptied.']
+            : [false, 'Restore test failed: ' . ($entry['error'] ?: implode(' ', array_slice($entry['problems'], 0, 3)))];
+    }
+    header('Location: system_health.php', true, 303);
+    exit;
+}
 
 // ----------- Helper functions -----------
 
@@ -124,66 +168,6 @@ function getMobileApiStatus() {
     return $statuses;
 }
 
-function backupDatabase() {
-    $creds = getDBCredentials('main');
-    $backupDir = hr3_storage_path('backups/');
-    
-    // Make sure backups folder exists
-    if(!is_dir($backupDir)){
-        if(!mkdir($backupDir, 0755, true)){
-            return "Backup Failed! Cannot create backups folder. Check permissions.";
-        }
-    }
-
-    $backupFile = $backupDir . $creds['db'] . '_' . date('Ymd_His') . '.sql';
-
-    // Full path to mysqldump on your server
-    $mysqldump = '/usr/bin/mysqldump';
-
-    // Build command
-    $cmd = "{$mysqldump} -h {$creds['host']} -u {$creds['user']}";
-    if($creds['pass'] !== '') $cmd .= " -p{$creds['pass']}";
-    $cmd .= " {$creds['db']} > {$backupFile}";
-
-    // Execute
-    exec($cmd, $output, $returnVar);
-
-    if($returnVar === 0){
-        return "Backup Success: " . basename($backupFile);
-    } else {
-        return "Backup Failed! Check mysqldump path, credentials, or folder permissions.";
-    }
-}
-
-function backupEmployeeDatabase() {
-    $creds = getDBCredentials('employee'); // Employee DB credentials
-    $backupDir = hr3_storage_path('backups/');
-
-    // Ensure folder exists
-    if(!is_dir($backupDir)){
-        if(!mkdir($backupDir, 0755, true)){
-            return "Backup Failed! Cannot create backups folder. Check permissions.";
-        }
-    }
-
-    $backupFile = $backupDir . $creds['db'] . '_' . date('Ymd_His') . '.sql';
-
-    // Full path to mysqldump (works for live server)
-    $mysqldump = '/usr/bin/mysqldump';
-
-    $cmd = "{$mysqldump} -h {$creds['host']} -u {$creds['user']}";
-    if($creds['pass'] !== '') $cmd .= " -p{$creds['pass']}";
-    $cmd .= " {$creds['db']} > {$backupFile}";
-
-    exec($cmd, $output, $returnVar);
-
-    if($returnVar === 0){
-        return "Backup Success: " . basename($backupFile);
-    } else {
-        return "Backup Failed! Check mysqldump path, credentials, or folder permissions.";
-    }
-}
-
 // Alerts based on thresholds
 function getAlerts($diskPercent,$memPercent){
     $alerts = [];
@@ -198,11 +182,13 @@ function getAlerts($diskPercent,$memPercent){
 $diskPercent = getDiskPercent();
 $memPercent  = getMemoryPercent();
 $dbStatusMain = checkDatabase('main');
-$dbStatusEmp  = checkDatabase('employee');
+$backupHealth = backup_health();
+$backupFiles  = backup_list();
+$backupStatus = backup_status();
 $apiModules   = getApiModuleStatus();
 $mobileApiModules = getMobileApiStatus();
 $departments = getDepartmentStatus();
-$alerts      = getAlerts($diskPercent,$memPercent);
+$alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['messages']);
 ?>
 
 <?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
@@ -329,7 +315,7 @@ $alerts      = getAlerts($diskPercent,$memPercent);
             <p class="text-sm text-gray-600 font-medium">Limit: <?php echo ini_get('memory_limit'); ?></p>
           </div>
 
-          <!-- Main DB Status Card -->
+          <!-- Database card: the one database every department uses (atiera_db) -->
           <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-6 shadow-lg border border-green-200 hover:shadow-xl transition-shadow duration-300">
             <div class="flex items-center justify-between mb-5">
               <div class="p-3.5 <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-500' : 'bg-red-500'; ?> rounded-xl shadow-sm">
@@ -339,68 +325,52 @@ $alerts      = getAlerts($diskPercent,$memPercent);
                 <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'Online' : 'Offline'; ?>
               </span>
             </div>
-            <h3 class="text-lg font-semibold text-gray-800 mb-2">Main Database</h3>
-            <p class="text-sm text-gray-600 mb-4 font-medium truncate"><?php echo htmlspecialchars(getDBCredentials('main')['db']); ?></p>
-            <div class="flex items-center text-sm <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'text-green-600' : 'text-red-600'; ?> mb-6">
-              <i data-lucide="<?php echo strpos($dbStatusMain, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
-                 class="w-5 h-5 mr-2"></i>
-              <span class="truncate font-medium"><?php echo $dbStatusMain; ?></span>
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">Database</h3>
+            <p class="text-sm text-gray-600 mb-4 font-medium truncate"><?php echo htmlspecialchars(getDBCredentials('main')['db']); ?> · every department</p>
+            <div class="flex items-center text-sm <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'text-green-600' : 'text-red-600'; ?>">
+              <i data-lucide="<?php echo strpos($dbStatusMain, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" class="w-5 h-5 mr-2"></i>
+              <span class="truncate font-medium"><?php echo htmlspecialchars(strpos($dbStatusMain, 'Successful') !== false ? 'Connection successful' : $dbStatusMain); ?></span>
             </div>
-
-            <!-- Backup Button -->
-            <form method="post" class="mt-4">
-              <button type="submit" name="backup_db" 
-                class="w-full px-5 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-300">
-                Backup Database
-              </button>
-            </form>
-
-            <?php
-              if(isset($_POST['backup_db'])){
-                // Call backup function
-                $backupResult = backupDatabase(); // define this function
-                echo '<div class="mt-3 p-3 rounded-lg '.(strpos($backupResult,"Success")!==false?'bg-green-100 border border-green-300':'bg-red-100 border border-red-300').'">';
-                echo '<p class="text-sm '.(strpos($backupResult,"Success")!==false?'text-green-800':'text-red-800').' font-medium">';
-                echo htmlspecialchars($backupResult);
-                echo '</p></div>';
-              }
-            ?>
           </div>
 
-          <!-- Employee DB Status Card -->
+          <!-- Backups card (app/Support/backup.php): daily encrypted copies, restore test, download -->
+          <?php
+            $backupTone = ['ok' => ['bg-emerald-500', 'bg-green-100 text-green-800 border border-green-200', 'Protected'],
+                           'warning' => ['bg-amber-500', 'bg-yellow-100 text-yellow-800 border border-yellow-200', 'Needs attention'],
+                           'off' => ['bg-gray-400', 'bg-gray-100 text-gray-700 border border-gray-200', 'Not set up']][$backupHealth['state']];
+            $lastBackup = $backupStatus['backup'] ?? null;
+            $lastTest = $backupStatus['restore_test'] ?? null;
+            $newestBackup = $backupFiles[0] ?? null;
+          ?>
           <div class="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-2xl p-6 shadow-lg border border-indigo-200 hover:shadow-xl transition-shadow duration-300">
             <div class="flex items-center justify-between mb-5">
-              <div class="p-3.5 <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-500' : 'bg-red-500'; ?> rounded-xl shadow-sm">
-                <i data-lucide="server" class="w-7 h-7 text-white"></i>
+              <div class="p-3.5 <?php echo $backupTone[0]; ?> rounded-xl shadow-sm">
+                <i data-lucide="archive-restore" class="w-7 h-7 text-white"></i>
               </div>
-              <span class="text-sm font-semibold px-3 py-1.5 rounded-full <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'bg-indigo-100 text-indigo-800 border border-indigo-200' : 'bg-red-100 text-red-800 border border-red-200'; ?>">
-                <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'Online' : 'Offline'; ?>
-              </span>
+              <span class="text-sm font-semibold px-3 py-1.5 rounded-full <?php echo $backupTone[1]; ?>"><?php echo $backupTone[2]; ?></span>
             </div>
-            <h3 class="text-lg font-semibold text-gray-800 mb-2">Employee Database</h3>
-            <p class="text-sm text-gray-600 mb-4 font-medium truncate"><?php echo htmlspecialchars(getDBCredentials('employee')['db']); ?></p>
-            <div class="flex items-center text-sm <?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'text-indigo-600' : 'text-red-600'; ?> mb-6">
-              <i data-lucide="<?php echo strpos($dbStatusEmp, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" 
-                 class="w-5 h-5 mr-2"></i>
-              <span class="truncate font-medium"><?php echo $dbStatusEmp; ?></span>
-            </div>
-
-            <!-- Backup Button -->
-            <form method="post">
-              <button type="submit" name="backup_emp_db" 
-                class="w-full px-5 py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-300">
-                Backup Database
-              </button>
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">Backups</h3>
+            <dl class="text-sm text-gray-700 space-y-1 mb-4">
+              <div><dt class="inline font-medium">Newest copy:</dt>
+                <dd class="inline"><?php echo $newestBackup ? htmlspecialchars(hr3_status_ago(time() - $newestBackup['time']) . ' · ' . backup_size($newestBackup['bytes'])) : 'none yet'; ?></dd></div>
+              <div><dt class="inline font-medium">Copies kept:</dt>
+                <dd class="inline"><?php echo count(array_filter($backupFiles, fn ($f) => $f['folder'] === 'daily')); ?> daily, <?php echo count(array_filter($backupFiles, fn ($f) => $f['folder'] === 'weekly')); ?> weekly</dd></div>
+              <div><dt class="inline font-medium">Restore test:</dt>
+                <dd class="inline"><?php echo $lastTest ? htmlspecialchars(($lastTest['ok'] ? 'passed ' : 'FAILED ') . hr3_status_ago(time() - (int) strtotime($lastTest['at']))) : 'not run yet'; ?></dd></div>
+            </dl>
+            <?php foreach ($backupHealth['messages'] as $message): ?>
+              <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-2"><?php echo htmlspecialchars($message); ?></p>
+            <?php endforeach; ?>
+            <?php if (!empty($_SESSION['backup_flash'])): [$flashOk, $flashText] = $_SESSION['backup_flash']; unset($_SESSION['backup_flash']); ?>
+              <p class="text-sm rounded-lg p-2 mb-2 <?php echo $flashOk ? 'bg-green-100 border border-green-300 text-green-800' : 'bg-red-100 border border-red-300 text-red-800'; ?>" role="status"><?php echo htmlspecialchars($flashText); ?></p>
+            <?php endif; ?>
+            <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
+              <?php echo hr3_form_token_field(); ?>
+              <button type="submit" name="backup_action" value="backup" class="px-3 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-md">Back up now</button>
+              <button type="submit" name="backup_action" value="test" class="px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-xl text-sm font-semibold"<?php echo $newestBackup ? '' : ' disabled'; ?>>Test restore</button>
+              <button type="submit" name="backup_action" value="download" class="px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-xl text-sm font-semibold"<?php echo $newestBackup ? '' : ' disabled'; ?>>Download newest</button>
             </form>
-
-            <?php
-              if(isset($_POST['backup_emp_db'])){
-                echo '<div class="mt-3 p-3 rounded-lg bg-indigo-50 border border-indigo-300">';
-                echo '<p class="text-sm text-indigo-800 font-medium">';
-                echo backupEmployeeDatabase(); // Function for employee DB backup
-                echo '</p></div>';
-              }
-            ?>
+            <p class="text-xs text-gray-500 mt-3">Daily job: <code>tools/cron/backup_database.php</code>. Copies are encrypted with <?php echo htmlspecialchars(backup_key_source() ?? 'BACKUP_KEY'); ?>; keep that key and a downloaded copy somewhere off this server.</p>
           </div>
         </div>
 

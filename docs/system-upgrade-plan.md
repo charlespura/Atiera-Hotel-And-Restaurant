@@ -65,7 +65,7 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 | Audit log viewer | Partial | `user_audit_logs` is written; add a searchable page with filters and export |
 | Announcements and policies (handbook, memos, acknowledgment) | Done (Nov 21, 2026) | [public/announcements/board.php](../public/announcements/board.php) |
 | Data privacy requests | Missing | See [§9.2](#92-security-and-data-privacy) |
-| Backup and restore | Missing | See [§10](#10-quality-deployment-and-operations) |
+| Backup and restore | Done (Nov 29, 2026) | Encrypted daily backup with a restore test: [backups.md](backups.md) |
 | System health | Partial | [settings/system_health.php](../public/settings/system_health.php) exists; add HR1–HR4 checks (cron last run, email, storage) |
 
 ---
@@ -465,10 +465,10 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | Improvement | Status | Priority | Effort |
 | --- | --- | --- | --- |
 | **Browser tests** for the main flows (apply → hire → payroll → separation) with demo accounts | Missing | P1 | M |
-| **CI pipeline** (GitHub Actions) running `npm test`, PHP tests and PHP lint on every push | Done (Nov 29, 2026): [ci.yml](../.github/workflows/ci.yml), which also installs a new database from every migration and seed | — | — |
+| **CI pipeline** (GitHub Actions) running `npm test`, PHP tests and PHP lint on every push | Done (Nov 29, 2026): [ci.yml](../.github/workflows/ci.yml), which also installs a new database and restores its backup | — | — |
 | Staging server for testing before production | Missing | P2 | M |
 | Migration runner that records which SQL files ran (instead of importing by hand) | Missing | P2 | M |
-| **Automatic daily database backup** plus a tested restore | Missing | P1 | S |
+| **Automatic daily database backup** plus a tested restore | Done (Nov 29, 2026): [backups.md](backups.md) | — | — |
 | Background job queue for emails and notifications (so pages don't wait for the mail server) | Missing | P2 | M |
 | Database indexes and pagination review for big tables (attendance, notifications, audit logs) | Partial | P2 | S |
 | Error logging and uptime alerts (cron jobs that stop running, email failures) | Partial | P2 | S |
