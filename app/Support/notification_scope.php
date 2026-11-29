@@ -93,6 +93,8 @@ function hr_notification_targets(string $source, bool $own): array
         'fleet_trips' => ['/fleet/trips.php'],
         'rest_table_bookings' => ['/restaurant/tables.php'],
         'account_security' => ['/user/security.php'],
+        'approval_escalations' => ['/approvals/inbox.php'],
+        'approval_delegations' => ['/approvals/inbox.php'],
         // HR1 / HR2 / HR4
         'employees' => ['/onboarding/tasks.php', '/employee/employee.php'],
         'applications' => ['/applicants/pipeline.php'],

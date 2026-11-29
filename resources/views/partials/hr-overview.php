@@ -25,6 +25,16 @@
     $scope = static fn (string $permission) => hr_scope_filter($permission, 'e');
 
     try {
+        // My approvals (app/Support/approvals.php): everything waiting for my decision, all departments.
+        if (array_intersect_key($_SESSION['permissions'], array_flip(HR_APPROVAL_PERMISSIONS))) {
+            require_once dirname(__DIR__, 3) . '/app/Support/approvals.php';
+            $groups = approvals_for_me(1);
+            $waiting = array_sum(array_column($groups, 'count'));
+            $covering = (array) ($_SESSION['covering'] ?? []);
+            $card('Waiting for my approval', $waiting, $covering ? 'Covering for ' . implode(', ', array_column($covering, 0))
+                : ($waiting ? implode(' · ', array_slice(array_map(static fn ($g) => $g['count'] . ' ' . strtolower($g['label']), $groups), 0, 2)) : 'Nothing waiting'),
+                '/approvals/inbox.php', 'inbox', 'text-amber-500');
+        }
         // HR1 · Recruitment
         if (hr_can_any('recruitment.requisition.approve', 'recruitment.job.manage', 'recruitment.requisition.create')) {
             $deptOnly = !hr_scope_at_least('recruitment.requisition.approve', 'all') && !hr_scope_at_least('recruitment.job.manage', 'all');

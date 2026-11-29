@@ -202,6 +202,8 @@ function hr_refresh_session_access(mysqli $mainConn): void
         return;
     }
     $access = hr_load_access($mainConn, (string) $_SESSION['user_id']);
+    // Backup approver (approval_delegations): while the approver is away, their approval permissions are added.
+    [$access['permissions'], $_SESSION['covering']] = hr_merge_delegated_approvals($mainConn, (string) $_SESSION['user_id'], $access['permissions'], $access['department_id']);
     $_SESSION['rbac_loaded']   = true; // RBAC tables exist and this session's access is loaded
     $_SESSION['role_list']     = $access['roles'];
     $_SESSION['permissions']   = $access['permissions'];
@@ -214,6 +216,62 @@ function hr_refresh_session_access(mysqli $mainConn): void
         // Old pages compare this string with 'Admin', 'Manager', 'Finance' or 'Employee'.
         $_SESSION['roles'] = hr_primary_role($access['roles']);
     }
+}
+
+/**
+ * Permissions that decide something waiting in the "My approvals" inbox (app/Support/approvals.php).
+ * Only these pass to a backup approver.
+ */
+const HR_APPROVAL_PERMISSIONS = [
+    'leave.approve', 'overtime.approve', 'ob.approve', 'claims.approve', 'timesheet.approve', 'schedule.manage',
+    'recruitment.requisition.approve', 'recruitment.offer.approve', 'probation.review.approve', 'performance.review', 'performance.manage',
+    'ess.request.approve', 'document.manage', 'compensation.approve', 'benefits.manage', 'separation.approve', 'diagnostic.approve',
+    'loan.approve', 'payroll.approve', 'facility.manage', 'purchase.approve', 'budget.check', 'purchase.po.approve', 'inventory.manage',
+    'disbursement.approve', 'disbursement.release', 'ledger.approve', 'reservation.manage', 'table.manage', 'trip.dispatch',
+];
+
+/**
+ * A backup approver covers for each approver who named them (approval_delegations) while that approver is on
+ * approved leave today, or between the delegation's own dates. The backup then holds the approver's approval
+ * permissions with the approver's scope: company-wide ones always; department ones only when the backup works in
+ * the same department (department scope means "my department", so it would otherwise cover the wrong one).
+ * Returns [merged permissions, [[name, until], ...] of the approvers being covered].
+ */
+function hr_merge_delegated_approvals(mysqli $db, string $userId, array $permissions, ?string $departmentId): array
+{
+    try {
+        $stmt = $db->prepare(
+            "SELECT d.approver_user_id, CONCAT(e.first_name, ' ', e.last_name) AS name, e.department_id,
+                    COALESCE((SELECT MAX(lr.end_date) FROM leave_requests lr WHERE lr.employee_id = e.employee_id AND lr.status = 'Approved'
+                               AND CURDATE() BETWEEN lr.start_date AND lr.end_date),
+                             IF(d.starts_on IS NOT NULL AND CURDATE() BETWEEN d.starts_on AND COALESCE(d.ends_on, d.starts_on), COALESCE(d.ends_on, d.starts_on), NULL)) AS until
+               FROM approval_delegations d
+               JOIN users u ON u.user_id = d.approver_user_id AND u.is_active = 1
+               JOIN employees e ON e.user_id = d.approver_user_id
+              WHERE d.backup_user_id = ?"
+        );
+        $stmt->bind_param('s', $userId);
+        $stmt->execute();
+        $approvers = array_filter($stmt->get_result()->fetch_all(MYSQLI_ASSOC), static fn (array $row): bool => $row['until'] !== null);
+        $stmt->close();
+    } catch (Throwable $error) {
+        return [$permissions, []]; // table not installed yet (20261213_approvals_inbox.sql)
+    }
+    $covering = [];
+    foreach ($approvers as $approver) {
+        $granted = hr_load_access($db, (string) $approver['approver_user_id'])['permissions'];
+        foreach (array_intersect_key($granted, array_flip(HR_APPROVAL_PERMISSIONS)) as $permission => $scope) {
+            if ($scope === 'department' && (string) $approver['department_id'] !== (string) $departmentId) {
+                continue;
+            }
+            $current = $permissions[$permission] ?? null;
+            if ($scope !== 'own' && ($current === null || HR_SCOPE_RANK[$scope] > HR_SCOPE_RANK[$current])) {
+                $permissions[$permission] = $scope;
+            }
+        }
+        $covering[] = [(string) $approver['name'], (string) $approver['until']];
+    }
+    return [$permissions, $covering];
 }
 
 /** null = no access, otherwise 'own' | 'department' | 'all'. */
