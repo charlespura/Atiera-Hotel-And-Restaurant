@@ -80,7 +80,7 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 | 4 | Email the applicant when an interview is scheduled | Today only offers are emailed; interviews show only on the portal | §4.3 |
 | 5 | One approval engine plus a "My approvals" inbox | Every module approves differently; approvers must visit many pages | §3.1 |
 | 6 | Payroll: ~~13th-month run~~ (**done Nov 21, 2026**), ~~loans and cash advances~~ (**done Nov 29, 2026**) | Done: [payroll-upgrades.md](payroll-upgrades.md) | §7.1 |
-| 7 | Government remittance reports (SSS, PhilHealth, Pag-IBIG, BIR) | Payroll is not complete until contributions can be filed | §7.1 |
+| 7 | ~~Government remittance reports (SSS, PhilHealth, Pag-IBIG, BIR)~~ **Done (Nov 29, 2026)** | Payroll → Remittances ([payroll-upgrades.md](payroll-upgrades.md#remittance-reports)) | §7.1 |
 | 8 | Leave accrual and pro-rating | New hires get the full year's leave on day one (known limitation) | §6.2 |
 | 9 | ~~Overtime request and pre-approval~~ **Done (Nov 21, 2026)** | HR3 → Overtime; payroll pays only approved overtime | §6.3 |
 | 10 | Performance appraisal (beyond probation) | Only probation reviews exist; succession and pay raises need ratings | §8.1 |
@@ -332,8 +332,8 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | --- | --- | --- | --- |
 | **13th-month pay run** (December, from basic pay earned in the year) | Done (Nov 21, 2026) | — | — |
 | **Loans and cash advances:** SSS and Pag-IBIG salary loans, company advances, with installments deducted each period ([payroll-upgrades.md](payroll-upgrades.md)) | Done (Nov 29, 2026) | — | — |
-| **Government remittance reports:** SSS R3 / contribution list, PhilHealth RF-1, Pag-IBIG MCRF, BIR 1601-C | Missing | P1 | L |
-| Year-end tax: annualized withholding, BIR 2316 per employee, alphalist | Missing | P2 | L |
+| **Government remittance reports:** SSS R3 / contribution list, PhilHealth RF-1, Pag-IBIG MCRF, BIR 1601-C | Done (Nov 29, 2026): Excel and PDF in each agency's layout, not the agencies' upload files | — | — |
+| Year-end tax: annualized withholding, BIR 2316 per employee, alphalist | Done (Nov 29, 2026): adjustment in the last December payroll and the alphalist; BIR 2316 was already in Self-Service | — | — |
 | **Service charge distribution** (hotel and restaurant: 100% to covered employees, RA 11360) | Done (Nov 29, 2026): [payroll-upgrades.md](payroll-upgrades.md#service-charge-ra-11360) | — | — |
 | Bank payroll file export (the bank's upload format) | Missing | P2 | S |
 | Payroll journal entry sent to FIN1 General Ledger | Missing | P2 | M |

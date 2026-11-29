@@ -81,6 +81,44 @@ function hr4_withholding_tax(float $taxable): float
     return round(max(0, (float) $bracket['base_tax'] + ($taxable - (float) $bracket['lower_bound']) * (float) $bracket['rate']), 2);
 }
 
+/** BIR annual income tax (TRAIN table in annual_tax_brackets) on a year's taxable compensation. */
+function hr4_annual_tax(float $taxable): float
+{
+    $bracket = hr_one('SELECT * FROM annual_tax_brackets WHERE lower_bound <= ? ORDER BY lower_bound DESC LIMIT 1', [max(0, $taxable)]);
+    if (!$bracket) {
+        return 0.0;
+    }
+    return round(max(0, (float) $bracket['base_tax'] + ($taxable - (float) $bracket['lower_bound']) * (float) $bracket['rate']), 2);
+}
+
+/**
+ * Year-end tax adjustment for one employee in the last regular payroll of December:
+ * the tax due on the whole year's taxable compensation minus what was withheld (other payrolls of the year
+ * plus this one). Positive: withhold more now; negative: refund. Returns [adjustment, note for the payslip].
+ *   taxable for the year = every regular payroll of the year (gross - employee SSS, PhilHealth, Pag-IBIG)
+ *                          + 13th-month pay above the tax-exempt ceiling
+ */
+function hr4_year_end_adjustment(string $employeeId, array $period, float $taxableNow, float $taxNow): array
+{
+    $year = (int) substr($period['end_date'], 0, 4);
+    $other = hr_one("SELECT COALESCE(SUM(ps.gross_pay - ps.sss - ps.philhealth - ps.pagibig), 0) AS taxable,
+                            COALESCE(SUM(ps.withholding_tax + ps.tax_adjustment), 0) AS withheld
+                       FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
+                      WHERE ps.employee_id = ? AND pp.run_type = 'Regular' AND pp.period_id <> ? AND YEAR(pp.end_date) = ?
+                        AND pp.status IN ('Computed', 'Approved', 'Released')", [$employeeId, $period['period_id'], $year]);
+    $bonus = (float) hr_val("SELECT COALESCE(SUM(ps.gross_pay), 0) FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
+                              WHERE ps.employee_id = ? AND pp.run_type = '13th Month' AND YEAR(pp.end_date) = ? AND pp.status IN ('Computed', 'Approved', 'Released')",
+        [$employeeId, $year]);
+    $taxableBonus = max(0, $bonus - hr_setting('thirteenth_month_tax_exempt', 90000));
+    $annualTaxable = round((float) $other['taxable'] + $taxableNow + $taxableBonus, 2);
+    $due = hr4_annual_tax($annualTaxable);
+    $withheld = round((float) $other['withheld'] + $taxNow, 2);
+    $adjustment = round($due - $withheld, 2);
+    $note = sprintf('Year-end tax %d: taxable %s, tax due %s, withheld %s → %s %s.', $year, hr_money($annualTaxable), hr_money($due), hr_money($withheld),
+        $adjustment >= 0 ? 'withheld now' : 'refunded', hr_money(abs($adjustment)));
+    return [$adjustment, $note];
+}
+
 /** Insert one payslip row from [column => value] (the column names are fixed strings in this file, never input). */
 function hr4_insert_payslip(array $row): void
 {
@@ -132,6 +170,7 @@ function hr4_compute_period(string $periodId): array
     $workDays = hr_setting('work_days_per_month', 22);
     $hoursPerDay = hr_setting('hours_per_day', 8);
     $otNeedsApproval = hr_setting('overtime_requires_approval', 0) >= 1;
+    $yearEnd = hr_setting('year_end_adjustment', 1) >= 1 && substr($end, 5) === '12-31';
 
     $holidays = [];
     foreach (hr_all("SELECT h.holiday_date, t.type_name FROM holidays h JOIN holiday_types t ON t.holiday_type_id = h.holiday_type_id
@@ -149,7 +188,7 @@ function hr4_compute_period(string $periodId): array
         [$end, $start]
     );
 
-    return hr_tx(function () use ($period, $periodId, $employees, $start, $end, $periodDays, $workDays, $hoursPerDay, $holidays, $otNeedsApproval) {
+    return hr_tx(function () use ($period, $periodId, $employees, $start, $end, $periodDays, $workDays, $hoursPerDay, $holidays, $otNeedsApproval, $yearEnd) {
         hr_exec('DELETE FROM payslips WHERE period_id = ?', [$periodId]);
         $totals = ['count' => 0, 'gross' => 0.0, 'net' => 0.0, 'unapproved_ot_hours' => 0.0];
         // RA 11360: 100% of the service charge available goes to covered staff, by days worked.
@@ -216,8 +255,16 @@ function hr4_compute_period(string $periodId): array
             $employer = $employedDays > 0 ? hr4_employer_shares($monthly) : ['msc' => 0, 'sss_er' => 0, 'sss_ec' => 0, 'philhealth_er' => 0, 'pagibig_er' => 0];
             $benefits = round((float) hr_val("SELECT COALESCE(SUM(p.employee_share), 0) FROM benefit_enrollments b JOIN benefit_plans p ON p.plan_id = b.plan_id
                                                WHERE b.employee_id = ? AND b.status = 'Active' AND p.is_active = 1", [$emp['employee_id']]) / 2, 2);
-            $tax = hr4_withholding_tax($gross - $gov['sss'] - $gov['philhealth'] - $gov['pagibig']);
-            $deductions = round($gov['sss'] + $gov['philhealth'] + $gov['pagibig'] + $tax + $benefits, 2);
+            $taxable = $gross - $gov['sss'] - $gov['philhealth'] - $gov['pagibig'];
+            $tax = hr4_withholding_tax($taxable);
+            // Last regular payroll of December: settle the whole year's tax (withhold the shortfall or refund).
+            [$taxAdjustment, $taxNote] = $yearEnd ? hr4_year_end_adjustment($emp['employee_id'], $period, $taxable, $tax) : [0.0, null];
+            if ($taxAdjustment < 0) {
+                $taxAdjustment = max($taxAdjustment, -($tax + (float) hr_val("SELECT COALESCE(SUM(ps.withholding_tax + ps.tax_adjustment), 0) FROM payslips ps
+                    JOIN payroll_periods pp ON pp.period_id = ps.period_id WHERE ps.employee_id = ? AND pp.run_type = 'Regular' AND pp.period_id <> ? AND YEAR(pp.end_date) = ?",
+                    [$emp['employee_id'], $periodId, (int) substr($end, 0, 4)]))); // never refund more than was withheld
+            }
+            $deductions = round($gov['sss'] + $gov['philhealth'] + $gov['pagibig'] + $tax + $taxAdjustment + $benefits, 2);
             // Loan and cash advance installments (app/Support/loans.php), never more than the pay that is left.
             $loanLines = loan_payroll_deductions($emp['employee_id'], $period, max(0, $gross - $deductions));
             $loans = round(array_sum($loanLines), 2);
@@ -235,8 +282,8 @@ function hr4_compute_period(string $periodId): array
                 'sss' => $gov['sss'], 'philhealth' => $gov['philhealth'], 'pagibig' => $gov['pagibig'],
                 'sss_msc' => $employer['msc'], 'sss_er' => $employer['sss_er'], 'sss_ec' => $employer['sss_ec'],
                 'philhealth_er' => $employer['philhealth_er'], 'pagibig_er' => $employer['pagibig_er'],
-                'withholding_tax' => $tax, 'benefit_deductions' => $benefits, 'loan_deductions' => $loans,
-                'total_deductions' => $deductions, 'net_pay' => $net, 'timesheet_count' => (int) $ts['n'],
+                'withholding_tax' => $tax, 'tax_adjustment' => $taxAdjustment, 'benefit_deductions' => $benefits, 'loan_deductions' => $loans,
+                'total_deductions' => $deductions, 'net_pay' => $net, 'timesheet_count' => (int) $ts['n'], 'notes' => $taxNote,
             ]);
             foreach ($loanLines as $loanId => $amount) {
                 hr_exec('INSERT INTO employee_loan_deductions (deduction_id, loan_id, payslip_id, period_id, amount) VALUES (?, ?, ?, ?, ?)',
@@ -364,7 +411,9 @@ function hr4_payslip_html(array $p): string
         . ($p['late_undertime_deduction'] > 0 ? $row('Less: late / undertime', -$p['late_undertime_deduction'], $p['late_minutes'] . ' min late, ' . $p['undertime_hours'] . ' h undertime') : '')
         . ($p['unpaid_leave_deduction'] > 0 ? $row('Less: unpaid leave', -$p['unpaid_leave_deduction'], $p['unpaid_leave_days'] . ' day(s)') : '');
     $deductions = $row('SSS', $p['sss']) . $row('PhilHealth', $p['philhealth']) . $row('Pag-IBIG', $p['pagibig'])
-        . $row('Withholding tax', $p['withholding_tax']) . ($p['benefit_deductions'] > 0 ? $row('HMO / benefits', $p['benefit_deductions']) : '');
+        . $row('Withholding tax', $p['withholding_tax'])
+        . ((float) ($p['tax_adjustment'] ?? 0) != 0 ? $row((float) $p['tax_adjustment'] > 0 ? 'Year-end tax adjustment' : 'Year-end tax refund', $p['tax_adjustment'], 'annual tax settled') : '')
+        . ($p['benefit_deductions'] > 0 ? $row('HMO / benefits', $p['benefit_deductions']) : '');
     foreach ((array) ($p['loan_lines'] ?? []) as $loan) {
         $deductions .= $row($loan['loan_type'], $loan['amount'], $loan['loan_no'] . ($loan['reference_no'] ? ' · ' . $loan['reference_no'] : ''));
     }
@@ -381,7 +430,8 @@ function hr4_payslip_html(array $p): string
         . 'Monthly salary ' . hr_money($p['monthly_salary']) . ' · ' . (int) $p['timesheet_count'] . ' approved HR3 timesheet(s)</p>'
         . '<table><tr><th colspan="2">Earnings</th></tr>' . $earnings . '<tr><th>Gross pay</th><th class="hr-num">' . hr_money($p['gross_pay']) . '</th></tr></table><br>'
         . '<table><tr><th colspan="2">Deductions</th></tr>' . $deductions . '<tr><th>Total deductions</th><th class="hr-num">' . hr_money($p['total_deductions']) . '</th></tr></table>'
-        . '<p style="font-size:20px;text-align:right;margin-top:16px"><strong>Net pay ' . hr_money($p['net_pay']) . '</strong></p>' . $employer . '</div>';
+        . '<p style="font-size:20px;text-align:right;margin-top:16px"><strong>Net pay ' . hr_money($p['net_pay']) . '</strong></p>' . $employer
+        . (!empty($p['notes']) ? '<p style="font-size:13px;color:#555;margin-top:6px">' . hr_e((string) $p['notes']) . '</p>' : '') . '</div>';
 }
 
 function hr4_payslip(string $payslipId): ?array

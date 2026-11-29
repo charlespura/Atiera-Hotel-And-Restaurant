@@ -22,6 +22,11 @@ if (hr_is_post()) {
                 hr_exec('UPDATE tax_brackets SET lower_bound = ?, base_tax = ?, rate = ? WHERE bracket_id = ?', [(float) $row['lower'], (float) $row['base'], (float) $row['rate'] / 100, (string) $id]);
             }
         }
+        foreach ((array) ($_POST['annual'] ?? []) as $id => $row) {
+            if (is_array($row) && is_numeric($row['lower'] ?? null) && is_numeric($row['base'] ?? null) && is_numeric($row['rate'] ?? null)) {
+                hr_exec('UPDATE annual_tax_brackets SET lower_bound = ?, base_tax = ?, rate = ? WHERE bracket_id = ?', [(float) $row['lower'], (float) $row['base'], (float) $row['rate'] / 100, (string) $id]);
+            }
+        }
     });
     hr_audit('hr4.payroll.rates_update', ['settings' => array_keys((array) ($_POST['setting'] ?? []))]);
     hr_flash('success', 'Rates saved. Recompute open payroll periods to apply them.');
@@ -30,6 +35,7 @@ if (hr_is_post()) {
 
 $settings = hr_all('SELECT * FROM payroll_settings ORDER BY setting_key');
 $brackets = hr_all('SELECT * FROM tax_brackets ORDER BY lower_bound');
+$annual = hr_all('SELECT * FROM annual_tax_brackets ORDER BY lower_bound');
 $example = 18000;
 $gov = hr4_statutory($example);
 $employer = hr4_employer_shares($example);
@@ -61,6 +67,18 @@ $employer = hr4_employer_shares($example);
           <td><input class="hr-input" type="number" step="0.01" name="bracket[<?= hr_e($b['bracket_id']) ?>][lower]" value="<?= hr_e($b['lower_bound']) ?>" style="width:120px"></td>
           <td><input class="hr-input" type="number" step="0.01" name="bracket[<?= hr_e($b['bracket_id']) ?>][base]" value="<?= hr_e($b['base_tax']) ?>" style="width:110px"></td>
           <td><input class="hr-input" type="number" step="0.01" name="bracket[<?= hr_e($b['bracket_id']) ?>][rate]" value="<?= hr_e($b['rate'] * 100) ?>" style="width:80px"></td>
+        <?php else: ?><td><?= hr_money($b['lower_bound']) ?></td><td><?= hr_money($b['base_tax']) ?></td><td><?= hr_e($b['rate'] * 100) ?>%</td><?php endif; ?></tr>
+      <?php endforeach; ?>
+      </tbody></table></div>
+    </section>
+    <section class="hr-card">
+      <div class="hr-card-title">Income tax for the year <small>Year-end adjustment and alphalist</small></div>
+      <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Taxable from</th><th>Base tax</th><th>Rate on excess %</th></tr></thead><tbody>
+      <?php foreach ($annual as $b): ?>
+        <tr><?php if ($canEdit): ?>
+          <td><input class="hr-input" type="number" step="0.01" name="annual[<?= hr_e($b['bracket_id']) ?>][lower]" value="<?= hr_e($b['lower_bound']) ?>" style="width:130px" aria-label="Annual bracket from"></td>
+          <td><input class="hr-input" type="number" step="0.01" name="annual[<?= hr_e($b['bracket_id']) ?>][base]" value="<?= hr_e($b['base_tax']) ?>" style="width:120px" aria-label="Annual base tax"></td>
+          <td><input class="hr-input" type="number" step="0.01" name="annual[<?= hr_e($b['bracket_id']) ?>][rate]" value="<?= hr_e($b['rate'] * 100) ?>" style="width:80px" aria-label="Annual rate"></td>
         <?php else: ?><td><?= hr_money($b['lower_bound']) ?></td><td><?= hr_money($b['base_tax']) ?></td><td><?= hr_e($b['rate'] * 100) ?>%</td><?php endif; ?></tr>
       <?php endforeach; ?>
       </tbody></table></div>

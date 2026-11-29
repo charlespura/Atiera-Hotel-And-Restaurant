@@ -182,6 +182,7 @@ $sidebarSections = [
         ['General Ledger', '/financials/ledger.php', 'book', '/financials/ledger.php', $canSee('ledger.view', 'ledger.post')],
         ['Budgets', '/financials/budgets.php', 'piggy', '/financials/budgets.php', $canSee('budget.view', 'budget.manage')],
         ['Financial Reports', '/financials/reports.php', 'landmark', '/financials/reports.php', $canSee('fin.reports.view')],
+        ['Government Remittances', '/payroll/remittances.php', 'receipt', '/payroll/remittances.php', $canSee('fin.reports.view') && !$canSee('payroll.run', 'payroll.approve')],
     ],
     'Administration' => [
         ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php', $roles === 'Admin'],
