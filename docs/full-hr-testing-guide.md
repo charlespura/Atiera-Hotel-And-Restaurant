@@ -61,6 +61,7 @@ Sign in at `http://localhost/AtieraHotelAndRestaurant/`. Every staff password is
 | `demo.restaurant` / `demo.server` / `demo.cook` | Restaurant Supervisor / Server / Kitchen Staff | Food & Beverage | POS with voids and discounts / POS and tables / kitchen display |
 | `demo.banquet` | Banquet Coordinator | Food & Beverage | Banquets and events, hall booking, deposits |
 | `demo.dispatcher` / `demo.driver` | Fleet Dispatcher / Driver | Logistics | Vehicles, dispatch, fuel and costs / own trips |
+| `demo.gm` | General Manager | Executive Office | GM dashboard, view-only access to every department (from `database/seeds/20261214_operations_demo.php`) |
 | `applicant@demo.atiera.test` | Careers applicant | — | Apply at `http://localhost/AtieraHotelAndRestaurant/careers/` (password `Demo@12345`) |
 
 Your own Admin account is also **Super Admin**. It's the only account that can edit the permission matrix.
@@ -295,6 +296,24 @@ HR3 leave and shift checks in LOG2 dispatch, CORE1 housekeeping and LOG1 work or
 
 The purchasing, payment, budget and clearance scenarios are in [LOG1 and FIN, section 6](log1-fin.md#6-try-it-with-the-demo-accounts). Payroll is now released by **demo.finance** in *FIN → Payments* instead of on the HR4 payroll page.
 
+### L. Operations demo: GM dashboard, service charge, loans, remittances and My approvals
+
+Load the operations demo once, after the other demo seeds:
+
+```bash
+php database/seeds/20261214_operations_demo.php            # remove later with --remove
+```
+
+It runs about ten seconds. It adds two months (from the 1st of last month to yesterday) of hotel stays, restaurant bills, banquets, attendance, a cash advance, an SSS loan and released payrolls, all through the system's own code. It also adds **demo.gm** (General Manager).
+
+1. **demo.gm** → *GM Dashboard*. Check occupancy, ADR, RevPAR, revenue by stream, labor cost, cash and everything waiting for a decision. Switch the period to last month. The *Payroll* page is closed to the GM (view only).
+2. **demo.restaurant** → *POS*: a dine-in bill shows the 10% service charge line; a take-out bill has none.
+3. **demo.payroll** → *Payroll → Service charge*: what each payroll shared, the days each person worked, and *Waiting to be shared*. The managerial positions get no share. **demo.admin** can change the rate and the managerial positions.
+4. **demo.employee** → *Self-Service → My loans*: the cash advance with its balance and schedule. Ask for another one: it is refused while one is open.
+5. **demo.admin** → *My Approvals*: the waiting salary loan, leave, overtime and the current payroll (its payroll period page shows the service charge shared). **Open the page to decide**, approve the loan, then **demo.finance** pays it out in *FIN → Payments*.
+6. **demo.payroll** → *Payroll → Remittances*, month = last month: SSS (with MPF and EC), the SSS loan list, PhilHealth, Pag-IBIG and BIR 1601-C. The PDF / Excel buttons ask to confirm your identity.
+7. **demo.manager** → *My Approvals* → name **demo.interviewer** as backup. Give demo.manager an approved leave that includes today. **demo.interviewer** then sees "You are covering for Marco Manager" and can approve Kitchen leave in *Leave Management*.
+
 ---
 
 ## 4. How the modules connect
@@ -323,10 +342,8 @@ The purchasing, payment, budget and clearance scenarios are in [LOG1 and FIN, se
 - **The existing HR3 APIs still have no authentication** (`employeesApi.php`, `claimsApi.php`, …). They were left unchanged so other teams' systems keep working.
 - **The Superadmin hub and HR3 SSO login were removed** (2026-11-21). Staff sign in through the normal login page only.
 - **Payroll is a teaching implementation.** Not included:
-  - 13th-month payout runs
-  - loans
-  - annualized tax
-  - payroll export
+  - the agencies' upload files (SSS R3 text, BIR alphalist DAT): the remittance reports are Excel and PDF
+  - a bank payroll file
   - night differential that excludes breaks (it counts the whole clock-in to clock-out time between 10 PM and 6 AM)
 - **New hires get their full yearly leave entitlement**, not pro-rated. Final pay converts unused Vacation and Service Incentive leave.
 - **The account header** shows the person's highest role (for example *Training Officer* instead of *Employee*). Users with several roles see only that one.

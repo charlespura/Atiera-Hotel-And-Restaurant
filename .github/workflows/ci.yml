@@ -110,14 +110,36 @@ jobs:
           extensions: mysqli, mbstring, zlib, openssl
           coverage: none
 
-      - name: Back up the new database and prove the backup restores (tools/cron/backup_database.php)
-        env:
-          APP_ENV: local
-          LOCAL_DB_HOST: 127.0.0.1
-          LOCAL_DB_USER: root
-          LOCAL_DB_PASS: ''
-          LOCAL_DB_NAME: atiera_db
+      - name: Point PHP at this database, with throw-away keys
         run: |
-          export BACKUP_KEY="base64:$(openssl rand -base64 32)"
+          {
+            echo "APP_ENV=local"
+            echo "LOCAL_DB_HOST=127.0.0.1"
+            echo "LOCAL_DB_USER=root"
+            echo "LOCAL_DB_PASS="
+            echo "LOCAL_DB_NAME=atiera_db"
+            echo "HR_DATA_KEY=base64:$(openssl rand -base64 32)"
+            echo "BACKUP_KEY=base64:$(openssl rand -base64 32)"
+            echo "HR3_AUDIT_DISABLED=1"
+          } >> "$GITHUB_ENV"
+
+      - name: Load the operations demo (two months of stays, bills, payrolls and loans, database/seeds/20261214_operations_demo.php)
+        run: php database/seeds/20261214_operations_demo.php
+
+      - name: Database checks of payroll, service charge, loans, remittances, approvals and the GM dashboard
+        run: HR3_OPERATIONS_DB_TEST=1 php tests/operations-database.php
+
+      - name: Back up the database and prove the backup restores (tools/cron/backup_database.php)
+        run: |
           php tools/cron/backup_database.php
           php tools/backup_restore.php list
+
+      - name: Remove the operations demo and check nothing of it is left
+        run: |
+          php database/seeds/20261214_operations_demo.php --remove
+          left=$(docker exec "$DB" mariadb -uroot -N atiera_db -e "SELECT
+            (SELECT COUNT(*) FROM payroll_periods WHERE name LIKE '% (demo)') + (SELECT COUNT(*) FROM employee_loans WHERE loan_no LIKE 'LN-DEMO-%')
+            + (SELECT COUNT(*) FROM rest_orders WHERE outlet_id = 'demo-ops-outlet') + (SELECT COUNT(*) FROM hotel_reservations WHERE res_no LIKE 'DEMO-OPS-%')
+            + (SELECT COUNT(*) FROM attendance WHERE remarks = 'demo-ops') + (SELECT COUNT(*) FROM users WHERE username = 'demo.gm')")
+          echo "rows left: $left"
+          test "$left" -eq 0
