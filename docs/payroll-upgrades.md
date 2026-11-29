@@ -1,4 +1,4 @@
-# Payroll: employer shares and loans
+# Payroll: employer shares, loans and service charge
 
 These features extend HR4 payroll ([app/Support/hr4.php](../app/Support/hr4.php)). Payroll still runs **compute → approve → release in FIN**. Each feature below adds to that flow; none adds a new place where money is paid.
 
@@ -73,3 +73,25 @@ When someone leaves, the company loans still owed come off the final pay (as far
 - requests not yet paid out are cancelled.
 
 FIN posts the final pay as Dr 5100 (pay earned) / Cr 1120 (loans settled) / Cr cash.
+
+## Service charge (RA 11360)
+
+Migration: `database/migrations/20261211_service_charge.sql` · Rules: [app/Support/service_charge.php](../app/Support/service_charge.php) · Page: **Payroll → Service charge** ([payroll/serviceCharge.php](../public/payroll/serviceCharge.php))
+
+The Service Charge Law gives 100% of the service charge collected to the covered employees, shared equally, at least twice a month. The system handles it in three places.
+
+**1. CORE2 collects it.**
+
+- Dine-in and room-service bills and banquets add **10%** (settings: rate, which order types, banquets on/off). Take-out has none.
+- The service charge is VAT-able. The guest pays rate × bill, VAT included.
+- FIN credits the part without VAT to **2170 Service charges payable** and the VAT to 2200. It is the staff's money, never revenue.
+- The POS bill shows the service charge line. The sales report shows sales without it, with the service charge listed separately.
+
+**2. HR4 payroll shares it.** Every regular payroll shares what is available. Available means everything collected up to the period's last day, minus what other payrolls already shared.
+
+- **Covered:** employees in that payroll whose position is not managerial. Positions with "Manager" or "Director" in the title start as managerial. The HR head changes this on the Service charge page.
+- **Days worked:** days with a completed clock-in in HR3 attendance.
+- **Share:** available ÷ total days × the employee's days, rounded down to the centavo. The remainder (and everything, when nobody worked) waits for the next payroll.
+- The share is a taxable earning on the payslip ("Service charge share, N days worked"). The period page and the Service charge page show who got what.
+
+**3. FIN books it.** Releasing the payroll debits **2170** for the shares. Salary expense 5100 stays salary only. The 2170 balance is always the service charge still waiting to be shared.

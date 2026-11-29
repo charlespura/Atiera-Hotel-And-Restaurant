@@ -478,16 +478,17 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                 }
                 $byDept = hr_all("SELECT e.department_id, SUM(ps.gross_pay) gross, SUM(ps.sss) sss, SUM(ps.philhealth) ph, SUM(ps.pagibig) pi,
                                          SUM(ps.withholding_tax) tax, SUM(ps.total_deductions) ded, SUM(ps.net_pay) net,
-                                         SUM(ps.sss_er + ps.sss_ec) sss_er, SUM(ps.philhealth_er) ph_er, SUM(ps.pagibig_er) pi_er
+                                         SUM(ps.sss_er + ps.sss_ec) sss_er, SUM(ps.philhealth_er) ph_er, SUM(ps.pagibig_er) pi_er, SUM(ps.service_charge) sc
                                     FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id
                                    WHERE ps.period_id = ? GROUP BY e.department_id", [$period['period_id']]);
                 $expense = $period['run_type'] === '13th Month' ? '5105' : '5100';
                 $lines = [];
-                $totals = ['sss' => 0, 'ph' => 0, 'pi' => 0, 'tax' => 0, 'ded' => 0, 'net' => 0, 'gross' => 0, 'sss_er' => 0, 'ph_er' => 0, 'pi_er' => 0];
+                $totals = ['sss' => 0, 'ph' => 0, 'pi' => 0, 'tax' => 0, 'ded' => 0, 'net' => 0, 'gross' => 0, 'sss_er' => 0, 'ph_er' => 0, 'pi_er' => 0, 'sc' => 0];
                 $usage = [];
                 $employerUsage = [];
                 foreach ($byDept as $row) {
-                    $lines[] = fin_dr($expense, $row['gross'], $row['department_id'], $period['name']);
+                    // The service charge share is the staff's money collected by CORE2 (2170), not salary expense.
+                    $lines[] = fin_dr($expense, (float) $row['gross'] - (float) $row['sc'], $row['department_id'], $period['name']);
                     // Employer share of SSS (with EC), PhilHealth and Pag-IBIG: an expense on top of gross pay.
                     $employer = fin_round((float) $row['sss_er'] + (float) $row['ph_er'] + (float) $row['pi_er']);
                     if ($employer > 0) {
@@ -497,9 +498,12 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                         $totals[$key] += (float) $row[$key];
                     }
                     if ($row['department_id']) {
-                        $usage[$row['department_id']] = ($usage[$row['department_id']] ?? 0) + (float) $row['gross'];
+                        $usage[$row['department_id']] = ($usage[$row['department_id']] ?? 0) + (float) $row['gross'] - (float) $row['sc'];
                         $employerUsage[$row['department_id']] = ($employerUsage[$row['department_id']] ?? 0) + $employer;
                     }
+                }
+                if ($totals['sc'] > 0) {
+                    $lines[] = fin_dr('2170', $totals['sc'], null, 'Service charge shared with staff (RA 11360)');
                 }
                 // Loan installments: company loans reduce Advances to employees (1120); SSS and Pag-IBIG loans are
                 // owed to the agency until remitted (2115, 2135).

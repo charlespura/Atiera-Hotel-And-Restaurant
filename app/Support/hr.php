@@ -753,6 +753,7 @@ function hr_module_tabs_config(): array
         'payroll' => ['Payroll', [
             ['/payroll/periods.php', 'Payroll periods', 'wallet', ['payroll.run', 'payroll.approve', 'payroll.release']],
             ['/payroll/contributions.php', 'Rates and tax table', 'percent', ['payroll.run', 'payroll.approve']],
+            ['/payroll/serviceCharge.php', 'Service charge', 'heart-handshake', ['payroll.run', 'payroll.approve']],
         ]],
         'loans' => ['Loans', [
             ['/loans/requests.php', 'Loans and cash advances', 'hand-coins', ['loan.approve', 'loan.manage']],

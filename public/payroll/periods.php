@@ -123,6 +123,12 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
     </ol>
     <?php if ($period['run_type'] === '13th Month'): ?>
       <div class="hr-alert hr-alert-info">13th-month pay for <?= (int) substr($period['end_date'], 0, 4) ?>: 1/12 of each employee's basic pay earned in the year, from released payslips plus the monthly salary for half-months with no released payroll. No SSS, PhilHealth or Pag-IBIG; tax-exempt up to <?= hr_money(hr_setting('thirteenth_month_tax_exempt', 90000)) ?>. By law, pay it on or before December 24.</div>
+    <?php endif; ?>
+    <?php $pool = $period['run_type'] === 'Regular' ? hr_one('SELECT * FROM service_charge_pools WHERE period_id = ?', [$period['period_id']]) : null;
+          if ($pool && (float) $pool['available'] > 0): ?>
+      <div class="hr-alert hr-alert-info">Service charge (RA 11360): <?= hr_money($pool['distributed']) ?> shared among <?= (int) $pool['covered_count'] ?> covered employee(s) by days worked (<?= hr_money($pool['per_day']) ?> a day)<?= (float) $pool['carried'] > 0 ? '; ' . hr_money($pool['carried']) . ' waits for the next payroll' : '' ?>. <a href="<?= hr_e(hr3_url('/payroll/serviceCharge.php?period=' . rawurlencode($period['period_id']))) ?>">Details</a></div>
+    <?php endif; ?>
+    <?php if ($period['run_type'] !== 'Regular'): ?>
     <?php elseif ($pendingTimesheets && in_array($period['status'], ['Open', 'Computed'], true)): ?>
       <div class="hr-alert hr-alert-warning"><?= $pendingTimesheets ?> HR3 timesheet(s) in this period are still Pending and will not be paid. Approve them in <a href="<?= hr_e(hr3_url('/timesheet/timesheet.php')) ?>">Timesheet</a>, then compute again.</div>
     <?php endif; ?>
@@ -154,7 +160,7 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
         <td data-label="Employee"><?= hr_e($p['name']) ?><br><small class="hr-muted"><?= hr_e($p['employee_code']) ?> · <?= hr_e($p['department_name']) ?></small></td>
         <td data-label="HR3 data"><small><?php if ($period['run_type'] === '13th Month'): ?><?= hr_e((string) $p['notes']) ?><?php else: ?><?= (int) $p['timesheet_count'] ?> timesheet(s) · OT <?= hr_e($p['overtime_hours']) ?>h · ND <?= hr_e($p['night_diff_hours']) ?>h · late <?= (int) $p['late_minutes'] ?>m<?= $p['unpaid_leave_days'] > 0 ? ' · unpaid ' . hr_e($p['unpaid_leave_days']) . 'd' : '' ?><?php endif; ?></small></td>
         <td data-label="Basic" class="hr-num"><?= hr_money($p['basic_pay']) ?></td>
-        <td data-label="OT/ND/Hol" class="hr-num"><?= hr_money($p['overtime_pay'] + $p['night_diff_pay'] + $p['holiday_pay']) ?></td>
+        <td data-label="OT/ND/Hol" class="hr-num"><?= hr_money($p['overtime_pay'] + $p['night_diff_pay'] + $p['holiday_pay']) ?><?= (float) $p['service_charge'] > 0 ? '<br><small class="hr-muted">+ SC ' . hr_money($p['service_charge']) . '</small>' : '' ?></td>
         <td data-label="Less" class="hr-num"><?= hr_money($p['late_undertime_deduction'] + $p['unpaid_leave_deduction']) ?></td>
         <td data-label="Gross" class="hr-num"><?= hr_money($p['gross_pay']) ?></td>
         <td data-label="Deductions" class="hr-num"><?= hr_money($p['total_deductions']) ?></td>
