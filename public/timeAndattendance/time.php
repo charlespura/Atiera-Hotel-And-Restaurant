@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 
 error_reporting(E_ALL);
@@ -879,10 +880,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Time and Attendance | AI-Powered Analytics</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('Time and Attendance | AI-Powered Analytics'); ?>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
@@ -1000,26 +998,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
   <div class="flex h-full">
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="attendance-workspace flex-1 flex flex-col overflow-y-auto min-w-0">
-      <main class="p-6 space-y-4">
-        <div class="flex items-center justify-between border-b">
-          <h2 class="text-xl font-semibold text-gray-800" id="main-content-title">Time and Attendance | AI Analytics</h2>
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-        <?php include __DIR__ . '/timenavbar.php'; ?>
-      </main>
+    <?php hr_shell_open('Time and Attendance | AI Analytics', 'attendance'); ?>
 
       <!-- Attendance Dashboard -->
-      <div class="attendance-dashboard page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto mb-2">
+      <div class="space-y-6 attendance-dashboard page-panel">
         <?php
         $userId = $_SESSION['user_id'] ?? null;
         $employeeId = $_SESSION['employee_id'] ?? null;
@@ -1053,7 +1038,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           <div class="attendance-section-header mb-4">
             <div class="attendance-section-title">
               <i data-lucide="brain" class="w-6 h-6 text-purple-600"></i>
-              <h3 class="text-lg font-semibold text-gray-800">AI-Powered Attendance Intelligence</h3>
+              <h3 class="hr-card-title">AI-Powered Attendance Intelligence</h3>
               <span class="bg-purple-100 text-purple-800 text-xs font-medium px-2.5 py-0.5 rounded">Live Analysis</span>
             </div>
             <div class="flex gap-2">
@@ -1092,7 +1077,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             <div class="attendance-section-title mb-3">
               <i data-lucide="activity" class="w-5 h-5 text-indigo-600"></i>
               <h4 class="font-semibold text-gray-800">Real-Time Workforce Presence</h4>
-              <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">Live</span>
+              <span class="hr-badge hr-badge-success">Live</span>
             </div>
             
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1124,7 +1109,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         <div class="attendance-section-title mb-3">
             <i data-lucide="sparkles" class="w-5 h-5 text-purple-600"></i>
             <h4 class="font-semibold text-gray-800">AI Predictive Alerts</h4>
-            <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">ML-based</span>
+            <span class="hr-badge hr-badge-purple">ML-based</span>
         </div>
         
         <div class="space-y-2">
@@ -1144,10 +1129,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                             <?php endif; ?>
                         </div>
                         <div class="flex flex-col items-end ml-4">
-                            <span class="text-xs font-medium px-2 py-1 
-                                <?= intval($prediction['confidence'] ?? 0) > 70 ? 'bg-red-100 text-red-700' : 
-                                   (intval($prediction['confidence'] ?? 0) > 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700') ?> 
-                                rounded-full">
+                            <span class="hr-badge <?= intval($prediction['confidence'] ?? 0) > 70 ? 'hr-badge-danger' : 
+                                   (intval($prediction['confidence'] ?? 0) > 50 ? 'hr-badge-warning' : 'hr-badge-success') ?>">
                                 Risk: <?= htmlspecialchars($prediction['confidence'] ?? 'N/A') ?>
                             </span>
                         </div>
@@ -1239,37 +1222,37 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           ?>
 
           <!-- Card 1: Employees -->
-          <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="hr-stat stat-card flex items-center justify-between">
             <div>
-              <h3 class="text-gray-500 text-sm">Total Employees</h3>
-              <p class="text-2xl font-bold text-gray-800"><?= $empCount ?></p>
+              <h3 class="hr-stat-label">Total Employees</h3>
+              <p class="hr-stat-value"><?= $empCount ?></p>
             </div>
             <i data-lucide="users" class="w-8 h-8 text-blue-500"></i>
           </div>
 
           <!-- Card 2: Scheduled Today -->
-          <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="hr-stat stat-card flex items-center justify-between">
             <div>
-              <h3 class="text-gray-500 text-sm">Scheduled Today</h3>
-              <p class="text-2xl font-bold text-gray-800"><?= $totalSched ?></p>
+              <h3 class="hr-stat-label">Scheduled Today</h3>
+              <p class="hr-stat-value"><?= $totalSched ?></p>
             </div>
             <i data-lucide="calendar" class="w-8 h-8 text-green-500"></i>
           </div>
 
           <!-- Card 3: Attendance Today -->
-          <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="hr-stat stat-card flex items-center justify-between">
             <div>
-              <h3 class="text-gray-500 text-sm">Attendance Today</h3>
-              <p class="text-2xl font-bold text-gray-800"><?= $totalAtt ?></p>
+              <h3 class="hr-stat-label">Attendance Today</h3>
+              <p class="hr-stat-value"><?= $totalAtt ?></p>
             </div>
             <i data-lucide="clock" class="w-8 h-8 text-purple-500"></i>
           </div>
 
           <!-- Card 4: Hours Worked -->
-          <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+          <div class="hr-stat stat-card flex items-center justify-between">
             <div>
-              <h3 class="text-gray-500 text-sm">Hours Worked Today</h3>
-              <p class="text-2xl font-bold text-gray-800"><?= $totalHours ?></p>
+              <h3 class="hr-stat-label">Hours Worked Today</h3>
+              <p class="hr-stat-value"><?= $totalHours ?></p>
             </div>
             <i data-lucide="activity" class="w-8 h-8 text-red-500"></i>
           </div>
@@ -1277,8 +1260,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 
         <!-- Manual Clock In/Out Form: only for who approves attendance corrections (RBAC) -->
         <?php if (empty($_SESSION['rbac_loaded']) || in_array(hr_scope('attendance.correction.approve'), ['department', 'all'], true)): ?>
-        <div class="filter-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-6">
-          <h2 class="text-xl font-bold mb-4">Manual Clock In/Out</h2>
+        <div class="hr-card filter-panel">
+          <h2 class="hr-card-title">Manual Clock In/Out</h2>
           
           <?php if (!empty($_SESSION['flash_message'])): ?>
             <?php $f = $_SESSION['flash_message']; ?>
@@ -1290,8 +1273,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 
           <form method="POST" class="attendance-form-grid grid gap-4">
             <div class="min-w-0">
-              <label for="employee-select" class="block text-sm font-medium text-gray-700 mb-2">Employee</label>
-              <select id="employee-select" name="employee_id" class="w-full border rounded-lg p-2" required>
+              <label for="employee-select" class="hr-label">Employee</label>
+              <select id="employee-select" name="employee_id" class="hr-input" required>
                 <option value="">Select Employee</option>
                 <?php
                 $empSql = "SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM employees WHERE 1=1";
@@ -1308,27 +1291,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             </div>
 
             <div>
-              <label for="manual-work-date" class="block text-sm font-medium text-gray-700 mb-2">Work Date</label>
-              <input type="date" id="manual-work-date" name="work_date" class="w-full border rounded-lg p-2" required>
+              <label for="manual-work-date" class="hr-label">Work Date</label>
+              <input type="date" id="manual-work-date" name="work_date" class="hr-input" required>
             </div>
 
             <div>
-              <label for="manual-clock-in" class="block text-sm font-medium text-gray-700 mb-2">Clock In</label>
-              <input type="time" id="manual-clock-in" name="clock_in" class="w-full border rounded-lg p-2">
+              <label for="manual-clock-in" class="hr-label">Clock In</label>
+              <input type="time" id="manual-clock-in" name="clock_in" class="hr-input">
             </div>
 
             <div>
-              <label for="manual-clock-out" class="block text-sm font-medium text-gray-700 mb-2">Clock Out</label>
-              <input type="time" id="manual-clock-out" name="clock_out" class="w-full border rounded-lg p-2">
+              <label for="manual-clock-out" class="hr-label">Clock Out</label>
+              <input type="time" id="manual-clock-out" name="clock_out" class="hr-input">
             </div>
 
             <div class="attendance-form-wide">
-              <label for="manual-remarks" class="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
-              <textarea id="manual-remarks" name="remarks" class="w-full border rounded-lg p-2" rows="2"></textarea>
+              <label for="manual-remarks" class="hr-label">Remarks</label>
+              <textarea id="manual-remarks" name="remarks" class="hr-input" rows="2"></textarea>
             </div>
 
             <div class="attendance-form-wide text-right">
-              <button type="submit" name="manual_submit" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
+              <button type="submit" name="manual_submit" class="ui-button ui-button-primary w-full sm:w-auto">
                 Save Attendance
               </button>
             </div>
@@ -1345,9 +1328,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         ?>
         <form method="GET" class="flex flex-wrap gap-2 items-center mt-4 text-sm">
           <span class="font-semibold text-gray-700">Records from</span>
-          <input type="date" name="from" value="<?= htmlspecialchars($listFrom) ?>" class="border rounded px-2 py-1" aria-label="Records from">
+          <input type="date" name="from" value="<?= htmlspecialchars($listFrom) ?>" class="hr-input" aria-label="Records from">
           <span>to</span>
-          <input type="date" name="to" value="<?= htmlspecialchars($listTo) ?>" class="border rounded px-2 py-1" aria-label="Records to">
+          <input type="date" name="to" value="<?= htmlspecialchars($listTo) ?>" class="hr-input" aria-label="Records to">
           <button type="submit" class="border rounded px-2 py-1">Show</button>
         </form>
         <?php
@@ -1395,60 +1378,60 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         <div class="flex flex-wrap gap-4 items-end justify-between mb-4 mt-6">
           <div class="flex flex-wrap gap-2 items-center min-w-0">
             <label for="employeeFilter" class="font-semibold text-gray-700">Employee:</label>
-            <input type="text" id="employeeFilter" class="border rounded px-2 py-1 text-sm" placeholder="Enter employee name">
+            <input type="text" id="employeeFilter" class="hr-input" placeholder="Enter employee name">
           </div>
 
           <div class="flex flex-wrap gap-2 items-center min-w-0">
             <label for="startDate" class="font-semibold text-gray-700">From:</label>
-            <input type="date" id="startDate" class="border rounded px-2 py-1 text-sm">
+            <input type="date" id="startDate" class="hr-input">
 
             <label for="endDate" class="font-semibold text-gray-700">To:</label>
-            <input type="date" id="endDate" class="border rounded px-2 py-1 text-sm">
+            <input type="date" id="endDate" class="hr-input">
 
-            <button id="applyFilter" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 text-sm">Apply Filter</button>
+            <button id="applyFilter" class="ui-button ui-button-primary">Apply Filter</button>
           </div>
         </div>
 
         <!-- Attendance Table -->
 <div class="overflow-x-auto bg-white rounded-lg shadow mb-16"> <!-- Added mb-16 for bottom margin -->
-  <table id="attendanceTable" class="ui-table min-w-full divide-y divide-gray-200">
-    <thead class="bg-gray-50">
+  <table id="attendanceTable" class="ui-table">
+    <thead>
       <tr>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Username</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Work Date</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Clock In</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Clock Out</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Break In</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Break Out</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Break Violation</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Clock In Photo</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Clock Out Photo</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hours Worked</th>
-        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Remarks</th>
+        <th>Employee</th>
+        <th>Username</th>
+        <th>Work Date</th>
+        <th>Clock In</th>
+        <th>Clock Out</th>
+        <th>Break In</th>
+        <th>Break Out</th>
+        <th>Break Violation</th>
+        <th>Clock In Photo</th>
+        <th>Clock Out Photo</th>
+        <th>Hours Worked</th>
+        <th>Remarks</th>
       </tr>
     </thead>
-    <tbody class="bg-white divide-y divide-gray-200">
+    <tbody>
       <?php if ($result->num_rows > 0): ?>
         <?php while ($row = $result->fetch_assoc()): ?>
           <tr class="<?= $row['break_violation'] ? 'bg-red-50' : 'hover:bg-gray-50' ?>">
-            <td class="px-3 py-2">
+            <td>
               <div class="employee-info">
                 <div class="employee-name"><?= htmlspecialchars($row['first_name'] . ' ' . $row['last_name']) ?></div>
                 <div class="employee-details"><?= htmlspecialchars($row['position'] ?? '') ?> • <?= htmlspecialchars($row['department_name'] ?? '') ?></div>
                 <div class="employee-id">ID: <?= htmlspecialchars($row['employee_id']) ?></div>
               </div>
             </td>
-            <td class="px-3 py-2 text-sm"><?= htmlspecialchars($row['username'] ?? '') ?></td>
-            <td class="px-3 py-2 text-sm"><?= htmlspecialchars($row['work_date'] ?? '') ?></td>
-            <td class="px-3 py-2 text-sm"><?= htmlspecialchars($row['clock_in'] ?? 'Not Clocked In') ?></td>
-            <td class="px-3 py-2 text-sm"><?= htmlspecialchars($row['clock_out'] ?? 'Not Clocked Out') ?></td>
-            <td class="px-3 py-2 text-sm"><?= htmlspecialchars($row['break_in'] ?? 'Not Started') ?></td>
-            <td class="px-3 py-2 text-sm"><?= htmlspecialchars($row['break_out'] ?? 'Not Ended') ?></td>
-            <td class="px-3 py-2 text-sm <?= $row['break_violation'] ? 'text-red-600 font-semibold' : '' ?>">
+            <td><?= htmlspecialchars($row['username'] ?? '') ?></td>
+            <td><?= htmlspecialchars($row['work_date'] ?? '') ?></td>
+            <td><?= htmlspecialchars($row['clock_in'] ?? 'Not Clocked In') ?></td>
+            <td><?= htmlspecialchars($row['clock_out'] ?? 'Not Clocked Out') ?></td>
+            <td><?= htmlspecialchars($row['break_in'] ?? 'Not Started') ?></td>
+            <td><?= htmlspecialchars($row['break_out'] ?? 'Not Ended') ?></td>
+            <td class="<?= $row['break_violation'] ? 'text-red-600 font-semibold' : '' ?>">
               <?= $row['break_violation'] ? "Exceeded {$row['break_over_minutes']} min" : '-' ?>
             </td>
-            <td class="px-3 py-2">
+            <td>
               <?php if (!empty($row['clock_in_image'])): ?>
               <img src="<?= htmlspecialchars(hr3_file_url('clock_in', (string) $row['attendance_id'])) ?>" loading="lazy"
                      data-src="<?= htmlspecialchars(hr3_file_url('clock_in', (string) $row['attendance_id'])) ?>"
@@ -1459,7 +1442,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                 <span class="text-xs text-gray-400">No Photo</span>
               <?php endif; ?>
             </td>
-            <td class="px-3 py-2">
+            <td>
               <?php if (!empty($row['clock_out_image'])): ?>
                 <img src="<?= htmlspecialchars(hr3_file_url('clock_out', (string) $row['attendance_id'])) ?>" loading="lazy"
                      data-src="<?= htmlspecialchars(hr3_file_url('clock_out', (string) $row['attendance_id'])) ?>"
@@ -1470,12 +1453,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                 <span class="text-xs text-gray-400">No Photo</span>
               <?php endif; ?>
             </td>
-            <td class="px-3 py-2 text-sm"><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
-            <td class="px-3 py-2 text-sm"><?= htmlspecialchars($row['remarks'] ?? '-') ?></td>
+            <td><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
+            <td><?= htmlspecialchars($row['remarks'] ?? '-') ?></td>
           </tr>
         <?php endwhile; ?>
       <?php else: ?>
-        <tr><td colspan="12" class="text-center text-gray-500 py-4 text-sm">No attendance records found.</td></tr>
+        <tr><td colspan="12" class="text-center">No attendance records found.</td></tr>
       <?php endif; ?>
     </tbody>
   </table>
@@ -1688,7 +1671,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           ?>
 
           <div class="overflow-x-auto p-4 bg-gray-50 min-h-screen">
-            <h2 class="text-2xl font-bold mb-4 text-gray-800">My Attendance Dashboard</h2>
+            <h2 class="hr-card-title">My Attendance Dashboard</h2>
 
             <!-- Personal AI Insights for Employee -->
             <div class="attendance-panel mb-6">
@@ -1717,7 +1700,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             </div>
 
             <!-- Live Status Card -->
-            <div class="mb-6 p-4 bg-white shadow rounded-lg border border-gray-200">
+            <div class="hr-card">
               <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
                 <div>
                   <span class="font-semibold text-gray-700">Today's Status:</span>
@@ -1779,44 +1762,44 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 
             <!-- Attendance History Table -->
             <form method="POST" class="bg-white shadow rounded-lg border border-gray-200 overflow-hidden">
-              <div class="overflow-x-auto">
-                <table class="ui-table min-w-full divide-y divide-gray-200">
-                  <thead class="bg-gray-100">
+              <div class="ui-table-scroll">
+                <table class="ui-table">
+                  <thead>
                     <tr>
-                      <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Work Date</th>
-                      <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Clock In</th>
-                      <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Clock Out</th>
-                      <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Break In</th>
-                      <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Break Out</th>
-                      <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Break Actions</th>
-                      <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Hours Worked</th>
-                      <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Remarks</th>
+                      <th>Work Date</th>
+                      <th>Clock In</th>
+                      <th>Clock Out</th>
+                      <th>Break In</th>
+                      <th>Break Out</th>
+                      <th>Break Actions</th>
+                      <th>Hours Worked</th>
+                      <th>Remarks</th>
                     </tr>
                   </thead>
-                  <tbody class="bg-white divide-y divide-gray-200">
+                  <tbody>
                     <?php if ($result->num_rows > 0): ?>
                       <?php while ($row = $result->fetch_assoc()): ?>
-                        <tr class="hover:bg-gray-50">
-                          <td class="px-4 py-2 text-sm text-gray-700 whitespace-nowrap"><?= htmlspecialchars($row['work_date'] ?? '') ?></td>
-                          <td class="px-4 py-2 text-sm text-gray-700 whitespace-nowrap"><?= htmlspecialchars($row['clock_in'] ?? '') ?></td>
-                          <td class="px-4 py-2 text-sm text-gray-700 whitespace-nowrap"><?= htmlspecialchars($row['clock_out'] ?? '') ?></td>
-                          <td class="px-4 py-2 text-sm text-gray-700 whitespace-nowrap"><?= htmlspecialchars($row['break_in'] ?? 'Not Started') ?></td>
-                          <td class="px-4 py-2 text-sm text-gray-700 whitespace-nowrap"><?= htmlspecialchars($row['break_out'] ?? 'Not Ended') ?></td>
-                          <td class="px-4 py-2 text-sm whitespace-nowrap">
+                        <tr>
+                          <td class="whitespace-nowrap"><?= htmlspecialchars($row['work_date'] ?? '') ?></td>
+                          <td class="whitespace-nowrap"><?= htmlspecialchars($row['clock_in'] ?? '') ?></td>
+                          <td class="whitespace-nowrap"><?= htmlspecialchars($row['clock_out'] ?? '') ?></td>
+                          <td class="whitespace-nowrap"><?= htmlspecialchars($row['break_in'] ?? 'Not Started') ?></td>
+                          <td class="whitespace-nowrap"><?= htmlspecialchars($row['break_out'] ?? 'Not Ended') ?></td>
+                          <td class="whitespace-nowrap">
                             <?php if (!$row['break_in'] && $row['clock_in'] && !$row['clock_out']): ?>
-                              <button type="submit" name="action" value="break_in" class="px-2 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded text-sm">Break In</button>
+                              <button type="submit" name="action" value="break_in" class="ui-button ui-button-primary">Break In</button>
                             <?php elseif ($row['break_in'] && !$row['break_out']): ?>
-                              <button type="submit" name="action" value="break_out" class="px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded text-sm">Break Out</button>
+                              <button type="submit" name="action" value="break_out" class="ui-button ui-button-primary">Break Out</button>
                             <?php else: ?>
                               <span class="text-gray-500 text-sm">Completed</span>
                             <?php endif; ?>
                           </td>
-                          <td class="px-4 py-2 text-sm text-gray-700 whitespace-nowrap"><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
-                          <td class="px-4 py-2 text-sm text-gray-700"><?= htmlspecialchars($row['remarks'] ?? '') ?></td>
+                          <td class="whitespace-nowrap"><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
+                          <td><?= htmlspecialchars($row['remarks'] ?? '') ?></td>
                         </tr>
                       <?php endwhile; ?>
                     <?php else: ?>
-                      <tr><td colspan="8" class="text-center text-gray-500 py-4">No attendance records found.</td></tr>
+                      <tr><td colspan="8" class="text-center">No attendance records found.</td></tr>
                     <?php endif; ?>
                   </tbody>
                 </table>
@@ -1826,7 +1809,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 
         <?php endif; ?>
       </div>
-    </div>
+    <?php hr_shell_close(); ?>
   </div>
 
   <!-- Image Preview Modal -->

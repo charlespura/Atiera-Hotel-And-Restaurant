@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 // absenceManagement.php
 if (session_status() === PHP_SESSION_NONE) {
@@ -233,71 +234,50 @@ while ($empRow = $empResult->fetch_assoc()) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Time and Attendance | Absence Management</title>
-    <link rel="icon" type="image/png" href="../picture/logo2.png" />
-    <script src="https://unpkg.com/lucide@latest"></script>
+<?php hr_head('Time and Attendance | Absence Management'); ?>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-50">
 
 <div class="flex h-full">
 
-<!-- Sidebar -->
-<?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-<!-- Main -->
-<div class="attendance-workspace flex-1 flex flex-col overflow-y-auto min-w-0">
-    <main class="p-6 space-y-4">
-
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b ">
-            <div class="min-w-0">
-                <h2 class="text-2xl font-bold text-gray-800" id="main-content-title">Time and Attendance | Absence Management</h2>
-          
-            </div>
-            <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-
-        <?php include __DIR__ . '/timenavbar.php'; ?>
+<?php hr_shell_open('Time and Attendance | Absence Management', 'attendance'); ?>
 
         <!-- Statistics Cards -->
         <div class="attendance-stat-grid grid gap-4 mb-6">
-            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="hr-stat stat-card flex items-center justify-between">
                 <div>
-                    <h3 class="text-gray-500 text-sm">Total Employees</h3>
-                    <p class="text-2xl font-bold text-gray-800"><?= $employeeCount ?></p>
+                    <h3 class="hr-stat-label">Total Employees</h3>
+                    <p class="hr-stat-value"><?= $employeeCount ?></p>
                 </div>
                 <i data-lucide="users" class="w-8 h-8 text-blue-500"></i>
             </div>
-            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="hr-stat stat-card flex items-center justify-between">
                 <div>
-                    <h3 class="text-gray-500 text-sm">Scheduled Today</h3>
-                    <p class="text-2xl font-bold text-gray-800"><?= $scheduledToday ?></p>
+                    <h3 class="hr-stat-label">Scheduled Today</h3>
+                    <p class="hr-stat-value"><?= $scheduledToday ?></p>
                 </div>
                 <i data-lucide="calendar" class="w-8 h-8 text-green-500"></i>
             </div>
-            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="hr-stat stat-card flex items-center justify-between">
                 <div>
-                    <h3 class="text-gray-500 text-sm">Attendance Today</h3>
-                    <p class="text-2xl font-bold text-gray-800"><?= $attendanceToday ?></p>
+                    <h3 class="hr-stat-label">Attendance Today</h3>
+                    <p class="hr-stat-value"><?= $attendanceToday ?></p>
                 </div>
                 <i data-lucide="clock" class="w-8 h-8 text-purple-500"></i>
             </div>
-            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="hr-stat stat-card flex items-center justify-between">
                 <div>
-                    <h3 class="text-gray-500 text-sm">Hours Worked Today</h3>
-                    <p class="text-2xl font-bold text-gray-800"><?= number_format($hoursWorkedToday, 2) ?></p>
+                    <h3 class="hr-stat-label">Hours Worked Today</h3>
+                    <p class="hr-stat-value"><?= number_format($hoursWorkedToday, 2) ?></p>
                 </div>
                 <i data-lucide="activity" class="w-8 h-8 text-red-500"></i>
             </div>
         </div>
 
-        <div class="page-panel bg-white shadow-md rounded-2xl p-6">
+        <div class="hr-card page-panel">
 
             <?php if (!empty($_SESSION['flash_message']) || $inlineFlash): ?>
             <div class="mb-4 p-3 rounded-lg 
@@ -308,13 +288,13 @@ while ($empRow = $empResult->fetch_assoc()) {
 
             <!-- Action Buttons -->
             <div class="flex flex-wrap gap-4 justify-between items-center mb-6">
-                <h3 class="text-lg font-semibold">Absence Records</h3>
+                <h3 class="hr-card-title">Absence Records</h3>
                 <div class="flex flex-wrap gap-2">
-                    <button onclick="openRunModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm inline-flex items-center">
+                    <button onclick="openRunModal()" class="ui-button ui-button-primary">
                         <i data-lucide="search" class="w-4 h-4 mr-2"></i>
                         Run Absence Detection
                     </button>
-                    <button onclick="openCreateModal()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 text-sm inline-flex items-center">
+                    <button onclick="openCreateModal()" class="ui-button ui-button-primary">
                         <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
                         Add Manual Absence
                     </button>
@@ -326,15 +306,15 @@ while ($empRow = $empResult->fetch_assoc()) {
                 <div class="attendance-filter-grid grid gap-3">
                     <input type="text" name="employee_id" placeholder="Employee Name or ID" aria-label="Employee name or ID"
                            value="<?= htmlspecialchars($_GET['employee_id'] ?? '') ?>" 
-                           class="border px-3 py-2 rounded text-sm">
+                           class="hr-input">
                     
                     <input type="date" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>" aria-label="Start date"
-                           class="border px-3 py-2 rounded text-sm">
+                           class="hr-input">
                     
                     <input type="date" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>" aria-label="End date"
-                           class="border px-3 py-2 rounded text-sm">
+                           class="hr-input">
                     
-                    <select name="status" aria-label="Absence status" class="border px-3 py-2 rounded text-sm">
+                    <select name="status" aria-label="Absence status" class="hr-input">
                         <option value="">All Status</option>
                         <option value="Recorded" <?= ($_GET['status'] ?? '') == 'Recorded' ? 'selected' : '' ?>>Recorded</option>
                         <option value="Reviewed" <?= ($_GET['status'] ?? '') == 'Reviewed' ? 'selected' : '' ?>>Reviewed</option>
@@ -343,7 +323,7 @@ while ($empRow = $empResult->fetch_assoc()) {
                         <option value="Excused" <?= ($_GET['status'] ?? '') == 'Excused' ? 'selected' : '' ?>>Excused</option>
                     </select>
                     
-                    <select name="absence_type" aria-label="Absence type" class="border px-3 py-2 rounded text-sm">
+                    <select name="absence_type" aria-label="Absence type" class="hr-input">
                         <option value="">All Types</option>
                         <option value="Unexcused" <?= ($_GET['absence_type'] ?? '') == 'Unexcused' ? 'selected' : '' ?>>Unexcused</option>
                         <option value="Excused" <?= ($_GET['absence_type'] ?? '') == 'Excused' ? 'selected' : '' ?>>Excused</option>
@@ -352,44 +332,44 @@ while ($empRow = $empResult->fetch_assoc()) {
                         <option value="Approved Leave" <?= ($_GET['absence_type'] ?? '') == 'Approved Leave' ? 'selected' : '' ?>>Approved Leave</option>
                     </select>
                     
-                    <button type="submit" class="bg-gray-800 text-white rounded px-4 py-2 hover:bg-gray-900 text-sm">
+                    <button type="submit" class="ui-button ui-button-primary">
                         Apply Filter
                     </button>
                 </div>
             </form>
 
             <!-- TABLE -->
-            <div class="overflow-x-auto">
-                <table id="absencesTable" class="ui-table min-w-full border border-gray-200 text-sm">
-                    <thead class="bg-gray-100">
+            <div class="ui-table-scroll">
+                <table id="absencesTable" class="ui-table">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-2">Date</th>
-                            <th class="px-4 py-2">Employee</th>
-                            <th class="px-4 py-2">Department</th>
-                            <th class="px-4 py-2">Type</th>
-                            <th class="px-4 py-2">Status</th>
-                            <th class="px-4 py-2">Source</th>
-                            <th class="px-4 py-2">Penalty</th>
-                            <th class="px-4 py-2">Deduction</th>
-                            <th class="px-4 py-2">Actions</th>
+                            <th>Date</th>
+                            <th>Employee</th>
+                            <th>Department</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Source</th>
+                            <th>Penalty</th>
+                            <th>Deduction</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($absences as $row): ?>
-                        <tr class="border-t hover:bg-gray-50">
-                            <td class="px-4 py-3">
+                        <tr>
+                            <td>
                                 <?= date('M d, Y', strtotime($row['absence_date'])) ?>
                                 <?php if ($row['leave_request_id']): ?>
                                     <span class="ml-1 text-xs bg-green-100 text-green-800 px-1 rounded">Has Leave</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3">
+                            <td>
                                 <div class="font-semibold text-gray-900"><?= htmlspecialchars($row['employee_name'] ?? 'Unknown') ?></div>
                                 <div class="text-xs text-gray-600"><?= htmlspecialchars($row['position_title'] ?? '—') ?></div>
                                 <div class="text-xs text-gray-400">ID: <?= htmlspecialchars($row['employee_code'] ?? $row['employee_id']) ?></div>
                             </td>
-                            <td class="px-4 py-3"><?= htmlspecialchars($row['department_name'] ?? '—') ?></td>
-                            <td class="px-4 py-3">
+                            <td><?= htmlspecialchars($row['department_name'] ?? '—') ?></td>
+                            <td>
                                 <?php
                                 $typeColors = [
                                     'Unexcused' => 'bg-red-100 text-red-800',
@@ -405,7 +385,7 @@ while ($empRow = $empResult->fetch_assoc()) {
                                     <?= htmlspecialchars($row['absence_type']) ?>
                                 </span>
                             </td>
-                            <td class="px-4 py-3">
+                            <td>
                                 <?php
                                 $statusColors = [
                                     'Recorded' => 'bg-gray-100 text-gray-800',
@@ -420,24 +400,24 @@ while ($empRow = $empResult->fetch_assoc()) {
                                     <?= htmlspecialchars($row['status']) ?>
                                 </span>
                             </td>
-                            <td class="px-4 py-3">
+                            <td>
                                 <?php if ($row['auto_detected']): ?>
                                     <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Auto</span>
                                 <?php else: ?>
                                     <span class="text-xs bg-gray-100 text-gray-800 px-2 py-1 rounded">Manual</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3">
+                            <td>
                                 <?php if ($row['penalty_applied']): ?>
                                     <span class="text-red-600 font-semibold">Yes</span>
                                 <?php else: ?>
                                     <span class="text-gray-400">No</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3">₱<?= number_format($row['deducted_amount'], 2) ?></td>
-                            <td class="px-4 py-3">
+                            <td>₱<?= number_format($row['deducted_amount'], 2) ?></td>
+                            <td>
                                 <button onclick="openEditModal('<?= $row['absence_id'] ?>', '<?= $row['status'] ?>', '<?= $row['absence_type'] ?>', <?= $row['penalty_applied'] ?>, <?= $row['deducted_amount'] ?>)" 
-                                        class="ui-action-icon ui-action ui-action-edit text-blue-600 hover:text-blue-800 mr-2" data-ui-action="edit" title="Edit absence record" aria-label="Edit absence record" type="button">
+                                        class="ui-action-icon ui-action ui-action-edit mr-2" data-ui-action="edit" title="Edit absence record" aria-label="Edit absence record" type="button">
                                     <i data-lucide="pencil" aria-hidden="true"></i>
                                 </button>
                             </td>
@@ -446,7 +426,7 @@ while ($empRow = $empResult->fetch_assoc()) {
                         
                         <?php if (empty($absences)): ?>
                         <!-- <tr>
-                            <td colspan="9" class="text-center py-8 text-gray-500">
+                            <td colspan="9" class="text-center">
                                 No absence records found
                             </td>
                         </tr> -->
@@ -455,8 +435,7 @@ while ($empRow = $empResult->fetch_assoc()) {
                 </table>
             </div>
         </div>
-    </main>
-</div>
+<?php hr_shell_close(); ?>
 </div>
 
 <!-- Edit Modal -->
@@ -469,24 +448,24 @@ while ($empRow = $empResult->fetch_assoc()) {
                 <input type="hidden" name="absence_id" id="edit_absence_id">
                 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2" for="edit_decision">Decision</label>
-                    <select name="decision" id="edit_decision" class="w-full border rounded px-3 py-2" required>
+                    <label class="hr-label" for="edit_decision">Decision</label>
+                    <select name="decision" id="edit_decision" class="hr-input" required>
                         <option value="unexcused">Unexcused: deducted in the next payroll</option>
                         <option value="excused">Excused: no deduction (give the reason)</option>
                         <option value="leave">Cover with leave: uses the leave balance</option>
                     </select>
                 </div>
                 <div class="mb-4" id="edit_leave_div">
-                    <label class="block text-sm font-medium text-gray-700 mb-2" for="edit_leave_type">Leave type</label>
-                    <select name="leave_type_id" id="edit_leave_type" class="w-full border rounded px-3 py-2">
+                    <label class="hr-label" for="edit_leave_type">Leave type</label>
+                    <select name="leave_type_id" id="edit_leave_type" class="hr-input">
                         <?php foreach (hr_all('SELECT leave_type_id, leave_name FROM leave_types ORDER BY leave_name') as $lt): ?>
                             <option value="<?= (int) $lt['leave_type_id'] ?>"><?= htmlspecialchars($lt['leave_name']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2" for="edit_reason">Reason</label>
-                    <input type="text" name="reason" id="edit_reason" maxlength="500" class="w-full border rounded px-3 py-2" placeholder="For example: medical certificate received">
+                    <label class="hr-label" for="edit_reason">Reason</label>
+                    <input type="text" name="reason" id="edit_reason" maxlength="500" class="hr-input" placeholder="For example: medical certificate received">
                 </div>
                 <p class="text-xs text-gray-500 mb-4">The amount is worked out by payroll (one day's pay, half for a half day).</p>
                 
@@ -512,8 +491,8 @@ while ($empRow = $empResult->fetch_assoc()) {
                 <input type="hidden" name="action_create" value="1">
                 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Employee</label>
-                    <select name="employee_id" required class="w-full border rounded px-3 py-2">
+                    <label class="hr-label">Employee</label>
+                    <select name="employee_id" required class="hr-input">
                         <option value="">Select Employee</option>
                         <?php foreach ($employees as $emp): ?>
                             <option value="<?= $emp['employee_id'] ?>">
@@ -524,15 +503,15 @@ while ($empRow = $empResult->fetch_assoc()) {
                 </div>
                 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Absence Date</label>
-                    <input type="date" name="absence_date" required class="w-full border rounded px-3 py-2">
+                    <label class="hr-label">Absence Date</label>
+                    <input type="date" name="absence_date" required class="hr-input">
                 </div>
                 
                 <p class="text-xs text-gray-500 mb-4">Recorded as unexcused. Then excuse it or cover it with leave (sick, emergency) from the list.</p>
                 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Reason</label>
-                    <textarea name="reason" rows="3" class="w-full border rounded px-3 py-2"></textarea>
+                    <label class="hr-label">Reason</label>
+                    <textarea name="reason" rows="3" class="hr-input"></textarea>
                 </div>
                 
                 <div class="ui-modal-footer flex justify-end space-x-2">
@@ -556,19 +535,19 @@ while ($empRow = $empResult->fetch_assoc()) {
             <p class="text-sm text-gray-600 mb-4">Choose a date range to run detection.</p>
             <div class="grid grid-cols-1 gap-3 mb-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-                    <input type="date" id="run_start_date" class="w-full border rounded px-3 py-2">
+                    <label class="hr-label">Start Date</label>
+                    <input type="date" id="run_start_date" class="hr-input">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-                    <input type="date" id="run_end_date" class="w-full border rounded px-3 py-2">
+                    <label class="hr-label">End Date</label>
+                    <input type="date" id="run_end_date" class="hr-input">
                 </div>
             </div>
             <div class="ui-modal-footer flex justify-end space-x-2">
                 <button type="button" onclick="closeRunModal()" class="ui-button ui-button-secondary bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel">
                     Cancel
                 </button>
-                <button type="button" onclick="runAbsenceDetectionConfirm()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                <button type="button" onclick="runAbsenceDetectionConfirm()" class="ui-button ui-button-primary">
                     Run Now
                 </button>
             </div>
