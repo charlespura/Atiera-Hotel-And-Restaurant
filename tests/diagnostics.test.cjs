@@ -40,7 +40,7 @@ test('every Diagnostic Scheduling page signs the user in, checks a permission an
 test('every permission the module uses is created by its migration, with the Employee role filing its own', () => {
     const migration = read('database/migrations/20261208_diagnostic_scheduling.sql');
     const used = new Set();
-    for (const file of [...pages.map(p => `public/${p}`), 'app/Support/diagnostics.php', 'app/Support/hr.php', 'resources/views/layouts/navigation.php', 'resources/views/partials/hr-overview.php']) {
+    for (const file of [...pages.map(p => `public/${p}`), 'app/Support/diagnostics.php', 'app/Support/hr.php', 'resources/views/layouts/navigation.php', 'resources/views/partials/hr-overview.php', 'app/Support/dashboard.php']) {
         for (const match of read(file).matchAll(/'(diagnostic\.[a-z]+)'/g)) used.add(match[1]);
     }
     assert.deepEqual([...used].sort(), ['diagnostic.approve', 'diagnostic.bill', 'diagnostic.request', 'diagnostic.setup']);

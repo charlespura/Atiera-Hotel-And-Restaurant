@@ -103,7 +103,7 @@ test('the staffing planner is in the sidebar, the module tabs, the bookmarks and
     assert.deepEqual(out.bookmarks, ['planner']);
     assert.ok(out.search, 'search and chatbot link');
     assert.ok(read('resources/views/layouts/navigation.php').includes("'/staffing/planner.php'"), 'sidebar item');
-    assert.match(read('resources/views/partials/hr-overview.php'), /'\/staffing\/planner\.php'/, 'the dashboard staffing card opens the planner');
+    assert.match(read('app/Support/dashboard.php'), /'\/staffing\/planner\.php'/, 'the dashboard staffing card opens the planner');
 });
 
 test('ATIERAbot reads the five new departments with business amounts only, inside the token budget', (t) => {
