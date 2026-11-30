@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -129,39 +130,21 @@ $chartCounts = array_column($chartData, 'c');
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>My Dashboard | HR3</title>
+<?php hr_head('My Dashboard | HR3'); ?>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-<link rel="icon" type="image/png" href="<?= hr3_url() ?>/picture/logo2.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-100">
+<body class="h-screen overflow-hidden">
 <div class="flex h-full">
-    <!-- SIDEBAR -->
-   <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- MAIN CONTENT -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-8">
-            <!-- Header -->
-            <div class="flex items-center justify-between border-b ">
-                <h2 id="main-content-title" class="text-2xl font-semibold text-gray-800">
-                    Welcome, <?= htmlspecialchars($employee['first_name']) ?>!
-                </h2>
-                <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-            </div>
-
-            <!-- Personal Info -->
-            <div class="page-panel bg-white shadow rounded-2xl p-6">
-                <h3 class="text-lg font-semibold text-gray-700 mb-4">My Profile</h3>
+<?php hr_shell_open('Welcome, ' . ($employee['first_name'] ?? '') . '!'); ?>
+<!-- Personal Info -->
+            <div class="hr-card page-panel">
+                <h3 class="hr-card-title">My Profile</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-gray-700">
-                    <p><strong>Employee Code:</strong> <?= htmlspecialchars($employee['employee_code']) ?></p>
+                    <p><strong>Employee Code:</strong> <?= htmlspecialchars((string) ($employee['employee_code'] ?? '')) ?></p>
                     <p><strong>Department:</strong> <?= htmlspecialchars($employee['department_name'] ?? 'N/A') ?></p>
                     <p><strong>Position:</strong> <?= htmlspecialchars($employee['position_name'] ?? 'N/A') ?></p>
                     <p><strong>Contract Type:</strong> <?= htmlspecialchars($employee['contract_name'] ?? 'N/A') ?></p>
-                    <p><strong>Hire Date:</strong> <?= htmlspecialchars($employee['hire_date']) ?></p>
+                    <p><strong>Hire Date:</strong> <?= htmlspecialchars((string) ($employee['hire_date'] ?? '')) ?></p>
                     <p><strong>Status:</strong> <?= $employee['status'] == 1 ? 'Active' : 'Inactive' ?></p>
                 </div>
             </div>
@@ -203,18 +186,17 @@ $chartCounts = array_column($chartData, 'c');
 
             <!-- Charts -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="bg-white shadow rounded-2xl p-6">
+                <div class="hr-card">
                     <h3 class="text-gray-700 text-sm mb-2 font-medium">My Attendance (Last 7 Days)</h3>
                     <canvas id="attendanceChart" height="150"></canvas>
                 </div>
 
-                <div class="bg-white shadow rounded-2xl p-6">
+                <div class="hr-card">
                     <h3 class="text-gray-700 text-sm mb-2 font-medium">My Leave Summary</h3>
                     <canvas id="leaveDonut" height="150"></canvas>
                 </div>
             </div>
-        </main>
-    </div>
+        <?php hr_shell_close(); ?>
 </div>
 
 <script>
