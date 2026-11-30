@@ -1367,7 +1367,7 @@ let demoOn = CONFIG.demo !== false;
 let demoTimer = null;
 function demoLoop() {
   clearTimeout(demoTimer);
-  if (!demoOn) return;
+  if (!demoOn || storyRunning) return; // a story pauses the sample scenes
   const busy = [...people.values()].filter((p) => p.job && p.job.priority === D).length;
   if (busy < Math.max(6, people.size * 0.25)) {
     const names = shuffle(Object.keys(WORKFLOWS));
@@ -1375,6 +1375,341 @@ function demoLoop() {
   }
   demoTimer = setTimeout(demoLoop, rand(2200, 4500) / speed);
 }
+
+/* =====================================================================
+ * 6b. Story mode: one process followed from start to end across departments.
+ * Each chapter flies the camera to the room, follows the main person and shows a caption.
+ * A story beats demo scenes and page views, never a live event; demo scenes pause while it plays.
+ * ===================================================================== */
+PRIORITY.story = 1.8;
+const S = PRIORITY.story;
+let storyRunning = null; // { id, token }
+let storyToken = 0;
+const storyPick = (zone, roleRe) => pick(zone, roleRe, S);
+const storyAnyStaff = (exceptZones = []) => shuffle([...people.values()].filter((p) => !p.npc && !exceptZones.includes(p.zone) && available(p, S)))[0] || null;
+class StoryStopped extends Error {}
+
+/**
+ * One chapter: caption, camera, then the scene with its cast.
+ * If someone needed is missing or busy with a live action, the chapter says so and the story moves on.
+ */
+async function chapter(story, index, info, cast, scene) {
+  const token = storyToken;
+  if (!storyRunning || storyRunning.token !== token) throw new StoryStopped();
+  showCaption(story, index, info);
+  const lead = cast.find(Boolean);
+  if (info.zone) flyTo(zoneCenter(info.zone), 19);
+  if (cast.some((p) => !p)) {
+    setCaptionNote('No one free in ' + zoneShort(info.zone) + ' right now, so this step is skipped.');
+    await sleep(3200 / speed);
+    return false;
+  }
+  log('story', lead, info.text, info.zone);
+  following = lead;
+  const ok = await run(cast, S, 'story', scene);
+  if (!ok) { setCaptionNote('Someone in this step is busy with a live action, so it is skipped.'); await sleep(2500 / speed); }
+  if (!storyRunning || storyRunning.token !== token) throw new StoryStopped();
+  await sleep(900 / speed);
+  return ok;
+}
+
+const STORIES = [
+  {
+    id: 'stay',
+    title: 'A guest’s stay',
+    summary: 'Check-in, housekeeping, dinner, check-out, night audit, GM report',
+    async play(story) {
+      const guest = makeNpc('Guest (story)', '#0ea5e9');
+      try {
+        const clerk = storyPick('core1', /front|recept|desk|clerk|agent|officer|supervisor/i);
+        await chapter(story, 0, { zone: 'core1', title: 'Check-in', module: 'CORE1 › Front desk › Check-in', text: 'The front desk checks the guest in and gives the room key.' }, [clerk, guest], async () => {
+          guest.setItem('bag');
+          await Promise.all([goTo(clerk, spot('core1', 'counter', 0)), goTo(guest, spot('core1', 'guest', 0))]);
+          await guest.act('talk', 2.2, 'Hi, I booked online: 2 nights');
+          guest.say(null);
+          await clerk.act('type', 2.5, 'Reservation found, room 214 assigned');
+          clerk.setItem('card');
+          await clerk.act('handover', 1.8, 'Your key. Enjoy your stay!');
+          clerk.setItem(null);
+          await goTo(guest, spot('core1', 'rooms'));
+          guest.hide();
+        });
+        const hk = storyPick('core1', /housekeep|attendant|room/i);
+        await chapter(story, 1, { zone: 'core1', title: 'Housekeeping', module: 'CORE1 › Housekeeping board', text: 'Housekeeping gets the room task, cleans and marks the room clean.' }, [hk], async () => {
+          await hk.act('type', 1.5, 'Task: turndown, room 214');
+          await goTo(hk, spot('core1', 'rooms'));
+          await hk.act('clean', 4, 'Cleaning room 214');
+          await hk.act('type', 1.5, 'Room 214 → Clean ✔');
+        });
+        const showGuest = () => { if (!guest.visible) { const door = spot('core1', 'rooms', 0); guest.show({ x: door.x, z: door.z }); } };
+        showGuest();
+        const waiter = storyPick('core2', /waiter|server|crew|staff|captain|host|reservation/i);
+        const chef = storyPick('core2', /chef|cook|kitchen/i);
+        await chapter(story, 2, { zone: 'core2', title: 'Dinner charged to the room', module: 'CORE2 › POS › Charge to room', text: 'The guest eats at the restaurant; the bill goes on the room folio, not cash.' }, [waiter, chef !== waiter ? chef : null, guest], async () => {
+          const table = shuffle(core2Tables.filter((t) => !t.busy))[0] || core2Tables[0];
+          table.busy = true;
+          try {
+            await goTo(guest, table.seats[0]);
+            guest.seated = true;
+            await goTo(waiter, { x: table.x + 1.25, z: table.z, face: -Math.PI / 2 });
+            await guest.act('talk', 2, 'Kare-kare, please. Charge it to 214');
+            guest.say(null);
+            await waiter.act('type', 2, 'POS order → kitchen ticket');
+            await goTo(chef, spot('core2', 'stove'));
+            await chef.act('cook', 3.5, 'Cooking kare-kare 🔥');
+            chef.say(null);
+            waiter.setItem('tray');
+            await goTo(waiter, { x: table.x + 1.25, z: table.z, face: -Math.PI / 2 });
+            await waiter.act('serve', 1.5, 'Enjoy! Posted to room 214 ✔');
+            waiter.setItem(null);
+            await guest.act('laugh', 1.5, 'Ang sarap! 😋', 'fun');
+          } finally { table.busy = false; guest.seated = false; }
+        });
+        showGuest();
+        const clerk2 = storyPick('core1', /front|recept|desk|clerk|agent|officer|supervisor/i);
+        await chapter(story, 3, { zone: 'core1', title: 'Check-out', module: 'CORE1 › Folio › Check-out', text: 'At check-out the folio shows room nights plus the dinner; the guest pays once.' }, [clerk2, guest], async () => {
+          guest.setItem('bag');
+          await Promise.all([goTo(clerk2, spot('core1', 'counter', 1)), goTo(guest, spot('core1', 'guest', 1))]);
+          await guest.act('talk', 1.8, 'Checking out, room 214');
+          guest.say(null);
+          await clerk2.act('type', 2.5, 'Folio: 2 nights + restaurant');
+          clerk2.setItem('paper');
+          await clerk2.act('handover', 1.8, 'Paid ✔ Here is your receipt');
+          clerk2.setItem(null);
+          await guest.act('cheer', 1.2, 'Salamat! Babalik ako 🙏', 'fun');
+          guest.say(null);
+          npcLeave(guest);
+        });
+        const audit = storyPick('core1', /front|night|audit|supervisor|manager|clerk|agent/i);
+        const fin = storyPick('fin', /accountant|financial|finance|analyst/i);
+        await chapter(story, 4, { zone: 'fin', title: 'Night audit to Finance', module: 'FIN › General ledger › Revenue', text: 'The day’s room and restaurant sales are posted to the ledger by Finance.' }, [audit, fin], async () => {
+          await handOff(audit, fin, 'folder', 'Night audit: rooms + F&B sales', 'Posting to the ledger');
+          audit.goHome().catch(() => {});
+          await fin.act('type', 3, 'Journal entry: revenue posted ✔');
+          fin.setItem(null);
+        });
+        const fin2 = storyPick('fin', /accountant|financial|finance|analyst|manager/i);
+        const gm = storyPick('gm');
+        await chapter(story, 5, { zone: 'gm', title: 'GM daily report', module: 'Executive › GM dashboard', text: 'The GM sees occupancy and revenue for the day on the dashboard.' }, [fin2, gm], async () => {
+          await handOff(fin2, gm, 'paper', 'Daily revenue report po', 'Occupancy is up, good work!');
+          await gm.act('type', 2, 'GM dashboard updated ✔');
+          gm.setItem(null);
+        });
+      } finally { npcLeaveSilently(guest); }
+    },
+  },
+  {
+    id: 'supply',
+    title: 'Empty shelf to paid supplier',
+    summary: 'Kitchen request, purchase, budget, delivery, stock-in, voucher, payment',
+    async play(story) {
+      const chef = storyPick('core2', /chef|cook|kitchen/i);
+      const buyer = storyPick('log1', /purchas|officer|staff|manager|logistic|inventory/i);
+      await chapter(story, 0, { zone: 'core2', title: 'Kitchen runs low', module: 'CORE2 › Kitchen › Stock request', text: 'The kitchen sees rice is low and asks the warehouse for stock.' }, [chef, buyer], async () => {
+        await chef.act('type', 2, 'Rice: 1 sack left ⚠');
+        chef.say(null);
+        await handOff(chef, buyer, 'paper', 'Chef needs 10 sacks of rice', 'I’ll make the purchase request');
+        chef.goHome().catch(() => {});
+      });
+      const buyer2 = storyPick('log1', /purchas|officer|staff|manager|logistic|inventory/i);
+      const fin = storyPick('fin', /analyst|budget|accountant|financial/i);
+      await chapter(story, 1, { zone: 'log1', title: 'Purchase request and budget', module: 'LOG1 › Purchase requests → FIN › Budget check', text: 'LOG1 makes a purchase request; Finance checks it against the budget.' }, [buyer2, fin], async () => {
+        await buyer2.act('type', 2.5, 'PR-' + (1000 + Math.floor(Math.random() * 9000)) + ': 10 sacks rice');
+        buyer2.say(null);
+        await handOff(buyer2, fin, 'folder', 'Budget check please', 'Within the F&B budget ✔');
+        await fin.act('stamp', 1.5);
+        fin.setItem(null);
+        fin.goHome().catch(() => {});
+        await buyer2.act('type', 2, 'PO sent to supplier ✔');
+      });
+      const buyer3 = storyPick('log1', /purchas|officer|staff|manager|logistic|inventory|warehouse/i);
+      await chapter(story, 2, { zone: 'log1', title: 'Delivery and stock-in', module: 'LOG1 › Goods received › Inventory', text: 'The delivery arrives at the dock, is checked against the PO and put on the shelf.' }, [buyer3], async () => {
+        await goTo(buyer3, spot('log1', 'dock'));
+        buyer3.setItem('box');
+        await buyer3.act('hold', 1.5, 'Received: 10 of 10 ✔');
+        await goTo(buyer3, spot('log1', 'shelves'));
+        await buyer3.act('file', 2, 'Stock in: +10 sacks');
+        buyer3.setItem(null);
+      });
+      const runner = storyPick('log1', /purchas|officer|staff|manager|logistic|inventory|warehouse/i);
+      const chef2 = storyPick('core2', /chef|cook|kitchen/i);
+      await chapter(story, 3, { zone: 'core2', title: 'Issued to the kitchen', module: 'LOG1 › Stock issue', text: 'The warehouse issues the rice to the kitchen; the stock card goes down.' }, [runner, chef2], async () => {
+        await handOff(runner, chef2, 'box', 'Your 10 sacks, Chef', 'Salamat! Back in business');
+        chef2.setItem(null);
+      });
+      const ap = storyPick('fin', /accountant|assistant|finance|payable/i);
+      const gm = storyPick('gm');
+      await chapter(story, 4, { zone: 'gm', title: 'Voucher and payment', module: 'FIN › Payables › Voucher → GM approval', text: 'Finance makes a voucher from the supplier invoice; the GM approves the payment.' }, [ap, gm], async () => {
+        await ap.act('type', 2.5, 'Voucher: invoice + PO + receipt match');
+        ap.say(null);
+        await handOff(ap, gm, 'folder', 'Supplier payment for approval po', 'Approved, release it');
+        await gm.act('stamp', 1.8, 'Payment approved ✔');
+        gm.setItem(null);
+      });
+    },
+  },
+  {
+    id: 'hire',
+    title: 'Hire to first payslip',
+    summary: 'Job post, interview, contract, onboarding, clock-in, payroll, approval',
+    async play(story) {
+      const applicant = makeNpc('New hire (story)', '#38bdf8', 'Applicant');
+      try {
+        const recruiter = storyPick('hr1', /staff|recruit|officer|specialist|manager/i);
+        await chapter(story, 0, { zone: 'hr1', title: 'Job post and interview', module: 'HR1 › Job openings › Applicants', text: 'HR1 posts the opening and interviews the applicant.' }, [recruiter, applicant], async () => {
+          recruiter.setItem('paper');
+          await goTo(recruiter, spot('hr1', 'board'));
+          await recruiter.act('pin', 2, 'Hiring: Front Desk Agent');
+          recruiter.setItem(null); recruiter.say(null);
+          await goTo(applicant, meetPoint(recruiter));
+          recruiter.heading = Math.atan2(applicant.pos.x - recruiter.pos.x, applicant.pos.z - recruiter.pos.z);
+          await applicant.act('talk', 2.2, 'I have 2 years in hotels');
+          applicant.say(null);
+          await recruiter.act('talk', 2, 'You’re hired! 🎉');
+          await recruiter.act('type', 1.5, 'Applicant → Hired ✔');
+        });
+        const admin = storyPick('adm', /admin|clerk|officer|staff|assistant/i) || storyPick('hr3');
+        await chapter(story, 1, { zone: 'adm', title: 'Contract and 201 file', module: 'ADM › Records & legal', text: 'The contract is signed and filed with the ID copies in the 201 file.' }, [admin, applicant], async () => {
+          await goTo(applicant, meetPoint(admin));
+          admin.setItem('paper');
+          await admin.act('handover', 2, 'Sign here po');
+          admin.setItem(null); admin.say(null);
+          await applicant.act('type', 1.5, 'Signed ✍');
+          applicant.say(null);
+          admin.setItem('folder');
+          await goTo(admin, spot(admin.zone, 'cabinet'));
+          await admin.act('file', 2, 'Filed: 201 file ✔');
+        });
+        const trainer = storyPick('hr2', /trainer|training|coordinator|manager/i) || storyPick('hr2');
+        await chapter(story, 2, { zone: 'hr2', title: 'Onboarding training', module: 'HR2 › Learning › Onboarding', text: 'HR2 runs onboarding and records that the new hire attended.' }, [trainer, applicant], async () => {
+          await Promise.all([goTo(trainer, spot('meeting', 'whiteboard')), goTo(applicant, spot('meeting', 'table', 0))]);
+          applicant.seated = true;
+          await trainer.act('present', 3, 'Welcome to ATIERA! House rules');
+          await trainer.act('present', 2.5, 'Guest service basics');
+          trainer.say(null);
+          await trainer.act('type', 1.5, 'Onboarding complete ✔');
+          applicant.seated = false;
+        });
+        await chapter(story, 3, { zone: 'hr3', title: 'First day: clock in', module: 'HR3 › Time & attendance › Kiosk', text: 'On the first shift the new hire clocks in at the kiosk with a face scan.' }, [applicant], async () => {
+          await goTo(applicant, SPOTS.kiosk[0]);
+          await applicant.act('scan', 2, 'Clock in ✔ face match');
+          applicant.say(null);
+          npcLeave(applicant);
+        });
+        const hr4 = storyPick('hr4', /payroll|specialist|manager|assistant/i);
+        const fin = storyPick('fin', /accountant|financial|finance|analyst/i);
+        await chapter(story, 4, { zone: 'hr4', title: 'Payroll cut-off', module: 'HR3 cut-off → HR4 › Payroll periods', text: 'HR4 computes pay from the attendance, with SSS, PhilHealth and Pag-IBIG, and sends it to Finance.' }, [hr4, fin], async () => {
+          hr4.seated = true;
+          await hr4.act('type', 3, 'Payroll: hours from HR3 cut-off');
+          hr4.say(null);
+          await handOff(hr4, fin, 'folder', 'Payroll for review', 'Checking the totals');
+          hr4.goHome().catch(() => {});
+          await fin.act('type', 2, 'Payroll journal ✔');
+          fin.setItem(null);
+        });
+        const fin2 = storyPick('fin', /accountant|financial|finance|analyst|manager/i);
+        const gm = storyPick('gm');
+        await chapter(story, 5, { zone: 'gm', title: 'Approval and payslip', module: 'Approvals inbox → ESS › Payslips', text: 'The GM approves payroll; the payslip appears in the new hire’s self-service.' }, [fin2, gm], async () => {
+          await handOff(fin2, gm, 'folder', 'Payroll ready for approval', 'Signing it now');
+          await gm.act('stamp', 2, 'Payroll approved ✔ Payslips out');
+          gm.setItem(null);
+        });
+      } finally { npcLeaveSilently(applicant); }
+    },
+  },
+];
+
+/* Caption bar and menu */
+const captionEl = root.querySelector('[data-lo-caption]');
+const storyButton = root.querySelector('[data-lo-story]');
+const storyMenu = root.querySelector('[data-lo-story-menu]');
+function showCaption(story, index, info) {
+  captionEl.hidden = false;
+  captionEl.style.setProperty('--zone', ZONES[info.zone] ? ZONES[info.zone][2] : '#64748b');
+  captionEl.querySelector('[data-cap-story]').textContent = story.title;
+  captionEl.querySelector('[data-cap-step]').textContent = 'Step ' + (index + 1) + ' of ' + story.steps;
+  captionEl.querySelector('[data-cap-title]').textContent = info.title;
+  captionEl.querySelector('[data-cap-text]').textContent = info.text;
+  captionEl.querySelector('[data-cap-module]').textContent = info.module || '';
+  setCaptionNote('');
+  const dots = captionEl.querySelector('[data-cap-dots]');
+  dots.innerHTML = '';
+  for (let i = 0; i < story.steps; i++) {
+    const d = document.createElement('span');
+    d.className = i < index ? 'is-done' : i === index ? 'is-now' : '';
+    dots.append(d);
+  }
+  liveRegion.textContent = story.title + ', step ' + (index + 1) + ': ' + info.title + '. ' + info.text;
+}
+function setCaptionNote(text) {
+  const note = captionEl.querySelector('[data-cap-note]');
+  note.textContent = text;
+  note.hidden = !text;
+}
+function stopStory() {
+  if (!storyRunning) return;
+  storyRunning = null;
+  storyToken++;
+  for (const p of [...people.values()]) if (p.job && p.job.label === 'story') p.interrupt();
+  captionEl.hidden = true;
+  following = null;
+  storyButton.setAttribute('aria-pressed', 'false');
+  demoLoop();
+}
+async function playStory(story) {
+  stopStory();
+  storyMenu.hidden = true;
+  storyButton.setAttribute('aria-expanded', 'false');
+  selectPerson(null);
+  storyRunning = { id: story.id, token: ++storyToken };
+  storyButton.setAttribute('aria-pressed', 'true');
+  clearTimeout(demoTimer);
+  // Free the cast from sample scenes so the story can start right away.
+  for (const p of [...people.values()]) if (!p.npc && p.job && p.job.priority === D) p.interrupt();
+  const token = storyToken;
+  try {
+    await story.play(story);
+    if (storyRunning && storyRunning.token === token) {
+      captionEl.querySelector('[data-cap-title]').textContent = 'The end';
+      captionEl.querySelector('[data-cap-text]').textContent = 'That is the whole ' + story.title.toLowerCase() + ' process, across ' + story.zones + ' departments.';
+      captionEl.querySelector('[data-cap-module]').textContent = '';
+      captionEl.querySelectorAll('[data-cap-dots] span').forEach((d) => { d.className = 'is-done'; });
+      await sleep(4500);
+    }
+  } catch (error) {
+    if (!(error instanceof StoryStopped) && !(error instanceof Cancelled)) console.error(error);
+  } finally {
+    if (storyRunning && storyRunning.token === token) { stopStory(); showWholeFloor(); }
+  }
+}
+// Steps and departments per story, counted from the source so the caption stays right when a story changes.
+for (const story of STORIES) {
+  const src = story.play.toString();
+  story.steps = (src.match(/await chapter\(/g) || []).length;
+  story.zones = new Set([...src.matchAll(/zone: '([a-z0-9]+)'/g)].map((m) => m[1])).size;
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.setAttribute('role', 'menuitem');
+  item.innerHTML = '<strong></strong><span></span>';
+  item.querySelector('strong').textContent = story.title;
+  item.querySelector('span').textContent = story.steps + ' steps · ' + story.summary;
+  item.addEventListener('click', () => playStory(story));
+  storyMenu.append(item);
+}
+storyButton.addEventListener('click', () => {
+  if (storyRunning) { stopStory(); showWholeFloor(); return; }
+  const open = storyMenu.hidden;
+  storyMenu.hidden = !open;
+  storyButton.setAttribute('aria-expanded', String(open));
+  if (open) storyMenu.querySelector('button').focus();
+});
+captionEl.querySelector('[data-cap-stop]').addEventListener('click', () => { stopStory(); showWholeFloor(); });
+document.addEventListener('click', (e) => {
+  if (!storyMenu.hidden && !e.target.closest('[data-lo-story-wrap]')) { storyMenu.hidden = true; storyButton.setAttribute('aria-expanded', 'false'); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !storyMenu.hidden) { storyMenu.hidden = true; storyButton.setAttribute('aria-expanded', 'false'); storyButton.focus(); }
+});
 
 /* =====================================================================
  * 7. Live events from the audit trail
@@ -1568,6 +1903,7 @@ async function fetchFeed(query) {
 function endSession() {
   sessionEnded = true;
   demoOn = false;
+  stopStory();
   clearTimeout(demoTimer);
   root.querySelector('[data-lo-session]').hidden = false;
 }
@@ -1832,7 +2168,7 @@ function log(kind, person, text, zone, at) {
   li.style.setProperty('--zone', ZONES[zone] ? ZONES[zone][2] : '#64748b');
   const time = at || new Date().toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
   li.innerHTML = '<span class="lo-avatar" aria-hidden="true"></span><div><div class="lo-log-head"><strong></strong><time></time></div><p></p>'
-    + '<div class="lo-log-meta"><span class="lo-badge' + (kind === 'live' ? ' is-live' : '') + '">' + (kind === 'live' ? 'LIVE' : 'DEMO') + '</span><span data-zone></span></div></div>';
+    + '<div class="lo-log-meta"><span class="lo-badge' + (kind === 'live' ? ' is-live' : kind === 'story' ? ' is-story' : '') + '">' + (kind === 'live' ? 'LIVE' : kind === 'story' ? 'STORY' : 'DEMO') + '</span><span data-zone></span></div></div>';
   const name = person && person.name ? person.name : 'Someone';
   li.querySelector('.lo-avatar').textContent = initials(name);
   li.querySelector('strong').textContent = name;
