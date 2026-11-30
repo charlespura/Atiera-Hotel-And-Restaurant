@@ -92,7 +92,7 @@ if (isset($_GET['ajax_filter'])) {
     }
     
     // Get shifts
-    $shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time");
+    $shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time");
     while ($row = $shiftsResult->fetch_assoc()) {
         $response['shifts'][$row['shift_id']] = $row;
     }
@@ -125,14 +125,21 @@ if (isset($_GET['ajax_filter'])) {
             
             // Schedules
             $scheduleRes = $shiftConn->query("
-                SELECT employee_id, work_date, shift_id
+                SELECT employee_id, work_date, shift_id, status, rest_day_work
                 FROM employee_schedules
                 WHERE employee_id IN ($employee_ids_str)
                 AND work_date BETWEEN '$day_start' AND '$day_end'
             ");
             
+            // A shift id, 'rest' for a rest day, or nothing. Rest-day work is marked so the grid can show it.
             while ($row = $scheduleRes->fetch_assoc()) {
-                $response['schedules'][$row['employee_id']][$row['work_date']] = $row['shift_id'];
+                $value = $row['status'] === 'rest_day' ? 'rest' : ($row['status'] === 'scheduled' ? $row['shift_id'] : null);
+                if ($value !== null) {
+                    $response['schedules'][$row['employee_id']][$row['work_date']] = $value;
+                }
+                if ((int) $row['rest_day_work'] === 1) {
+                    $response['rest_day_work'][$row['employee_id']][$row['work_date']] = true;
+                }
             }
             
             // Notes
@@ -151,7 +158,7 @@ if (isset($_GET['ajax_filter'])) {
             $leavesRes = $shiftConn->query("
                 SELECT employee_id, start_date, end_date, status 
                 FROM leave_requests 
-                WHERE status = 'Approved'
+                WHERE status = 'Approved' AND half_day IS NULL
                 AND employee_id IN ($employee_ids_str)
                 AND (
                     (start_date BETWEEN '$day_start' AND '$day_end') 

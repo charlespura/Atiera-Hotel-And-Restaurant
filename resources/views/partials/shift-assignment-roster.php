@@ -168,7 +168,7 @@ if (!function_exists('new_assign_h')) {
                     <strong>Choose a department and position</strong>
                     Your weekly employee roster will appear here.
                 </div>
-                <p class="mt-3 text-xs text-gray-500">Shift changes save automatically. Employees with approved leave and unpaid holidays are locked for those dates.</p>
+                <p class="mt-3 text-xs text-gray-500">Shift changes save automatically. "Rest day" is the weekly day off (a shift on it, or a 7th day in a row, is paid as rest-day work). Approved leave, days with a clock-in and approved payroll are locked; shifts need at least 8 hours of rest between them.</p>
             </section>
 
 <div id="rosterNoteModal" class="na-roster-modal ui-modal fixed inset-0 z-[100] hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="rosterNoteTitle">
@@ -267,7 +267,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function shiftOptions(selected, shifts, offLabel) {
         const selectedValue = String(selected ?? '');
-        let options = `<option value="" ${selectedValue === '' ? 'selected' : ''}>${escapeHtml(offLabel)}</option>`;
+        let options = `<option value="" ${selectedValue === '' ? 'selected' : ''}>${escapeHtml(offLabel)}</option>`
+            + `<option value="rest" ${selectedValue === 'rest' ? 'selected' : ''}>Rest day</option>`;
         Object.values(shifts || {}).forEach((shift) => {
             const value = String(shift.shift_id);
             const label = `${shift.shift_code} (${shiftTime(shift.start_time)}–${shiftTime(shift.end_time)})`;
@@ -321,7 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
         scheduleContainer.innerHTML = html;
         quickAssignPanel.hidden = false;
         filterHint.textContent = 'Choose a shift in the grid to save it immediately.';
-        bulkShift.innerHTML = '<option value="">Off / remove shift</option>' + Object.values(data.shifts || {}).map((shift) => {
+        bulkShift.innerHTML = '<option value="">Off / remove shift</option><option value="rest">Rest day</option>' + Object.values(data.shifts || {}).map((shift) => {
             const label = `${shift.shift_code} (${shiftTime(shift.start_time)}–${shiftTime(shift.end_time)})`;
             return `<option value="${escapeHtml(shift.shift_id)}">${escapeHtml(label)}</option>`;
         }).join('');
@@ -425,9 +426,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const result = await response.json();
             if (!response.ok || result.status !== 'success') throw new Error(result.message || 'The shift could not be saved.');
             select.dataset.savedValue = select.value;
-            status.textContent = 'Saved';
+            // Warnings from the HR3 rules (rest-day work, 7th day in a row, half-day leave) stay visible.
+            const warning = (result.warnings || []).join(' ');
+            status.textContent = warning ? `Saved · ${warning}` : 'Saved';
+            status.title = warning;
             status.classList.add('is-saved');
-            window.setTimeout(() => { if (status.textContent === 'Saved') status.textContent = ''; }, 1800);
+            if (!warning) window.setTimeout(() => { if (status.textContent === 'Saved') status.textContent = ''; }, 1800);
             updateRosterStats();
             return true;
         } catch (error) {
