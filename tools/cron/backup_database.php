@@ -13,16 +13,19 @@
  *   cPanel (Cron Jobs):  0 2 * * * /usr/local/bin/php /home/<account>/<project>/tools/cron/backup_database.php
  * The exit code is 1 when the backup or the restore test fails, so cron can email you.
  */
-if (PHP_SAPI !== 'cli') {
+if (PHP_SAPI !== 'cli' && !defined('HR3_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
+require_once dirname(__DIR__, 2) . '/app/Support/cron_status.php';
+cron_status_begin('backup_database'); // last run and result for Settings → Monitoring & maintenance
 $args = array_slice($argv, 1);
 require_once dirname(__DIR__, 2) . '/app/Support/backup.php';
 @set_time_limit(0);
 
-$backup = backup_run('cron');
+$backup = backup_run(cron_status_by());
 if (!$backup['ok']) {
+    cron_status_fail('Backup FAILED: ' . $backup['error']);
     fwrite(STDERR, 'Backup FAILED: ' . $backup['error'] . "\n");
     exit(1);
 }
@@ -41,8 +44,9 @@ foreach ($backup['warnings'] as $warning) {
 if (in_array('--no-restore-test', $args, true)) {
     exit(0);
 }
-$test = backup_restore_test(backup_resolve($backup['file']), 'cron');
+$test = backup_restore_test(backup_resolve($backup['file']), cron_status_by());
 if (!$test['ok']) {
+    cron_status_fail('Restore test FAILED: ' . ($test['error'] ?: implode(' ', $test['problems'])));
     fwrite(STDERR, 'Restore test FAILED: ' . ($test['error'] ?: implode("\n  ", $test['problems'])) . "\n");
     exit(1);
 }

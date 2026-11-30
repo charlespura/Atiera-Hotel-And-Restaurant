@@ -216,7 +216,7 @@ test('backups are kept out of git and the web, and the jobs only run from the co
     assert.match(read('storage/.gitignore'), /^backups\/\*$/m);
     assert.match(read('.htaccess'), /storage/);
     for (const file of ['tools/cron/backup_database.php', 'tools/backup_restore.php']) {
-        assert.match(read(file), /if \(PHP_SAPI !== 'cli'\) \{\s*http_response_code\(404\);\s*exit;/, `${file} refuses web requests`);
+        assert.match(read(file), /if \(PHP_SAPI !== 'cli'(?: && !defined\('HR3_CRON_WEB_RUN'\))?\) \{\s*http_response_code\(404\);\s*exit;/, `${file} refuses web requests`);
     }
     const lib = read('app/Support/backup.php');
     assert.ok(lib.includes('Refusing to empty the live database'), 'the restore test can never empty atiera_db');

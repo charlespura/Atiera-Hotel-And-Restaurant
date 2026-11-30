@@ -10,10 +10,12 @@
  *   php tools/cron/hr1_retention.php --local    (XAMPP localhost settings)
  *   add --dry-run to only print what would be deleted
  */
-if (PHP_SAPI !== 'cli') {
+if (PHP_SAPI !== 'cli' && !defined('HR3_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
+require_once dirname(__DIR__, 2) . '/app/Support/cron_status.php';
+cron_status_begin('hr1_retention'); // last run and result for Settings → Monitoring & maintenance
 $args = array_slice($argv, 1);
 if (in_array('--local', $args, true)) {
     // The database config chooses local settings from the host name.

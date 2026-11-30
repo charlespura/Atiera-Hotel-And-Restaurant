@@ -5,6 +5,7 @@ require_once HR3_ROOT . '/app/Support/system_status.php';
 require_once HR3_ROOT . '/app/Support/backup.php';
 require_once HR3_ROOT . '/app/Support/form_token.php';
 require_once HR3_ROOT . '/app/Support/audit.php';
+require_once HR3_ROOT . '/app/Support/cron_status.php';
 
 error_reporting(E_ALL);
 date_default_timezone_set('Asia/Manila');
@@ -47,6 +48,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['backup_
             : [false, 'Restore test failed: ' . ($entry['error'] ?: implode(' ', array_slice($entry['problems'], 0, 3)))];
     }
     header('Location: system_health.php', true, 303);
+    exit;
+}
+
+// Scheduled jobs (app/Support/cron_status.php): "Run now" is for the Super Admin only (system.settings.manage).
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['cron_run'])) {
+    $jobKey = (string) $_POST['cron_run'];
+    $jobs = cron_jobs();
+    if (!hr_can('system.settings.manage')) {
+        $_SESSION['cron_flash'] = [false, 'Only the Super Admin can run a scheduled job from here.'];
+    } elseif (!isset($jobs[$jobKey]) || !$jobs[$jobKey]['run_now']) {
+        $_SESSION['cron_flash'] = [false, 'That job cannot be run from this page.'];
+    } else {
+        @set_time_limit(600);
+        $who = (string) ($_SESSION['user_name'] ?? $_SESSION['username'] ?? 'administrator');
+        $result = cron_status_run_now($jobKey, $who);
+        hr3_audit('system.cron.run', ['module' => 'settings', 'status' => $result['ok'] ? 'success' : 'failed',
+            'description' => 'Ran the scheduled job "' . $jobs[$jobKey]['label'] . '" by hand',
+            'details' => ['job' => $jobKey, 'seconds' => $result['seconds'], 'message' => $result['message']]]);
+        $_SESSION['cron_flash'] = [$result['ok'], $jobs[$jobKey]['label'] . ($result['ok'] ? ' worked: ' : ' failed: ') . $result['message']];
+    }
+    header('Location: system_health.php#scheduled-jobs', true, 303);
     exit;
 }
 
@@ -189,7 +211,17 @@ $backupStatus = backup_status();
 $apiModules   = getApiModuleStatus();
 $mobileApiModules = getMobileApiStatus();
 $departments = getDepartmentStatus();
-$alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['messages']);
+$cronJobs    = cron_jobs();
+$cronStatus  = cron_status_all();
+$cronCanRun  = hr_can('system.settings.manage');
+$cronAlerts  = [];
+foreach ($cronJobs as $jobKey => $job) {
+    $health = cron_job_health($job, $cronStatus[$jobKey] ?? null);
+    if (in_array($health['state'], ['failed', 'late'], true)) {
+        $cronAlerts[] = 'Scheduled job "' . $job['label'] . '": ' . strtolower($health['text']) . '.';
+    }
+}
+$alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['messages'], $cronAlerts);
 ?>
 
 <?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
@@ -345,6 +377,76 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             <p class="text-xs text-gray-500 mt-3">Daily job: <code>tools/cron/backup_database.php</code>. Copies are encrypted with <?php echo htmlspecialchars(backup_key_source() ?? 'BACKUP_KEY'); ?>; keep that key and a downloaded copy somewhere off this server.</p>
           </div>
         </div>
+
+        <!-- Scheduled jobs (app/Support/cron_status.php): last run of each tools/cron job; Run now for the Super Admin -->
+        <?php
+          $cronBadge = ['ok' => 'hr-badge-success', 'running' => 'hr-badge-info', 'late' => 'hr-badge-warning',
+                        'failed' => 'hr-badge-danger', 'never' => 'hr-badge-neutral'];
+        ?>
+        <section id="scheduled-jobs" class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-4 md:p-6 shadow-sm border border-gray-200 mb-8">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <h2 class="hr-card-title sm:mb-0">Scheduled jobs</h2>
+            <p class="text-xs text-gray-500">Set them up in the server's cron (README → Installation). "Late" means a job has not run on time: cron is probably off.</p>
+          </div>
+          <?php if (!empty($_SESSION['cron_flash'])): [$flashOk, $flashText] = $_SESSION['cron_flash']; unset($_SESSION['cron_flash']); ?>
+            <p class="hr-alert <?php echo $flashOk ? 'hr-alert-success' : 'hr-alert-danger'; ?> mb-4" role="status"><?php echo htmlspecialchars($flashText); ?></p>
+          <?php endif; ?>
+          <div class="overflow-x-auto">
+            <table class="ui-table w-full text-sm" style="min-width: 46rem"><!-- scrolls sideways on a phone instead of squeezing the job names -->
+              <thead>
+                <tr>
+                  <th class="text-left">Job</th>
+                  <th class="text-left">Schedule</th>
+                  <th class="text-left">Status</th>
+                  <th class="text-left">Last run</th>
+                  <th class="text-left">Result</th>
+                  <?php if ($cronCanRun): ?><th class="text-left"><span class="sr-only">Run</span></th><?php endif; ?>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($cronJobs as $jobKey => $job):
+                  $entry = $cronStatus[$jobKey] ?? null;
+                  $health = cron_job_health($job, $entry);
+                  $lastAt = !empty($entry['finished_at']) ? (int) strtotime((string) $entry['finished_at']) : null;
+                ?>
+                <tr>
+                  <td>
+                    <div class="font-medium text-gray-800"><?php echo htmlspecialchars($job['label']); ?></div>
+                    <div class="text-xs text-gray-500"><?php echo htmlspecialchars($job['does']); ?></div>
+                  </td>
+                  <td class="whitespace-nowrap">Server cron · <?php echo htmlspecialchars(lcfirst($job['when'])); ?></td>
+                  <td><span class="hr-badge rounded-full <?php echo $cronBadge[$health['state']]; ?>"><?php echo htmlspecialchars($health['text']); ?></span></td>
+                  <td class="whitespace-nowrap">
+                    <?php if ($lastAt): ?>
+                      <span title="<?php echo htmlspecialchars(date('M j, Y g:i A', $lastAt)); ?>"><?php echo htmlspecialchars(hr3_status_ago(time() - $lastAt)); ?></span>
+                      <div class="text-xs text-gray-500">by <?php echo htmlspecialchars((string) ($entry['by'] ?? 'cron')); ?><?php echo isset($entry['seconds']) ? ' · ' . htmlspecialchars((string) $entry['seconds']) . ' s' : ''; ?></div>
+                    <?php else: ?>
+                      <span class="text-gray-500">Never</span>
+                    <?php endif; ?>
+                  </td>
+                  <td class="text-gray-700"><?php echo htmlspecialchars((string) ($entry['message'] ?? '')); ?></td>
+                  <?php if ($cronCanRun): ?>
+                  <td class="whitespace-nowrap">
+                    <?php if ($job['run_now']): ?>
+                      <form method="post">
+                        <?php echo hr3_form_token_field(); ?>
+                        <!-- The shared confirm dialog (public/assets/js/components.js, data-ui-confirm) -->
+                        <button type="submit" name="cron_run" value="<?php echo htmlspecialchars($jobKey); ?>" class="ui-button ui-button-secondary rounded-xl"
+                                data-ui-confirm="<?php echo htmlspecialchars('Run "' . $job['label'] . '" now?'); ?>"
+                                data-ui-confirm-message="<?php echo htmlspecialchars($job['does'] . '. It does its real work, the same as the scheduled run.'); ?>"
+                                data-ui-confirm-accept="Run now" data-ui-confirm-tone="primary"<?php echo $health['state'] === 'running' ? ' disabled' : ''; ?>>Run now</button>
+                      </form>
+                    <?php else: ?>
+                      <span class="text-xs text-gray-500" title="It sends real Discord messages, so it only runs from the server's cron.">No Run now: sends real DMs</span>
+                    <?php endif; ?>
+                  </td>
+                  <?php endif; ?>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <!-- Bottom Section: Modules and Alerts -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">

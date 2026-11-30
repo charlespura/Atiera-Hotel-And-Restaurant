@@ -9,10 +9,12 @@
  *   php tools/cron/approval_escalations.php
  *   php tools/cron/approval_escalations.php --dry-run    only list what would be escalated
  */
-if (PHP_SAPI !== 'cli') {
+if (PHP_SAPI !== 'cli' && !defined('HR3_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
+require_once dirname(__DIR__, 2) . '/app/Support/cron_status.php';
+cron_status_begin('approval_escalations'); // last run and result for Settings → Monitoring & maintenance
 $dryRun = in_array('--dry-run', array_slice($argv, 1), true);
 require_once dirname(__DIR__, 2) . '/app/Support/approvals.php';
 
