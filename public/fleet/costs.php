@@ -98,7 +98,7 @@ $period = static fn (string $tab) => '<form method="get" class="hr-filters" styl
 
 <?php else:
     $logs = hr_all('SELECT f.*, v.plate_no, d.name AS department_name, t.trip_no FROM fleet_fuel_logs f JOIN fleet_vehicles v ON v.vehicle_id = f.vehicle_id LEFT JOIN departments d ON d.department_id = f.department_id
-                     LEFT JOIN fleet_trips t ON t.trip_id = f.trip_id WHERE f.fuel_date BETWEEN ? AND ? ORDER BY f.fuel_date DESC, f.created_at DESC LIMIT 300', [$from, $to]); ?>
+                     LEFT JOIN fleet_trips t ON t.trip_id = f.trip_id WHERE f.fuel_date BETWEEN ? AND ? ORDER BY f.fuel_date DESC, f.created_at DESC', [$from, $to]); ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Fleet</div>

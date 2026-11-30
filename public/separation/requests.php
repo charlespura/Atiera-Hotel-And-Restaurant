@@ -154,7 +154,7 @@ $list = hr_all(
             (SELECT COUNT(*) FROM clearance_items c WHERE c.separation_id = s.separation_id AND c.status = 'Cleared') AS cleared
        FROM separations s JOIN employees e ON e.employee_id = s.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
       WHERE $scopeSql AND s.status <> 'Cancelled'
-      ORDER BY FIELD(s.status, 'Pending', 'Clearance', 'Completed', 'Rejected'), s.last_day LIMIT 200",
+      ORDER BY FIELD(s.status, 'Pending', 'Clearance', 'Completed', 'Rejected'), s.last_day",
     $scopeParams
 );
 ?>

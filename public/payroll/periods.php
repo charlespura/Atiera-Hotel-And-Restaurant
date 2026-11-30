@@ -109,7 +109,7 @@ if ($period) {
 }
 $periods = hr_all("SELECT pp.*, (SELECT COUNT(*) FROM payslips ps WHERE ps.period_id = pp.period_id) AS slips,
                           (SELECT COALESCE(SUM(net_pay), 0) FROM payslips ps WHERE ps.period_id = pp.period_id) AS net
-                     FROM payroll_periods pp ORDER BY pp.start_date DESC LIMIT 48");
+                     FROM payroll_periods pp ORDER BY pp.start_date DESC");
 $day = (int) date('j');
 $suggestStart = $day <= 15 ? date('Y-m-01') : date('Y-m-16');
 $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');

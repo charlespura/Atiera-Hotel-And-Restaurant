@@ -243,7 +243,7 @@ $tab = erp_current_tab($tabs);
 $requests = hr_all("SELECT pr.*, d.name AS department_name, CONCAT(e.first_name, ' ', e.last_name) AS requester,
                            (SELECT po_no FROM purchase_orders po WHERE po.pr_id = pr.pr_id AND po.status <> 'Cancelled' ORDER BY po.created_at DESC LIMIT 1) AS po_no
                       FROM purchase_requests pr LEFT JOIN departments d ON d.department_id = pr.department_id LEFT JOIN employees e ON e.employee_id = pr.employee_id
-                     WHERE $where ORDER BY pr.created_at DESC LIMIT 200", $params);
+                     WHERE $where ORDER BY pr.created_at DESC", $params);
 
 // Budget check details for the Finance queue and the detail view.
 $checks = [];

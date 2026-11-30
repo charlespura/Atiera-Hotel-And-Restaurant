@@ -76,7 +76,7 @@ $reviews = hr_all(
        FROM probation_reviews r JOIN employees e ON e.employee_id = r.employee_id
        LEFT JOIN departments d ON d.department_id = e.department_id LEFT JOIN positions p ON p.position_id = e.position_id
       WHERE {$filters[$tab]} AND $scopeSql AND e.status IN (1, 2)
-      ORDER BY r.due_date LIMIT 300",
+      ORDER BY r.due_date",
     $scopeParams
 );
 $summary = $review ? (json_decode((string) $review['attendance_summary'], true) ?: hr1_attendance_summary($employee, $employee['hire_date'] ?: date('Y-m-d'))) : null;

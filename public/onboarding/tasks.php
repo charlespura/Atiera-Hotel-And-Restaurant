@@ -56,7 +56,7 @@ $people = hr_all(
        FROM onboarding_tasks t JOIN employees e ON e.employee_id = t.employee_id
        LEFT JOIN departments d ON d.department_id = e.department_id
       WHERE $where GROUP BY e.employee_id " . ($showAll ? '' : 'HAVING done < total') . '
-      ORDER BY e.hire_date DESC LIMIT 200',
+      ORDER BY e.hire_date DESC',
     $params
 );
 $tasks = $employee ? hr_all(

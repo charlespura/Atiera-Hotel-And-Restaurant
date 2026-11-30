@@ -70,7 +70,7 @@ try {
                                     password_encrypted IS NOT NULL AS has_password, file_path IS NOT NULL AND expires_at > NOW() AS available
                                FROM report_exports
                               WHERE (? = '' OR export_id LIKE ? OR report_label LIKE ? OR exported_by_name LIKE ?)
-                              ORDER BY created_at DESC LIMIT 100", [$search, "%$search%", "%$search%", "%$search%"]);
+                              ORDER BY created_at DESC", [$search, "%$search%", "%$search%", "%$search%"]);
 } catch (Throwable $error) {
     $ready = false;
 }

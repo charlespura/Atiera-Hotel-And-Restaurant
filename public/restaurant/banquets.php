@@ -338,7 +338,7 @@ $form = static function (array $e = []) use ($halls) {
 <?php else:
     $where = match ($tab) { 'tobill' => "e.status = 'Confirmed' AND e.event_date <= CURDATE()", 'all' => '1 = 1', default => "e.status IN ('Inquiry', 'Confirmed') AND e.event_date >= CURDATE()" };
     $events = hr_all("SELECT e.*, c.name AS customer, f.name AS hall FROM rest_events e JOIN fin_customers c ON c.customer_id = e.customer_id JOIN facilities f ON f.facility_id = e.facility_id
-                       WHERE $where ORDER BY e.event_date" . ($tab === 'all' ? ' DESC' : '') . ' LIMIT 300'); ?>
+                       WHERE $where ORDER BY e.event_date" . ($tab === 'all' ? ' DESC' : '') . ''); ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Banquets and events</div>

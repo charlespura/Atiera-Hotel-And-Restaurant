@@ -161,16 +161,16 @@ if (hr_get('view') !== '') {
 }
 
 $mine = hr_all("SELECT r.*, pp.name AS period_name FROM document_requests r LEFT JOIN payroll_periods pp ON pp.period_id = r.period_id
-                 WHERE r.employee_id = ? ORDER BY r.created_at DESC LIMIT 50", [$me['employee_id'] ?? '']);
+                 WHERE r.employee_id = ? ORDER BY r.created_at DESC", [$me['employee_id'] ?? '']);
 $periods = hr_all("SELECT pp.period_id, pp.name FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
-                    WHERE ps.employee_id = ? AND pp.status = 'Released' ORDER BY pp.end_date DESC LIMIT 24", [$me['employee_id'] ?? '']);
+                    WHERE ps.employee_id = ? AND pp.status = 'Released' ORDER BY pp.end_date DESC", [$me['employee_id'] ?? '']);
 $queue = [];
 if (hr_can('document.manage')) {
     [$where, $params] = hr_scope_filter('document.manage');
     $queue = hr_all("SELECT r.*, CONCAT(e.first_name, ' ', e.last_name) AS name, d.name AS department_name, pp.name AS period_name
                        FROM document_requests r JOIN employees e ON e.employee_id = r.employee_id
                        LEFT JOIN departments d ON d.department_id = e.department_id LEFT JOIN payroll_periods pp ON pp.period_id = r.period_id
-                      WHERE r.status = 'Pending' AND r.employee_id <> ? AND $where ORDER BY r.created_at LIMIT 100", [$me['employee_id'] ?? '', ...$params]);
+                      WHERE r.status = 'Pending' AND r.employee_id <> ? AND $where ORDER BY r.created_at", [$me['employee_id'] ?? '', ...$params]);
 }
 $detail = static fn (array $r) => DOC_TYPES[$r['doc_type']]
     . ($r['doc_type'] === 'BIR2316' ? ' · ' . (int) $r['tax_year'] : '')

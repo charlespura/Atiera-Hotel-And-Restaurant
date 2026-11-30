@@ -24,7 +24,7 @@ $offers = hr_all(
        LEFT JOIN positions p ON p.position_id = o.position_id
        LEFT JOIN users u ON u.user_id = o.created_by
       WHERE $where
-      ORDER BY FIELD(o.status, 'Pending Approval', 'Sent', 'Accepted', 'Declined', 'Rejected', 'Withdrawn', 'Expired'), o.created_at DESC LIMIT 200",
+      ORDER BY FIELD(o.status, 'Pending Approval', 'Sent', 'Accepted', 'Declined', 'Rejected', 'Withdrawn', 'Expired'), o.created_at DESC",
     $params
 );
 ?>

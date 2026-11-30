@@ -247,7 +247,7 @@ $low = hr_get('low') === '1';
     $params = [];
     if ($category !== '') { $where[] = 'i.category = ?'; $params[] = $category; }
     if ($q !== '') { $where[] = '(i.name LIKE ? OR i.sku LIKE ?)'; array_push($params, "%$q%", "%$q%"); }
-    $items = hr_all('SELECT * FROM inventory_items i WHERE ' . implode(' AND ', $where) . ' ORDER BY i.category, i.name LIMIT 500', $params);
+    $items = hr_all('SELECT * FROM inventory_items i WHERE ' . implode(' AND ', $where) . ' ORDER BY i.category, i.name', $params);
     $lowItems = log_low_stock();
     $totalValue = 0.0; ?>
   <section class="hr-card">
@@ -282,7 +282,7 @@ $low = hr_get('low') === '1';
     $requests = hr_all("SELECT r.*, d.name AS department_name, s.name AS storeroom, CONCAT(e.first_name, ' ', e.last_name) AS requester
                           FROM stock_requests r JOIN storerooms s ON s.storeroom_id = r.storeroom_id LEFT JOIN departments d ON d.department_id = r.department_id
                           LEFT JOIN employees e ON e.employee_id = r.employee_id WHERE $w
-                         ORDER BY FIELD(r.status, 'Pending', 'Partially issued') DESC, r.created_at DESC LIMIT 200", $p); ?>
+                         ORDER BY FIELD(r.status, 'Pending', 'Partially issued') DESC, r.created_at DESC", $p); ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Inventory</div>

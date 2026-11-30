@@ -57,7 +57,7 @@ if (hr_can('recruitment.interview.schedule')) {
            JOIN job_requisitions jr ON jr.requisition_id = jp.requisition_id
            LEFT JOIN departments d ON d.department_id = jr.department_id
           WHERE $scopeSql AND i.scheduled_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-          ORDER BY i.scheduled_at LIMIT 200",
+          ORDER BY i.scheduled_at",
         $scopeParams
     );
 }

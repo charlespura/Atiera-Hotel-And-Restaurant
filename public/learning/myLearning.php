@@ -31,7 +31,7 @@ $enrollments = hr_all(
 );
 $sessions = hr_all(
     "SELECT s.*, p.attendance, p.rating FROM training_participants p JOIN training_sessions s ON s.session_id = p.session_id
-      WHERE p.employee_id = ? AND s.status <> 'Cancelled' ORDER BY s.starts_at DESC LIMIT 20",
+      WHERE p.employee_id = ? AND s.status <> 'Cancelled' ORDER BY s.starts_at DESC",
     [$me['employee_id'] ?? '']
 );
 ?>

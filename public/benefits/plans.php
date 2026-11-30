@@ -53,7 +53,7 @@ if (hr_is_post()) {
 $plans = hr_all("SELECT p.*, (SELECT COUNT(*) FROM benefit_enrollments b WHERE b.plan_id = p.plan_id AND b.status = 'Active') AS members FROM benefit_plans p ORDER BY p.is_active DESC, p.name");
 $enrollments = hr_all("SELECT b.*, p.name AS plan_name, p.employee_share, CONCAT(e.first_name, ' ', e.last_name) AS employee FROM benefit_enrollments b
                         JOIN benefit_plans p ON p.plan_id = b.plan_id JOIN employees e ON e.employee_id = b.employee_id
-                       ORDER BY b.status = 'Pending' DESC, b.requested_at DESC LIMIT 200");
+                       ORDER BY b.status = 'Pending' DESC, b.requested_at DESC");
 $editing = hr_get('edit') !== '' ? hr_one('SELECT * FROM benefit_plans WHERE plan_id = ?', [hr_get('edit')]) : null;
 ?>
 <!DOCTYPE html>

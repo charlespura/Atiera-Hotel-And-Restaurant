@@ -137,7 +137,7 @@ $all = [];
 if (hr_can_any('loan.manage', 'loan.approve')) {
     [$where, $params] = hr_scope_filter(hr_can('loan.manage') ? 'loan.manage' : 'loan.approve');
     $statusSql = ['open' => "l.status IN ('Active')", 'closed' => "l.status IN ('Paid', 'Stopped', 'Rejected', 'Cancelled')", 'all' => '1 = 1'][$show];
-    $all = hr_all("$select WHERE $statusSql AND $where ORDER BY l.status = 'Active' DESC, l.created_at DESC LIMIT 300", $params);
+    $all = hr_all("$select WHERE $statusSql AND $where ORDER BY l.status = 'Active' DESC, l.created_at DESC", $params);
 }
 $outstanding = ['company' => 0.0, 'government' => 0.0];
 foreach (hr_all("SELECT l.loan_type, l.principal, $paidSql AS paid FROM employee_loans l WHERE l.status = 'Active'") as $row) {

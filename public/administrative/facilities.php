@@ -143,7 +143,7 @@ foreach ($schedule as $r) {
     $byDay[substr($r['start_at'], 0, 10)][] = $r;
 }
 $mine = hr_all("SELECT r.*, f.name AS facility FROM facility_reservations r JOIN facilities f ON f.facility_id = r.facility_id
-                 WHERE r.employee_id = ? ORDER BY r.start_at DESC LIMIT 30", [$me['employee_id'] ?? '']);
+                 WHERE r.employee_id = ? ORDER BY r.start_at DESC", [$me['employee_id'] ?? '']);
 $queue = $canManage ? hr_all("SELECT r.*, f.name AS facility, f.capacity, CONCAT(e.first_name, ' ', e.last_name) AS name, d.name AS department_name
                                 FROM facility_reservations r JOIN facilities f ON f.facility_id = r.facility_id JOIN employees e ON e.employee_id = r.employee_id
                                 LEFT JOIN departments d ON d.department_id = e.department_id

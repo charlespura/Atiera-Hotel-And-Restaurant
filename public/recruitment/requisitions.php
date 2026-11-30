@@ -102,8 +102,7 @@ $requisitions = hr_all(
        LEFT JOIN users u ON u.user_id = r.requested_by
        LEFT JOIN user_profiles up ON up.user_id = r.requested_by
       WHERE ' . implode(' AND ', $where) . '
-      ORDER BY FIELD(r.status, "Pending", "Approved", "Rejected", "Cancelled"), r.created_at DESC
-      LIMIT 200',
+      ORDER BY FIELD(r.status, "Pending", "Approved", "Rejected", "Cancelled"), r.created_at DESC',
     $params
 );
 $contracts = hr_all("SELECT contract_type_id, name FROM contract_types WHERE name <> '' ORDER BY name");

@@ -58,7 +58,7 @@ if (hr_is_post()) {
     hr_redirect(hr_self());
 }
 
-$mine = hr_all('SELECT * FROM ess_change_requests WHERE employee_id = ? ORDER BY created_at DESC LIMIT 50', [$me['employee_id'] ?? '']);
+$mine = hr_all('SELECT * FROM ess_change_requests WHERE employee_id = ? ORDER BY created_at DESC', [$me['employee_id'] ?? '']);
 $queue = [];
 if (hr_can('ess.request.approve')) {
     [$where, $params] = hr_scope_filter('ess.request.approve');

@@ -128,7 +128,7 @@ $feed = hr_all("SELECT a.*, d.name AS department_name, k.acknowledged_at
                   FROM announcements a LEFT JOIN departments d ON d.department_id = a.department_id
                   LEFT JOIN announcement_acknowledgments k ON k.announcement_id = a.announcement_id AND k.employee_id = ?
                  WHERE a.status = 'Published' AND (a.expires_on IS NULL OR a.expires_on >= ?) AND (a.department_id IS NULL OR a.department_id = ?)
-                 ORDER BY (a.requires_ack = 1 AND k.acknowledged_at IS NULL) DESC, a.published_at DESC LIMIT 50",
+                 ORDER BY (a.requires_ack = 1 AND k.acknowledged_at IS NULL) DESC, a.published_at DESC",
     [$me['employee_id'] ?? '', $today, $myDept]);
 $managed = [];
 if ($manageScope) {
@@ -136,7 +136,7 @@ if ($manageScope) {
                               (SELECT COUNT(*) FROM announcement_acknowledgments k WHERE k.announcement_id = a.announcement_id) AS acks,
                               (SELECT COUNT(*) FROM employees e WHERE e.status IN (1, 2) AND (a.department_id IS NULL OR e.department_id = a.department_id)) AS audience
                          FROM announcements a LEFT JOIN departments d ON d.department_id = a.department_id
-                        WHERE " . ($manageScope === 'all' ? '1 = 1' : 'a.department_id = ?') . ' ORDER BY a.published_at DESC LIMIT 100',
+                        WHERE " . ($manageScope === 'all' ? '1 = 1' : 'a.department_id = ?') . ' ORDER BY a.published_at DESC',
         $manageScope === 'all' ? [] : [$myDept]);
 }
 $departments = $manageScope === 'all' ? array_column(hr_all('SELECT department_id, name FROM departments ORDER BY name'), 'name', 'department_id') : [];

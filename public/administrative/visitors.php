@@ -102,9 +102,9 @@ $date = hr_date_in('date') ?: date('Y-m-d');
 $board = $canManage ? hr_all("SELECT * FROM visitors WHERE (DATE(expected_at) = ? AND status <> 'Cancelled') OR status = 'Inside'
                                 ORDER BY FIELD(status, 'Inside', 'Expected', 'Left'), expected_at", [$date]) : [];
 $inside = count(array_filter($board, static fn ($v) => $v['status'] === 'Inside'));
-$mine = hr_all("SELECT * FROM visitors WHERE host_employee_id = ? AND expected_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) ORDER BY expected_at DESC LIMIT 50", [$me['employee_id'] ?? '']);
+$mine = hr_all("SELECT * FROM visitors WHERE host_employee_id = ? AND expected_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) ORDER BY expected_at DESC", [$me['employee_id'] ?? '']);
 $q = hr_get('q');
-$log = $canManage && $q !== '' ? hr_all("SELECT * FROM visitors WHERE visitor_name LIKE ? OR company LIKE ? OR host_name LIKE ? ORDER BY expected_at DESC LIMIT 100", ["%$q%", "%$q%", "%$q%"]) : [];
+$log = $canManage && $q !== '' ? hr_all("SELECT * FROM visitors WHERE visitor_name LIKE ? OR company LIKE ? OR host_name LIKE ? ORDER BY expected_at DESC", ["%$q%", "%$q%", "%$q%"]) : [];
 $hosts = $canManage ? array_column(hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name, ' · ', COALESCE(d.name, '')) AS label FROM employees e
                                             LEFT JOIN departments d ON d.department_id = e.department_id WHERE e.status IN (1, 2) ORDER BY first_name, last_name"), 'label', 'employee_id') : [];
 $time = static fn (?string $t) => $t ? date('g:i A', strtotime($t)) : '—';

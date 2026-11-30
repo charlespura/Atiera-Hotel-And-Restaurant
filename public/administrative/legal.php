@@ -108,7 +108,7 @@ $type = isset(LEGAL_TYPES[hr_get('type')]) ? hr_get('type') : '';
 $showClosed = hr_get('closed') === '1';
 $list = hr_all("SELECT m.*, d.name AS department_name FROM legal_matters m LEFT JOIN departments d ON d.department_id = m.department_id
                  WHERE $where" . ($type ? ' AND m.type = ?' : '') . ($showClosed ? '' : " AND m.status = 'Open'") . '
-                 ORDER BY m.status, m.end_date IS NULL, m.end_date, m.title LIMIT 300', array_merge($params, $type ? [$type] : []));
+                 ORDER BY m.status, m.end_date IS NULL, m.end_date, m.title', array_merge($params, $type ? [$type] : []));
 $attention = count(array_filter($list, static fn ($m) => legal_expiry($m)[1] !== ''));
 $view = hr_get('id') !== '' ? legal_matter(hr_get('id')) : null;
 if (hr_get('id') !== '' && !$view) {

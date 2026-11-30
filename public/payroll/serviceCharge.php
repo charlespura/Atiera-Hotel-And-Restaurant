@@ -42,7 +42,7 @@ if (hr_is_post()) {
 }
 
 $pools = hr_all("SELECT pp.period_id, pp.name, pp.start_date, pp.end_date, pp.status, s.collected, s.available, s.distributed, s.carried, s.covered_count, s.total_days, s.per_day
-                   FROM payroll_periods pp JOIN service_charge_pools s ON s.period_id = pp.period_id ORDER BY pp.start_date DESC LIMIT 24");
+                   FROM payroll_periods pp JOIN service_charge_pools s ON s.period_id = pp.period_id ORDER BY pp.start_date DESC");
 $selected = hr_get('period') !== '' ? hr_one("SELECT pp.*, s.distributed, s.per_day FROM payroll_periods pp JOIN service_charge_pools s ON s.period_id = pp.period_id WHERE pp.period_id = ?", [hr_get('period')]) : ($pools ? hr_one("SELECT pp.*, s.distributed, s.per_day FROM payroll_periods pp JOIN service_charge_pools s ON s.period_id = pp.period_id WHERE pp.period_id = ?", [$pools[0]['period_id']]) : null);
 $shares = $selected ? hr_all("SELECT ps.service_charge, ps.service_charge_days, CONCAT(e.first_name, ' ', e.last_name) AS name, e.employee_code, d.name AS department_name, p.title AS position_title
                                 FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id LEFT JOIN departments d ON d.department_id = e.department_id

@@ -189,7 +189,7 @@ $sessions = hr_all(
     "SELECT s.*, (SELECT COUNT(*) FROM training_participants p WHERE p.session_id = s.session_id) AS participants,
             (SELECT COUNT(*) FROM training_participants p WHERE p.session_id = s.session_id AND p.attendance = 'Present') AS present,
             (SELECT ROUND(AVG(p.rating), 1) FROM training_participants p WHERE p.session_id = s.session_id) AS avg_rating
-       FROM training_sessions s ORDER BY s.starts_at < NOW(), ABS(TIMESTAMPDIFF(MINUTE, s.starts_at, NOW())) LIMIT 100"
+       FROM training_sessions s ORDER BY s.starts_at < NOW(), ABS(TIMESTAMPDIFF(MINUTE, s.starts_at, NOW()))"
 );
 ?>
 <!DOCTYPE html>

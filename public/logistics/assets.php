@@ -266,7 +266,7 @@ $assetPick = static function ($selected = null) {
     }
     $assets = hr_all("SELECT a.*, d.name AS department_name, CONCAT(e.first_name, ' ', e.last_name) AS holder FROM assets a
                         LEFT JOIN departments d ON d.department_id = a.department_id LEFT JOIN employees e ON e.employee_id = a.employee_id
-                       WHERE $w ORDER BY a.status = 'Disposed', a.asset_tag LIMIT 400", $p); ?>
+                       WHERE $w ORDER BY a.status = 'Disposed', a.asset_tag", $p); ?>
     <section class="hr-card">
       <div class="hr-card-title">Assets and maintenance</div>
       <?= erp_tabs($tabs, $tab) ?>
@@ -320,7 +320,7 @@ $assetPick = static function ($selected = null) {
     [$w, $p] = $canMaintain ? ['1 = 1', []] : erp_scope_where('maintenance.request', 'w');
     $orders = hr_all("SELECT w.*, a.asset_tag, a.name AS asset_name, CONCAT(t.first_name, ' ', t.last_name) AS technician FROM maintenance_orders w
                         LEFT JOIN assets a ON a.asset_id = w.asset_id LEFT JOIN employees t ON t.employee_id = w.assigned_to
-                       WHERE $w ORDER BY FIELD(w.status, 'Open', 'In progress') DESC, FIELD(w.priority, 'Urgent', 'High', 'Medium', 'Low'), w.created_at DESC LIMIT 300", $p); ?>
+                       WHERE $w ORDER BY FIELD(w.status, 'Open', 'In progress') DESC, FIELD(w.priority, 'Urgent', 'High', 'Medium', 'Low'), w.created_at DESC", $p); ?>
     <section class="hr-card">
       <div class="hr-card-title">Assets and maintenance</div>
       <?= erp_tabs($tabs, $tab) ?>

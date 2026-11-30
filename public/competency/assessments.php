@@ -80,7 +80,7 @@ if (hr_scope_at_least('competency.assess', 'department')) {
            FROM employees e JOIN position_competencies pc ON pc.position_id = e.position_id
            LEFT JOIN positions p ON p.position_id = e.position_id
           WHERE $where AND e.status IN (1, 2)
-          GROUP BY e.employee_id HAVING gaps > 0 ORDER BY gaps DESC, name LIMIT 100",
+          GROUP BY e.employee_id HAVING gaps > 0 ORDER BY gaps DESC, name",
         $params
     );
 }

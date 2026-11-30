@@ -81,8 +81,7 @@ $rows = hr_all("SELECT x.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.em
                   LEFT JOIN departments d ON d.department_id = e.department_id LEFT JOIN users u ON u.user_id = x.resolved_by
                   LEFT JOIN attendance a ON a.schedule_id = x.schedule_id
                  WHERE " . implode(' AND ', $where) . "
-                 ORDER BY FIELD(x.status, 'Explained', 'Open', 'Resolved', 'Dismissed'), FIELD(x.severity, 'serious', 'action', 'info'), x.work_date DESC, name
-                 LIMIT 300", $params);
+                 ORDER BY FIELD(x.status, 'Explained', 'Open', 'Resolved', 'Dismissed'), FIELD(x.severity, 'serious', 'action', 'info'), x.work_date DESC, name", $params);
 
 $open = array_filter($rows, static fn (array $r): bool => in_array($r['status'], ['Open', 'Explained'], true));
 $mine = array_filter($open, static fn (array $r): bool => hr3_exception_can_decide($r));

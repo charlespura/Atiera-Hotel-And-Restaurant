@@ -122,7 +122,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
 
 <?php elseif ($tab === 'feedback'):
     $feedback = hr_all("SELECT f.*, r.res_no, CONCAT(g.first_name, ' ', g.last_name) AS guest_name, g.guest_id FROM hotel_feedback f JOIN hotel_reservations r ON r.reservation_id = f.reservation_id
-                          JOIN hotel_guests g ON g.guest_id = f.guest_id ORDER BY f.created_at DESC LIMIT 200");
+                          JOIN hotel_guests g ON g.guest_id = f.guest_id ORDER BY f.created_at DESC");
     $avg = $feedback ? array_sum(array_column($feedback, 'rating')) / count($feedback) : 0; ?>
   <div class="hr-grid hr-grid-3">
     <?= erp_stat('Average rating', $feedback ? number_format($avg, 2) . ' / 5' : '—', count($feedback) . ' response(s)') ?>
@@ -144,7 +144,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
     $where = $q !== '' ? 'WHERE g.first_name LIKE ? OR g.last_name LIKE ? OR g.email LIKE ? OR g.phone LIKE ?' : '';
     $guests = hr_all("SELECT g.*, (SELECT COUNT(*) FROM hotel_reservations r WHERE r.guest_id = g.guest_id AND r.status = 'Checked out') AS stays,
                              (SELECT MAX(arrival) FROM hotel_reservations r WHERE r.guest_id = g.guest_id) AS last_arrival
-                        FROM hotel_guests g $where ORDER BY last_arrival DESC, g.last_name LIMIT 300", $q !== '' ? ["%$q%", "%$q%", "%$q%", "%$q%"] : []); ?>
+                        FROM hotel_guests g $where ORDER BY last_arrival DESC, g.last_name", $q !== '' ? ["%$q%", "%$q%", "%$q%", "%$q%"] : []); ?>
   <section class="hr-card">
     <div class="hr-card-title">Guests</div>
     <?= erp_tabs($tabs, $tab) ?>

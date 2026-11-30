@@ -343,7 +343,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
           };
           if ($q !== '') { $where .= " AND (r.res_no LIKE ? OR g.first_name LIKE ? OR g.last_name LIKE ? OR g.email LIKE ?)"; array_push($params, "%$q%", "%$q%", "%$q%", "%$q%"); }
           $list = hr_all("SELECT r.*, CONCAT(g.first_name, ' ', g.last_name) AS guest_name, g.vip, t.code, rm.room_no FROM hotel_reservations r JOIN hotel_guests g ON g.guest_id = r.guest_id
-                            JOIN hotel_room_types t ON t.type_id = r.type_id LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id WHERE $where ORDER BY " . ($tab === 'all' ? 'r.created_at DESC' : 'r.arrival, r.created_at') . ' LIMIT 300', $params); ?>
+                            JOIN hotel_room_types t ON t.type_id = r.type_id LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id WHERE $where ORDER BY " . ($tab === 'all' ? 'r.created_at DESC' : 'r.arrival, r.created_at') . '', $params); ?>
         <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="<?= hr_e($tab) ?>"><input class="hr-input" type="search" name="q" value="<?= hr_e($q) ?>" placeholder="Reference, guest name or email" aria-label="Search reservations"></form>
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Reservation</th><th>Guest</th><th>Stay</th><th>Room</th><th class="hr-num">Total</th><th>Status</th></tr></thead><tbody>
         <?php foreach ($list as $r): ?>

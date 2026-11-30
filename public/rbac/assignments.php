@@ -57,7 +57,7 @@ $users = hr_all(
     "SELECT u.user_id, u.username, u.email, u.is_active, CONCAT(e.first_name, ' ', e.last_name) AS name, d.name AS department_name,
             (SELECT GROUP_CONCAT(r.role_id ORDER BY r.name) FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = u.user_id) AS role_ids
        FROM users u LEFT JOIN employees e ON e.user_id = u.user_id LEFT JOIN departments d ON d.department_id = e.department_id
-      WHERE " . implode(' AND ', $where) . ' ORDER BY u.username LIMIT 200',
+      WHERE " . implode(' AND ', $where) . ' ORDER BY u.username',
     $params
 );
 $canSeeAudit = hr_can('audit.view');
