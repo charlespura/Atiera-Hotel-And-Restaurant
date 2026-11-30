@@ -50,7 +50,7 @@ function renderShortcutsModal() {
                             <div class="shortcut-category">
                                 <h3><?php echo htmlspecialchars($category); ?></h3>
                                 <div class="ui-table-scroll w-full overflow-x-auto">
-<table class="ui-table shortcuts-table">
+<table class="ui-table shortcuts-table" data-no-datatable>
                                     <thead>
                                         <tr>
                                             <th>Action</th>

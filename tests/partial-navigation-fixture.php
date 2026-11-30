@@ -97,7 +97,7 @@ $roles = 'Admin';
 ?><!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= htmlspecialchars($title) ?></title>
 <script>window.review ||= {assets:[], ticks:{}, documents:{}, windows:{}, ready:{}, jquery:{}};</script>
-<link rel="stylesheet" href="/review-vendor/datatables.css"><script src="/review-vendor/jquery.min.js"></script><script src="/review-vendor/datatables.min.js"></script><script src="/review-vendor/lucide.min.js"></script>
+<script src="/review-vendor/lucide.min.js"></script>
 <?php require HR3_ROOT . '/resources/views/partials/assets.php'; ?>
 <link rel="stylesheet" href="review-relative.css?page=<?= rawurlencode($page) ?>"><script src="review-relative.js?page=<?= rawurlencode($page) ?>"></script>
 </head><body class="h-screen overflow-hidden"><div class="flex h-full"><?php hr3_partial_review_sidebar(); ?><div class="flex-1 flex flex-col overflow-y-auto"><main class="p-6 space-y-4">

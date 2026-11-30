@@ -1057,9 +1057,6 @@ if(isset($_GET['export'])) {
 <html lang="en">
 <head>
 <?php hr_head('Timesheet | View Timesheet'); ?>
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <style>
 .timesheet-highlight > td { background-color: #fffbeb !important; }
 .timesheet-highlight > td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
@@ -1398,22 +1395,9 @@ function markRow(row, status) {
 
 $(function () {
     const table = $('#timesheetTable').DataTable({
-        pageLength: 10,
-        lengthMenu: [5, 10, 25, 50, 100],
         order: [[<?= $canEdit ? 2 : 1 ?>, 'desc']],
-        scrollX: true,
-        autoWidth: false,
         columnDefs: [{ targets: [<?= $canEdit ? '0, 9' : '8' ?>], orderable: false, searchable: false }],
-        language: {
-            search: 'Search records:',
-            searchPlaceholder: 'Search timesheets...',
-            lengthMenu: 'Show _MENU_ entries',
-            info: 'Showing _START_ to _END_ of _TOTAL_ timesheets',
-            infoEmpty: 'No timesheets to display',
-            emptyTable: 'No timesheets found for these filters.',
-            zeroRecords: 'No matching timesheets found.',
-            paginate: { previous: 'Prev', next: 'Next' }
-        },
+        language: { emptyTable: 'No timesheets found for these filters.', zeroRecords: 'No matching timesheets found.' },
         drawCallback: function () { if (window.lucide) lucide.createIcons(); }
     });
 

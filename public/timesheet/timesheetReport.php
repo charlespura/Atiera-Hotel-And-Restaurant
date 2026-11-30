@@ -242,9 +242,6 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
 <html lang="en">
 <head>
 <?php hr_head('Timesheet Report | ATIÉRA'); ?>
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <style>
 .ts-field { display: flex; flex-direction: column; gap: 4px; }
 .ts-field label { font-size: .75rem; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; }
@@ -395,21 +392,8 @@ document.addEventListener("DOMContentLoaded", function () {
 $(function () {
     if (!document.getElementById('reportTable')) return;
     $('#reportTable').DataTable({
-        pageLength: 10,
-        lengthMenu: [5, 10, 25, 50, 100],
         order: [[0, 'desc']],
-        scrollX: true,
-        autoWidth: false,
-        language: {
-            search: 'Search records:',
-            searchPlaceholder: 'Search timesheets...',
-            lengthMenu: 'Show _MENU_ entries',
-            info: 'Showing _START_ to _END_ of _TOTAL_ timesheets',
-            infoEmpty: 'No timesheets to display',
-            emptyTable: 'No timesheets found for this employee and dates.',
-            zeroRecords: 'No matching timesheets found.',
-            paginate: { previous: 'Prev', next: 'Next' }
-        }
+        language: { emptyTable: 'No timesheets found for this employee and dates.', zeroRecords: 'No matching timesheets found.' }
     });
 });
 </script>

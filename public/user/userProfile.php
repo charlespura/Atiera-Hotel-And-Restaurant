@@ -269,15 +269,6 @@ $res = $shiftConn->query("
       <a href="createUser.php" class="button-primary inline-flex items-center justify-center px-4 py-2 text-white font-medium rounded-lg mb-6">Create Account</a>
       <?php endif; ?>
 
-      <!-- jQuery (required) -->
-      <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-      <!-- DataTables CSS -->
-      <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-
-      <!-- DataTables JS -->
-      <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-
       <h2 class="hr-card-title">User Profiles</h2>
 
       <!-- Responsive Table Wrapper -->
@@ -363,23 +354,6 @@ $res = $shiftConn->query("
 <script>
 $(document).ready(function() {
     $('#usersTable').DataTable({
-        pageLength: 10,
-        lengthChange: true,
-        searching: true,
-        ordering: true,
-        info: true,
-        scrollX: true, // Enable horizontal scrolling
-        language: {
-            search: "Search:",
-            lengthMenu: "Show _MENU_ entries",
-            info: "Showing _START_ to _END_ of _TOTAL_ entries",
-            paginate: {
-                first: "First",
-                last: "Last",
-                next: "Next",
-                previous: "Previous"
-            }
-        },
         columnDefs: [
             { orderable: false, targets: -1 }
         ]

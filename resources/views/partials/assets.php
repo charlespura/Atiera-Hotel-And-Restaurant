@@ -55,8 +55,10 @@ foreach ((require HR3_ROOT . '/config/assets.php') as $_hrThemeAsset) {
     }
     $_hrThemeUrl = htmlspecialchars($_hrThemeUrl, ENT_QUOTES, 'UTF-8');
     if (substr($_hrThemeAsset, -3) === '.js') {
-        // theme.js (no flash of the wrong theme) and csrf.js (before any page script sends a request) run at once.
-        $_hrThemeNow = in_array($_hrThemeAsset, ['assets/js/theme.js', 'assets/js/csrf.js'], true);
+        // theme.js (no flash of the wrong theme), csrf.js (before any page script sends a request) and
+        // the vendored libraries (jQuery, DataTables: older pages call $() inline) run at once.
+        $_hrThemeNow = in_array($_hrThemeAsset, ['assets/js/theme.js', 'assets/js/csrf.js'], true)
+            || strpos($_hrThemeAsset, 'assets/vendor/') === 0;
         echo '<script src="' . $_hrThemeUrl . '"' . ($_hrThemeNow ? '' : ' defer') . '></script>' . "\n";
     } else {
         echo '<link rel="stylesheet" href="' . $_hrThemeUrl . '">' . "\n";

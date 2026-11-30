@@ -30,10 +30,6 @@ $mainConn = $conn;
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
 <?php hr_shell_open('User Management | Login Logs', 'users'); ?>
-<!-- Include jQuery and DataTables CSS/JS in the <head> or before </body> -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
 <?php
 // Fetch login counts and failed logins per day for the last 30 days
@@ -237,14 +233,10 @@ $failureRate = $totalAttempts > 0
 <script>
 $(document).ready(function() {
     $('#userLogsTable').DataTable({
-        "order": [[ 2, "desc" ]],
-        "pageLength": 10,
-        "lengthMenu": [10, 25, 50, 100],
-        "columnDefs": [
+        order: [[ 2, "desc" ]],
+        columnDefs: [
             { "orderable": false, "targets": 0 } // User Info column not sortable
-        ],
-        "autoWidth": false,
-        "scrollX": true
+        ]
     });
 });
 </script>

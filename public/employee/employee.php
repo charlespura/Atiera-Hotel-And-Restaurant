@@ -18,9 +18,6 @@ if (session_status() === PHP_SESSION_NONE) {
 <html lang="en">
 <head>
 <?php hr_head('Employee | View Employees'); ?>
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
@@ -336,26 +333,15 @@ if (session_status() === PHP_SESSION_NONE) {
 
             // Initialize DataTable
             $('#employeeTable').DataTable({
-                "order": [[1, "asc"]], // Sort by Code column by default
-                "pageLength": 10,
-                "lengthMenu": [[10, 20, 25, 50, -1], [10, 20, 25, 50, "All"]],
-                "columnDefs": [
+                order: [[1, "asc"]],
+                columnDefs: [
                     {
                         "orderable": false,
                         "targets": [0, 5] // Disable sorting on checkbox and action columns
                     }
                 ],
-                "autoWidth": false,
-                "scrollX": true,
-                "language": {
-                    "search": "Search records:",
-                    "lengthMenu": "Show _MENU_ entries",
-                    "info": "Showing _START_ to _END_ of _TOTAL_ entries",
-                    "infoEmpty": "Showing 0 to 0 of 0 entries",
-                    "infoFiltered": "(filtered from _MAX_ total entries)",
-                    "zeroRecords": "No matching records found"
-                },
-                "drawCallback": function(settings) {
+                language: { zeroRecords: "No matching records found" },
+                drawCallback: function(settings) {
                     // Update UI after each table redraw
                     setTimeout(updateSelectionUI, 50);
 
@@ -366,10 +352,6 @@ if (session_status() === PHP_SESSION_NONE) {
                 }
             });
 
-            // Style DataTable controls
-            $('.paginate_button').addClass('px-3 py-1 border rounded hover:bg-gray-100 text-sm');
-            // The current page is styled by the shared theme (components.css); a fixed white text
-            // color here made the page number invisible once the theme lightened the background.
 
             // Initial UI update
             setTimeout(updateSelectionUI, 200);

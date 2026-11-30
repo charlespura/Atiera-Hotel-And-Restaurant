@@ -2,7 +2,8 @@
  * PDF / Excel buttons above report tables.
  * Shown only on pages listed in hr_export_reports() (app/Support/export.php); the page header
  * then contains #hr-export-config. The rows sent are the ones the person can see with the
- * current search and filters (for DataTables: every matching row, not just the visible page).
+ * current search and filters (for DataTables: every matching row, not just the visible page;
+ * for server-side DataTables the rows are fetched again from the table's endpoint).
  * Protection, watermark and logging happen on the server (public/include/exportTable.php).
  * Opt a table out with data-no-export; leave a column out with data-export-ignore on its header.
  */
@@ -44,6 +45,35 @@
     return row ? Array.from(row.cells) : [];
   }
 
+  function dataTableOf(table) {
+    var $ = window.jQuery;
+    return $ && $.fn && $.fn.dataTable && $.fn.dataTable.isDataTable(table) ? $(table).DataTable() : null;
+  }
+
+  /** A server-side DataTable shows one page; ask its endpoint for every matching row (as table rows). */
+  function serverRows(table) {
+    var api = dataTableOf(table);
+    if (!api || !api.page.info().serverSide) return Promise.resolve(null);
+    var params = Object.assign({}, api.ajax.params() || {}, { draw: 0, start: 0, length: MAX_ROWS + 1 });
+    var url = new URL(api.ajax.url(), window.location.href);
+    url.search = window.jQuery.param(params);
+    return window.fetch(url.href, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (json) {
+        var body = document.createElement('tbody');
+        (json.data || []).forEach(function (values) {
+          var row = body.insertRow();
+          (Array.isArray(values) ? values : Object.values(values)).forEach(function (html) {
+            row.insertCell().innerHTML = html === null || html === undefined ? '' : String(html);
+          });
+        });
+        return Array.from(body.rows);
+      });
+  }
+
   function bodyRows(table) {
     var $ = window.jQuery;
     if ($ && $.fn && $.fn.dataTable && $.fn.dataTable.isDataTable(table)) {
@@ -73,7 +103,7 @@
 
   /** Report tables only: a header row, data rows, and not mostly form fields. */
   function exportable(table) {
-    if (table.hasAttribute('data-no-export') || table.closest('[data-no-export], [data-ui-modal], dialog, [role="dialog"], .dataTables_scrollHead, .dataTables_scrollFoot, .hr-export-bar')) return false;
+    if (table.hasAttribute('data-no-export') || table.closest('[data-no-export], [data-ui-modal], dialog, [role="dialog"], .dataTables_scrollHead, .dataTables_scrollFoot, .dt-scroll-head, .dt-scroll-foot, .hr-export-bar')) return false;
     if (inside(table, '.fixed, aside, nav, [data-hr-sidebar], .chatbot-widget, [id*="chatbot" i], .modal, .ui-modal, .modal-content, .modal-body, .modal-dialog, [id*="modal" i]')) return false;
     var headers = headerCells(table);
     if (headers.length < 2) return false;
@@ -113,7 +143,7 @@
     var main = document;
     main.querySelectorAll('input, select').forEach(function (field) {
       if (table.contains(field) || !field.value || field.hasAttribute('aria-controls')
-        || field.closest('form[method="post" i], [data-ui-modal], .fixed, .dataTables_length, .dataTables_filter, #headerContainer, aside, [id*="chatbot" i], .hr-export-bar')) return;
+        || field.closest('form[method="post" i], [data-ui-modal], .fixed, .dataTables_length, .dataTables_filter, .dt-length, .dt-search, #headerContainer, aside, [id*="chatbot" i], .hr-export-bar')) return;
       if (/^(hidden|password|submit|button|checkbox|radio|file)$/i.test(field.type || '')) return;
       var name = field.name || field.id || '';
       if (!FILTER_NAME.test(name) || Object.keys(filters).length >= 12) return;
@@ -123,9 +153,9 @@
     return filters;
   }
 
-  function collect(table) {
+  function collect(table, fetched) {
     var headers = headerCells(table);
-    var rows = bodyRows(table);
+    var rows = fetched || bodyRows(table);
     var keep = [];
     headers.forEach(function (th, index) {
       var label = cellText(th);
@@ -152,9 +182,15 @@
   }
 
   function exportTable(table, format) {
+    if (!config()) return;
+    serverRows(table).then(function (rows) { send(table, format, collect(table, rows)); }, function () {
+      notify('Export failed', 'The rows could not be loaded for export. Check your connection and try again.');
+    });
+  }
+
+  function send(table, format, data) {
     var settings = config();
     if (!settings) return;
-    var data = collect(table);
     if (!data.rows.length) { notify('Nothing to export', 'There are no rows to export. Change the filters and try again.'); return; }
     if (data.rows.length > MAX_ROWS) { notify('Too many rows', 'This table has more than ' + MAX_ROWS + ' rows. Narrow the filters and export again.'); return; }
     var payload = JSON.stringify({
@@ -197,7 +233,7 @@
     root.querySelectorAll('table').forEach(function (table) {
       if (table.hasAttribute('data-hr-export-ready') || !exportable(table)) return;
       table.setAttribute('data-hr-export-ready', '');
-      var anchor = table.closest('.dataTables_wrapper') || table;
+      var anchor = table.closest('.dataTables_wrapper, .dt-container') || table;
       var parent = anchor.parentElement;
       if (anchor === table && parent && parent.children.length === 1 && parent !== root && parent.tagName !== 'MAIN') anchor = parent; // scroll wrapper
       var bar = document.createElement('div');

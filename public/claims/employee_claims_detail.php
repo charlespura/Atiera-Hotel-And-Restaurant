@@ -257,9 +257,6 @@ foreach ($claims as $claim) {
 <html lang="en">
 <head>
 <?php hr_head('Employee Claims Details'); ?>
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
     <style>
         /* Copy all the style from your claims.php here */
@@ -1312,25 +1309,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     $('#claimsTable').DataTable({
-        pageLength: 10,
-        lengthMenu: [5, 10, 25, 50, 100],
-        ordering: true,
-        searching: true,
-        scrollX: true,
-        autoWidth: false,
-        language: {
-            search: "🔍 Search:",
-            lengthMenu: "Show _MENU_ entries",
-            info: "Showing _START_ to _END_ of _TOTAL_ claims",
-            infoEmpty: "No records found.",
-            emptyTable: "No claims found.",
-            paginate: {
-                first: "First",
-                last: "Last",
-                next: "Next",
-                previous: "Prev"
-            }
-        },
+        language: { emptyTable: "No claims found." },
         columnDefs: [
             { orderable: false, targets: -1 }
         ],

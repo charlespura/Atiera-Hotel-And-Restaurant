@@ -40,7 +40,7 @@ if($selected_role && isset($employees) && $employees->num_rows > 0): ?>
 <?php endif; ?>
 
 <div class="schedule-table-scroll bg-white shadow rounded-lg overflow-x-auto overflow-y-hidden p-2" tabindex="0" role="region" aria-label="Weekly schedule, scroll to see all days">
-<table id="scheduleTable" class="ui-table table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
+<table id="scheduleTable" data-no-datatable class="ui-table table-fixed w-full border-collapse text-sm whitespace-nowrap min-w-[700px]">
     <thead>
       <tr class="bg-gray-100">
         <th class="px-2 py-2 text-left font-semibold w-32">Employee</th>

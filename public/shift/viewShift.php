@@ -133,24 +133,11 @@ $statusBadge = static function (string $status): array {
   </div>
 </section>
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script>
 $(function () {
   var table = $('#scheduleTable').DataTable({
-    autoWidth: false,
-    pageLength: 10,
-    lengthMenu: [10, 25, 50, 100],
-    order: [[0, 'desc']],
-    language: {
-      lengthMenu: 'Show _MENU_ entries',
-      info: 'Showing _START_ to _END_ of _TOTAL_ schedules',
-      infoEmpty: 'No schedules',
-      zeroRecords: 'No schedules match these filters.',
-      emptyTable: 'No schedules found.',
-      paginate: { previous: 'Prev', next: 'Next' }
-    }
+      order: [[0, 'desc']],
+      language: { zeroRecords: 'No schedules match these filters.', emptyTable: 'No schedules found.' }
   });
   var esc = $.fn.dataTable.util.escapeRegex;
   $('#dateFilter').on('change', function () { table.column(0).search(this.value ? '^' + esc(this.value) + '$' : '', true, false).draw(); });

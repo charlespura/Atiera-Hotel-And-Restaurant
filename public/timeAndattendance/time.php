@@ -882,7 +882,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 <head>
 <?php hr_head('Time and Attendance | AI-Powered Analytics'); ?>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <style>
     /* Analytics use the same palette as the rest of the workspace. */
@@ -1464,9 +1463,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
   </table>
 </div>
 
-        <!-- Include jQuery, DataTables, and Select2 -->
-        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-        <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+        <!-- Select2 (jQuery and DataTables are shared assets) -->
         <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
         <script>
@@ -1480,17 +1477,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             
             // Initialize DataTable
             var table = $('#attendanceTable').DataTable({
-              "order": [[2, "desc"]],
-              "pageLength": 10,
-              "lengthMenu": [10, 25, 50, 100],
-              "pagingType": "simple_numbers",
-              "language": {
-                "search": "Search:",
-                "lengthMenu": "Show _MENU_ entries",
-                "info": "Showing _START_ to _END_ of _TOTAL_ entries",
-                "infoEmpty": "Showing 0 to 0 of 0 entries",
-                "infoFiltered": "(filtered from _MAX_ total entries)"
-              }
+                order: [[2, "desc"]]
             });
 
             // Employee filter

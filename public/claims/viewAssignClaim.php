@@ -497,11 +497,8 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
 <html lang="en">
 <head>
 <?php hr_head('Claims | Employee Summary'); ?>
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
   <style>
         /* Blur effect for unverified content */
@@ -2148,24 +2145,7 @@ function autoFilterEmployees() {
             
             // Reinitialize DataTable
             table = $('#claimsTable').DataTable({
-                pageLength: 10,
-                lengthMenu: [5, 10, 25, 50, 100],
-                ordering: true,
                 searching: false,
-                scrollX: true,
-                autoWidth: false,
-                language: {
-                    search: "🔍 Search:",
-                    lengthMenu: "Show _MENU_ entries",
-                    info: "Showing _START_ to _END_ of _TOTAL_ employees",
-                    infoEmpty: "No records found.",
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Prev"
-                    }
-                },
                 columnDefs: [
                     { orderable: false, targets: -1 }
                 ],
@@ -2264,24 +2244,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Initialize DataTable with initial data
     table = $('#claimsTable').DataTable({
-        pageLength: 10,
-        lengthMenu: [5, 10, 25, 50, 100],
-        ordering: true,
         searching: false,
-        scrollX: true,
-        autoWidth: false,
-        language: {
-            search: "🔍 Search:",
-            lengthMenu: "Show _MENU_ entries",
-            info: "Showing _START_ to _END_ of _TOTAL_ employees",
-            infoEmpty: "No records found.",
-            paginate: {
-                first: "First",
-                last: "Last",
-                next: "Next",
-                previous: "Prev"
-            }
-        },
         columnDefs: [
             { orderable: false, targets: -1 }
         ],
