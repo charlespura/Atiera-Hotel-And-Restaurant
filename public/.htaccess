@@ -3,6 +3,8 @@ Options -Indexes
 DirectoryIndex index.php
 RewriteEngine On
 AddType application/manifest+json .webmanifest
+# MediaPipe's engine for the Python clock-in page (assets/vendor/mediapipe): browsers compile .wasm fastest with this type.
+AddType application/wasm .wasm
 
 RewriteRule (^|/)\. - [F,L]
 RewriteRule ^(?:app|bootstrap|database|docs|lib|resources|storage|tests|tools|node_modules|vendor)(?:/|$) - [F,L,NC]

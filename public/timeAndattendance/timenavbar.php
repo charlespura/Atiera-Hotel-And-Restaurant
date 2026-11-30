@@ -24,14 +24,15 @@ require_once __DIR__ . '/../../app/Support/navigation.php';
            <i data-lucide="alert-circle" class="w-4 h-4 text-amber-400 group-hover:text-amber-300 transition-colors"></i>
            <span>Absence Management</span>
         </a>
-        <a href="<?= hr3_url() ?>/timeCheck/clockin.php"
+        <?php // The Python face service page is the main clock-in; the old Face++ page (clockin.php) is kept, linked from its footer. ?>
+        <a href="<?= hr3_url() ?>/timeCheck/clockinPython.php"
            target="_blank"
            rel="noopener noreferrer"
            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
-           <i data-lucide="camera" class="w-4 h-4 text-purple-400 group-hover:text-purple-300 transition-colors"></i>
+           <i data-lucide="scan-face" class="w-4 h-4 text-purple-400 group-hover:text-purple-300 transition-colors"></i>
            <span>Face Recognition</span>
-        </a>     
-        
+        </a>
+
         <a href="/GithubProject/CCtvmonitoring/cctvmonitoring.php"
            target="_blank"
            rel="noopener noreferrer"

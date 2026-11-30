@@ -94,7 +94,7 @@ test('action and single-use token responses stay native on their first request',
 
 test('standalone clock and sign-in routes execute natively even if they include shared navigation', () => {
     const html = shell('<script>window.standaloneReady = true;</script>');
-    for (const route of ['/timeCheck/clock.php', '/timeCheck/clockin.php', '/user/quick_signin.php', '/include/downloadApp.php']) {
+    for (const route of ['/timeCheck/clock.php', '/timeCheck/clockin.php', '/timeCheck/clockinPython.php', '/user/quick_signin.php', '/include/downloadApp.php']) {
         assert.equal(prepare(html, path.dirname(root), {}, '/AtieraHotelAndRestaurant' + route), html, route);
     }
 });

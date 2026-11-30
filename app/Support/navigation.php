@@ -104,7 +104,7 @@ function hr3_navigation_pages(): array
         'restaurant' => ['pos', 'kitchen', 'tables', 'menu', 'banquets'],
         'fleet' => ['trips', 'vehicles', 'costs'],
         'staffing' => ['planner'],
-        'timeCheck' => ['clockin', 'clock', 'setOfficeLocation'],
+        'timeCheck' => ['clockin', 'clockinPython', 'clock', 'setOfficeLocation'],
         'settings' => ['notificationManagement', 'notificationPreferences', 'viewNotification', 'emailNotification', 'email_dashboard', 'discord_management_notification', 'system_health', 'module_name', 'syncToCloud'],
         'user' => ['userProfile', 'userLog', 'createUser', 'roleType', 'changePassword', 'pdfReportPassword', 'setting', 'profile', 'privacyPolicy', 'terms', 'quick_signin', 'security'],
         'include' => ['systemHelp', 'downloadApp'],
