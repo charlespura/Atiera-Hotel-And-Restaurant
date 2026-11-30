@@ -319,7 +319,7 @@ class RealEngineTest(unittest.TestCase):
 
     def test_the_models_tell_the_staff_apart(self):
         models = SERVICE / "models"
-        photos = sorted((PROJECT / "public/uploads/reference_image").glob("68*.*"))[:6]
+        photos = sorted(p for p in (PROJECT / "storage/private/hr/faces").glob("*.*") if p.suffix.lower() in (".jpg", ".jpeg", ".png"))[:6]
         try:
             from atiera_face.engine import LocalEngine
             from atiera_face.models import missing

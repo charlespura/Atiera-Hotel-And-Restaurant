@@ -281,21 +281,19 @@ $messageType = '';
 // ==========================
 require_once __DIR__ . '/../../app/Support/hr3_leave.php';
 
-/** Attachment for a leave request: PDF or image up to 5 MB, saved under uploads/leave_attachments. */
+/** Attachment for a leave request: PDF or image up to 5 MB, stored privately (storage/private/hr/leave). */
 function leave_page_attachment(): array
 {
     if (!isset($_FILES['attachment']) || ($_FILES['attachment']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return [null, null];
     }
-    $file = $_FILES['attachment'];
-    $ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-    if ($file['error'] !== UPLOAD_ERR_OK || !in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true) || $file['size'] > 5 * 1024 * 1024) {
-        return [null, 'The attachment must be a PDF, JPG or PNG file up to 5 MB.'];
+    // Private storage (app/Support/hr3_files.php): medical certificates never sit in a public folder.
+    require_once __DIR__ . '/../../app/Support/hr3_files.php';
+    try {
+        return [hr3_store_upload($_FILES['attachment'], 'leave'), null];
+    } catch (Throwable $error) {
+        return [null, $error->getMessage()];
     }
-    $dir = __DIR__ . '/../uploads/leave_attachments/';
-    if (!is_dir($dir)) mkdir($dir, 0775, true);
-    $name = bin2hex(random_bytes(8)) . '.' . $ext;
-    return move_uploaded_file($file['tmp_name'], $dir . $name) ? ['uploads/leave_attachments/' . $name, null] : [null, 'The attachment could not be saved.'];
 }
 
 /** Message text from a rule result. */
@@ -329,7 +327,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request']))
                     ? 'Leave filed and approved (' . hr3_num((float) $result['days']) . ' work day(s)).'
                     : 'Leave filed (' . hr3_num((float) $result['days']) . ' work day(s)). It waits for ' . ((string) $target['employee_id'] === (string) $loggedInUserId ? 'your approver.' : 'approval.'));
                 $messageType = $result['ok'] ? 'success' : 'error';
-                if (!$result['ok'] && $attachmentPath) @unlink(__DIR__ . '/../' . $attachmentPath);
+                if (!$result['ok'] && $attachmentPath) hr3_delete_stored($attachmentPath, 'leave');
             }
         }
     }
@@ -608,7 +606,7 @@ if(isset($empRes)){
     <!-- Attachment -->
     <div class="col-span-2">
       <label class="block">Attachment (optional)</label>
-      <input type="file" name="attachment" class="w-full border p-2 rounded" accept=".pdf,.doc,.docx,.jpg,.png">
+      <input type="file" name="attachment" class="w-full border p-2 rounded" accept=".pdf,.jpg,.jpeg,.png">
     </div>
 
     <!-- Submit -->
@@ -820,7 +818,7 @@ if(isset($empRes)){
               </td>
               <td class="border px-3 py-2 text-center text-xs md:text-sm">
                 <?php if (!empty($r['attachment'])): ?>
-                  <a href="<?= hr3_url() ?>/<?= htmlspecialchars($r['attachment']) ?>" target="_blank"
+                  <a href="<?= htmlspecialchars(hr3_file_url('leave', (string) $r['leave_request_id'])) ?>" target="_blank" rel="noopener"
                      class="text-blue-600 hover:underline inline-flex items-center gap-1 whitespace-nowrap">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -1098,15 +1096,13 @@ if (!function_exists('leave_page_attachment')) {
         if (!isset($_FILES['attachment']) || ($_FILES['attachment']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             return [null, null];
         }
-        $file = $_FILES['attachment'];
-        $ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-        if ($file['error'] !== UPLOAD_ERR_OK || !in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true) || $file['size'] > 5 * 1024 * 1024) {
-            return [null, 'The attachment must be a PDF, JPG or PNG file up to 5 MB.'];
+        // Private storage (app/Support/hr3_files.php): medical certificates never sit in a public folder.
+        require_once __DIR__ . '/../../app/Support/hr3_files.php';
+        try {
+            return [hr3_store_upload($_FILES['attachment'], 'leave'), null];
+        } catch (Throwable $error) {
+            return [null, $error->getMessage()];
         }
-        $dir = __DIR__ . '/../uploads/leave_attachments/';
-        if (!is_dir($dir)) mkdir($dir, 0775, true);
-        $name = bin2hex(random_bytes(8)) . '.' . $ext;
-        return move_uploaded_file($file['tmp_name'], $dir . $name) ? ['uploads/leave_attachments/' . $name, null] : [null, 'The attachment could not be saved.'];
     }
 }
 require_once __DIR__ . '/../../app/Support/form_token.php';
@@ -1130,7 +1126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_leave'])) {
         $message = $result['errors'] ? implode(' ', $result['errors'])
             : 'Leave request sent: ' . hr3_num((float) $result['days']) . ' work day(s).' . ($result['warnings'] ? ' Note: ' . implode(' ', $result['warnings']) : '');
         $messageType = $result['ok'] ? 'success' : 'error';
-        if (!$result['ok'] && $attachmentPath) @unlink(__DIR__ . '/../' . $attachmentPath);
+        if (!$result['ok'] && $attachmentPath) hr3_delete_stored($attachmentPath, 'leave');
     }
 }
 
@@ -1267,7 +1263,7 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
         <!-- Attachment -->
         <div>
             <label class="block mb-1">Attachment (optional)</label>
-            <input type="file" name="attachment" class="w-full border p-2 rounded">
+            <input type="file" name="attachment" class="w-full border p-2 rounded" accept=".pdf,.jpg,.jpeg,.png">
         </div>
 
         <!-- Submit -->
@@ -1417,7 +1413,7 @@ leaveSelect.addEventListener('change', () => {
             <td class="border px-3 py-2"><?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?></td>
             <td class="border px-3 py-2">
               <?php if (!empty($r['attachment'])): ?>
-                <a href="<?= hr3_url() ?>/<?= htmlspecialchars($r['attachment']) ?>" target="_blank" class="text-blue-600 hover:underline">
+                <a href="<?= htmlspecialchars(hr3_file_url('leave', (string) $r['leave_request_id'])) ?>" target="_blank" rel="noopener" class="text-blue-600 hover:underline">
                   View
                 </a>
               <?php else: ?>

@@ -18,6 +18,7 @@
  */
 require_once __DIR__ . '/hr3_time.php';
 require_once __DIR__ . '/hr3_notifications.php'; // requests and decisions notify the people involved
+require_once __DIR__ . '/hr3_files.php'; // attachments are private files
 
 function hr3_leave_type(int $leaveTypeId): ?array
 {

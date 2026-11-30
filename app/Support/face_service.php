@@ -81,20 +81,39 @@ function hr3_face_service_call(string $method, string $path, ?array $body = null
 }
 
 /**
- * Everyone with a reference photo, as verify.php reads them (users.reference_image, under public/).
- * The service decides itself which photos are new or changed, and only reads public/uploads/reference_image.
+ * Everyone with a reference photo (users.reference_image). The photos are private files in storage/private/hr/faces
+ * (app/Support/hr3_files.php); the service decides itself which are new or changed, and reads only that folder.
  */
 function hr3_face_reference_users(mysqli $db): array
 {
+    require_once __DIR__ . '/hr3_files.php';
     $users = [];
     $result = $db->query("SELECT user_id, reference_image FROM users WHERE reference_image IS NOT NULL AND reference_image <> ''");
     while ($result && ($row = $result->fetch_assoc())) {
         $users[] = [
             'user_id' => (string) $row['user_id'],
-            'path' => HR3_PUBLIC_ROOT . '/' . ltrim(str_replace('\\', '/', (string) $row['reference_image']), '/'),
+            'path' => hr3_file_abs((string) $row['reference_image'], 'faces') ?? hr3_face_dir() . '/missing',
         ];
     }
     return $users;
+}
+
+/** Ask the running face service whether it finds a face in this user's photo: null = fine or service off, else the problem. */
+function hr3_face_photo_problem(mysqli $db, string $userId): ?string
+{
+    if (hr3_face_service_setup_problem() !== '') {
+        return null;
+    }
+    $call = hr3_face_service_call('POST', '/faces/sync', ['users' => hr3_face_reference_users($db)], 15);
+    if (!$call['ok']) {
+        return null; // the service is off: the photo is checked at the next clock-in sync
+    }
+    foreach ((array) ($call['data']['faces']['problems'] ?? []) as $problem) {
+        if ((string) ($problem['user_id'] ?? '') === $userId) {
+            return (string) ($problem['problem'] ?? 'no usable face');
+        }
+    }
+    return null;
 }
 
 /** Short words for the page, from the service's FaceSet status. */

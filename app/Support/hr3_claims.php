@@ -15,6 +15,7 @@
  */
 require_once __DIR__ . '/hr3_time.php';
 require_once __DIR__ . '/hr3_notifications.php'; // requests and decisions notify the people involved
+require_once __DIR__ . '/hr3_files.php'; // attachments are private files
 
 const HR3C_EDITABLE = ['Initiated'];
 
@@ -118,6 +119,26 @@ function hr3c_add_expense(string $claimId, ?string $typeId, string $date, string
     hr_exec('INSERT INTO claim_expenses (expense_id, claim_id, expense_type_id, expense_date, note, amount) VALUES (?, ?, ?, ?, ?, ?)',
         [uniqid('exp_'), $claimId, $typeId, $date, trim($note), round($amount, 2)]);
     return ['ok' => true, 'message' => 'Expense added.'];
+}
+
+/** Add a receipt to a draft: PDF, JPG or PNG up to 5 MB, stored privately (app/Support/hr3_files.php). */
+function hr3c_add_attachment(string $claimId, array $file, string $description): array
+{
+    $claim = hr3c_claim($claimId);
+    if (!$claim || !hr3c_can_edit($claim)) {
+        return ['ok' => false, 'message' => 'Receipts can be added only to a draft claim of yours. A submitted claim is locked; the approver can return it for changes.'];
+    }
+    try {
+        $stored = hr3_store_upload($file, 'claims');
+    } catch (Throwable $error) {
+        return ['ok' => false, 'message' => $error->getMessage()];
+    }
+    $name = mb_substr(preg_replace('/[^\pL\pN ._()-]/u', '_', basename((string) ($file['name'] ?? 'receipt'))), 0, 200);
+    hr_exec('INSERT INTO claim_attachments (attachment_id, claim_id, file_name, file_type, file_size, description, file_path, date_added, added_by)
+             VALUES (UUID(), ?, ?, ?, ?, ?, ?, NOW(), ?)',
+        [$claimId, $name, (new finfo(FILEINFO_MIME_TYPE))->file(hr3_file_abs($stored, 'claims')) ?: '', (int) $file['size'], mb_substr(trim($description), 0, 255),
+         $stored, $_SESSION['employee_id'] ?? null]);
+    return ['ok' => true, 'message' => 'Receipt uploaded.'];
 }
 
 /** Submit a draft: every check in the header, then Submitted (or Endorsed when nobody in the department endorses). */
@@ -320,6 +341,9 @@ function hr3c_handle_post(string $selfEmployeeId): ?array
             $result['redirect'] = 'claims.php?claim_id=' . urlencode($result['claim_id']);
         }
         return $result;
+    }
+    if (isset($_POST['add_attachment'])) {
+        return hr3c_add_attachment($claimId, (array) ($_FILES['file'] ?? []), (string) ($_POST['description'] ?? ''));
     }
     if (isset($_POST['add_expense'])) {
         return hr3c_add_expense($claimId, ($_POST['expense_type_id'] ?? '') ?: null, (string) ($_POST['expense_date'] ?? ''), (string) ($_POST['note'] ?? ''),

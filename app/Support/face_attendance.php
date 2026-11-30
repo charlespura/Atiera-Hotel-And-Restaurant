@@ -168,8 +168,8 @@ function fa_hours_text(float $hours): string
 }
 
 /**
- * Clock this person in or out and save the camera photo, like verify.php.
- * $person: user_id, employee_id, name. $photoDir: the folder holding clock_in/ and clock_out/.
+ * Clock this person in or out and save the camera photo (privately).
+ * $person: user_id, employee_id, name. $photoDir: no longer used (kept for callers).
  * Returns ['ok' => bool, 'type' => 'success'|'error'|'info', 'action' => ..., 'message' => ..., 'speech' => ...].
  */
 function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $now, string $photoDir): array
@@ -188,14 +188,15 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
         return ['ok' => false, 'type' => $decision['type'], 'action' => 'refuse', 'message' => $decision['message'], 'speech' => $decision['message']];
     }
 
-    $folder = rtrim($photoDir, '/') . ($decision['action'] === 'clock_in' ? '/clock_in/' : '/clock_out/');
-    if (!is_dir($folder) && !mkdir($folder, 0775, true) && !is_dir($folder)) {
-        return ['ok' => false, 'type' => 'error', 'action' => 'refuse', 'message' => 'The attendance photo folder cannot be created.', 'speech' => ''];
+    // The camera photo is private (storage/private/hr/attendance, app/Support/hr3_files.php): it opens only through
+    // include/hr3File.php for the employee and attendance viewers. $photoDir is no longer used.
+    require_once __DIR__ . '/hr3_files.php';
+    try {
+        $photo = hr3_store_photo($jpeg);
+    } catch (Throwable $error) {
+        return ['ok' => false, 'type' => 'error', 'action' => 'refuse', 'message' => $error->getMessage(), 'speech' => ''];
     }
-    $photo = $folder . $person['user_id'] . '_' . $now->getTimestamp() . '.jpg';
-    if (file_put_contents($photo, $jpeg) === false) {
-        return ['ok' => false, 'type' => 'error', 'action' => 'refuse', 'message' => 'The attendance photo cannot be saved.', 'speech' => ''];
-    }
+    $photoFile = hr3_file_abs($photo, 'attendance');
     $at = $now->format('Y-m-d H:i:s');
 
     try {
@@ -222,7 +223,7 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
         $changed = $stmt->affected_rows;
         $stmt->close();
         if ($changed !== 1) {
-            @unlink($photo);
+            @unlink((string) $photoFile);
             return ['ok' => false, 'type' => 'info', 'action' => 'refuse', 'message' => "{$name} already clocked out for this shift.", 'speech' => ''];
         }
         try {
@@ -236,7 +237,7 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
             'message' => "{$name} Clocked Out! Hours worked: " . fa_hours_text($hours),
             'speech' => "Goodbye {$name}, you have successfully clocked out."];
     } catch (Throwable $error) {
-        @unlink($photo);
+        @unlink((string) $photoFile);
         error_log('Python clock-in save failed: ' . $error->getMessage());
         return ['ok' => false, 'type' => 'error', 'action' => 'refuse', 'message' => '❌ The attendance could not be saved. Please try again.', 'speech' => ''];
     }

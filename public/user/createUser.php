@@ -21,10 +21,10 @@ $mainConn = $conn;
 // Include the email verification function
 require_once __DIR__ . '/../../app/Services/Mail/account-verification.php';
 
-// Face++ credentials
+// Face reference photos are stored privately and checked by the local Python face service (no outside service).
 require_once __DIR__ . '/../../app/Support/env.php';
-$apiKey = hr3_env('FACEPP_ENROLL_API_KEY', '');
-$apiSecret = hr3_env('FACEPP_ENROLL_API_SECRET', '');
+require_once __DIR__ . '/../../app/Support/hr3_files.php';
+require_once __DIR__ . '/../../app/Support/face_service.php';
 
 // Display message from session if exists
 $message = '';
@@ -56,65 +56,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Initialize
     $reference_image = null;
-    $faceToken = null;
+    $faceToken = null; // users.face_token is no longer used (it held a token of the old outside face service)
     $faceError = null;
 
     // Default message
     $message = "User account created successfully. ";
     $messageType = 'success';
 
-    // Handle image upload
-    if (!empty($_FILES['reference_image']['name']) && $_FILES['reference_image']['error'] === UPLOAD_ERR_OK) {
-        $uploadDir = __DIR__ . '/../uploads/reference_image/';
-        if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
-
-        $ext = pathinfo($_FILES['reference_image']['name'], PATHINFO_EXTENSION);
-        $filename = $user_id . '.' . $ext;
-        $filePath = $uploadDir . $filename;
-
-        if (move_uploaded_file($_FILES['reference_image']['tmp_name'], $filePath)) {
-            $reference_image = 'uploads/reference_image/' . $filename;
-
-            // Call Face++ API
-            try {
-                $ch = curl_init();
-                $data = [
-                    'api_key' => $apiKey,
-                    'api_secret' => $apiSecret,
-                    'image_file' => new CURLFile($filePath)
-                ];
-                curl_setopt($ch, CURLOPT_URL, "https://api-us.faceplusplus.com/facepp/v3/detect");
-                curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-                curl_setopt($ch, CURLOPT_POST, 1);
-                curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-                $result = curl_exec($ch);
-                $curl_error = curl_error($ch);
-                curl_close($ch);
-
-                if ($curl_error) {
-                    $faceToken = null;
-                    $faceError = "Face++ API request failed: $curl_error";
-                } else {
-                    $response = json_decode($result, true);
-                    if (isset($response['faces'][0]['face_token'])) {
-                        $faceToken = $response['faces'][0]['face_token'];
-                    } else {
-                        $faceToken = null;
-                        $faceError = "Face++ did not detect a face in the uploaded image.";
-                    }
-                }
-            } catch (Exception $e) {
-                $faceToken = null;
-                $faceError = "Face++ API call failed: " . $e->getMessage();
-            }
-
-            if ($faceError) {
-                $messageType = 'warning';
-                $message .= " ⚠️ " . $faceError;
-            }
-
-        } else {
-            $faceError = "Failed to move uploaded image.";
+    // Face reference photo: stored privately (storage/private/hr/faces). The Python face service reads it on the
+    // next clock-in sync; if the service is running now, it is asked straight away whether it finds a face.
+    if (!empty($_FILES['reference_image']['name']) && $_FILES['reference_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+        try {
+            $reference_image = hr3_store_face($_FILES['reference_image']);
+        } catch (Throwable $error) {
+            $faceError = $error->getMessage();
             $messageType = 'warning';
             $message .= " ⚠️ " . $faceError;
         }
@@ -136,6 +91,10 @@ try {
     // That's 8 question marks total, but we're passing 8 variables
     $stmt->bind_param("ssssssss", $user_id, $username, $email, $password_hash, $reference_image, $faceToken, $verification_token, $verification_expires);
     $stmt->execute();
+    if ($reference_image && ($faceProblem = hr3_face_photo_problem($mainConn, $user_id)) !== null) {
+        $messageType = 'warning';
+        $message .= ' ⚠️ The face service cannot use the photo (' . $faceProblem . '). Upload a clearer, front-facing photo in User Profile.';
+    }
         $stmt = $mainConn->prepare("
             INSERT INTO user_profiles (user_id, first_name, last_name)
             SELECT ?, first_name, last_name FROM employees WHERE employee_id = ?
