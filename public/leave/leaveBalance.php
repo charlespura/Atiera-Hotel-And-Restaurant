@@ -259,10 +259,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
                 e.last_name,
                 e.gender
             FROM employees e
-            JOIN contract_types ct 
-                ON ct.contract_type_id = e.contract_type_id
-            WHERE ct.name = 'Regular'
-              AND e.status = 1
+            WHERE e.status IN (1, 2) -- every active employee, not only regular contracts
             ORDER BY e.first_name
         ")->fetch_all(MYSQLI_ASSOC);
     } elseif ($roles === 'Manager' && $userDeptId) {
@@ -273,11 +270,8 @@ if (in_array($roles, ['Admin', 'Manager'])) {
                 e.last_name,
                 e.gender
             FROM employees e
-            JOIN contract_types ct 
-                ON ct.contract_type_id = e.contract_type_id
             WHERE e.department_id = ?
-              AND ct.name = 'Regular'
-              AND e.status = 1
+              AND e.status IN (1, 2) -- every active employee, not only regular contracts
             ORDER BY e.first_name
         ");
         $stmt->bind_param("s", $userDeptId);

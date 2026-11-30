@@ -47,6 +47,11 @@ if (hr_is_post()) {
             $totals = hr4_compute_period($period['period_id']);
             hr_audit('hr4.payroll.compute', ['period_id' => $period['period_id']] + $totals);
             hr_flash('success', sprintf('Computed %d payslip(s): gross %s, net %s. Ask an approver (not you) to review.', $totals['count'], hr_money($totals['gross']), hr_money($totals['net'])));
+            if (!empty($totals['unscheduled'])) {
+                $names = hr4_unscheduled($period['period_id']);
+                hr_flash('warning', count($names) . ' employee(s) have no HR3 schedule, attendance or leave in this period but are paid the full salary: '
+                    . implode(', ', array_slice($names, 0, 8)) . (count($names) > 8 ? ' and others' : '') . '. Check them in HR3 before approving.');
+            }
             if (($totals['unapproved_ot_hours'] ?? 0) > 0) {
                 hr_flash('warning', sprintf('%s hour(s) of overtime on timesheets were not paid because no approved overtime request covers them. Employees can file them under HR3 → Overtime, then recompute.',
                     rtrim(rtrim(number_format($totals['unapproved_ot_hours'], 2), '0'), '.')));
@@ -59,6 +64,11 @@ if (hr_is_post()) {
             }
             if ($period['computed_by'] === $me['user_id']) {
                 throw new RuntimeException('You computed this payroll, so another person must approve it.');
+            }
+            $unscheduled = hr4_unscheduled($period['period_id']);
+            if ($unscheduled && empty($_POST['confirm_unscheduled'])) {
+                throw new RuntimeException(count($unscheduled) . ' employee(s) have no HR3 schedule, attendance or leave in this period (' . implode(', ', array_slice($unscheduled, 0, 5))
+                    . (count($unscheduled) > 5 ? ', …' : '') . '). Check them, or tick "I checked the employees without HR3 records" to approve anyway.');
             }
             hr_exec("UPDATE payroll_periods SET status = 'Approved', approved_by = ?, approved_at = NOW() WHERE period_id = ?", [$me['user_id'], $period['period_id']]);
             fin_sync_hr_vouchers(); // creates the FIN payment voucher for this payroll
@@ -134,6 +144,9 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
     <?php endif; ?>
     <form method="post" class="hr-actions" style="margin-top:12px"><?= hr_csrf_field() ?><input type="hidden" name="id" value="<?= hr_e($period['period_id']) ?>">
       <?php if (in_array($period['status'], ['Open', 'Computed'], true) && hr_can('payroll.run')): ?><button class="ui-button ui-button-primary" name="action" value="compute"><?= $period['status'] === 'Open' ? ($period['run_type'] === '13th Month' ? 'Compute 13th-month pay' : 'Compute payroll from HR3') : 'Recompute' ?></button><?php endif; ?>
+      <?php if ($period['status'] === 'Computed' && hr_can('payroll.approve') && ($hr3Missing = hr4_unscheduled($period['period_id']))): ?>
+        <label class="hr-check"><input type="checkbox" name="confirm_unscheduled" value="1"> I checked the <?= count($hr3Missing) ?> employee(s) without HR3 records</label>
+      <?php endif; ?>
       <?php if ($period['status'] === 'Computed' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-primary" name="action" value="approve" <?= $period['computed_by'] === $me['user_id'] ? 'disabled title="You computed it"' : '' ?>>Approve</button><?php endif; ?>
       <?php if ($period['status'] === 'Approved' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-secondary" name="action" value="reopen">Send back</button><?php endif; ?>
       <?php if ($period['status'] === 'Approved'): $voucher = hr_one("SELECT voucher_id, voucher_no FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$period['period_id']]); ?>

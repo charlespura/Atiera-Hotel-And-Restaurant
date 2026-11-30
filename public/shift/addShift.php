@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once __DIR__ . '/../../app/Support/hr.php';
 
 error_reporting(E_ALL);
 ?>
@@ -61,6 +62,11 @@ include __DIR__ . '/../../config/database/main.php';
 $shiftConn = $conn;
 
 // --- HANDLE ADD/EDIT/DELETE ---
+// Shifts are company-wide: only HR (schedule.manage for all departments) changes them; managers see the list.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && hr_scope('schedule.manage') !== 'all') {
+    echo '<div class="bg-red-100 text-red-700 p-3 mb-4 rounded">Only HR can change shifts.</div>';
+    $_POST = [];
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ADD SHIFT
@@ -98,7 +104,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $break_minutes = $_POST['break_minutes'] ?? 0;
         $is_overnight  = isset($_POST['is_overnight']) ? 1 : 0;
 
-        if ($shift_id && $shift_code && $name && $start_time && $end_time) {
+        // Times of a shift that already has a clock-in, or is on a past or approved-payroll date, never change: the
+        // late, undertime and overtime of those days were worked out with them. Rename it, or switch it off and
+        // create a new shift for the new times. (A shift used only on future days can still be changed.)
+        $current = hr_one('SELECT start_time, end_time, break_minutes, is_overnight FROM shifts WHERE shift_id = ?', [$shift_id]);
+        $timesChange = $current && (substr((string) $current['start_time'], 0, 5) !== substr((string) $start_time, 0, 5)
+            || substr((string) $current['end_time'], 0, 5) !== substr((string) $end_time, 0, 5)
+            || (int) $current['break_minutes'] !== (int) $break_minutes || (int) $current['is_overnight'] !== (int) $is_overnight);
+        $usedInPast = $timesChange && hr_val("SELECT 1 FROM employee_schedules WHERE shift_id = ? AND work_date < CURDATE() LIMIT 1", [$shift_id]);
+        if ($usedInPast) {
+            echo '<div class="bg-yellow-100 text-yellow-700 p-3 mb-4 rounded">This shift was already worked, so its times cannot change (past late and overtime used them). '
+                . 'Create a new shift with the new times and assign it from now on; switch this one off below.</div>';
+        } elseif ($shift_id && $shift_code && $name && $start_time && $end_time) {
             $stmt = $shiftConn->prepare("UPDATE shifts SET shift_code=?, name=?, start_time=?, end_time=?, break_minutes=?, is_overnight=? WHERE shift_id=?");
             $stmt->bind_param("ssssiis", $shift_code, $name, $start_time, $end_time, $break_minutes, $is_overnight, $shift_id);
             if ($stmt->execute()) {
@@ -108,6 +125,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
+
+// SWITCH A SHIFT ON / OFF (an inactive shift keeps its history but is not offered for new schedules)
+if (isset($_POST['action']) && $_POST['action'] === 'toggle_active') {
+    $changed = hr_exec('UPDATE shifts SET is_active = 1 - is_active WHERE shift_id = ?', [(string) ($_POST['shift_id'] ?? '')]);
+    echo $changed ? '<div class="bg-green-100 text-green-700 p-3 mb-4 rounded">Shift switched ' . (hr_val('SELECT is_active FROM shifts WHERE shift_id = ?', [(string) $_POST['shift_id']]) ? 'on' : 'off') . '.</div>' : '';
+}
 
 // DELETE SHIFT
 if (isset($_POST['action']) && $_POST['action'] === 'delete') {
@@ -222,7 +245,7 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
                         </td>
 
                         <td class="py-2 px-3 border">
-                            <?= $s['is_overnight'] ? 'Yes' : 'No' ?>
+                            <?= $s['is_overnight'] ? 'Yes' : 'No' ?><?= (int) ($s['is_active'] ?? 1) ? '' : ' · <span class="text-gray-500">off</span>' ?>
                         </td>
 
                         <td class="py-2 px-3 border">
@@ -241,6 +264,13 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
                                     class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded" data-ui-action="edit" title="Edit shift" aria-label="Edit shift">
                                     <i data-lucide="pencil" aria-hidden="true"></i>
                                 </button>
+
+                                <!-- On / off: an inactive shift keeps its history but is not offered for new schedules -->
+                                <form method="POST" class="inline">
+                                    <input type="hidden" name="action" value="toggle_active">
+                                    <input type="hidden" name="shift_id" value="<?= htmlspecialchars($s['shift_id']) ?>">
+                                    <button type="submit" class="text-xs border rounded px-2 py-1" title="<?= (int) ($s['is_active'] ?? 1) ? 'Switch off' : 'Switch on' ?>"><?= (int) ($s['is_active'] ?? 1) ? 'Switch off' : 'Switch on' ?></button>
+                                </form>
 
                                 <!-- Delete -->
                                 <button type="button"

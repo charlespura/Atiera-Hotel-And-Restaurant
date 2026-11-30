@@ -202,8 +202,8 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
     try {
         if ($decision['action'] === 'clock_in') {
             $shift = $decision['schedule'];
-            $stmt = $db->prepare('INSERT INTO attendance (attendance_id, schedule_id, user_id, clock_in, clock_in_image) VALUES (UUID(), ?, ?, ?, ?)');
-            $stmt->bind_param('ssss', $shift['schedule_id'], $person['user_id'], $at, $photo);
+            $stmt = $db->prepare('INSERT INTO attendance (attendance_id, schedule_id, user_id, employee_id, clock_in, clock_in_image) VALUES (UUID(), ?, ?, ?, ?, ?)');
+            $stmt->bind_param('sssss', $shift['schedule_id'], $person['user_id'], $person['employee_id'], $at, $photo);
             $stmt->execute();
             $stmt->close();
             $late = (int) ($decision['late_minutes'] ?? 0);

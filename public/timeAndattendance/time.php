@@ -842,10 +842,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                 if ($attendance === null) {
                     // INSERT
                     $ins = $mainConn->prepare("
-                        INSERT INTO attendance (attendance_id, schedule_id, user_id, clock_in, clock_out, remarks, hours_worked)
-                        VALUES (UUID(), ?, ?, ?, ?, ?, ?)
+                        INSERT INTO attendance (attendance_id, schedule_id, user_id, employee_id, clock_in, clock_out, remarks, hours_worked)
+                        VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)
                     ");
-                    $ins->bind_param('sssssd', $schedule_id, $user_id, $clockInDT, $clockOutDT, $remarks, $workedHours);
+                    $ins->bind_param('ssssssd', $schedule_id, $user_id, $employee_id, $clockInDT, $clockOutDT, $remarks, $workedHours);
 
                     if ($ins->execute()) {
                         hr3_timesheet_reopen($user_id, $work_date); // the timesheet is recalculated and goes back for approval

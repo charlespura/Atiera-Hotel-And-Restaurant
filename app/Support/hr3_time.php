@@ -250,7 +250,7 @@ function hr3_timesheet_sync(array $filter = []): array
         $params[] = $filter['to'];
     }
     $rows = hr_all("SELECT a.user_id, a.schedule_id, a.clock_in, a.clock_out, a.break_in, a.break_out,
-                           es.work_date, es.rest_day_work, s.start_time, s.end_time, s.break_minutes, s.is_overnight,
+                           es.employee_id, es.work_date, es.rest_day_work, s.start_time, s.end_time, s.break_minutes, s.is_overnight,
                            t.timesheet_id, t.status AS ts_status, t.remarks AS ts_remarks
                       FROM attendance a
                       JOIN employee_schedules es ON es.schedule_id = a.schedule_id
@@ -272,10 +272,11 @@ function hr3_timesheet_sync(array $filter = []): array
         if ($row['ts_remarks'] && !in_array($row['ts_remarks'], ['Missing clock-out'], true) && $day['complete']) {
             $remarks = $row['ts_remarks']; // keep a reviewer's or half-day-leave note
         }
-        hr_exec("INSERT INTO timesheet (timesheet_id, user_id, schedule_id, period_start, period_end, total_hours, break_hours, overtime_hours,
+        hr_exec("INSERT INTO timesheet (timesheet_id, user_id, employee_id, schedule_id, period_start, period_end, total_hours, break_hours, overtime_hours,
                                         undertime_hours, late_minutes, rest_day_work, calc_version, status, remarks)
-                 VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)
+                 VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)
                  ON DUPLICATE KEY UPDATE
+                   employee_id = COALESCE(employee_id, VALUES(employee_id)),
                    schedule_id = IF(status = 'Pending', VALUES(schedule_id), schedule_id),
                    total_hours = IF(status = 'Pending', VALUES(total_hours), total_hours),
                    break_hours = IF(status = 'Pending', VALUES(break_hours), break_hours),
@@ -286,7 +287,7 @@ function hr3_timesheet_sync(array $filter = []): array
                    calc_version = IF(status = 'Pending', VALUES(calc_version), calc_version),
                    remarks = IF(status = 'Pending', VALUES(remarks), remarks),
                    updated_at = IF(status = 'Pending', NOW(), updated_at)",
-            [$row['user_id'], $row['schedule_id'], $row['work_date'], $row['work_date'], $day['total_hours'], $day['break_hours'],
+            [$row['user_id'], $row['employee_id'], $row['schedule_id'], $row['work_date'], $row['work_date'], $day['total_hours'], $day['break_hours'],
              $day['overtime_hours'], $day['undertime_hours'], $day['late_minutes'], (int) $row['rest_day_work'], HR3_TS_VERSION, $remarks]);
         $written++;
     }
@@ -351,10 +352,10 @@ function hr3_leave_timesheet_sync(array $filter = []): array
                 }
                 continue;
             }
-            hr_exec("INSERT INTO timesheet (timesheet_id, user_id, schedule_id, leave_request_id, period_start, period_end, total_hours, break_hours,
+            hr_exec("INSERT INTO timesheet (timesheet_id, user_id, employee_id, schedule_id, leave_request_id, period_start, period_end, total_hours, break_hours,
                                             overtime_hours, undertime_hours, late_minutes, calc_version, status, remarks)
-                     VALUES (UUID(), ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, ?, 'Approved', ?)",
-                [$leave['user_id'], $shift['schedule_id'] ?? null, $leave['leave_request_id'], $date, $date, $hours, HR3_TS_VERSION, $label]);
+                     VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, ?, 'Approved', ?)",
+                [$leave['user_id'], $leave['employee_id'], $shift['schedule_id'] ?? null, $leave['leave_request_id'], $date, $date, $hours, HR3_TS_VERSION, $label]);
             $written++;
         }
     }
