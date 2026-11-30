@@ -48,7 +48,8 @@ $cleanup = static function () {
               "DELETE FROM timesheet WHERE user_id LIKE 'hr3t-%'", "DELETE FROM attendance WHERE user_id LIKE 'hr3t-%'",
               "DELETE FROM employee_schedules WHERE employee_id LIKE 'hr3t-%'", "DELETE FROM leave_requests WHERE employee_id LIKE 'hr3t-%'",
               "DELETE FROM employee_leave_balance WHERE employee_id LIKE 'hr3t-%'", "DELETE FROM leave_types WHERE leave_name LIKE 'HR3T %'",
-              "DELETE FROM holidays WHERE holiday_id LIKE 'hr3t-%'", "DELETE FROM shifts WHERE shift_id LIKE 'hr3t-%'",
+              "DELETE FROM holidays WHERE holiday_id LIKE 'hr3t-%'", "DELETE FROM holiday_types WHERE holiday_type_id = 'hr3t-htype'",
+              "DELETE FROM shifts WHERE shift_id LIKE 'hr3t-%'",
               "DELETE FROM notifications WHERE source_id LIKE 'hr3t-%'", "DELETE FROM employees WHERE employee_id LIKE 'hr3t-%'",
               "DELETE FROM departments WHERE department_id = 'hr3t-dept'", "DELETE FROM users WHERE user_id LIKE 'hr3t-%'",
               "DELETE FROM kiosk_devices WHERE device_id LIKE 'hr3t-%'"] as $sql) {
@@ -168,7 +169,9 @@ try {
     $as($hr, $hrPerms);
     hr3_schedule_save($emp, '2025-01-08', 'hr3t-day');
     hr3_schedule_save($emp, '2025-01-09', 'hr3t-day');
-    hr_exec("INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, status) SELECT 'hr3t-hol', holiday_type_id, 'HR3T holiday', '2025-01-09', 'Active' FROM holiday_types WHERE pay_rule = 'regular' LIMIT 1");
+    // Its own holiday type, so the check does not depend on the holiday types already in the database.
+    hr_exec("INSERT INTO holiday_types (holiday_type_id, type_name, is_paid, pay_rule) VALUES ('hr3t-htype', 'HR3T regular holiday', 1, 'regular')");
+    hr_exec("INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, status) VALUES ('hr3t-hol', 'hr3t-htype', 'HR3T holiday', '2025-01-09', 'Active')");
     $check(hr3_detect_absences('2025-01-08', '2025-01-09', strtotime('2025-01-08 12:00:00')) === 0, 'at noon the office day shift is not over: no absence yet');
     $found = hr3_detect_absences('2025-01-08', '2025-01-09', strtotime('2025-01-10 08:00:00'));
     $check($found === 2, 'both missed shifts are recorded once they ended');

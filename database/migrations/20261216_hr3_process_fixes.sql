@@ -135,6 +135,14 @@ ALTER TABLE absences
 ALTER TABLE holiday_types
   ADD COLUMN IF NOT EXISTS pay_rule enum('regular','special','none') NOT NULL DEFAULT 'none'
     COMMENT 'regular = +100% when worked; special = +30% when worked; none = a normal working day for pay' AFTER is_paid;
+-- A new install has no holiday types, so no holiday could be added or paid. Add the standard ones (a type that
+-- already exists is kept: type_name is unique). The UPDATEs below then set the pay rules.
+INSERT IGNORE INTO holiday_types (holiday_type_id, type_name, description, color_code, is_paid, pay_rule) VALUES
+  (UUID(), 'Regular Holiday', 'Regular nationwide holidays', '#ef4444', 1, 'regular'),
+  (UUID(), 'Special Non-Working Holiday', 'Special non-working days', '#f59e0b', 1, 'special'),
+  (UUID(), 'Special Working Holiday', 'Special working holidays', '#10b981', 0, 'none'),
+  (UUID(), 'Company Holiday', 'Company-specific holidays', '#3b82f6', 1, 'none'),
+  (UUID(), 'Religious Holiday', 'Religious observance that is not a national holiday (no premium).', '#8b5cf6', 1, 'none');
 UPDATE holiday_types SET pay_rule = 'regular' WHERE type_name = 'Regular Holiday';
 UPDATE holiday_types SET pay_rule = 'special' WHERE type_name = 'Special Non-Working Holiday';
 UPDATE holiday_types SET pay_rule = 'none', description = 'Religious observance that is not a national holiday (no premium). Eid''l Fitr, Eid''l Adha, Maundy Thursday and Good Friday are Regular Holidays.'
