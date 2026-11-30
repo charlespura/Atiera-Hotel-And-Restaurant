@@ -384,6 +384,7 @@ class HrDataTools
                 $from = 'FROM employee_leave_balance r JOIN ' . $employee . ' ON e.employee_id = r.employee_id JOIN leave_types lt ON lt.leave_type_id = r.leave_type_id';
                 $fields .= 'lt.leave_name, r.total_days, r.used_days, (r.total_days - r.used_days) AS remaining_days';
                 $conditions[] = "(lt.gender = 'Both' OR lt.gender = e.gender)";
+                $conditions[] = 'r.year = YEAR(CURDATE())'; // one balance per year: this year's
                 $order = 'e.first_name, e.last_name, lt.leave_name, r.id';
                 $dateStart = $dateEnd = null;
                 break;

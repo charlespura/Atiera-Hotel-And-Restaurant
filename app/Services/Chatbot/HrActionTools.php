@@ -166,9 +166,11 @@ final class HrActionTools
                 break;
             case 'prepare_leave_approval':
                 $employee = $this->employee($a, $locking);
+                // Nobody approves their own leave (the same rule as the Leave page, app/Support/hr3_leave.php).
+                if ((string) $employee['employee_id'] === (string) ($this->identity['employee_id'] ?? '')) throw new InvalidArgumentException('You cannot approve your own leave. It goes to your approver.');
                 $date = self::date($a['date'] ?? null);
                 $params = [$employee['employee_id'], $date, $date];
-                $sql = "SELECT leave_request_id, employee_id, leave_type_id, start_date, end_date, total_days, status FROM leave_requests WHERE employee_id = ? AND start_date <= ? AND end_date >= ? AND status = 'Pending'";
+                $sql = "SELECT leave_request_id, employee_id, leave_type_id, start_date, end_date, total_days, status, COALESCE(balance_year, YEAR(start_date)) AS balance_year FROM leave_requests WHERE employee_id = ? AND start_date <= ? AND end_date >= ? AND status = 'Pending'";
                 if (isset($a['request_id'])) {
                     if (!is_int($a['request_id']) || $a['request_id'] < 1) throw new InvalidArgumentException('Provide a valid leave request number.');
                     $sql .= ' AND leave_request_id = ?'; $params[] = $a['request_id'];
@@ -177,7 +179,7 @@ final class HrActionTools
                 if (!$requests) throw new InvalidArgumentException('No pending leave request matches that employee and date. Nothing was approved.');
                 if (count($requests) !== 1) throw new InvalidArgumentException('Multiple pending requests match. Please specify the leave request number: ' . implode(', ', array_column($requests, 'leave_request_id')) . '.');
                 $request = $requests[0];
-                $balances = $this->store->read('SELECT id, total_days, used_days FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ?' . $lock, [$employee['employee_id'], $request['leave_type_id']]);
+                $balances = $this->store->read('SELECT id, total_days, used_days FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ? AND year = ?' . $lock, [$employee['employee_id'], $request['leave_type_id'], (int) $request['balance_year']]);
                 $days = (float) $request['total_days'];
                 if (count($balances) !== 1 || $days <= 0 || (float) $balances[0]['total_days'] - (float) $balances[0]['used_days'] < $days) throw new InvalidArgumentException('The request has an unavailable or insufficient leave balance. Review the leave request and balance first.');
                 $types = $this->store->read('SELECT leave_name FROM leave_types WHERE leave_type_id = ?', [$request['leave_type_id']]);

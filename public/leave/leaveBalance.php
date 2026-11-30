@@ -28,9 +28,47 @@ require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifi
 $shiftConn = $conn;
 
 // ==========================
-// Handle Admin Assign Leave Balance
+// Leave balances are given by HR (leave.balance.manage), one per employee, leave type and YEAR
+// (app/Support/hr3_leave.php). Approving leave is a separate permission.
 // ==========================
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && in_array($roles, ['Admin', 'Manager'])) {
+require_once __DIR__ . '/../../app/Support/hr3_leave.php';
+require_once __DIR__ . '/../../app/Support/form_token.php';
+$balanceScope = hr_scope('leave.balance.manage');
+$canManageBalance = in_array($balanceScope, ['department', 'all'], true);
+$balanceYear = (int) date('Y');
+
+// Start next leave year (credits) / close a leave year (carry-over and SIL cash conversion): HR for all departments.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['start_leave_year']) || isset($_POST['close_leave_year']))) {
+    $year = (int) ($_POST['start_leave_year'] ?? $_POST['close_leave_year']);
+    if (!hr3_form_token_valid() || $balanceScope !== 'all') {
+        $message = 'Only HR (leave balances for all departments) can start or close a leave year.';
+        $messageType = 'error';
+    } elseif ($year < 2020 || $year > (int) date('Y') + 1) {
+        $message = 'Choose a valid year.';
+        $messageType = 'error';
+    } else {
+        try {
+            if (isset($_POST['start_leave_year'])) {
+                $made = hr3_leave_year_start($year);
+                $message = "Leave year $year started: $made new balance(s) with the yearly credits.";
+            } else {
+                $closed = hr3_leave_year_close($year);
+                $message = "Leave year $year closed: {$closed['closed']} balance(s), " . hr3_num($closed['carried']) . ' day(s) carried over to ' . ($year + 1)
+                    . ', ' . hr3_num($closed['converted']) . ' unused SIL day(s) to be paid in cash in the next payroll.';
+            }
+            $messageType = 'success';
+        } catch (Throwable $error) {
+            $message = $error->getMessage();
+            $messageType = 'error';
+        }
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && !$canManageBalance) {
+    $message = 'Only HR can give leave balances.';
+    $messageType = 'error';
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && $canManageBalance) {
     // Basic inputs (use null coalescing and ensure types)
     $emp_id = $_POST['employee_id'] ?? '';
     $leave_type_ids = $_POST['leave_type_id'] ?? [];
@@ -41,11 +79,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && 
     // sanitize/normalize leave type ids to integers
     $leave_type_ids = array_map('intval', $leave_type_ids);
 
-    $total_days = intval($_POST['total_days'] ?? 0);
+    $total_days = round(max(0, (float) ($_POST['total_days'] ?? 0)), 2);
+    $balanceYear = (int) ($_POST['year'] ?? date('Y'));
+    $targetEmployee = hr3_person((string) ($_POST['employee_id'] ?? ''));
 
     // Validate required fields
     if (empty($emp_id)) {
         $message = " Please select an employee before assigning leave balance.";
+        $messageType = 'error';
+    } elseif (!$targetEmployee || !hr_can('leave.balance.manage', $targetEmployee)) {
+        $message = 'Choose an employee you manage balances for.';
+        $messageType = 'error';
+    } elseif ($balanceYear < (int) date('Y') - 1 || $balanceYear > (int) date('Y') + 1) {
+        $message = 'Balances can be given for last year, this year or next year.';
         $messageType = 'error';
     } elseif (empty($leave_type_ids)) {
         $message = "Please select at least one leave type before assigning.";
@@ -125,20 +171,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && 
                 $processed = [];
                 foreach ($validLeaveTypeIds as $leave_type_id) {
                     // Check if balance exists
-                    $stmt = $shiftConn->prepare("SELECT * FROM employee_leave_balance WHERE employee_id=? AND leave_type_id=?");
+                    $stmt = $shiftConn->prepare("SELECT * FROM employee_leave_balance WHERE employee_id=? AND leave_type_id=? AND year=?");
                     if (!$stmt) {
                         continue; // skip on prepare error
                     }
-                    $stmt->bind_param("si", $emp_id, $leave_type_id);
+                    $stmt->bind_param("sii", $emp_id, $leave_type_id, $balanceYear);
                     $stmt->execute();
                     $result = $stmt->get_result();
 
                     if ($result && $result->num_rows > 0) {
                         // Update existing balance
                         $existing = $result->fetch_assoc();
-                        $stmtUpdate = $shiftConn->prepare("UPDATE employee_leave_balance SET total_days=? WHERE employee_id=? AND leave_type_id=?");
+                        if ($existing['closed_at'] !== null || $total_days < (float) $existing['used_days']) {
+                            $skippedLeaveNames[] = $existing['closed_at'] !== null ? "leave type $leave_type_id (year closed)" : "leave type $leave_type_id (below the " . (float) $existing['used_days'] . ' day(s) already used)';
+                            $stmt->close();
+                            continue;
+                        }
+                        $stmtUpdate = $shiftConn->prepare("UPDATE employee_leave_balance SET total_days=? WHERE employee_id=? AND leave_type_id=? AND year=?");
                         if ($stmtUpdate) {
-                            $stmtUpdate->bind_param("isi", $total_days, $emp_id, $leave_type_id);
+                            $stmtUpdate->bind_param("dsii", $total_days, $emp_id, $leave_type_id, $balanceYear);
                             if ($stmtUpdate->execute()) {
                                 hr3_notify_leave_balance($emp_id, $leave_type_id, $existing['total_days'], $total_days); // bell only
                             }
@@ -146,9 +197,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && 
                         }
                     } else {
                         // Insert new balance
-                        $stmtInsert = $shiftConn->prepare("INSERT INTO employee_leave_balance (employee_id, leave_type_id, total_days, used_days) VALUES (?, ?, ?, 0)");
+                        $stmtInsert = $shiftConn->prepare("INSERT INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days) VALUES (?, ?, ?, ?, 0)");
                         if ($stmtInsert) {
-                            $stmtInsert->bind_param("sii", $emp_id, $leave_type_id, $total_days);
+                            $stmtInsert->bind_param("siid", $emp_id, $leave_type_id, $balanceYear, $total_days);
                             if ($stmtInsert->execute()) {
                                 hr3_notify_leave_balance($emp_id, $leave_type_id, null, $total_days); // bell only
                             }
@@ -246,7 +297,7 @@ $balances = $shiftConn->query(
     "SELECT lt.leave_name, elb.total_days, elb.used_days, (elb.total_days - elb.used_days) AS remaining_days
     FROM employee_leave_balance elb
     JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
-    WHERE elb.employee_id = '" . $shiftConn->real_escape_string($employeeId) . "'"
+    WHERE elb.year = " . (int) date('Y') . " AND elb.employee_id = '" . $shiftConn->real_escape_string($employeeId) . "'"
 )->fetch_all(MYSQLI_ASSOC);
 
 // Fetch all balances for the employee lookup (for Admin/Manager only)
@@ -254,7 +305,8 @@ $allBalances = [];
 if (in_array($roles, ['Admin', 'Manager'])) {
     $result = $shiftConn->query("SELECT elb.employee_id, lt.leave_name
         FROM employee_leave_balance elb
-        JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id");
+        JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
+        WHERE elb.year = " . (int) date('Y'));
 
     while ($row = $result->fetch_assoc()) {
         $empId = $row['employee_id'];
@@ -308,7 +360,24 @@ if (in_array($roles, ['Admin', 'Manager'])) {
         <!-- ========================== -->
         <!-- Admin/Manager Assign Leave Balance -->
         <!-- ========================== -->
-        <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
+        <?php if ($balanceScope === 'all'): ?>
+            <div class="bg-white shadow-md rounded-2xl p-4 sm:p-6 mb-6">
+                <h3 class="text-lg font-semibold mb-2">Leave year</h3>
+                <p class="text-sm text-gray-600 mb-3">Start the next year in December so leave for January can be filed (each employee gets the yearly credit of each leave type).
+                    Close a year from January 1: unused days carry over up to each type's limit, and unused Service Incentive Leave is paid in cash in the next payroll.</p>
+                <div class="flex flex-wrap gap-2">
+                    <form method="POST" onsubmit="return confirm('Give every employee the <?= (int) date('Y') + 1 ?> leave credits?');">
+                        <?= hr3_form_token_field() ?>
+                        <button type="submit" name="start_leave_year" value="<?= (int) date('Y') + 1 ?>" class="bg-gray-800 text-white px-4 py-2 rounded">Start leave year <?= (int) date('Y') + 1 ?></button>
+                    </form>
+                    <form method="POST" onsubmit="return confirm('Close leave year <?= (int) date('Y') - 1 ?>? Carry-over and SIL conversion cannot be undone.');">
+                        <?= hr3_form_token_field() ?>
+                        <button type="submit" name="close_leave_year" value="<?= (int) date('Y') - 1 ?>" class="border border-gray-800 px-4 py-2 rounded">Close leave year <?= (int) date('Y') - 1 ?></button>
+                    </form>
+                </div>
+            </div>
+        <?php endif; ?>
+        <?php if ($canManageBalance): ?>
             <div class="bg-white shadow-md rounded-2xl p-4 sm:p-6 mb-6">
                 <h3 class="text-lg font-semibold mb-4">Assign Leave Balance</h3>
                 <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -335,10 +404,20 @@ if (in_array($roles, ['Admin', 'Manager'])) {
                         </div>
                     </div>
 
+                    <!-- Year -->
+                    <div>
+                        <label class="block mb-1">Year</label>
+                        <select name="year" class="w-full border p-2 rounded">
+                            <?php foreach ([(int) date('Y'), (int) date('Y') + 1, (int) date('Y') - 1] as $y): ?>
+                                <option value="<?= $y ?>"><?= $y ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
                     <!-- Total Days -->
                     <div>
                         <label class="block mb-1">Total Days</label>
-                        <input type="number" name="total_days" class="w-full border p-2 rounded" required min="1">
+                        <input type="number" name="total_days" class="w-full border p-2 rounded" required min="0" step="0.5">
                     </div>
 
                     <!-- Submit Button -->

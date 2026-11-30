@@ -40,6 +40,41 @@ $message = '';
 $messageType = '';
 
 /* ========================
+   Leave type rules (app/Support/hr3_leave.php): how days are counted and whether a balance is needed.
+   Only HR (leave balances for all departments) changes leave types.
+======================== */
+$canEditTypes = hr_scope('leave.balance.manage') === 'all';
+function leave_type_rules_from_post(): array
+{
+    $pick = static fn (string $key, array $allowed, string $default): string => in_array($_POST[$key] ?? '', $allowed, true) ? $_POST[$key] : $default;
+    $num = static fn (string $key): ?float => isset($_POST[$key]) && $_POST[$key] !== '' ? max(0, (float) $_POST[$key]) : null;
+    return [
+        'balance_rule' => $pick('balance_rule', ['yearly', 'per_event', 'none'], 'yearly'),
+        'count_rule' => $pick('count_rule', ['work_days', 'calendar_days'], 'work_days'),
+        'min_service_months' => (int) ($num('min_service_months') ?? 0),
+        'max_events' => $num('max_events') === null ? null : (int) $num('max_events'),
+        'carry_over_max' => $num('carry_over_max') ?? 0.0,
+        'convertible' => !empty($_POST['convertible']) ? 1 : 0,
+        'attachment_after_days' => $num('attachment_after_days'),
+        'notice_days' => (int) ($num('notice_days') ?? 0),
+    ];
+}
+function leave_type_save_rules(mysqli $conn, int $id, array $r): void
+{
+    $stmt = $conn->prepare('UPDATE leave_types SET balance_rule = ?, count_rule = ?, min_service_months = ?, max_events = ?, carry_over_max = ?,
+                                   convertible = ?, attachment_after_days = ?, notice_days = ? WHERE leave_type_id = ?');
+    $stmt->bind_param('ssiididii', $r['balance_rule'], $r['count_rule'], $r['min_service_months'], $r['max_events'], $r['carry_over_max'],
+        $r['convertible'], $r['attachment_after_days'], $r['notice_days'], $id);
+    $stmt->execute();
+    $stmt->close();
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['add_leave']) || isset($_POST['update_leave']) || isset($_POST['delete_id'])) && !$canEditTypes) {
+    $message = 'Only HR can change leave types.';
+    $messageType = 'error';
+    $_POST = [];
+}
+
+/* ========================
    ADD Leave Type
 ======================== */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave'])) {
@@ -53,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave'])) {
         $stmt = $conn->prepare("INSERT INTO leave_types (leave_name, description, max_days_per_year, gender, is_paid) VALUES (?, ?, ?, ?, ?)");
         $stmt->bind_param("ssisi", $name, $description, $max_days, $gender, $is_paid);
         if ($stmt->execute()) {
+            leave_type_save_rules($conn, (int) $conn->insert_id, leave_type_rules_from_post());
             $message = "Leave type added successfully!";
             $messageType = "success";
         } else {
@@ -81,6 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_leave'])) {
         WHERE leave_type_id=?");
     $stmt->bind_param("ssisii", $name, $description, $max_days, $gender, $is_paid, $id);
     if ($stmt->execute()) {
+        leave_type_save_rules($conn, $id, leave_type_rules_from_post());
         $message = "Leave type updated successfully!";
         $messageType = "success";
     } else {
@@ -95,9 +132,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_leave'])) {
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
     $id = intval($_POST['delete_id']);
+    $inUse = (int) $conn->query("SELECT (SELECT COUNT(*) FROM leave_requests WHERE leave_type_id = $id) + (SELECT COUNT(*) FROM employee_leave_balance WHERE leave_type_id = $id AND used_days > 0)")->fetch_row()[0];
     $stmt = $conn->prepare("DELETE FROM leave_types WHERE leave_type_id=?");
     $stmt->bind_param("i", $id);
-    if ($stmt->execute()) {
+    if ($inUse > 0) {
+        $message = "This leave type has leave requests or used balances, so it is kept for the record.";
+        $messageType = "error";
+    } elseif ($stmt->execute()) {
         $message = "Leave type deleted successfully!";
         $messageType = "success";
     } else {
@@ -120,7 +161,8 @@ if ($result && $result->num_rows > 0) {
             'description'       => $row['description'],
             'max_days_per_year' => $row['max_days_per_year'],
             'gender'            => $row['gender'] ?? 'Both',
-            'is_paid'           => (int)$row['is_paid'] // ✅ added
+            'is_paid'           => (int)$row['is_paid'], // ✅ added
+            'rules'             => array_intersect_key($row, array_flip(['balance_rule', 'count_rule', 'min_service_months', 'max_events', 'carry_over_max', 'convertible', 'attachment_after_days', 'notice_days'])),
         ];
     }
 }
@@ -146,7 +188,7 @@ if ($result && $result->num_rows > 0) {
     <textarea name="description" class="w-full border p-2 rounded"></textarea>
   </div>
   <div>
-    <label class="block">Days Per Year</label>
+    <label class="block">Days (per year, or each time for per-event leave; 0 = no limit)</label>
     <input type="number" name="max_days_per_year" class="w-full border p-2 rounded" min="0">
   </div>
   <div>
@@ -164,6 +206,29 @@ if ($result && $result->num_rows > 0) {
       <option value="1">Yes (Paid)</option>
       <option value="0">No (Unpaid)</option>
     </select>
+  </div>
+  <div>
+    <label class="block">Balance</label>
+    <select name="balance_rule" id="add_balance_rule" class="w-full border p-2 rounded">
+      <option value="yearly">Yearly balance (given each year)</option>
+      <option value="per_event">Each time, up to the days above (maternity, paternity)</option>
+      <option value="none">No balance (leave without pay)</option>
+    </select>
+  </div>
+  <div>
+    <label class="block">Count</label>
+    <select name="count_rule" id="add_count_rule" class="w-full border p-2 rounded">
+      <option value="work_days">Work days only (rest days and holidays do not count)</option>
+      <option value="calendar_days">Calendar days (maternity, special leave for women)</option>
+    </select>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    <label class="block">Months of service needed<input type="number" name="min_service_months" id="add_min_service_months" min="0" class="w-full border p-2 rounded"></label>
+    <label class="block">Most times per employee<input type="number" name="max_events" id="add_max_events" min="0" placeholder="no limit" class="w-full border p-2 rounded"></label>
+    <label class="block">Carry over up to (days)<input type="number" name="carry_over_max" id="add_carry_over_max" min="0" step="0.5" class="w-full border p-2 rounded"></label>
+    <label class="block">Attachment above (days)<input type="number" name="attachment_after_days" id="add_attachment_after_days" min="0" step="0.5" placeholder="never" class="w-full border p-2 rounded"></label>
+    <label class="block">File ahead (days)<input type="number" name="notice_days" id="add_notice_days" min="0" class="w-full border p-2 rounded"></label>
+    <label class="block"><input type="checkbox" name="convertible" id="add_convertible" value="1"> Unused days paid in cash at year end (SIL)</label>
   </div>
   <button type="submit" name="add_leave" class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Add Leave Type</button>
 </form>
@@ -243,7 +308,8 @@ if ($result && $result->num_rows > 0) {
               '<?= htmlspecialchars($row['description'] ?? '', ENT_QUOTES) ?>',
               '<?= $row['max_days_per_year'] ?>',
               '<?= htmlspecialchars($row['gender'], ENT_QUOTES) ?>',
-              <?= $row['is_paid'] ?>
+              <?= $row['is_paid'] ?>,
+              <?= htmlspecialchars(json_encode($row['rules']), ENT_QUOTES) ?>
             )"
             class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 text-white rounded hover:bg-gray-900 flex items-center justify-center" data-ui-action="edit" title="Edit leave type" aria-label="Edit leave type" type="button">
             <i data-lucide="pencil" aria-hidden="true"></i>
@@ -363,7 +429,7 @@ if ($result && $result->num_rows > 0) {
         <textarea name="description" id="edit_description" class="w-full border p-2 rounded"></textarea>
       </div>
       <div>
-        <label class="block">Days Per Year</label>
+        <label class="block">Days (per year, or each time for per-event leave; 0 = no limit)</label>
         <input type="number" name="max_days_per_year" id="edit_max_days" class="w-full border p-2 rounded" min="0">
       </div>
       <div>
@@ -381,6 +447,30 @@ if ($result && $result->num_rows > 0) {
           <option value="0">No (Unpaid)</option>
         </select>
       </div>
+  <div>
+    <label class="block">Balance</label>
+    <select name="balance_rule" id="edit_balance_rule" class="w-full border p-2 rounded">
+      <option value="yearly">Yearly balance (given each year)</option>
+      <option value="per_event">Each time, up to the days above (maternity, paternity)</option>
+      <option value="none">No balance (leave without pay)</option>
+    </select>
+  </div>
+  <div>
+    <label class="block">Count</label>
+    <select name="count_rule" id="edit_count_rule" class="w-full border p-2 rounded">
+      <option value="work_days">Work days only (rest days and holidays do not count)</option>
+      <option value="calendar_days">Calendar days (maternity, special leave for women)</option>
+    </select>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    <label class="block">Months of service needed<input type="number" name="min_service_months" id="edit_min_service_months" min="0" class="w-full border p-2 rounded"></label>
+    <label class="block">Most times per employee<input type="number" name="max_events" id="edit_max_events" min="0" placeholder="no limit" class="w-full border p-2 rounded"></label>
+    <label class="block">Carry over up to (days)<input type="number" name="carry_over_max" id="edit_carry_over_max" min="0" step="0.5" class="w-full border p-2 rounded"></label>
+    <label class="block">Attachment above (days)<input type="number" name="attachment_after_days" id="edit_attachment_after_days" min="0" step="0.5" placeholder="never" class="w-full border p-2 rounded"></label>
+    <label class="block">File ahead (days)<input type="number" name="notice_days" id="edit_notice_days" min="0" class="w-full border p-2 rounded"></label>
+    <label class="block"><input type="checkbox" name="convertible" id="edit_convertible" value="1"> Unused days paid in cash at year end (SIL)</label>
+  </div>
+
       <div class="ui-modal-footer flex justify-end space-x-2 pt-3">
         <button type="button" onclick="closeEditModal()" class="ui-button ui-button-secondary px-3 py-1 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel">Cancel</button>
         <button type="submit" name="update_leave" class="ui-button ui-button-primary px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600">Save</button>
@@ -429,7 +519,13 @@ function closeDeleteModal() {
 
 // Open Edit Modal and set form values
 // Open Edit Modal and fill Paid
-function openEditModal(id, name, description, maxDays, gender, isPaid) {
+function openEditModal(id, name, description, maxDays, gender, isPaid, rules) {
+  rules = rules || {};
+  ['balance_rule', 'count_rule', 'min_service_months', 'max_events', 'carry_over_max', 'attachment_after_days', 'notice_days'].forEach(function (key) {
+    var field = document.getElementById('edit_' + key);
+    if (field) field.value = rules[key] === null || rules[key] === undefined ? '' : rules[key];
+  });
+  document.getElementById('edit_convertible').checked = String(rules.convertible) === '1';
   document.getElementById("edit_leave_type_id").value = id;
   document.getElementById("edit_leave_name").value = name;
   document.getElementById("edit_description").value = description || '';

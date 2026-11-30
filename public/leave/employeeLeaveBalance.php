@@ -26,32 +26,58 @@ $shiftConn = $conn;
 // ==========================
 // Handle Edit / Update / Delete
 // ==========================
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_balance']) && in_array($roles, ['Admin','Manager'])) {
-    $balance_id = intval($_POST['balance_id']);
-    $total_days = intval($_POST['total_days']);
+// Balances are HR's (leave.balance.manage): never below the days already used, never in a closed year.
+$canManageBalance = in_array(hr_scope('leave.balance.manage'), ['department', 'all'], true);
+$balanceInScope = static function (?array $row): bool {
+    return $row !== null && hr_can('leave.balance.manage', ['employee_id' => $row['employee_id'], 'department_id' => $row['department_id']]);
+};
+$balanceRow = static fn (int $id): ?array => hr3n_rows(hr3n_db('main'), 'SELECT b.employee_id, b.leave_type_id, b.year, b.total_days, b.used_days, b.closed_at, e.department_id
+    FROM employee_leave_balance b JOIN employees e ON e.employee_id = b.employee_id WHERE b.id = ?', [$id])[0] ?? null;
 
-    $before = hr3n_rows(hr3n_db('main'), 'SELECT employee_id, leave_type_id, total_days FROM employee_leave_balance WHERE id = ?', [$balance_id])[0] ?? null;
-    $stmt = $shiftConn->prepare("UPDATE employee_leave_balance SET total_days=? WHERE id=?");
-    $stmt->bind_param("ii", $total_days, $balance_id);
-    if ($stmt->execute()) {
-        if ($before) {
-            hr3_notify_leave_balance($before['employee_id'], $before['leave_type_id'], $before['total_days'], $total_days); // bell only
-        }
-        $message = "Leave balance updated successfully!";
-        $messageType = "success";
-    } else {
-        $message = "Error updating balance: " . $shiftConn->error;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_balance']) && $canManageBalance) {
+    $balance_id = intval($_POST['balance_id']);
+    $total_days = round(max(0, (float) $_POST['total_days']), 2);
+
+    $before = $balanceRow($balance_id);
+    if (!$balanceInScope($before)) {
+        $message = "Leave balance not found.";
         $messageType = "error";
+    } elseif ($before['closed_at'] !== null) {
+        $message = "The {$before['year']} leave year is closed: its balances can no longer change.";
+        $messageType = "error";
+    } elseif ($total_days < (float) $before['used_days']) {
+        $message = "The total cannot be less than the " . (float) $before['used_days'] . " day(s) already used.";
+        $messageType = "error";
+    } else {
+        $stmt = $shiftConn->prepare("UPDATE employee_leave_balance SET total_days=? WHERE id=?");
+        $stmt->bind_param("di", $total_days, $balance_id);
+        if ($stmt->execute()) {
+            hr3_notify_leave_balance($before['employee_id'], $before['leave_type_id'], $before['total_days'], $total_days); // bell only
+            hr3_audit('leave.balance.update', ['description' => 'Changed a leave balance from ' . (float) $before['total_days'] . ' to ' . $total_days . ' day(s)', 'details' => ['balance_id' => $balance_id, 'year' => $before['year']]]);
+            $message = "Leave balance updated successfully!";
+            $messageType = "success";
+        } else {
+            $message = "Error updating balance: " . $shiftConn->error;
+            $messageType = "error";
+        }
+        $stmt->close();
     }
-    $stmt->close();
 }
 
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id']) && in_array($roles, ['Admin','Manager'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id']) && $canManageBalance) {
     $delete_id = intval($_POST['delete_id']);
-    $stmt = $shiftConn->prepare("DELETE FROM employee_leave_balance WHERE id=?");
+    $row = $balanceRow($delete_id);
+    // A balance that days were taken from is history: set it to what was used instead of deleting it.
+    $stmt = $shiftConn->prepare("DELETE FROM employee_leave_balance WHERE id=? AND used_days = 0 AND closed_at IS NULL");
     $stmt->bind_param("i", $delete_id);
-    if ($stmt->execute()) {
+    if (!$balanceInScope($row)) {
+        $message = "Leave balance not found.";
+        $messageType = "error";
+    } elseif ((float) $row['used_days'] > 0 || $row['closed_at'] !== null) {
+        $message = "This balance was already used (or its year is closed), so it is kept. Lower the total to the days used instead.";
+        $messageType = "error";
+    } elseif ($stmt->execute()) {
         $message = "Leave balance deleted!";
         $messageType = "success";
     } else {
@@ -86,17 +112,18 @@ if ($roles === 'Manager') {
 // Fetch Leave Balances
 // ==========================
 $sql = "
-    SELECT elb.id AS balance_id, e.first_name, e.last_name, lt.leave_name, 
-           elb.total_days, elb.used_days, (elb.total_days - elb.used_days) AS remaining_days
+    SELECT elb.id AS balance_id, elb.year, e.first_name, e.last_name, lt.leave_name,
+           elb.total_days, elb.used_days, (elb.total_days - elb.used_days) AS remaining_days, elb.carried_over, elb.converted_days, elb.closed_at
     FROM employee_leave_balance elb
     JOIN employees e ON elb.employee_id = e.employee_id
     JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
+    WHERE elb.year = " . (int) ($_GET['year'] ?? date('Y')) . "
 ";
 
 // Apply department filter if Manager (department IDs are text, e.g. "demo-dept-kitchen":
 // the old intval() turned them into 0 and showed the wrong rows).
 if ($roles === 'Manager' && $userDeptId) {
-    $sql .= " WHERE e.department_id = '" . $shiftConn->real_escape_string((string) $userDeptId) . "'";
+    $sql .= " AND e.department_id = '" . $shiftConn->real_escape_string((string) $userDeptId) . "'";
 }
 
 $sql .= " ORDER BY e.first_name, lt.leave_name";
@@ -170,6 +197,15 @@ $balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
 <div class="bg-white shadow rounded-2xl p-6 relative -mx-4 sm:-mx-0">
 
   <h3 class="text-lg font-semibold mb-4">Leave Balances</h3>
+  <form method="GET" class="mb-3 flex items-center gap-2 text-sm">
+    <label for="balanceYear">Year</label>
+    <select id="balanceYear" name="year" class="border rounded p-1" onchange="this.form.submit()">
+      <?php $shownYear = (int) ($_GET['year'] ?? date('Y')); foreach (range((int) date('Y') + 1, (int) date('Y') - 3) as $y): ?>
+        <option value="<?= $y ?>"<?= $y === $shownYear ? ' selected' : '' ?>><?= $y ?></option>
+      <?php endforeach; ?>
+    </select>
+    <span class="text-gray-500">Carried-over days are included in the total; a closed year cannot change.</span>
+  </form>
 
   <!-- Optional mobile scroll hint
   <div class="text-xs text-gray-500 mb-2 sm:hidden">
@@ -200,9 +236,9 @@ $balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
             </td>
             <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
             <td class="border px-3 py-2">
-                <?php if (in_array($roles, ['Admin','Manager'])): ?>
+                <?php if ($canManageBalance && $b['closed_at'] === null): ?>
                     <form method="POST" class="flex items-center gap-2">
-                        <input type="number" name="total_days" value="<?= $b['total_days'] ?>" class="w-20 border p-1 rounded" required>
+                        <input type="number" name="total_days" value="<?= $b['total_days'] ?>" min="<?= (float) $b['used_days'] ?>" step="0.5" class="w-20 border p-1 rounded" required>
                         <input type="hidden" name="balance_id" value="<?= $b['balance_id'] ?>">
                         <button type="submit" name="update_balance" class="ui-action ui-action-edit bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded" data-ui-action="edit" title="Update leave balance" aria-label="Update leave balance"><i data-lucide="pencil" aria-hidden="true"></i> Update</button>
                     </form>
@@ -213,7 +249,7 @@ $balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
             <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
             <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
             <td class="border px-3 py-2">
-                <?php if (in_array($roles, ['Admin','Manager'])): ?>
+                <?php if ($canManageBalance && (float) $b['used_days'] == 0 && $b['closed_at'] === null): ?>
                     <button onclick="openDeleteModal(<?= $b['balance_id'] ?>)" 
                             class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" title="Delete leave balance" aria-label="Delete leave balance" type="button"><i data-lucide="trash-2" aria-hidden="true"></i>
                         <span class="sr-only">Delete leave balance</span>
