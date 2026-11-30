@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 ?>
@@ -47,46 +48,20 @@ $todayAttendance = $result['total'] ?? 0;
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Dashboard</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="<?= hr3_url() ?>/picture/logo2.png" />
-
+<?php hr_head('Dashboard'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
-
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">HR3 Dashboard</h2>
-<?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-
-        </div>
-
-     
-      </main>
+<div class="flex h-full">
+<?php hr_shell_open('HR3 Dashboard'); ?>
 <!-- ================== Dashboard Cards Section ================== -->
 
 
-<div class="px-6 mt-6">
+<div>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
     
 
@@ -123,7 +98,7 @@ $totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
 
 ?>
 
-<div class="bg-white shadow-lg rounded-2xl p-8 h-48 hover:shadow-2xl transition flex flex-col">
+<div class="hr-card h-48 flex flex-col">
   <div class="flex items-center space-x-3">
     <!-- Updated SVG Icon for Total Employees -->
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-indigo-500 lucide lucide-users">
@@ -132,7 +107,7 @@ $totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
       <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
       <circle cx="9" cy="7" r="4"></circle>
     </svg>
-    <h2 class="text-lg font-semibold text-gray-700">Total Employees</h2>
+    <h2 class="hr-card-title">Total Employees</h2>
   </div>
   <hr class="my-4">
   <div class="flex-1 flex items-center justify-center">
@@ -159,7 +134,7 @@ $totalDiscordEmployees = $discordEmpCountRes->fetch_assoc()['total'] ?? 0;
 ?>
 
 <!-- Card for Total Discord Employees -->
-<div class="bg-white shadow-lg rounded-2xl p-8 h-48 hover:shadow-2xl transition flex flex-col">
+<div class="hr-card h-48 flex flex-col">
   <div class="flex items-center space-x-3">
     <!-- ✅ Accurate Discord “Clyde” Logo -->
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 71 55" class="w-8 h-8 text-purple-600 fill-current">
@@ -186,7 +161,7 @@ $totalDiscordEmployees = $discordEmpCountRes->fetch_assoc()['total'] ?? 0;
                0 3.79-2.574 6.866-5.885 6.866z"/>
     </svg>
 
-    <h2 class="text-lg font-semibold text-gray-700">  Employees Use Discord Bot</h2>
+    <h2 class="hr-card-title">  Employees Use Discord Bot</h2>
   </div>
   <hr class="my-4">
   <div class="flex-1 flex items-center justify-center">
@@ -205,7 +180,7 @@ if ($accessScope !== 'own'):
 ?>
 
 <!-- Card: Employees with Shifts Today -->
-<div class="bg-white shadow-lg rounded-2xl p-8 h-48 hover:shadow-2xl transition flex flex-col">
+<div class="hr-card h-48 flex flex-col">
 
 
   <!-- Header -->
@@ -214,7 +189,7 @@ if ($accessScope !== 'own'):
          viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
       <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
     </svg>
-    <h2 class="text-lg font-semibold text-gray-700">Employees on Shift Today</h2>
+    <h2 class="hr-card-title">Employees on Shift Today</h2>
   </div>
   <hr class="my-4">
 
@@ -243,7 +218,7 @@ $result = $conn->query($sql);
 ?>
 
 <!-- Card 4 -->
-<div class="bg-white shadow-lg rounded-2xl p-8 h-48 hover:shadow-2xl transition flex flex-col">
+<div class="hr-card h-48 flex flex-col">
   <div class="flex items-center space-x-3">
     <!-- Calendar/Leave Icon -->
     <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" stroke-width="2" 
@@ -256,7 +231,7 @@ $result = $conn->query($sql);
       <line x1="9" y1="16" x2="15" y2="16"></line>
     </svg>
 
-    <h2 class="text-lg font-semibold text-gray-700">Employees on Leave Today</h2>
+    <h2 class="hr-card-title">Employees on Leave Today</h2>
   </div>
   <hr class="my-4">
 
@@ -281,7 +256,7 @@ $result = $conn->query($sql);
 
 
 <!-- Card 5: Attendance Today as Graph -->
-<div class="bg-white shadow-lg rounded-2xl p-6 w-120 hover:shadow-2xl transition flex flex-col">
+<div class="hr-card w-120 flex flex-col">
   <div class="flex items-center space-x-2">
     <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2"
          viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -343,13 +318,13 @@ endif;
 ?>
 
 <!-- Card 3 -->
-<div class="bg-white shadow-lg rounded-2xl p-8 h-70 hover:shadow-2xl transition flex flex-col">
+<div class="hr-card h-70 flex flex-col">
   <div class="flex items-center space-x-3">
     <!-- Flash / Quick Icon -->
     <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
     </svg>
-    <h2 class="text-lg font-semibold text-gray-700">Quick Launch</h2>
+    <h2 class="hr-card-title">Quick Launch</h2>
   </div>
 
   <hr class="my-4">
@@ -456,13 +431,13 @@ endif;
 </div>
   
     <!-- Card 4 -->
-    <div class="bg-white shadow-lg rounded-2xl p-8 h-48 hover:shadow-2xl transition flex flex-col">
+    <div class="hr-card h-48 flex flex-col">
       <div class="flex items-center space-x-3">
         <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" stroke-width="2" 
              viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
         </svg>
-        <h2 class="text-lg font-semibold text-gray-700">Chart here </h2>
+        <h2 class="hr-card-title">Chart here </h2>
       </div>
       <hr class="my-4">
       <!-- 👉 Add content for Card 4 here -->
@@ -480,8 +455,7 @@ endif;
 <!-- ================== End Dashboard Cards Section ================== -->
 
     
-    </div>
-  </div>
-  
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>

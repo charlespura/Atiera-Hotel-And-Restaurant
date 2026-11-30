@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 
 
@@ -296,23 +297,12 @@ $periodsQuery = hr_q($periodSql, $periodScopeArgs)->get_result();
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Timesheet | 15-Day Periods</title>
-<link rel="icon" type="image/png" href="../picture/logo2.png">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
-<script src="https://unpkg.com/lucide@latest"></script>
+<?php hr_head('Timesheet | 15-Day Periods'); ?>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-    <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-4">
-            <div class="flex items-center justify-between border-b">
-                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Timesheet | 15-Day Periods</h2>
-                <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-            </div>
-            <?php include __DIR__ . '/timesheetnavbar.php'; ?>
+<?php hr_shell_open('Timesheet | 15-Day Periods', 'timesheet'); ?>
+
 
             <?php $canEdit = in_array(hr_scope('timesheet.approve'), ['department', 'all'], true); ?>
             <section class="timesheet-periods-workspace" aria-labelledby="periodsHeading">
@@ -412,8 +402,7 @@ $periodsQuery = hr_q($periodSql, $periodScopeArgs)->get_result();
                     <?php if ($canEdit && $periodCount > 0): ?><p class="timesheet-periods-footnote">Approving or rejecting a period applies to all its timesheets. View details to review employee records first.</p><?php endif; ?>
                 </section>
             </section>
-        </main>
-    </div>
+        <?php hr_shell_close(); ?>
 </div>
 
 <div id="viewModal" class="ui-modal timesheet-periods-modal hidden" data-ui-modal role="dialog" aria-modal="true" aria-labelledby="timesheetDetailsTitle" aria-describedby="timesheetDetailsPeriod" tabindex="-1">

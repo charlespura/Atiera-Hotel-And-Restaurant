@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 // Include heartbeat file
@@ -1055,13 +1056,10 @@ if(isset($_GET['export'])) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Timesheet | View Timesheet</title>
+<?php hr_head('Timesheet | View Timesheet'); ?>
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-<link rel="icon" type="image/png" href="../picture/logo2.png" />
 <style>
 .timesheet-highlight > td { background-color: #fffbeb !important; }
 .timesheet-highlight > td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
@@ -1076,8 +1074,6 @@ document.addEventListener("DOMContentLoaded", function () {
     lucide.createIcons();
 });
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-100">
 <?php
@@ -1135,25 +1131,14 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
 ?>
 
 <div class="flex h-full">
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-4">
-
-            <!-- Header -->
-            <div class="flex items-center justify-between border-b">
-                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Timesheet | View Timesheet</h2>
-                <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-            </div>
-
-            <?php include __DIR__ . '/timesheetnavbar.php'; ?>
+<?php hr_shell_open('Timesheet | View Timesheet', 'timesheet'); ?>
 
             <!-- Page Body -->
-            <div class="bg-white shadow-md rounded-2xl p-6 md:p-10 w-full mx-auto mt-10 mb-10">
+            <div class="hr-card">
 
                 <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
                     <div>
-                        <h2 class="text-2xl font-semibold">Timesheets</h2>
+                        <h2 class="hr-card-title">Timesheets</h2>
                         <p class="text-sm text-gray-500 mt-1">
                             <?= $accessScope === 'own' ? 'Your daily timesheets' : 'Review and approve daily timesheets' ?>
                             <?php if ($startDate && $endDate): ?>
@@ -1189,13 +1174,13 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                 <form method="GET" id="filterForm" class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end">
                     <div class="ts-field lg:col-span-2">
                         <label for="employeeInput">Employee</label>
-                        <input type="text" id="employeeInput" name="employee_name" class="w-full p-2 border rounded bg-white"
+                        <input type="text" id="employeeInput" name="employee_name" class="hr-input"
                                placeholder="Type a name..." value="<?= htmlspecialchars($employeeName) ?>">
                     </div>
 
                     <div class="ts-field">
                         <label for="filterDepartment">Department</label>
-                        <select id="filterDepartment" name="department" class="w-full p-2 border rounded bg-white" onchange="this.form.submit()" <?= $accessScope === 'department' ? 'disabled' : '' ?>>
+                        <select id="filterDepartment" name="department" class="hr-input" onchange="this.form.submit()" <?= $accessScope === 'department' ? 'disabled' : '' ?>>
                             <option value="">All</option>
                             <?php if ($deptRes) {
                                 $deptRes->data_seek(0);
@@ -1211,7 +1196,7 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
 
                     <div class="ts-field">
                         <label for="filterPosition">Position</label>
-                        <select id="filterPosition" name="position" class="w-full p-2 border rounded bg-white" onchange="this.form.submit()">
+                        <select id="filterPosition" name="position" class="hr-input" onchange="this.form.submit()">
                             <option value="">All</option>
                             <?php while ($pos = $posRes->fetch_assoc()): ?>
                                 <option value="<?= htmlspecialchars($pos['position_id']) ?>" <?= $selectedPos == $pos['position_id'] ? 'selected' : '' ?>><?= htmlspecialchars($pos['title']) ?></option>
@@ -1221,7 +1206,7 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
 
                     <div class="ts-field">
                         <label for="filterStatus">Status</label>
-                        <select id="filterStatus" name="status" class="w-full p-2 border rounded bg-white" onchange="this.form.submit()">
+                        <select id="filterStatus" name="status" class="hr-input" onchange="this.form.submit()">
                             <option value="">All</option>
                             <?php foreach (['Pending', 'Approved', 'Rejected'] as $s): ?>
                                 <option value="<?= $s ?>" <?= $selectedStatus == $s ? 'selected' : '' ?>><?= $s ?></option>
@@ -1231,12 +1216,12 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
 
                     <div class="ts-field">
                         <label for="filterStart">From</label>
-                        <input type="date" id="filterStart" name="start_date" class="w-full p-2 border rounded bg-white" value="<?= htmlspecialchars($startDate) ?>" onchange="this.form.submit()">
+                        <input type="date" id="filterStart" name="start_date" class="hr-input" value="<?= htmlspecialchars($startDate) ?>" onchange="this.form.submit()">
                     </div>
 
                     <div class="ts-field">
                         <label for="filterEnd">To</label>
-                        <input type="date" id="filterEnd" name="end_date" class="w-full p-2 border rounded bg-white" value="<?= htmlspecialchars($endDate) ?>" onchange="this.form.submit()">
+                        <input type="date" id="filterEnd" name="end_date" class="hr-input" value="<?= htmlspecialchars($endDate) ?>" onchange="this.form.submit()">
                     </div>
 
                     <div class="sm:col-span-2 lg:col-span-7 flex justify-end">
@@ -1266,7 +1251,7 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                     <!-- Bulk action -->
                     <div class="flex flex-wrap items-center gap-2 mb-4">
                         <label for="bulkAction" class="sr-only">Bulk action</label>
-                        <select id="bulkAction" name="bulk_action" class="p-2 border rounded bg-white text-sm">
+                        <select id="bulkAction" name="bulk_action" class="hr-input">
                             <option value="">Bulk action...</option>
                             <option value="Approved">Approve selected</option>
                             <option value="Rejected">Reject selected</option>
@@ -1277,12 +1262,12 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                 <?php endif; ?>
 
                 <!-- Responsive Wrapper -->
-                <div class="overflow-x-auto w-full">
-                    <table id="timesheetTable" class="ui-table min-w-full w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
+                <div class="ui-table-scroll">
+                    <table id="timesheetTable" class="ui-table">
+                        <thead>
                             <tr>
                                 <?php if ($canEdit): ?>
-                                <th class="px-4 py-2 text-left"><input type="checkbox" id="select_all" aria-label="Select all timesheets"></th>
+                                <th><input type="checkbox" id="select_all" aria-label="Select all timesheets"></th>
                                 <?php endif; ?>
                                 <th class="<?= $thClass ?>">Employee</th>
                                 <th class="<?= $thClass ?>">Period</th>
@@ -1295,7 +1280,7 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                                 <th class="<?= str_replace('text-left', 'text-center', $thClass) ?>">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
+                        <tbody>
                         <?php if ($res && $res->num_rows > 0): ?>
                             <?php while ($row = $res->fetch_assoc()):
                                 $isHighlighted = $requestedId && ($row['timesheet_id'] === $requestedId || $row['schedule_id'] === $requestedId);
@@ -1304,17 +1289,17 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                                 $ut = floatval($row['undertime_hours'] ?? 0);
                                 $tsId = htmlspecialchars($row['timesheet_id'], ENT_QUOTES);
                             ?>
-                            <tr class="text-xs sm:text-sm<?= $isHighlighted ? ' timesheet-highlight' : '' ?>">
+                            <tr class="<?= $isHighlighted ? ' timesheet-highlight' : '' ?>">
                                 <?php if ($canEdit): ?>
-                                <td class="px-4 py-3"><input type="checkbox" name="timesheet_ids[]" value="<?= $tsId ?>" aria-label="Select timesheet of <?= htmlspecialchars($row['employee_name'], ENT_QUOTES) ?>"></td>
+                                <td><input type="checkbox" name="timesheet_ids[]" value="<?= $tsId ?>" aria-label="Select timesheet of <?= htmlspecialchars($row['employee_name'], ENT_QUOTES) ?>"></td>
                                 <?php endif; ?>
 
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td class="whitespace-nowrap">
                                     <div class="font-medium text-gray-800"><?= htmlspecialchars($row['employee_name']) ?></div>
                                     <div class="text-xs text-gray-500"><?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> &middot; <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?></div>
                                 </td>
 
-                                <td class="timesheet-period px-4 py-3" data-order="<?= htmlspecialchars($row['period_start']) ?>">
+                                <td class="timesheet-period" data-order="<?= htmlspecialchars($row['period_start']) ?>">
                                     <time datetime="<?= htmlspecialchars($row['period_start']) ?>"><?= htmlspecialchars(date('M d, Y', strtotime($row['period_start']))) ?></time>
                                     <?php if ($row['period_end'] && $row['period_end'] !== $row['period_start']): ?>
                                         <span class="text-gray-400 px-1" aria-label="to">→</span>
@@ -1322,26 +1307,26 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                                     <?php endif; ?>
                                 </td>
 
-                                <td class="timesheet-duration px-4 py-3 font-medium text-gray-800" data-order="<?= floatval($row['total_hours']) ?>"><?= $fmtHours($row['total_hours']) ?></td>
-                                <td class="timesheet-duration px-4 py-3 <?= $ot > 0 ? 'text-green-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ot ?>"><?= number_format($ot, 2) ?> h</td>
-                                <td class="timesheet-duration px-4 py-3 <?= $ut > 0 ? 'text-red-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ut ?>"><?= number_format($ut, 2) ?> h</td>
-                                <td class="timesheet-duration px-4 py-3 text-gray-600"><?= number_format(floatval($row['break_hours'] ?? 0), 2) ?> h</td>
+                                <td class="timesheet-duration font-medium" data-order="<?= floatval($row['total_hours']) ?>"><?= $fmtHours($row['total_hours']) ?></td>
+                                <td class="timesheet-duration <?= $ot > 0 ? 'text-green-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ot ?>"><?= number_format($ot, 2) ?> h</td>
+                                <td class="timesheet-duration <?= $ut > 0 ? 'text-red-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ut ?>"><?= number_format($ut, 2) ?> h</td>
+                                <td class="timesheet-duration"><?= number_format(floatval($row['break_hours'] ?? 0), 2) ?> h</td>
 
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td class="whitespace-nowrap">
                                     <span class="status-text inline-block px-2 py-1 rounded-full text-xs font-medium <?= $statusBadge($row['status']) ?>"><?= htmlspecialchars($row['status']) ?></span>
                                 </td>
 
-                                <td class="timesheet-remarks px-4 py-3 text-gray-600"><?= htmlspecialchars($row['remarks'] ?? '') ?: '<span class="text-gray-400">—</span>' ?></td>
+                                <td class="timesheet-remarks"><?= htmlspecialchars($row['remarks'] ?? '') ?: '<span class="text-gray-400">—</span>' ?></td>
 
-                                <td class="px-4 py-3 text-center whitespace-nowrap">
+                                <td class="text-center whitespace-nowrap">
                                     <?php if ($canEdit): ?>
                                     <div class="ui-actions flex items-center justify-center space-x-2">
-                                        <button type="button" class="approve-btn ui-action ui-action-approve ui-action-icon p-2 rounded transition"
+                                        <button type="button" class="approve-btn ui-action ui-action-approve ui-action-icon"
                                                 data-ui-action="approve" data-id="<?= $tsId ?>" data-action="Approved"
                                                 aria-label="Approve timesheet" title="<?= $isFinal ? 'Already finalized' : 'Approve' ?>" <?= $isFinal ? 'disabled' : '' ?>>
                                             <i data-lucide="check" aria-hidden="true"></i>
                                         </button>
-                                        <button type="button" class="reject-btn ui-action ui-action-delete ui-action-icon p-2 rounded transition"
+                                        <button type="button" class="reject-btn ui-action ui-action-delete ui-action-icon"
                                                 data-ui-action="reject" data-id="<?= $tsId ?>" data-action="Rejected"
                                                 aria-label="Reject timesheet" title="<?= $isFinal ? 'Already finalized' : 'Reject' ?>" <?= $isFinal ? 'disabled' : '' ?>>
                                             <i data-lucide="x" aria-hidden="true"></i>
@@ -1372,8 +1357,7 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                 <?php endif; ?>
 
             </div>
-        </main>
-    </div>
+<?php hr_shell_close(); ?>
 </div>
 
 <!-- Approve/Reject Confirmation Modal -->

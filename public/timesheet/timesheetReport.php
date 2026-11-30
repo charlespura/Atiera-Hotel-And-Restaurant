@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
@@ -240,13 +241,10 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Timesheet Report | ATIÉRA</title>
+<?php hr_head('Timesheet Report | ATIÉRA'); ?>
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-<link rel="icon" type="image/png" href="../picture/logo2.png" />
 <style>
 .ts-field { display: flex; flex-direction: column; gap: 4px; }
 .ts-field label { font-size: .75rem; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; }
@@ -257,30 +255,17 @@ document.addEventListener("DOMContentLoaded", function () {
     lucide.createIcons();
 });
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-100">
-
+<body class="h-screen overflow-hidden">
 <div class="flex h-full">
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Timesheet | Report', 'timesheet'); ?>
 
-    <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-4">
-
-            <!-- Header -->
-            <div class="flex items-center justify-between border-b">
-                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Timesheet | Report</h2>
-                <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-            </div>
-
-            <?php include __DIR__ . '/timesheetnavbar.php'; ?>
 
             <!-- Page Body -->
-            <div class="bg-white shadow-md rounded-2xl p-6 md:p-10 w-full mx-auto mt-10 mb-10">
+            <div class="hr-card">
 
                 <div class="mb-6">
-                    <h2 class="text-2xl font-semibold">Timesheet Report</h2>
+                    <h2 class="hr-card-title">Timesheet Report</h2>
                     <p class="text-sm text-gray-500 mt-1">Pick an employee and a date range to see their timesheets.</p>
                 </div>
 
@@ -288,7 +273,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <form method="GET" class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                     <div class="ts-field lg:col-span-2">
                         <label for="reportEmployee">Employee</label>
-                        <select id="reportEmployee" name="employee_id" class="w-full p-2 border rounded bg-white" required>
+                        <select id="reportEmployee" name="employee_id" class="hr-input" required>
                             <option value="">Select employee...</option>
                             <?php foreach ($employeeList as $emp): if (empty($emp['user_id'])) continue; // no login account, so no timesheets ?>
                                 <option value="<?= htmlspecialchars($emp['user_id']) ?>" <?= $selectedUserId === $emp['user_id'] ? 'selected' : '' ?>><?= htmlspecialchars($emp['full_name']) ?></option>
@@ -297,11 +282,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     </div>
                     <div class="ts-field">
                         <label for="reportStart">From</label>
-                        <input type="date" id="reportStart" name="start_date" class="w-full p-2 border rounded bg-white" value="<?= htmlspecialchars($startDate) ?>">
+                        <input type="date" id="reportStart" name="start_date" class="hr-input" value="<?= htmlspecialchars($startDate) ?>">
                     </div>
                     <div class="ts-field">
                         <label for="reportEnd">To</label>
-                        <input type="date" id="reportEnd" name="end_date" class="w-full p-2 border rounded bg-white" value="<?= htmlspecialchars($endDate) ?>">
+                        <input type="date" id="reportEnd" name="end_date" class="hr-input" value="<?= htmlspecialchars($endDate) ?>">
                     </div>
                     <div>
                         <button type="submit" class="ui-button ui-button-primary w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
@@ -334,7 +319,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
 
                 <div class="mb-4">
-                    <h3 class="text-lg font-semibold text-gray-800"><?= htmlspecialchars($selectedName ?: 'Timesheet records') ?></h3>
+                    <h3 class="hr-card-title"><?= htmlspecialchars($selectedName ?: 'Timesheet records') ?></h3>
                     <p class="text-sm text-gray-500">
                         <?php if ($startDate || $endDate): ?>
                             <?= $startDate ? htmlspecialchars(date('M d, Y', strtotime($startDate))) : 'Start' ?> – <?= $endDate ? htmlspecialchars(date('M d, Y', strtotime($endDate))) : 'today' ?>
@@ -345,9 +330,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
 
                 <!-- Responsive Wrapper -->
-                <div class="overflow-x-auto w-full">
-                    <table id="reportTable" class="ui-table min-w-full w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
+                <div class="ui-table-scroll">
+                    <table id="reportTable" class="ui-table">
+                        <thead>
                             <tr>
                                 <th class="<?= $thClass ?>">Period</th>
                                 <th class="<?= $thClass ?>">Total Hours</th>
@@ -357,23 +342,23 @@ document.addEventListener("DOMContentLoaded", function () {
                                 <th class="<?= $thClass ?>">Status</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
+                        <tbody>
                         <?php foreach ($rows as $row):
                             $ot = floatval($row['overtime_hours'] ?? 0);
                             $ut = floatval($row['undertime_hours'] ?? 0);
                         ?>
-                            <tr class="text-xs sm:text-sm">
-                                <td class="px-4 py-3 whitespace-nowrap" data-order="<?= htmlspecialchars($row['period_start']) ?>">
+                            <tr>
+                                <td class="whitespace-nowrap" data-order="<?= htmlspecialchars($row['period_start']) ?>">
                                     <?= htmlspecialchars(date('M d, Y', strtotime($row['period_start']))) ?>
                                     <?php if ($row['period_end'] && $row['period_end'] !== $row['period_start']): ?>
                                         <span class="text-gray-400 px-1">→</span><?= htmlspecialchars(date('M d, Y', strtotime($row['period_end']))) ?>
                                     <?php endif; ?>
                                 </td>
-                                <td class="ts-num px-4 py-3 font-medium text-gray-800" data-order="<?= floatval($row['total_hours']) ?>"><?= $fmtHours($row['total_hours']) ?></td>
-                                <td class="ts-num px-4 py-3 <?= $ot > 0 ? 'text-green-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ot ?>"><?= number_format($ot, 2) ?> h</td>
-                                <td class="ts-num px-4 py-3 <?= $ut > 0 ? 'text-red-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ut ?>"><?= number_format($ut, 2) ?> h</td>
-                                <td class="ts-num px-4 py-3 text-gray-600"><?= number_format(floatval($row['break_hours'] ?? 0), 2) ?> h</td>
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td class="ts-num font-medium" data-order="<?= floatval($row['total_hours']) ?>"><?= $fmtHours($row['total_hours']) ?></td>
+                                <td class="ts-num <?= $ot > 0 ? 'text-green-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ot ?>"><?= number_format($ot, 2) ?> h</td>
+                                <td class="ts-num <?= $ut > 0 ? 'text-red-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ut ?>"><?= number_format($ut, 2) ?> h</td>
+                                <td class="ts-num"><?= number_format(floatval($row['break_hours'] ?? 0), 2) ?> h</td>
+                                <td class="whitespace-nowrap">
                                     <span class="inline-block px-2 py-1 rounded-full text-xs font-medium <?= $statusBadge($row['status']) ?>"><?= htmlspecialchars($row['status']) ?></span>
                                 </td>
                             </tr>
@@ -403,8 +388,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <?php endif; ?>
 
             </div>
-        </main>
-    </div>
+        <?php hr_shell_close(); ?>
 </div>
 
 <script>
