@@ -707,7 +707,7 @@ function dash_workforce(string $scope, string $department, int $days, bool $with
     }
     $openClaims = hr_one("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN c.currency_code = 'PHP' OR c.currency_code IS NULL THEN c.total_amount END), 0) amount,
                                  COALESCE(SUM(c.currency_code IS NOT NULL AND c.currency_code <> 'PHP'), 0) foreign_n
-                            FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status IN ('Initiated', 'Submitted') AND $w", $p);
+                            FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status IN ('Initiated', 'Submitted', 'Endorsed') AND $w", $p);
     $anomalies = hr_one("SELECT COUNT(*) n, COALESCE(SUM(aa.anomaly_score >= 70), 0) critical FROM attendance_anomalies aa JOIN employees e ON e.employee_id = aa.employee_id
                           WHERE aa.work_date >= ? AND $w", [$from, ...$p]);
 

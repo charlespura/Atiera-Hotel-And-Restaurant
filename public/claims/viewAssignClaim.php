@@ -237,7 +237,7 @@ $pendingClaimsRes = $claimConn->query("
     SELECT COUNT(*) AS total
     FROM claims c
     JOIN employees e ON e.employee_id = c.employee_id
-    WHERE c.status='Submitted' $deptFilter
+    WHERE c.status IN ('Submitted', 'Endorsed') $deptFilter
 ");
 $pendingClaims = $pendingClaimsRes->fetch_assoc()['total'] ?? 0;
 
@@ -295,244 +295,23 @@ $shiftConn = $conn;
 $message = '';
 $messageType = '';
 
-// ============ CREATE CLAIM ============
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_claim'])) {
-    // ✅ Get employee_id from the form or fallback to current user
-    $selectedEmployeeId = $_POST['employee_id'] ?? $employeeId;
-
-    $eventTypeId = $_POST['event_type_id'];
-    $currencyCode = $_POST['currency_code'];
-    $remarks = $_POST['remarks'];
-
-    if (empty($selectedEmployeeId)) {
-        $message = 'Please select an employee.';
-        $messageType = 'error';
-    } else {
-        $claimId = uniqid('claim_');
-        $referenceId = date('YmdHis');
-
-        $stmt = $shiftConn->prepare("
-            INSERT INTO claims (claim_id, employee_id, reference_id, event_type_id, status, currency_code, remarks, created_at, updated_at)
-            VALUES (?, ?, ?, ?, 'Initiated', ?, ?, NOW(), NOW())
-        ");
-        $stmt->bind_param("ssssss", $claimId, $selectedEmployeeId, $referenceId, $eventTypeId, $currencyCode, $remarks);
-
-        if ($stmt->execute()) {
-            $_SESSION['created_claim_employee_id'] = $selectedEmployeeId;
-            $_SESSION['created_claim_id'] = $claimId;
-            $message = 'Claim created successfully!';
-            $messageType = 'success';
-
-            // ✅ Redirect after creation to reload session properly
-            header("Location: claims.php?claim_id=" . urlencode($claimId));
-            exit;
-        } else {
-            $message = 'Error creating claim: ' . $stmt->error;
-            $messageType = 'error';
-        }
-        $stmt->close();
-    }
-}
-
-// ============ HANDLE CLAIM ACTIONS ============
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $claimId = $_POST['claim_id'] ?? ($_SESSION['created_claim_id'] ?? null);
-    $currentUserId = $_SESSION['employee_id'] ?? null;
-
-    if (!$claimId) {
-        $message = 'Claim ID is missing.';
-        $messageType = 'error';
-    } else {
-        // Get current claim status
-        $statusStmt = $shiftConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
-        $statusStmt->bind_param("s", $claimId);
-        $statusStmt->execute();
-        $statusResult = $statusStmt->get_result();
-        $statusRow = $statusResult->fetch_assoc();
-        $currentStatus = $statusRow['status'] ?? null;
-        $statusStmt->close();
-    }
-
-    // Submit Claim (Employee) - Only allowed for Initiated claims
-    if (isset($_POST['submit_claim']) && $claimId) {
-        if ($currentStatus === 'Initiated') {
-            $stmt = $shiftConn->prepare("UPDATE claims SET status='Submitted', updated_at=NOW() WHERE claim_id=?");
-            $stmt->bind_param("s", $claimId);
-            if ($stmt->execute()) {
-                $message = 'Claim submitted successfully!';
-                hr3_claim_submitted($claimId); // tell the approvers
-                $messageType = 'success';
-                unset($_SESSION['created_claim_id']);
-            } else {
-                $message = 'Error submitting claim: ' . $stmt->error;
-                $messageType = 'error';
-            }
-            $stmt->close();
-        } else {
-            $message = 'This claim cannot be submitted because it is no longer in Initiated status.';
-            $messageType = 'error';
-        }
-    }
-
-    // Cancel Claim (Employee or Admin)
-    if (isset($_POST['cancel_claim']) && $claimId) {
-        $cancelReason = trim($_POST['cancel_reason'] ?? '');
-        if (empty($cancelReason)) {
-            $message = 'Please provide a reason for canceling the claim.';
-            $messageType = 'error';
-        } else {
-            // Allow cancel only from Initiated or Submitted status
-            if (in_array($currentStatus, ['Initiated', 'Submitted'])) {
-                $stmt = $shiftConn->prepare("
-                    UPDATE claims 
-                    SET status='Cancelled', 
-                        cancelled_by=?, 
-                        cancelled_reason=?, 
-                        cancelled_at=NOW(), 
-                        updated_at=NOW() 
-                    WHERE claim_id=?
-                ");
-                $stmt->bind_param("sss", $currentUserId, $cancelReason, $claimId);
-
-                if ($stmt->execute()) {
-                    $message = 'Claim cancelled successfully.';
-                    hr3_claim_decided($claimId); // tell the employee when someone else cancelled it
-                    $messageType = 'error'; // red
-                    unset($_SESSION['created_claim_id']);
-                } else {
-                    $message = 'Error canceling claim: ' . $stmt->error;
-                    $messageType = 'error';
-                }
-                $stmt->close();
-            } else {
-                $message = 'This claim cannot be cancelled because it is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be cancelled.';
-                $messageType = 'error';
-            }
-        }
-    }
-    
-    // Approve Claim (Admin)
-    if (isset($_POST['approve_claim']) && $claimId && $roles === 'Admin') {
-        // Can approve from Submitted or Initiated
-        if (in_array($currentStatus, ['Submitted', 'Initiated'])) {
-            // 1. Get employee_id and reference_id from claims
-            $stmtGet = $shiftConn->prepare("SELECT employee_id, reference_id FROM claims WHERE claim_id=?");
-            $stmtGet->bind_param("s", $claimId);
-            $stmtGet->execute();
-            $stmtGet->bind_result($employeeId, $referenceId);
-            $stmtGet->fetch();
-            $stmtGet->close();
-
-            // 2. Get employee name from employees table
-            $stmtEmp = $empConn->prepare("SELECT CONCAT(first_name, ' ', last_name) FROM employees WHERE employee_id=?");
-            $stmtEmp->bind_param("s", $employeeId);
-            $stmtEmp->execute();
-            $stmtEmp->bind_result($employeeName);
-            $stmtEmp->fetch();
-            $stmtEmp->close();
-
-            // 3. Approve the claim
-            $stmt = $shiftConn->prepare("UPDATE claims SET status='Approved', updated_at=NOW() WHERE claim_id=?");
-            $stmt->bind_param("s", $claimId);
-
-            if ($stmt->execute()) {
-                // Use reference_id in the message
-                $message = "Claim {$referenceId} ({$employeeName}) approved successfully!";
-                hr3_claim_decided($claimId); // tell the employee, and whoever pays it
-                hr3_audit('claims.claim.approve', ['description' => "Approved claim {$referenceId} of {$employeeName}", 'details' => ['claim_id' => $claimId, 'reference_id' => $referenceId, 'employee_id' => $employeeId], 'before' => ['status' => $currentStatus], 'after' => ['status' => 'Approved']]);
-                $messageType = 'success';
-                unset($_SESSION['created_claim_id']);
-            } else {
-                $message = 'Error approving claim: ' . $stmt->error;
-                $messageType = 'error';
-            }
-            $stmt->close();
-        } else {
-            $message = 'This claim cannot be approved because it is not in Submitted or Initiated status.';
-            $messageType = 'error';
-        }
-    }
-
-    // Reject Claim (Admin)
-    if (isset($_POST['reject_claim']) && $claimId && $roles === 'Admin') {
-        $rejectReason = trim($_POST['reject_reason'] ?? 'Rejected by admin');
-        
-        // Can reject only from Submitted or Initiated status (NOT Approved)
-        if (in_array($currentStatus, ['Submitted', 'Initiated'])) {
-            $stmt = $shiftConn->prepare("
-                UPDATE claims 
-                SET status='Rejected', 
-                    cancelled_by=?, 
-                    cancelled_reason=?, 
-                    updated_at=NOW() 
-                WHERE claim_id=?
-            ");
-            $stmt->bind_param("sss", $currentUserId, $rejectReason, $claimId);
-
-            if ($stmt->execute()) {
-                $message = 'Claim Rejected successfully.';
-                hr3_claim_decided($claimId); // tell the employee, with the reason
-                hr3_audit('claims.claim.reject', ['description' => 'Rejected claim ' . $claimId . ': ' . $rejectReason, 'details' => ['claim_id' => $claimId, 'reason' => $rejectReason], 'before' => ['status' => $currentStatus], 'after' => ['status' => 'Rejected']]);
-                $messageType = 'success';
-                unset($_SESSION['created_claim_id']);
-            } else {
-                $message = 'Error rejecting claim: ' . $stmt->error;
-                $messageType = 'error';
-            }
-            $stmt->close();
-        } else {
-            $message = 'This claim cannot be rejected because it is ' . strtolower($currentStatus) . '. Only Submitted or Initiated claims can be rejected.';
-            $messageType = 'error';
-        }
+// ============ CLAIM ACTIONS ============
+// Create, add expenses, submit, endorse, approve, return, reject and cancel follow app/Support/hr3_claims.php:
+// only drafts change, submitting checks the expenses and receipts, the department manager endorses, Finance / Admin
+// approves (never their own claim or one they endorsed), FIN pays.
+require_once __DIR__ . '/../../app/Support/hr3_claims.php';
+$claimAction = hr3c_handle_post((string) ($_SESSION['employee_id'] ?? ''));
+if ($claimAction) {
+    $message = $claimAction['message'];
+    $messageType = $claimAction['ok'] ? 'success' : 'error';
+    if (!empty($claimAction['redirect'])) {
+        header('Location: ' . $claimAction['redirect']);
+        exit;
     }
 }
 
 // Ensure claimId always loaded if already created
 $claimId = $_SESSION['created_claim_id'] ?? ($_POST['claim_id'] ?? null);
-
-// ============ ADD EXPENSE ============
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_expense'])) {
-    if ($claimId) {
-        // Get current claim status
-        $statusStmt = $shiftConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
-        $statusStmt->bind_param("s", $claimId);
-        $statusStmt->execute();
-        $statusResult = $statusStmt->get_result();
-        $statusRow = $statusResult->fetch_assoc();
-        $currentStatus = $statusRow['status'] ?? null;
-        $statusStmt->close();
-        
-        // Check if claim is editable (only Initiated and Submitted)
-        if (!in_array($currentStatus, ['Initiated', 'Submitted'])) {
-            $message = 'Cannot add expenses to a claim that is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be edited.';
-            $messageType = 'error';
-        } else {
-            $expenseType = $_POST['expense_type_id'];
-            $expenseDate = $_POST['expense_date'];
-            $note = $_POST['note'];
-            $amount = $_POST['amount'];
-
-            $expId = uniqid('exp_');
-            $stmt = $shiftConn->prepare("
-                INSERT INTO claim_expenses (expense_id, claim_id, expense_type_id, expense_date, note, amount)
-                VALUES (?, ?, ?, ?, ?, ?)
-            ");
-            $stmt->bind_param("sssssd", $expId, $claimId, $expenseType, $expenseDate, $note, $amount);
-            
-            if ($stmt->execute()) {
-                $message = 'Expense added successfully!';
-                $messageType = 'success';
-            } else {
-                $message = 'Error adding expense: ' . $stmt->error;
-                $messageType = 'error';
-            }
-            $stmt->close();
-        }
-    } else {
-        $message = 'Claim ID not found — please create claim first.';
-        $messageType = 'error';
-    }
-}
 
 // ============ ADD ATTACHMENT ============
 if (isset($_POST['add_attachment'])) {
@@ -554,9 +333,14 @@ if (isset($_POST['add_attachment'])) {
         $currentStatus = $statusRow['status'] ?? null;
         $statusStmt->close();
         
-        // Check if claim is editable (only Initiated and Submitted)
-        if (!in_array($currentStatus, ['Initiated', 'Submitted'])) {
-            $message = 'Cannot add attachments to a claim that is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be edited.';
+        // Only a draft the person may edit (app/Support/hr3_claims.php); receipts as PDF or images up to 5 MB.
+        $attachClaim = hr3c_claim((string) $claimId);
+        $attachExt = strtolower(pathinfo((string) ($_FILES['file']['name'] ?? ''), PATHINFO_EXTENSION));
+        if (!$attachClaim || !hr3c_can_edit($attachClaim)) {
+            $message = 'Receipts can be added only to a draft claim of yours. A submitted claim is locked; the approver can return it for changes.';
+            $messageType = 'error';
+        } elseif (!in_array($attachExt, ['pdf', 'jpg', 'jpeg', 'png'], true) || (int) ($_FILES['file']['size'] ?? 0) > 5 * 1024 * 1024) {
+            $message = 'The receipt must be a PDF, JPG or PNG file up to 5 MB.';
             $messageType = 'error';
         } else {
             $uploadDir = __DIR__ . '/uploads/';
@@ -700,7 +484,7 @@ $sql = "
         e.department_id,
         d.name AS department_name,
         COUNT(c.claim_id) AS total_claims,
-        SUM(CASE WHEN c.status = 'Submitted' THEN 1 ELSE 0 END) AS pending_claims,
+        SUM(CASE WHEN c.status IN ('Submitted', 'Endorsed') THEN 1 ELSE 0 END) AS pending_claims,
         SUM(CASE WHEN c.status = 'Approved' THEN 1 ELSE 0 END) AS approved_claims,
         SUM(CASE WHEN c.status = 'Paid' THEN 1 ELSE 0 END) AS paid_claims,
         SUM(CASE WHEN c.status = 'Rejected' THEN 1 ELSE 0 END) AS rejected_claims,
@@ -1712,6 +1496,7 @@ function goBack() {
                 <option value="">All Statuses</option>
                 <option value="Initiated" <?= ($filters['status'] == 'Initiated') ? 'selected' : '' ?>>Initiated</option>
                 <option value="Submitted" <?= ($filters['status'] == 'Submitted') ? 'selected' : '' ?>>Submitted</option>
+                <option value="Endorsed" <?= ($filters['status'] == 'Endorsed') ? 'selected' : '' ?>>Endorsed</option>
                 <option value="Approved" <?= ($filters['status'] == 'Approved') ? 'selected' : '' ?>>Approved</option>
                 <option value="Paid" <?= ($filters['status'] == 'Paid') ? 'selected' : '' ?>>Paid</option>
                 <option value="Rejected" <?= ($filters['status'] == 'Rejected') ? 'selected' : '' ?>>Rejected</option>

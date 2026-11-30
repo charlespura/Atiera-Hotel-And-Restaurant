@@ -88,7 +88,7 @@ final class ChatbotIntents
             'my pending leave requests' => ['leave', 'get_leave_requests', 'leave', 'Pending'],
             'my leave requests' => ['leave', 'get_leave_requests', 'leave'],
             'my claims' => ['claims', 'get_claims', 'claims'],
-            'my pending claims' => ['claims', 'get_claims', 'claims', 'Submitted'],
+            'my pending claims' => ['claims', 'get_claims', 'claims', 'Submitted'], // Endorsed claims also wait (for Finance)
             'my timesheet' => ['timesheets', 'get_timesheets', 'timesheet'],
             'my timesheets' => ['timesheets', 'get_timesheets', 'timesheet'],
         ];

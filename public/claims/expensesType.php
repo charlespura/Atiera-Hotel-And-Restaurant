@@ -19,13 +19,25 @@ $messageType = '';
 
 // ===== DELETE EXPENSE =====
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
+// Expense types are set by company-wide claims staff (claims.approve: all).
+$canEditExpenseTypes = hr_scope('claims.approve') === 'all';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$canEditExpenseTypes) {
+    $message = 'Only Finance or Admin can change expense types.';
+    $messageType = 'error';
+}
+elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $deleteId = (string) $_POST['delete'];
-    $stmt = $shiftConn->prepare("DELETE FROM claim_expense_types WHERE expense_type_id = ?");
+    // Used in claims: keep it for the record and switch it off instead.
+    $used = $shiftConn->prepare("SELECT COUNT(*) FROM claim_expenses WHERE expense_type_id = ?");
+    $used->bind_param("s", $deleteId);
+    $used->execute();
+    $inUse = (int) $used->get_result()->fetch_row()[0];
+    $used->close();
+    $stmt = $shiftConn->prepare($inUse ? "UPDATE claim_expense_types SET is_active = 0 WHERE expense_type_id = ?" : "DELETE FROM claim_expense_types WHERE expense_type_id = ?");
     $stmt->bind_param("s", $deleteId);
     $stmt->execute();
     $stmt->close();
-    $message = 'Expense Type deleted.';
+    $message = $inUse ? 'This expense type is used in claims, so it was switched off instead of deleted.' : 'Expense Type deleted.';
     $messageType = 'success';
 }
 // ===== ADD / UPDATE EXPENSE =====
@@ -34,19 +46,21 @@ elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $expenseName = trim($_POST['expense_name']);
     $description = trim($_POST['description']);
     $isActive = isset($_POST['is_active']) ? 1 : 0;
+    $maxAmount = isset($_POST['max_amount']) && $_POST['max_amount'] !== '' ? max(0, (float) $_POST['max_amount']) : null;
+    $receiptRequired = isset($_POST['receipt_required']) ? 1 : 0;
 
     if ($expenseId) {
         // Update existing expense
-        $stmt = $shiftConn->prepare("UPDATE claim_expense_types SET expense_name=?, description=?, is_active=? WHERE expense_type_id=?");
-        $stmt->bind_param("ssis", $expenseName, $description, $isActive, $expenseId);
+        $stmt = $shiftConn->prepare("UPDATE claim_expense_types SET expense_name=?, description=?, is_active=?, max_amount=?, receipt_required=? WHERE expense_type_id=?");
+        $stmt->bind_param("ssidis", $expenseName, $description, $isActive, $maxAmount, $receiptRequired, $expenseId);
         $stmt->execute();
         $message = 'Expense Type updated successfully.';
         $messageType = 'success';
     } else {
         // Add new expense
         $newId = uniqid();
-        $stmt = $shiftConn->prepare("INSERT INTO claim_expense_types (expense_type_id, expense_name, description, is_active, created_at) VALUES (?, ?, ?, ?, NOW())");
-        $stmt->bind_param("sssi", $newId, $expenseName, $description, $isActive);
+        $stmt = $shiftConn->prepare("INSERT INTO claim_expense_types (expense_type_id, expense_name, description, is_active, max_amount, receipt_required, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())");
+        $stmt->bind_param("sssidi", $newId, $expenseName, $description, $isActive, $maxAmount, $receiptRequired);
         $stmt->execute();
         $message = 'New Expense Type added successfully.';
         $messageType = 'success';
@@ -106,9 +120,13 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
             <label class="block mb-1">Description</label>
             <input type="text" id="description" name="description" class="border rounded w-full p-2">
           </div>
-          <div class="flex items-center mt-2">
-            <input type="checkbox" id="is_active" name="is_active" class="mr-2">
-            <label for="is_active">Active</label>
+          <div>
+            <label class="block mb-1" for="max_amount">Most per expense (₱, empty = no limit)</label>
+            <input type="number" step="0.01" min="0" id="max_amount" name="max_amount" class="border rounded w-full p-2">
+          </div>
+          <div class="flex items-center mt-2 gap-4">
+            <label><input type="checkbox" id="is_active" name="is_active" class="mr-2">Active</label>
+            <label><input type="checkbox" id="receipt_required" name="receipt_required" class="mr-2" checked>Receipt required</label>
           </div>
           <div class="col-span-2 text-right">
             <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Save</button>
@@ -130,6 +148,8 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
         <tr class="border-b">
           <th class="px-4 py-2 text-left">Expense Name</th>
           <th class="px-4 py-2 text-left">Description</th>
+          <th class="px-4 py-2 text-right">Limit</th>
+          <th class="px-4 py-2 text-center">Receipt</th>
           <th class="px-4 py-2 text-center">Active</th>
           <th class="px-4 py-2 text-center">Created At</th>
           <th class="px-4 py-2 text-center">Actions</th>
@@ -140,6 +160,8 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
           <tr class="border-b hover:bg-gray-50">
             <td class="px-4 py-2"><?= htmlspecialchars($r['expense_name']) ?></td>
             <td class="px-4 py-2"><?= htmlspecialchars($r['description']) ?></td>
+            <td class="px-4 py-2 text-right"><?= $r['max_amount'] !== null ? '₱' . number_format((float) $r['max_amount'], 2) : '—' ?></td>
+            <td class="px-4 py-2 text-center"><?= (int) $r['receipt_required'] ? 'Required' : 'Optional' ?></td>
             <td class="px-4 py-2 text-center"><?= $r['is_active'] ? '✅' : '❌' ?></td>
             <td class="px-4 py-2 text-center"><?= htmlspecialchars($r['created_at']) ?></td>
             <td class="px-4 py-2 text-center">
@@ -151,7 +173,9 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
                     '<?= $r['expense_type_id'] ?>', 
                     '<?= htmlspecialchars(addslashes($r['expense_name'])) ?>', 
                     '<?= htmlspecialchars(addslashes($r['description'])) ?>', 
-                    <?= $r['is_active'] ?>
+                    <?= $r['is_active'] ?>,
+                    '<?= $r['max_amount'] === null ? '' : (float) $r['max_amount'] ?>',
+                    <?= (int) $r['receipt_required'] ?>
                   )"
                   title="Edit"
                  data-ui-action="edit" aria-label="Edit expense type">
@@ -245,7 +269,9 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
 
 
 <script>
-function editExpense(id, name, description, active) {
+function editExpense(id, name, description, active, maxAmount, receipt) {
+  document.getElementById('max_amount').value = maxAmount || '';
+  document.getElementById('receipt_required').checked = receipt == 1;
   document.getElementById('expense_type_id').value = id;
   document.getElementById('expense_name').value = name;
   document.getElementById('description').value = description;
