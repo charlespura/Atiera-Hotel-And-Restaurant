@@ -29,11 +29,16 @@ assets/
     auth.css              Sign-in and verification dialogs
     components.css        Actions, icon fields, table and modal surfaces
     sidebar.css           Sidebar, native page spacing and mobile navigation
+  vendor/
+    jquery/               jQuery 3.7.1, loaded once for every page
+    datatables/           DataTables 2.3.8 (js + css), loaded once for every page
   js/
     theme.js              Saved theme and cross-tab synchronization
     page-runtime.js       Disposable page script scopes and resource cleanup
     ui.js                 Module tabs, Configure dropdowns and chart colors
     components.js         Dynamic actions, table controls and modal focus
+    datatables.js         jQuery DataTables on every list table (see "Data tables")
+    table-export.js       PDF / Excel buttons above report tables
     sidebar.js            Collapse, mobile menu, keyboard controls and idle timer
     navigation.js         Persistent shell, content swaps, history and native fallback
     employee-sync.js      Sync countdown, progress and errors
@@ -145,6 +150,17 @@ Icon fields use a `ui-field ui-field-has-icon` wrapper, `ui-field-icon` decorati
 Select2's generated selection, search field, results, highlight and clear control use the shared palette in `components.css`. Keep `width: '100%'` when initializing a field that should fill its form column. Attendance pages use the shared `attendance-stat-grid`, `attendance-form-grid` and `attendance-filter-grid` layouts for consistent spacing and responsive columns.
 
 Tables use `ui-table` and an overflow container, with `ui-actions` inside the action cell. Actions headers have sorting disabled, while normal columns keep their ordering. Schedule grids retain their cell borders and colors. Search, entry counts, pagination, and empty rows share theme colors. Focus scrolling reserves space for fixed phone navigation and the assistant button.
+
+### Data tables
+
+Every list table is a jQuery DataTable: search, column sorting, 10/25/50/100 per page and page numbers. jQuery and DataTables are shared assets (`config/assets.php`, `public/assets/vendor/`); a page never adds its own `<script>` for them, because a second jQuery replaces the shared one and drops the plugin. `public/assets/js/datatables.js` sets up the tables after each page (first load and every in-app page change) and releases them when the page is left.
+
+- **Automatic.** A `<table>` with a `<thead>` and one `<tbody>` becomes a DataTable. The PHP order is kept until someone clicks a column. A "No records" row (one cell spanning the table, e.g. `hr_empty()`) becomes the empty message. Rows that page JavaScript adds, removes or replaces are copied into the DataTable.
+- **Left plain automatically:** tables with group/subtotal rows (a spanning cell between data rows) or `rowspan`; data-entry grids (mostly inputs); tables inside one big `<form>` whose rows hold inputs (rows on other pages would not be submitted); tables in dialogs, nested tables, tables without a header row, and schedule grids (`data-ui-table-grid`).
+- **Opt out:** `data-no-datatable` on the table or a parent. Used for financial statements, the account ledger (running balance), the BIR 1601-C lines, the POS ticket, rosters and print grids.
+- **Settings per table:** DataTables' own attributes, e.g. `data-page-length="25"`, `data-order='[[2,"desc"]]'` on the table, `data-orderable="false"` on a `<th>`. Actions/Options columns are not sortable. A page may still call `$('#t').DataTable({...})` itself (drawCallback, column filters); that replaces the automatic setup.
+- **Big lists are server-side:** the audit trail, user log, attendance records, journal entries, View schedules and Notification management. The table gets `data-dt-server="<?= hr_e(hr_self($query + ['dt' => 1])) ?>"` and the page answers `?dt=1` before any HTML with `hr_dt_query()` / `hr_dt_send()` (`app/Support/datatables.php`). The page keeps its own filters and permission checks; the request names columns by number and only the SQL listed by the page is used. `data-dt-form="#filters"` also sends that form's fields (View schedules uses it for its filter row). `hr_dt_query()` takes an optional `$prepare` callback for lookups done once per page (Notification management's names).
+- Small tables hide what they do not need: one page of rows shows no page-size menu or pager, five rows or fewer no search box.
 
 Wide timesheet rows scroll inside `.timesheet-table-viewport`; search, page size and pagination stay outside it. Date ranges and durations keep their readable width as browser zoom reduces available space.
 

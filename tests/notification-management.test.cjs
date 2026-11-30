@@ -12,7 +12,8 @@ const page = read('public/settings/notificationManagement.php');
 test('alert switches need an administrator and the form token, and one switch changes one notification', () => {
     assert.match(page, /hr_forbidden\('Only administrators can manage notification alerts\.'\);/, 'a proper "no permission" page, not a bare "Access denied"');
     assert.match(page, /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);/, 'every change checks the form token first');
-    assert.equal((page.match(/<\?= hr_csrf_field\(\) \?>/g) || []).length, 2, 'both forms carry the token');
+    assert.equal((page.match(/<\?= hr_csrf_field\(\) \?>/g) || []).length, 1, 'the department switch carries the token');
+    assert.match(page, /'<form method="post">' \. hr_csrf_field\(\)/, 'each row\'s switch (built for the server-side table) carries the token');
     assert.match(page, /UPDATE notifications SET is_enabled = \? WHERE notification_id = \?/);
     assert.doesNotMatch(page, /WHERE source_table = \? AND source_id = \?/, 'turning off one row used to turn off every row with the same source');
     assert.match(page, /ON DUPLICATE KEY UPDATE is_enabled = VALUES\(is_enabled\)/, 'the department switch is saved even if its row was missing');
@@ -36,10 +37,12 @@ test('rows are labelled for people: no table names or raw IDs, and every notific
 test('filters run in SQL and names are looked up once per table, not once per row', () => {
     assert.match(page, /\$where\[\] = 'source_table = \?'/);
     assert.match(page, /\$where\[\] = \$departmentSql;/, 'the department filter runs in SQL');
-    assert.match(page, /LIMIT ' \. \(NOTIFICATION_PAGE_LIMIT \+ 1\)/, 'a very long history is capped and the page says so');
+    assert.match(page, /data-dt-server=/, 'a long history loads one page at a time (server-side DataTables), not all at once');
+    assert.match(page, /hr_dt_query\('\*', 'notifications', \$where \? implode\(' AND ', \$where\) : '', \$params,/, 'the page filters apply to the server-side rows');
     assert.match(page, /function notification_lookup\(mysqli \$db, string \$sql, array \$ids\): array/);
-    const loop = page.slice(page.indexOf('<?php foreach ($notifications as $n):'), page.indexOf('<?php endforeach; ?>', page.indexOf('<?php foreach ($notifications as $n):')));
-    assert.doesNotMatch(loop, /->prepare\(|->query\(|hr_one\(|hr_all\(/, 'no database query inside the table loop');
+    const render = page.slice(page.indexOf('$render = static function (array $n)'), page.indexOf('hr_dt_send(hr_dt_query('));
+    assert.ok(render.length > 100, 'found the row renderer');
+    assert.doesNotMatch(render, /->prepare\(|->query\(|hr_one\(|hr_all\(|notification_lookup\(/, 'no database query per row: names are looked up once per page');
 });
 
 test('turning a department off also covers new notifications: every notification is saved by one writer that checks the switch', () => {
