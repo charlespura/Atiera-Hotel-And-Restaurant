@@ -69,7 +69,7 @@ error_reporting(E_ALL);
       <li><strong>Applicants:</strong> contact details, application answers, employment history, interview and hiring records, resume and other files you submit, and pre-employment requirements when requested.</li>
       <li><strong>Employees and authorized users:</strong> account and contact details, job and department information, schedules, attendance, leave, performance, training, claims, payroll and benefit records, and government or financial details needed for employment administration.</li>
       <li><strong>Suppliers, business contacts and visitors:</strong> contact details and records needed to manage purchasing, invoices, contracts, deliveries, facilities, events, and visitor access.</li>
-      <li><strong>System and security records:</strong> sign-in and audit events, device or browser information, and information submitted to security checks. If facial verification is enabled, a face image may be sent to Face++ for comparison as part of that feature.</li>
+      <li><strong>System and security records:</strong> sign-in and audit events; the page a staff member has open right now (only the latest page is kept, it is replaced when they open another one and deleted when they sign out, and only management sees it on the Live Office); device or browser information, and information submitted to security checks. If facial verification is enabled, a face image may be sent to Face++ for comparison as part of that feature.</li>
       <li><strong>ATIERAbot:</strong> if an employee uses the AI assistant, the question, recent conversation and limited role-scoped information needed to answer it may be processed by Groq. The assistant’s staff interface explains what it sends.</li>
     </ul>
 

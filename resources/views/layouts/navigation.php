@@ -111,7 +111,8 @@ $hr3Links = [
 $sidebarSections = [
     'Workspace' => [
         ['Dashboard', $dashboardPath, 'home', '/timesheet/dashboard.php|/timesheet/employee_dashboard.php', true],
-        ['GM Dashboard', '/executive/dashboard.php', 'chart', '/executive/', $canSee('executive.dashboard.view')],
+        ['GM Dashboard', '/executive/dashboard.php', 'chart', '/executive/dashboard.php', $canSee('executive.dashboard.view')],
+        ['Live Office', '/executive/liveOffice.php', 'building', '/executive/liveOffice.php', $canSee('executive.dashboard.view')],
         ['Announcements', '/announcements/board.php', 'megaphone', '/announcements/', true],
         ['My Approvals', '/approvals/inbox.php', 'clipboard', '/approvals/', function_exists('hr_can') && (bool) array_intersect_key($_SESSION['permissions'] ?? [], array_flip(HR_APPROVAL_PERMISSIONS))],
         ['Employee', '/employee/employee.php', 'users', '/employee/', !empty($_SESSION['permissions']) ? $canManage('employee.view') : $roles !== 'Employee'],
@@ -294,7 +295,7 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
 <nav class="bottom-nav" aria-label="Mobile shortcuts">
     <?php
         $shortNames = [
-            'Dashboard' => 'Home', 'Announcements' => 'News', 'Employee' => 'Staff',
+            'Dashboard' => 'Home', 'Announcements' => 'News', 'Employee' => 'Staff', 'Live Office' => 'Office',
             'Time & Attendance' => 'Time', 'Shift & Schedule' => 'Shift', 'Claims & Reimbursement' => 'Claims',
             'Leave Management' => 'Leave', 'Staffing Planner' => 'Staffing', 'Purchase Orders' => 'Orders',
             'Logistics Documents' => 'Docs', 'General Ledger' => 'Ledger', 'Fuel & Costs' => 'Fuel', 'Audit Trail' => 'Audit',
