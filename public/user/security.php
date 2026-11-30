@@ -5,7 +5,7 @@
  *                              the site), new recovery codes, turn off (needs a current code; not allowed for the
  *                              roles in HR3_AUTH_2FA_ROLES)
  *   Passkeys                   add (asks for the password again), rename, remove
- *   Where you're signed in     sessions from the last 15 minutes; sign out one, or all others
+ *   Where you're signed in     sessions within the idle timeout; sign out one, or all others
  *   Trusted browsers           browsers that skip the email code (and may remember you); remove one
  *   Recent sign-ins            the last 10 attempts on this account
  * People whose role requires 2FA are sent here after signing in and can open nothing else until it is on
@@ -253,7 +253,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
 </section>
 
 <section class="hr-card" id="sessions">
-  <div class="hr-card-title">Where you're signed in <small>Active in the last <?= HR3_AUTH_IDLE_MINUTES ?> minutes</small></div>
+  <div class="hr-card-title">Where you're signed in <small>Active in the last <?= hr3_idle_minutes() ?> minutes</small></div>
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Browser</th><th>IP address</th><th>Signed in</th><th>Last active</th><th></th></tr></thead><tbody>
   <?php foreach ($sessions as $session): $isThis = hash_equals($session['session_hash'], $thisSession); ?>
     <tr>

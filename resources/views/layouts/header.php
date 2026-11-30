@@ -352,7 +352,22 @@ if ($hrExportReport): ?>
                 <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Account preferences</p>
               </div>
             </a>
-            
+
+            <!-- Appearance (assets/js/theme.js listens for changes on [data-theme-select]) -->
+            <label class="account-theme-setting flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group cursor-pointer">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+                <i data-lucide="monitor" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <span class="font-medium">Appearance</span>
+                <select data-theme-select aria-label="Color theme" class="account-theme-select">
+                  <option value="light">Light mode</option>
+                  <option value="dark">Dark mode</option>
+                  <option value="system" selected>System</option>
+                </select>
+              </div>
+            </label>
+
             <?php include HR3_ROOT . '/resources/views/partials/google-translate.php'; ?>
           </div>
           
@@ -382,6 +397,9 @@ if ($hrExportReport): ?>
 <!-- Custom Scrollbar Styles -->
 <style>
 /* Notification panel: palette tokens keep light surfaces and text consistent. */
+.account-theme-select { display: block; width: 100%; margin: 2px 0 0 -4px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--muted, #68758b); font-size: 12px; cursor: pointer; }
+.account-theme-select option { background: var(--surface); color: var(--text); }
+.account-theme-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 #notifDropdown {
   width: min(420px, calc(100vw - 24px));
   max-height: min(640px, calc(100dvh - 150px));

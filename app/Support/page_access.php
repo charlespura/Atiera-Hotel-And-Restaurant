@@ -89,6 +89,7 @@ function hr_page_access_rules(): array
         'settings/system_health.php' => $admins,
         'settings/discord_management_notification.php' => $admins,
         'settings/module_name.php' => $admins,
+        'settings/sessionTimeout.php' => $admins, // + Super Admin only, checked in the page
 
         // User management (same audience as the User Management tab bar)
         'user/userProfile.php' => $adminsAndManagers,

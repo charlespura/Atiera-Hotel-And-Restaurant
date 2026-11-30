@@ -25,15 +25,7 @@ $stmt->execute();
 $enabled = (int) (($stmt->get_result()->fetch_assoc())['two_factor_enabled'] ?? 0);
 
 
-// ---------------- SESSION INACTIVITY CHECK ----------------
-$timeout = 900; // 15 minutes
-if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $timeout) {
-    session_unset();
-    session_destroy();
-    header("Location: ../index.php?timeout=1");
-    exit;
-}
-$_SESSION['last_activity'] = time();
+// The inactivity sign-out is done by bootstrap/app.php (Settings → Session Timeout).
 
 // Optional user info
 $roles = $_SESSION['roles'] ?? 'Employee';

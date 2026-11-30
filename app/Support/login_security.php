@@ -28,7 +28,7 @@ const HR3_AUTH_CODE_TRIES = 5;         // wrong email codes before that code is 
 const HR3_AUTH_DEVICE_DAYS = 30;       // a verified browser skips the email code this long
 const HR3_AUTH_REMEMBER_DAYS = 30;
 const HR3_AUTH_PENDING_SECONDS = 600;  // the second step must be finished within 10 minutes
-const HR3_AUTH_IDLE_MINUTES = 15;      // bootstrap/app.php signs out after this long without activity
+// Idle sign-out minutes are set by the Super Admin: hr3_idle_minutes() in app/Support/session_timeout.php.
 const HR3_AUTH_DEVICE_COOKIE = 'atiera_device';
 const HR3_AUTH_REMEMBER_COOKIE = 'remember_me';
 /** Compared against when the name matches no account, so a wrong name takes as long as a wrong password. */
@@ -863,11 +863,13 @@ function hr3_auth_new_sign_in_alert(mysqli $db, array $user, string $method): vo
  * Lists for Settings → Sign-in & security
  * ==================================================================== */
 
-/** Sessions active in the last 15 minutes (older ones have timed out and are closed here). */
+/** Sessions active within the idle timeout (older ones have timed out and are closed here). The signed-in person's own list. */
 function hr3_auth_active_sessions(mysqli $db, string $userId): array
 {
-    $idle = HR3_AUTH_IDLE_MINUTES + 1;
-    hr3_auth_exec($db, "UPDATE user_sessions SET ended_at = last_seen_at + INTERVAL " . HR3_AUTH_IDLE_MINUTES . " MINUTE, end_reason = 'timeout'
+    require_once HR3_ROOT . '/app/Support/session_timeout.php';
+    $minutes = hr3_idle_minutes($db);
+    $idle = $minutes + 1;
+    hr3_auth_exec($db, "UPDATE user_sessions SET ended_at = last_seen_at + INTERVAL $minutes MINUTE, end_reason = 'timeout'
                          WHERE user_id = ? AND ended_at IS NULL AND last_seen_at < NOW() - INTERVAL $idle MINUTE", [$userId]);
     return hr3_auth_all($db, 'SELECT session_hash, device_id, method, label, ip_address, created_at, last_seen_at
                                 FROM user_sessions WHERE user_id = ? AND ended_at IS NULL ORDER BY last_seen_at DESC', [$userId]);
