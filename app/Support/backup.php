@@ -469,8 +469,13 @@ function backup_strip_definer(string $sql): string
 function backup_lock()
 {
     backup_prepare_folders();
-    $lock = fopen(backup_dir('.lock'), 'c');
-    if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+    $lock = @fopen(backup_dir('.lock'), 'c');
+    if ($lock === false) {
+        // Usually the web server runs as another user than cron (XAMPP: Apache runs as "daemon").
+        throw new RuntimeException('This program cannot write to storage/backups (the .lock file). Give the web server and cron write access to storage/backups and its daily and weekly folders.');
+    }
+    if (!flock($lock, LOCK_EX | LOCK_NB)) {
+        fclose($lock);
         throw new RuntimeException('Another backup or restore test is running right now. Try again in a few minutes.');
     }
     return $lock;
