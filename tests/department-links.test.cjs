@@ -96,13 +96,14 @@ test('the staffing planner is in the sidebar, the module tabs, the bookmarks and
         require HR3_ROOT . '/app/Support/hr.php';
         require_once HR3_ROOT . '/app/Support/hr_pages.php';
         $tabs = hr_module_tabs_config();
-        echo json_encode(['tabs' => array_column($tabs['staffing'][1] ?? [], 0), 'bookmarks' => hr3_navigation_pages()['staffing'] ?? [],
+        echo json_encode(['tabs' => array_column($tabs['shift'][1] ?? [], 0), 'bookmarks' => hr3_navigation_pages()['staffing'] ?? [],
             'search' => hr_module_pages()['staffing_planner'] ?? null]);`);
     if (!out) return;
-    assert.ok(out.tabs.includes('/staffing/planner.php'), 'module tab');
+    assert.equal(out.tabs[0], '/staffing/planner.php', 'the first Shift & Schedule tab: plan, then build and publish the roster');
     assert.deepEqual(out.bookmarks, ['planner']);
     assert.ok(out.search, 'search and chatbot link');
-    assert.ok(read('resources/views/layouts/navigation.php').includes("'/staffing/planner.php'"), 'sidebar item');
+    assert.match(read('resources/views/layouts/navigation.php'), /\['Shift & Schedule', '\/shift\/assignShift\.php', 'calendar', '\/shift\/\|\/staffing\/'/,
+        'the planner opens under Shift & Schedule in the sidebar');
     assert.match(read('app/Support/dashboard.php'), /'\/staffing\/planner\.php'/, 'the dashboard staffing card opens the planner');
 });
 

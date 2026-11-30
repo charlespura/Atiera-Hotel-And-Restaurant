@@ -204,7 +204,7 @@ $when = static fn (array $r) => $r['whole_day'] ? 'Whole day' : hr3_request_span
   <aside class="hr-card">
     <div class="hr-card-title">File official business</div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="request">
-      <label class="hr-field"><span>Date</span><input type="date" name="work_date" required value="<?= date('Y-m-d') ?>"
+      <label class="hr-field"><span>Date</span><input type="date" name="work_date" required value="<?= hr_e(hr_date_in('work_date') ?? date('Y-m-d')) ?>"
         min="<?= date('Y-m-d', strtotime('-' . HR3_REQUEST_MAX_DAYS_BACK . ' days')) ?>" max="<?= date('Y-m-d', strtotime('+' . HR3_REQUEST_MAX_DAYS_AHEAD . ' days')) ?>"></label>
       <label class="hr-check"><input type="checkbox" name="whole_day" value="1"><span>Whole day (uses my scheduled shift)</span></label>
       <label class="hr-field"><span>From</span><input type="time" name="start_time"><small class="hr-muted">Leave empty for a whole day.</small></label>

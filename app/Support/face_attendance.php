@@ -7,7 +7,11 @@
  *              (30) before the start until the shift ends. Paid time still starts at the shift start; a clock-in
  *              later than attendance_grace_minutes (5) is late, counted from the start (app/Support/hr3_time.php).
  *   clock out  updates the same attendance row, also after the shift end (overtime) and the next morning for an
- *              overnight shift, until attendance_clock_out_hours (6) after the end. Then the timesheet is made.
+ *              overnight shift, until attendance_clock_out_hours (6) after the end. Then the timesheet is made and
+ *              the day is checked for attendance exceptions (app/Support/hr3_exceptions.php).
+ *   face match the similarity % of each clock-in and clock-out is saved (attendance.clock_in_match / clock_out_match),
+ *              so a weak match goes to HR as an exception.
+ *   too late   a missed clock-out or a shift that ended without a clock-in is fixed with an attendance correction.
  *
  *   fa_decide(...)  the rule itself, no database (tests/face-python.test.cjs)
  *   fa_record(...)  look up, decide and write
@@ -64,7 +68,7 @@ function fa_decide(?array $open, ?array $schedule, ?array $existing, DateTimeImm
             return ['action' => 'refuse', 'type' => 'error', 'message' => "{$name} already clocked out for this shift."];
         }
         return ['action' => 'refuse', 'type' => 'error',
-            'message' => "{$name}'s shift ended at " . $end->format('H:i') . ' without a clock-out. Please ask HR to add it.'];
+            'message' => "{$name}'s shift ended at " . $end->format('H:i') . ' without a clock-out. File an attendance correction (Time & Attendance → Corrections).'];
     }
 
     $opens = $start->modify('-' . (int) $rules['early'] . ' minutes');
@@ -74,7 +78,7 @@ function fa_decide(?array $open, ?array $schedule, ?array $existing, DateTimeImm
     }
     if ($now >= $end) {
         return ['action' => 'refuse', 'type' => 'error',
-            'message' => "{$name}'s shift ended at " . $end->format('H:i') . '. Ask your manager or HR to enter the attendance.'];
+            'message' => "{$name}'s shift ended at " . $end->format('H:i') . '. Ask your manager or HR to enter the attendance, or file an attendance correction.'];
     }
     $late = $now->getTimestamp() > $start->getTimestamp() + (int) $rules['grace'] * 60
         ? (int) ceil(($now->getTimestamp() - $start->getTimestamp()) / 60) : 0;
@@ -167,12 +171,28 @@ function fa_hours_text(float $hours): string
     return sprintf('%dh %02dm', $whole, $minutes);
 }
 
+/** Whether attendance has the face match columns (20261218_hr3_workforce_flow.sql), checked once per request. */
+function fa_has_match_columns(mysqli $db): bool
+{
+    static $has = null;
+    if ($has === null) {
+        try {
+            $result = $db->query("SHOW COLUMNS FROM attendance LIKE 'clock_in_match'");
+            $has = $result && $result->num_rows > 0;
+        } catch (Throwable $error) {
+            $has = false;
+        }
+    }
+    return $has;
+}
+
 /**
  * Clock this person in or out and save the camera photo (privately).
- * $person: user_id, employee_id, name. $photoDir: no longer used (kept for callers).
+ * $person: user_id, employee_id, name. $photoDir: no longer used (kept for callers). $match: the face service's
+ * similarity % (saved for the weak-match exception), or null.
  * Returns ['ok' => bool, 'type' => 'success'|'error'|'info', 'action' => ..., 'message' => ..., 'speech' => ...].
  */
-function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $now, string $photoDir): array
+function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $now, string $photoDir, ?float $match = null): array
 {
     require_once __DIR__ . '/hr3_time.php';
     $name = $person['name'];
@@ -202,8 +222,13 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
     try {
         if ($decision['action'] === 'clock_in') {
             $shift = $decision['schedule'];
-            $stmt = $db->prepare('INSERT INTO attendance (attendance_id, schedule_id, user_id, employee_id, clock_in, clock_in_image) VALUES (UUID(), ?, ?, ?, ?, ?)');
-            $stmt->bind_param('sssss', $shift['schedule_id'], $person['user_id'], $person['employee_id'], $at, $photo);
+            if (fa_has_match_columns($db)) {
+                $stmt = $db->prepare('INSERT INTO attendance (attendance_id, schedule_id, user_id, employee_id, clock_in, clock_in_image, clock_in_match) VALUES (UUID(), ?, ?, ?, ?, ?, ?)');
+                $stmt->bind_param('sssssd', $shift['schedule_id'], $person['user_id'], $person['employee_id'], $at, $photo, $match);
+            } else {
+                $stmt = $db->prepare('INSERT INTO attendance (attendance_id, schedule_id, user_id, employee_id, clock_in, clock_in_image) VALUES (UUID(), ?, ?, ?, ?, ?)');
+                $stmt->bind_param('sssss', $shift['schedule_id'], $person['user_id'], $person['employee_id'], $at, $photo);
+            }
             $stmt->execute();
             $stmt->close();
             $late = (int) ($decision['late_minutes'] ?? 0);
@@ -217,8 +242,13 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
         $open = $decision['attendance'];
         $clockIn = new DateTimeImmutable($open['clock_in'], $now->getTimezone());
         $hours = max(0, $now->getTimestamp() - $clockIn->getTimestamp()) / 3600;
-        $stmt = $db->prepare('UPDATE attendance SET clock_out = ?, clock_out_image = ?, hours_worked = ? WHERE attendance_id = ? AND clock_out IS NULL LIMIT 1');
-        $stmt->bind_param('ssds', $at, $photo, $hours, $open['attendance_id']);
+        if (fa_has_match_columns($db)) {
+            $stmt = $db->prepare('UPDATE attendance SET clock_out = ?, clock_out_image = ?, hours_worked = ?, clock_out_match = ? WHERE attendance_id = ? AND clock_out IS NULL LIMIT 1');
+            $stmt->bind_param('ssdds', $at, $photo, $hours, $match, $open['attendance_id']);
+        } else {
+            $stmt = $db->prepare('UPDATE attendance SET clock_out = ?, clock_out_image = ?, hours_worked = ? WHERE attendance_id = ? AND clock_out IS NULL LIMIT 1');
+            $stmt->bind_param('ssds', $at, $photo, $hours, $open['attendance_id']);
+        }
         $stmt->execute();
         $changed = $stmt->affected_rows;
         $stmt->close();
@@ -230,6 +260,12 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
             hr3_timesheet_sync(['schedule_id' => (string) $open['schedule_id']]); // the day's timesheet, with late / undertime / overtime
         } catch (Throwable $error) {
             error_log('Timesheet after clock-out failed: ' . $error->getMessage()); // the timesheet page makes it later
+        }
+        try {
+            require_once __DIR__ . '/hr3_exceptions.php';
+            hr3_exceptions_scan((string) $open['work_date'], (string) $open['work_date'], (string) $person['employee_id']); // left early, overtime, weak match
+        } catch (Throwable $error) {
+            error_log('Attendance exception check after clock-out failed: ' . $error->getMessage()); // the night job checks it
         }
         return ['ok' => true, 'type' => 'success', 'action' => 'clock_out', 'schedule_id' => $open['schedule_id'],
             'time' => $now->format('H:i'),

@@ -87,7 +87,7 @@ flowchart LR
 
 ## 5. Staffing planner
 
-*HR3 → Staffing Planner* (`schedule.manage`) shows the next 7 days. For each day it lists rooms in house, rooms to clean, arrivals, departures and banquet guests. For each area it shows staff scheduled against staff needed, and how many are short.
+*HR3 → Shift & Schedule → Staffing planner* (the first tab; `schedule.manage`) shows the next 7 days. For each day it lists rooms in house, rooms to clean, arrivals, departures and banquet guests. For each area it shows staff scheduled against staff needed, and how many are short.
 
 | Area | Staff needed | Setting |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ Example questions: "What is our occupancy this week?" (demo.frontdesk), "How muc
 
 Import the demo seeds in order (the last one is `database/seeds/20261128_core_log2_demo.sql`). Password: `Demo@12345`. The seed gives the driver, the room attendant, the front desk and a server Day shifts today and tomorrow, and the driver approved vacation leave three days from today. It also maps the planner areas to the demo Housekeeping, Front Office and Food & Beverage departments.
 
-1. **demo.hr3admin** → *Staffing Planner*: Front Office and Food & Beverage are short every day. Click **Fill** on a day and assign a free employee a Day (Demo) shift. They are notified, and the gap closes.
+1. **demo.hr3admin** → *Shift & Schedule → Staffing planner*: Front Office and Food & Beverage are short every day. Click **Fill** on a day and assign a free employee a Day (Demo) shift. They are notified, and the gap closes.
 2. **demo.employee** → *Trips*: request a trip three days from today. **demo.dispatcher** opens it: the driver list shows *Dino Driver (Demo) · ON LEAVE*, and approving with him is refused. A trip on a day without a shift is approved with the overtime warning.
 3. **demo.housekeeping** → *Housekeeping*: the attendant list shows *Ana Attendant (Demo) · on shift Day (Demo)*.
 4. **demo.trainer** → *Training sessions*: create a session in the Training Room with an estimated cost of 3,000 for Human Resources (Demo). The room is requested from ADM, and **demo.adminofficer** approves it in *Facilities*. The 3,000 shows as committed in *FIN → Budgets*. Adding Dino on his leave day skips him.

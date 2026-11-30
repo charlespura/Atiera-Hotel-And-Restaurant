@@ -54,10 +54,34 @@ $SEARCH_PAGES = [
         "roles" => ["Admin", "Manager", "Employee"]
     ],
     [
-        "title" => "Attendance Anomaly",
-        "keywords" => ["anomaly", "attendance anomaly"],
-        "url" => hr3_url('/timeAndattendance/timeAnomaly.php'),
-        "roles" => ["Admin"]
+        "title" => "Attendance Exceptions",
+        "keywords" => ["exception", "anomaly", "attendance anomaly", "missing clock-out", "absent", "late pattern"],
+        "url" => hr3_url('/timeAndattendance/exceptions.php'),
+        "roles" => ["Admin", "Manager", "Employee"]
+    ],
+    [
+        "title" => "Attendance Corrections",
+        "keywords" => ["correction", "missed clock-out", "forgot to clock out", "wrong time", "certificate of attendance"],
+        "url" => hr3_url('/timeAndattendance/corrections.php'),
+        "roles" => ["Admin", "Manager", "Employee"]
+    ],
+    [
+        "title" => "Close the Cut-off",
+        "keywords" => ["cut-off", "cutoff", "close period", "payroll hand-off", "timesheet checklist"],
+        "url" => hr3_url('/timesheet/cutoff.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Publish Roster",
+        "keywords" => ["publish", "roster", "schedule draft", "publish schedule"],
+        "url" => hr3_url('/shift/publish.php'),
+        "roles" => ["Admin", "Manager"]
+    ],
+    [
+        "title" => "Leave Calendar",
+        "keywords" => ["leave calendar", "who is off", "on leave", "coverage"],
+        "url" => hr3_url('/leave/calendar.php'),
+        "roles" => ["Admin", "Manager"]
     ],
     [
         "title" => "Face Recognition",

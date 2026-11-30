@@ -9,15 +9,40 @@ channel (kiosk, approvals inbox, ATIERAbot, planner) calls the same rules, and t
 | Leave | `app/Support/hr3_leave.php` | `leave/assignLeave.php`, `leave/leaveBalance.php`, `timeAndattendance/absenceManagement.php` |
 | Shift requests | `app/Support/hr3_shift_requests.php` | `shift/reqShift.php` |
 | Claims | `app/Support/hr3_claims.php` | `claims/claims.php`, `claims/viewAssignClaim.php` |
+| Attendance exceptions and corrections | `app/Support/hr3_exceptions.php` | `timeAndattendance/exceptions.php`, `corrections.php`, `absenceManagement.php`, `time.php`, the kiosk, `tools/cron/attendance_exceptions.php` |
+| Roster publishing | `app/Support/hr3_roster.php` (`hr3_roster_sql.php`) | `shift/publish.php`, `shift/assignShift.php`, the dashboards, Self-Service, ATIERAbot |
+| Cut-off | `app/Support/hr3_cutoff.php` | `timesheet/cutoff.php`, `payroll/periods.php` |
 
-Install: import `database/migrations/20261216_hr3_process_fixes.sql` and `20261217_hr3_security_cleanup.sql` (both safe
-to import twice), then run `php tools/hr3_private_files.php --apply` once and restart the Python face service. Tests:
-`npm test` (`tests/hr3-processes.test.cjs`) and, on a copy of the database,
-`LOCAL_DB_NAME=<copy> HR3_OPERATIONS_DB_TEST=1 php tests/hr3-processes-database.php`.
+Install: import `database/migrations/20261216_hr3_process_fixes.sql`, `20261217_hr3_security_cleanup.sql` and
+`20261218_hr3_workforce_flow.sql` (each safe to import twice), then run `php tools/hr3_private_files.php --apply` once,
+restart the Python face service, and run `php tools/cron/attendance_exceptions.php` every night. Tests: `npm test`
+(`tests/hr3-processes.test.cjs`, `tests/hr3-workforce-flow.test.cjs`) and, on a copy of the database,
+`LOCAL_DB_NAME=<copy> HR3_OPERATIONS_DB_TEST=1 php tests/hr3-processes-database.php` and `… tests/hr3-workforce-flow-database.php`.
+
+## The HR3 flow
+
+HR3 is one pipeline. Each step feeds the next, and it ends when HR hands clean, approved time to HR4 payroll:
+
+```
+ HR1 new hire ─┐      CORE1 occupancy / CORE2 banquets ─┐
+               ▼                                         ▼
+ 1 PLAN        Staffing planner → auto-balance → roster board → PUBLISH the week   (Shift & Schedule)
+ 2 CAPTURE     Kiosk clock-in / clock-out (Python face service, registered kiosk)  (Time & Attendance)
+ 3 EXCEPTIONS  exceptions · absences · corrections · overtime · official business · leave · shift requests
+ 4 CLOSE       Timesheets per cut-off (1–15, 16–end) → approve → HR closes the cut-off   (Timesheet & Cut-off)
+ 5 HAND-OFF    HR4 payroll computes from the approved timesheets
+ Side flow:    Claims → endorse → approve → FIN Payments
+```
+
+The sidebar follows it: Shift & Schedule, Time & Attendance, Leave Management, Overtime & OB, Timesheet & Cut-off,
+Claims & Reimbursement. The old HR3 pages and the new ones show the same permission-based tabs
+(`hr_module_tabs_config()` in `app/Support/hr.php`; the old `*navbar.php` files call it). Settings pages sit under
+each module's **Configure** menu, and the HR3 settings have their own page (Time & Attendance → Configure →
+Attendance rules).
 
 ## Settings
 
-All in **Payroll → Contributions and settings** (`payroll_settings`):
+All in **Time & Attendance → Configure → Attendance rules** (HR) and Payroll → Contributions and settings (`payroll_settings`):
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -31,6 +56,11 @@ All in **Payroll → Contributions and settings** (`payroll_settings`):
 | `claim_filing_days` | 60 | Most days after the expense a claim can be filed |
 | `absence_deduction` | 1 | Deduct unexcused absences in payroll |
 | `rest_day_premium` / `special_holiday_rest_day_premium` / `regular_holiday_rest_day_premium` | 0.30 / 0.50 / 1.60 | Rest-day premiums |
+| `attendance_correction_days` | 7 | Most days after the work day an attendance correction can be filed |
+| `attendance_face_review_below` | 50 | A clock-in or clock-out with a face match under this % goes to HR |
+| `attendance_late_pattern` / `attendance_absence_pattern` | 3 / 2 | When lates, and absences next to a rest day or holiday, become a pattern in one cut-off (0 = off) |
+| `leave_max_off_percent` | 30 | Warn the leave approver above this % of the department off the same day |
+| `roster_publish_from` (erp_settings) | two weeks after install | Weeks from this Monday on are seen by staff only once published |
 
 ## Shifts and schedules
 
@@ -117,6 +147,82 @@ holidays that move every year (Holy Week, the Eids, Chinese New Year, National H
 year's proclamation. Payroll (`app/Support/hr4.php`) uses the pay rules, the rest-day premium, unexcused absences,
 unpaid leave by its work days and the SIL conversion.
 
+## Plan and publish the roster
+
+- **Staffing planner** (first Shift & Schedule tab): staff needed per day for Housekeeping, Front Office and F&B from
+  CORE1 occupancy and arrivals and CORE2 banquets, against the people scheduled; one-click assign.
+- **Draft → Publish** (Shift & Schedule → Publish roster): a department's week is a draft while the manager builds it.
+  Staff do not see it (My schedule, the dashboards, Self-Service and ATIERAbot show only published weeks) and changes
+  send no messages. The page warns about people with nothing scheduled and the planner's gaps. **Publish the week**
+  (`schedule.manage` for the department, or HR for any department) sends each person one message with their week.
+  After that, any change tells the employee at once; staff ask for changes with shift requests.
+- Weeks before `erp_settings.roster_publish_from` count as published (they were made before publishing existed);
+  the migration sets it to the Monday two weeks after it was imported. Employees with no department always see their
+  schedule. The kiosk uses the schedule whether or not it is published, so a forgotten publish never stops a clock-in.
+
+## Attendance exceptions
+
+Time & Attendance → **Exceptions** is one inbox for attendance problems, compared with the schedule. It replaces the old
+anomaly check, which flagged a "missing break" on almost every kiosk day (the kiosk does not record breaks, and the
+20-minute hotel meal needs no punch), never compared with the schedule, never checked a day again, and had no owner.
+
+| Exception | When | Acts first | Severity | Can be closed as |
+|---|---|---|---|---|
+| Absent | a scheduled shift ended with no clock-in and no approved leave or official business | HR | action | unexcused (deducted), excused (with a reason), covered by leave |
+| Missing clock-out | clocked in, still no clock-out `attendance_clock_out_hours` after the shift | employee (files a correction) | action | corrected, kept with no clock-out |
+| Left early | clocked out before the shift end, no official business or half-day leave | manager | info under 30 min, else action | confirmed (deducted) |
+| Overtime not approved | `overtime_min_minutes`+ after the shift, more than the approved + pending requests (only when payroll pays approved overtime only) | manager | action | overtime approved (an approved request is made), not paid |
+| Worked on leave | clocked in on a day of approved whole-day leave | manager | action | checked |
+| Weak face match | the face match at clock-in or clock-out under `attendance_face_review_below` % (the photos open from the row) | HR | serious | it is them, not them |
+| Late pattern | late `attendance_late_pattern` times in one cut-off (each late is already deducted) | manager | action | talked with them, Notice to Explain sent |
+| Absence pattern | `attendance_absence_pattern` unexcused absences next to a rest day or holiday in one cut-off | HR | serious | talked with them, Notice to Explain sent |
+
+- Status: **Open** → (the employee explains: **Explained**) → **Resolved** or **Dismissed** (a false alarm, with a note;
+  an absence cannot be dismissed, or payroll would still deduct it). The resolution, who and when are saved and audited.
+- Who decides: `attendance.correction.approve` for the employee's department or everyone, never their own; HR items
+  need company-wide scope. The decisions are in **My approvals** (manager items, and HR items for company-wide approvers).
+- When the check runs: at every clock-out (that day), every night (`tools/cron/attendance_exceptions.php`: absences,
+  timesheets and exceptions of the last 3 days and the current cut-off's patterns), after an attendance correction or
+  manual entry, when the Exceptions page opens (at most every 10 minutes), and with **Check again** for chosen dates.
+  An open exception whose cause is gone closes itself as *fixed*; one a person decided is never reopened.
+- Messages: only fresh news (days from the last 3 days, patterns of the current cut-off). The employee gets one message
+  per check; managers and HR get one per department for their items. The employee's dashboard shows what needs a look.
+- Dates in a closed cut-off or an approved payroll are final and are not checked again. HR1 probation reviews count
+  real exceptions only (not info, not dismissed, not fixed by a correction).
+
+## Attendance corrections
+
+Time & Attendance → **Corrections**: the employee files the right clock-in and/or clock-out of a scheduled work day (a
+missed clock-out, the kiosk was down, a wrong time), up to `attendance_correction_days` after the day, with a reason; one
+pending correction per day. The manager (`attendance.correction.approve`, never their own) approves or rejects with a
+note. Approving changes the attendance (`hr3_attendance_set()`), sends the timesheet back to Pending to be recalculated,
+removes an absence that was not deducted yet, and closes the day's exceptions as *corrected*. HR's manual entry in the
+Attendance log and an approver's "Enter the clock-out" use the same function. The kiosk points a missed clock-out here.
+
+## Cut-off and hand-off to payroll
+
+Timesheet & Cut-off → **Close the cut-off** shows, per 15-day period (department managers see their department, HR
+everyone), what must be decided before payroll can trust it: open exceptions (not info), pending corrections, leave,
+overtime, official business and shift requests, and timesheets not approved. Staff with no schedule are a warning.
+
+- HR (`timesheet.approve` for everyone) closes a period once it has ended. Open items need an override reason; pending
+  timesheets are then not paid. Closing makes the period final in HR3 (`hr3_locked()`): attendance, schedules, leave,
+  absences and requests on its dates no longer change, and no new absences are recorded. Payroll officers are told.
+- HR can reopen it with a reason until the payroll for those dates is approved. A period whose payroll is already
+  approved or released is final without closing.
+- Payroll → a period shows whether HR3 closed the cut-off for its dates.
+
+## Leave calendar, blackouts and coverage
+
+- Leave Management → **Leave calendar**: who is off each day (approved solid, pending dashed), holidays and blackout
+  dates, and how many of the department are off.
+- Leave → Configure → **Blackout dates** (HR): peak dates when planned leave cannot be filed, for everyone or one
+  department. Leave types marked "can be filed on blackout dates" (sick, maternity, paternity, bereavement, special
+  leave for women by default) still can. A request filed before a blackout was added only warns the approver.
+- **Coverage**: on each pending request the approver sees the blackout and the days the department would be short: for
+  the planner's areas (Housekeeping, Front Office, F&B) the people scheduled and not on leave against the planner's need;
+  for other departments more than `leave_max_off_percent` of the department off.
+
 ## The 43 review findings
 
 | # | Finding | Fixed in |
@@ -150,6 +256,6 @@ unpaid leave by its work days and the SIL conversion.
 | 16 | Slow work on each request | Discord through the notification queue only, heartbeat once a minute, attendance insights cached 10 minutes |
 | 17 | Duplicated code and settings | Receipts through `hr3c_add_attachment()` (one copy), `.env` through `hr3_env()`, no 0777 folders, unused face-api.js models and the Discord bot commands removed |
 
-Kiosk set-up: open Time & Attendance → Set Office Location on the kiosk computer and press **Register this browser as a
+Kiosk set-up: open Time & Attendance → Configure → Office location and kiosks on the kiosk computer and press **Register this browser as a
 kiosk**. From then on clock-in works only on registered kiosks (payroll setting `attendance_kiosk_only`). Optionally
 enter the office's public IP address(es) under **Office network**.

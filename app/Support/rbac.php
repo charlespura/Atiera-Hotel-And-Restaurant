@@ -223,7 +223,7 @@ function hr_refresh_session_access(mysqli $mainConn): void
  * Only these pass to a backup approver.
  */
 const HR_APPROVAL_PERMISSIONS = [
-    'leave.approve', 'overtime.approve', 'ob.approve', 'claims.approve', 'timesheet.approve', 'schedule.manage',
+    'leave.approve', 'overtime.approve', 'ob.approve', 'claims.approve', 'timesheet.approve', 'schedule.manage', 'attendance.correction.approve',
     'recruitment.requisition.approve', 'recruitment.offer.approve', 'probation.review.approve', 'performance.review', 'performance.manage',
     'ess.request.approve', 'document.manage', 'compensation.approve', 'benefits.manage', 'separation.approve', 'diagnostic.approve',
     'loan.approve', 'payroll.approve', 'facility.manage', 'purchase.approve', 'budget.check', 'purchase.po.approve', 'inventory.manage',

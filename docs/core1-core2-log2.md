@@ -101,7 +101,7 @@ The ADM "Hotel service van" and any future van bookings were moved here by the m
 | `hotel_deposit_nights` | 1 | Deposit asked to confirm a reservation |
 | `hotel_department_id` | (empty) | Department that earns room revenue; set on *Rooms → Room types and rooms* |
 | `guest_transfer_fee` | 1500 | Default airport transfer fee on the folio |
-| `staffing_*` | 14 rooms per attendant; 3 + 1 per 20 arrivals; 4 + 1 per 15 banquet guests | Staffing planner ratios and the HR department of each area; set on *HR3 → Staffing Planner* |
+| `staffing_*` | 14 rooms per attendant; 3 + 1 per 20 arrivals; 4 + 1 per 15 banquet guests | Staffing planner ratios and the HR department of each area; set on *HR3 → Shift & Schedule → Staffing planner* |
 
 ## 8. Try it with the demo accounts
 

@@ -698,9 +698,56 @@ function hr_module_tabs_config(): array
             ['/employee/governmentIds.php', 'Government IDs', 'shield', ['employee.sensitive.view']],
             ['/ess/resign.php', 'Resignation', 'log-out', ['separation.request']],
         ]],
+        // HR3 Workforce, in the order of the flow: plan and publish the roster → clock → exceptions and requests →
+        // cut-off → payroll. Old HR3 pages show the same tabs through their *navbar.php files.
+        'shift' => ['Shift and schedule', [
+            ['/staffing/planner.php', 'Staffing planner', 'trending-up', ['schedule.manage'], false, ['scope' => 'department']],
+            ['/shift/assignShift.php', 'Roster', 'calendar-range', ['schedule.manage'], false, ['scope' => 'department']],
+            ['/shift/assignShift.php', 'My schedule', 'calendar-range', ['schedule.view'], false, ['unless' => ['schedule.manage', 'department']]],
+            ['/shift/shiftAutoBalance.php', 'Auto-balance', 'scale', ['schedule.manage'], false, ['scope' => 'department']],
+            ['/shift/publish.php', 'Publish roster', 'send', ['schedule.manage'], false, ['scope' => 'department']],
+            ['/shift/viewShift.php', 'Calendar', 'calendar', ['schedule.manage'], false, ['scope' => 'department']],
+            ['/shift/reqShift.php', 'Shift requests', 'repeat', ['schedule.request', 'schedule.manage']],
+            ['/shift/addShift.php', 'Shifts', 'plus-circle', ['schedule.manage'], false, ['scope' => 'department', 'configure' => true]],
+            ['/shift/reqType.php', 'Request types', 'list-checks', ['schedule.manage'], false, ['scope' => 'department', 'configure' => true]],
+            ['/shift/statusType.php', 'Status types', 'badge-check', ['schedule.manage'], false, ['scope' => 'department', 'configure' => true]],
+            ['/shift/holiday.php', 'Holidays', 'calendar-heart', ['schedule.manage'], false, ['scope' => 'department', 'configure' => true]],
+        ]],
+        'attendance' => ['Time and attendance', [
+            ['/timeAndattendance/time.php', 'Attendance log', 'clock', ['attendance.view']],
+            ['/timeAndattendance/exceptions.php', 'Exceptions', 'triangle-alert', ['attendance.view']],
+            ['/timeAndattendance/corrections.php', 'Corrections', 'pencil-line', ['attendance.correction.request', 'attendance.correction.approve']],
+            ['/timeAndattendance/absenceManagement.php', 'Absences', 'user-x', ['attendance.view'], false, ['scope' => 'all']],
+            ['/timeAndattendance/rules.php', 'Attendance rules', 'sliders-horizontal', ['attendance.correction.approve'], false, ['scope' => 'all', 'configure' => true]],
+            ['/timeCheck/setOfficeLocation.php', 'Office location and kiosks', 'map-pin', ['user.manage'], false, ['scope' => 'all', 'configure' => true]],
+            ['/timeCheck/clockinPython.php', 'Open the clock-in kiosk', 'scan-face', ['user.manage'], true, ['scope' => 'all', 'configure' => true]],
+        ]],
+        'leave' => ['Leave management', [
+            ['/leave/assignLeave.php', 'Leave requests', 'calendar-plus', ['leave.request', 'leave.approve']],
+            ['/leave/calendar.php', 'Leave calendar', 'calendar-days', ['leave.view', 'leave.approve'], false, ['scope' => 'department']],
+            ['/leave/leaveBalance.php', 'Credits and leave year', 'scale', ['leave.balance.manage'], false, ['scope' => 'all']],
+            ['/leave/leaveBalance.php', 'My balance', 'pie-chart', ['leave.view'], false, ['unless' => ['leave.balance.manage', 'all']]],
+            ['/leave/employeeLeaveBalance.php', 'Staff balances', 'users', ['leave.view'], false, ['scope' => 'department']],
+            ['/leave/leaveType.php', 'Leave types', 'tag', ['leave.approve'], false, ['scope' => 'department', 'configure' => true]],
+            ['/leave/blackouts.php', 'Blackout dates', 'calendar-off', ['leave.approve'], false, ['scope' => 'all', 'configure' => true]],
+        ]],
         'overtime' => ['Overtime & OB', [
             ['/overtime/requests.php', 'Overtime requests', 'timer', ['overtime.request', 'overtime.approve']],
             ['/overtime/officialBusiness.php', 'Official business', 'map-pin', ['ob.request', 'ob.approve']],
+        ]],
+        'timesheet' => ['Timesheet and cut-off', [
+            ['/timesheet/timesheet.php', 'Timesheet', 'clock', ['timesheet.view']],
+            ['/timesheet/timesheet15day.php', 'Cut-off review', 'calendar-days', ['timesheet.approve'], false, ['scope' => 'department']],
+            ['/timesheet/cutoff.php', 'Close the cut-off', 'lock', ['timesheet.approve', 'payroll.run'], false, ['scope' => 'department']],
+            ['/timesheet/timesheetReport.php', 'Report', 'bar-chart-2', ['timesheet.view'], false, ['scope' => 'department']],
+        ]],
+        'claims' => ['Claims and reimbursement', [
+            ['/claims/viewAssignClaim.php', 'Claims to review', 'folder-open', ['claims.approve'], false, ['scope' => 'department']],
+            ['/claims/viewAssignClaim.php', 'My claims', 'folder-open', ['claims.view'], false, ['unless' => ['claims.approve', 'department']]],
+            ['/claims/claims.php?reset=1', 'File a claim', 'file-plus', ['claims.submit', 'claims.approve']],
+            ['/claims/claimsView.php', 'Budget summary', 'pie-chart', ['claims.approve'], false, ['scope' => 'department']],
+            ['/claims/eventType.php', 'Event types', 'calendar', ['claims.approve'], false, ['scope' => 'department', 'configure' => true]],
+            ['/claims/expensesType.php', 'Expense types', 'credit-card', ['claims.approve'], false, ['scope' => 'department', 'configure' => true]],
         ]],
         'administrative' => ['Administrative', [
             ['/administrative/facilities.php', 'Facilities', 'building-2', ['facility.reserve', 'facility.manage']],
@@ -715,10 +762,6 @@ function hr_module_tabs_config(): array
             ['/logistics/inventory.php', 'Inventory', 'package', ['inventory.view', 'inventory.request', 'inventory.manage']],
             ['/logistics/assets.php', 'Assets and maintenance', 'wrench', ['asset.view', 'asset.manage', 'maintenance.request', 'maintenance.manage']],
             ['/logistics/documents.php', 'Documents', 'folder-open', ['logistics.documents.view']],
-        ]],
-        'staffing' => ['Staffing', [
-            ['/staffing/planner.php', 'Staffing planner', 'trending-up', ['schedule.manage']],
-            ['/shift/assignShift.php', 'Shift & Schedule', 'calendar', ['schedule.manage']],
         ]],
         'hotel' => ['Hotel', [
             ['/hotel/frontdesk.php', 'Front desk', 'concierge-bell', ['frontdesk.manage']],
@@ -802,19 +845,55 @@ function hr_module_tabs(string $module): void
         return;
     }
     $links = '';
+    $menu = '';
     foreach ($config[1] as $tab) {
         [$path, $label, $icon, $permissions] = $tab;
         $external = $tab[4] ?? false;
-        if (!hr_can_any(...$permissions) || !is_file(hr3_public_path($path))) {
+        $options = $tab[5] ?? [];
+        if (!hr_module_tab_visible($permissions, $options) || !is_file(hr3_public_path((string) parse_url($path, PHP_URL_PATH)))) {
             continue;
         }
-        $links .= '<a href="' . hr_e(hr3_url($path)) . '" class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group"'
+        $link = '<a href="' . hr_e(hr3_url($path)) . '" class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group"'
             . ($external ? ' target="_blank" rel="noopener"' : '') . '>'
             . '<i data-lucide="' . hr_e($icon) . '" class="w-4 h-4"></i><span>' . hr_e($label) . '</span></a>';
+        if (!empty($options['configure'])) {
+            $menu .= $link;
+        } else {
+            $links .= $link;
+        }
+    }
+    if ($menu !== '') {
+        $id = 'configure-' . preg_replace('/[^a-z0-9]+/i', '-', $module);
+        $links .= '<div class="module-nav-dropdown relative"><button type="button" data-module-nav-toggle aria-controls="' . $id . '" aria-expanded="false"'
+            . ' class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group"><i data-lucide="settings" class="w-4 h-4"></i><span>Configure</span>'
+            . '<i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="configArrow"></i></button>'
+            . '<div id="' . $id . '" class="module-nav-menu hidden absolute bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-2 space-y-2 w-56 z-50">' . $menu . '</div></div>';
     }
     if ($links !== '') {
         echo '<nav class="module-nav flex flex-wrap relative" aria-label="' . hr_e($config[0]) . ' navigation">' . $links . '</nav>';
     }
+}
+
+/**
+ * Is a tab shown? The user needs ANY of its permissions, at least at $options['scope'] (own by default). With
+ * $options['unless'] = [permission, scope], it is hidden from people who have that permission at that scope (a
+ * staff tab like "My schedule" beside the manager's "Roster" for the same page).
+ */
+function hr_module_tab_visible(array $permissions, array $options = []): bool
+{
+    $minimum = $options['scope'] ?? 'own';
+    $visible = false;
+    foreach ($permissions as $permission) {
+        if (hr_scope_at_least($permission, $minimum)) {
+            $visible = true;
+            break;
+        }
+    }
+    if ($visible && isset($options['unless'])) {
+        [$permission, $scope] = $options['unless'];
+        $visible = !hr_scope_at_least($permission, $scope);
+    }
+    return $visible;
 }
 
 /** Contents of <head>. */

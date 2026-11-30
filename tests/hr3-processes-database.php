@@ -83,6 +83,12 @@ try {
     $mat = (int) hr_val("SELECT leave_type_id FROM leave_types WHERE leave_name = 'HR3T Maternity'");
     $lwop = (int) hr_val("SELECT leave_type_id FROM leave_types WHERE leave_name = 'HR3T Unpaid'");
     hr_exec("UPDATE leave_types SET convertible = 1 WHERE leave_name = 'HR3T SIL'");
+    try {
+        // Blackout dates HR set on this database are not what these checks are about (tests/hr3-workforce-flow-database.php).
+        hr_exec("UPDATE leave_types SET ignores_blackout = 1 WHERE leave_name LIKE 'HR3T %'");
+    } catch (Throwable $error) {
+        // before 20261218_hr3_workforce_flow.sql
+    }
 
     $mon = date('Y-m-d', strtotime('monday next week +14 days')); // a future Monday: never in a locked payroll
     $day = static fn (int $n) => date('Y-m-d', strtotime("$mon +$n days"));

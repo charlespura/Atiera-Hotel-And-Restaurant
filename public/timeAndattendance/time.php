@@ -844,50 +844,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                     $clockOutDT = $outDT->format('Y-m-d H:i:s'); // saved with the right date, not the work date
                     $seconds = $outDT->getTimestamp() - $inDT->getTimestamp();
                     $workedHours = max(0, $seconds / 3600);
+                } elseif ($clockOutDT && ($recorded = get_attendance($mainConn, $schedule_id, $user_id)) && !empty($recorded['clock_in'])
+                          && strtotime($clockOutDT) <= strtotime($recorded['clock_in'])) {
+                    $clockOutDT = date('Y-m-d H:i:s', strtotime("$clockOutDT +1 day")); // only a clock-out, after midnight
                 }
+                // One rule for every way attendance is changed (app/Support/hr3_time.php hr3_attendance_set()): the
+                // timesheet is recalculated, an absence not yet deducted goes away and the day's exceptions are checked.
                 require_once __DIR__ . '/../../app/Support/hr3_time.php';
-                if (hr3_locked($work_date)) {
-                    set_flash_message('error', "The payroll for {$work_date} is approved: its attendance can no longer change.");
-                    header('Location: ' . $_SERVER['PHP_SELF']);
-                    exit;
-                }
-
-                // Step 4: Insert / Update attendance
-                $attendance = get_attendance($mainConn, $schedule_id, $user_id);
-
-                if ($attendance === null) {
-                    // INSERT
-                    $ins = $mainConn->prepare("
-                        INSERT INTO attendance (attendance_id, schedule_id, user_id, employee_id, clock_in, clock_out, remarks, hours_worked)
-                        VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)
-                    ");
-                    $ins->bind_param('ssssssd', $schedule_id, $user_id, $employee_id, $clockInDT, $clockOutDT, $remarks, $workedHours);
-
-                    if ($ins->execute()) {
-                        hr3_timesheet_reopen($user_id, $work_date); // the timesheet is recalculated and goes back for approval
-                        hr3_audit('attendance.manual.add', ['description' => "Added attendance for {$work_date}", 'details' => ['employee_id' => $employee_id, 'work_date' => $work_date, 'clock_in' => $clockInDT, 'clock_out' => $clockOutDT, 'remarks' => $remarks]]);
-                        set_flash_message('success', "Attendance added for {$work_date}");
-                    } else {
-                        set_flash_message('error', "Insert Error: " . $ins->error);
-                    }
+                $set = hr3_attendance_set((string) $employee_id, (string) $work_date, $clockInDT, $clockOutDT, (string) $remarks);
+                if (!$set['ok']) {
+                    set_flash_message('error', $set['error']);
                 } else {
-                    // UPDATE
-                    $upd = $mainConn->prepare("
-                        UPDATE attendance
-                           SET clock_in = ?, clock_out = ?, remarks = ?, hours_worked = ?
-                         WHERE attendance_id = ?
-                         LIMIT 1
-                    ");
-                    $upd->bind_param('sssds', $clockInDT, $clockOutDT, $remarks, $workedHours, $attendance['attendance_id']);
-
-                    if ($upd->execute()) {
-                        hr3_timesheet_reopen($user_id, $work_date); // the timesheet is recalculated and goes back for approval
-                        hr3_audit('attendance.manual.update', ['description' => "Corrected attendance for {$work_date}", 'details' => ['employee_id' => $employee_id, 'work_date' => $work_date, 'clock_in' => $clockInDT, 'clock_out' => $clockOutDT, 'remarks' => $remarks],
-                            'before' => ['clock_in' => $attendance['clock_in'] ?? null, 'clock_out' => $attendance['clock_out'] ?? null]]);
-                        set_flash_message('success', "Attendance updated for {$work_date}");
-                    } else {
-                        set_flash_message('error', "Update Error: " . $upd->error);
-                    }
+                    $added = empty($set['before']['clock_in']);
+                    hr3_audit($added ? 'attendance.manual.add' : 'attendance.manual.update', ['description' => ($added ? 'Added' : 'Corrected') . " attendance for {$work_date}",
+                        'details' => ['employee_id' => $employee_id, 'work_date' => $work_date, 'clock_in' => $set['after']['clock_in'], 'clock_out' => $set['after']['clock_out'], 'remarks' => $remarks],
+                        'before' => $set['before']]);
+                    set_flash_message('success', ($added ? 'Attendance added' : 'Attendance updated') . " for {$work_date}");
                 }
             }
         }

@@ -425,7 +425,8 @@ if($role === 'Manager'){
 $sql = "
 SELECT lr.leave_request_id, e.first_name AS emp_first, e.last_name AS emp_last,
        lt.leave_name, lr.start_date, lr.end_date, lr.total_days, lr.half_day, lr.status,
-       a.first_name AS approver_first, a.last_name AS approver_last, lr.attachment
+       a.first_name AS approver_first, a.last_name AS approver_last, lr.attachment,
+       lr.employee_id, lr.leave_type_id, lr.counted_dates
 FROM leave_requests lr
 JOIN employees e ON lr.employee_id = e.employee_id
 LEFT JOIN employees a ON lr.approved_by = a.employee_id
@@ -797,6 +798,10 @@ if(isset($empRes)){
                 <div class="whitespace-nowrap"><?= $r['start_date'] ?></div>
                 <div class="text-gray-500 text-xs">→</div>
                 <div class="whitespace-nowrap"><?= $r['end_date'] ?></div>
+                <?php // The approver sees blackout dates and short staffing before deciding (hr3_leave_coverage()). ?>
+                <?php if ($r['status'] === 'Pending'): foreach (hr3_leave_coverage($r) as $coverageWarning): ?>
+                  <div class="text-xs" style="color:var(--warning-text);margin-top:4px;max-width:240px">⚠ <?= htmlspecialchars($coverageWarning) ?></div>
+                <?php endforeach; endif; ?>
               </td>
               <td class="border px-3 py-2 text-center text-xs md:text-sm font-bold">
                 <?= (float) $r['total_days'] ?><?= !empty($r['half_day']) ? ' (' . $r['half_day'] . ')' : '' ?>

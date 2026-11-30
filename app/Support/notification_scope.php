@@ -69,8 +69,11 @@ function hr_notification_targets(string $source, bool $own): array
         'employee_schedules' => ['/shift/assignShift.php'],
         'claims' => ['/claims/claims.php', '/claims/employee_claims_list.php'],
         'timesheet' => ['/timesheet/timesheet.php'],
-        // Reviewers' messages are personal too: the anomaly report for whoever may open it, else their attendance.
-        'attendance_anomalies' => ['/timeAndattendance/timeAnomaly.php', '/timeAndattendance/time.php'],
+        // Attendance exceptions: everyone sees their own scope on the Exceptions page (the old anomaly messages too).
+        'attendance_exceptions' => ['/timeAndattendance/exceptions.php', '/timeAndattendance/time.php'],
+        'attendance_anomalies' => ['/timeAndattendance/exceptions.php', '/timeAndattendance/time.php'],
+        'attendance_corrections' => ['/timeAndattendance/corrections.php'],
+        'timesheet_cutoffs' => ['/timesheet/cutoff.php', '/payroll/periods.php'],
         'overtime_requests' => ['/overtime/requests.php'],
         'ob_requests' => ['/overtime/officialBusiness.php'],
         'document_requests' => ['/ess/documents.php'],
@@ -130,6 +133,8 @@ function hr_notification_page_allowed(string $path): bool
     $modulePages = [
         '/overtime/requests.php' => ['overtime.request', 'overtime.approve'],
         '/overtime/officialBusiness.php' => ['ob.request', 'ob.approve'],
+        '/timeAndattendance/corrections.php' => ['attendance.correction.request', 'attendance.correction.approve'],
+        '/timesheet/cutoff.php' => ['timesheet.approve', 'payroll.run'],
         '/administrative/facilities.php' => ['facility.reserve', 'facility.manage'],
         '/administrative/visitors.php' => ['visitor.register', 'visitor.manage'],
         '/logistics/requests.php' => ['purchase.request', 'purchase.approve', 'budget.check', 'purchase.order'],

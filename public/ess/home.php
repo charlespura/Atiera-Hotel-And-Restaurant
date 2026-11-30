@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
+require_once HR3_ROOT . '/app/Support/hr3_roster_sql.php'; // only published weeks
 hr_require('ess.profile.update');
 
 $me = hr_me();
@@ -10,7 +11,8 @@ $empId = $me['employee_id'] ?? '';
 $balances = hr_all("SELECT t.leave_name, b.total_days, b.used_days FROM employee_leave_balance b JOIN leave_types t ON t.leave_type_id = b.leave_type_id
                      WHERE b.employee_id = ? AND b.year = YEAR(CURDATE()) AND b.total_days > 0 ORDER BY t.leave_type_id", [$empId]);
 $shifts = hr_all("SELECT es.work_date, s.name, s.start_time, s.end_time FROM employee_schedules es JOIN shifts s ON s.shift_id = es.shift_id
-                   WHERE es.employee_id = ? AND es.work_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY) ORDER BY es.work_date LIMIT 7", [$empId]);
+                   WHERE es.employee_id = ? AND es.work_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY) AND " . hr3_roster_published_sql('es') . "
+                   ORDER BY es.work_date LIMIT 7", [$empId]);
 $payslip = hr_one("SELECT ps.payslip_id, ps.net_pay, pp.name, pp.pay_date FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
                     WHERE ps.employee_id = ? AND pp.status = 'Released' ORDER BY pp.end_date DESC LIMIT 1", [$empId]);
 $tasks = hr_all('SELECT title, due_date, action_url FROM onboarding_tasks WHERE employee_id = ? AND completed_at IS NULL ORDER BY due_date LIMIT 5', [$empId]);

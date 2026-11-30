@@ -138,6 +138,12 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
           if ($pool && (float) $pool['available'] > 0): ?>
       <div class="hr-alert hr-alert-info">Service charge (RA 11360): <?= hr_money($pool['distributed']) ?> shared among <?= (int) $pool['covered_count'] ?> covered employee(s) by days worked (<?= hr_money($pool['per_day']) ?> a day)<?= (float) $pool['carried'] > 0 ? '; ' . hr_money($pool['carried']) . ' waits for the next payroll' : '' ?>. <a href="<?= hr_e(hr3_url('/payroll/serviceCharge.php?period=' . rawurlencode($period['period_id']))) ?>">Details</a></div>
     <?php endif; ?>
+    <?php if ($period['run_type'] === 'Regular' && in_array($period['status'], ['Open', 'Computed'], true)):
+          // The HR3 → HR4 hand-off: has HR closed the attendance cut-off for these dates? (app/Support/hr3_cutoff.php)
+          require_once HR3_ROOT . '/app/Support/hr3_cutoff.php';
+          [$cutoffTone, $cutoffText] = hr3_cutoff_payroll_status($period['start_date'], $period['end_date']); ?>
+      <div class="hr-alert hr-alert-<?= $cutoffTone ?>"><?= hr_e($cutoffText) ?> <a href="<?= hr_e(hr3_url('/timesheet/cutoff.php?start=' . rawurlencode($period['start_date']))) ?>">Cut-off checklist</a></div>
+    <?php endif; ?>
     <?php if ($period['run_type'] !== 'Regular'): ?>
     <?php elseif ($pendingTimesheets && in_array($period['status'], ['Open', 'Computed'], true)): ?>
       <div class="hr-alert hr-alert-warning"><?= $pendingTimesheets ?> HR3 timesheet(s) in this period are still Pending and will not be paid. Approve them in <a href="<?= hr_e(hr3_url('/timesheet/timesheet.php')) ?>">Timesheet</a>, then compute again.</div>

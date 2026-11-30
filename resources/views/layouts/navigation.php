@@ -101,11 +101,13 @@ $canManage = static function (string $permission) use ($roles): bool {
 };
 
 // [label, landing page, icon, active-path prefixes, visible?]
+// HR3 in the order of its flow: plan and publish the roster → clock in → leave and requests → close the cut-off
+// (→ HR4 payroll), with claims beside it (→ FIN payments). The Staffing Planner is the first Shift & Schedule tab.
 $hr3Links = [
+    ['Shift & Schedule', '/shift/assignShift.php', 'calendar', '/shift/|/staffing/', true],
     ['Time & Attendance', '/timeAndattendance/time.php', 'clock', '/timeAndattendance/|/timeCheck/', true],
-    ['Shift & Schedule', '/shift/assignShift.php', 'calendar', '/shift/', true],
-    ['Timesheet', '/timesheet/timesheet.php', 'file', '/timesheet/timesheet', true],
     ['Leave Management', '/leave/assignLeave.php', 'leave', '/leave/', true],
+    ['Timesheet & Cut-off', '/timesheet/timesheet.php', 'file', '/timesheet/timesheet|/timesheet/cutoff', true],
     ['Claims & Reimbursement', '/claims/viewAssignClaim.php', 'wallet', '/claims/', true],
 ];
 $sidebarSections = [
@@ -132,10 +134,11 @@ $sidebarSections = [
         ['Succession', '/succession/plans.php', 'trending', '/succession/', $canSee('succession.plan.view')],
         ['Self-Service', '/ess/home.php', 'id-card', '/ess/|/benefits/myBenefits.php|/loans/myLoans.php', $canSee('ess.profile.update')],
     ],
-    'HR3 · Operations' => array_merge($hr3Links, [
+    'HR3 · Operations' => [
+        $hr3Links[0], $hr3Links[1], $hr3Links[2],
         ['Overtime & OB', '/overtime/requests.php', 'timer', '/overtime/', $canSee('overtime.request', 'overtime.approve', 'ob.request', 'ob.approve')],
-        ['Staffing Planner', '/staffing/planner.php', 'trending', '/staffing/', $canManage('schedule.manage')],
-    ]),
+        $hr3Links[3], $hr3Links[4],
+    ],
     'HR4 · Payroll & HCM' => [
         ['Payroll', '/payroll/periods.php', 'banknote', '/payroll/', $canSee('payroll.run', 'payroll.approve', 'payroll.release')],
         ['Loans & Advances', '/loans/requests.php', 'wallet', '/loans/requests.php', $canSee('loan.approve', 'loan.manage')],
@@ -297,7 +300,7 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
         $shortNames = [
             'Dashboard' => 'Home', 'Announcements' => 'News', 'Employee' => 'Staff', 'Live Office' => 'Office',
             'Time & Attendance' => 'Time', 'Shift & Schedule' => 'Shift', 'Claims & Reimbursement' => 'Claims',
-            'Leave Management' => 'Leave', 'Staffing Planner' => 'Staffing', 'Purchase Orders' => 'Orders',
+            'Leave Management' => 'Leave', 'Timesheet & Cut-off' => 'Timesheet', 'Purchase Orders' => 'Orders',
             'Logistics Documents' => 'Docs', 'General Ledger' => 'Ledger', 'Fuel & Costs' => 'Fuel', 'Audit Trail' => 'Audit',
             'Kitchen Display' => 'Kitchen', 'Menu & Recipes' => 'Menu', 'Banquets & Events' => 'Events',
             'Rooms & Rates' => 'Rooms', 'Guests & Feedback' => 'Guests', 'Documents & Records' => 'Records',

@@ -108,7 +108,9 @@ function hr1_attendance_summary(array $employee, string $from): array
         'days_present' => (int) hr_val("SELECT COUNT(DISTINCT DATE(clock_in)) FROM attendance WHERE user_id = ? AND clock_in BETWEEN ? AND ?", [$userId, $from . ' 00:00:00', $to . ' 23:59:59']),
         'late_minutes' => (int) hr_val("SELECT COALESCE(SUM(late_minutes), 0) FROM timesheet WHERE user_id = ? AND period_start >= ?", [$userId, $from]),
         'undertime_hours' => (float) hr_val("SELECT COALESCE(SUM(undertime_hours), 0) FROM timesheet WHERE user_id = ? AND period_start >= ?", [$userId, $from]),
-        'anomalies' => (int) hr_val("SELECT COUNT(*) FROM attendance_anomalies WHERE employee_id = ? AND work_date >= ?", [$empId, $from]),
+        // Attendance exceptions that were real (not "info", not dismissed as a false alarm, not fixed by a correction).
+        'anomalies' => (int) hr_val("SELECT COUNT(*) FROM attendance_exceptions WHERE employee_id = ? AND work_date >= ? AND severity <> 'info'
+                                      AND status <> 'Dismissed' AND COALESCE(resolution, '') NOT IN ('fixed', 'corrected')", [$empId, $from]),
         'absences' => (int) hr_val("SELECT COUNT(*) FROM absences WHERE employee_id = ? AND absence_date >= ?", [$empId, $from]),
         'leave_days' => (float) hr_val("SELECT COALESCE(SUM(total_days), 0) FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date >= ?", [$empId, $from]),
     ];

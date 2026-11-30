@@ -55,12 +55,13 @@ function hr_export_reports(): array
         'training_sessions' => ['Training sessions and attendance', 'HR2', 'none', ['training/sessions.php']],
         'succession' => ['Succession plans', 'HR2', 'password', ['succession/plans.php']],
         // HR3: workforce operations
-        'attendance_log' => ['Attendance log, anomalies and absences', 'HR3', 'password', ['timeAndattendance/time.php', 'timeAndattendance/timeAnomaly.php', 'timeAndattendance/absenceManagement.php']],
+        'attendance_log' => ['Attendance log, exceptions, corrections and absences', 'HR3', 'password', ['timeAndattendance/time.php', 'timeAndattendance/exceptions.php',
+            'timeAndattendance/corrections.php', 'timeAndattendance/absenceManagement.php']],
         'attendance_report' => ['Attendance reports (PDF / Excel / CSV buttons)', 'HR3', 'password', []],
-        'timesheet_report' => ['Timesheet reports', 'HR3', 'password', ['timesheet/timesheet.php']],
-        'leave' => ['Leave requests and balances', 'HR3', 'password', ['leave/assignLeave.php', 'leave/leaveBalance.php', 'leave/employeeLeaveBalance.php']],
+        'timesheet_report' => ['Timesheet reports and cut-off checklist', 'HR3', 'password', ['timesheet/timesheet.php', 'timesheet/cutoff.php']],
+        'leave' => ['Leave requests and balances', 'HR3', 'password', ['leave/assignLeave.php', 'leave/leaveBalance.php', 'leave/employeeLeaveBalance.php', 'leave/blackouts.php']],
         'claims' => ['Claims', 'HR3', 'password', ['claims/claimsView.php', 'claims/claims.php']],
-        'shifts' => ['Shift schedules and requests', 'HR3', 'none', ['shift/viewShift.php', 'shift/reqShift.php', 'shift/noShift.php']],
+        'shifts' => ['Shift schedules and requests', 'HR3', 'none', ['shift/viewShift.php', 'shift/reqShift.php', 'shift/noShift.php', 'shift/publish.php']],
         'shift_report' => ['Shift and schedule reports', 'HR3', 'password', []],
         'overtime' => ['Overtime and official business', 'HR3', 'none', ['overtime/requests.php', 'overtime/officialBusiness.php']],
         // HR4: compensation and HCM

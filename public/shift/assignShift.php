@@ -673,8 +673,11 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               // Fetch schedules & notes
               $schedules = [];
               $notes = [];
-              $res = hr_q("SELECT employee_id, shift_id, work_date, notes FROM employee_schedules WHERE employee_id = ? AND work_date BETWEEN ? AND ?",
-                  [(string) $loggedInUserId, $month_start, $month_end])->get_result();
+              // Staff see only published weeks (app/Support/hr3_roster.php); a draft week shows a note instead.
+              require_once __DIR__ . '/../../app/Support/hr3_roster.php';
+              $draftWeeks = hr3_roster_draft_weeks((string) $loggedInUserId, $month_start, $month_end);
+              $res = hr_q("SELECT es.employee_id, es.shift_id, es.work_date, es.notes FROM employee_schedules es WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ? AND "
+                  . hr3_roster_published_sql('es'), [(string) $loggedInUserId, $month_start, $month_end])->get_result();
               while($row = $res->fetch_assoc()){
                   $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
                   $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
@@ -711,6 +714,10 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 
   <?php if($employee): ?>
 <div class="bg-white shadow rounded-lg p-4">
+    <?php if (!empty($draftWeeks)): ?>
+      <div class="hr-alert hr-alert-info" style="margin-bottom:12px">Not published yet: the week<?= count($draftWeeks) > 1 ? 's' : '' ?> of
+        <?= htmlspecialchars(implode(', ', array_map(static fn ($m) => date('M j', strtotime($m)), $draftWeeks))) ?>. Your manager sends your schedule when it is ready.</div>
+    <?php endif; ?>
     <!-- Calendar Navigation with Google Calendar Buttons -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
         <div class="flex items-center space-x-2">

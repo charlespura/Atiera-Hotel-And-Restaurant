@@ -44,6 +44,7 @@ function hr_page_access_rules(): array
         'shift/reqType.php' => ['schedule.manage', 'department'],
         'shift/statusType.php' => ['schedule.manage', 'department'],
         'shift/holiday.php' => ['schedule.manage', 'department'],
+        'shift/publish.php' => ['schedule.manage', 'department'],
 
         // Leave: request and own balance for everyone; other people's balances for department+
         'leave/assignLeave.php' => ['leave.request', 'own'],
@@ -51,6 +52,8 @@ function hr_page_access_rules(): array
         'leave/leaveBalance.php' => ['leave.view', 'own'],
         'leave/employeeLeaveBalance.php' => ['leave.view', 'department'],
         'leave/leaveType.php' => ['leave.approve', 'department'],
+        'leave/calendar.php' => ['leave.view', 'department'],
+        'leave/blackouts.php' => ['leave.approve', 'all'],
 
         // Claims: own claims for everyone; budgets and configuration for approvers
         'claims/viewAssignClaim.php' => ['claims.view', 'own'],
@@ -69,11 +72,13 @@ function hr_page_access_rules(): array
         'timesheet/dashboard2.php' => ['attendance.view', 'department'],
         'timesheet/manageAllowedLocation.php' => $admins,
 
-        // Time & attendance: own log for everyone; company-wide anomaly/absence views for all scope
+        // Time & attendance: own log and exceptions for everyone (each sees their scope); the absence register and
+        // the attendance rules for all scope. Corrections are checked in the page (request or approve).
         'timeAndattendance/time.php' => ['attendance.view', 'own'],
-        'timeAndattendance/timeAnomaly.php' => ['attendance.view', 'all'],
+        'timeAndattendance/exceptions.php' => ['attendance.view', 'own'],
+        'timeAndattendance/timeAnomaly.php' => ['attendance.view', 'own'],
         'timeAndattendance/absenceManagement.php' => ['attendance.view', 'all'],
-        'timeAndattendance/cctvMonitoring.php' => $admins,
+        'timeAndattendance/rules.php' => ['attendance.correction.approve', 'all'],
         'timeCheck/setOfficeLocation.php' => $admins,
 
         // Settings (same audience as the Settings tab bar)

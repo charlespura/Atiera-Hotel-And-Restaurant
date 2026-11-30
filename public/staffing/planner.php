@@ -98,7 +98,7 @@ $departments = array_column(hr_all('SELECT department_id, name FROM departments'
 <head><?php hr_head('Staffing planner'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Staffing planner', 'staffing'); ?>
+<?php hr_shell_open('Shift and Schedule | Staffing planner', 'shift'); ?>
 
 <?php if ($missing): ?><div class="hr-alert hr-alert-warning">Choose the HR department for <?= hr_e(implode(', ', array_column($missing, 0))) ?> in the settings on the right, so the planner can count and suggest staff.</div><?php endif; ?>
 

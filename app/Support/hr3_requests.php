@@ -8,10 +8,21 @@ require_once __DIR__ . '/hr.php';
 const HR3_REQUEST_MAX_DAYS_BACK = 7;
 const HR3_REQUEST_MAX_DAYS_AHEAD = 60;
 
-/** True when the regular payroll for this date is approved or released, so time requests for it are final. */
+/** True when HR closed the date's cut-off or its regular payroll is approved or released: time requests for it are final. */
 function hr3_request_locked(string $date): bool
 {
-    return (bool) hr_val("SELECT 1 FROM payroll_periods WHERE ? BETWEEN start_date AND end_date AND run_type = 'Regular' AND status IN ('Approved', 'Released')", [$date]);
+    require_once __DIR__ . '/hr3_time.php';
+    return hr3_locked($date);
+}
+
+/** Overtime hours on the employee's timesheet for a date (what the clock shows after the shift), or null with no timesheet. */
+function hr3_clocked_overtime(?string $userId, string $date): ?float
+{
+    if (!$userId) {
+        return null;
+    }
+    $hours = hr_val('SELECT overtime_hours FROM timesheet WHERE user_id = ? AND period_start = ? AND leave_request_id IS NULL LIMIT 1', [$userId, $date]);
+    return $hours === null ? null : (float) $hours;
 }
 
 /** "6:00 PM – 9:00 PM" (adds "next day" when it ends after midnight). */

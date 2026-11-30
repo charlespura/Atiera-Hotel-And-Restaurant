@@ -55,6 +55,9 @@ function hr_notification_meta_map(): array
         'claims' => ['HR3 · Claims', 'receipt', 'purple'],
         'timesheet' => ['HR3 · Timesheets', 'clock', 'success'],
         'attendance_anomalies' => ['HR3 · Attendance', 'triangle-alert', 'danger'],
+        'attendance_exceptions' => ['HR3 · Attendance', 'triangle-alert', 'danger'],
+        'attendance_corrections' => ['HR3 · Attendance', 'pencil-line', 'warning'],
+        'timesheet_cutoffs' => ['HR3 · Timesheets', 'lock', 'success'],
         'overtime_requests' => ['HR3 · Overtime', 'timer', 'warning'],
         'ob_requests' => ['HR3 · Official business', 'briefcase', 'warning'],
         // HR4 Compensation and HCM

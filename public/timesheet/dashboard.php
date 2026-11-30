@@ -162,7 +162,7 @@ if ($workforce) {
     $leaveUrl = dash_link('/leave/assignLeave.php');
     $claimsUrl = dash_link('/claims/viewAssignClaim.php');
     $employeesUrl = dash_link('/employee/employee.php');
-    $anomalyUrl = dash_link('/timeAndattendance/timeAnomaly.php');
+    $anomalyUrl = dash_link('/timeAndattendance/exceptions.php');
     $detailsAllowed = dash_link('/employee/viewPersonalDetails.php') !== null;
     $kpi = static function (string $label, string $icon, string $value, string $note, ?string $href, string $extra = '', string $class = ''): string {
         $tag = $href ? 'a href="' . hr_e($href) . '"' : 'div';
@@ -209,7 +209,7 @@ if ($workforce) {
       <?= $kpi('Not in yet', 'user-x', (string) $t['not_in'], 'Shift started, no clock-in and no approved leave', $timeUrl, '', $t['not_in'] ? 'is-alert' : '') ?>
       <?= $kpi('On leave today', 'plane', (string) $t['on_leave'], $w['pending_leave'] ? $plural($w['pending_leave'], 'leave request') . ' waiting for a decision' : 'No leave requests waiting', $leaveUrl) ?>
       <?= $kpi('Attendance rate', 'activity', $pct($w['rate']), 'On time ' . $pct($w['on_time_rate']) . ' · ' . $periodLabel
-          . ($w['anomalies']['count'] ? ' · ' . $plural($w['anomalies']['count'], 'anomaly flag') : ''), $anomalyUrl && $w['anomalies']['count'] ? $anomalyUrl : $timeUrl,
+          . ($w['anomalies']['count'] ? ' · ' . $plural($w['anomalies']['count'], 'open exception') : ''), $anomalyUrl && $w['anomalies']['count'] ? $anomalyUrl : $timeUrl,
           '<div class="dash-meter" aria-hidden="true"><span class="m-main" style="width:' . (float) ($w['rate'] ?? 0) . '%"></span></div>') ?>
       <?php $open = $w['open_claims']; $pesoOpen = $open['count'] - $open['foreign']; ?>
       <?= $kpi('Open claims', 'receipt', (string) $open['count'], !$open['count'] ? 'Nothing waiting for a decision'
@@ -420,7 +420,8 @@ if ($workforce) {
 <?php if ($personal):
     $p = $personal;
     $m = $p['month'];
-    $requestUrls = ['leave' => dash_link('/leave/assignLeave.php'), 'claim' => dash_link('/claims/viewAssignClaim.php'), 'overtime' => dash_link('/overtime/requests.php')];
+    $requestUrls = ['leave' => dash_link('/leave/assignLeave.php'), 'claim' => dash_link('/claims/viewAssignClaim.php'), 'overtime' => dash_link('/overtime/requests.php'),
+        'correction' => dash_link('/timeAndattendance/corrections.php')];
     $kpi = static function (string $label, string $icon, string $value, string $note, string $class = ''): string {
         return '<div class="dash-kpi' . ($class ? ' ' . $class : '') . '"><div class="dash-kpi-label"><i data-lucide="' . hr_e($icon) . '" aria-hidden="true"></i>' . hr_e($label) . '</div>'
             . '<div class="dash-kpi-value">' . $value . '</div><div class="dash-kpi-note">' . $note . '</div></div>';
@@ -435,6 +436,12 @@ if ($workforce) {
       </div>
       <?php if ($ess = dash_link('/ess/home.php')): ?><div class="dash-meta"><a href="<?= hr_e($ess) ?>"><i data-lucide="id-card" aria-hidden="true"></i>Self-Service</a></div><?php endif; ?>
     </div>
+    <?php if (!empty($p['attendance_todo'])): $todoUrl = dash_link('/timeAndattendance/exceptions.php'); ?>
+      <div class="hr-alert hr-alert-warning" role="status">Your attendance needs a look:
+        <?= hr_e(implode('; ', array_map(static fn (array $x): string => in_array($x['type'], ['late_pattern', 'absence_pattern'], true)
+            ? lcfirst($x['summary']) : hr_date($x['work_date'], 'D, M j') . ' (' . lcfirst($x['summary']) . ')', $p['attendance_todo']))) ?>.
+        <?php if ($todoUrl): ?><a href="<?= hr_e($todoUrl) ?>">Fix or explain it</a><?php endif; ?></div>
+    <?php endif; ?>
     <div class="dash-kpis">
       <?= $kpi('Present this month', 'calendar-check', $m['present'] . ' <small>of ' . $m['scheduled'] . ' shifts</small>',
           $m['absent'] ? $plural($m['absent'], 'shift') . ' without a clock-in' : ($m['scheduled'] ? 'No missed shifts' : 'No shifts yet this month')) ?>
@@ -499,9 +506,9 @@ if ($workforce) {
       <div class="hr-card-title"><span id="dash-req-title">My recent requests</span></div>
       <?php if ($p['requests']): ?>
         <ul class="dash-list">
-          <?php foreach ($p['requests'] as $r): $icon = ['leave' => 'plane', 'claim' => 'receipt', 'overtime' => 'timer'][$r['type']]; $href = $requestUrls[$r['type']]; ?>
+          <?php foreach ($p['requests'] as $r): $icon = ['leave' => 'plane', 'claim' => 'receipt', 'overtime' => 'timer', 'correction' => 'pencil-line'][$r['type']]; $href = $requestUrls[$r['type']]; ?>
             <li>
-              <span class="dash-icon tone-<?= ['leave' => 'purple', 'claim' => 'warning', 'overtime' => 'info'][$r['type']] ?>" aria-hidden="true" style="width:34px;height:34px;border-radius:50%"><i data-lucide="<?= $icon ?>"></i></span>
+              <span class="dash-icon tone-<?= ['leave' => 'purple', 'claim' => 'warning', 'overtime' => 'info', 'correction' => 'info'][$r['type']] ?>" aria-hidden="true" style="width:34px;height:34px;border-radius:50%"><i data-lucide="<?= $icon ?>"></i></span>
               <div class="dash-list-main">
                 <div class="dash-list-title"><?php if ($href): ?><a class="hr-link" href="<?= hr_e($href) ?>"><?= hr_e($r['title']) ?></a><?php else: ?><?= hr_e($r['title']) ?><?php endif; ?></div>
                 <div class="dash-list-sub"><?= hr_e($r['detail']) ?></div>

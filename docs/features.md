@@ -109,16 +109,13 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 
 ### Main files
 - `timeAndattendance/time.php`
-- `timeAndattendance/timeAnomaly.php`
+- `timeAndattendance/exceptions.php` (attendance exceptions; `timeAnomaly.php` and `anomaly_checker.php` redirect to it)
+- `timeAndattendance/corrections.php` (attendance corrections filed by the employee, approved by the manager)
 - `timeAndattendance/absenceManagement.php`
+- `timeAndattendance/rules.php` (HR3 attendance rules)
 - `timeAndattendance/employeeAttendanceReport.php`
 - `timeAndattendance/attendance_report_pdf.php`
-- `timeAndattendance/attendance_anomaly_report_pdf.php`
-- `timeAndattendance/attendance_anomaly_report_excel.php`
-- `timeAndattendance/attendance_anomaly_report_csv.php`
-- `timeAndattendance/anomaly_checker.php`
-- `timeAndattendance/cronjobAbsence.php`
-- `timeAndattendance/cctvMonitoring.php`
+- `timeAndattendance/cronjobAbsence.php`, `tools/cron/attendance_exceptions.php` (nightly check)
 - `timeCheck/clockinPython.php` (the kiosk: local Python face service; `clockin.php` and `clock.php` redirect to it)
 - `timeCheck/verifyPython.php`
 - `timeCheck/geoLocation.php`
@@ -131,16 +128,18 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Schedule-aware attendance lookup.
 - Hours-worked formatting and summaries.
 - AI-like attendance insight analysis in `time.php`.
-- Attendance anomaly monitoring.
-- Absence management.
+- Attendance exceptions compared with the schedule (missing clock-out, left early, overtime not approved, worked on
+  leave, weak face match, absences, late and absence patterns), each routed to the person who acts first, with
+  Open / Explained / Resolved / Dismissed and My approvals ([HR3 processes](hr3-processes.md)).
+- Attendance corrections (Certificate of Attendance): the employee files, the manager approves, the timesheet follows.
+- Absence management (the same decisions as the Exceptions inbox).
 - Employee attendance reporting.
-- Export attendance reports to PDF.
-- Export anomaly reports to PDF, Excel, and CSV.
-- Face-recognition clock-in page.
+- Export attendance reports to PDF; the Exceptions and Corrections tables export to PDF and Excel.
+- Face-recognition clock-in kiosk (the face match of each clock-in is saved for review).
 - Geolocation / allowed-location enforcement for clocking.
 - Office location setup for allowed clock-in areas.
-- CCTV monitoring link/page.
-- Background absence checking via cron-style script.
+- Background absence and exception checking via cron scripts.
+- (The CCTV link was removed on 2026-11-30: it pointed outside this system.)
 
 ## 6. Shift And Schedule Management
 
@@ -402,7 +401,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
   - timesheet info
   - claims info
   - attendance info
-  - anomaly info
+  - attendance exception info
   - holiday info
   - profile info
   - employee and admin summary questions

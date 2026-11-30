@@ -129,12 +129,30 @@ function hr3_rest_hours(array $earlier, array $later): float
  * Calendar: payroll lock, holidays, schedules
  * ==================================================================== */
 
-/** True when an approved or released regular payroll covers the date: its HR3 records are final. */
+/**
+ * True when the date's HR3 records are final: HR closed its timesheet cut-off (app/Support/hr3_cutoff.php), or an
+ * approved or released regular payroll covers it.
+ */
 function hr3_locked(string $date): bool
 {
     static $cache = [];
+    if (isset($GLOBALS['hr3_lock_cache_reset'])) {
+        $cache = []; // a cut-off was closed or reopened in this request
+        unset($GLOBALS['hr3_lock_cache_reset']);
+    }
     return $cache[$date] ??= (bool) hr_val("SELECT 1 FROM payroll_periods WHERE ? BETWEEN start_date AND end_date AND run_type = 'Regular'
-                                              AND status IN ('Approved', 'Released') LIMIT 1", [$date]);
+                                              AND status IN ('Approved', 'Released') LIMIT 1", [$date])
+        || hr3_cutoff_closed_on($date);
+}
+
+/** True when a closed timesheet cut-off covers the date (false before the cut-off table is installed). */
+function hr3_cutoff_closed_on(string $date): bool
+{
+    try {
+        return (bool) hr_val("SELECT 1 FROM timesheet_cutoffs WHERE ? BETWEEN period_start AND period_end AND status = 'Closed' LIMIT 1", [$date]);
+    } catch (Throwable $error) {
+        return false;
+    }
 }
 
 /** The first locked date from a list, or null. */
@@ -430,6 +448,57 @@ function hr3_timesheet_reopen(string $userId, string $workDate): bool
     return $changed;
 }
 
+/**
+ * Set the clock-in and/or clock-out of an employee's scheduled work day: an approved attendance correction, an
+ * approver entering a missing clock-out, or HR's manual entry. $clockIn / $clockOut: 'Y-m-d H:i:s', or null to keep
+ * what is recorded. The timesheet goes back to Pending and is recalculated, an absence not yet deducted goes away
+ * (they worked), and the day's attendance exceptions are checked again (app/Support/hr3_exceptions.php).
+ * Returns ['ok' => bool, 'error' => ?string, 'before' => [clock_in, clock_out], 'after' => [clock_in, clock_out]].
+ */
+function hr3_attendance_set(string $employeeId, string $workDate, ?string $clockIn, ?string $clockOut, string $remarks): array
+{
+    $fail = static fn (string $error): array => ['ok' => false, 'error' => $error, 'before' => null, 'after' => null];
+    $person = hr3_person($employeeId);
+    if (!$person || empty($person['user_id'])) {
+        return $fail('This employee has no linked account, so attendance cannot be entered.');
+    }
+    $schedule = hr3_schedule_rows($employeeId, $workDate, $workDate)[$workDate] ?? null;
+    if (hr3_day_kind($schedule) !== 'work') {
+        return $fail('There is no scheduled shift on ' . hr_date($workDate) . '.');
+    }
+    if (hr3_locked($workDate)) {
+        return $fail('The cut-off or payroll for ' . hr_date($workDate) . ' is closed: its attendance is final.');
+    }
+    $existing = hr_one('SELECT attendance_id, clock_in, clock_out FROM attendance WHERE schedule_id = ? LIMIT 1', [$schedule['schedule_id']]);
+    $in = $clockIn ?? ($existing['clock_in'] ?? null);
+    $out = $clockOut ?? ($existing['clock_out'] ?? null);
+    if (!$in) {
+        return $fail('Enter the clock-in time.');
+    }
+    require_once __DIR__ . '/hr3_exceptions.php';
+    $problem = hr3_attendance_check($schedule, $in, $out);
+    if ($problem) {
+        return $fail($problem);
+    }
+    $hours = $out ? round(max(0, strtotime($out) - strtotime($in)) / 3600, 2) : null;
+    if ($existing) {
+        hr_exec('UPDATE attendance SET clock_in = ?, clock_out = ?, hours_worked = ?, remarks = ? WHERE attendance_id = ?',
+            [$in, $out, $hours, mb_substr($remarks, 0, 1000), $existing['attendance_id']]);
+    } else {
+        hr_exec('INSERT INTO attendance (attendance_id, schedule_id, user_id, employee_id, clock_in, clock_out, hours_worked, remarks) VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)',
+            [$schedule['schedule_id'], $person['user_id'], $employeeId, $in, $out, $hours, mb_substr($remarks, 0, 1000)]);
+    }
+    hr_exec('DELETE FROM absences WHERE schedule_id = ? AND payroll_period_id IS NULL', [$schedule['schedule_id']]); // they worked that day
+    hr3_timesheet_reopen((string) $person['user_id'], $workDate);
+    try {
+        hr3_exceptions_scan($workDate, $workDate, $employeeId);
+    } catch (Throwable $error) {
+        error_log('Attendance exception check after a correction failed: ' . $error->getMessage());
+    }
+    return ['ok' => true, 'error' => null, 'before' => ['clock_in' => $existing['clock_in'] ?? null, 'clock_out' => $existing['clock_out'] ?? null],
+        'after' => ['clock_in' => $in, 'clock_out' => $out]];
+}
+
 /* ======================================================================
  * Absences
  * ==================================================================== */
@@ -473,6 +542,9 @@ function hr3_detect_absences(string $from, string $to, ?int $now = null): int
             continue; // the shift is not over: they can still clock in
         }
         $date = $row['work_date'];
+        if (hr3_locked($date)) {
+            continue; // the cut-off or payroll is closed: its records are final
+        }
         try {
             $ob = (bool) hr_val("SELECT 1 FROM ob_requests WHERE employee_id = ? AND work_date = ? AND status = 'Approved' AND whole_day = 1 LIMIT 1", [$row['employee_id'], $date]);
         } catch (Throwable $error) {
