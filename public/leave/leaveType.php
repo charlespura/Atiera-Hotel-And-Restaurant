@@ -1,33 +1,19 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
  if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Leave | Leave Types</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<?php hr_head('Leave | Leave Types'); ?>
 </head>
 
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-  <!-- Sidebar -->
-  <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Leave Management | Leave Types', 'leave'); ?>
 
-  <!-- Main -->
-  <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-4">
-      <div class="flex items-center justify-between border-b">
-        <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Leave Management | Leave Types</h2>
-        <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-      </div>
 
-      <?php include __DIR__ . '/leavenavbar.php'; ?>
-
-      <div class="bg-white shadow-md rounded-2xl p-8 w-full mx-auto mt-8">
+      <div class="space-y-6">
 
 <?php
 error_reporting(E_ALL);
@@ -171,29 +157,29 @@ if ($result && $result->num_rows > 0) {
 
         <!-- Display Message -->
         <?php if ($message): ?>
-        <div class="mb-4 px-4 py-3 rounded-lg text-white <?= $messageType === 'success' ? 'bg-green-500' : 'bg-red-500' ?>">
+        <div class="hr-alert <?= $messageType === 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
             <?= htmlspecialchars($message) ?>
         </div>
         <?php endif; ?>
 
        <!-- Add Leave Type Form -->
-<h3 class="text-lg font-semibold mb-4">Add New Leave Type</h3>
+<h3 class="hr-card-title">Add New Leave Type</h3>
 <form method="POST" class="space-y-4 mb-8">
   <div>
-    <label class="block">Leave Name</label>
-    <input type="text" name="leave_name" class="w-full border p-2 rounded" required>
+    <label class="hr-label">Leave Name</label>
+    <input type="text" name="leave_name" class="hr-input" required>
   </div>
   <div>
-    <label class="block">Description</label>
-    <textarea name="description" class="w-full border p-2 rounded"></textarea>
+    <label class="hr-label">Description</label>
+    <textarea name="description" class="hr-input"></textarea>
   </div>
   <div>
-    <label class="block">Days (per year, or each time for per-event leave; 0 = no limit)</label>
-    <input type="number" name="max_days_per_year" class="w-full border p-2 rounded" min="0">
+    <label class="hr-label">Days (per year, or each time for per-event leave; 0 = no limit)</label>
+    <input type="number" name="max_days_per_year" class="hr-input" min="0">
   </div>
   <div>
-    <label class="block">Gender</label>
-    <select name="gender" class="w-full border p-2 rounded">
+    <label class="hr-label">Gender</label>
+    <select name="gender" class="hr-input">
       <option value="Both">Both</option>
       <option value="Male">Male</option>
       <option value="Female">Female</option>
@@ -201,36 +187,36 @@ if ($result && $result->num_rows > 0) {
   </div>
   <!-- ✅ Paid Leave -->
   <div>
-    <label class="block">Paid Leave</label>
-    <select name="is_paid" class="w-full border p-2 rounded" required>
+    <label class="hr-label">Paid Leave</label>
+    <select name="is_paid" class="hr-input" required>
       <option value="1">Yes (Paid)</option>
       <option value="0">No (Unpaid)</option>
     </select>
   </div>
   <div>
-    <label class="block">Balance</label>
-    <select name="balance_rule" id="add_balance_rule" class="w-full border p-2 rounded">
+    <label class="hr-label">Balance</label>
+    <select name="balance_rule" id="add_balance_rule" class="hr-input">
       <option value="yearly">Yearly balance (given each year)</option>
       <option value="per_event">Each time, up to the days above (maternity, paternity)</option>
       <option value="none">No balance (leave without pay)</option>
     </select>
   </div>
   <div>
-    <label class="block">Count</label>
-    <select name="count_rule" id="add_count_rule" class="w-full border p-2 rounded">
+    <label class="hr-label">Count</label>
+    <select name="count_rule" id="add_count_rule" class="hr-input">
       <option value="work_days">Work days only (rest days and holidays do not count)</option>
       <option value="calendar_days">Calendar days (maternity, special leave for women)</option>
     </select>
   </div>
   <div class="grid grid-cols-2 gap-2">
-    <label class="block">Months of service needed<input type="number" name="min_service_months" id="add_min_service_months" min="0" class="w-full border p-2 rounded"></label>
-    <label class="block">Most times per employee<input type="number" name="max_events" id="add_max_events" min="0" placeholder="no limit" class="w-full border p-2 rounded"></label>
-    <label class="block">Carry over up to (days)<input type="number" name="carry_over_max" id="add_carry_over_max" min="0" step="0.5" class="w-full border p-2 rounded"></label>
-    <label class="block">Attachment above (days)<input type="number" name="attachment_after_days" id="add_attachment_after_days" min="0" step="0.5" placeholder="never" class="w-full border p-2 rounded"></label>
-    <label class="block">File ahead (days)<input type="number" name="notice_days" id="add_notice_days" min="0" class="w-full border p-2 rounded"></label>
-    <label class="block"><input type="checkbox" name="convertible" id="add_convertible" value="1"> Unused days paid in cash at year end (SIL)</label>
+    <label class="hr-label">Months of service needed<input type="number" name="min_service_months" id="add_min_service_months" min="0" class="hr-input"></label>
+    <label class="hr-label">Most times per employee<input type="number" name="max_events" id="add_max_events" min="0" placeholder="no limit" class="hr-input"></label>
+    <label class="hr-label">Carry over up to (days)<input type="number" name="carry_over_max" id="add_carry_over_max" min="0" step="0.5" class="hr-input"></label>
+    <label class="hr-label">Attachment above (days)<input type="number" name="attachment_after_days" id="add_attachment_after_days" min="0" step="0.5" placeholder="never" class="hr-input"></label>
+    <label class="hr-label">File ahead (days)<input type="number" name="notice_days" id="add_notice_days" min="0" class="hr-input"></label>
+    <label class="hr-label"><input type="checkbox" name="convertible" id="add_convertible" value="1"> Unused days paid in cash at year end (SIL)</label>
   </div>
-  <button type="submit" name="add_leave" class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Add Leave Type</button>
+  <button type="submit" name="add_leave" class="ui-button ui-button-primary">Add Leave Type</button>
 </form>
 
 
@@ -239,66 +225,64 @@ if ($result && $result->num_rows > 0) {
 
 
 <!-- Leave Types Table -->
-<div class="bg-white shadow rounded-2xl p-4 md:p-6">
-  <h3 class="text-lg font-semibold mb-4">Leave Types List</h3>
+<div class="hr-card">
+  <h3 class="hr-card-title">Leave Types List</h3>
 <!-- Responsive Scroll Container -->
 <div class="relative">
   <div class="overflow-x-auto -mx-4 md:mx-0">
     <div class="inline-block align-middle min-w-full">
 
- <table id="leaveTypesTable" class="ui-table min-w-[900px] border-collapse border">
-  <thead class="bg-gray-200">
+ <table id="leaveTypesTable" class="ui-table min-w-[900px]">
+  <thead>
     <tr>
-      <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">ID</th>
-      <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Leave Name</th>
-      <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Description</th>
-      <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Days</th>
-      <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Gender</th>
-      <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Paid?</th>
-      <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Actions</th>
+      <th class="whitespace-nowrap">ID</th>
+      <th class="whitespace-nowrap">Leave Name</th>
+      <th class="whitespace-nowrap">Description</th>
+      <th class="whitespace-nowrap">Days</th>
+      <th class="whitespace-nowrap">Gender</th>
+      <th class="whitespace-nowrap">Paid?</th>
+      <th class="whitespace-nowrap">Actions</th>
     </tr>
   </thead>
   <tbody>
     <?php foreach ($leaveTypes as $row): ?>
-    <tr class="hover:bg-gray-50">
-      <td class="border px-3 py-2 text-xs md:text-sm font-medium whitespace-nowrap">
+    <tr>
+      <td class="font-medium whitespace-nowrap">
         <?= $row['leave_type_id'] ?>
       </td>
 
-      <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
+      <td class="whitespace-nowrap">
         <?= htmlspecialchars($row['leave_name']) ?>
       </td>
 
-      <td class="border px-3 py-2 text-xs md:text-sm max-w-sm break-words">
+      <td class="max-w-sm break-words">
         <?= $row['description'] ? htmlspecialchars($row['description']) : '-' ?>
       </td>
 
-      <td class="border px-3 py-2 text-xs md:text-sm text-center font-bold whitespace-nowrap">
+      <td class="text-center font-bold whitespace-nowrap">
         <?= $row['max_days_per_year'] ?? '-' ?>
       </td>
 
-      <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
-        <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium
-          <?= $row['gender'] === 'Both'
-              ? 'bg-blue-100 text-blue-800'
+      <td class="whitespace-nowrap">
+        <span class="hr-badge <?= $row['gender'] === 'Both'
+              ? 'hr-badge-info'
               : ($row['gender'] === 'Male'
-                  ? 'bg-green-100 text-green-800'
+                  ? 'hr-badge-success'
                   : ($row['gender'] === 'Female'
-                      ? 'bg-pink-100 text-pink-800'
-                      : 'bg-gray-100 text-gray-800')) ?>">
+                      ? 'hr-badge-purple'
+                      : 'hr-badge-neutral')) ?>">
           <?= htmlspecialchars($row['gender']) ?>
         </span>
       </td>
 
       <!-- ✅ Paid Column -->
-      <td class="border px-3 py-2 text-xs md:text-sm text-center whitespace-nowrap">
-        <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium
-          <?= $row['is_paid'] ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' ?>">
+      <td class="text-center whitespace-nowrap">
+        <span class="hr-badge <?= $row['is_paid'] ? 'hr-badge-success' : 'hr-badge-danger' ?>">
           <?= $row['is_paid'] ? 'Yes' : 'No' ?>
         </span>
       </td>
 
-      <td class="border px-3 py-2 whitespace-nowrap">
+      <td class="whitespace-nowrap">
         <div class="ui-actions flex gap-2">
           <!-- Edit button -->
           <button
@@ -311,14 +295,14 @@ if ($result && $result->num_rows > 0) {
               <?= $row['is_paid'] ?>,
               <?= htmlspecialchars(json_encode($row['rules']), ENT_QUOTES) ?>
             )"
-            class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 text-white rounded hover:bg-gray-900 flex items-center justify-center" data-ui-action="edit" title="Edit leave type" aria-label="Edit leave type" type="button">
+            class="ui-action-icon ui-action ui-action-edit" data-ui-action="edit" title="Edit leave type" aria-label="Edit leave type" type="button">
             <i data-lucide="pencil" aria-hidden="true"></i>
           </button>
 
           <!-- Delete button -->
           <button
             onclick="openDeleteModal(<?= $row['leave_type_id'] ?>)"
-            class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center" data-ui-action="delete" title="Delete leave type" aria-label="Delete leave type" type="button">
+            class="ui-action-icon ui-action ui-action-delete" data-ui-action="delete" title="Delete leave type" aria-label="Delete leave type" type="button">
             <i data-lucide="trash-2" aria-hidden="true"></i>
           </button>
         </div>
@@ -387,9 +371,6 @@ if ($result && $result->num_rows > 0) {
         '<"table-container"t>' +
         '<"flex flex-col md:flex-row justify-between items-start md:items-center mt-4"<"mb-2 md:mb-0"i><"mb-2 md:mb-0"p>>',
       initComplete: function () {
-        $('.dataTables_length select').addClass('border rounded px-2 py-1 text-sm');
-        $('.dataTables_filter input').addClass('border rounded px-3 py-1 text-sm');
-        $('.dataTables_paginate .paginate_button').addClass('px-2 py-1 border rounded mx-1 text-sm');
       }
     });
   });
@@ -397,8 +378,7 @@ if ($result && $result->num_rows > 0) {
 
 
       </div>
-    </main>
-  </div>
+    <?php hr_shell_close(); ?>
 </div>
 
 <!-- Delete Modal -->
@@ -421,54 +401,54 @@ if ($result && $result->num_rows > 0) {
     <form method="POST" class="space-y-3">
       <input type="hidden" name="leave_type_id" id="edit_leave_type_id">
       <div>
-        <label class="block">Leave Name</label>
-        <input type="text" name="leave_name" id="edit_leave_name" class="w-full border p-2 rounded" required>
+        <label class="hr-label">Leave Name</label>
+        <input type="text" name="leave_name" id="edit_leave_name" class="hr-input" required>
       </div>
       <div>
-        <label class="block">Description</label>
-        <textarea name="description" id="edit_description" class="w-full border p-2 rounded"></textarea>
+        <label class="hr-label">Description</label>
+        <textarea name="description" id="edit_description" class="hr-input"></textarea>
       </div>
       <div>
-        <label class="block">Days (per year, or each time for per-event leave; 0 = no limit)</label>
-        <input type="number" name="max_days_per_year" id="edit_max_days" class="w-full border p-2 rounded" min="0">
+        <label class="hr-label">Days (per year, or each time for per-event leave; 0 = no limit)</label>
+        <input type="number" name="max_days_per_year" id="edit_max_days" class="hr-input" min="0">
       </div>
       <div>
-        <label class="block">Gender</label>
-        <select name="gender" id="edit_gender" class="w-full border p-2 rounded">
+        <label class="hr-label">Gender</label>
+        <select name="gender" id="edit_gender" class="hr-input">
           <option value="Both">Both</option>
           <option value="Male">Male</option>
           <option value="Female">Female</option>
         </select>
       </div>
       <div>
-        <label class="block">Paid Leave</label>
-        <select name="is_paid" id="edit_is_paid" class="w-full border p-2 rounded">
+        <label class="hr-label">Paid Leave</label>
+        <select name="is_paid" id="edit_is_paid" class="hr-input">
           <option value="1">Yes (Paid)</option>
           <option value="0">No (Unpaid)</option>
         </select>
       </div>
   <div>
-    <label class="block">Balance</label>
-    <select name="balance_rule" id="edit_balance_rule" class="w-full border p-2 rounded">
+    <label class="hr-label">Balance</label>
+    <select name="balance_rule" id="edit_balance_rule" class="hr-input">
       <option value="yearly">Yearly balance (given each year)</option>
       <option value="per_event">Each time, up to the days above (maternity, paternity)</option>
       <option value="none">No balance (leave without pay)</option>
     </select>
   </div>
   <div>
-    <label class="block">Count</label>
-    <select name="count_rule" id="edit_count_rule" class="w-full border p-2 rounded">
+    <label class="hr-label">Count</label>
+    <select name="count_rule" id="edit_count_rule" class="hr-input">
       <option value="work_days">Work days only (rest days and holidays do not count)</option>
       <option value="calendar_days">Calendar days (maternity, special leave for women)</option>
     </select>
   </div>
   <div class="grid grid-cols-2 gap-2">
-    <label class="block">Months of service needed<input type="number" name="min_service_months" id="edit_min_service_months" min="0" class="w-full border p-2 rounded"></label>
-    <label class="block">Most times per employee<input type="number" name="max_events" id="edit_max_events" min="0" placeholder="no limit" class="w-full border p-2 rounded"></label>
-    <label class="block">Carry over up to (days)<input type="number" name="carry_over_max" id="edit_carry_over_max" min="0" step="0.5" class="w-full border p-2 rounded"></label>
-    <label class="block">Attachment above (days)<input type="number" name="attachment_after_days" id="edit_attachment_after_days" min="0" step="0.5" placeholder="never" class="w-full border p-2 rounded"></label>
-    <label class="block">File ahead (days)<input type="number" name="notice_days" id="edit_notice_days" min="0" class="w-full border p-2 rounded"></label>
-    <label class="block"><input type="checkbox" name="convertible" id="edit_convertible" value="1"> Unused days paid in cash at year end (SIL)</label>
+    <label class="hr-label">Months of service needed<input type="number" name="min_service_months" id="edit_min_service_months" min="0" class="hr-input"></label>
+    <label class="hr-label">Most times per employee<input type="number" name="max_events" id="edit_max_events" min="0" placeholder="no limit" class="hr-input"></label>
+    <label class="hr-label">Carry over up to (days)<input type="number" name="carry_over_max" id="edit_carry_over_max" min="0" step="0.5" class="hr-input"></label>
+    <label class="hr-label">Attachment above (days)<input type="number" name="attachment_after_days" id="edit_attachment_after_days" min="0" step="0.5" placeholder="never" class="hr-input"></label>
+    <label class="hr-label">File ahead (days)<input type="number" name="notice_days" id="edit_notice_days" min="0" class="hr-input"></label>
+    <label class="hr-label"><input type="checkbox" name="convertible" id="edit_convertible" value="1"> Unused days paid in cash at year end (SIL)</label>
   </div>
 
       <div class="ui-modal-footer flex justify-end space-x-2 pt-3">

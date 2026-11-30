@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 $accessScope = hr_view_scope('leave.approve'); // from permissions: 'all', 'department' or 'own'
 
 error_reporting(E_ALL);
@@ -20,10 +21,7 @@ updateModuleHeartbeat('Leave Management');
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title> Leave | Assign Leave</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('Leave | Assign Leave'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", () => lucide.createIcons());
     function openDeleteModal(id) {
@@ -34,27 +32,14 @@ updateModuleHeartbeat('Leave Management');
       document.getElementById("deleteModal").classList.add("hidden");
     }
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 
 <body class="h-screen overflow-hidden">
-
 <div class="flex h-full">
-  <!-- Sidebar -->
-  <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Leave Management | Assign Leave', 'leave'); ?>
 
-  <!-- Main -->
-  <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-4">
-      <div class="flex items-center justify-between border-b">
-            <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Leave Management | Assign Leave</h2>
-        <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-      </div>
 
-      <?php include __DIR__ . '/leavenavbar.php'; ?>
-
-      <div class="bg-white shadow-md rounded-2xl p-8 w-full mx-auto mt-8">
+      <div class="space-y-6">
 
 
 
@@ -179,55 +164,55 @@ $upcomingLeavesRes->close();
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
 
     <!-- Total Employees -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $totalEmployees ?></p>
+            <h3 class="hr-stat-label">Total Employees</h3>
+            <p class="hr-stat-value"><?= $totalEmployees ?></p>
         </div>
         <i data-lucide="users" class="w-10 h-10 text-blue-500"></i>
     </div>
 
     <!-- Total Leave Requests -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Total Leave Requests</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $totalLeaves ?></p>
+            <h3 class="hr-stat-label">Total Leave Requests</h3>
+            <p class="hr-stat-value"><?= $totalLeaves ?></p>
         </div>
         <i data-lucide="file-text" class="w-10 h-10 text-purple-500"></i>
     </div>
 
     <!-- Pending Leaves -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Pending Leaves</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $pendingLeaves ?></p>
+            <h3 class="hr-stat-label">Pending Leaves</h3>
+            <p class="hr-stat-value"><?= $pendingLeaves ?></p>
         </div>
         <i data-lucide="clock" class="w-10 h-10 text-yellow-500"></i>
     </div>
 
     <!-- Approved Leaves -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Approved Leaves</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $approvedLeaves ?></p>
+            <h3 class="hr-stat-label">Approved Leaves</h3>
+            <p class="hr-stat-value"><?= $approvedLeaves ?></p>
         </div>
         <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
     </div>
 
     <!-- Rejected Leaves -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Rejected Leaves</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $rejectedLeaves ?></p>
+            <h3 class="hr-stat-label">Rejected Leaves</h3>
+            <p class="hr-stat-value"><?= $rejectedLeaves ?></p>
         </div>
         <i data-lucide="x-circle" class="w-10 h-10 text-red-500"></i>
     </div>
 
     <!-- Upcoming Leaves -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Upcoming Leaves</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $upcomingLeaves ?></p>
+            <h3 class="hr-stat-label">Upcoming Leaves</h3>
+            <p class="hr-stat-value"><?= $upcomingLeaves ?></p>
         </div>
         <i data-lucide="calendar" class="w-10 h-10 text-indigo-500"></i>
     </div>
@@ -532,7 +517,7 @@ if(isset($empRes)){
 
         <!-- Feedback Message -->
         <?php if ($message): ?>
-        <div class="mb-4 px-4 py-3 rounded-lg text-white <?= $messageType === 'success' ? 'bg-green-500' : 'bg-red-500' ?>">
+        <div class="hr-alert <?= $messageType === 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
           <?= htmlspecialchars($message) ?>
         </div>
         <?php endif; ?>
@@ -540,23 +525,23 @@ if(isset($empRes)){
 
 
         <!-- Leave Assign -->
-<div class="bg-white shadow rounded-2xl p-6">
-  <h3 class="text-lg font-semibold mb-4">Assign Leave</h3>
+<div class="hr-card">
+  <h3 class="hr-card-title">Assign Leave</h3>
   <form method="POST" enctype="multipart/form-data" class="grid grid-cols-2 gap-4"> <!-- 🔥 enctype required for file upload -->
     <?= hr3_form_token_field() ?>
 
     <!-- Employee input -->
     <div>
-      <label class="block">Employee</label>
-      <input type="text" id="employeeInput" name="employee_id" class="w-full border p-2 rounded" placeholder="Type employee name..." autocomplete="off" required>
+      <label class="hr-label">Employee</label>
+      <input type="text" id="employeeInput" name="employee_id" class="hr-input" placeholder="Type employee name..." autocomplete="off" required>
       <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
       <p id="employeeGender" class="mt-1 text-sm text-gray-600 hidden"></p>
     </div>
 
     <!-- Leave Type -->
     <div>
-      <label class="block">Leave Type</label>
-      <select id="leaveTypeSelect" name="leave_type_id" class="w-full border p-2 rounded" required>
+      <label class="hr-label">Leave Type</label>
+      <select id="leaveTypeSelect" name="leave_type_id" class="hr-input" required>
         <option value="">Select Type</option>
         <!-- Options injected by JS -->
       </select>
@@ -572,16 +557,16 @@ if(isset($empRes)){
 
     <!-- Dates -->
     <div>
-      <label class="block">Start Date</label>
-      <input type="date" name="start_date" class="w-full border p-2 rounded" required>
+      <label class="hr-label">Start Date</label>
+      <input type="date" name="start_date" class="hr-input" required>
     </div>
     <div>
-      <label class="block">End Date</label>
-      <input type="date" name="end_date" class="w-full border p-2 rounded" required>
+      <label class="hr-label">End Date</label>
+      <input type="date" name="end_date" class="hr-input" required>
     </div>
     <div class="col-span-2">
-      <label class="block">Duration</label>
-      <select name="half_day" class="w-full border p-2 rounded" data-half-day>
+      <label class="hr-label">Duration</label>
+      <select name="half_day" class="hr-input" data-half-day>
         <option value="">Full day(s)</option>
         <option value="AM">Half day: morning (0.5 day, start date only)</option>
         <option value="PM">Half day: afternoon (0.5 day, start date only)</option>
@@ -590,19 +575,19 @@ if(isset($empRes)){
 
     <!-- Reason -->
     <div class="col-span-2">
-      <label class="block">Reason</label>
-      <textarea name="reason" class="w-full border p-2 rounded"></textarea>
+      <label class="hr-label">Reason</label>
+      <textarea name="reason" class="hr-input"></textarea>
     </div>
 
     <!-- Attachment -->
     <div class="col-span-2">
-      <label class="block">Attachment (optional)</label>
-      <input type="file" name="attachment" class="w-full border p-2 rounded" accept=".pdf,.jpg,.jpeg,.png">
+      <label class="hr-label">Attachment (optional)</label>
+      <input type="file" name="attachment" class="hr-input" accept=".pdf,.jpg,.jpeg,.png">
     </div>
 
     <!-- Submit -->
     <div class="col-span-2 flex justify-end">
-      <button type="submit" name="add_leave_request" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
+      <button type="submit" name="add_leave_request" class="ui-button ui-button-primary w-full sm:w-auto">
         Assign Leave
       </button>
     </div>
@@ -755,40 +740,40 @@ if(isset($empRes)){
 
 
 <!-- Leave Requests Table -->
-<div class="bg-white shadow rounded-2xl p-4 md:p-6">
-  <h3 class="text-lg font-semibold mb-4">Leave Requests</h3>
+<div class="hr-card">
+  <h3 class="hr-card-title">Leave Requests</h3>
   
   <!-- Enhanced Mobile Responsive Container with Horizontal Scroll -->
   <div class="relative">
 
     <div class="overflow-x-auto -mx-4 md:mx-0">
       <div class="min-w-max md:min-w-full inline-block align-middle">
-        <table id="leaveTable" class="ui-table display w-full border-collapse border">
-          <thead class="bg-gray-200">
+        <table id="leaveTable" class="ui-table display">
+          <thead>
             <tr>
-              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Leave Id</th>
-              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Employee</th>
-              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Leave Type</th>
-              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Dates</th>
-              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Days</th>
-              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Status</th>
-              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Approved By</th>
-              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Attachment</th>
-              <th class="border px-3 py-2 whitespace-nowrap text-xs md:text-sm">Actions</th>
+              <th class="whitespace-nowrap">Leave Id</th>
+              <th class="whitespace-nowrap">Employee</th>
+              <th class="whitespace-nowrap">Leave Type</th>
+              <th class="whitespace-nowrap">Dates</th>
+              <th class="whitespace-nowrap">Days</th>
+              <th class="whitespace-nowrap">Status</th>
+              <th class="whitespace-nowrap">Approved By</th>
+              <th class="whitespace-nowrap">Attachment</th>
+              <th class="whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody>
             <?php foreach ($requests as $r): ?>
             <?php $isHighlighted = $requestedId && (int)$r['leave_request_id'] === (int)$requestedId; ?>
-            <tr class="hover:bg-gray-50<?= $isHighlighted ? ' leave-highlight' : '' ?>">
-              <td class="border px-3 py-2 text-xs md:text-sm font-medium"><?= $r['leave_request_id'] ?></td>
-              <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
+            <tr class="<?= $isHighlighted ? ' leave-highlight' : '' ?>">
+              <td class="font-medium"><?= $r['leave_request_id'] ?></td>
+              <td class="whitespace-nowrap">
                 <?= htmlspecialchars($r['emp_first'].' '.$r['emp_last']) ?>
               </td>
-              <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
+              <td class="whitespace-nowrap">
                 <?= htmlspecialchars($r['leave_name']) ?>
               </td>
-              <td class="border px-3 py-2 text-xs md:text-sm">
+              <td>
                 <div class="whitespace-nowrap"><?= $r['start_date'] ?></div>
                 <div class="text-gray-500 text-xs">→</div>
                 <div class="whitespace-nowrap"><?= $r['end_date'] ?></div>
@@ -797,21 +782,20 @@ if(isset($empRes)){
                   <div class="text-xs" style="color:var(--warning-text);margin-top:4px;max-width:240px">⚠ <?= htmlspecialchars($coverageWarning) ?></div>
                 <?php endforeach; endif; ?>
               </td>
-              <td class="border px-3 py-2 text-center text-xs md:text-sm font-bold">
+              <td class="text-center font-bold">
                 <?= (float) $r['total_days'] ?><?= !empty($r['half_day']) ? ' (' . $r['half_day'] . ')' : '' ?>
               </td>
-              <td class="border px-3 py-2 text-xs md:text-sm">
-                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap
-                  <?= $r['status'] == 'Approved' ? 'bg-green-100 text-green-800' : 
-                     ($r['status'] == 'Rejected' ? 'bg-red-100 text-red-800' : 
-                     'bg-yellow-100 text-yellow-800') ?>">
+              <td>
+                <span class="hr-badge <?= $r['status'] == 'Approved' ? 'hr-badge-success' : 
+                     ($r['status'] == 'Rejected' ? 'hr-badge-danger' : 
+                     'hr-badge-warning') ?>">
                   <?= $r['status'] ?>
                 </span>
               </td>
-              <td class="border px-3 py-2 text-xs md:text-sm whitespace-nowrap">
+              <td class="whitespace-nowrap">
                 <?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?>
               </td>
-              <td class="border px-3 py-2 text-center text-xs md:text-sm">
+              <td class="text-center">
                 <?php if (!empty($r['attachment'])): ?>
                   <a href="<?= htmlspecialchars(hr3_file_url('leave', (string) $r['leave_request_id'])) ?>" target="_blank" rel="noopener"
                      class="text-blue-600 hover:underline inline-flex items-center gap-1 whitespace-nowrap">
@@ -825,22 +809,22 @@ if(isset($empRes)){
                   <span class="text-gray-400">-</span>
                 <?php endif; ?>
               </td>
-              <td class="border px-3 py-2">
+              <td>
                 <div class="ui-actions flex gap-1 md:gap-2 justify-start">
                   <?php if ($r['status']=='Pending'): ?>
                     <form method="POST" class="flex gap-1" onsubmit="if (this.dataset.sent) return false; this.dataset.sent = '1';">
                       <?= hr3_form_token_field() ?>
                       <input type="hidden" name="id" value="<?= (int) $r['leave_request_id'] ?>">
-                      <input type="text" name="review_note" maxlength="500" placeholder="Note" aria-label="Note for this decision" class="border rounded px-1 text-xs w-20">
+                      <input type="text" name="review_note" maxlength="500" placeholder="Note" aria-label="Note for this decision" class="hr-input w-20">
                       <button type="submit" name="leave_action" value="Approved"
-                         class="px-2 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-xs whitespace-nowrap flex items-center gap-1 min-w-[60px] justify-center">
+                         class="ui-button ui-button-primary min-w-[60px]">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                         </svg>
                         Approve
                       </button>
                       <button type="submit" name="leave_action" value="Rejected"
-                         class="px-2 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 text-xs whitespace-nowrap flex items-center gap-1 min-w-[60px] justify-center">
+                         class="ui-button ui-button-danger min-w-[60px]">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -852,7 +836,7 @@ if(isset($empRes)){
                   <?php if (in_array($r['status'], ['Pending', 'Approved'], true)): ?>
                   <!-- Cancel (kept for the record; approved days go back to the balance) -->
                   <button onclick="openDeleteModal('<?= (int) $r['leave_request_id'] ?>')" 
-                          class="ui-action-icon ui-action ui-action-delete p-1 md:p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center min-w-[32px] h-full" data-ui-action="delete" title="Cancel leave request" aria-label="Cancel leave request" type="button">
+                          class="ui-action-icon ui-action ui-action-delete min-w-[32px] h-full" data-ui-action="delete" title="Cancel leave request" aria-label="Cancel leave request" type="button">
                     <i data-lucide="x-circle" aria-hidden="true"></i>
                   </button>
                   <?php endif; ?>
@@ -970,9 +954,6 @@ if(isset($empRes)){
         $('.dataTables_scrollBody').css('overflow-x', 'auto');
         
         // Add responsive classes to controls
-        $('.dataTables_length select').addClass('border rounded px-2 py-1 text-sm');
-        $('.dataTables_filter input').addClass('border rounded px-3 py-1 text-sm w-full md:w-auto');
-        $('.dataTables_paginate .paginate_button').addClass('px-2 py-1 border rounded mx-1 text-sm');
       }
     });
     
@@ -1007,7 +988,7 @@ if(isset($empRes)){
     <form method="POST" class="ui-modal-footer flex flex-wrap justify-end gap-3">
       <?= hr3_form_token_field() ?>
       <input type="hidden" name="delete_id" id="confirmDeleteId" value="">
-      <input type="text" name="cancel_reason" maxlength="500" required placeholder="Reason" aria-label="Reason for cancelling" class="w-full border rounded px-2 py-1">
+      <input type="text" name="cancel_reason" maxlength="500" required placeholder="Reason" aria-label="Reason for cancelling" class="hr-input">
       <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
       <button id="confirmDeleteBtn" type="submit" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Cancel leave</button>
     </form>
@@ -1170,8 +1151,8 @@ $employeeGenderResult = hr_one("SELECT gender FROM employees WHERE employee_id =
 
 $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
 ?>
-<div class="max-w-xl mx-auto bg-white p-6 rounded shadow mb-6">
-    <h2 class="text-xl font-bold mb-4">Request Leave</h2>
+<div class="hr-card">
+    <h2 class="hr-card-title">Request Leave</h2>
 
     <!-- Feedback -->
     <?php if ($message): ?>
@@ -1184,8 +1165,8 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
     <form method="POST" enctype="multipart/form-data" class="space-y-4">
         <?= hr3_form_token_field() ?>
         <div>
-            <label class="block mb-1">Leave Type</label>
-            <select id="leaveTypeSelect" name="leave_type_id" class="w-full border p-2 rounded" required>
+            <label class="hr-label">Leave Type</label>
+            <select id="leaveTypeSelect" name="leave_type_id" class="hr-input" required>
                 <option value="">Select Type</option>
                 <?php foreach ($leaveTypes as $lt): ?>
                     <?php
@@ -1209,15 +1190,15 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
 
         <!-- Leave Balance Info -->
         <div id="leaveBalanceContainer" class="mt-4 hidden">
-            <h3 class="text-lg font-semibold mb-2">Your Leave Balance</h3>
+            <h3 class="hr-card-title">Your Leave Balance</h3>
             <div class="ui-table-scroll w-full overflow-x-auto">
-<table class="ui-table w-full border-collapse border">
+<table class="ui-table">
                 <thead>
-                    <tr class="bg-gray-100">
-                        <th class="border p-2 text-left">Leave Type</th>
-                        <th class="border p-2 text-left">Total Days</th>
-                        <th class="border p-2 text-left">Used Days</th>
-                        <th class="border p-2 text-left">Remaining Days</th>
+                    <tr>
+                        <th class="p-2">Leave Type</th>
+                        <th class="p-2">Total Days</th>
+                        <th class="p-2">Used Days</th>
+                        <th class="p-2">Remaining Days</th>
                     </tr>
                 </thead>
                 <tbody id="leaveBalanceTableBody"></tbody>
@@ -1228,16 +1209,16 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
 
         <!-- Dates -->
         <div>
-            <label class="block mb-1">Start Date</label>
-            <input type="date" name="start_date" class="w-full border p-2 rounded" required>
+            <label class="hr-label">Start Date</label>
+            <input type="date" name="start_date" class="hr-input" required>
         </div>
         <div>
-            <label class="block mb-1">End Date</label>
-            <input type="date" name="end_date" class="w-full border p-2 rounded" required>
+            <label class="hr-label">End Date</label>
+            <input type="date" name="end_date" class="hr-input" required>
         </div>
         <div>
-            <label class="block mb-1">Duration</label>
-            <select name="half_day" class="w-full border p-2 rounded" data-half-day>
+            <label class="hr-label">Duration</label>
+            <select name="half_day" class="hr-input" data-half-day>
                 <option value="">Full day(s)</option>
                 <option value="AM">Half day: morning (0.5 day, start date only)</option>
                 <option value="PM">Half day: afternoon (0.5 day, start date only)</option>
@@ -1246,19 +1227,19 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
 
         <!-- Reason -->
         <div>
-            <label class="block mb-1">Reason</label>
-            <textarea name="reason" class="w-full border p-2 rounded"></textarea>
+            <label class="hr-label">Reason</label>
+            <textarea name="reason" class="hr-input"></textarea>
         </div>
 
         <!-- Attachment -->
         <div>
-            <label class="block mb-1">Attachment (optional)</label>
-            <input type="file" name="attachment" class="w-full border p-2 rounded" accept=".pdf,.jpg,.jpeg,.png">
+            <label class="hr-label">Attachment (optional)</label>
+            <input type="file" name="attachment" class="hr-input" accept=".pdf,.jpg,.jpeg,.png">
         </div>
 
         <!-- Submit -->
         <div class="text-right">
-            <button type="submit" name="request_leave" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">Submit Request</button>
+            <button type="submit" name="request_leave" class="ui-button ui-button-primary w-full sm:w-auto">Submit Request</button>
         </div>
     </form>
 </div>
@@ -1347,31 +1328,31 @@ form.querySelector('[data-half-day]')?.addEventListener('change', updateBalanceA
 
 
 <div class="max-w-4xl mx-auto p-4">
-  <h2 class="text-xl font-bold mb-4 text-gray-800">My Leave Requests</h2>
+  <h2 class="hr-card-title">My Leave Requests</h2>
 <div class="ui-table-scroll hidden md:block bg-white rounded shadow overflow-x-auto">
-    <table class="ui-table w-full border-collapse">
-      <thead class="bg-gray-200">
+    <table class="ui-table">
+      <thead>
         <tr>
-          <th class="border px-3 py-2 text-left">#</th>
-          <th class="border px-3 py-2 text-left">Leave Type</th>
-          <th class="border px-3 py-2 text-left">Dates</th>
-          <th class="border px-3 py-2 text-center">Days</th>
-          <th class="border px-3 py-2 text-left">Status</th>
-          <th class="border px-3 py-2 text-left">Approved By</th>
-          <th class="border px-3 py-2 text-left">Attachment</th> <!-- new column -->
-          <th class="border px-3 py-2 text-left">Action</th>
+          <th>#</th>
+          <th>Leave Type</th>
+          <th>Dates</th>
+          <th class="text-center">Days</th>
+          <th>Status</th>
+          <th>Approved By</th>
+          <th>Attachment</th> <!-- new column -->
+          <th>Action</th>
         </tr>
       </thead>
       <tbody>
         <?php foreach ($requests as $r): ?>
-          <tr class="hover:bg-gray-50">
-            <td class="border px-3 py-2"><?= $r['leave_request_id'] ?></td>
-            <td class="border px-3 py-2"><?= htmlspecialchars($r['leave_name']) ?></td>
-            <td class="border px-3 py-2"><?= $r['start_date'] ?> → <?= $r['end_date'] ?></td>
-            <td class="border px-3 py-2 text-center"><?= (float) $r['total_days'] ?><?= !empty($r['half_day']) ? ' (' . $r['half_day'] . ')' : '' ?></td>
-            <td class="border px-3 py-2"><?= $r['status'] ?></td>
-            <td class="border px-3 py-2"><?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?></td>
-            <td class="border px-3 py-2">
+          <tr>
+            <td><?= $r['leave_request_id'] ?></td>
+            <td><?= htmlspecialchars($r['leave_name']) ?></td>
+            <td><?= $r['start_date'] ?> → <?= $r['end_date'] ?></td>
+            <td class="text-center"><?= (float) $r['total_days'] ?><?= !empty($r['half_day']) ? ' (' . $r['half_day'] . ')' : '' ?></td>
+            <td><?= $r['status'] ?></td>
+            <td><?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?></td>
+            <td>
               <?php if (!empty($r['attachment'])): ?>
                 <a href="<?= htmlspecialchars(hr3_file_url('leave', (string) $r['leave_request_id'])) ?>" target="_blank" rel="noopener" class="text-blue-600 hover:underline">
                   View
@@ -1380,13 +1361,13 @@ form.querySelector('[data-half-day]')?.addEventListener('change', updateBalanceA
                 -
               <?php endif; ?>
             </td>
-            <td class="border px-3 py-2">
+            <td>
               <?php if ($r['status'] === 'Pending' || ($r['status'] === 'Approved' && $r['start_date'] > date('Y-m-d'))): ?>
                 <form method="POST" class="flex gap-1" onsubmit="return confirm('Cancel this leave request?');">
                   <?= hr3_form_token_field() ?>
                   <input type="hidden" name="cancel_my_leave" value="<?= (int) $r['leave_request_id'] ?>">
-                  <input type="text" name="cancel_reason" maxlength="500" placeholder="Reason" aria-label="Reason for cancelling" class="border rounded px-1 text-xs w-24"<?= $r['status'] === 'Approved' ? ' required' : '' ?>>
-                  <button type="submit" class="px-2 py-1 bg-red-500 text-white rounded text-xs">Cancel</button>
+                  <input type="text" name="cancel_reason" maxlength="500" placeholder="Reason" aria-label="Reason for cancelling" class="hr-input w-24"<?= $r['status'] === 'Approved' ? ' required' : '' ?>>
+                  <button type="submit" class="ui-button ui-button-danger">Cancel</button>
                 </form>
               <?php elseif (!empty($r['review_note']) || !empty($r['cancel_reason'])): ?>
                 <small class="text-gray-500"><?= htmlspecialchars((string) ($r['cancel_reason'] ?: $r['review_note'])) ?></small>
@@ -1402,7 +1383,7 @@ form.querySelector('[data-half-day]')?.addEventListener('change', updateBalanceA
   <!-- Mobile Cards -->
   <div class="md:hidden space-y-4">
     <?php foreach ($requests as $r): ?>
-      <div class="bg-white rounded shadow p-4 border">
+      <div class="hr-card">
         <div class="flex justify-between mb-2">
           <span class="font-semibold text-gray-700">#</span>
           <span><?= $r['leave_request_id'] ?></span>
@@ -1485,5 +1466,7 @@ else:
 endif; 
 ?>
 
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>
