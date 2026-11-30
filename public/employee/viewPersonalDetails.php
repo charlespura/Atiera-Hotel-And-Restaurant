@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 
@@ -151,10 +152,7 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title><?= $canEditEmployee ? 'Edit Employee' : 'Employee Details' ?></title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head($canEditEmployee ? 'Edit Employee' : 'Employee Details'); ?>
   <style>
     .input-icon-wrapper {
       position: relative;
@@ -178,42 +176,19 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
   <!-- FLEX LAYOUT: Sidebar + Main -->
   <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b ">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 flex items-center">
-            <i data-lucide="<?= $canEditEmployee ? 'edit' : 'user' ?>" class="w-5 h-5 mr-2"></i>
-            <?= $canEditEmployee ? 'Edit Employee' : 'Employee Details' ?>
-          </h2>
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-
-        <!-- Second Header: Submodules -->
-        <?php include __DIR__ . '/employeeNavbar.php'; ?>
+<?php hr_shell_open($canEditEmployee ? 'Employee | Edit Employee' : 'Employee | Employee Details', 'employee'); ?>
 
         <!-- Page Body -->
-        <div class="bg-white shadow-md rounded-2xl p-8 w-full mx-auto mt-6">
+        <div class="hr-card">
 
           <!-- Message Display -->
           <?php if ($message): ?>
-            <div class="mb-6 p-4 rounded-lg flex items-center space-x-2
-              <?= $messageType == 'success' ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-red-100 text-red-800 border border-red-200' ?>">
+            <div class="hr-alert flex items-center space-x-2 <?= $messageType == 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
               <i data-lucide="<?= $messageType == 'success' ? 'check-circle' : 'alert-circle' ?>" class="w-5 h-5"></i>
               <span><?= $message ?></span>
             </div>
@@ -234,60 +209,60 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
               </h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label for="employee_employee_code" class="block text-sm font-medium text-gray-600 mb-1">Employee Code</label>
+                  <label for="employee_employee_code" class="hr-label">Employee Code</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="hash" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="text" id="employee_employee_code" name="employee_code" value="<?php echo safe($employee['employee_code']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                           class="hr-input ui-input" required>
                   </div>
                 </div>
                 <div>
-                  <label for="employee_first_name" class="block text-sm font-medium text-gray-600 mb-1">First Name</label>
+                  <label for="employee_first_name" class="hr-label">First Name</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="user" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="text" id="employee_first_name" name="first_name" value="<?php echo safe($employee['first_name']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                           class="hr-input ui-input" required>
                   </div>
                 </div>
                 <div>
-                  <label for="employee_middle_name" class="block text-sm font-medium text-gray-600 mb-1">Middle Name</label>
+                  <label for="employee_middle_name" class="hr-label">Middle Name</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="user" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="text" id="employee_middle_name" name="middle_name" value="<?php echo safe($employee['middle_name']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="hr-input ui-input"
                            placeholder="Optional">
                   </div>
                 </div>
                 <div>
-                  <label for="employee_last_name" class="block text-sm font-medium text-gray-600 mb-1">Last Name</label>
+                  <label for="employee_last_name" class="hr-label">Last Name</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="user" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="text" id="employee_last_name" name="last_name" value="<?php echo safe($employee['last_name']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                           class="hr-input ui-input" required>
                   </div>
                 </div>
                 <div>
-                  <label for="employee_preferred_name" class="block text-sm font-medium text-gray-600 mb-1">Preferred Name</label>
+                  <label for="employee_preferred_name" class="hr-label">Preferred Name</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="star" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="text" id="employee_preferred_name" name="preferred_name" value="<?php echo safe($employee['preferred_name']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="hr-input ui-input"
                            placeholder="Nickname">
                   </div>
                 </div>
                 <div>
-                  <label for="employee_dob" class="block text-sm font-medium text-gray-600 mb-1">Date of Birth</label>
+                  <label for="employee_dob" class="hr-label">Date of Birth</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="calendar" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="date" id="employee_dob" name="dob" value="<?php echo safe($employee['dob']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                           class="hr-input ui-input">
                   </div>
                 </div>
                 <div>
-                  <label for="employee_gender" class="block text-sm font-medium text-gray-600 mb-1">Gender</label>
+                  <label for="employee_gender" class="hr-label">Gender</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="users" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
-                    <select id="employee_gender" name="gender" class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none">
+                    <select id="employee_gender" name="gender" class="hr-input ui-input">
                       <option value="">Select Gender</option>
                       <option <?php if($employee['gender'] === 'Male') echo 'selected'; ?>>Male</option>
                       <option <?php if($employee['gender'] === 'Female') echo 'selected'; ?>>Female</option>
@@ -306,21 +281,21 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
               </h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label for="employee_personal_email" class="block text-sm font-medium text-gray-600 mb-1">Personal Email</label>
+                  <label for="employee_personal_email" class="hr-label">Personal Email</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="mail" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="email" id="employee_personal_email" name="personal_email" value="<?php echo safe($employee['personal_email']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="hr-input ui-input"
                            placeholder="email@example.com">
                   </div>
                 </div>
                 <div>
-                  <label for="employee_phone" class="block text-sm font-medium text-gray-600 mb-1">Phone Number</label>
+                  <label for="employee_phone" class="hr-label">Phone Number</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="phone" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="text" id="employee_phone" name="phone" value="<?php echo safe($employee['phone']); ?>"
                            placeholder="09171234567"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="hr-input ui-input"
                            pattern="\d{11}" maxlength="11"
                            title="Please enter exactly 11 digits" inputmode="numeric" required>
                   </div>
@@ -336,26 +311,26 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
               </h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label for="employee_hire_date" class="block text-sm font-medium text-gray-600 mb-1">Hire Date</label>
+                  <label for="employee_hire_date" class="hr-label">Hire Date</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="calendar" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="date" id="employee_hire_date" name="hire_date" value="<?php echo safe($employee['hire_date']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required>
+                           class="hr-input ui-input" required>
                   </div>
                 </div>
                 <div>
-                  <label for="employee_end_date" class="block text-sm font-medium text-gray-600 mb-1">End Date</label>
+                  <label for="employee_end_date" class="hr-label">End Date</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="calendar" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="date" id="employee_end_date" name="end_date" value="<?php echo safe($employee['end_date']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                           class="hr-input ui-input">
                   </div>
                 </div>
                 <div>
-                  <label for="employee_department_id" class="block text-sm font-medium text-gray-600 mb-1">Department</label>
+                  <label for="employee_department_id" class="hr-label">Department</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="building" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
-                    <select id="employee_department_id" name="department_id" class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none" required>
+                    <select id="employee_department_id" name="department_id" class="hr-input ui-input" required>
                       <?php while($d = $departments->fetch_assoc()): ?>
                         <option value="<?php echo $d['department_id']; ?>" <?php if($employee['department_id'] == $d['department_id']) echo 'selected'; ?>>
                           <?php echo safe($d['name']); ?>
@@ -365,10 +340,10 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                   </div>
                 </div>
                 <div>
-                  <label for="employee_position_id" class="block text-sm font-medium text-gray-600 mb-1">Position</label>
+                  <label for="employee_position_id" class="hr-label">Position</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="badge" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
-                    <select id="employee_position_id" name="position_id" class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none" required>
+                    <select id="employee_position_id" name="position_id" class="hr-input ui-input" required>
                       <?php while($p = $positions->fetch_assoc()): ?>
                         <option value="<?php echo $p['position_id']; ?>" <?php if($employee['position_id'] == $p['position_id']) echo 'selected'; ?>>
                           <?php echo safe($p['title']); ?>
@@ -378,10 +353,10 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                   </div>
                 </div>
                 <div>
-                  <label for="employee_contract_type_id" class="block text-sm font-medium text-gray-600 mb-1">Contract Type</label>
+                  <label for="employee_contract_type_id" class="hr-label">Contract Type</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="file-text" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
-                    <select id="employee_contract_type_id" name="contract_type_id" class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none">
+                    <select id="employee_contract_type_id" name="contract_type_id" class="hr-input ui-input">
                       <?php while($c = $contracts->fetch_assoc()): ?>
                         <option value="<?php echo $c['contract_type_id']; ?>" <?php if($employee['contract_type_id'] == $c['contract_type_id']) echo 'selected'; ?>>
                           <?php echo safe($c['name']); ?>
@@ -391,10 +366,10 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                   </div>
                 </div>
                 <div>
-                  <label for="employee_status" class="block text-sm font-medium text-gray-600 mb-1">Status</label>
+                  <label for="employee_status" class="hr-label">Status</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="activity" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
-                    <select id="employee_status" name="status" class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none" required>
+                    <select id="employee_status" name="status" class="hr-input ui-input" required>
                       <?php while($s = $statuses->fetch_assoc()): ?>
                         <option value="<?php echo $s['status_id']; ?>" <?php if($employee['status'] == $s['status_id']) echo 'selected'; ?>>
                           <?php echo safe($s['name']); ?>
@@ -407,27 +382,27 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
             </div>
 
             <!-- Salary Info -->
-            <div class="">
+            <div>
               <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
                 <i data-lucide="wallet" class="w-5 h-5 mr-2"></i>
                 Compensation
               </h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label for="employee_salary_currency" class="block text-sm font-medium text-gray-600 mb-1">Currency</label>
+                  <label for="employee_salary_currency" class="hr-label">Currency</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="dollar-sign" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="text" id="employee_salary_currency" name="salary_currency" value="<?php echo safe($employee['salary_currency']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="hr-input ui-input"
                            placeholder="PHP">
                   </div>
                 </div>
                 <div>
-                  <label for="employee_salary_amount" class="block text-sm font-medium text-gray-600 mb-1">Salary Amount</label>
+                  <label for="employee_salary_amount" class="hr-label">Salary Amount</label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="credit-card" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <input type="number" step="0.01" id="employee_salary_amount" name="salary_amount" value="<?php echo safe($employee['salary_amount']); ?>"
-                           class="ui-input border border-gray-300 rounded-lg w-full p-2.5 pl-10 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                           class="hr-input ui-input"
                            placeholder="0.00">
                   </div>
                 </div>
@@ -450,9 +425,8 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
             </div>
           </form>
         </div>
-      </main>
-    </div>
-  </div>
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>
 <?php $conn->close(); ?>

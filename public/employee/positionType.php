@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 include __DIR__ . '/../../config/database/employee.php';
@@ -59,14 +60,11 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
+<?php hr_head('Employee | Position Types'); ?>
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
-<title>Employee | Position Types</title>
-<script src="https://unpkg.com/lucide@latest"></script>
-<link rel="icon" type="image/png" href="../picture/logo2.png" />
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     lucide.createIcons();
@@ -106,44 +104,33 @@ function closeDeleteModal(){
     document.getElementById('deleteModal').classList.add('hidden');
 }
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-100">
-
+<body class="h-screen overflow-hidden">
 <div class="flex h-full">
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Position Types', 'employee'); ?>
 
-    <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-4">
-            <div class="flex items-center justify-between border-b">
-        <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Position Types</h2>
-                <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-            </div>
 
-            <?php include __DIR__ . '/employeeNavbar.php'; ?>
-
-            <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
+            <div class="hr-card">
                 <div class="flex justify-between items-center mb-6">
-                    <h2 class="text-2xl font-semibold">Positions Types</h2>
-                    <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Add Position</button>
+                    <h2 class="hr-card-title">Positions Types</h2>
+                    <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="ui-button ui-button-primary">Add Position</button>
                 </div>
 
             <!-- Mobile Responsive Wrapper -->
-<div class="overflow-x-auto w-full">
-    <table id="positionsTable" class="ui-table min-w-full w-full divide-y divide-gray-200">
-        <thead class="bg-gray-50">
+<div class="ui-table-scroll">
+    <table id="positionsTable" class="ui-table">
+        <thead>
             <tr>
-                <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Code</th>
-                <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Title</th>
-                <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Grade</th>
-                <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Hours/Week</th>
-                <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Created At</th>
-                <th class="px-4 py-2 text-center text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                <th>Code</th>
+                <th>Title</th>
+                <th>Grade</th>
+                <th>Hours/Week</th>
+                <th>Created At</th>
+                <th class="text-center">Actions</th>
             </tr>
         </thead>
 
-        <tbody class="bg-white divide-y divide-gray-200">
+        <tbody>
             <?php
             $sql = "SELECT * FROM positions ORDER BY created_at DESC";
             $result = $empConn->query($sql);
@@ -192,8 +179,7 @@ function closeDeleteModal(){
 </div>
 
             </div>
-        </main>
-    </div>
+        <?php hr_shell_close(); ?>
 </div>
 
 <!-- Add Modal -->
@@ -201,14 +187,14 @@ function closeDeleteModal(){
   <div class="ui-modal-panel bg-white rounded-lg shadow-lg p-6 w-full max-w-md mx-2">
     <h3 class="ui-modal-header text-lg font-semibold mb-4" id="addModalTitle">Add Position</h3>
     <form method="POST">
-      <label for="addModal_code" class="block text-sm font-medium mb-1">Code</label>
-        <input type="text" name="code" placeholder="Code" class="w-full mb-3 p-2 border rounded" required id="addModal_code">
-      <label for="addModal_title" class="block text-sm font-medium mb-1">Position title</label>
-        <input type="text" name="title" placeholder="Title" class="w-full mb-3 p-2 border rounded" required id="addModal_title">
-      <label for="addModal_grade" class="block text-sm font-medium mb-1">Grade</label>
-        <input type="text" name="grade" placeholder="Grade" class="w-full mb-3 p-2 border rounded" id="addModal_grade">
-      <label for="addModal_default_hours_per_week" class="block text-sm font-medium mb-1">Hours per week</label>
-        <input type="number" step="0.01" name="default_hours_per_week" placeholder="Hours per Week" class="w-full mb-3 p-2 border rounded" id="addModal_default_hours_per_week">
+      <label for="addModal_code" class="hr-label">Code</label>
+        <input type="text" name="code" placeholder="Code" class="hr-input mb-3" required id="addModal_code">
+      <label for="addModal_title" class="hr-label">Position title</label>
+        <input type="text" name="title" placeholder="Title" class="hr-input mb-3" required id="addModal_title">
+      <label for="addModal_grade" class="hr-label">Grade</label>
+        <input type="text" name="grade" placeholder="Grade" class="hr-input mb-3" id="addModal_grade">
+      <label for="addModal_default_hours_per_week" class="hr-label">Hours per week</label>
+        <input type="number" step="0.01" name="default_hours_per_week" placeholder="Hours per Week" class="hr-input mb-3" id="addModal_default_hours_per_week">
       <div class="ui-modal-footer flex justify-end space-x-2">
         <button type="button" onclick="closeModal('addModal')" class="ui-button ui-button-secondary px-4 py-2 bg-gray-300 rounded hover:bg-gray-400" data-ui-modal-close>Cancel</button>
         <button type="submit" name="add_position" class="ui-button ui-button-primary px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Add</button>
@@ -223,14 +209,14 @@ function closeDeleteModal(){
     <h3 class="ui-modal-header text-lg font-semibold mb-4" id="editModalTitle">Edit Position</h3>
     <form method="POST">
       <input type="hidden" name="id" id="edit_id">
-      <label for="edit_code" class="block text-sm font-medium mb-1">Code</label>
-        <input type="text" name="code" id="edit_code" placeholder="Code" class="w-full mb-3 p-2 border rounded" required>
-      <label for="edit_title" class="block text-sm font-medium mb-1">Position title</label>
-        <input type="text" name="title" id="edit_title" placeholder="Title" class="w-full mb-3 p-2 border rounded" required>
-      <label for="edit_grade" class="block text-sm font-medium mb-1">Grade</label>
-        <input type="text" name="grade" id="edit_grade" placeholder="Grade" class="w-full mb-3 p-2 border rounded">
-      <label for="edit_hours" class="block text-sm font-medium mb-1">Hours per week</label>
-        <input type="number" step="0.01" name="default_hours_per_week" id="edit_hours" placeholder="Hours per Week" class="w-full mb-3 p-2 border rounded">
+      <label for="edit_code" class="hr-label">Code</label>
+        <input type="text" name="code" id="edit_code" placeholder="Code" class="hr-input mb-3" required>
+      <label for="edit_title" class="hr-label">Position title</label>
+        <input type="text" name="title" id="edit_title" placeholder="Title" class="hr-input mb-3" required>
+      <label for="edit_grade" class="hr-label">Grade</label>
+        <input type="text" name="grade" id="edit_grade" placeholder="Grade" class="hr-input mb-3">
+      <label for="edit_hours" class="hr-label">Hours per week</label>
+        <input type="number" step="0.01" name="default_hours_per_week" id="edit_hours" placeholder="Hours per Week" class="hr-input mb-3">
       <div class="ui-modal-footer flex justify-end space-x-2">
         <button type="button" onclick="closeModal('editModal')" class="ui-button ui-button-secondary px-4 py-2 bg-gray-300 rounded hover:bg-gray-400" data-ui-modal-close>Cancel</button>
         <button type="submit" name="edit_position" class="ui-button ui-button-primary px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save</button>

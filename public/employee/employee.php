@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 require_once __DIR__ . '/../../config/heartbeat.php';
@@ -16,47 +17,18 @@ if (session_status() === PHP_SESSION_NONE) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Employee | View Employees</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- jQuery -->
+<?php hr_head('Employee | View Employees'); ?>
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-  <!-- DataTables CSS & JS -->
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Employee', 'employee'); ?>
 
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
 
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
 
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Employee</h2>
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-
-        <!-- Second Header: Submodules -->
-        <?php include __DIR__ . '/employeeNavbar.php'; ?>
-
-        <!-- Page Body -->
-        <p class="text-gray-600"></p>
-      </main>
-
-      <div class="page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto">
+      <div class="hr-card page-panel">
 
         <?php
         // ==========================
@@ -201,8 +173,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
         <!-- Message Display -->
         <?php if ($message): ?>
-            <div class="mb-6 p-4 rounded-lg flex items-center space-x-2
-                <?= $messageType == 'success' ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-red-100 text-red-800 border border-red-200' ?>">
+            <div class="hr-alert flex items-center space-x-2 <?= $messageType == 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
                 <i data-lucide="<?= $messageType == 'success' ? 'check-circle' : 'alert-circle' ?>" class="w-5 h-5"></i>
                 <span><?= htmlspecialchars($message) ?></span>
                 <button type="button" class="ml-auto" onclick="this.parentElement.remove()">
@@ -213,17 +184,17 @@ if (session_status() === PHP_SESSION_NONE) {
 
         <!-- Search Form -->
         <div class="filter-panel bg-white rounded-xl p-6 w-full mx-auto mb-6">
-            <h2 class="text-xl font-bold mb-4">Search Employees</h2>
+            <h2 class="hr-card-title">Search Employees</h2>
             <form method="get" class="employee-filter-fields grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
-                    <label class="block mb-1 text-sm font-medium">Employee Name</label>
+                    <label class="hr-label text-sm">Employee Name</label>
                     <input type="text" name="search_name"
                            value="<?php echo htmlspecialchars($_GET['search_name'] ?? '', ENT_QUOTES); ?>"
-                           class="border rounded w-full p-2" placeholder="Enter name...">
+                           class="hr-input border rounded" placeholder="Enter name...">
                 </div>
                 <div>
-                    <label class="block mb-1 text-sm font-medium">Department</label>
-                    <select name="department_id" class="border rounded w-full p-2">
+                    <label class="hr-label text-sm">Department</label>
+                    <select name="department_id" class="hr-input border rounded">
                         <option value="">-- All Departments --</option>
                         <?php
                         $departments = $conn->query("SELECT department_id, name FROM departments ORDER BY name");
@@ -236,8 +207,8 @@ if (session_status() === PHP_SESSION_NONE) {
                     </select>
                 </div>
                 <div>
-                    <label class="block mb-1 text-sm font-medium">Position</label>
-                    <select name="position_id" class="border rounded w-full p-2">
+                    <label class="hr-label text-sm">Position</label>
+                    <select name="position_id" class="hr-input border rounded">
                         <option value="">-- All Positions --</option>
                         <?php
                         $positions = $conn->query("SELECT position_id, title FROM positions ORDER BY title");
@@ -250,7 +221,7 @@ if (session_status() === PHP_SESSION_NONE) {
                     </select>
                 </div>
                 <div class="flex items-end">
-                    <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
+                    <button type="submit" class="ui-button ui-button-primary rounded w-full sm:w-auto">
                         Search
                     </button>
                 </div>
@@ -258,14 +229,14 @@ if (session_status() === PHP_SESSION_NONE) {
         </div>
 
         <div class="flex justify-between items-center mb-4">
-            <h2 class="text-xl font-bold">
+            <h2 class="hr-card-title">
                 Employee MasterList
                 <span id="recordCount" class="text-gray-600 font-normal ml-2"></span>
             </h2>
             <!-- Delete Selected Button (hidden by default) -->
             <div id="deleteSelectedBtnContainer" class="hidden">
                 <button onclick="openDeleteModalSelected()"
-                        class="ui-action ui-action-delete bg-red-500 hover:bg-red-700 text-white px-4 py-2 rounded flex items-center space-x-2" data-ui-action="delete" data-ui-action-variant="label" aria-label="Delete selected employees" title="Delete selected employees" type="button">
+                        class="ui-action ui-action-delete rounded space-x-2" data-ui-action="delete" data-ui-action-variant="label" aria-label="Delete selected employees" title="Delete selected employees" type="button">
                     <i data-lucide="trash-2" aria-hidden="true"></i>
                     <span>Delete Selected (<span id="selectedCount">0</span>)</span>
                 </button>
@@ -273,32 +244,32 @@ if (session_status() === PHP_SESSION_NONE) {
         </div>
 
         <!-- Employee Table -->
-        <div class="overflow-x-auto">
-            <table id="employeeTable" class="ui-table table-auto w-full border border-gray-300 text-sm sm:text-base">
+        <div class="ui-table-scroll">
+            <table id="employeeTable" class="ui-table border text-sm">
                 <thead>
-                    <tr class="bg-gray-200">
-                        <th class="border px-4 py-2 text-center w-12">
+                    <tr>
+                        <th class="border text-center w-12">
                             <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)">
                         </th>
-                        <th class="border px-4 py-2">Code</th>
-                        <th class="border px-4 py-2">Name</th>
-                        <th class="border px-4 py-2">Department</th>
-                        <th class="border px-4 py-2">Position</th>
-                        <th class="border px-4 py-2">Action</th>
+                        <th class="border">Code</th>
+                        <th class="border">Name</th>
+                        <th class="border">Department</th>
+                        <th class="border">Position</th>
+                        <th class="border">Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if ($result && $result->num_rows > 0): ?>
                         <?php while($row = $result->fetch_assoc()): ?>
                             <tr class="hover:bg-gray-100">
-                                <td class="border px-4 py-2 text-center">
+                                <td class="border text-center">
                                     <input type="checkbox" class="rowCheckbox" value="<?php echo htmlspecialchars($row['employee_id']); ?>">
                                 </td>
-                                <td class="border px-4 py-2"><?php echo htmlspecialchars($row['employee_code'] ?? ''); ?></td>
-                                <td class="border px-4 py-2"><?php echo htmlspecialchars(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')); ?></td>
-                                <td class="border px-4 py-2"><?php echo htmlspecialchars($row['department'] ?? ''); ?></td>
-                                <td class="border px-4 py-2"><?php echo htmlspecialchars($row['position'] ?? ''); ?></td>
-                                <td class="border px-4 py-2 text-center">
+                                <td class="border"><?php echo htmlspecialchars($row['employee_code'] ?? ''); ?></td>
+                                <td class="border"><?php echo htmlspecialchars(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')); ?></td>
+                                <td class="border"><?php echo htmlspecialchars($row['department'] ?? ''); ?></td>
+                                <td class="border"><?php echo htmlspecialchars($row['position'] ?? ''); ?></td>
+                                <td class="border text-center">
                                     <div class="ui-actions flex items-center justify-center space-x-2">
                                         <!-- Edit Button -->
                                         <a href="viewPersonalDetails.php?id=<?php echo urlencode($row['employee_id']); ?>"
@@ -309,7 +280,7 @@ if (session_status() === PHP_SESSION_NONE) {
                                         <!-- Delete Button -->
                                         <a href="javascript:void(0);"
                                            onclick="openDeleteModal('<?php echo htmlspecialchars($row['employee_id']); ?>')"
-                                           class="ui-action ui-action-delete ui-action-icon p-2 bg-red-500 hover:bg-red-700 text-white rounded flex items-center justify-center" data-ui-action="delete" aria-label="Delete employee" title="Delete employee">
+                                           class="ui-action ui-action-delete ui-action-icon rounded" data-ui-action="delete" aria-label="Delete employee" title="Delete employee">
                                             <i data-lucide="trash-2" aria-hidden="true"></i>
                                         </a>
                                     </div>
@@ -318,7 +289,7 @@ if (session_status() === PHP_SESSION_NONE) {
                         <?php endwhile; ?>
                     <?php else: ?>
                         <!-- <tr>
-                            <td colspan="6" class="border px-4 py-8 text-center text-gray-500">
+                            <td colspan="6" class="border text-center">
                                 No employees found
                             </td>
                         </tr> -->
@@ -396,10 +367,6 @@ if (session_status() === PHP_SESSION_NONE) {
             });
 
             // Style DataTable controls
-            $('.dataTables_filter input').addClass('border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-gray-300');
-            $('.dataTables_length select').addClass('border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-gray-300');
-            $('.dataTables_info').addClass('text-sm text-gray-600 py-2');
-            $('.dataTables_paginate').addClass('flex space-x-1 py-2');
             $('.paginate_button').addClass('px-3 py-1 border rounded hover:bg-gray-100 text-sm');
             // The current page is styled by the shared theme (components.css); a fixed white text
             // color here made the page number invisible once the theme lightened the background.
@@ -513,7 +480,7 @@ if (session_status() === PHP_SESSION_NONE) {
         </script>
 
       </div>
-    </div>
-  </div>
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>
