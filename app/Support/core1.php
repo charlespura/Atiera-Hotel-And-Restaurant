@@ -65,6 +65,38 @@ function hotel_room_free(string $roomId, string $arrival, string $departure, ?st
         [$roomId, $departure, $arrival, (string) $exceptReservation]);
 }
 
+/*
+ * Overbooking guard. hotel_available() and hotel_room_free() only read, so two staff saving at the same moment can
+ * both see the last room free. Every change that takes a room (new confirmed booking, confirm, new dates, room
+ * assignment, check-in) therefore runs in erp_tx() and calls these locks FIRST, then checks again:
+ *   - the second save waits on the lock until the first commits, then its check sees the first booking;
+ *   - "first" matters: InnoDB fixes a transaction's snapshot at its first plain SELECT, so any read before the lock
+ *     would keep showing the room as free;
+ *   - lock order is always room type → room → reservation, so two saves can never wait on each other (deadlock).
+ */
+
+/** Lock a room type until the transaction ends; every save that sells that type queues behind this lock. */
+function hotel_lock_type(string $typeId): void
+{
+    hr_val('SELECT type_id FROM hotel_room_types WHERE type_id = ? FOR UPDATE', [$typeId]);
+}
+
+/** Lock one room until the transaction ends (room assignment and check-in). */
+function hotel_lock_room(string $roomId): void
+{
+    hr_val('SELECT room_id FROM hotel_rooms WHERE room_id = ? FOR UPDATE', [$roomId]);
+}
+
+/** The reservation row as it is now, locked, so its status cannot change under the caller (for example declined meanwhile). */
+function hotel_reservation_locked(string $id): array
+{
+    $row = hr_one('SELECT * FROM hotel_reservations WHERE reservation_id = ? FOR UPDATE', [$id]);
+    if (!$row) {
+        throw new RuntimeException('Reservation not found.');
+    }
+    return $row;
+}
+
 function hotel_reservation(string $id): ?array
 {
     return hr_one("SELECT r.*, CONCAT(g.first_name, ' ', g.last_name) AS guest_name, g.email AS guest_email, g.phone AS guest_phone, g.vip, g.blacklisted,

@@ -64,11 +64,16 @@ if (hr_is_post()) {
                     if (!in_array($room['housekeeping_status'], ['Clean', 'Inspected'], true)) {
                         throw new RuntimeException('Room ' . $room['room_no'] . ' is ' . strtolower($room['housekeeping_status']) . '. Choose a clean room or ask housekeeping.');
                     }
-                    if (!hotel_room_free($room['room_id'], $today, $res['departure'], $res['reservation_id'])
-                        || hr_val("SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status = 'Checked in' AND reservation_id <> ?", [$room['room_id'], $res['reservation_id']])) {
-                        throw new RuntimeException('Room ' . $room['room_no'] . ' is occupied or booked for part of this stay.');
-                    }
-                    erp_tx(static function () use ($res, $room) {
+                    erp_tx(static function () use ($res, $room, $today) {
+                        hotel_lock_room($room['room_id']); // first statement: see the overbooking guard in core1.php
+                        $now = hotel_reservation_locked($res['reservation_id']);
+                        if ($now['status'] !== 'Confirmed') {
+                            throw new RuntimeException('This reservation was just checked in, cancelled or changed. Open it again.');
+                        }
+                        if (!hotel_room_free($room['room_id'], $today, $now['departure'], $now['reservation_id'])
+                            || hr_val("SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status = 'Checked in' AND reservation_id <> ?", [$room['room_id'], $now['reservation_id']])) {
+                            throw new RuntimeException('Room ' . $room['room_no'] . ' is occupied or booked for part of this stay.');
+                        }
                         hr_exec("UPDATE hotel_reservations SET status = 'Checked in', room_id = ?, checked_in_at = NOW() WHERE reservation_id = ?", [$room['room_id'], $res['reservation_id']]);
                         if (hr_in('id_type') !== '' && hr_in('id_number') !== '') {
                             hr_exec('UPDATE hotel_guests SET id_type = ?, id_number = ?, nationality = COALESCE(NULLIF(?, \'\'), nationality), address = COALESCE(NULLIF(?, \'\'), address) WHERE guest_id = ?',
