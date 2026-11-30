@@ -13,7 +13,7 @@ if ($payslip) {
     }
 }
 $list = hr_all("SELECT ps.payslip_id, ps.gross_pay, ps.total_deductions, ps.net_pay, pp.name, pp.pay_date FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
-                 WHERE ps.employee_id = ? AND pp.status = 'Released' ORDER BY pp.end_date DESC LIMIT 48", [$me['employee_id'] ?? '']);
+                 WHERE ps.employee_id = ? AND pp.status = 'Released' ORDER BY pp.end_date DESC", [$me['employee_id'] ?? '']);
 ?>
 <!DOCTYPE html>
 <html lang="en">

@@ -107,7 +107,7 @@ if ($q !== '') {
 }
 $suppliers = hr_all('SELECT s.*, (SELECT COUNT(*) FROM purchase_orders po WHERE po.supplier_id = s.supplier_id AND po.status NOT IN ("Cancelled")) AS po_count,
                             (SELECT COALESCE(SUM(po.total), 0) FROM purchase_orders po WHERE po.supplier_id = s.supplier_id AND po.status NOT IN ("Cancelled", "Pending approval")) AS purchased
-                       FROM suppliers s WHERE ' . implode(' AND ', $where) . ' ORDER BY FIELD(s.status, "Accredited", "Pending", "Inactive", "Blacklisted"), s.name LIMIT 300', $params);
+                       FROM suppliers s WHERE ' . implode(' AND ', $where) . ' ORDER BY FIELD(s.status, "Accredited", "Pending", "Inactive", "Blacklisted"), s.name', $params);
 $counts = array_column(hr_all('SELECT status, COUNT(*) n FROM suppliers GROUP BY status'), 'n', 'status');
 ?>
 <!DOCTYPE html>

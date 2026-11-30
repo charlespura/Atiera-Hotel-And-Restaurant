@@ -204,7 +204,7 @@ if (hr_is_post()) {
 }
 
 // ---- List view data ----
-$cycles = hr_all('SELECT * FROM appraisal_cycles ORDER BY period_start DESC, created_at DESC LIMIT 30');
+$cycles = hr_all('SELECT * FROM appraisal_cycles ORDER BY period_start DESC, created_at DESC');
 $cycleId = hr_get('cycle') ?: ($appraisal['cycle_id'] ?? '');
 $cycle = null;
 foreach ($cycles as $c) {
@@ -243,7 +243,7 @@ if ($cycle) {
            FROM appraisals a JOIN employees e ON e.employee_id = a.employee_id
            LEFT JOIN departments d ON d.department_id = e.department_id LEFT JOIN positions p ON p.position_id = e.position_id
           WHERE a.cycle_id = ? AND {$tabs[$tab][1]} AND $scopeSql
-          ORDER BY d.name, e.first_name, e.last_name LIMIT 500",
+          ORDER BY d.name, e.first_name, e.last_name",
         $params
     );
 }

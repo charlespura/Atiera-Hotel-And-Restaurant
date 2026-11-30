@@ -244,7 +244,7 @@ $departments = hr_department_options(null, true);
 
 <?php elseif ($tab === 'collections'):
     $collections = hr_all('SELECT c.*, cu.name AS customer, i.invoice_no, u.username FROM fin_collections c JOIN fin_customers cu ON cu.customer_id = c.customer_id
-                             LEFT JOIN fin_invoices i ON i.invoice_id = c.invoice_id LEFT JOIN users u ON u.user_id = c.received_by ORDER BY c.created_at DESC LIMIT 300'); ?>
+                             LEFT JOIN fin_invoices i ON i.invoice_id = c.invoice_id LEFT JOIN users u ON u.user_id = c.received_by ORDER BY c.created_at DESC'); ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Receivables</div>
@@ -283,7 +283,7 @@ $departments = hr_department_options(null, true);
     <section class="hr-card">
       <div class="hr-card-title">Receivables</div>
       <?= erp_tabs($tabs, $tab) ?>
-      <?php if ($customer): $open = hr_all("SELECT * FROM fin_invoices WHERE customer_id = ? AND status <> 'Void' ORDER BY invoice_date DESC LIMIT 50", [$customer['customer_id']]); ?>
+      <?php if ($customer): $open = hr_all("SELECT * FROM fin_invoices WHERE customer_id = ? AND status <> 'Void' ORDER BY invoice_date DESC", [$customer['customer_id']]); ?>
         <p><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'customers'])) ?>">← All customers</a></p>
         <div class="hr-section-title"><?= hr_e($customer['name']) ?> <small class="hr-muted"><?= hr_e($customer['code']) ?> · <?= hr_e($customer['type']) ?> · balance <?= hr_money(customer_balance($customer['customer_id'])) ?><?= (float) $customer['credit_limit'] > 0 ? ' of ' . hr_money($customer['credit_limit']) . ' limit' : '' ?></small></div>
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Invoice</th><th>Due</th><th class="hr-num">Total</th><th class="hr-num">Balance</th><th>Status</th></tr></thead><tbody>
@@ -328,7 +328,7 @@ $departments = hr_department_options(null, true);
     $status = in_array(hr_get('status'), ['Unpaid', 'Partially paid', 'Paid', 'Void'], true) ? hr_get('status') : '';
     $invoices = hr_all('SELECT i.*, c.name AS customer FROM fin_invoices i JOIN fin_customers c ON c.customer_id = i.customer_id'
         . ($status !== '' ? ' WHERE i.status = ?' : " WHERE i.status IN ('Unpaid', 'Partially paid') OR i.invoice_date >= DATE_SUB(CURDATE(), INTERVAL 60 DAY)")
-        . ' ORDER BY i.invoice_date DESC, i.invoice_no DESC LIMIT 300', $status !== '' ? [$status] : []); ?>
+        . ' ORDER BY i.invoice_date DESC, i.invoice_no DESC', $status !== '' ? [$status] : []); ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Receivables</div>

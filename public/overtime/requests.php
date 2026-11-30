@@ -122,7 +122,7 @@ if (hr_is_post()) {
     hr_redirect(hr_self());
 }
 
-$mine = hr_all('SELECT * FROM overtime_requests WHERE employee_id = ? ORDER BY work_date DESC, start_at DESC LIMIT 50', [$me['employee_id'] ?? '']);
+$mine = hr_all('SELECT * FROM overtime_requests WHERE employee_id = ? ORDER BY work_date DESC, start_at DESC', [$me['employee_id'] ?? '']);
 $myMonth = (float) hr_val("SELECT COALESCE(SUM(hours), 0) FROM overtime_requests WHERE employee_id = ? AND status = 'Approved' AND work_date BETWEEN ? AND ?",
     [$me['employee_id'] ?? '', date('Y-m-01'), date('Y-m-t')]);
 
@@ -132,7 +132,7 @@ if (hr_can('overtime.approve')) {
     [$where, $params] = hr_scope_filter('overtime.approve');
     $queue = hr_all("SELECT o.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.user_id, d.name AS department_name
                        FROM overtime_requests o JOIN employees e ON e.employee_id = o.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
-                      WHERE o.status = 'Pending' AND o.employee_id <> ? AND $where ORDER BY o.work_date, o.start_at LIMIT 100",
+                      WHERE o.status = 'Pending' AND o.employee_id <> ? AND $where ORDER BY o.work_date, o.start_at",
         [$me['employee_id'] ?? '', ...$params]);
     // What the approver needs to decide: the scheduled shift and the actual clock-in/out that day.
     foreach ($queue as &$row) {

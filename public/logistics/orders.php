@@ -321,7 +321,7 @@ $orders = $tab === 'ready' ? [] : hr_all('SELECT po.*, s.name AS supplier, d.nam
     'receive' => "po.status IN ('Issued', 'Partially received')",
     'all' => '1 = 1',
     default => "po.status IN ('Pending approval', 'Issued', 'Partially received')",
-} . $deptOnly . ' ORDER BY po.created_at DESC LIMIT 200');
+} . $deptOnly . ' ORDER BY po.created_at DESC');
 $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SELECT COUNT(*) FROM supplier_quotes q WHERE q.pr_id = pr.pr_id) AS quotes
                                       FROM purchase_requests pr LEFT JOIN departments d ON d.department_id = pr.department_id WHERE pr.status = 'Approved' ORDER BY pr.needed_by IS NULL, pr.needed_by, pr.created_at") : [];
 ?>

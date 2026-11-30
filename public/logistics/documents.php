@@ -155,7 +155,7 @@ if ($q !== '') {
 }
 $docs = $view ? [] : hr_all('SELECT d.*, dep.name AS department_name, (SELECT COUNT(*) FROM log_attachments a WHERE a.ref_type = d.doc_type AND a.ref_id = d.doc_id) AS files
                                FROM (' . log_doc_union() . ') d LEFT JOIN departments dep ON dep.department_id = d.department_id
-                              WHERE ' . implode(' AND ', $filters) . ' ORDER BY d.doc_date DESC LIMIT 300', $filterParams);
+                              WHERE ' . implode(' AND ', $filters) . ' ORDER BY d.doc_date DESC', $filterParams);
 ?>
 <!DOCTYPE html>
 <html lang="en">

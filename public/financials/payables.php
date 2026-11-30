@@ -299,7 +299,7 @@ $releaseForm = static function (array $v): string {
     $unbilled = hr_all("SELECT po.po_id, po.po_no, s.name AS supplier, SUM(rr.total_value) AS value, COUNT(*) AS deliveries FROM receiving_reports rr JOIN purchase_orders po ON po.po_id = rr.po_id
                           JOIN suppliers s ON s.supplier_id = po.supplier_id WHERE rr.bill_id IS NULL GROUP BY po.po_id ORDER BY MIN(rr.received_date)");
     $bills = hr_all("SELECT b.*, s.name AS supplier, (SELECT status FROM fin_vouchers v WHERE v.source_type = 'fin_bills' AND v.source_id = b.bill_id) AS voucher_status
-                       FROM fin_bills b JOIN suppliers s ON s.supplier_id = b.supplier_id WHERE b.status = 'Open' OR b.created_at >= DATE_SUB(CURDATE(), INTERVAL 60 DAY) ORDER BY b.status = 'Open' DESC, b.due_date LIMIT 300"); ?>
+                       FROM fin_bills b JOIN suppliers s ON s.supplier_id = b.supplier_id WHERE b.status = 'Open' OR b.created_at >= DATE_SUB(CURDATE(), INTERVAL 60 DAY) ORDER BY b.status = 'Open' DESC, b.due_date"); ?>
   <div class="hr-split hr-split-form">
     <div>
       <section class="hr-card">

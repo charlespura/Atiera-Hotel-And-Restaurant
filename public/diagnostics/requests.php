@@ -312,7 +312,7 @@ if (!$view) {
     $rows = hr_all('SELECT r.request_id, r.ref_no, r.patient_name, r.gender, r.position_title, r.schedule_date, r.cost_center, r.status, b.name AS branch_name
                       FROM diag_requests r JOIN diag_branches b ON b.branch_id = r.branch_id
                      WHERE ' . implode(' AND ', $where) . '
-                     ORDER BY r.status = ? DESC, r.created_at DESC LIMIT 300', [...$params, hr_can('diagnostic.approve') ? DIAG_FOR_APPROVAL : DIAG_RETURNED]);
+                     ORDER BY r.status = ? DESC, r.created_at DESC', [...$params, hr_can('diagnostic.approve') ? DIAG_FOR_APPROVAL : DIAG_RETURNED]);
 }
 $canRequest = hr_can('diagnostic.request');
 ?>

@@ -142,9 +142,9 @@ $category = in_array(hr_get('category'), RECORD_CATEGORIES, true) ? hr_get('cate
 $status = in_array(hr_get('status'), ['Active', 'Archived', 'Disposed'], true) ? hr_get('status') : 'Active';
 $list = hr_all("SELECT d.*, dp.name AS department_name FROM records_documents d LEFT JOIN departments dp ON dp.department_id = d.department_id
                  WHERE $where AND d.status = ?" . ($category ? ' AND d.category = ?' : '') . ($q !== '' ? ' AND (d.title LIKE ? OR d.description LIKE ?)' : '') . '
-                 ORDER BY d.updated_at DESC LIMIT 200',
+                 ORDER BY d.updated_at DESC',
     array_merge($params, [$status], $category ? [$category] : [], $q !== '' ? ["%$q%", "%$q%"] : []));
-$due = $canManage ? hr_all("SELECT d.document_id, d.title, d.dispose_after FROM records_documents d WHERE d.status <> 'Disposed' AND d.dispose_after <= CURDATE() ORDER BY d.dispose_after LIMIT 50") : [];
+$due = $canManage ? hr_all("SELECT d.document_id, d.title, d.dispose_after FROM records_documents d WHERE d.status <> 'Disposed' AND d.dispose_after <= CURDATE() ORDER BY d.dispose_after") : [];
 $versions = $view ? hr_all('SELECT * FROM records_versions WHERE document_id = ? ORDER BY version_no DESC', [$view['document_id']]) : [];
 $linked = $view ? hr_all("SELECT matter_id, type, title, status FROM legal_matters WHERE document_id = ?", [$view['document_id']]) : [];
 $departments = array_column(hr_all('SELECT department_id, name FROM departments ORDER BY name'), 'name', 'department_id');

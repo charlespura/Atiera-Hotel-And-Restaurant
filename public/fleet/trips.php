@@ -316,7 +316,7 @@ $showForm = hr_can('trip.request') && (hr_get('new') !== '' || $prefill);
     };
     $trips = hr_all("SELECT t.*, v.plate_no, CONCAT(d.first_name, ' ', d.last_name) AS driver_name, CONCAT(r.first_name, ' ', r.last_name) AS requester
                        FROM fleet_trips t LEFT JOIN fleet_vehicles v ON v.vehicle_id = t.vehicle_id LEFT JOIN employees d ON d.employee_id = t.driver_id LEFT JOIN employees r ON r.employee_id = t.employee_id
-                      WHERE $where ORDER BY " . (in_array($tab, ['queue', 'board', 'driver'], true) ? 't.depart_at' : 't.created_at DESC') . ' LIMIT 300', $params); ?>
+                      WHERE $where ORDER BY " . (in_array($tab, ['queue', 'board', 'driver'], true) ? 't.depart_at' : 't.created_at DESC') . '', $params); ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Trips</div>

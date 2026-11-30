@@ -112,14 +112,14 @@ if (hr_is_post()) {
     hr_redirect(hr_self());
 }
 
-$mine = hr_all('SELECT * FROM ob_requests WHERE employee_id = ? ORDER BY work_date DESC, start_at DESC LIMIT 50', [$me['employee_id'] ?? '']);
+$mine = hr_all('SELECT * FROM ob_requests WHERE employee_id = ? ORDER BY work_date DESC, start_at DESC', [$me['employee_id'] ?? '']);
 $queue = [];
 $decided = [];
 if (hr_can('ob.approve')) {
     [$where, $params] = hr_scope_filter('ob.approve');
     $queue = hr_all("SELECT o.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.user_id, d.name AS department_name
                        FROM ob_requests o JOIN employees e ON e.employee_id = o.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
-                      WHERE o.status = 'Pending' AND o.employee_id <> ? AND $where ORDER BY o.work_date, o.start_at LIMIT 100",
+                      WHERE o.status = 'Pending' AND o.employee_id <> ? AND $where ORDER BY o.work_date, o.start_at",
         [$me['employee_id'] ?? '', ...$params]);
     foreach ($queue as &$row) {
         $row['context'] = hr3_day_context($row['employee_id'], $row['user_id'], $row['work_date']);

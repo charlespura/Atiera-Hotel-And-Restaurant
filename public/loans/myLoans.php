@@ -45,7 +45,7 @@ if (hr_is_post()) {
 
 $loans = hr_all("SELECT l.*, (SELECT COALESCE(SUM(d.amount), 0) FROM employee_loan_deductions d LEFT JOIN payroll_periods pp ON pp.period_id = d.period_id
                                 WHERE d.loan_id = l.loan_id AND (d.separation_id IS NOT NULL OR pp.status = 'Released')) AS paid
-                   FROM employee_loans l WHERE l.employee_id = ? ORDER BY FIELD(l.status, 'Pending', 'Approved', 'Active') DESC, l.created_at DESC LIMIT 50", [$me['employee_id'] ?? '']);
+                   FROM employee_loans l WHERE l.employee_id = ? ORDER BY FIELD(l.status, 'Pending', 'Approved', 'Active') DESC, l.created_at DESC", [$me['employee_id'] ?? '']);
 $owed = 0.0;
 foreach ($loans as &$loan) {
     $loan['balance'] = round(max(0, (float) $loan['principal'] - (float) $loan['paid']), 2);

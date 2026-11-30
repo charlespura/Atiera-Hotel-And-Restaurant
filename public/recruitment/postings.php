@@ -101,7 +101,7 @@ $postings = hr_all(
             (SELECT COUNT(*) FROM applications a WHERE a.posting_id = jp.posting_id AND a.stage = 'Hired') AS hired
        FROM job_postings jp JOIN job_requisitions r ON r.requisition_id = jp.requisition_id
        LEFT JOIN departments d ON d.department_id = r.department_id
-      ORDER BY FIELD(jp.status, 'Published', 'Draft', 'Closed', 'Filled'), jp.created_at DESC LIMIT 200"
+      ORDER BY FIELD(jp.status, 'Published', 'Draft', 'Closed', 'Filled'), jp.created_at DESC"
 );
 ?>
 <!DOCTYPE html>

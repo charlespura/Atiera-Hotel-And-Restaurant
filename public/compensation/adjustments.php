@@ -55,7 +55,7 @@ if (hr_is_post()) {
 $rows = hr_all("SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) AS name, p.title AS position_title, p.grade, g.min_salary, g.max_salary, u.username AS requester
                   FROM compensation_adjustments a JOIN employees e ON e.employee_id = a.employee_id LEFT JOIN positions p ON p.position_id = e.position_id
                   LEFT JOIN salary_grades g ON g.code = p.grade LEFT JOIN users u ON u.user_id = a.requested_by
-                 ORDER BY a.status = 'Pending' DESC, a.created_at DESC LIMIT 200");
+                 ORDER BY a.status = 'Pending' DESC, a.created_at DESC");
 ?>
 <!DOCTYPE html>
 <html lang="en">

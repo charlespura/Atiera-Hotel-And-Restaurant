@@ -24,7 +24,7 @@ $docs = hr_all(
        JOIN applicants ap ON ap.applicant_id = a.applicant_id
        JOIN job_postings jp ON jp.posting_id = a.posting_id
       WHERE d.status = ? AND a.stage NOT IN ('Rejected','Withdrawn')
-      ORDER BY d.updated_at DESC LIMIT 300",
+      ORDER BY d.updated_at DESC",
     [$status]
 );
 ?>

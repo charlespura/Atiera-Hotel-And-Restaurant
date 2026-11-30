@@ -55,7 +55,7 @@ $byBranch = hr_all("SELECT b.name AS label, COUNT(*) AS requests, SUM($done) AS 
 $ledger = hr_all("SELECT r.request_id, r.ref_no, r.patient_name, r.cost_center, b.name AS branch_name, r.schedule_date, r.actual_checkup_date, r.status,
                          r.soa_ref, r.soa_date, r.soa_amount, r.soa_due_date
                     FROM diag_requests r JOIN diag_branches b ON b.branch_id = r.branch_id
-                   WHERE $sqlWhere ORDER BY r.schedule_date DESC, r.ref_no DESC LIMIT 1000", $params);
+                   WHERE $sqlWhere ORDER BY r.schedule_date DESC, r.ref_no DESC", $params);
 
 $branches = hr_all('SELECT branch_id, name FROM diag_branches ORDER BY name');
 $filterLabels = array_filter([
