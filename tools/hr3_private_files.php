@@ -50,7 +50,7 @@ foreach ($targets as [$kind, $table, $key, $column, $folder]) {
             continue;
         }
         $target = hr_private_path($relative);
-        if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0750, true) && !is_dir(dirname($target))) {
+        if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0755, true) && !is_dir(dirname($target))) {
             fwrite(STDERR, "cannot create " . dirname($target) . "\n");
             exit(1);
         }

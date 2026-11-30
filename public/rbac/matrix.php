@@ -25,6 +25,9 @@ if (hr_is_post()) {
     hr_tx(function () use ($permissions, $roleId, &$changes) {
         foreach ($permissions as $perm) {
             $scope = $_POST['scope'][$perm['permission_id']] ?? '';
+            if ($perm['name'] === 'rbac.manage') {
+                $scope = ''; // managing roles stays with Super Admin only
+            }
             if (in_array($scope, ['own', 'department', 'all'], true)) {
                 $changes += hr_exec("INSERT INTO role_permissions (role_id, permission_id, scope) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE scope = VALUES(scope)", [$roleId, $perm['permission_id'], $scope]) > 0 ? 1 : 0;
             } else {
@@ -65,7 +68,7 @@ $short = ['own' => 'O', 'department' => 'D', 'all' => 'A'];
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Module</th><th>Permission</th><th>Scope</th></tr></thead><tbody>
   <?php foreach ($permissions as $perm): ?>
     <tr><td><?= hr_e($perm['module']) ?></td><td><code><?= hr_e($perm['name']) ?></code><br><small class="hr-muted"><?= hr_e($perm['description']) ?></small></td>
-      <td><select class="hr-input" name="scope[<?= hr_e($perm['permission_id']) ?>]"><?= hr_options_map(['' => '— none', 'own' => 'Own', 'department' => 'Department', 'all' => 'All'], $grants[$editRole][$perm['permission_id']] ?? '') ?></select></td></tr>
+      <td><?php if ($perm['name'] === 'rbac.manage'): ?><span class="hr-muted">Super Admin only</span><?php else: ?><select class="hr-input" name="scope[<?= hr_e($perm['permission_id']) ?>]"><?= hr_options_map(['' => '— none', 'own' => 'Own', 'department' => 'Department', 'all' => 'All'], $grants[$editRole][$perm['permission_id']] ?? '') ?></select><?php endif; ?></td></tr>
   <?php endforeach; ?>
   </tbody></table></div>
   <button class="ui-button ui-button-primary" type="submit" style="margin-top:12px">Save</button>

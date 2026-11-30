@@ -78,7 +78,7 @@ function hr3_store_photo(string $jpeg): string
     }
     $relative = 'attendance/' . date('Y') . '/' . bin2hex(random_bytes(16)) . '.jpg';
     $target = hr_private_path($relative);
-    if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0750, true) && !is_dir(dirname($target))) {
+    if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0755, true) && !is_dir(dirname($target))) {
         throw new RuntimeException('The attendance photo folder cannot be created (storage/private/hr).');
     }
     if (file_put_contents($target, $jpeg, LOCK_EX) === false) {
@@ -102,7 +102,7 @@ function hr3_store_face(array $file): string
         throw new RuntimeException('The photo must be a JPG, PNG or WebP image.');
     }
     $dir = hr3_face_dir();
-    if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
+    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
         throw new RuntimeException('The face photo folder cannot be created (storage/private/hr/faces).');
     }
     $name = bin2hex(random_bytes(16)) . '.' . $types[$mime];

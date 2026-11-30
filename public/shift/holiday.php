@@ -385,12 +385,10 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                             <i data-lucide="folder-plus" class="w-4 h-4 mr-2"></i>
                             Add Holiday Type
                         </button>
-                        <form method="POST" class="inline" onsubmit="return confirm('Copy the fixed-date recurring holidays of <?= (int) $current_year ?> to <?= (int) $current_year + 1 ?>?');">
-                            <button type="submit" name="copy_recurring" value="<?= (int) $current_year ?>" class="border border-gray-800 px-4 py-2 rounded-lg inline-flex items-center">
-                                <i data-lucide="copy" class="w-4 h-4 mr-2"></i>
-                                Copy recurring to <?= (int) $current_year + 1 ?>
-                            </button>
-                        </form>
+                        <button type="button" onclick="openCopyModal()" class="border border-gray-800 px-4 py-2 rounded-lg inline-flex items-center">
+                            <i data-lucide="copy" class="w-4 h-4 mr-2"></i>
+                            Copy recurring to <?= (int) $current_year + 1 ?>
+                        </button>
                     </div>
                     
                     <!-- Year Filter -->
@@ -702,6 +700,31 @@ $upcoming_result = $mainConn->query($upcoming_sql);
         </div>
     </div>
 
+    <!-- Copy Recurring Confirmation Modal -->
+    <div id="copyModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="holiday-copyModal-title">
+        <div id="copyModalContent" class="ui-modal-panel bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
+            <div class="flex items-center justify-center mb-4">
+                <div class="bg-blue-100 rounded-full p-3">
+                    <i data-lucide="copy" class="h-8 w-8 text-blue-600"></i>
+                </div>
+            </div>
+            <h2 class="ui-modal-title text-xl font-bold text-center mb-2" id="holiday-copyModal-title">Copy Recurring Holidays</h2>
+            <p class="text-center text-gray-600 mb-6">
+                Copy the fixed-date recurring holidays of <span class="font-semibold"><?= (int) $current_year ?></span> to <span class="font-semibold"><?= (int) $current_year + 1 ?></span>?
+            </p>
+            <form method="POST" class="flex justify-center space-x-3">
+                <button type="button" onclick="closeCopyModal()"
+                        class="ui-button ui-button-secondary px-6 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium transition-all duration-300 transform hover:scale-105" data-ui-modal-close="" aria-label="Cancel">
+                    Cancel
+                </button>
+                <button type="submit" name="copy_recurring" value="<?= (int) $current_year ?>"
+                        class="ui-button ui-button-primary px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-lg">
+                    Yes, Copy
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- Delete Confirmation Modal for Holidays -->
     <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="holiday-deleteModal-title">
         <div id="deleteModalContent" class="ui-modal-panel bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
@@ -848,6 +871,24 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 modalContent.classList.remove('scale-95', 'opacity-0');
                 modalContent.classList.add('scale-100', 'opacity-100');
             }, 10);
+        }
+
+        function openCopyModal() {
+            const modal = document.getElementById('copyModal');
+            const modalContent = document.getElementById('copyModalContent');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeCopyModal() {
+            const modal = document.getElementById('copyModal');
+            const modalContent = document.getElementById('copyModalContent');
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            modal.classList.add('hidden');
         }
 
         function openDeleteModal(holidayId, holidayName) {

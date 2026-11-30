@@ -47,6 +47,10 @@ if (!empty($_SESSION['user_id'])) {
             }
             if (!empty($userRow['reference_image'])) {
                 $profileImage = ltrim($userRow['reference_image'], '/');
+                // Private face photos are served only through the permission-checked file endpoint.
+                if (strncmp($profileImage, 'private:', 8) === 0) {
+                    $profileImage = 'include/hr3File.php?kind=face&id=' . rawurlencode((string) $_SESSION['user_id']);
+                }
                 foreach (['AtieraHotelAndRestaurant/', 'AtieraHr3/'] as $legacyPrefix) {
                     if (strpos($profileImage, $legacyPrefix) === 0) {
                         $profileImage = substr($profileImage, strlen($legacyPrefix));

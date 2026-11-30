@@ -177,3 +177,12 @@ body.app-page > .main-content-wrapper { height: 100%; min-height: 0; }
 .app-page #userInput { background: var(--surface, #fff); color: var(--text, #17243a); border: 1px solid var(--border, #e4e8f0); min-width: 0; }
 .app-page #wakeSettingsPanel { background: var(--surface, #fff); color: var(--text, #17243a); border-color: var(--border, #e4e8f0); }
 .app-page #wakeSettingsPanel .text-white { color: var(--text, #17243a); }
+
+/* Keep the workspace search pinned at the top while the menu scrolls.
+   Negative top/side margins cover the nav padding so links slide under a solid strip. */
+.app-sidebar .sidebar-navigation > .sidebar-search {
+    position: sticky; top: -22px; z-index: 2;
+    margin: -22px -14px 12px; padding: 22px 15px 12px; width: auto;
+    background: var(--surface, #fff);
+    box-shadow: 0 1px 0 var(--border, #e4e8f0);
+}
