@@ -79,13 +79,8 @@ test('no report uses the old fixed shared passwords anymore', () => {
     assert.deepEqual(offenders, []);
 });
 
-test('Timesheet keeps its summary report next to the table export, for Admins and Managers', () => {
+test('Timesheet exports only through the locked table export (no separate report buttons)', () => {
     const page = fs.readFileSync(path.join(root, 'public/timesheet/timesheet.php'), 'utf8');
     assert.match(page, /hr_export_begin\('timesheet_report'/, 'the report is protected like every other export');
-    const links = page.slice(page.indexOf('<?php if (in_array($role, [\'Admin\', \'Manager\'])): ?>\n            <!-- Timesheet report'));
-    assert.ok(links.length > 0, 'the report links are only for Admins and Managers');
-    for (const format of ['pdf', 'excel', 'csv']) {
-        assert.match(links.slice(0, 1200), new RegExp(`'${format}' => \\[`), `${format} report link`);
-    }
-    assert.match(links.slice(0, 1200), /http_build_query\(array_merge\(\$_GET, \['export' => \$format\]\)\)/, 'the report keeps the current filters');
+    assert.doesNotMatch(page, /aria-label="Timesheet report"/, 'the duplicate report buttons stay removed');
 });
