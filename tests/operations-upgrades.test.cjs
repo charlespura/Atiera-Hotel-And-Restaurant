@@ -92,7 +92,7 @@ test('the new pages are in the navigation list, the search, the sidebar and the 
     assert.match(nav, /'loans' => \['requests', 'myLoans'\]/);
     assert.match(nav, /'payroll' => \['periods', 'contributions', 'serviceCharge', 'remittances'\]/);
     assert.match(nav, /'approvals' => \['inbox'\]/);
-    assert.match(nav, /'executive' => \['dashboard'\]/);
+    assert.match(nav, /'executive' => \['dashboard', 'liveOffice'\]/);
     const search = read('app/Support/hr_pages.php');
     for (const page of pages) assert.ok(search.includes(`'/${page}'`), `${page} is in the search`);
     const sidebar = read('resources/views/layouts/navigation.php');

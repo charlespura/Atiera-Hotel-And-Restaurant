@@ -47,7 +47,7 @@ function hr3_navigation_base_path(array $server, ?string $siteRoot = null): stri
     $directory = dirname($script);
     $modules = ['shift', 'leave', 'claims', 'timesheet', 'timeAndattendance', 'timeCheck', 'employee', 'settings', 'user', 'include',
         'careers', 'recruitment', 'applicants', 'onboarding', 'performance', 'recognition', 'competency', 'learning', 'training',
-        'succession', 'ess', 'overtime', 'announcements', 'verify', 'administrative', 'logistics', 'financials', 'hotel', 'restaurant', 'fleet', 'booking', 'staffing', 'payroll', 'compensation', 'benefits', 'diagnostics', 'separation', 'analytics', 'rbac'];
+        'succession', 'ess', 'overtime', 'announcements', 'verify', 'administrative', 'logistics', 'financials', 'hotel', 'restaurant', 'fleet', 'booking', 'staffing', 'payroll', 'compensation', 'benefits', 'diagnostics', 'separation', 'analytics', 'rbac', 'executive'];
     if (in_array(basename($directory), $modules, true)) {
         $directory = dirname($directory);
     }
@@ -93,7 +93,7 @@ function hr3_navigation_pages(): array
         'overtime' => ['requests', 'officialBusiness'],
         'announcements' => ['board'],
         'approvals' => ['inbox'],
-        'executive' => ['dashboard'],
+        'executive' => ['dashboard', 'liveOffice'],
         // ADM Administrative department
         'administrative' => ['facilities', 'records', 'legal', 'visitors'],
         // LOG1 Logistics 1 and FIN Financials

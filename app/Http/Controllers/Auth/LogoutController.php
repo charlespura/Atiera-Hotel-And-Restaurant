@@ -14,6 +14,7 @@ require_once HR3_ROOT . '/app/Support/audit.php';
 require_once HR3_ROOT . '/app/Support/login_security.php';
 require_once HR3_ROOT . '/app/Support/csrf_guard.php';
 require_once HR3_ROOT . '/app/Support/form_token.php';
+require_once HR3_ROOT . '/app/Support/presence.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -48,6 +49,7 @@ if ($userId !== '') {
         'description' => 'Signed out' . ($timedOut ? ' (15 minutes without activity)' : ''),
         'target_user_id' => $userId,
     ]);
+    hr_presence_forget($userId); // the Live Office stops showing which page they had open
 }
 
 try {
