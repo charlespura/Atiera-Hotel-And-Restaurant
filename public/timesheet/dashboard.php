@@ -205,7 +205,7 @@ if ($workforce) {
       <?= $kpi('Present today', 'user-check', $t['present'] . ($t['scheduled'] ? ' <small>of ' . $t['scheduled'] . '</small>' : ''),
           $t['scheduled'] ? ($t['upcoming'] ? $t['upcoming'] . ' still to clock in (shift not started)' : 'Everyone scheduled today') : 'No shifts scheduled today', $timeUrl,
           '<div class="dash-meter" role="img" aria-label="' . $t['present'] . ' of ' . $t['scheduled'] . ' present"><span class="m-present" style="width:' . round($presentPct, 1) . '%"></span><span class="m-late" style="width:' . round($latePct, 1) . '%"></span></div>') ?>
-      <?= $kpi('Late today', 'alarm-clock', (string) $t['late'], 'Clocked in more than ' . DASH_LATE_GRACE_MINUTES . ' min after the shift started', $timeUrl, '', $t['late'] ? 'is-warn' : '') ?>
+      <?= $kpi('Late today', 'alarm-clock', (string) $t['late'], 'Clocked in more than ' . dash_late_grace_minutes() . ' min after the shift started', $timeUrl, '', $t['late'] ? 'is-warn' : '') ?>
       <?= $kpi('Not in yet', 'user-x', (string) $t['not_in'], 'Shift started, no clock-in and no approved leave', $timeUrl, '', $t['not_in'] ? 'is-alert' : '') ?>
       <?= $kpi('On leave today', 'plane', (string) $t['on_leave'], $w['pending_leave'] ? $plural($w['pending_leave'], 'leave request') . ' waiting for a decision' : 'No leave requests waiting', $leaveUrl) ?>
       <?= $kpi('Attendance rate', 'activity', $pct($w['rate']), 'On time ' . $pct($w['on_time_rate']) . ' · ' . $periodLabel
@@ -325,7 +325,7 @@ if ($workforce) {
             </li>
           <?php endforeach; ?>
         </ul>
-        <p class="dash-foot">Absent: scheduled, no clock-in and no approved leave. Late: more than <?= DASH_LATE_GRACE_MINUTES ?> min after the shift started.</p>
+        <p class="dash-foot">Absent: scheduled, no clock-in and no approved leave. Late: more than <?= dash_late_grace_minutes() ?> min after the shift started.</p>
       <?php else: ?>
         <div class="dash-empty"><i data-lucide="award" aria-hidden="true"></i>No late arrivals or absences in the <?= $periodLabel ?>.</div>
       <?php endif; ?>

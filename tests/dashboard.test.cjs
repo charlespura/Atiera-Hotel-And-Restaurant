@@ -72,16 +72,19 @@ test('approvals come only from My approvals, so nothing is counted twice', () =>
     }
 });
 
-test('late, absent, not in yet and leave follow the Time & Attendance rule (15 minutes)', (t) => {
+test('late, absent, not in yet and leave follow the attendance grace setting (same rule as face clock-in)', (t) => {
     const out = runPhp(t, boot + `
         $now = strtotime('2026-11-30 09:00:00');
         $s = fn ($date, $starts, $in, $leave = false) => dash_shift_state($date, $starts, $in, $leave, $now);
+        $g = dash_late_grace_minutes(); // attendance_grace_minutes (Attendance Rules), default 5
+        $at = fn ($base, $seconds) => date('Y-m-d H:i:s', strtotime($base) + $seconds);
         echo json_encode([
-            'onTime' => $s('2026-11-30', '2026-11-30 08:00:00', '2026-11-30 08:15:00'),
-            'late' => $s('2026-11-30', '2026-11-30 08:00:00', '2026-11-30 08:15:01'),
+            'graceMinutes' => $g,
+            'onTime' => $s('2026-11-30', '2026-11-30 08:00:00', $at('2026-11-30 08:00:00', $g * 60)),
+            'late' => $s('2026-11-30', '2026-11-30 08:00:00', $at('2026-11-30 08:00:00', $g * 60 + 1)),
             'leave' => $s('2026-11-30', '2026-11-30 08:00:00', null, true),
             'notIn' => $s('2026-11-30', '2026-11-30 08:00:00', null),
-            'grace' => $s('2026-11-30', '2026-11-30 08:50:00', null),
+            'grace' => $s('2026-11-30', $at('2026-11-30 09:00:00', -($g * 60) + 60), null),
             'later' => $s('2026-11-30', '2026-11-30 15:00:00', null),
             'absent' => $s('2026-11-29', '2026-11-29 08:00:00', null),
             'noShiftIn' => $s('2026-11-29', null, '2026-11-29 10:30:00'),
@@ -91,7 +94,8 @@ test('late, absent, not in yet and leave follow the Time & Attendance rule (15 m
             'noStart' => dash_minutes_late(null, '2026-11-30 08:42:00'),
         ]);`);
     if (!out) return;
-    assert.equal(out.onTime, 'on_time', 'exactly 15 minutes is still on time');
+    assert.ok(out.graceMinutes >= 0, 'the grace comes from the attendance setting');
+    assert.equal(out.onTime, 'on_time', 'exactly the grace minutes is still on time');
     assert.equal(out.late, 'late');
     assert.equal(out.leave, 'leave');
     assert.equal(out.notIn, 'not_in', 'started today, no clock-in');

@@ -8,14 +8,19 @@
  *  - dash_workforce(): HR3 attendance, leave and claims for a team (department scope) or the company (all scope).
  *  - dash_my_day(), dash_personal(): the signed-in person's own shift, clock-in, leave and requests.
  *
- * Late means the first clock-in is more than DASH_LATE_GRACE_MINUTES after the shift starts, the same rule as
- * Time & Attendance (public/timeAndattendance/time.php). "Today" comes from PHP (Asia/Manila), not the database clock.
+ * Late means the first clock-in is more than dash_late_grace_minutes() after the shift starts: the grace setting
+ * on Attendance Rules (attendance_grace_minutes), the same rule as face clock-in and Time & Attendance. "Today" comes from PHP (Asia/Manila), not the database clock.
  */
 require_once __DIR__ . '/hr.php';
 require_once __DIR__ . '/notification_scope.php'; // hr_notification_page_allowed()
 require_once __DIR__ . '/hr3_roster_sql.php'; // staff see only published weeks
+require_once __DIR__ . '/hr3_time.php'; // hr3_rules(): the attendance grace minutes
 
-const DASH_LATE_GRACE_MINUTES = 15;
+/** Grace minutes before a clock-in is late (Attendance Rules → attendance_grace_minutes, default 5). */
+function dash_late_grace_minutes(): int
+{
+    return hr3_rules()['grace'];
+}
 const DASH_PERIODS = [7, 30, 90];
 
 /** Filter chips of the department snapshot: key => [label, department codes]. */
@@ -113,12 +118,12 @@ function dash_shift_state(string $workDate, ?string $starts, ?string $firstIn, b
     $now ??= time();
     $today = date('Y-m-d', $now);
     if ($firstIn) {
-        return $starts && strtotime($firstIn) > strtotime($starts) + DASH_LATE_GRACE_MINUTES * 60 ? 'late' : 'on_time';
+        return $starts && strtotime($firstIn) > strtotime($starts) + dash_late_grace_minutes() * 60 ? 'late' : 'on_time';
     }
     if ($onLeave) {
         return 'leave';
     }
-    if ($workDate > $today || ($workDate === $today && (!$starts || strtotime($starts) + DASH_LATE_GRACE_MINUTES * 60 > $now))) {
+    if ($workDate > $today || ($workDate === $today && (!$starts || strtotime($starts) + dash_late_grace_minutes() * 60 > $now))) {
         return 'upcoming';
     }
     return $workDate === $today ? 'not_in' : 'absent';
@@ -529,7 +534,7 @@ function dash_my_day(): ?array
     }
     $today = date('Y-m-d');
     $now = time();
-    $grace = DASH_LATE_GRACE_MINUTES * 60;
+    $grace = dash_late_grace_minutes() * 60;
     // A schedule may have no shift (no times): it still means "working today".
     $shift = hr_one("SELECT s.name, TIMESTAMP(es.work_date, s.start_time) starts, TIMESTAMP(DATE_ADD(es.work_date, INTERVAL s.is_overnight DAY), s.end_time) ends
                        FROM employee_schedules es LEFT JOIN shifts s ON s.shift_id = es.shift_id WHERE es.employee_id = ? AND es.work_date = ? LIMIT 1", [$empId, $today]);
@@ -770,7 +775,7 @@ function dash_activity(string $where, array $params): array
                        FROM attendance a JOIN employees e ON e.user_id = a.user_id
                        LEFT JOIN employee_schedules es ON es.schedule_id = a.schedule_id LEFT JOIN shifts s ON s.shift_id = es.shift_id
                       WHERE $where ORDER BY a.clock_in DESC LIMIT 8", $params) as $row) {
-        $late = $row['starts'] && strtotime($row['at']) > strtotime($row['starts']) + DASH_LATE_GRACE_MINUTES * 60;
+        $late = $row['starts'] && strtotime($row['at']) > strtotime($row['starts']) + dash_late_grace_minutes() * 60;
         $items[] = ['type' => 'attendance', 'at' => $row['at'], 'who' => $row['who'], 'what' => 'Clocked in at ' . dash_time($row['at']),
             'status' => $late ? 'Late' : 'On time', 'tone' => $late ? 'warning' : 'success'];
     }
