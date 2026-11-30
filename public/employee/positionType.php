@@ -61,9 +61,6 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
 <html lang="en">
 <head>
 <?php hr_head('Employee | Position Types'); ?>
-  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -242,22 +239,9 @@ function closeDeleteModal(){
 <script>
 $(function () {
     $('#positionsTable').DataTable({
-        pageLength: 10,
-        lengthMenu: [5, 10, 25, 50, 100],
         order: [[4, 'desc']],
-        scrollX: true,
-        autoWidth: false,
         columnDefs: [{ targets: 5, orderable: false, searchable: false }],
-        language: {
-            search: 'Search records:',
-            searchPlaceholder: 'Search positions...',
-            lengthMenu: 'Show _MENU_ entries',
-            info: 'Showing _START_ to _END_ of _TOTAL_ positions',
-            infoEmpty: 'No positions to display',
-            emptyTable: 'No positions found.',
-            zeroRecords: 'No matching positions found.',
-            paginate: { previous: 'Prev', next: 'Next' }
-        }
+        language: { emptyTable: 'No positions found.', zeroRecords: 'No matching positions found.' }
     });
 });
 </script>

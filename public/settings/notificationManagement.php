@@ -197,7 +197,6 @@ foreach ($typeCounts as $row) {
 <head>
 <?php hr_head('Settings | Notification Management'); ?>
 <link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/hr-modules.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
 <style>
   .notif-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .notif-group { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
@@ -298,16 +297,13 @@ foreach ($typeCounts as $row) {
     <?php hr_shell_close(); ?>
 </div>
 
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script>
   $(function () {
     $('#notificationsTable').DataTable({
-      pageLength: 25,
-      lengthMenu: [10, 25, 50, 100],
-      order: [[4, 'desc']],
-      columnDefs: [{ orderable: false, targets: [7] }],
-      language: { search: 'Search:', emptyTable: 'No notifications match these filters.' }
+        pageLength: 25,
+        order: [[4, 'desc']],
+        columnDefs: [{ orderable: false, targets: [7] }],
+        language: { emptyTable: 'No notifications match these filters.' }
     });
   });
 </script>

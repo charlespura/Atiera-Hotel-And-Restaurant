@@ -19,7 +19,7 @@ function renderAssets(documentRoot) {
 test('a direct document root loads local compiled utilities before theme adapters exactly once', () => {
     const html = renderAssets(path.join(root, 'public'));
     const urls = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(match => match[1]);
-    assert.equal(urls.length, 16);
+    assert.equal(urls.length, 20);
     // Installable-app tags come first: manifest, home-screen icon, then the service worker loader.
     assert.match(urls[0], /^\/manifest\.webmanifest\?v=\d+$/);
     assert.match(urls[1], /^\/assets\/pwa\/apple-touch-icon\.png\?v=\d+$/);
@@ -28,15 +28,23 @@ test('a direct document root loads local compiled utilities before theme adapter
     assert.match(urls[4], /^\/assets\/css\/theme\.css\?v=\d+$/);
     assert.match(urls[5], /^\/assets\/css\/app\.css\?v=\d+$/);
     assert.match(urls[6], /^\/assets\/css\/sidebar\.css\?v=\d+$/);
-    assert.match(urls[7], /^\/assets\/css\/components\.css\?v=\d+$/);
-    assert.match(urls[8], /^\/assets\/js\/theme\.js\?v=\d+$/);
-    assert.match(urls[9], /^\/assets\/js\/csrf\.js\?v=\d+$/);
-    assert.match(urls[10], /^\/assets\/js\/page-runtime\.js\?v=\d+$/);
-    assert.match(urls[11], /^\/assets\/js\/ui\.js\?v=\d+$/);
-    assert.match(urls[12], /^\/assets\/js\/sidebar\.js\?v=\d+$/);
-    assert.match(urls[13], /^\/assets\/js\/components\.js\?v=\d+$/);
-    assert.match(urls[14], /^\/assets\/js\/table-export\.js\?v=\d+$/);
-    assert.match(urls[15], /^\/assets\/js\/navigation\.js\?v=\d+$/);
+    assert.match(urls[7], /^\/assets\/vendor\/datatables\/css\/dataTables-2\.3\.8\.min\.css\?v=\d+$/);
+    assert.match(urls[8], /^\/assets\/css\/components\.css\?v=\d+$/);
+    assert.match(urls[9], /^\/assets\/js\/theme\.js\?v=\d+$/);
+    assert.match(urls[10], /^\/assets\/js\/csrf\.js\?v=\d+$/);
+    assert.match(urls[11], /^\/assets\/vendor\/jquery\/jquery-3\.7\.1\.min\.js\?v=\d+$/);
+    assert.match(urls[12], /^\/assets\/vendor\/datatables\/js\/dataTables-2\.3\.8\.min\.js\?v=\d+$/);
+    assert.match(urls[13], /^\/assets\/js\/page-runtime\.js\?v=\d+$/);
+    assert.match(urls[14], /^\/assets\/js\/ui\.js\?v=\d+$/);
+    assert.match(urls[15], /^\/assets\/js\/sidebar\.js\?v=\d+$/);
+    assert.match(urls[16], /^\/assets\/js\/components\.js\?v=\d+$/);
+    assert.match(urls[17], /^\/assets\/js\/datatables\.js\?v=\d+$/);
+    assert.match(urls[18], /^\/assets\/js\/table-export\.js\?v=\d+$/);
+    assert.match(urls[19], /^\/assets\/js\/navigation\.js\?v=\d+$/);
+    // jQuery and DataTables run before the page (older pages call $() inline), the shared scripts after it.
+    assert.match(html, /jquery-3\.7\.1\.min\.js\?v=\d+"><\/script>/);
+    assert.match(html, /dataTables-2\.3\.8\.min\.js\?v=\d+"><\/script>/);
+    assert.match(html, /datatables\.js\?v=\d+" defer/);
     // csrf.js wraps fetch() and XMLHttpRequest before page-runtime.js keeps its own copies, so it is not deferred.
     assert.match(html, /csrf\.js\?v=\d+"><\/script>/);
     assert.doesNotMatch(html, /https?:\/\//);

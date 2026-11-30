@@ -163,7 +163,7 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
       <div class="hr-card-title"><span><?= hr_e($order['order_no']) ?> <?= hr_badge($order['status'] === 'Open' ? 'Open' : ($order['status'] === 'Void' ? 'Void' : 'Paid')) ?></span>
         <small><?= hr_e($order['outlet']) ?> · <?= hr_e($order['order_type']) ?><?= $order['table_name'] ? ' · table ' . hr_e($order['table_name']) : '' ?><?= $order['room_no'] ? ' · room ' . hr_e($order['room_no']) : '' ?> · <?= (int) $order['covers'] ?> cover(s)</small></div>
       <?php if ($order['guest_name']): ?><p style="margin-top:0">Guest: <?= hr_e($order['guest_name']) ?> · server <?= hr_e($order['server_name'] ?? '—') ?></p><?php endif; ?>
-      <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Dish</th><th class="hr-num">Qty</th><th class="hr-num">Amount</th><th>Kitchen</th><th></th></tr></thead><tbody>
+      <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Dish</th><th class="hr-num">Qty</th><th class="hr-num">Amount</th><th>Kitchen</th><th></th></tr></thead><tbody>
       <?php foreach ($lines as $l): $void = $l['kitchen_status'] === 'Void'; ?>
         <tr style="<?= $void ? 'opacity:.55;text-decoration:line-through' : '' ?>"><td data-label="Dish"><?= hr_e($l['name']) ?><?= $l['notes'] ? '<br><small class="hr-muted">' . hr_e($l['notes']) . '</small>' : '' ?><?= $void && $l['void_reason'] ? '<br><small class="hr-muted">Void: ' . hr_e($l['void_reason']) . '</small>' : '' ?></td>
           <td data-label="Qty" class="hr-num"><?= (int) $l['qty'] ?></td><td data-label="Amount" class="hr-num"><?= hr_money((float) $l['qty'] * (float) $l['unit_price']) ?></td>

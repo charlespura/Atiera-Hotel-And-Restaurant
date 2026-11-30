@@ -242,7 +242,6 @@ if ($start_date && $end_date) {
 <html lang="en">
 <head>
 <?php hr_head('Shift and Schedule | No Shift Assignment'); ?>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
         .missing-shifts { min-width: 0; }
         .missing-shifts-heading { flex-wrap: wrap; gap: 12px; }

@@ -734,11 +734,6 @@ if(isset($empRes)){
   });
 </script>
 
-
-<!-- Include DataTables CSS -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-
-
 <!-- Leave Requests Table -->
 <div class="hr-card">
   <h3 class="hr-card-title">Leave Requests</h3>
@@ -853,9 +848,6 @@ if(isset($empRes)){
   </div>
 </div>
 
-<!-- jQuery + DataTables JS -->
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
 <style>
   /* Mobile-specific styles for better horizontal scrolling */
@@ -926,36 +918,7 @@ if(isset($empRes)){
 
 <script>
   $(document).ready(function () {
-    $('#leaveTable').DataTable({
-      "pageLength": 10,      // show 10 rows by default
-      "lengthMenu": [5, 10, 25, 50, 100], // rows per page options
-      "ordering": true,      // enable column sorting
-      "searching": true,     // enable search box
-      "autoWidth": false,    // disable auto width
-      "scrollX": true,       // enable horizontal scrolling
-      "scrollCollapse": true, // collapse table when scrolling
-      "fixedColumns": false, // don't fix columns (for better mobile experience)
-      "language": {
-        "search": "🔍 Search:",
-        "lengthMenu": "Show _MENU_ entries",
-        "info": "Showing _START_ to _END_ of _TOTAL_ requests",
-        "paginate": {
-          "first": "First",
-          "last": "Last",
-          "next": "Next",
-          "previous": "Prev"
-        }
-      },
-      // Mobile-friendly layout
-      "dom": '<"flex flex-col md:flex-row justify-between items-start md:items-center mb-4"<"mb-2 md:mb-0"l><"mb-2 md:mb-0"f>><"table-container"t><"flex flex-col md:flex-row justify-between items-start md:items-center mt-4"<"mb-2 md:mb-0"i><"mb-2 md:mb-0"p>>',
-      "initComplete": function() {
-        // Add custom styles after initialization
-        $('.dataTables_scrollHead').css('overflow', 'visible');
-        $('.dataTables_scrollBody').css('overflow-x', 'auto');
-        
-        // Add responsive classes to controls
-      }
-    });
+    $('#leaveTable').DataTable();
     
     // Add touch-friendly scrolling
     let isDown = false;
@@ -1192,7 +1155,7 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
         <div id="leaveBalanceContainer" class="mt-4 hidden">
             <h3 class="hr-card-title">Your Leave Balance</h3>
             <div class="ui-table-scroll w-full overflow-x-auto">
-<table class="ui-table">
+<table class="ui-table" data-no-datatable>
                 <thead>
                     <tr>
                         <th class="p-2">Leave Type</th>

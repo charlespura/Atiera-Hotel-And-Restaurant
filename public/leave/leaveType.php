@@ -219,11 +219,6 @@ if ($result && $result->num_rows > 0) {
   <button type="submit" name="add_leave" class="ui-button ui-button-primary">Add Leave Type</button>
 </form>
 
-
-       <!-- DataTables CSS -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-
-
 <!-- Leave Types Table -->
 <div class="hr-card">
   <h3 class="hr-card-title">Leave Types List</h3>
@@ -340,39 +335,10 @@ if ($result && $result->num_rows > 0) {
 }
 </style>
 
-
-
-<!-- jQuery + DataTables JS -->
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-
 <script>
   
   $(document).ready(function () {
-    $('#leaveTypesTable').DataTable({
-      pageLength: 10,
-      lengthMenu: [5, 10, 25, 50, 100],
-      ordering: true,
-      searching: true,
-      autoWidth: false,
-      scrollX: true,
-      scrollCollapse: true,
-      language: {
-        search: "🔍 Search:",
-        lengthMenu: "Show _MENU_ entries",
-        info: "Showing _START_ to _END_ of _TOTAL_ leave types",
-        paginate: {
-          next: "Next",
-          previous: "Prev"
-        }
-      },
-      dom:
-        '<"flex flex-col md:flex-row justify-between items-start md:items-center mb-4"<"mb-2 md:mb-0"l><"mb-2 md:mb-0"f>>' +
-        '<"table-container"t>' +
-        '<"flex flex-col md:flex-row justify-between items-start md:items-center mt-4"<"mb-2 md:mb-0"i><"mb-2 md:mb-0"p>>',
-      initComplete: function () {
-      }
-    });
+    $('#leaveTypesTable').DataTable({});
   });
 </script>
 

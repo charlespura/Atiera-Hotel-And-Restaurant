@@ -97,7 +97,7 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
 <?php elseif ($tab === 'trial'):
     $rows = report_balances(null, $to); $dr = 0.0; $cr = 0.0; ?>
   <?= report_period_form('trial', $from, $to, false) ?>
-  <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Account</th><th>Type</th><th class="hr-num">Debit</th><th class="hr-num">Credit</th></tr></thead><tbody>
+  <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Account</th><th>Type</th><th class="hr-num">Debit</th><th class="hr-num">Credit</th></tr></thead><tbody>
   <?php foreach ($rows as $r): $b = (float) $r['debit'] - (float) $r['credit']; if (abs($b) < 0.005) continue; $b > 0 ? $dr += $b : $cr -= $b; ?>
     <tr><td data-label="Account"><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td data-label="Type"><?= hr_e($r['type']) ?></td>
       <td data-label="Debit" class="hr-num"><?= $b > 0 ? hr_money($b) : '' ?></td><td data-label="Credit" class="hr-num"><?= $b < 0 ? hr_money(-$b) : '' ?></td></tr>
@@ -113,7 +113,7 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
     $totalRevenue = array_sum(array_map('report_natural', $revenue));
     $totalExpense = array_sum(array_map('report_natural', $expenses)); ?>
   <?= report_period_form('income', $from, $to, true, true) ?>
-  <div class="ui-table-scroll"><table class="ui-table"><tbody>
+  <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><tbody>
     <tr><td colspan="2" class="hr-section-title" style="margin:0">Revenue</td></tr>
     <?php foreach ($revenue as $r): ?><tr><td><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td class="hr-num"><?= hr_money(report_natural($r)) ?></td></tr><?php endforeach; ?>
     <tr><th>Total revenue</th><th class="hr-num"><?= hr_money($totalRevenue) ?></th></tr>
@@ -130,12 +130,12 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
     $earnings = $sum('Revenue') - $sum('Expense'); ?>
   <?= report_period_form('balance', $from, $to, false) ?>
   <div class="hr-grid hr-grid-2">
-    <div class="ui-table-scroll"><table class="ui-table"><tbody>
+    <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><tbody>
       <tr><td colspan="2" class="hr-section-title" style="margin:0">Assets</td></tr>
       <?php foreach ($rows as $r): if ($r['type'] !== 'Asset' || abs(report_natural($r)) < 0.005) continue; ?><tr><td><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td class="hr-num"><?= hr_money(report_natural($r)) ?></td></tr><?php endforeach; ?>
       <tr><th>Total assets</th><th class="hr-num"><?= hr_money($sum('Asset')) ?></th></tr>
     </tbody></table></div>
-    <div class="ui-table-scroll"><table class="ui-table"><tbody>
+    <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><tbody>
       <tr><td colspan="2" class="hr-section-title" style="margin:0">Liabilities</td></tr>
       <?php foreach ($rows as $r): if ($r['type'] !== 'Liability' || abs(report_natural($r)) < 0.005) continue; ?><tr><td><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td class="hr-num"><?= hr_money(report_natural($r)) ?></td></tr><?php endforeach; ?>
       <tr><th>Total liabilities</th><th class="hr-num"><?= hr_money($sum('Liability')) ?></th></tr>
@@ -167,7 +167,7 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
     $cols = ['current' => 'Not yet due', 'd30' => '1–30 days', 'd60' => '31–60', 'd90' => '61–90', 'over' => 'Over 90', 'total' => 'Total'];
     foreach (['Receivables (customers)' => $ar, 'Payables (suppliers)' => $ap] as $title => $data): ?>
     <div class="hr-section-title" style="margin-top:8px"><?= hr_e($title) ?></div>
-    <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Name</th><?php foreach ($cols as $label): ?><th class="hr-num"><?= hr_e($label) ?></th><?php endforeach; ?></tr></thead><tbody>
+    <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Name</th><?php foreach ($cols as $label): ?><th class="hr-num"><?= hr_e($label) ?></th><?php endforeach; ?></tr></thead><tbody>
     <?php foreach ($data as $name => $row): ?><tr><td data-label="Name"><?= hr_e($name) ?></td><?php foreach ($cols as $key => $label): ?><td data-label="<?= hr_e($label) ?>" class="hr-num"><?= isset($row[$key]) ? hr_money($row[$key]) : '—' ?></td><?php endforeach; ?></tr><?php endforeach; ?>
     <?php if (!$data) echo hr_empty(7, 'Nothing outstanding.'); ?>
     </tbody></table></div>
@@ -190,7 +190,7 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
     <?= erp_stat($output - $input >= 0 ? 'VAT payable' : 'Excess input VAT', hr_money(abs($output - $input)), 'For the BIR 2550Q') ?>
   </div>
   <div class="hr-section-title" style="margin-top:16px">Expanded withholding tax per supplier <small class="hr-muted">Issue a BIR 2307 to each; total goes to the 1601-EQ</small></div>
-  <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Supplier</th><th>TIN</th><th class="hr-num">Payments</th><th class="hr-num">Income payment</th><th class="hr-num">Tax withheld</th></tr></thead><tbody>
+  <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Supplier</th><th>TIN</th><th class="hr-num">Payments</th><th class="hr-num">Income payment</th><th class="hr-num">Tax withheld</th></tr></thead><tbody>
   <?php foreach ($ewt as $e): ?><tr><td data-label="Supplier"><?= hr_e($e['name']) ?></td><td data-label="TIN"><?= hr_e($e['tin'] ?? 'Missing') ?></td><td data-label="Payments" class="hr-num"><?= (int) $e['payments'] ?></td>
     <td data-label="Income payment" class="hr-num"><?= hr_money($e['base']) ?></td><td data-label="Tax withheld" class="hr-num"><?= hr_money($e['withheld']) ?></td></tr><?php endforeach; ?>
   <?php if (!$ewt) echo hr_empty(5, 'No tax withheld in this period.'); ?>

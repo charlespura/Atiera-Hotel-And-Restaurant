@@ -286,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const days = data.week_days || [];
-        let html = '<div class="na-table-wrap" tabindex="0" role="region" aria-label="Weekly employee shift schedule. Scroll horizontally to see all days."><div class="na-fullscreen-toolbar"><strong>Weekly schedule</strong><button type="button" class="na-button" data-exit-roster-fullscreen>Exit full screen</button></div><table id="assignScheduleTable"><thead><tr>';
+        let html = '<div class="na-table-wrap" tabindex="0" role="region" aria-label="Weekly employee shift schedule. Scroll horizontally to see all days."><div class="na-fullscreen-toolbar"><strong>Weekly schedule</strong><button type="button" class="na-button" data-exit-roster-fullscreen>Exit full screen</button></div><table id="assignScheduleTable" data-no-datatable><thead><tr>';
         html += '<th class="na-employee-head"><div class="flex items-center gap-2"><input type="checkbox" id="selectAllRows" class="na-checkbox" aria-label="Select all employees"><span>Employee</span></div></th>';
         days.forEach((day, index) => {
             const holiday = data.holidays && data.holidays[day];

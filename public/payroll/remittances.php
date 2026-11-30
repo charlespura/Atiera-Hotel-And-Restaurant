@@ -93,7 +93,7 @@ $due = [
     <?php if ($tab === 'bir'): ?>
     <section class="hr-card">
       <div class="hr-card-title">BIR Form 1601-C · <?= hr_e($period) ?> <small>Monthly remittance return of income taxes withheld on compensation</small></div>
-      <div class="ui-table-scroll"><table class="ui-table" data-export-title="BIR 1601-C <?= hr_e($period) ?>"><thead><tr><th>Line</th><th>Item</th><th class="hr-num">Amount</th></tr></thead><tbody>
+      <div class="ui-table-scroll"><table class="ui-table" data-no-datatable data-export-title="BIR 1601-C <?= hr_e($period) ?>"><thead><tr><th>Line</th><th>Item</th><th class="hr-num">Amount</th></tr></thead><tbody>
       <?php foreach ($bir['lines'] as [$line, $label, $amount]): ?>
         <tr><td data-label="Line"><?= hr_e($line) ?></td><td data-label="Item"><?= hr_e($label) ?></td><td data-label="Amount" class="hr-num"><?= in_array($line, ['22', '27'], true) ? '<strong>' . hr_money($amount) . '</strong>' : hr_money($amount) ?></td></tr>
       <?php endforeach; ?>

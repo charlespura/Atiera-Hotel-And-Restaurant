@@ -235,9 +235,6 @@ while ($empRow = $empResult->fetch_assoc()) {
 <html lang="en">
 <head>
 <?php hr_head('Time and Attendance | Absence Management'); ?>
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 </head>
 <body class="h-screen overflow-hidden bg-gray-50">
 
@@ -561,8 +558,6 @@ lucide.createIcons();
 $(document).ready(function () {
     $('#absencesTable').DataTable({
         pageLength: 25,
-        ordering: true,
-        searching: true,
         order: [[0, 'desc']]
     });
 });

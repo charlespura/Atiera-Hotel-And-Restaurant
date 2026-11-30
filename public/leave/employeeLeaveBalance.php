@@ -290,9 +290,6 @@ $reopen = (string) ($_POST['open_employee'] ?? '');
   </div>
 </div>
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script>
 function openBalances(id) {
   const modal = document.getElementById('balanceModal');
@@ -312,18 +309,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBalance
 
 $(function () {
   $('#balanceTable').DataTable({
-    pageLength: 25,
-    lengthMenu: [10, 25, 50, 100],
-    order: [[0, 'asc']],
-    columnDefs: [{ orderable: false, targets: 5 }],
-    autoWidth: false,
-    language: {
-      search: 'Search:',
-      lengthMenu: 'Show _MENU_ employees',
-      info: 'Showing _START_ to _END_ of _TOTAL_ employees',
-      emptyTable: 'No leave balances for this year.',
-      paginate: { previous: 'Prev', next: 'Next' }
-    }
+      pageLength: 25,
+      order: [[0, 'asc']],
+      columnDefs: [{ orderable: false, targets: 5 }],
+      language: { emptyTable: 'No leave balances for this year.' }
   });
   if (window.lucide) lucide.createIcons();
   <?php if ($reopen !== '' && isset($byEmployee[$reopen])): ?>openBalances(<?= json_encode($reopen) ?>);<?php endif; ?>

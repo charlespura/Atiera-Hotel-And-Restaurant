@@ -131,7 +131,7 @@ if ($selected_role) {
         
 <!-- Schedule Table -->
 <div class="overflow-y-auto max-h-[500px] mb-6 border border-gray-400 rounded-lg shadow print-table-container">
-    <table class="w-full table-fixed border-collapse print-table">
+    <table class="w-full table-fixed border-collapse print-table" data-no-datatable>
     <thead class="bg-gray-100">
     <tr>
         <!-- Sticky Employee Column -->

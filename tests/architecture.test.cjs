@@ -39,7 +39,7 @@ test('the asset manifest resolves every dependency and loads compiled styles bef
     const assets = phpJson(`echo json_encode(require getenv('HR_ARCH_ROOT') . '/config/assets.php');`);
     assert.equal(new Set(assets).size, assets.length, 'shared assets must not be duplicated');
     for (const asset of assets) {
-        assert.match(asset, /^assets\/(css|js)\/[a-z0-9.-]+\.(css|js)$/i);
+        assert.match(asset, /^assets\/(?:css|js|vendor\/[a-z0-9-]+(?:\/(?:css|js))?)\/[a-z0-9.-]+\.(css|js)$/i);
         assert.ok(fs.statSync(path.join(root, 'public', asset)).isFile(), asset);
     }
     assert.equal(assets[0], 'assets/css/tailwind.css');
@@ -56,6 +56,10 @@ test('the asset manifest resolves every dependency and loads compiled styles bef
     before('assets/js/ui.js', 'assets/js/sidebar.js');
     before('assets/js/sidebar.js', 'assets/js/components.js');
     before('assets/js/components.js', 'assets/js/navigation.js');
+    before('assets/vendor/jquery/jquery-3.7.1.min.js', 'assets/vendor/datatables/js/dataTables-2.3.8.min.js');
+    before('assets/vendor/datatables/js/dataTables-2.3.8.min.js', 'assets/js/datatables.js');
+    before('assets/js/components.js', 'assets/js/datatables.js');
+    before('assets/js/datatables.js', 'assets/js/table-export.js');
     assert.ok(assets.filter(asset => asset.endsWith('.css')).every(asset => assets.indexOf(asset) < assets.indexOf('assets/js/theme.js')));
 });
 

@@ -974,9 +974,6 @@ if (PHP_SAPI === 'cli') {
 <html lang="en">
 <head>
 <?php hr_head('Settings | Email Notification'); ?>
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/hr-modules.css">
 <style>@media (max-width: 1100px) { .email-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 640px) { .email-tiles { grid-template-columns: 1fr; } }</style>
 </head>

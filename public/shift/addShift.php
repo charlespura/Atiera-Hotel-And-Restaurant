@@ -258,31 +258,11 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
     </div>
 </div>
 
-<!-- jQuery + DataTables -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
 <script>
 $(document).ready(function () {
     $('#shiftsTable').DataTable({
-        "pageLength": 10,
-        "lengthMenu": [5, 10, 25, 50, 100],
-        "ordering": true,
-        "searching": true,
-        "language": {
-            "search": "🔍 Search:",
-            "lengthMenu": "Show _MENU_ entries",
-            "info": "Showing _START_ to _END_ of _TOTAL_ shifts",
-            "paginate": {
-                "first": "First",
-                "last": "Last",
-                "next": "Next",
-                "previous": "Prev"
-            }
-        },
-        // Disable sorting on the Actions column
-        "columnDefs": [
+        columnDefs: [
             { "orderable": false, "targets": 6 }
         ]
     });

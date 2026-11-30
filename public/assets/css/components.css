@@ -189,6 +189,27 @@ table.ui-table { width: 100%; border-collapse: collapse; border-spacing: 0; bord
 :is(.dataTables_scrollBody, .dt-scroll-body) { overflow-x: auto !important; border: 1px solid var(--border) !important; border-radius: 0 0 10px 10px; }
 :is(.dataTables_scrollHead, .dt-scroll-head) { border: 1px solid var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; }
 :is(.dataTables_scrollHead, .dt-scroll-head) table { margin-bottom: 0 !important; }
+/* DataTables 2 (assets/js/datatables.js): controls stay put while the table cell scrolls sideways. */
+.dt-container .dt-layout-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0; }
+.dt-container .dt-layout-row.dt-layout-table { display: block; }
+.dt-container .dt-layout-table > .dt-layout-cell { display: block; width: 100%; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--border); border-radius: 10px; }
+.dt-container .dt-layout-table > .dt-layout-cell > table.dataTable { margin: 0 !important; }
+.dt-container .dt-layout-cell { padding: 0 !important; }
+.dt-container .dt-paging nav { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.dt-container .dt-paging .dt-paging-button.ellipsis { border: 0 !important; background: transparent !important; }
+/* The DataTables stylesheet colors its page buttons with !important (white on hover, black-ish when disabled);
+   these selectors match its specificity so the theme colors win in light and dark mode. */
+div.dt-container .dt-paging .dt-paging-button, div.dt-container .dt-paging .dt-paging-button:hover { color: var(--text) !important; }
+div.dt-container .dt-paging .dt-paging-button:hover { border-color: var(--border) !important; background: var(--surface-muted) !important; }
+div.dt-container .dt-paging .dt-paging-button.current, div.dt-container .dt-paging .dt-paging-button.current:hover { color: var(--accent) !important; border-color: var(--accent) !important; background: var(--accent-soft) !important; }
+div.dt-container .dt-paging .dt-paging-button.disabled, div.dt-container .dt-paging .dt-paging-button.disabled:hover, div.dt-container .dt-paging .dt-paging-button.disabled:active { color: var(--subtle) !important; border-color: var(--border) !important; background: var(--surface) !important; }
+.dt-container .dt-processing { z-index: 5; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--muted); box-shadow: var(--shadow-panel); }
+.dt-container .dt-processing > div:last-child { display: none; }
+table.dataTable thead > tr > th.dt-orderable-asc, table.dataTable thead > tr > th.dt-orderable-desc { cursor: pointer; }
+table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover { color: var(--text) !important; }
+/* One page of rows needs no page-size menu or pager; five rows or fewer need no search box. */
+.dt-container.hr-dt-single-page :is(.dt-length, .dt-paging) { display: none; }
+.dt-container.hr-dt-tiny .dt-search { display: none; }
 
 /* Existing page callbacks still own opening, saving, canceling and deleting. */
 .ui-modal {
@@ -259,7 +280,7 @@ table.ui-table { width: 100%; border-collapse: collapse; border-spacing: 0; bord
   :is(.dataTables_paginate, .dt-paging) { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { .ui-action, .ui-button { transition: none; } }
-@media print { .ui-actions, .ui-action, .ui-modal, .dataTables_filter, .dataTables_length, .dataTables_paginate { display: none !important; } .ui-table-scroll { overflow: visible; border: 0; } }
+@media print { .ui-actions, .ui-action, .ui-modal, .dataTables_filter, .dataTables_length, .dataTables_paginate, .dt-search, .dt-length, .dt-paging, .dt-processing { display: none !important; } .dt-container .dt-layout-table > .dt-layout-cell { overflow: visible; border: 0; } .ui-table-scroll { overflow: visible; border: 0; } }
 
 /* Shared password/NFC gate: native method buttons retain keyboard activation. */
 .ui-verification-frame { display: flex; min-height: calc(100dvh - 48px); align-items: center; justify-content: center; }

@@ -213,11 +213,8 @@ $upcoming_result = $mainConn->query($upcoming_sql);
 <html lang="en">
 <head>
 <?php hr_head('Shift and Schedule | Holiday'); ?>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <style>
@@ -261,10 +258,9 @@ $upcoming_result = $mainConn->query($upcoming_sql);
 
             // Initialize DataTable
             $('#holidaysTable').DataTable({
-                "order": [[2, "asc"]], // Sort by date
-                "pageLength": 25,
-                "lengthMenu": [10, 25, 50, 100],
-                "columnDefs": [
+                order: [[2, "asc"]],
+                pageLength: 25,
+                columnDefs: [
                     { "orderable": false, "targets": [7] } // Disable sorting on actions column
                 ]
             });
