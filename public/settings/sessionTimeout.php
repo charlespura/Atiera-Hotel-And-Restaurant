@@ -58,23 +58,13 @@ if (!in_array($current, $choices, true)) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Settings | Session Timeout</title>
-<link rel="icon" type="image/png" href="../picture/logo2.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<?php hr_head('Settings | Session Timeout'); ?>
 <link rel="stylesheet" href="<?= hr_e(hr3_url('/assets/css/hr-modules.css')) ?>">
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-  <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-  <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-4 hr-page">
-      <div class="flex items-center justify-between border-b">
-        <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings | Session Timeout</h2>
-        <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-      </div>
-      <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
+<?php hr_shell_open('Settings | Session Timeout', 'settings'); ?>
+
       <?php hr_render_flashes(); ?>
 
       <?php if (!$ready): ?>
@@ -107,8 +97,7 @@ if (!in_array($current, $choices, true)) {
           <li>Every change is recorded in the audit trail.</li>
         </ul>
       </section>
-    </main>
-  </div>
+    <?php hr_shell_close(); ?>
 </div>
 </body>
 </html>

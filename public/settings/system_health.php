@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 require_once HR3_ROOT . '/app/Support/system_status.php';
 require_once HR3_ROOT . '/app/Support/backup.php';
 require_once HR3_ROOT . '/app/Support/form_token.php';
@@ -195,11 +196,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Settings | Monitoring & Maintenance </title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
+<?php hr_head('Settings | Monitoring & Maintenance'); ?>
   <style>
     /* Prevent text truncation for filenames */
     .no-truncate {
@@ -207,7 +204,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
       white-space: normal !important;
       word-break: break-all !important;
     }
-    
+
     /* Ensure the container doesn't truncate */
     .filename-container {
       max-width: none !important;
@@ -221,37 +218,12 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Settings | Monitoring & Maintenance', 'settings'); ?>
 
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings | Monitoring & Maintenance</h2>
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-
-        <!-- Second Header: Submodules -->
-        <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
-
-        <!-- Page Body -->
-        <p class="text-gray-600"></p>
-      </main>
-
-      <div class="bg-white shadow-lg rounded-2xl p-8 mx-6">
+      <div class="space-y-6">
         <!-- Dashboard Header -->
         <div class="mb-10">
           <h1 class="text-3xl font-bold text-gray-800">HRMS-HR3 Monitoring Dashboard</h1>
@@ -273,11 +245,11 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
               <div class="p-3.5 bg-blue-500 rounded-xl shadow-sm">
                 <i data-lucide="hard-drive" class="w-7 h-7 text-white"></i>
               </div>
-              <span class="text-sm font-semibold px-3 py-1.5 rounded-full <?php echo $diskPercent > 90 ? 'bg-red-100 text-red-800 border border-red-200' : ($diskPercent > 70 ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' : 'bg-green-100 text-green-800 border border-green-200'); ?>">
+              <span class="hr-badge rounded-full <?php echo $diskPercent > 90 ? 'hr-badge-danger border border-red-200' : ($diskPercent > 70 ? 'hr-badge-warning border border-yellow-200' : 'hr-badge-success border border-green-200'); ?>">
                 <?php echo $diskPercent > 90 ? 'Critical' : ($diskPercent > 70 ? 'Warning' : 'Normal'); ?>
               </span>
             </div>
-            <h3 class="text-lg font-semibold text-gray-800 mb-3">Disk Usage</h3>
+            <h3 class="hr-card-title">Disk Usage</h3>
             <div class="mb-5">
               <div class="flex justify-between items-center text-sm text-gray-700 mb-2">
                 <span class="font-medium">Usage</span>
@@ -297,11 +269,11 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
               <div class="p-3.5 bg-purple-500 rounded-xl shadow-sm">
                 <i data-lucide="cpu" class="w-7 h-7 text-white"></i>
               </div>
-              <span class="text-sm font-semibold px-3 py-1.5 rounded-full <?php echo $memPercent > 85 ? 'bg-red-100 text-red-800 border border-red-200' : ($memPercent > 70 ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' : 'bg-green-100 text-green-800 border border-green-200'); ?>">
+              <span class="hr-badge rounded-full <?php echo $memPercent > 85 ? 'hr-badge-danger border border-red-200' : ($memPercent > 70 ? 'hr-badge-warning border border-yellow-200' : 'hr-badge-success border border-green-200'); ?>">
                 <?php echo $memPercent > 85 ? 'Critical' : ($memPercent > 70 ? 'Warning' : 'Normal'); ?>
               </span>
             </div>
-            <h3 class="text-lg font-semibold text-gray-800 mb-3">PHP Memory</h3>
+            <h3 class="hr-card-title">PHP Memory</h3>
             <div class="mb-5">
               <div class="flex justify-between items-center text-sm text-gray-700 mb-2">
                 <span class="font-medium">Usage</span>
@@ -321,11 +293,11 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
               <div class="p-3.5 <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-500' : 'bg-red-500'; ?> rounded-xl shadow-sm">
                 <i data-lucide="database" class="w-7 h-7 text-white"></i>
               </div>
-              <span class="text-sm font-semibold px-3 py-1.5 rounded-full <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-red-100 text-red-800 border border-red-200'; ?>">
+              <span class="hr-badge rounded-full <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'hr-badge-success border border-green-200' : 'hr-badge-danger border border-red-200'; ?>">
                 <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'Online' : 'Offline'; ?>
               </span>
             </div>
-            <h3 class="text-lg font-semibold text-gray-800 mb-2">Database</h3>
+            <h3 class="hr-card-title">Database</h3>
             <p class="text-sm text-gray-600 mb-4 font-medium truncate"><?php echo htmlspecialchars(getDBCredentials('main')['db']); ?> · every department</p>
             <div class="flex items-center text-sm <?php echo strpos($dbStatusMain, 'Successful') !== false ? 'text-green-600' : 'text-red-600'; ?>">
               <i data-lucide="<?php echo strpos($dbStatusMain, 'Successful') !== false ? 'check-circle' : 'x-circle'; ?>" class="w-5 h-5 mr-2"></i>
@@ -349,7 +321,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
               </div>
               <span class="text-sm font-semibold px-3 py-1.5 rounded-full <?php echo $backupTone[1]; ?>"><?php echo $backupTone[2]; ?></span>
             </div>
-            <h3 class="text-lg font-semibold text-gray-800 mb-2">Backups</h3>
+            <h3 class="hr-card-title">Backups</h3>
             <dl class="text-sm text-gray-700 space-y-1 mb-4">
               <div><dt class="inline font-medium">Newest copy:</dt>
                 <dd class="inline"><?php echo $newestBackup ? htmlspecialchars(hr3_status_ago(time() - $newestBackup['time']) . ' · ' . backup_size($newestBackup['bytes'])) : 'none yet'; ?></dd></div>
@@ -362,11 +334,11 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
               <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-2"><?php echo htmlspecialchars($message); ?></p>
             <?php endforeach; ?>
             <?php if (!empty($_SESSION['backup_flash'])): [$flashOk, $flashText] = $_SESSION['backup_flash']; unset($_SESSION['backup_flash']); ?>
-              <p class="text-sm rounded-lg p-2 mb-2 <?php echo $flashOk ? 'bg-green-100 border border-green-300 text-green-800' : 'bg-red-100 border border-red-300 text-red-800'; ?>" role="status"><?php echo htmlspecialchars($flashText); ?></p>
+              <p class="hr-alert <?php echo $flashOk ? 'hr-alert-success' : 'hr-alert-danger'; ?>" role="status"><?php echo htmlspecialchars($flashText); ?></p>
             <?php endif; ?>
             <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
               <?php echo hr3_form_token_field(); ?>
-              <button type="submit" name="backup_action" value="backup" class="px-3 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-md">Back up now</button>
+              <button type="submit" name="backup_action" value="backup" class="ui-button ui-button-primary rounded-xl">Back up now</button>
               <button type="submit" name="backup_action" value="test" class="px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-xl text-sm font-semibold"<?php echo $newestBackup ? '' : ' disabled'; ?>>Test restore</button>
               <button type="submit" name="backup_action" value="download" class="px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-xl text-sm font-semibold"<?php echo $newestBackup ? '' : ' disabled'; ?>>Download newest</button>
             </form>
@@ -379,15 +351,15 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
           <!-- Departments: summary of Settings → System status (app/Support/system_status.php) -->
           <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-4 md:p-6 shadow-sm border border-gray-200">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
-              <h2 class="text-xl font-bold text-gray-800 mb-2 sm:mb-0">Departments</h2>
+              <h2 class="hr-card-title sm:mb-0">Departments</h2>
               <a href="module_name.php" class="text-sm font-semibold text-blue-600 hover:underline">Open system status</a>
             </div>
 
             <div id="modules" class="space-y-4">
               <?php foreach($departments as $department): $isReady = $department['state'] === 'ready'; ?>
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-white rounded-lg border <?php echo $isReady ? 'border-green-200' : 'border-amber-200'; ?>">
+              <div class="hr-card flex flex-col sm:flex-row sm:items-center sm:justify-between <?php echo $isReady ? 'border-green-200' : 'border-amber-200'; ?>">
                 <div class="flex items-center mb-2 sm:mb-0">
-                  <div class="p-2 mr-4 rounded-lg <?php echo $isReady ? 'bg-green-100' : 'bg-amber-100'; ?>">
+                  <div class="hr-alert mr-4 <?php echo $isReady ? 'hr-alert-success' : 'hr-alert-warning'; ?>">
                     <i data-lucide="<?php echo $isReady ? 'check-circle' : 'alert-triangle'; ?>" class="w-5 h-5 <?php echo $isReady ? 'text-green-600' : 'text-amber-600'; ?>"></i>
                   </div>
                   <div>
@@ -395,7 +367,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
                     <p class="text-sm text-gray-500">Last change: <?php echo htmlspecialchars(hr3_status_ago($department['last_change'])); ?></p>
                   </div>
                 </div>
-                <span class="px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap <?php echo $isReady ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'; ?>">
+                <span class="hr-badge rounded-full <?php echo $isReady ? 'hr-badge-success' : 'hr-badge-warning'; ?>">
                   <?php echo $isReady ? 'Ready' : ($department['state'] === 'setup' ? 'Needs setup' : 'Unavailable'); ?>
                 </span>
               </div>
@@ -409,20 +381,18 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             <!-- API Status Panel -->
             <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 shadow-sm border border-orange-200">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
-                <h2 class="text-xl font-bold text-gray-800 mb-2 sm:mb-0">API Status</h2>
+                <h2 class="hr-card-title sm:mb-0">API Status</h2>
                 <span class="text-sm text-gray-500">Last API Call</span>
               </div>
 
               <div class="space-y-4">
                 <?php if(!empty($apiModules)): ?>
                   <?php foreach($apiModules as $api): ?>
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-white rounded-lg border 
-                      <?php echo $api['status']=="OK" ? 'border-green-200' : 'border-red-200'; ?>">
+                    <div class="hr-card flex flex-col sm:flex-row sm:items-center sm:justify-between <?php echo $api['status']=="OK" ? 'border-green-200' : 'border-red-200'; ?>">
                       
                       <!-- Left -->
                       <div class="flex items-center mb-2 sm:mb-0">
-                        <div class="p-2 mr-4 rounded-lg 
-                          <?php echo $api['status']=="OK" ? 'bg-green-100' : 'bg-red-100'; ?>">
+                        <div class="hr-alert mr-4 <?php echo $api['status']=="OK" ? 'hr-alert-success' : 'hr-alert-danger'; ?>">
                           <i data-lucide="<?php echo $api['status']=="OK" ? 'check-circle' : 'alert-circle'; ?>"
                              class="w-5 h-5 <?php echo $api['status']=="OK" ? 'text-green-600' : 'text-red-600'; ?>">
                           </i>
@@ -436,8 +406,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
                       </div>
 
                       <!-- Right -->
-                      <span class="px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap
-                        <?php echo $api['status']=="OK" ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
+                      <span class="hr-badge rounded-full <?php echo $api['status']=="OK" ? 'hr-badge-success' : 'hr-badge-danger'; ?>">
                         <?php
                           echo $api['status'];
                           if($api['status'] === 'Offline') {
@@ -460,20 +429,18 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             <!-- Mobile API Status Panel - UPDATED TO SHOW FULL FILENAMES AND PROPER OFFLINE STATUS -->
             <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 shadow-sm border border-blue-200">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
-                <h2 class="text-xl font-bold text-gray-800 mb-2 sm:mb-0">Mobile API Status</h2>
+                <h2 class="hr-card-title sm:mb-0">Mobile API Status</h2>
                 <span class="text-sm text-gray-500">Last API Call</span>
               </div>
 
               <div class="space-y-4">
                 <?php if(!empty($mobileApiModules)): ?>
                   <?php foreach($mobileApiModules as $mobileApi): ?>
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-white rounded-lg border 
-                      <?php echo $mobileApi['status']=="OK" ? 'border-green-200' : 'border-red-200'; ?>">
+                    <div class="hr-card flex flex-col sm:flex-row sm:items-center sm:justify-between <?php echo $mobileApi['status']=="OK" ? 'border-green-200' : 'border-red-200'; ?>">
                       
                       <!-- Left - with full filename visible -->
                       <div class="flex items-start sm:items-center mb-2 sm:mb-0 w-full sm:w-auto">
-                        <div class="p-2 mr-4 rounded-lg flex-shrink-0
-                          <?php echo $mobileApi['status']=="OK" ? 'bg-green-100' : 'bg-red-100'; ?>">
+                        <div class="hr-alert mr-4 flex-shrink-0 <?php echo $mobileApi['status']=="OK" ? 'hr-alert-success' : 'hr-alert-danger'; ?>">
                           <i data-lucide="<?php echo $mobileApi['status']=="OK" ? 'smartphone' : 'alert-circle'; ?>"
                              class="w-5 h-5 <?php echo $mobileApi['status']=="OK" ? 'text-green-600' : 'text-red-600'; ?>">
                           </i>
@@ -498,8 +465,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
 
                       <!-- Right - Status with timestamp for both OK and Offline, matching Module Status format -->
                       <div class="flex flex-col items-end flex-shrink-0 mt-2 sm:mt-0">
-                        <span class="px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap
-                          <?php echo $mobileApi['status']=="OK" ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
+                        <span class="hr-badge rounded-full <?php echo $mobileApi['status']=="OK" ? 'hr-badge-success' : 'hr-badge-danger'; ?>">
                           <?php echo $mobileApi['status']; ?>
                         </span>
                         <?php if(!empty($mobileApi['last_called'])): ?>
@@ -522,10 +488,10 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             <!-- System Alerts Panel -->
             <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 shadow-sm border border-orange-200">
               <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-bold text-gray-800">System Alerts</h2>
+                <h2 class="hr-card-title">System Alerts</h2>
 
                 <?php if (count($alerts) > 0): ?>
-                  <span class="flex items-center px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm font-medium">
+                  <span class="hr-badge hr-badge-danger flex rounded-full">
                     <i data-lucide="alert-triangle" class="w-4 h-4 mr-2"></i>
                     <?php echo count($alerts); ?> Alert<?php echo count($alerts) > 1 ? 's' : ''; ?>
                   </span>
@@ -647,7 +613,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
         }, 1000);
       </script>
 
-    </div>
+    <?php hr_shell_close(); ?>
   </div>
 
 </body>

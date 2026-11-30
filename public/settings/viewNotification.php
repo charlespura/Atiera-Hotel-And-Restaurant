@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -11,30 +12,17 @@ if (session_status() === PHP_SESSION_NONE) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Setting | Notifications</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('Setting | Notifications'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-50">
-  <div class="flex h-full">
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Settings | Notifications', 'settings'); ?>
 
-    <div class="flex-1 flex flex-col overflow-y-auto">
-      <main class="p-6 space-y-6">
-        <div class="flex items-center justify-between border-b">
-          <h2 class="text-xl font-semibold text-gray-800">Setting | Notifications</h2>
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-
-        <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
 
         <div class="max-w-3xl mx-auto w-full">
           <div class="flex items-center justify-between mb-4">
@@ -43,7 +31,7 @@ if (session_status() === PHP_SESSION_NONE) {
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
               </svg>
               <h1 class="text-xl font-semibold text-gray-800">Notifications</h1>
-              <span id="notifPageCount" class="text-xs bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full" title="Unread">0</span>
+              <span id="notifPageCount" class="hr-badge hr-badge-neutral" title="Unread">0</span>
             </div>
             <button id="markAllPageReadBtn" type="button" class="text-sm text-gray-600 hover:text-gray-800 transition-colors flex items-center space-x-1">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -72,8 +60,7 @@ if (session_status() === PHP_SESSION_NONE) {
             <button id="notifLoadMore" type="button" class="notif-more-button" hidden>Load more</button>
           </div>
         </div>
-      </main>
-    </div>
+      <?php hr_shell_close(); ?>
   </div>
 
   <style>

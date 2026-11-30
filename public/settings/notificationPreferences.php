@@ -96,11 +96,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Settings | Notification Preferences</title>
-    <link rel="icon" type="image/png" href="../picture/logo2.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<?php hr_head('Settings | Notification Preferences'); ?>
     <style>
         .notification-settings { width: 100%; max-width: 46rem; min-width: 0; margin-inline: auto; display: grid; gap: 20px; }
         .pref-card { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 14px; overflow: hidden; }
@@ -144,17 +140,10 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
         }
     </style>
 </head>
-<body class="h-screen overflow-hidden bg-gray-50">
-    <div class="flex h-full">
-        <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-        <div class="flex-1 flex flex-col overflow-y-auto">
-            <main class="p-6 space-y-6">
-                <div class="flex items-center justify-between border-b ">
-                    <h2 class="text-xl font-semibold text-gray-800">Setting | Notification Preferences</h2>
-                    <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-                </div>
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Settings | Notification Preferences', 'settings'); ?>
 
-                <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
 
                 <form method="POST" class="notification-settings" id="notificationPreferences">
                     <?= hr_csrf_field() ?>
@@ -199,7 +188,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
                             <p>Choose where each department's notifications reach you.</p>
                         </div>
                         <div class="pref-card-body">
-                            <table class="pref-table">
+                            <table class="ui-table pref-table">
                                 <thead>
                                     <tr><th scope="col">Department</th><?php foreach ($channels as $label): ?><th scope="col"><?= $e($label) ?></th><?php endforeach; ?></tr>
                                 </thead>
@@ -226,8 +215,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
                         <button type="submit" name="update_preferences" value="1" class="pref-save">Save preferences</button>
                     </div>
                 </form>
-            </main>
-        </div>
+            <?php hr_shell_close(); ?>
     </div>
 
     <script>

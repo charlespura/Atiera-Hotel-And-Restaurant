@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 /**
  * email_dashboard.php
@@ -74,72 +75,50 @@ $pendingCount = $result->fetch_assoc()['pending'];
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
- <title>Email Notification Dashboard</title>
+<?php hr_head('Email Notification Dashboard'); ?>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
 
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Settings | Email Dashboard', 'settings'); ?>
 
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Email Notification Dashboard  </h2>
-
-  <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-
-</div>
-      <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
 
 
             <!-- Stats Cards -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h3 class="text-sm font-medium text-gray-500">Pending Notifications</h3>
-                    <p class="text-3xl font-bold text-blue-600"><?= $pendingCount ?></p>
+                <div class="hr-stat">
+                    <h3 class="hr-stat-label">Pending Notifications</h3>
+                    <p class="hr-stat-value"><?= $pendingCount ?></p>
                     <p class="text-xs text-gray-500 mt-2">Awaiting email</p>
                 </div>
 
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h3 class="text-sm font-medium text-gray-500">Today</h3>
-                    <p class="text-3xl font-bold text-gray-900"><?= $stats['today']['total'] ?? 0 ?></p>
+                <div class="hr-stat">
+                    <h3 class="hr-stat-label">Today</h3>
+                    <p class="hr-stat-value"><?= $stats['today']['total'] ?? 0 ?></p>
                     <p class="text-xs text-gray-500 mt-2">
                         <span class="text-green-600"><?= $stats['today']['sent'] ?? 0 ?> sent</span> /
                         <span class="text-red-600"><?= $stats['today']['failed'] ?? 0 ?> failed</span>
                     </p>
                 </div>
 
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h3 class="text-sm font-medium text-gray-500">Last 7 Days</h3>
-                    <p class="text-3xl font-bold text-gray-900"><?= $stats['week']['total'] ?? 0 ?></p>
+                <div class="hr-stat">
+                    <h3 class="hr-stat-label">Last 7 Days</h3>
+                    <p class="hr-stat-value"><?= $stats['week']['total'] ?? 0 ?></p>
                     <p class="text-xs text-gray-500 mt-2">
                         <span class="text-green-600"><?= $stats['week']['sent'] ?? 0 ?> sent</span> /
                         <span class="text-red-600"><?= $stats['week']['failed'] ?? 0 ?> failed</span>
                     </p>
                 </div>
 
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="hr-card">
                     <h3 class="text-sm font-medium text-gray-500">Success Rate</h3>
                     <?php
                     $total = $stats['week']['total'] ?? 0;
@@ -154,10 +133,10 @@ $pendingCount = $result->fetch_assoc()['pending'];
             </div>
 
             <!-- Latest Email Logs -->
-            <div class="bg-white rounded-lg shadow p-6">
-                <h2 class="text-lg font-semibold mb-4">Latest Email Logs</h2>
+            <div class="hr-card">
+                <h2 class="hr-card-title">Latest Email Logs</h2>
 
-                <table id="emailLogsTable" class="ui-table min-w-full text-sm">
+                <table id="emailLogsTable" class="ui-table">
                     <thead>
                         <tr>
                             <th>Time</th>
@@ -181,11 +160,7 @@ $pendingCount = $result->fetch_assoc()['pending'];
                             <td><?= htmlspecialchars($log['recipient_email'] ?? 'N/A') ?></td>
                             <td><?= $log['recipient_role'] ?? 'N/A' ?></td>
                             <td>
-                                <span class="px-2 py-1 text-xs rounded-full
-                                    <?= $log['status'] === 'sent' ? 'bg-green-100 text-green-800' : '' ?>
-                                    <?= $log['status'] === 'failed' ? 'bg-red-100 text-red-800' : '' ?>
-                                    <?= $log['status'] === 'pending' ? 'bg-yellow-100 text-yellow-800' : '' ?>
-                                ">
+                                <span class="hr-badge <?= $log['status'] === 'sent' ? 'hr-badge-success' : '' ?> <?= $log['status'] === 'failed' ? 'hr-badge-danger' : '' ?> <?= $log['status'] === 'pending' ? 'hr-badge-warning' : '' ?>">
                                     <?= $log['status'] ?>
                                 </span>
                             </td>
@@ -201,7 +176,7 @@ $pendingCount = $result->fetch_assoc()['pending'];
                     </tbody>
                 </table>
             </div>
-        </div>
+        <?php hr_shell_close(); ?>
     </div>
 
     <script>

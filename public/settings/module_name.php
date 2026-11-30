@@ -7,6 +7,7 @@
  * .env settings a live server needs. Logic: app/Support/system_status.php.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 require_once HR3_ROOT . '/app/Support/system_status.php';
 require_once HR3_ROOT . '/app/Support/backup.php';
 
@@ -32,12 +33,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Settings | System status</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<?php hr_head('Settings | System status'); ?>
   <link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/hr-modules.css">
   <style>
     .status-table td, .status-table th { vertical-align: top; }
@@ -53,18 +49,10 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
     @media (max-width: 640px) { .status-grid-4 { grid-template-columns: 1fr; } }
   </style>
 </head>
-<body class="h-screen overflow-hidden bg-gray-100">
+<body class="h-screen overflow-hidden">
 <div class="flex h-full">
-  <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Settings | System status', 'settings'); ?>
 
-  <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-4">
-      <div class="flex items-center justify-between border-b">
-        <h2 class="text-xl font-semibold text-gray-800 mt-4">Settings | System status</h2>
-        <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-      </div>
-
-      <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
 
       <div class="hr-page" style="max-width:none;margin-top:24px">
         <section class="hr-grid hr-grid-4 status-grid-4" aria-label="Summary">
@@ -199,8 +187,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
           </div>
         </details>
       </div>
-    </main>
-  </div>
+    <?php hr_shell_close(); ?>
 </div>
 <script>if (window.lucide) { lucide.createIcons(); }</script>
 </body>
