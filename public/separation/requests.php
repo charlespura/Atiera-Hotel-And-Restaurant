@@ -9,20 +9,25 @@ const CLEARANCE_AREAS = ['Department', 'HR3', 'IT', 'Logistics', 'Payroll', 'Fin
 $me = hr_me();
 $canApprove = hr_can('separation.approve');
 
-/** Who signs which clearance item. Admin can sign any. */
+/**
+ * Who signs which clearance item, by permission: whoever approves separations signs any line; the department line
+ * is the employee's department head (clearance at department scope); HR3, Payroll and Finance each have their own
+ * separation.clearance.* permission (RBAC → Matrix).
+ */
 function separation_can_sign(string $area, array $employee): bool
 {
     if (!hr_can('separation.clearance.sign', hr_target($employee))) {
         return false;
     }
-    if (hr_has_role('Admin', 'Super Admin')) {
+    if (hr_can('separation.approve')) {
         return true;
     }
     return match ($area) {
-        'Department' => hr_has_role('Manager') && hr_can('separation.clearance.sign', ['department_id' => $employee['department_id'], 'employee_id' => null]),
-        'HR3' => hr_has_role('HR3 Admin'),
-        'Payroll' => hr_has_role('Payroll Officer'),
-        'Finance' => hr_has_role('Finance'),
+        'Department' => hr_scope('separation.clearance.sign') === 'department'
+            && hr_can('separation.clearance.sign', ['department_id' => $employee['department_id'], 'employee_id' => null]),
+        'HR3' => hr_can('separation.clearance.hr3'),
+        'Payroll' => hr_can('separation.clearance.payroll'),
+        'Finance' => hr_can('separation.clearance.finance'),
         'Logistics' => hr_can('asset.manage'), // LOG1: every issued asset returned
         default => false,
     };

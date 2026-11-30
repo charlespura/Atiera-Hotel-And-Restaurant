@@ -34,8 +34,8 @@ const HR3_AUTH_REMEMBER_COOKIE = 'remember_me';
 /** Compared against when the name matches no account, so a wrong name takes as long as a wrong password. */
 const HR3_AUTH_DUMMY_HASH = '$2y$10$e0viWYtV69BD7Ct6WSdtC.Bo9d4VmTD9a/GdT.Q/fZAp4dsBsfRqm';
 
-/** Roles that must use an authenticator app: they control accounts, pay and company money. */
-const HR3_AUTH_2FA_ROLES = ['Super Admin', 'Admin', 'HR3 Admin', 'Finance', 'Finance Manager', 'Accountant', 'Payroll Officer'];
+/** The permission that makes an authenticator app required (roles that control accounts, pay and company money). */
+const HR3_AUTH_2FA_PERMISSION = 'security.2fa.required';
 
 /* ======================================================================
  * Small helpers
@@ -339,14 +339,28 @@ function hr3_auth_is_demo_account(?string $username): bool
     return str_starts_with(strtolower(trim((string) $username)), 'demo.');
 }
 
-/** The roles of this person that make 2FA required (empty: not required, including for demo accounts). */
+/**
+ * The roles of this person that make 2FA required: those granted security.2fa.required (RBAC → Matrix).
+ * Empty: not required, including for demo accounts. The names are only shown in the message.
+ */
 function hr3_auth_2fa_required_roles(mysqli $db, string $userId): array
 {
     $user = hr3_auth_one($db, 'SELECT username FROM users WHERE user_id = ?', [$userId]);
     if (!$user || hr3_auth_is_demo_account($user['username'])) {
         return [];
     }
-    return array_values(array_intersect(hr3_auth_user_roles($db, $userId), HR3_AUTH_2FA_ROLES));
+    return hr3_auth_2fa_role_names($db, $userId);
+}
+
+/** Names of the roles granted security.2fa.required: of one person, or all of them when $userId is null. */
+function hr3_auth_2fa_role_names(mysqli $db, ?string $userId = null): array
+{
+    $sql = 'SELECT DISTINCT r.name FROM roles r
+              JOIN role_permissions rp ON rp.role_id = r.role_id
+              JOIN permissions p ON p.permission_id = rp.permission_id AND p.name = ?'
+        . ($userId === null ? '' : ' JOIN user_roles ur ON ur.role_id = r.role_id AND ur.user_id = ?')
+        . ' ORDER BY r.name';
+    return array_column(hr3_auth_all($db, $sql, $userId === null ? [HR3_AUTH_2FA_PERMISSION] : [HR3_AUTH_2FA_PERMISSION, $userId]), 'name');
 }
 
 /* ======================================================================
@@ -733,7 +747,6 @@ function hr3_auth_complete_login(mysqli $db, string $userId, string $method, arr
 
     $_SESSION['user_id'] = $user['user_id'];
     $_SESSION['username'] = $user['username'];
-    $_SESSION['roles'] = $user['role_name'] ?: 'Employee';
     $_SESSION['employee_id'] = $user['employee_id'];
     $_SESSION['user_name'] = trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) ?: $user['username'];
     $_SESSION['department_id'] = $user['department_id'] ?? '';

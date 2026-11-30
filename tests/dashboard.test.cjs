@@ -44,7 +44,7 @@ test('the dashboard signs the user in and never puts request values into SQL', (
 });
 
 test('salaries are shown only to people who may see them, and every value printed in the snapshot is escaped', () => {
-    assert.match(support, /function dash_can_see_pay\(\): bool\s*\{\s*if \(!empty\(\$_SESSION\['permissions'\]\)\) \{\s*return hr_scope_at_least\('employee\.sensitive\.view', 'department'\);/);
+    assert.match(support, /function dash_can_see_pay\(\): bool\s*\{\s*return hr_scope_at_least\('employee\.sensitive\.view', 'department'\);/);
     assert.match(support, /if \(!\$withPay\) \{\s*foreach \(\$hired as &\$row\) \{\s*unset\(\$row\['salary_amount'\]\);/);
     assert.match(support, /'payroll' => \$withPay \? \(float\) \$people\['payroll'\] : null/);
     for (const echo of snapshot.matchAll(/<\?= (.+?) \?>/g)) {
@@ -138,12 +138,12 @@ test('the dashboard view follows attendance.view scope, and pay follows employee
             $cases[] = [dash_scope(), dash_can_see_pay()];
         }
         foreach (['Admin', 'Manager', 'Employee'] as $role) {
-            $_SESSION = ['roles' => $role];
+            $_SESSION = ['roles' => $role, 'role_list' => [$role]]; // a role name alone grants nothing
             $cases[] = [dash_scope(), dash_can_see_pay()];
         }
         echo json_encode($cases);`);
     if (!out) return;
-    assert.deepEqual(out, [['all', true], ['department', false], ['own', false], ['own', false], ['all', true], ['department', false], ['own', false]]);
+    assert.deepEqual(out, [['all', true], ['department', false], ['own', false], ['own', false], ['own', false], ['own', false], ['own', false]]);
 });
 
 test('department tests that scan the dashboard cards read the new support file', () => {

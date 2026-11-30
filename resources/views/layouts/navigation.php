@@ -4,7 +4,6 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require_once HR3_ROOT . '/bootstrap/app.php';
 
-$roles = $_SESSION['roles'] ?? 'Employee';
 $loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
 
 $currentUri = $_SERVER['REQUEST_URI'] ?? '';
@@ -80,11 +79,7 @@ $sidebarIcon = static function ($name) {
 $dashboardPath = '/timesheet/dashboard.php';
 
 // Show a module link when the user has ANY of the listed permissions (app/Support/rbac.php).
-// If RBAC is not loaded, new module links are visible to Admin only.
-$canSee = static function (string ...$permissions) use ($roles): bool {
-    if (!function_exists('hr_can')) {
-        return $roles === 'Admin';
-    }
+$canSee = static function (string ...$permissions): bool {
     foreach ($permissions as $permission) {
         if (hr_can($permission)) {
             return true;
@@ -93,10 +88,7 @@ $canSee = static function (string ...$permissions) use ($roles): bool {
     return false;
 };
 // Staff-side modules: department or all scope, not only "my own records".
-$canManage = static function (string $permission) use ($roles): bool {
-    if (!function_exists('hr_scope')) {
-        return $roles === 'Admin';
-    }
+$canManage = static function (string $permission): bool {
     return in_array(hr_scope($permission), ['department', 'all'], true);
 };
 
@@ -116,8 +108,8 @@ $sidebarSections = [
         ['GM Dashboard', '/executive/dashboard.php', 'chart', '/executive/dashboard.php', $canSee('executive.dashboard.view')],
         ['Live Office', '/executive/liveOffice.php', 'building', '/executive/liveOffice.php', $canSee('executive.dashboard.view')],
         ['Announcements', '/announcements/board.php', 'megaphone', '/announcements/', true],
-        ['My Approvals', '/approvals/inbox.php', 'clipboard', '/approvals/', function_exists('hr_can') && (bool) array_intersect_key($_SESSION['permissions'] ?? [], array_flip(HR_APPROVAL_PERMISSIONS))],
-        ['Employee', '/employee/employee.php', 'users', '/employee/', !empty($_SESSION['permissions']) ? $canManage('employee.view') : $roles !== 'Employee'],
+        ['My Approvals', '/approvals/inbox.php', 'clipboard', '/approvals/', (bool) array_intersect_key($_SESSION['permissions'] ?? [], array_flip(HR_APPROVAL_PERMISSIONS))],
+        ['Employee', '/employee/employee.php', 'users', '/employee/', $canManage('employee.view')],
     ],
     'HR1 · Recruitment' => [
         ['Recruitment', '/recruitment/requisitions.php', 'briefcase', '/recruitment/', $canSee('recruitment.requisition.create', 'recruitment.requisition.approve', 'recruitment.job.manage')],
@@ -191,9 +183,9 @@ $sidebarSections = [
         ['Government Remittances', '/payroll/remittances.php', 'receipt', '/payroll/remittances.php', $canSee('fin.reports.view') && !$canSee('payroll.run', 'payroll.approve')],
     ],
     'Administration' => [
-        ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php', $roles === 'Admin'],
+        ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php', hr_scope_at_least('user.manage', 'all')],
         ['Roles & Permissions', '/rbac/roles.php', 'shield', '/rbac/roles.php|/rbac/matrix.php|/rbac/assignments.php', $canSee('role.assign', 'rbac.manage')],
-        ['Audit Trail', '/rbac/auditTrail.php', 'history', '/rbac/auditTrail.php', $canSee('audit.view') || in_array('Super Admin', $_SESSION['role_list'] ?? [], true) || $roles === 'Admin'],
+        ['Audit Trail', '/rbac/auditTrail.php', 'history', '/rbac/auditTrail.php', $canSee('audit.view')],
     ],
 ];
 // Hide links whose landing page is not built yet, then hide empty headings.

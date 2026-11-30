@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/fixtures/role-permissions.php'; // permissions of the test roles
 require __DIR__ . '/../app/Services/Chatbot/GroqClient.php';
 require __DIR__ . '/../app/Services/Chatbot/KnowledgeRetriever.php';
 require __DIR__ . '/../app/Services/Chatbot/ChatbotAssistant.php';
@@ -23,48 +24,48 @@ foreach (['', '/AtieraHotelAndRestaurant', '/nested/hr3'] as $base) {
             return $result;
         }, $base, $clock);
     foreach (['Admin', 'Manager', 'Employee'] as $role) {
-        $answer = $assistant->reply('my shift today', [], ['role' => $role, 'department_id' => 'department-fixture']);
+        $answer = $assistant->reply('my shift today', [], hr3_test_identity(['role' => $role, 'department_id' => 'department-fixture']));
         quick_check($answer['provider'] === 'system' && str_contains($answer['reply'], 'Morning'), 'Every role can get a verified shift during AI cooldown.');
         quick_check(end($calls) === ['get_schedules', ['self_only' => true, 'start_date' => '2027-01-01', 'end_date' => '2027-01-01']], 'My shift must use Manila day and self_only even for administrators.');
         quick_check($answer['checked_at'] === '2027-01-01T00:15:00+08:00', 'Live answers include their retrieval timestamp.');
         quick_check(str_starts_with($answer['links'][0]['url'], $base . '/shift/'), 'Quick links must keep the actual installation path.');
     }
-    $assistant->reply('my shift yesterday', [], ['role' => 'Admin']);
+    $assistant->reply('my shift yesterday', [], hr3_test_identity(['role' => 'Admin']));
     quick_check(end($calls)[1]['start_date'] === '2026-12-31', 'Yesterday must cross the year boundary correctly.');
-    $assistant->reply('my shift tomorrow', [], ['role' => 'Employee']);
+    $assistant->reply('my shift tomorrow', [], hr3_test_identity(['role' => 'Employee']));
     quick_check(end($calls)[1]['end_date'] === '2027-01-02', 'Tomorrow must be calculated from Manila time.');
     $result['records'][0]['shift_name'] = 'Evening';
-    $answer = $assistant->reply('my shift today', [], ['role' => 'Employee']);
+    $answer = $assistant->reply('my shift today', [], hr3_test_identity(['role' => 'Employee']));
     quick_check(str_contains($answer['reply'], 'Evening') && !str_contains($answer['reply'], 'Morning'), 'Repeated questions must read changed live results rather than cached answers.');
     $result = ['success' => false, 'error' => 'PRIVATE_DATABASE_DETAIL'];
-    $answer = $assistant->reply('my shift today', [], ['role' => 'Employee']);
+    $answer = $assistant->reply('my shift today', [], hr3_test_identity(['role' => 'Employee']));
     quick_check(str_contains($answer['reply'], 'unavailable') && !str_contains($answer['reply'], 'No schedule') && !str_contains($answer['reply'], 'PRIVATE'), 'A failed lookup must not be reported as no shifts or leak errors.');
     $result = ['success' => true, 'total' => 0, 'records' => []];
-    $answer = $assistant->reply('my shift today', [], ['role' => 'Employee']);
+    $answer = $assistant->reply('my shift today', [], hr3_test_identity(['role' => 'Employee']));
     quick_check(str_contains($answer['reply'], 'does not confirm an approved day off'), 'Missing schedules must not imply an approved off day.');
     $result = ['success' => true, 'total' => 12, 'records' => [['leave_name' => 'Vacation', 'remaining_days' => '4.5', 'used_days' => '5.5', 'total_days' => '10']]];
-    $answer = $assistant->reply('My leave balance', [], ['role' => 'Admin']);
+    $answer = $assistant->reply('My leave balance', [], hr3_test_identity(['role' => 'Admin']));
     quick_check(end($calls) === ['get_leave_balances', ['self_only' => true]], 'Personal leave balances must remain scoped to self.');
     quick_check(str_contains($answer['reply'], '4.5 days remaining') && str_contains($answer['reply'], 'Showing 1 of 12'), 'Balances preserve decimals and disclose partial results.');
     foreach (['Admin', 'Manager', 'Employee'] as $role) {
         foreach (['how many leave balance i have', 'How many leave balance I have?', 'how much leave do I have left?', 'how many leave days do I have remaining?', 'what is my remaining leave balance?'] as $question) {
             $before = count($calls);
-            $answer = $assistant->reply($question, [], ['role' => $role, 'department_id' => 'department-fixture']);
+            $answer = $assistant->reply($question, [], hr3_test_identity(['role' => $role, 'department_id' => 'department-fixture']));
             quick_check(count($calls) === $before + 1 && end($calls) === ['get_leave_balances', ['self_only' => true]], 'Natural personal balance questions must read fresh self-scoped records during cooldown.');
             quick_check($answer['provider'] === 'system' && str_contains($answer['reply'], '4.5 days remaining'), 'The reported first-chat question must return live balances without AI.');
         }
     }
     $result = ['success' => true, 'total' => 1, 'records' => [['clock_in' => '2027-01-01 08:00:00', 'clock_out' => null, 'hours_worked' => null]]];
-    $answer = $assistant->reply('My attendance today', [], ['role' => 'Employee']);
+    $answer = $assistant->reply('My attendance today', [], hr3_test_identity(['role' => 'Employee']));
     quick_check(end($calls)[0] === 'get_attendance' && str_contains($answer['reply'], 'Out: Not recorded'), 'Attendance must distinguish missing clock-out from a recorded value.');
     $result = ['success' => true, 'statistics' => ['verified_linked_accounts' => 4, 'employee_linked_accounts' => 5]];
-    $answer = $assistant->reply('verified acc', [], ['role' => 'Manager', 'department_id' => 'fixture']);
+    $answer = $assistant->reply('verified acc', [], hr3_test_identity(['role' => 'Manager', 'department_id' => 'fixture']));
     quick_check(str_contains($answer['reply'], '4 of 5') && str_contains($answer['reply'], 'Your department'), 'Account totals must describe their accessible scope.');
     $result = ['success' => true];
-    $answer = $assistant->reply('Request leave', [], ['role' => 'Employee']);
+    $answer = $assistant->reply('Request leave', [], hr3_test_identity(['role' => 'Employee']));
     quick_check($answer['links'][0]['url'] === $base . '/leave/assignLeave.php', 'Request shortcuts must lead to verified existing forms.');
     $result = ['success' => true, 'total' => 1, 'records' => [$record]];
-    $answer = $assistant->reply('current time and my shift today', [], ['role' => 'Employee']);
+    $answer = $assistant->reply('current time and my shift today', [], hr3_test_identity(['role' => 'Employee']));
     quick_check(str_starts_with($answer['reply'], 'Date & time: January 1, 2027, 12:15 AM'), 'Mixed clock and quick questions must keep verified time.');
 }
 $quick = new ChatbotQuickReplies(static function () { throw new LogicException('Ambiguous requests must not execute a quick tool.'); }, $definitions, new ChatbotNavigation());

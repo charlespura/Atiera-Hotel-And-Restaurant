@@ -191,10 +191,9 @@ if (isset($_GET['reset']) && $_GET['reset'] == 1) {
 $employeeId = $_SESSION['employee_id'] ?? null;
 
 // DASHBOARD METRICS (Only for Admin/Manager)
-$roles = $_SESSION['roles'] ?? 'Employee';
+$accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
-$dashboardAllowedRoles = ['Admin', 'Manager'];
-$showDashboardCards = in_array($roles, $dashboardAllowedRoles);
+$showDashboardCards = $accessScope !== 'own';
 
 // DB Connections
 include __DIR__ . '/../../config/database/employee.php';
@@ -204,7 +203,7 @@ $claimConn = $conn;
 
 // GET MANAGER DEPARTMENT
 $userDeptId = null;
-if ($roles === 'Manager' && !empty($loggedInUserId)) {
+if ($accessScope === 'department' && !empty($loggedInUserId)) {
     $stmt = $empConn->prepare("
         SELECT department_id 
         FROM employees 
@@ -220,7 +219,7 @@ if ($roles === 'Manager' && !empty($loggedInUserId)) {
     $stmt->close();
 }
 
-$deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
+$deptFilter = ($accessScope === 'department' && !empty($userDeptId)) 
     ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
     : "";
 
@@ -327,7 +326,7 @@ $expenses = $shiftConn->query("SELECT expense_type_id, expense_name FROM claim_e
 $displayEmployeeId = $_SESSION['employee_id'] ?? null;
 
 // If admin or manager AND a claim is being viewed, show that claim's employee
-if (in_array(strtolower($roles), ['admin', 'manager'])) {
+if ($accessScope !== 'own') {
     if (!empty($claimEmployeeId)) {
         $displayEmployeeId = $claimEmployeeId;
     } elseif (!empty($_SESSION['created_claim_employee_id'])) {
@@ -348,7 +347,7 @@ if (!empty($displayEmployeeId)) {
 // ======================== GET MANAGER DEPARTMENT FOR DASHBOARD ========================
 $userDeptId = null;
 
-if ($roles === 'Manager' && !empty($employeeId)) {
+if ($accessScope === 'department' && !empty($employeeId)) {
     $stmt = $empConn->prepare(
         "SELECT department_id 
          FROM employees 
@@ -422,7 +421,7 @@ $types  = "";
 // ==========================
 // ROLE-BASED VISIBILITY
 // ==========================
-if ($roles === 'Manager') {
+if ($accessScope === 'department') {
     if (empty($userDeptId)) {
         $sql .= " AND 1=0 ";
     } else {
@@ -430,7 +429,7 @@ if ($roles === 'Manager') {
         $params[] = $userDeptId;
         $types .= "i";
     }
-} elseif ($roles === 'Employee') {
+} elseif ($accessScope === 'own') {
     $sql .= " AND c.employee_id = ?";
     $params[] = $employeeId;
     $types .= "s";

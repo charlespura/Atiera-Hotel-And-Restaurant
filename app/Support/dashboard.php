@@ -65,23 +65,16 @@ function dash_skip(string $block, Throwable $error): void
  * Scope
  * ==================================================================== */
 
-/** How far this person sees attendance: 'all', 'department' or 'own'. Without RBAC (not installed) the role name decides. */
+/** How far this person sees attendance: 'all', 'department' or 'own' (permission attendance.view). */
 function dash_scope(): string
 {
-    if (!empty($_SESSION['permissions'])) {
-        return hr_scope('attendance.view') ?? 'own';
-    }
-    $role = $_SESSION['roles'] ?? 'Employee';
-    return $role === 'Admin' ? 'all' : ($role === 'Manager' ? 'department' : 'own');
+    return hr_scope('attendance.view') ?? 'own';
 }
 
 /** Salaries are sensitive: only for people who may see them beyond their own. */
 function dash_can_see_pay(): bool
 {
-    if (!empty($_SESSION['permissions'])) {
-        return hr_scope_at_least('employee.sensitive.view', 'department');
-    }
-    return ($_SESSION['roles'] ?? '') === 'Admin';
+    return hr_scope_at_least('employee.sensitive.view', 'department');
 }
 
 /**

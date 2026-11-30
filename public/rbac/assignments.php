@@ -60,7 +60,7 @@ $users = hr_all(
       WHERE " . implode(' AND ', $where) . ' ORDER BY u.username LIMIT 200',
     $params
 );
-$canSeeAudit = hr_can('audit.view') || hr_has_role('Super Admin', 'Admin');
+$canSeeAudit = hr_can('audit.view');
 ?>
 <!DOCTYPE html>
 <html lang="en">

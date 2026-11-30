@@ -1,8 +1,8 @@
 <?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
+require_once __DIR__ . '/../../app/Support/rbac.php';
+$userMenuScope = hr_admin_menu_scope(); // 'all' = manages user accounts, 'department' = department approver
 
-if (in_array($roles, ['Admin', 'Manager'])): 
+if ($userMenuScope !== 'own'): 
 ?>
 
 <nav class="module-nav flex flex-wrap relative" aria-label="User management navigation">
@@ -26,10 +26,7 @@ if (in_array($roles, ['Admin', 'Manager'])):
     </a>
 
     <?php
-    // Assume $roles contains the role of the currently logged-in user
-    // e.g., $roles = $_SESSION['user_role'];
-
-    if (in_array($roles, ['Admin'])): 
+    if ($userMenuScope === 'all'): 
     ?>
 
     <!-- Dropdown wrapper -->

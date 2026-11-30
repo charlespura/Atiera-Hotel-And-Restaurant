@@ -31,7 +31,6 @@ if (!function_exists('formatDateDisplay')) {
 }
 
 $userId = $_SESSION['user_id'] ?? null;
-$roles = $_SESSION['roles'] ?? $_SESSION['user_role'] ?? 'Employee';
 $employeeId = $_SESSION['employee_id'] ?? null;
 
 $profile = [

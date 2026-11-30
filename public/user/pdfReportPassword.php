@@ -9,7 +9,7 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
 require_once HR3_ROOT . '/app/Support/export.php';
 
-$canManage = hr_has_role('Super Admin', 'Admin');
+$canManage = hr_can('report.password.manage');
 $reports = hr_export_reports();
 $ready = true;
 $revealed = null;

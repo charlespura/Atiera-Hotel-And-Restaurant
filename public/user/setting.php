@@ -28,7 +28,6 @@ $enabled = (int) (($stmt->get_result()->fetch_assoc())['two_factor_enabled'] ?? 
 // The inactivity sign-out is done by bootstrap/app.php (Settings → Session Timeout).
 
 // Optional user info
-$roles = $_SESSION['roles'] ?? 'Employee';
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 $loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
 

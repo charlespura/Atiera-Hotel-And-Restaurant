@@ -69,7 +69,8 @@ test('the system status page has no delete action and the settings tabs match wh
     assert.doesNotMatch(page, /DELETE FROM module_heartbeat|\$_GET\['delete'\]/, 'deleting a heartbeat row was unsafe (GET, no token) and pointless');
     assert.match(page, /require_once HR3_ROOT \. '\/app\/Support\/system_status\.php';/);
     const navbar = read('public/user/settingNavbar.php');
-    const adminOnly = navbar.slice(navbar.indexOf("if (in_array($roles, ['Admin'])):"));
+    const adminOnly = navbar.slice(navbar.indexOf("if ($settingsScope === 'all'):"));
+    assert.ok(navbar.includes("if ($settingsScope === 'all'):"), 'the admin tabs follow user.manage (hr_admin_menu_scope())');
     for (const tab of ['notificationManagement.php', 'emailNotification.php', 'system_health.php', 'module_name.php']) {
         assert.ok(adminOnly.includes(tab), `${tab} is only shown to administrators`);
     }

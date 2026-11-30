@@ -23,7 +23,7 @@ $department_id = $_REQUEST['department_id'] ?? '';
 
 // Get logged-in user's department (for Manager)
 $user_department_id = $_SESSION['department_id'] ?? '';
-$roles = $_SESSION['roles'] ?? 'Employee';
+$accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
 
 // If this is an AJAX request, return JSON data
 $isAjax = (isset($_SERVER['HTTP_X_REQUESTED_WITH']) &&
@@ -35,7 +35,7 @@ $employees = [];
 $empSql = "SELECT employee_id, first_name, last_name, department_id FROM employees WHERE 1=1";
 
 // Managers see only their department
-if ($roles === 'Manager' && $user_department_id) {
+if ($accessScope === 'department' && $user_department_id) {
     $empSql .= " AND department_id = '" . $empConn->real_escape_string($user_department_id) . "'";
 }
 
@@ -58,7 +58,7 @@ if ($deptResult && $deptResult->num_rows > 0) {
 }
 
 // --- Function to get employees missing shifts by date ---
-function getNoShiftEmployees($empConn, $shiftConn, $start_date, $end_date, $employee_id, $department_id, $roles, $user_department_id) {
+function getNoShiftEmployees($empConn, $shiftConn, $start_date, $end_date, $employee_id, $department_id, $accessScope, $user_department_id) {
     $noShiftEmployees = [];
     $missingByDate = [];
 
@@ -91,7 +91,7 @@ function getNoShiftEmployees($empConn, $shiftConn, $start_date, $end_date, $empl
         ";
 
         // Managers only: filter by department
-        if ($roles === 'Manager' && $user_department_id) {
+        if ($accessScope === 'department' && $user_department_id) {
             $empSql .= " AND e.department_id = '" . $empConn->real_escape_string($user_department_id) . "'";
         }
 
@@ -187,7 +187,7 @@ function getNoShiftEmployees($empConn, $shiftConn, $start_date, $end_date, $empl
 // Get employees missing shifts by date
 $missingData = getNoShiftEmployees(
     $empConn, $shiftConn, $start_date, $end_date,
-    $employee_id, $department_id, $roles, $user_department_id
+    $employee_id, $department_id, $accessScope, $user_department_id
 );
 $noShiftEmployees = $missingData['employees'];
 $missingByDate = $missingData['missingByDate'];

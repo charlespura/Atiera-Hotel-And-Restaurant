@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/fixtures/role-permissions.php'; // permissions of the test roles
 require __DIR__ . '/../app/Services/Chatbot/GroqClient.php';
 require __DIR__ . '/../app/Services/Chatbot/HrDataTools.php';
 require __DIR__ . '/../app/Services/Chatbot/KnowledgeRetriever.php';
@@ -49,7 +50,7 @@ try {
         return ['status' => 200, 'body' => json_encode($body)];
     }, 0, new ChatbotProviderBudget($directory, 'fixture'));
     $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(__DIR__ . '/../resources/chatbot/knowledge'), $hrTools->definitions(), static fn() => [], '/AtieraHotelAndRestaurant');
-    $answer = $assistant->reply('How do I apply for leave?', [], ['role' => 'Admin']);
+    $answer = $assistant->reply('How do I apply for leave?', [], hr3_test_identity(['role' => 'Admin']));
     $check($answer['provider'] === 'groq' && $client->metrics()['api_calls'] === 1, 'A normal question with real schemas must fit the configured budget.');
 } finally { foreach (glob($directory . '/*') as $file) unlink($file); rmdir($directory); }
 echo $checks . " chatbot reference quality checks passed.\n";

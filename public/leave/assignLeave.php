@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+$accessScope = hr_view_scope('leave.approve'); // from permissions: 'all', 'department' or 'own'
 
 error_reporting(E_ALL);
 // Include heartbeat file
@@ -60,10 +61,8 @@ updateModuleHeartbeat('Leave Management');
 
         
 <?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
 
-if (in_array($roles, ['Admin', 'Manager'])): 
+if ($accessScope !== 'own'): 
 ?>
 
 
@@ -78,7 +77,6 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-$roles = $_SESSION['roles'] ?? 'Employee';
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
 // DB Connections
@@ -93,7 +91,7 @@ $shiftConn = $conn;
 // GET MANAGER DEPARTMENT
 // ==========================
 $userDeptId = null;
-if ($roles === 'Manager' && !empty($loggedInUserId)) {
+if ($accessScope === 'department' && !empty($loggedInUserId)) {
     $stmt = $empConn->prepare("
         SELECT department_id 
         FROM employees 
@@ -110,7 +108,7 @@ if ($roles === 'Manager' && !empty($loggedInUserId)) {
 }
 
 // Department filter for queries
-$deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
+$deptFilter = ($accessScope === 'department' && !empty($userDeptId)) 
     ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
     : "";
 
@@ -122,7 +120,7 @@ $deptFilter = ($roles === 'Manager' && !empty($userDeptId))
 $empCountRes = $empConn->query("
     SELECT COUNT(*) AS total 
     FROM employees e
-    " . ($roles === 'Manager' && !empty($userDeptId) ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
+    " . ($accessScope === 'department' && !empty($userDeptId) ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
 );
 $totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
 
@@ -255,7 +253,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Always set these before using them
-$roles = $_SESSION['roles'] ?? 'Employee';          
+
 $loggedInUserId = $_SESSION['employee_id'] ?? null; 
 $loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
 $approver = $loggedInUserId; // keep for consistency
@@ -403,13 +401,11 @@ include __DIR__ . '/../../config/database/main.php';
 $mainConn = $conn;
 
 $userId    = $_SESSION['user_id'] ?? null;
-$roles     = $_SESSION['roles'] ?? 'Employee';
-$roleArray = explode(',', $roles);
-$role      = trim($roleArray[0]);
+
 $requestedId = isset($_GET['id']) ? intval($_GET['id']) : null;
 
 $userDeptId = null;
-if($role === 'Manager'){
+if($accessScope === 'department'){
     // Get manager's department
     $stmtDept = $mainConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
     $stmtDept->bind_param("s", $userId);
@@ -439,7 +435,7 @@ $filters = [];
 $params = [];
 $types = '';
 
-if ($role === 'Manager' && $userDeptId) {
+if ($accessScope === 'department' && $userDeptId) {
     $filters[] = "e.department_id = ?";
     $params[] = $userDeptId;
     $types .= 's';
@@ -481,13 +477,11 @@ $mainConn = $conn;
 
 $employees = [];
 $userId    = $_SESSION['user_id'] ?? null;
-$roles     = $_SESSION['roles'] ?? 'Employee';
-$roleArray = explode(',', $roles);
-$role      = trim($roleArray[0]);
+
 
 // Get department ID if manager
 $userDeptId = null;
-if($role === 'Manager'){
+if($accessScope === 'department'){
     $stmtDept = $mainConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
     $stmtDept->bind_param("s", $userId);
     $stmtDept->execute();
@@ -499,7 +493,7 @@ if($role === 'Manager'){
 }
 
 // Fetch employees per role
-if($role === 'Admin'){
+if($accessScope === 'all'){
    $empRes = $mainConn->query("
     SELECT 
         e.employee_id,
@@ -511,7 +505,7 @@ if($role === 'Admin'){
     ORDER BY e.first_name
 ");
 
-} elseif($role === 'Manager' && $userDeptId){
+} elseif($accessScope === 'department' && $userDeptId){
    $stmt = $mainConn->prepare("
     SELECT 
         e.employee_id,
@@ -1060,11 +1054,10 @@ endif;
 
 
 <?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['roles'];
+// e.g., 
 
 // Admin & Manager → Assign Leave
-if (in_array($roles, [ 'Employee'])): 
+if ($accessScope === 'own'): 
 ?> 
 
 <?php
@@ -1080,7 +1073,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Employee info
-$roles = $_SESSION['roles'] ?? 'Employee';
+
 $employeeId = $_SESSION['employee_id'] ?? null;
 
 // DB Connections

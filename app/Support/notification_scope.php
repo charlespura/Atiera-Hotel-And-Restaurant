@@ -187,7 +187,7 @@ function hr_notification_page_allowed(string $path): bool
     if ($rule === null) {
         return true;
     }
-    return isset($rule['roles']) ? hr_has_role(...$rule['roles']) : hr_scope_at_least($rule[0], $rule[1]);
+    return hr_page_rule_allows($rule);
 }
 
 /** The page (path inside the app, e.g. /leave/leaveBalance.php) this notification opens for the signed-in user, or null. */

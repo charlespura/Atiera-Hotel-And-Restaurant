@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/fixtures/role-permissions.php'; // permissions of the test roles
 require __DIR__ . '/../app/Services/Chatbot/GroqClient.php';
 require __DIR__ . '/../app/Services/Chatbot/KnowledgeRetriever.php';
 require __DIR__ . '/../app/Services/Chatbot/ChatbotAssistant.php';
@@ -48,7 +49,7 @@ try {
             return ['success' => true, 'scope' => 'all', 'total' => 1, 'returned' => 1, 'offset' => 0, 'truncated' => false,
                 'records' => [['employee_name' => 'Sample Person', 'department' => 'HR', 'position' => 'Administrator']]];
         }, '/AtieraHotelAndRestaurant');
-    $answer = $assistant->reply('who is Sample Person', [], ['role' => 'Admin']);
+    $answer = $assistant->reply('who is Sample Person', [], hr3_test_identity(['role' => 'Admin']));
     $check($answer['provider'] === 'groq' && count($payloads) === 2, 'A first question requiring a lookup must complete both calls.');
     $check($answer['reply'] === 'Sample Person works in the HR department.', 'The grounded answer must reach the caller.');
     $check($client->metrics() === ['api_calls' => 2, 'input_tokens' => 4937, 'output_tokens' => 162, 'fallback_calls' => 0], 'Both calls must reconcile their actual usage.');
@@ -79,7 +80,7 @@ try {
                 'date' => '2026-11-' . $day, 'shift_name' => 'Morning', 'start_time' => '08:00', 'end_time' => '17:00',
             ], [17, 18, 19])];
         }, '/AtieraHotelAndRestaurant', new ChatbotClock(static fn() => new DateTimeImmutable('2026-11-13T09:00:00Z')));
-    $scheduleAnswer = $scheduleAssistant->reply('is nov17 18 19have work', [], ['role' => 'Employee']);
+    $scheduleAnswer = $scheduleAssistant->reply('is nov17 18 19have work', [], hr3_test_identity(['role' => 'Employee']));
     $check($scheduleCalls === 2 && $scheduleAnswer['provider'] === 'groq', 'The reported schedule question must complete through AI beyond the old cap.');
     $metrics = $scheduleClient->metrics();
     $check($metrics['input_tokens'] + $metrics['output_tokens'] > 6000, 'The regression must exceed the old local allowance.');

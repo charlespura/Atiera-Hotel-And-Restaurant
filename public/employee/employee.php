@@ -66,7 +66,7 @@ if (session_status() === PHP_SESSION_NONE) {
             exit;
         }
 
-        $roles      = $_SESSION['roles'] ?? 'Employee';
+        $accessScope = hr_view_scope('employee.view'); // from permissions: 'all', 'department' or 'own'
         $employeeId = $_SESSION['employee_id'] ?? null;
 
         // ==========================
@@ -79,7 +79,7 @@ if (session_status() === PHP_SESSION_NONE) {
         // ==========================
         $userDeptId = null;
 
-        if ($roles === 'Manager' && !empty($employeeId)) {
+        if ($accessScope === 'department' && !empty($employeeId)) {
             $stmt = $conn->prepare(
                 "SELECT department_id
                  FROM employees
@@ -103,7 +103,7 @@ if (session_status() === PHP_SESSION_NONE) {
         $types  = "";
 
         // ---- ROLE-BASED ACCESS ----
-        if ($roles === 'Manager') {
+        if ($accessScope === 'department') {
             if (empty($userDeptId)) {
                 // Manager without department sees NOTHING
                 $where[] = "1=0";
@@ -126,7 +126,7 @@ if (session_status() === PHP_SESSION_NONE) {
         }
 
         // ---- DEPARTMENT FILTER (ADMIN ONLY) ----
-        if ($roles === 'Admin' && !empty($_GET['department_id'])) {
+        if ($accessScope === 'all' && !empty($_GET['department_id'])) {
             $where[] = "e.department_id = ?";
             $params[] = $_GET['department_id'];
             $types .= "s";

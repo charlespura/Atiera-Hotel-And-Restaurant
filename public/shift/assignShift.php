@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+$accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
 
 error_reporting(E_ALL);
 // Include heartbeat file
@@ -25,18 +26,17 @@ if (isset($_GET['ajax_filter'])) {
         $parsed_week_start = new DateTimeImmutable('monday this week');
     }
     $week_start = $parsed_week_start->format('Y-m-d');
-    $user_role = $_SESSION['roles'] ?? 'Employee';
     $user_department_id = $_SESSION['department_id'] ?? '';
 
     // Only the Admin/Manager roster calls this endpoint; other roles must not read whole-department schedules.
-    if (!in_array($user_role, ['Admin', 'Manager'], true)) {
+    if ($accessScope === 'own') {
         http_response_code(403);
         echo json_encode(['error' => 'You do not have permission to view team rosters.']);
         exit;
     }
 
     // Managers can only load rosters from their own department, even if a request is edited.
-    if ($user_role === 'Manager') {
+    if ($accessScope === 'department') {
         if ($user_department_id === '') {
             http_response_code(403);
             echo json_encode(['error' => 'Your account is not linked to a department.']);
@@ -204,7 +204,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     header('Content-Type: application/json');
 
     if (session_status() === PHP_SESSION_NONE) session_start();
-    $roles = $_SESSION['roles'] ?? 'Employee';
+    
     $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
     include __DIR__ . '/../../config/database/employee.php';
@@ -218,7 +218,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     // GET MANAGER DEPARTMENT
     // ==========================
     $userDeptId = null;
-    if ($roles === 'Manager' && !empty($loggedInUserId)) {
+    if ($accessScope === 'department' && !empty($loggedInUserId)) {
         $stmt = $empConn->prepare("
             SELECT department_id 
             FROM employees 
@@ -235,7 +235,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     }
 
     // Department filter
-    $deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
+    $deptFilter = ($accessScope === 'department' && !empty($userDeptId)) 
         ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
         : "";
 
@@ -245,7 +245,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     $empCountRes = $empConn->query("
         SELECT COUNT(*) AS total 
         FROM employees e
-        " . ($roles === 'Manager' && $userDeptId ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
+        " . ($accessScope === 'department' && $userDeptId ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
     );
     $empCount = $empCountRes->fetch_assoc()['total'] ?? 0;
 
@@ -551,8 +551,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
           <?php endif; ?>
 
           <?php
-          $roles = $_SESSION['roles'] ?? 'Employee';
-          if (in_array($roles, ['Admin', 'Manager'])): 
+          
+          if ($accessScope !== 'own'): 
           ?>
 
           <?php
@@ -616,7 +616,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
           <?php 
           else: 
             // Employee view (unchanged)
-            if (in_array($roles, ['Employee'])):
+            if ($accessScope === 'own'):
               error_reporting(E_ALL);
 
               if (session_status() === PHP_SESSION_NONE) {

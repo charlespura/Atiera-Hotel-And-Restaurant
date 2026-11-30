@@ -9,27 +9,14 @@ require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require_once HR3_ROOT . '/config/keyboard-shortcuts.php';
 
 // Get current user role (you need to implement this based on your auth system)
-function getCurrentUserRole() {
-    // This should be implemented based on your authentication system
-    // For now, returning a default - you'll need to modify this
 
-    if (isset($_SESSION['user_role'])) {
-        return $_SESSION['user_role'];
-    }
-    return 'Employee'; // Default role
-}
-
-// Function to render shortcuts modal with role-based filtering
+// The shortcuts modal, filtered by page access (permissions)
 function renderShortcutsModal() {
     global $KEYBOARD_SHORTCUTS;
     
-    // Get current user role
-    $userRole = getCurrentUserRole();
-    
-    // Filter shortcuts by user role
-    $filteredShortcuts = array_filter($KEYBOARD_SHORTCUTS, function($shortcut) use ($userRole) {
-        return in_array($userRole, $shortcut['roles']);
-    });
+    // Only shortcuts to pages this person may open (the page's access rule, app/Support/page_access.php)
+    require_once HR3_ROOT . '/app/Support/page_access.php';
+    $filteredShortcuts = array_filter($KEYBOARD_SHORTCUTS, static fn ($shortcut) => empty($shortcut['url']) || hr_url_allowed((string) $shortcut['url']));
     
     // Detect platform (simplified - you might want better detection)
     $platform = (strpos($_SERVER['HTTP_USER_AGENT'], 'Mac') !== false) ? 'mac' : 'windows';
@@ -43,7 +30,7 @@ function renderShortcutsModal() {
     <div id="shortcutsModal" class="ui-modal shortcuts-modal" style="display: none;" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="shortcuts_helper-shortcutsModal-title">
         <div class="ui-modal-panel shortcuts-modal-content">
             <div class="shortcuts-modal-header">
-                <h2 id="shortcuts_helper-shortcutsModal-title" class="ui-modal-title">Keyboard Shortcuts <span class="role-badge"><?php echo htmlspecialchars($userRole); ?></span></h2>
+                <h2 id="shortcuts_helper-shortcutsModal-title" class="ui-modal-title">Keyboard Shortcuts <span class="role-badge"><?php echo htmlspecialchars(function_exists('hr_display_role') ? hr_display_role() : 'Employee'); // label only ?></span></h2>
                 <button class="ui-button ui-button-secondary close-btn" onclick="closeShortcutsModal()" data-ui-modal-close="" aria-label="Close dialog" type="button">&times;</button>
             </div>
             <div class="shortcuts-modal-body">

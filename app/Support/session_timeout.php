@@ -5,7 +5,7 @@
  *
  *   hr3_idle_setting()   the Super Admin's value for everyone (5–60, 15 when not set or the table is missing)
  *   hr3_idle_minutes()   the value for the person signed in now: roles that control accounts, pay and company
- *                        money (HR3_AUTH_2FA_ROLES) never get more than 15 minutes, whatever the setting says
+ *                        money (permission security.2fa.required) never get more than 15 minutes, whatever the setting says
  *
  *   hr3_idle_expired()        has the person signed in now been inactive longer than that?
  *   hr3_idle_end_session()    ends a timed-out session (audit entry first)
@@ -21,7 +21,7 @@ require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 const HR3_IDLE_DEFAULT_MINUTES = 15;
 const HR3_IDLE_MIN_MINUTES = 5;
 const HR3_IDLE_MAX_MINUTES = 60;
-const HR3_IDLE_STRICT_MAX_MINUTES = 15; // cap for HR3_AUTH_2FA_ROLES
+const HR3_IDLE_STRICT_MAX_MINUTES = 15; // cap for people with security.2fa.required
 const HR3_IDLE_SETTING_KEY = 'session_idle_minutes';
 
 function hr3_idle_clamp(int $minutes): int
@@ -61,12 +61,14 @@ function hr3_idle_setting(?mysqli $db = null, bool $fresh = false): int
     return $cached;
 }
 
-/** Does this person have a role that keeps the short limit? */
-function hr3_idle_is_strict(?array $roles = null): bool
+/**
+ * Does this person keep the short limit (permission security.2fa.required)? Read from the permissions this session
+ * loaded on its last page: this check runs before the current page reloads them.
+ */
+function hr3_idle_is_strict(?array $permissions = null): bool
 {
-    require_once HR3_ROOT . '/app/Support/login_security.php'; // HR3_AUTH_2FA_ROLES; loaded only when needed
-    $roles ??= $_SESSION['role_list'] ?? [$_SESSION['roles'] ?? 'Employee'];
-    return (bool) array_intersect((array) $roles, HR3_AUTH_2FA_ROLES);
+    $permissions ??= $_SESSION['permissions'] ?? [];
+    return isset($permissions['security.2fa.required']);
 }
 
 /** Minutes without activity before the person signed in now is signed out. */

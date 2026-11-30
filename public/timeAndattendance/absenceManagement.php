@@ -16,7 +16,7 @@ include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
 
 // Get user role and department from session
-$user_role = $_SESSION['roles'] ?? 'Employee';
+$accessScope = hr_view_scope('attendance.view'); // from permissions: 'all', 'department' or 'own'
 $user_department_id = $_SESSION['department_id'] ?? '';
 
 /* ---------------- FILTER LOGIC ---------------- */
@@ -67,7 +67,7 @@ if (isset($_GET['auto_detected']) && $_GET['auto_detected'] !== '') {
 }
 
 /* Role-based filter */
-if ($user_role === 'Manager' && $user_department_id) {
+if ($accessScope === 'department' && $user_department_id) {
     $where[] = "e.department_id = ?";
     $params[] = $user_department_id;
     $types .= "s";
@@ -178,7 +178,7 @@ if (!empty($_GET['flash_message'])) {
 
 /* Changing absences (status, penalties, manual absences) needs RBAC
    attendance.correction.approve for all departments; other viewers only read. */
-$canManageAbsences = !empty($_SESSION['rbac_loaded']) ? hr_scope('attendance.correction.approve') === 'all' : (($_SESSION['roles'] ?? '') === 'Admin');
+$canManageAbsences = hr_scope('attendance.correction.approve') === 'all';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['action_update']) || isset($_POST['action_create'])) && !$canManageAbsences) {
     http_response_code(403);
     exit('You do not have permission to change absences.');

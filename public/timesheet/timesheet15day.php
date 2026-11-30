@@ -19,9 +19,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Get session info
-$roles = $_SESSION['roles'] ?? 'Employee';
-$roleArray = explode(',', $roles);
-$role = trim($roleArray[0]);
+$accessScope = hr_view_scope('timesheet.approve'); // from permissions: 'all', 'department' or 'own'
 
 $userName = $_SESSION['user_name'] ?? 'Guest';
 $userId = $_SESSION['user_id'] ?? null;
@@ -40,7 +38,7 @@ $mainConn = $conn;
 require_once __DIR__ . '/../../app/Support/hr3_time.php';
 $timesheetsSince = (string) hr_val('SELECT NOW()'); // database time on the connection that makes the timesheets (hr_db())
 try {
-    hr3_timesheet_sync($role === 'Employee' ? ['user_id' => (string) $userId] : []);
+    hr3_timesheet_sync($accessScope === 'own' ? ['user_id' => (string) $userId] : []);
 } catch (Throwable $error) {
     error_log('Timesheet sync failed: ' . $error->getMessage());
 }
@@ -52,7 +50,7 @@ $where = "";
 
 // Employee filter
 $employeeSearch = $_GET['employee_name'] ?? '';
-if ($role === 'Employee') {
+if ($accessScope === 'own') {
     $filters[] = "t.user_id = '".$mainConn->real_escape_string($userId)."'";
 } elseif ($employeeSearch) {
     $filters[] = "CONCAT(e.first_name,' ',e.last_name) LIKE '%".$mainConn->real_escape_string($employeeSearch)."%'";
@@ -220,13 +218,11 @@ error_reporting(E_ALL);
 
 
 // Session info
-$roles = $_SESSION['roles'] ?? 'Employee';
-$roleArray = explode(',', $roles);
-$role = trim($roleArray[0]);
+
 $userName = $_SESSION['user_name'] ?? 'Guest';
 $userId = $_SESSION['user_id'] ?? null;
 $employeeId = $_SESSION['employee_id'] ?? null;
-$canEdit = ($role === 'Admin' || $role === 'HR'); // Adjust roles that can approve/reject
+$canEdit = ($accessScope === 'all' || false); // Adjust roles that can approve/reject
 
 date_default_timezone_set('Asia/Manila');
 
@@ -242,7 +238,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
     $periodStart = $_POST['period_start_15'] ?? null;
     $periodEnd = $_POST['period_end_15'] ?? null;
 
-    if (!in_array($role, ['Manager', 'Admin'], true)) {
+    if ($accessScope === 'own') {
         http_response_code(403);
         exit('You are not authorized to review timesheets.');
     }
@@ -274,7 +270,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
 
 
 // === FETCH GROUPED 15-DAY PERIODS ===
-[$periodScopeSql, $periodScopeArgs] = $role === 'Employee' ? ['t.user_id = ?', [(string) $userId]] : hr_scope_filter('timesheet.approve', 'e');
+[$periodScopeSql, $periodScopeArgs] = $accessScope === 'own' ? ['t.user_id = ?', [(string) $userId]] : hr_scope_filter('timesheet.approve', 'e');
 $periodScope = 'JOIN employees e ON e.user_id = t.user_id WHERE ' . $periodScopeSql;
 $periodSql = "
     SELECT
@@ -325,7 +321,7 @@ $periodsQuery = hr_q($periodSql, $periodScopeArgs)->get_result();
                         <h1 id="periodsHeading">Timesheet review</h1>
                         <p>Review approval status and employee hours for each pay period.</p>
                     </div>
-                    <span class="timesheet-periods-role"><?= htmlspecialchars($role) ?></span>
+                    <span class="timesheet-periods-role"><?= htmlspecialchars(['all' => 'All departments', 'department' => 'My department', 'own' => 'My timesheets'][$accessScope]) ?></span>
                 </header>
 
                 <?php if (!empty($_SESSION['message'])): ?>

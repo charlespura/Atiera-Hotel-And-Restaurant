@@ -329,17 +329,28 @@ Access is controlled by roles. Each role holds permissions with a scope: **own**
 | Fleet Dispatcher, Driver | LOG2: vehicles, dispatch, fuel and costs; own trips |
 | Admin / Super Admin | Everything; only Super Admin edits the permission matrix |
 
-The older HR3 pages (leave, shifts, claims, timesheets, attendance, employees, user and settings pages) and the mobile app API still compare one role word internally (`Admin`, `Manager` or `Employee`). That word is no longer the role's name: `hr3_module_role()` in [app/Support/rbac.php](app/Support/rbac.php) works it out per module from the permissions, so any role gets the view its permissions allow:
+**Access comes from permissions only.** No page, endpoint or chatbot tool checks a role name or an "Admin / Manager / Employee" word. Pages that show a list three ways (everyone / my department / only me) ask `hr_view_scope('permission')` in [app/Support/rbac.php](app/Support/rbac.php), which answers `all`, `department` or `own`:
 
-| Module | Its permission | `all` scope → | `department` scope → | otherwise |
-| --- | --- | --- | --- | --- |
-| Leave | `leave.approve` | Admin | Manager | Employee |
-| Shifts | `schedule.manage` | Admin | Manager | Employee |
-| Claims | `claims.approve` | Admin | Manager | Employee |
-| Timesheets | `timesheet.approve` | Admin | Manager | Employee |
-| Attendance and dashboard | `attendance.view` | Admin | Manager | Employee |
-| Employees | `employee.view` | Admin | Manager | Employee |
-| User and settings pages | `user.manage` (all) = Admin; department approvers (Manager) = Manager, view only | | | no access |
+| Pages | Permission that decides the scope |
+| --- | --- |
+| Leave | `leave.approve` |
+| Shifts | `schedule.manage` |
+| Claims | `claims.approve` |
+| Timesheets | `timesheet.approve` |
+| Attendance and dashboard | `attendance.view` |
+| Employees | `employee.view` |
+| User and settings menus | `hr_admin_menu_scope()`: `user.manage` (all) manages accounts; department approvers can view |
+
+A few checks that used to name a role now have their own permission, granted to the same roles, so access did not change (migration `20261220_permissions_only.sql`; tick them for any role in *Roles & Permissions → Matrix*):
+
+| Permission | Decides | Held by |
+| --- | --- | --- |
+| `security.2fa.required` | 2FA required at sign-in; idle sign-out capped at 15 minutes | Super Admin, Admin, HR3 Admin, Finance, Finance Manager, Accountant, Payroll Officer |
+| `system.settings.manage` | Settings → Session timeout | Super Admin |
+| `report.password.manage` | Settings → PDF report password | Super Admin, Admin |
+| `separation.clearance.hr3` / `.payroll` / `.finance` | Which clearance line a person signs | HR3 Admin / Payroll Officer / Finance |
+
+Role names are still shown (header, audit trail, chat header), only never used to decide access. If permissions cannot be loaded, a page refuses instead of guessing. `tests/permission-scopes.php` (with `HR3_RBAC_DB_TEST=1`) checks every seeded role against what it could do before.
 
 The Admin, Manager and Employee roles keep their old behavior, except that only `user.manage` (Admin, Super Admin) may create, edit or delete user accounts on *User Management → User Profile*; managers can only view it. Likewise, saving an employee record (*Employee → Edit*) needs `employee.edit` (Admin, Super Admin) and others see it read-only within their `employee.view` scope; manual clock-in/out entry needs `attendance.correction.approve` for that employee; and changing absences or penalties needs `attendance.correction.approve` for all departments. Super Admin and HR3 Admin now get the HR view on HR3 pages, a Payroll Officer sees all attendance, and Finance approves and pays claims but sees only their own timesheets and attendance.
 

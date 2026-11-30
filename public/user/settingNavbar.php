@@ -1,12 +1,9 @@
 <?php
 require_once __DIR__ . '/../../app/Support/navigation.php';
 require_once __DIR__ . '/../../app/Support/rbac.php';
-$isSuperAdmin = hr_has_role('Super Admin');
+$settingsScope = hr_admin_menu_scope(); // 'all' = manages user accounts, 'department' = department approver
 
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
-
-if (in_array($roles, ['Admin', 'Manager']) || $isSuperAdmin): 
+if ($settingsScope !== 'own' || hr_can('system.settings.manage')): 
 ?>
 
 <nav class="module-nav flex flex-wrap relative" aria-label="Settings navigation">
@@ -20,7 +17,7 @@ if (in_array($roles, ['Admin', 'Manager']) || $isSuperAdmin):
     <?php
     // The rest is for administrators: Notification Management and Email Settings refuse other roles,
     // so managers only see the tab they can open.
-    if (in_array($roles, ['Admin'])):
+    if ($settingsScope === 'all'):
     ?>
 
     <a href="<?= hr3_url() ?>/settings/notificationManagement.php"
@@ -55,7 +52,7 @@ if (in_array($roles, ['Admin', 'Manager']) || $isSuperAdmin):
 
     <?php endif; ?>
 
-    <?php if ($isSuperAdmin): // Session Timeout: Super Admin only (public/settings/sessionTimeout.php) ?>
+    <?php if (hr_can('system.settings.manage')): // Session Timeout (public/settings/sessionTimeout.php) ?>
     <a href="<?= hr3_url() ?>/settings/sessionTimeout.php"
        class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
        <i data-lucide="timer" class="w-4 h-4 text-sky-400 group-hover:text-sky-300 transition-colors"></i>

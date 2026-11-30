@@ -59,7 +59,7 @@ All of them finish in one function, `hr3_auth_complete_login()` in `app/Support/
 
 ## Required 2FA
 
-These roles must use an authenticator app (`HR3_AUTH_2FA_ROLES`): Super Admin, Admin, HR3 Admin, Finance, Finance Manager, Accountant and Payroll Officer. After signing in without 2FA, they can open only **Sign-in & security** until 2FA is on. Other pages redirect there, and JSON/POST endpoints answer 403. They cannot turn 2FA off. Everyone else can turn it off with a current code.
+Roles with the `security.2fa.required` permission must use an authenticator app: today Super Admin, Admin, HR3 Admin, Finance, Finance Manager, Accountant and Payroll Officer (tick it for any other role in *Roles & Permissions → Matrix*). The same permission caps the idle sign-out at 15 minutes. After signing in without 2FA, they can open only **Sign-in & security** until 2FA is on. Other pages redirect there, and JSON/POST endpoints answer 403. They cannot turn 2FA off. Everyone else can turn it off with a current code.
 
 **Shared demo accounts** (usernames starting with `demo.`, from `database/seeds/`) are exempt: they are never held on the setup page and cannot turn 2FA on. Everyone who tries the system signs in with them, and the first visitor's phone would otherwise lock out everybody else. Their other protections (locks, reCAPTCHA, email codes on new browsers in production) stay.
 

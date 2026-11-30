@@ -4,6 +4,7 @@
  * Run explicitly: HR3_CHATBOT_DB_TEST=1 php tests/chatbot-data-tools.php
  * These checks never insert, update, or delete records and print no HR values.
  */
+require_once __DIR__ . '/fixtures/role-permissions.php'; // permissions of the test roles
 if (getenv('HR3_CHATBOT_DB_TEST') !== '1') {
     echo "SKIP chatbot data tools: set HR3_CHATBOT_DB_TEST=1 to enable local database checks.\n";
     exit(0);
@@ -43,7 +44,7 @@ try {
     if (!$employee) {
         throw new RuntimeException('A local employee with a department is required.');
     }
-    $identity = array_merge($employee, ['role' => 'Admin']);
+    $identity = array_merge($employee, hr3_test_identity(['role' => 'Admin']));
     $tools = new HrDataTools($main, $emp, $identity, '/AtieraHotelAndRestaurant');
     $dates = ['start_date' => '1900-01-01', 'end_date' => '9999-12-31'];
 
@@ -139,7 +140,7 @@ try {
     $selfNames = [$tools->execute('get_my_profile', [])['profile']['employee_name']];
 
     foreach (['Admin' => 'all', 'HR Admin' => 'all', 'HR3 Admin' => 'all', 'Manager' => 'department', 'Employee' => 'self', 'Finance' => 'self', 'Unknown role' => 'self'] as $role => $expectedScope) {
-        $scoped = new HrDataTools($main, $emp, array_merge($identity, ['role' => $role]), '/AtieraHotelAndRestaurant');
+        $scoped = new HrDataTools($main, $emp, array_merge($identity, hr3_test_identity(['role' => $role])), '/AtieraHotelAndRestaurant');
         $allowedNames = $expectedScope === 'department' ? $departmentNames : $selfNames;
         foreach ($definitions as $definition) {
             $name = $definition['function']['name'];
@@ -187,10 +188,10 @@ try {
         }
     }
 
-    $missingDepartment = new HrDataTools($main, $emp, array_merge($identity, ['role' => 'Manager', 'department_id' => null]), '/AtieraHotelAndRestaurant');
+    $missingDepartment = new HrDataTools($main, $emp, array_merge($identity, hr3_test_identity(['role' => 'Manager', 'department_id' => null])), '/AtieraHotelAndRestaurant');
     $result = $missingDepartment->execute('get_employee_directory', []);
     $check('manager missing department defaults to self', $result['success'] && $result['scope'] === 'self' && $result['total'] === 1);
-    $employeeTools = new HrDataTools($main, $emp, array_merge($identity, ['role' => 'Employee']), '/AtieraHotelAndRestaurant');
+    $employeeTools = new HrDataTools($main, $emp, array_merge($identity, hr3_test_identity(['role' => 'Employee'])), '/AtieraHotelAndRestaurant');
     foreach (['Admin', 'Manager', 'Employee', 'Finance', 'Unknown role'] as $quickRole) {
         $live = new HrDataTools($main, $emp, array_merge($identity, ['role' => $quickRole]), '/AtieraHotelAndRestaurant');
         $scope = $quickRole === 'Admin' ? 'all' : ($quickRole === 'Manager' ? 'department' : 'self');

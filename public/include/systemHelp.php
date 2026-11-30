@@ -5,9 +5,9 @@ error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-$role = $_SESSION['roles'] ?? 'Employee';
-$isAdmin = $role === 'Admin';
-$isManager = $role === 'Manager';
+$helpScope = hr_hr3_scope(); // from permissions: 'all' HR admin, 'department' approver, 'own'
+$isAdmin = $helpScope === 'all';
+$isManager = $helpScope === 'department';
 ?>
 
 <!DOCTYPE html>

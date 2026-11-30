@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/fixtures/role-permissions.php'; // permissions of the test roles
 require __DIR__ . '/../app/Services/Chatbot/HrActionTools.php';
 require __DIR__ . '/../app/Services/Chatbot/ChatbotActionSession.php';
 require __DIR__ . '/../app/Services/Chatbot/GroqClient.php';
@@ -16,14 +17,14 @@ final class PreviewOnlyStore implements HrActionStore
     public function write(string $sql, array $parameters = []): int { throw new LogicException('AI preparation must never write.'); }
     public function transaction(callable $operation) { throw new LogicException('AI preparation must never commit.'); }
 }
-$admin = ['user_id' => 'admin-user', 'employee_id' => 'admin-employee', 'role' => 'Admin'];
+$admin = hr3_test_identity(['user_id' => 'admin-user', 'employee_id' => 'admin-employee', 'role' => 'Admin']);
 $store = new PreviewOnlyStore();
 $actions = new HrActionTools($store, $admin);
 $shift = ['shift_code' => 'D', 'name' => 'Day shift', 'start_time' => '09:00', 'end_time' => '18:00', 'break_minutes' => 60, 'overnight' => false];
 $result = $actions->execute('prepare_shift', $shift);
 action_check($result['requires_confirmation'] === true && str_contains($result['summary'], '09:00–18:00'), 'A prepared shift must have a concrete preview, without writing.');
 foreach (['Employee', 'Finance', 'Manager'] as $role) {
-    $restricted = new HrActionTools($store, array_merge($admin, ['role' => $role, 'department_id' => 'department']));
+    $restricted = new HrActionTools($store, array_merge($admin, hr3_test_identity(['role' => $role, 'department_id' => 'department'])));
     action_reject(static fn() => $restricted->execute('prepare_shift', $shift));
     action_reject(static fn() => $restricted->confirm($actions->pending(), str_repeat('a', 32)));
     $names = array_column(array_column($restricted->definitions(), 'function'), 'name');

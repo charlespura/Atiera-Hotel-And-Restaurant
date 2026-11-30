@@ -11,7 +11,7 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-$roles = $_SESSION['roles'] ?? 'Employee'; // Role of logged-in user
+$accessScope = hr_view_scope('leave.approve'); // from permissions: 'all', 'department' or 'own'
 $userId = $_SESSION['user_id'] ?? null;    // Logged-in user ID
 
 $message = '';
@@ -97,7 +97,7 @@ $leaveTypes = $shiftConn->query("SELECT leave_type_id, leave_name FROM leave_typ
 // Determine Manager Department
 // ==========================
 $userDeptId = null;
-if ($roles === 'Manager') {
+if ($accessScope === 'department') {
     $stmtDept = $shiftConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
     $stmtDept->bind_param("s", $userId);
     $stmtDept->execute();
@@ -122,7 +122,7 @@ $sql = "
 
 // Apply department filter if Manager (department IDs are text, e.g. "demo-dept-kitchen":
 // the old intval() turned them into 0 and showed the wrong rows).
-if ($roles === 'Manager' && $userDeptId) {
+if ($accessScope === 'department' && $userDeptId) {
     $sql .= " AND e.department_id = '" . $shiftConn->real_escape_string((string) $userDeptId) . "'";
 }
 

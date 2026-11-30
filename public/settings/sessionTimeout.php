@@ -1,15 +1,15 @@
 <?php
 /**
  * Settings > Session Timeout. The Super Admin sets how many minutes without activity sign someone out (5–60).
- * Admin and money roles (HR3_AUTH_2FA_ROLES) never get more than 15 minutes. Rules: app/Support/session_timeout.php.
+ * Roles with security.2fa.required (admin and money roles) never get more than 15 minutes. Rules: app/Support/session_timeout.php.
  * Every change is in the audit trail (settings.idle_timeout_changed).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
 require_once HR3_ROOT . '/app/Support/session_timeout.php';
 
-if (!hr_has_role('Super Admin')) {
-    hr_forbidden('Only the Super Admin can change the session timeout.');
+if (!hr_can('system.settings.manage')) {
+    hr_forbidden('Only someone with the system.settings.manage permission (Super Admin) can change the session timeout.');
 }
 
 $ready = true;
@@ -43,6 +43,12 @@ if (hr_is_post()) {
 }
 
 $current = hr3_idle_setting($conn, true);
+require_once HR3_ROOT . '/app/Support/login_security.php';
+try {
+    $strictRoles = hr3_auth_2fa_role_names($conn); // roles with security.2fa.required, for the explanation below
+} catch (Throwable $error) {
+    $strictRoles = [];
+}
 $choices = [5, 10, 15, 20, 30, 45, 60];
 if (!in_array($current, $choices, true)) {
     $choices[] = $current;
@@ -95,7 +101,7 @@ if (!in_array($current, $choices, true)) {
         <ul style="margin:0;padding-left:18px;line-height:1.7">
           <li>A warning appears one minute before sign-out, with a <strong>Stay signed in</strong> button.</li>
           <li>Activity in any open ATIERA tab keeps all tabs signed in.</li>
-          <li><strong><?= hr_e(implode(', ', HR3_AUTH_2FA_ROLES)) ?></strong> are never given more than
+          <li><strong><?= hr_e(implode(', ', $strictRoles) ?: 'Roles with security.2fa.required') ?></strong> are never given more than
             <?= HR3_IDLE_STRICT_MAX_MINUTES ?> minutes: these accounts control users, pay and company money.</li>
           <li>The new time applies from each person's next page. "Remember me" still signs people back in after a timeout.</li>
           <li>Every change is recorded in the audit trail.</li>

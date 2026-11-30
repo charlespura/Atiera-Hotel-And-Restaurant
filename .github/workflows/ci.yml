@@ -58,7 +58,7 @@ jobs:
         run: |
           for check in chatbot-access chatbot-actions chatbot-assistant chatbot-budget-workflow chatbot-clock \
                        chatbot-groq-client chatbot-knowledge chatbot-navigation chatbot-provider-budget chatbot-quality \
-                       chatbot-quick-replies chatbot-reply-guard hr3-module-roles navigation-offline notification-links; do
+                       chatbot-quick-replies chatbot-reply-guard permission-scopes navigation-offline notification-links; do
             echo "::group::$check"
             php "tests/$check.php"
             echo "::endgroup::"

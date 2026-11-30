@@ -8,11 +8,14 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('only Admins and Managers can load a roster, and Managers only their own department', () => {
+test('only schedule managers can load a roster, and department managers only their own department', () => {
     const page = read('public/shift/assignShift.php');
     const endpoint = page.slice(page.indexOf("if (isset($_GET['ajax_filter']))"), page.indexOf("include __DIR__ . '/../../config/database/employee.php'"));
-    assert.match(endpoint, /if \(!in_array\(\$user_role, \['Admin', 'Manager'\], true\)\) \{\s*http_response_code\(403\);/,
-        'other roles are refused before any database is opened');
+    assert.ok(page.indexOf("$accessScope = hr_view_scope('schedule.manage');") < page.indexOf("if (isset($_GET['ajax_filter']))"),
+        'access comes from the schedule.manage permission, set for the whole page before the endpoint');
+    assert.match(endpoint, /if \(\$accessScope === 'own'\) \{\s*http_response_code\(403\);/,
+        'everyone else is refused before any database is opened');
+    assert.match(endpoint, /if \(\$accessScope === 'department'\) \{/, 'department scope is locked to the own department');
     assert.match(endpoint, /You can only view your own department/);
     assert.match(endpoint, /\$selected_department = \$user_department_id;/);
     assert.match(endpoint, /createFromFormat\('!Y-m-d', \$requested_week_start\)/, 'the week is a real date before it reaches SQL');
@@ -44,5 +47,5 @@ test('roster text from the database is escaped before it is put in the page', ()
         assert.match(roster, new RegExp(`escapeHtml\\(${field.replace('.', '\\.')}\\)`), `${field} is escaped`);
     }
     assert.doesNotMatch(roster, /\$\{employee\.fullname\}/, 'no raw employee names in HTML');
-    assert.match(roster, /if \(\$user_role === 'Manager'\): \?>/, 'the department lock uses the same role as the rest of the partial');
+    assert.match(roster, /if \(\$accessScope === 'department'\): \?>/, 'the department lock uses the same scope as the rest of the partial');
 });

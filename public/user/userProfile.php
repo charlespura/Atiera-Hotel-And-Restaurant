@@ -20,7 +20,7 @@ $shiftConn = $conn;
 
 // Deleting or editing user accounts needs the RBAC permission user.manage (all scope).
 // Others who may open this page (department managers) can only view it.
-$canManageUsers = !empty($_SESSION['rbac_loaded']) ? hr_scope('user.manage') === 'all' : (($_SESSION['roles'] ?? '') === 'Admin');
+$canManageUsers = hr_scope('user.manage') === 'all';
 if (!$canManageUsers && (($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) || ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])))) {
     http_response_code(403);
     exit('You do not have permission to change user accounts.');

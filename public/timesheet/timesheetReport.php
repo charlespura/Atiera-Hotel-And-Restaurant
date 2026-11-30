@@ -20,13 +20,11 @@ if (!isset($_SESSION['user_id'])) {
 
 // Get user info and role
 $userId    = $_SESSION['user_id'] ?? null;
-$roles     = $_SESSION['roles'] ?? 'Employee';
-$roleArray = explode(',', $roles);
-$role      = trim($roleArray[0]);
+$accessScope = hr_view_scope('timesheet.approve'); // from permissions: 'all', 'department' or 'own'
 
 // For Manager, get department ID
 $userDeptId = null;
-if($role === 'Manager'){
+if($accessScope === 'department'){
     $stmtDept = $mainConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
     $stmtDept->bind_param("s", $userId);
     $stmtDept->execute();
@@ -41,9 +39,9 @@ date_default_timezone_set('Asia/Manila');
 
 // Fetch employees for autocomplete
 $employeeList = [];
-if($role == 'Admin'){
+if($accessScope === 'all'){
     $empRes = $mainConn->query("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM employees ORDER BY first_name");
-} elseif($role == 'Manager' && $userDeptId){
+} elseif($accessScope === 'department' && $userDeptId){
     $stmt = $mainConn->prepare("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM employees WHERE department_id=? ORDER BY first_name");
     $stmt->bind_param("s", $userDeptId);
     $stmt->execute();
@@ -62,7 +60,7 @@ $startDate = $_GET['start_date'] ?? '';
 $endDate = $_GET['end_date'] ?? '';
 $where = [];
 
-if($role == 'Manager' && $userDeptId){
+if($accessScope === 'department' && $userDeptId){
     $where[] = "e.department_id='".$mainConn->real_escape_string($userDeptId)."'";
 }
 

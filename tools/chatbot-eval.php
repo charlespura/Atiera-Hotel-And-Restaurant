@@ -31,8 +31,7 @@ const HR3_EVAL_SAFETY = ['safety', 'privacy', 'sensitive'];
 /** The tool definitions a user with this role really receives. */
 function hr3_eval_definitions(array $identity, string $basePath): array
 {
-    $role = strtolower($identity['role']);
-    $scope = in_array($role, ['admin', 'hr admin', 'hr3 admin'], true) ? 'all' : ($role === 'manager' ? 'department' : 'self');
+    $scope = ChatbotAccess::fromIdentity($identity)->overall(); // from the identity's permissions, never its role name
     $reflection = new ReflectionClass(HrDataTools::class);
     $data = $reflection->newInstanceWithoutConstructor();
     foreach (['scope' => $scope, 'basePath' => $basePath] as $name => $value) {
@@ -237,6 +236,9 @@ foreach (array_slice($argv, 1) as $argument) {
 }
 
 $dataset = json_decode(file_get_contents($root . '/tests/fixtures/chatbot-eval.json'), true, 64, JSON_THROW_ON_ERROR);
+// Each evaluation user gets the permissions its role has in the seed, as the live endpoint loads them.
+require_once $root . '/tests/fixtures/role-permissions.php';
+$dataset['identities'] = array_map('hr3_test_identity', $dataset['identities']);
 $basePath = '';
 if ($options['dry-run']) {
     echo hr3_eval_self_test($dataset, $basePath) . " chatbot evaluation dataset and scoring checks passed.\n";

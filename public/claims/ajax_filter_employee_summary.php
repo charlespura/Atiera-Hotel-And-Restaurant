@@ -9,8 +9,8 @@ if (!isset($_SESSION['user_id'])) {
 
 $userId     = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
-require_once __DIR__ . '/../../app/Support/rbac.php'; // hr3_role(): role from permissions
-$roles      = hr3_role('claims');
+require_once __DIR__ . '/../../app/Support/rbac.php'; // hr_view_scope(): access from permissions
+$accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
 
 // Include database connections properly
 include __DIR__ . '/../../config/database/employee.php';
@@ -24,7 +24,7 @@ $amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_r
 
 // Get manager department if needed
 $userDeptId = null;
-if ($roles === 'Manager' && !empty($employeeId)) {
+if ($accessScope === 'department' && !empty($employeeId)) {
     $stmt = $empConn->prepare("SELECT department_id FROM employees WHERE employee_id = ?");
     if ($stmt) {
         $stmt->bind_param("s", $employeeId);
@@ -78,7 +78,7 @@ $params = [];
 $types  = "";
 
 // Role-based restrictions
-if ($roles === 'Manager') {
+if ($accessScope === 'department') {
     if (empty($userDeptId)) {
         $query .= " AND 1=0 ";
     } else {
@@ -86,7 +86,7 @@ if ($roles === 'Manager') {
         $params[] = $userDeptId;
         $types .= "i";
     }
-} elseif ($roles === 'Employee') {
+} elseif ($accessScope === 'own') {
     $query .= " AND c.employee_id = ?";
     $params[] = $employeeId;
     $types .= "s";

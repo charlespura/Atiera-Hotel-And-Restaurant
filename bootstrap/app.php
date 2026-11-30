@@ -13,8 +13,6 @@ if (empty($_SESSION['user_id']) || empty($_SESSION['employee_id'])) {
     exit;
 }
 
-$roles = $_SESSION['roles'] ?? 'Employee';
-
 // Sign out after the Super Admin's idle timeout (Settings → Session Timeout, app/Support/session_timeout.php).
 // First, so a timed-out session gets the "signed out after X minutes" notice. The setting is only read from the
 // database after more than 5 minutes without activity (hr3_idle_expired()).
@@ -76,11 +74,12 @@ if (isset($conn) && $conn instanceof mysqli) {
     try {
         hr_refresh_session_access($conn);
     } catch (Throwable $rbacError) {
+        // Fail closed: without fresh permissions this request may do nothing (no stale access from an earlier request).
         error_log('RBAC load failed: ' . $rbacError->getMessage());
+        $_SESSION['permissions'] = [];
     }
     unset($rbacError);
 }
-$roles = $_SESSION['roles'] ?? 'Employee';
 
 // Audit trail: every change made on this request is recorded (app/Support/audit.php).
 require_once HR3_ROOT . '/app/Support/audit.php';
@@ -89,19 +88,6 @@ hr3_audit_watch_request();
 // Page-level access for the existing HR3 pages (app/Support/page_access.php).
 require_once HR3_ROOT . '/app/Support/page_access.php';
 hr_enforce_page_access();
-
-// The old HR3 pages compare $roles / $_SESSION['roles'] with 'Admin', 'Manager' or 'Employee'.
-// Give them the role that this module's permissions mean (hr3_module_role() in rbac.php),
-// so Super Admin, HR3 Admin and other roles get the view their permissions allow.
-if (!empty($_SESSION['rbac_loaded']) && ($hr3PublicRoot = realpath(HR3_PUBLIC_ROOT))
-    && ($hr3Script = realpath($_SERVER['SCRIPT_FILENAME'] ?? '')) && strpos($hr3Script, $hr3PublicRoot . DIRECTORY_SEPARATOR) === 0) {
-    $hr3PageModule = hr3_page_module(substr($hr3Script, strlen($hr3PublicRoot) + 1));
-    if ($hr3PageModule !== null) {
-        $_SESSION['roles'] = hr3_role($hr3PageModule);
-    }
-}
-unset($hr3PublicRoot, $hr3Script, $hr3PageModule);
-$roles = $_SESSION['roles'] ?? 'Employee';
 
 require_once HR3_ROOT . '/app/Support/page_response.php';
 hr3_start_page_response();
