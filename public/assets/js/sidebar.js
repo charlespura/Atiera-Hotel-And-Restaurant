@@ -77,22 +77,38 @@
     if (search) search.placeholder = 'Search workspace…';
 
     // Sign out after the idle timeout (set by the Super Admin, data-idle-minutes on the sidebar; 15 by default)
-    // without activity in any ATIERA tab, with a one-minute warning first. While someone is active,
-    // user/keepalive.php is called every few minutes so the server's own timer (bootstrap/app.php) does not
-    // expire on a page that is being read. Tabs share the last activity
-    // through localStorage, so working in one tab keeps the others open.
+    // without activity in any ATIERA tab, with a one-minute warning first. Tabs share the last activity and the
+    // last ping through localStorage, so working in one tab keeps the others open.
+    // The server has its own timer (bootstrap/app.php) that only moves when a page loads or user/keepalive.php is
+    // called. So that it never runs out before this one: activity pings at most every 4 minutes, and once the last
+    // ping is half the timeout old and there was activity since, the interval below pings too. Each ping answers
+    // with this person's current limit (idle_seconds), so a changed setting reaches tabs that are already open.
     const logoutUrl = new URL(sidebar.dataset.logoutUrl || '../logout.php', window.location.href).href;
     const keepaliveUrl = new URL('user/keepalive.php', logoutUrl).href;
-    const idleMinutes = Math.min(60, Math.max(5, Number(sidebar.dataset.idleMinutes) || 15));
-    const IDLE_MS = idleMinutes * 60 * 1000, WARN_MS = 60 * 1000, PING_MS = 4 * 60 * 1000, KEY = 'atiera:lastActivity';
+    const clampMinutes = value => Math.min(60, Math.max(5, Number(value) || 15));
+    let IDLE_MS = clampMinutes(sidebar.dataset.idleMinutes) * 60 * 1000;
+    const WARN_MS = 60 * 1000, PING_MS = 4 * 60 * 1000, KEY = 'atiera:lastActivity', PING_KEY = 'atiera:lastPing';
+    const shared = key => { try { return Number(localStorage.getItem(key) || 0); } catch (error) { return 0; } };
+    const share = (key, value) => { try { localStorage.setItem(key, String(value)); } catch (error) { /* private mode: this tab only */ } };
     let lastLocal = Date.now(), lastPing = Date.now(), warning = null;
-    const lastActivity = () => {
-        try { return Math.max(lastLocal, Number(localStorage.getItem(KEY) || 0)); } catch (error) { return lastLocal; }
-    };
+    share(PING_KEY, lastPing); // loading this page reset the server's timer
+    const lastActivity = () => Math.max(lastLocal, shared(KEY));
+    const lastPingAt = () => Math.max(lastPing, shared(PING_KEY));
     const ping = () => {
         lastPing = Date.now();
+        share(PING_KEY, lastPing);
         fetch(keepaliveUrl, { method: 'POST', credentials: 'same-origin', redirect: 'manual' })
-            .then(response => { if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 403) window.location.reload(); })
+            .then(response => {
+                if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 403) {
+                    window.location.reload();
+                    return null;
+                }
+                return response.ok ? response.json() : null;
+            })
+            .then(body => {
+                const seconds = Number(body && body.idle_seconds);
+                if (seconds >= 300 && seconds <= 3600) IDLE_MS = seconds * 1000;
+            })
             .catch(() => {});
     };
     const hideWarning = () => { warning?.remove(); warning = null; };
@@ -117,15 +133,16 @@
         lastLocal = now;
         try { localStorage.setItem(KEY, String(now)); } catch (error) { /* private mode: this tab only */ }
         hideWarning();
-        if (force || now - lastPing > PING_MS) ping();
+        if (force || now - lastPingAt() > Math.min(PING_MS, IDLE_MS / 2)) ping();
     };
     const resetIdle = () => markActive(false);
     let signingOut = false;
     setInterval(() => {
-        const idle = Date.now() - lastActivity();
+        const last = lastActivity(), idle = Date.now() - last;
         if (idle >= IDLE_MS) {
             if (signingOut) return;
             signingOut = true;
+            setTimeout(() => { signingOut = false; }, 10000); // the sign-out did not leave this page (offline): try again
             // Sign-out is a POST with the form token (assets/js/csrf.js, app/Support/csrf_guard.php).
             if (window.HR3Csrf) window.HR3Csrf.post(logoutUrl, { timeout: '1' });
             else window.location.href = logoutUrl;
@@ -134,6 +151,7 @@
         } else if (warning) {
             hideWarning();
         }
+        if (!signingOut && idle < IDLE_MS && last > lastPingAt() && Date.now() - lastPingAt() >= IDLE_MS / 2) ping();
     }, 1000);
     const watchActivity = target => {
         if (!target || target.__hrActivityBound) return;

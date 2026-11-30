@@ -15,26 +15,18 @@ if (empty($_SESSION['user_id']) || empty($_SESSION['employee_id'])) {
 
 $roles = $_SESSION['roles'] ?? 'Employee';
 
-require_once HR3_ROOT . '/app/Middleware/ensure-active-user.php';
-
 // Sign out after the Super Admin's idle timeout (Settings → Session Timeout, app/Support/session_timeout.php).
-// Here, after the database is open, so the setting can be read.
+// First, so a timed-out session gets the "signed out after X minutes" notice. The setting is only read from the
+// database after more than 5 minutes without activity (hr3_idle_expired()).
 require_once HR3_ROOT . '/app/Support/session_timeout.php';
-$hr3IdleMinutes = hr3_idle_minutes(isset($conn) && $conn instanceof mysqli ? $conn : null);
-if (isset($_SESSION['last_activity']) && time() - (int) $_SESSION['last_activity'] > $hr3IdleMinutes * 60) {
-    require_once HR3_ROOT . '/app/Support/audit.php';
-    hr3_audit('auth.session_timeout', [
-        'module' => 'auth',
-        'description' => 'Signed out automatically after ' . $hr3IdleMinutes . ' minutes without activity',
-        'target_user_id' => $_SESSION['user_id'],
-    ]);
-    session_unset();
-    session_destroy();
-    header('Location: ' . $appLoginUrl . '?timeout=' . $hr3IdleMinutes, true, 302);
+if (hr3_idle_expired()) {
+    header('Location: ' . $appLoginUrl . '?timeout=' . hr3_idle_end_session(), true, 302);
     exit;
 }
 $_SESSION['last_activity'] = time();
 unset($appLoginUrl);
+
+require_once HR3_ROOT . '/app/Middleware/ensure-active-user.php';
 
 // Sign-in security (app/Support/login_security.php): a session that was signed out from another browser, by
 // "Wasn't me" or by a password change ends here; people whose role requires 2FA can only open its setup page

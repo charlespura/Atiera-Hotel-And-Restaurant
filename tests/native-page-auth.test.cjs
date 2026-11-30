@@ -56,11 +56,11 @@ test('a missing employee identity is rejected before a native POST can run', t =
 });
 
 test('expired native sessions retain the timeout redirect at document-root installations', t => {
-    const expired = Math.floor(Date.now() / 1000) - 1000;
+    const expired = Math.floor(Date.now() / 1000) - 4000; // over the 60-minute maximum, whatever the Super Admin set
     const response = request(t, 'timesheet/timesheet.php', {
         prefix: '', session: `user_id|s:4:"test";employee_id|s:4:"test";last_activity|i:${expired};`
     });
     if (!response) return;
-    assert.match(response.headers, /^Location: \/index\.php\?timeout=1\r?$/m);
+    assert.match(response.headers, /^Location: \/index\.php\?timeout=\d+\r?$/m);
     assert.equal(response.body, '');
 });

@@ -28,12 +28,8 @@ if (!isset($_SESSION['user_id'])) {
 
 // --- SECURITY 3: Inactivity timeout ---
 require_once HR3_ROOT . '/app/Support/session_timeout.php';
-$timeout = hr3_idle_minutes() * 60; // Settings → Session Timeout
-if (isset($_SESSION['last_activity']) &&
-    (time() - $_SESSION['last_activity']) > $timeout) {
-    session_unset();
-    session_destroy();
-    header("Location: ../index.php?timeout=1");
+if (hr3_idle_expired()) { // Settings → Session Timeout; the audit entry is written as on every page
+    header('Location: ../index.php?timeout=' . hr3_idle_end_session());
     exit;
 }
 $_SESSION['last_activity'] = time(); // update activity
