@@ -11,10 +11,12 @@
  *   php tools/cron/attendance_exceptions.php                 the last 3 days and the current cut-off's patterns
  *   php tools/cron/attendance_exceptions.php 2026-12-01 2026-12-15
  */
-if (PHP_SAPI !== 'cli') {
+if (PHP_SAPI !== 'cli' && !defined('HR3_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
+require_once dirname(__DIR__, 2) . '/app/Support/cron_status.php';
+cron_status_begin('attendance_exceptions'); // last run and result for Settings → Monitoring & maintenance
 require_once dirname(__DIR__, 2) . '/app/Support/hr3_exceptions.php';
 
 $valid = static fn ($d): bool => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d) !== false;
