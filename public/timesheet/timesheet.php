@@ -106,6 +106,21 @@ if (!empty($_GET['position'])) {
 if (!empty($_GET['status'])) {
     $filters[] = "t.status = '".$mainConn->real_escape_string($_GET['status'])."'";
 }
+// Without dates the page shows the last 31 days, not every timesheet ever (the page grew to megabytes and slowed
+// down every month). Pick older dates in the filter to see them.
+if (empty($_GET['start_date']) && empty($_GET['end_date']) && empty($_GET['id'])) {
+    $_GET['start_date'] = date('Y-m-d', strtotime('-31 days'));
+    $_GET['end_date'] = date('Y-m-d');
+}
+$validDate = static fn ($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d);
+foreach (['start_date', 'end_date'] as $key) {
+    if (!empty($_GET[$key]) && !$validDate($_GET[$key])) {
+        unset($_GET[$key]);
+    }
+}
+if (!empty($_GET['start_date']) && empty($_GET['end_date'])) {
+    $_GET['end_date'] = date('Y-m-d');
+}
 if (!empty($_GET['start_date']) && !empty($_GET['end_date'])) {
     $filters[] = "t.period_start BETWEEN '".$mainConn->real_escape_string($_GET['start_date'])."' AND '".$mainConn->real_escape_string($_GET['end_date'])."'";
 }

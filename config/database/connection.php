@@ -42,3 +42,6 @@ if ($conn->connect_error) {
 
 // Charset
 $conn->set_charset("utf8mb4");
+// Philippine time for NOW(), CURDATE() and the timestamps the database fills in, whatever the server's own
+// time zone is (a live host abroad would otherwise shift clock-ins, late minutes and overtime by hours).
+$conn->query("SET time_zone = '+08:00'");

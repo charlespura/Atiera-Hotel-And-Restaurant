@@ -14,6 +14,14 @@ function getDBCredentials($dbType = 'main') {
 // 2. Heartbeat Function
 // --------------------------
 function updateModuleHeartbeat($moduleName){
+    // Once a minute per module is enough for System Health: no extra connection and write on every page view.
+    static $done = [];
+    $cacheFile = sys_get_temp_dir() . '/atiera_heartbeat_' . md5(__DIR__ . '|' . $moduleName);
+    if (isset($done[$moduleName]) || (is_file($cacheFile) && filemtime($cacheFile) > time() - 60)) {
+        return;
+    }
+    $done[$moduleName] = true;
+    @touch($cacheFile);
     $creds = getDBCredentials('main'); // main DB by default
     $conn = new mysqli($creds['host'], $creds['user'], $creds['pass'], $creds['db']);
     if($conn->connect_error) return; // fail silently

@@ -4,22 +4,15 @@ error_reporting(E_ALL);
 
 require_once __DIR__ . '/../../config/database/main.php';
 
-function loadEnv($path) {
-    if (!file_exists($path)) return;
-    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
-        $line = trim($line);
-        if (!$line || strpos($line, '#') === 0) continue;
-        if (strpos($line, '=') !== false) {
-            list($name, $value) = explode('=', $line, 2);
-            $value = trim($value);
-            $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
-            putenv(trim($name) . "=" . $value);
-            $_ENV[trim($name)] = $value;
-        }
+require_once __DIR__ . '/../../app/Support/env.php';
+// Discord settings from the project's .env through hr3_env() (the old copy-pasted loader read a .env outside the project).
+foreach (['DISCORD_BOT_TOKEN', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'DISCORD_REDIRECT_URI'] as $hr3EnvKey) {
+    $hr3EnvValue = hr3_env($hr3EnvKey);
+    if ($hr3EnvValue !== null && getenv($hr3EnvKey) === false) {
+        putenv($hr3EnvKey . '=' . $hr3EnvValue);
+        $_ENV[$hr3EnvKey] = $hr3EnvValue;
     }
 }
-loadEnv(__DIR__ . '/../../../.env');
 
 function sendDiscordDM($bot_token, $discord_id, $message) {
     // Create DM channel
