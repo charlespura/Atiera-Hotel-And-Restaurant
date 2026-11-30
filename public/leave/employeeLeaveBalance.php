@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -136,31 +137,15 @@ $balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Leave | Employee Leave Balances</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('Leave | Employee Leave Balances'); ?>
   <script>document.addEventListener("DOMContentLoaded", () => lucide.createIcons());</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 <link rel="stylesheet" href="../assets/css/hr-modules.css">
 </head>
 
 <body class="h-screen overflow-hidden">
-
 <div class="flex h-full">
-  <!-- Sidebar -->
-  <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Leave Management | Employee Leave Balances', 'leave'); ?>
 
-  <!-- Main -->
-
-  <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-4 hr-page">
-      <div class="flex items-center justify-between border-b">
-        <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Leave Management | Employee Leave Balances</h2>
-        <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-      </div>
-      <?php include __DIR__ . '/leavenavbar.php'; ?>
 <?php
 $shownYear = (int) ($_GET['year'] ?? date('Y'));
 $sumTotal = $sumUsed = 0.0;
@@ -223,7 +208,7 @@ foreach ($balances as $b) {
 $reopen = (string) ($_POST['open_employee'] ?? '');
 ?>
   <div class="ui-table-scroll">
-    <table class="ui-table lb-table w-full text-sm" id="balanceTable">
+    <table class="ui-table lb-table" id="balanceTable">
       <thead>
         <tr><th>Employee</th><th class="hr-num">Leave types</th><th class="hr-num">Entitled</th><th>Used</th><th class="hr-num">Remaining</th><th class="ui-table-actions-heading">Actions</th></tr>
       </thead>
@@ -260,7 +245,7 @@ $reopen = (string) ($_POST['open_employee'] ?? '');
     <div class="lb-panel hidden" data-employee="<?= htmlspecialchars($empId) ?>" data-name="<?= htmlspecialchars($emp['name']) ?>">
       <p class="hr-muted mb-3"><?= $shownYear ?> · <?= count($emp['rows']) ?> leave types · <?= $fmt($emp['used']) ?> of <?= $fmt($emp['total']) ?> days used</p>
       <div class="ui-table-scroll">
-        <table class="ui-table lb-table w-full text-sm">
+        <table class="ui-table lb-table">
           <thead><tr><th>Leave type</th><th>Total days</th><th>Used</th><th class="hr-num">Remaining</th><th class="ui-table-actions-heading">Actions</th></tr></thead>
           <tbody>
           <?php foreach ($emp['rows'] as $b):
@@ -344,8 +329,7 @@ $(function () {
   <?php if ($reopen !== '' && isset($byEmployee[$reopen])): ?>openBalances(<?= json_encode($reopen) ?>);<?php endif; ?>
 });
 </script>
-    </main>
-  </div>
+    <?php hr_shell_close(); ?>
 </div>
 
 </body>

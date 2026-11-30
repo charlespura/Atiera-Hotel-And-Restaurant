@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -316,37 +317,21 @@ if ($accessScope !== 'own') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title> Leave | Leave Balance</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('Leave | Leave Balance'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", () => lucide.createIcons());
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 
 <body class="h-screen overflow-hidden">
-
 <div class="flex h-full">
-  <!-- Sidebar -->
-  <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Leave Management | Leave Balance', 'leave'); ?>
 
-  <!-- Main -->
-  <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-4">
-      <div class="flex items-center justify-between border-b">
-        <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Leave Management | Leave Balance</h2>
-        <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-      </div>
 
-      <?php include __DIR__ . '/leavenavbar.php'; ?>
-
-      <div class="bg-white shadow-md rounded-2xl p-8 w-full mx-auto mt-8">
+      <div class="space-y-6">
 
         <?php if ($message): ?>
-            <div class="mb-4 px-4 py-3 rounded-lg text-white <?= $messageType === 'success' ? 'bg-green-500' : 'bg-red-500' ?>">
+            <div class="hr-alert <?= $messageType === 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
                 <?= htmlspecialchars($message) ?>
             </div>
         <?php endif; ?>
@@ -355,14 +340,14 @@ if ($accessScope !== 'own') {
         <!-- Admin/Manager Assign Leave Balance -->
         <!-- ========================== -->
         <?php if ($balanceScope === 'all'): ?>
-            <div class="bg-white shadow-md rounded-2xl p-4 sm:p-6 mb-6">
-                <h3 class="text-lg font-semibold mb-2">Leave year</h3>
+            <div class="hr-card">
+                <h3 class="hr-card-title">Leave year</h3>
                 <p class="text-sm text-gray-600 mb-3">Start the next year in December so leave for January can be filed (each employee gets the yearly credit of each leave type).
                     Close a year from January 1: unused days carry over up to each type's limit, and unused Service Incentive Leave is paid in cash in the next payroll.</p>
                 <div class="flex flex-wrap gap-2">
                     <form method="POST" onsubmit="return confirm('Give every employee the <?= (int) date('Y') + 1 ?> leave credits?');">
                         <?= hr3_form_token_field() ?>
-                        <button type="submit" name="start_leave_year" value="<?= (int) date('Y') + 1 ?>" class="bg-gray-800 text-white px-4 py-2 rounded">Start leave year <?= (int) date('Y') + 1 ?></button>
+                        <button type="submit" name="start_leave_year" value="<?= (int) date('Y') + 1 ?>" class="ui-button ui-button-primary">Start leave year <?= (int) date('Y') + 1 ?></button>
                     </form>
                     <form method="POST" onsubmit="return confirm('Close leave year <?= (int) date('Y') - 1 ?>? Carry-over and SIL conversion cannot be undone.');">
                         <?= hr3_form_token_field() ?>
@@ -372,22 +357,22 @@ if ($accessScope !== 'own') {
             </div>
         <?php endif; ?>
         <?php if ($canManageBalance): ?>
-            <div class="bg-white shadow-md rounded-2xl p-4 sm:p-6 mb-6">
-                <h3 class="text-lg font-semibold mb-4">Assign Leave Balance</h3>
+            <div class="hr-card">
+                <h3 class="hr-card-title">Assign Leave Balance</h3>
                 <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
                     <!-- Employee Input -->
                     <div>
-                        <label class="block mb-1">Employee</label>
+                        <label class="hr-label">Employee</label>
                         <input type="hidden" name="employee_id" id="employeeIdInput" required>
-                        <input type="text" id="employeeInput" class="w-full border p-2 rounded" placeholder="Type employee name..." autocomplete="off" required>
+                        <input type="text" id="employeeInput" class="hr-input" placeholder="Type employee name..." autocomplete="off" required>
                         <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
                         <p id="employeeGender" class="mt-2 text-sm text-gray-600 hidden"></p>
                     </div>
 
                     <!-- Leave Types -->
                     <div>
-                        <label class="block mb-2">Leave Types</label>
+                        <label class="hr-label">Leave Types</label>
                         <div id="leaveTypeContainer" class="hidden">
                             <?php foreach ($leaveTypes as $lt): ?>
                                 <div class="flex items-center mb-1 leave-type" data-gender="<?= $lt['gender'] ?>">
@@ -400,8 +385,8 @@ if ($accessScope !== 'own') {
 
                     <!-- Year -->
                     <div>
-                        <label class="block mb-1">Year</label>
-                        <select name="year" class="w-full border p-2 rounded">
+                        <label class="hr-label">Year</label>
+                        <select name="year" class="hr-input">
                             <?php foreach ([(int) date('Y'), (int) date('Y') + 1, (int) date('Y') - 1] as $y): ?>
                                 <option value="<?= $y ?>"><?= $y ?></option>
                             <?php endforeach; ?>
@@ -410,13 +395,13 @@ if ($accessScope !== 'own') {
 
                     <!-- Total Days -->
                     <div>
-                        <label class="block mb-1">Total Days</label>
-                        <input type="number" name="total_days" class="w-full border p-2 rounded" required min="0" step="0.5">
+                        <label class="hr-label">Total Days</label>
+                        <input type="number" name="total_days" class="hr-input" required min="0" step="0.5">
                     </div>
 
                     <!-- Submit Button -->
                     <div class="col-span-1 sm:col-span-2 lg:col-span-3 flex justify-end mt-4">
-                        <button type="submit" name="assign_balance" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
+                        <button type="submit" name="assign_balance" class="ui-button ui-button-primary w-full sm:w-auto">
                             Assign / Update Balance
                         </button>
                     </div>
@@ -527,26 +512,26 @@ if ($accessScope !== 'own') {
         <!-- ========================== -->
         <!-- Employee Leave Balance Table (Visible to ALL roles) -->
         <!-- ========================== -->
-        <div class="bg-white shadow-md rounded-2xl p-6">
-            <h3 class="text-lg font-semibold mb-4">Your Leave Balance</h3>
+        <div class="hr-card">
+            <h3 class="hr-card-title">Your Leave Balance</h3>
             <?php if (count($balances) > 0): ?>
                 <div class="ui-table-scroll w-full overflow-x-auto">
-<table class="ui-table w-full border-collapse border">
-                    <thead class="bg-gray-200">
+<table class="ui-table">
+                    <thead>
                         <tr>
-                            <th class="border px-3 py-2">Leave Type</th>
-                            <th class="border px-3 py-2">Total Days</th>
-                            <th class="border px-3 py-2">Used Days</th>
-                            <th class="border px-3 py-2">Remaining Days</th>
+                            <th>Leave Type</th>
+                            <th>Total Days</th>
+                            <th>Used Days</th>
+                            <th>Remaining Days</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($balances as $b): ?>
-                        <tr class="hover:bg-gray-50">
-                            <td class="border px-3 py-2"><?= htmlspecialchars($b['leave_name']) ?></td>
-                            <td class="border px-3 py-2 text-center"><?= $b['total_days'] ?></td>
-                            <td class="border px-3 py-2 text-center"><?= $b['used_days'] ?></td>
-                            <td class="border px-3 py-2 text-center"><?= $b['remaining_days'] ?></td>
+                        <tr>
+                            <td><?= htmlspecialchars($b['leave_name']) ?></td>
+                            <td class="text-center"><?= $b['total_days'] ?></td>
+                            <td class="text-center"><?= $b['used_days'] ?></td>
+                            <td class="text-center"><?= $b['remaining_days'] ?></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -558,8 +543,7 @@ if ($accessScope !== 'own') {
         </div>
 
       </div>
-    </main>
-  </div>
+    <?php hr_shell_close(); ?>
 </div>
 
 </body>
