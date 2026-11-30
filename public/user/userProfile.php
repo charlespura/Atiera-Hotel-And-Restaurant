@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 require_once __DIR__ . '/../../config/heartbeat.php';
@@ -120,43 +121,16 @@ $res = $shiftConn->query("
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>User Management | Profile</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
+<?php hr_head('User Management | Profile'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
-
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Management | Profile</h2>
-
-          <!-- Profile -->
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-        <!-- Second Header: Submodules -->
-        <?php include __DIR__ . '/userNavbar.php'; ?>
-      </main>
+<div class="flex h-full">
+<?php hr_shell_open('User Management | Profile', 'users'); ?>
 
       <?php
       // ================== DASHBOARD METRICS ==================
@@ -207,7 +181,7 @@ $res = $shiftConn->query("
       $unverifiedUsers = $totalUsers - $verifiedUsers;
       ?>
 
-     <div class="page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto">
+     <div class="hr-card page-panel">
 
       <!-- Dashboard Cards -->
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -289,7 +263,7 @@ $res = $shiftConn->query("
 
       </div>
 
-      <h2 class="text-2xl font-bold mb-6 mt-6">Employee Account</h2>
+      <h2 class="hr-card-title">Employee Account</h2>
 
       <?php if ($canManageUsers): ?>
       <a href="createUser.php" class="button-primary inline-flex items-center justify-center px-4 py-2 text-white font-medium rounded-lg mb-6">Create Account</a>
@@ -304,47 +278,47 @@ $res = $shiftConn->query("
       <!-- DataTables JS -->
       <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
-      <h2 class="text-2xl font-bold mb-4">User Profiles</h2>
+      <h2 class="hr-card-title">User Profiles</h2>
 
       <!-- Responsive Table Wrapper -->
-<div class="overflow-x-auto">
-    <table id="usersTable" class="ui-table min-w-full border border-gray-300 rounded-lg overflow-hidden">
-              <thead class="bg-gray-200">
+<div class="ui-table-scroll">
+    <table id="usersTable" class="ui-table">
+              <thead>
                   <tr>
-                      <th class="p-2 text-left">User ID</th>
-                      <th class="p-2 text-left">Username</th>
-                      <th class="p-2 text-left">Email</th>
-                      <th class="p-2 text-left">Email Status</th>
-                      <th class="p-2 text-left">First Name</th>
-                      <th class="p-2 text-left">Last Name</th>
-                      <th class="p-2 text-left">Profile Image</th>
-                      <th class="p-2 text-left">Phone</th>
-                      <th class="p-2 text-left">Address</th>
-                      <th class="p-2 text-left">Timezone</th>
-                      <th class="p-2 text-left">Locale</th>
-                      <th class="p-2 text-center">Actions</th>
+                      <th>User ID</th>
+                      <th>Username</th>
+                      <th>Email</th>
+                      <th>Email Status</th>
+                      <th>First Name</th>
+                      <th>Last Name</th>
+                      <th>Profile Image</th>
+                      <th>Phone</th>
+                      <th>Address</th>
+                      <th>Timezone</th>
+                      <th>Locale</th>
+                      <th class="text-center">Actions</th>
                   </tr>
               </thead>
               <tbody>
                   <?php while ($row = $res->fetch_assoc()): ?>
-                  <tr class="border-t hover:bg-gray-50">
-                      <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['user_id']) ?></td>
-                      <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['username']) ?></td>
-                      <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['email']) ?></td>
-                      <td class="p-2 whitespace-nowrap">
+                  <tr>
+                      <td class="whitespace-nowrap"><?= htmlspecialchars($row['user_id']) ?></td>
+                      <td class="whitespace-nowrap"><?= htmlspecialchars($row['username']) ?></td>
+                      <td class="whitespace-nowrap"><?= htmlspecialchars($row['email']) ?></td>
+                      <td class="whitespace-nowrap">
                           <?php if ($row['is_verified'] == 1): ?>
-                              <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
+                              <span class="hr-badge hr-badge-success">
                                   <i data-lucide="mail-check" class="inline w-4 h-4"></i> Verified
                               </span>
                           <?php else: ?>
-                              <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium">
+                              <span class="hr-badge hr-badge-warning">
                                   <i data-lucide="mail-warning" class="inline w-4 h-4"></i> Pending
                               </span>
                           <?php endif; ?>
                       </td>
-                      <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['first_name']) ?></td>
-                      <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['last_name']) ?></td>
-                      <td class="p-2">
+                      <td class="whitespace-nowrap"><?= htmlspecialchars((string) ($row['first_name'] ?? '')) ?></td>
+                      <td class="whitespace-nowrap"><?= htmlspecialchars((string) ($row['last_name'] ?? '')) ?></td>
+                      <td>
                           <?php if (!empty($row['reference_image'])): ?>
                           <img src="<?= htmlspecialchars(hr3_url('/include/hr3File.php?kind=face&id=' . rawurlencode((string) $row['user_id']))) ?>" loading="lazy"
                                alt="Profile Image"
@@ -354,16 +328,16 @@ $res = $shiftConn->query("
                           <span class="text-gray-400">No image</span>
                           <?php endif; ?>
                       </td>
-                      <td class="p-2 whitespace-nowrap"><?= !empty($row['phone']) ? htmlspecialchars($row['phone']) : '-' ?></td>
-                      <td class="p-2 whitespace-nowrap"><?= !empty($row['address']) ? htmlspecialchars($row['address']) : '-' ?></td>
-                      <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['timezone']) ?></td>
-                      <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['locale']) ?></td>
-                      <td class="p-2"><div class="ui-actions justify-center">
+                      <td class="whitespace-nowrap"><?= !empty($row['phone']) ? htmlspecialchars($row['phone']) : '-' ?></td>
+                      <td class="whitespace-nowrap"><?= !empty($row['address']) ? htmlspecialchars($row['address']) : '-' ?></td>
+                      <td class="whitespace-nowrap"><?= htmlspecialchars((string) ($row['timezone'] ?? '')) ?></td>
+                      <td class="whitespace-nowrap"><?= htmlspecialchars((string) ($row['locale'] ?? '')) ?></td>
+                      <td><div class="ui-actions justify-center">
                           <?php if ($canManageUsers): ?>
                           <!-- Edit button -->
                           <button
                             onclick='openEditModal(<?= json_encode($row) ?>)'
-                            class="ui-action ui-action-edit ui-action-icon p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center w-full sm:w-auto"
+                            class="ui-action ui-action-edit ui-action-icon w-full sm:w-auto"
                            data-ui-action="edit" aria-label="Edit user" title="Edit user" type="button">
                             <i data-lucide="pencil" aria-hidden="true"></i>
                           </button>
@@ -466,7 +440,7 @@ $(document).ready(function() {
    });
    </script>
 
-</div>
+<?php hr_shell_close(); ?>
 
   <!-- Edit Modal -->
   <div id="editModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 opacity-0 transition-opacity duration-300" data-ui-modal aria-labelledby="editModalTitle" role="dialog" aria-modal="true" tabindex="-1">
@@ -477,24 +451,24 @@ $(document).ready(function() {
         <input type="hidden" name="user_id" id="edit_user_id">
 
         <div>
-          <label for="edit_first_name" class="block">First Name</label>
-          <input type="text" name="first_name" id="edit_first_name" class="w-full border p-2 rounded">
+          <label for="edit_first_name" class="hr-label">First Name</label>
+          <input type="text" name="first_name" id="edit_first_name" class="hr-input">
         </div>
 
         <div>
-          <label for="edit_last_name" class="block">Last Name</label>
-          <input type="text" name="last_name" id="edit_last_name" class="w-full border p-2 rounded">
+          <label for="edit_last_name" class="hr-label">Last Name</label>
+          <input type="text" name="last_name" id="edit_last_name" class="hr-input">
         </div>
 
         <div>
-          <label class="block mb-1">Profile Image</label>
+          <label class="hr-label">Profile Image</label>
           <img id="edit_reference_image_preview" src="<?= hr3_url() ?>/picture/placeholder.jpg" class="w-24 h-24 rounded-full mb-2 object-cover" alt="Profile Image Preview">
-          <input type="file" name="reference_image" id="edit_reference_image" accept="image/jpeg,image/png,image/webp" class="w-full border p-2 rounded">
+          <input type="file" name="reference_image" id="edit_reference_image" accept="image/jpeg,image/png,image/webp" class="hr-input">
         </div>
 
         <div>
-          <label for="edit_phone" class="block">Phone</label>
-          <input type="tel" name="phone" id="edit_phone" class="w-full border p-2 rounded" maxlength="11" placeholder="09XXXXXXXXX">
+          <label for="edit_phone" class="hr-label">Phone</label>
+          <input type="tel" name="phone" id="edit_phone" class="hr-input" maxlength="11" placeholder="09XXXXXXXXX">
         </div>
 
         <script>
@@ -504,18 +478,18 @@ $(document).ready(function() {
         </script>
 
         <div>
-          <label for="edit_address" class="block">Address</label>
-          <textarea name="address" id="edit_address" class="w-full border p-2 rounded"></textarea>
+          <label for="edit_address" class="hr-label">Address</label>
+          <textarea name="address" id="edit_address" class="hr-input"></textarea>
         </div>
 
         <div>
-          <label for="edit_timezone" class="block">Timezone</label>
-          <input type="text" name="timezone" id="edit_timezone" class="w-full border p-2 rounded">
+          <label for="edit_timezone" class="hr-label">Timezone</label>
+          <input type="text" name="timezone" id="edit_timezone" class="hr-input">
         </div>
 
         <div>
-          <label for="edit_locale" class="block">Locale</label>
-          <input type="text" name="locale" id="edit_locale" class="w-full border p-2 rounded">
+          <label for="edit_locale" class="hr-label">Locale</label>
+          <input type="text" name="locale" id="edit_locale" class="hr-input">
         </div>
 
         <div class="ui-modal-footer flex justify-end space-x-2 pt-3">

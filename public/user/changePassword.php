@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 ?>
@@ -80,38 +81,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>User Management | Change Password</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('User Management | Change Password'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
-  <div class="flex h-full">
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<div class="flex h-full">
+<?php hr_shell_open('Change Password', 'users'); ?>
 
-    <div class="flex-1 flex flex-col overflow-y-auto">
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Change Password</h2>
 
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-
-        <?php include __DIR__ . '/userNavbar.php'; ?>
-
-        <div class="page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-6 mb-6">
+        <div class="hr-card page-panel">
           <?php if ($message): ?>
-            <div class="p-4 mb-6 rounded-lg <?= $messageType === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' ?>">
+            <div class="hr-alert <?= $messageType === 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
               <?= htmlspecialchars($message) ?>
             </div>
           <?php endif; ?>
@@ -119,13 +103,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <form method="POST" action="" id="passwordForm">
             <!-- Current Password -->
             <div class="mb-6">
-              <label for="current_password" class="block mb-2 text-gray-700 font-semibold">Current Password <span class="text-red-500" aria-hidden="true">*</span></label>
+              <label for="current_password" class="hr-label">Current Password <span class="text-red-500" aria-hidden="true">*</span></label>
               <div class="ui-field ui-field-has-icon ui-field-has-action relative">
                 <div class="ui-field-icon" aria-hidden="true">
                   <i data-lucide="lock-keyhole" class="h-5 w-5" aria-hidden="true"></i>
                 </div>
                 <input type="password" id="current_password" name="current_password" autocomplete="current-password" placeholder="Enter your current password" required
-                  class="ui-input w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200">
+                  class="hr-input ui-input">
                 <button type="button" aria-label="Show current password" aria-pressed="false" aria-controls="current_password" onclick="togglePassword('current_password', 'toggleCurrentEye')"
                   class="ui-field-action text-gray-500 hover:text-blue-600 transition-colors duration-200">
                   <i id="toggleCurrentEye" aria-hidden="true" data-lucide="eye" class="h-5 w-5"></i>
@@ -136,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <!-- New Password Section -->
             <div class="mb-8">
               <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <label for="new_password" class="block text-gray-700 font-semibold">
+                <label for="new_password" class="hr-label">
                   New Password
                   <span class="text-red-500 ml-1">*</span>
                 </label>
@@ -155,7 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                   <i data-lucide="lock-keyhole" class="h-5 w-5" aria-hidden="true"></i>
                   </div>
                   <input type="password" id="new_password" name="new_password" autocomplete="new-password" aria-describedby="strengthText password-tips" required
-                    class="ui-input w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                    class="hr-input ui-input"
                     placeholder="Enter secure password">
                   <button type="button" aria-label="Show new password" aria-pressed="false" aria-controls="new_password" onclick="togglePassword('new_password', 'toggleNewEye')"
                     class="ui-field-action text-gray-500 hover:text-blue-600 transition-colors duration-200">
@@ -206,13 +190,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <!-- Confirm New Password -->
             <div class="mb-8">
-              <label for="confirm_password" class="block mb-2 text-gray-700 font-semibold">Confirm New Password <span class="text-red-500" aria-hidden="true">*</span></label>
+              <label for="confirm_password" class="hr-label">Confirm New Password <span class="text-red-500" aria-hidden="true">*</span></label>
               <div class="ui-field ui-field-has-icon ui-field-has-action relative">
                 <div class="ui-field-icon" aria-hidden="true">
                   <i data-lucide="lock-keyhole" class="h-5 w-5" aria-hidden="true"></i>
                 </div>
                 <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" aria-describedby="confirmMessage" placeholder="Confirm your new password" required
-                  class="ui-input w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200">
+                  class="hr-input ui-input">
                 <button type="button" aria-label="Show confirmed password" aria-pressed="false" aria-controls="confirm_password" onclick="togglePassword('confirm_password', 'toggleConfirmEye')"
                   class="ui-field-action text-gray-500 hover:text-blue-600 transition-colors duration-200">
                   <i id="toggleConfirmEye" aria-hidden="true" data-lucide="eye" class="h-5 w-5"></i>
@@ -404,8 +388,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             lucide.createIcons();
           </script>
         </div>
-      </main>
-    </div>
+      <?php hr_shell_close(); ?>
   </div>
 </body>
 </html>

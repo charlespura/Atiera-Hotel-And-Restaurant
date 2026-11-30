@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -94,37 +95,25 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Settings</title>
-<link rel="icon" type="image/png" href="../picture/logo2.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<?php hr_head('Settings'); ?>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Settings', 'settings'); ?>
 
-    <div class="flex-1 flex flex-col overflow-y-auto">
-             <main class="p-6 space-y-4">
-            <div class="flex items-center justify-between border-b">
-                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings</h2>
-                <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-            </div>
 
-                 <?php include __DIR__ . '/settingNavbar.php'; ?>
-
-<div class="bg-white shadow-md rounded-2xl p-6 sm:p-8 w-full mx-auto mt-10 space-y-3">
-    <h2 class="text-2xl font-bold text-gray-800">Sign-in &amp; security</h2>
+<div class="hr-card space-y-3">
+    <h2 class="hr-card-title">Sign-in &amp; security</h2>
     <p class="text-gray-600">Two-factor authentication (<?= $enabled ? '<span class="text-green-700 font-semibold">on</span>' : '<span class="text-red-600 font-semibold">off</span>' ?>),
        passkeys, the browsers where you are signed in and your trusted browsers are on one page.</p>
-    <a href="<?= hr3_url() ?>/user/security.php" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow">
+    <a href="<?= hr3_url() ?>/user/security.php" class="ui-button ui-button-primary">
         <i data-lucide="shield-check" class="w-4 h-4"></i> Open Sign-in &amp; security
     </a>
 </div>
 
-<div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10 space-y-6">
+<div class="hr-card space-y-6">
 
-        <h2 class="text-2xl font-bold text-gray-800 text-center">Connect Your Discord</h2>
+        <h2 class="hr-card-title text-center">Connect Your Discord</h2>
         <p class="text-gray-500 text-center">
             Register your Discord account to receive your shift updates directly in Discord.
         </p>
@@ -190,7 +179,7 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
 
 <!-- ✅ Toast Notification -->
 <div id="toast"
-     class="fixed bottom-6 right-6 bg-green-600 text-white font-semibold px-5 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transform translate-y-4 transition-all duration-300 z-50">
+     class="hr-alert hr-alert-success fixed bottom-6 right-6 opacity-0 pointer-events-none translate-y-4 z-50">
   ✅ Discord disconnected successfully
 </div>
 
@@ -253,8 +242,7 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
 }
 </style>
 
-        </main>
-    </div>
+        <?php hr_shell_close(); ?>
 </div>
 </body>
 </html>

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 
@@ -106,114 +107,75 @@ $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>User Management | Role Types</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
+<?php hr_head('User Management | Role Types'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
-
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Management | Role Types</h2>
-
-  <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
+<div class="flex h-full">
+<?php hr_shell_open('User Management | Role Types', 'users'); ?>
 
 
-        </div>
-
-
-
-
-<!-- Second Header: Submodules -->
-
-<?php
-include __DIR__ . '/userNavbar.php'; ?>
-
-
-        <!-- Page Body -->
-        <p class="text-gray-600"></p>
-      </main>
-
-
-  <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
+  <div class="space-y-6">
 
 
 <!-- Alert Message -->
 <?php if($message): ?>
-<div class="mb-4 px-4 py-3 rounded
-            <?php echo $messageType === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
+<div class="hr-alert <?php echo $messageType === 'success' ? 'hr-alert-success' : 'hr-alert-danger'; ?>">
     <?php echo htmlspecialchars($message); ?>
 </div>
 <?php endif; ?>
 
 
 
-  <div class="bg-white shadow-lg rounded-2xl p-6 mb-8">
-    <h2 class="text-xl font-bold mb-4">Add Role</h2>
+  <div class="hr-card">
+    <h2 class="hr-card-title">Add Role</h2>
     <form method="POST" class="flex space-x-4">
       <input type="text" name="name" placeholder="Role Name" required
-             class="border p-2 rounded w-1/3">
+             class="hr-input w-1/3">
       <input type="text" name="description" placeholder="Description"
-             class="border p-2 rounded flex-1">
+             class="hr-input flex-1">
       <button type="submit" name="add_role"
-              class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto">
+              class="ui-button ui-button-primary w-full sm:w-auto">
         Add
       </button>
     </form>
   </div>
-<div class="bg-white shadow-lg rounded-2xl p-6">
+<div class="hr-card">
 
-  <h2 class="text-xl font-bold mb-4">Roles List</h2>
+  <h2 class="hr-card-title">Roles List</h2>
 
   <!-- Responsive scroll wrapper -->
-  <div class="w-full overflow-x-auto">
-    <table class="ui-table min-w-full border border-gray-300 rounded-lg overflow-hidden">
-      <thead class="bg-gray-200">
+  <div class="ui-table-scroll">
+    <table class="ui-table">
+      <thead>
         <tr>
-          <th class="p-2 text-left">Role ID</th>
-          <th class="p-2 text-left">Name</th>
-          <th class="p-2 text-left">Description</th>
-          <th class="p-2 text-left">Created At</th>
-          <th class="p-2 text-center">Actions</th>
+          <th>Role ID</th>
+          <th>Name</th>
+          <th>Description</th>
+          <th>Created At</th>
+          <th class="text-center">Actions</th>
         </tr>
       </thead>
 
       <tbody>
         <?php while ($row = $res->fetch_assoc()): ?>
-          <tr class="border-t">
-            <td class="p-2"><?= htmlspecialchars($row['role_id']) ?></td>
-            <td class="p-2"><?= htmlspecialchars($row['name']) ?></td>
-            <td class="p-2">
+          <tr>
+            <td><?= htmlspecialchars($row['role_id']) ?></td>
+            <td><?= htmlspecialchars($row['name']) ?></td>
+            <td>
               <?= !empty($row['description']) ? htmlspecialchars($row['description']) : '-' ?>
             </td>
-            <td class="p-2"><?= htmlspecialchars($row['created_at']) ?></td>
+            <td><?= htmlspecialchars($row['created_at']) ?></td>
 
-            <td class="p-2"><div class="ui-actions justify-center">
+            <td><div class="ui-actions justify-center">
 
               <!-- Edit button -->
               <button onclick='openEditModal(<?= json_encode($row) ?>)'
-                      class="ui-action ui-action-edit ui-action-icon p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center" data-ui-action="edit" aria-label="Edit role" title="Edit role" type="button">
+                      class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit role" title="Edit role" type="button">
                 <i data-lucide="pencil" aria-hidden="true"></i>
               </button>
 
@@ -242,12 +204,12 @@ include __DIR__ . '/userNavbar.php'; ?>
     <form method="POST" class="space-y-3">
       <input type="hidden" name="role_id" id="edit_role_id">
       <div>
-        <label for="edit_name" class="block">Name</label>
-        <input type="text" name="name" id="edit_name" class="w-full border p-2 rounded" required>
+        <label for="edit_name" class="hr-label">Name</label>
+        <input type="text" name="name" id="edit_name" class="hr-input" required>
       </div>
       <div>
-        <label for="edit_description" class="block">Description</label>
-        <textarea name="description" id="edit_description" class="w-full border p-2 rounded"></textarea>
+        <label for="edit_description" class="hr-label">Description</label>
+        <textarea name="description" id="edit_description" class="hr-input"></textarea>
       </div>
       <div class="ui-modal-footer flex justify-end space-x-2 pt-3">
         <button type="button" onclick="closeEditModal()"
@@ -351,5 +313,7 @@ function openDeleteModal(roleId) {
 
 
 
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>

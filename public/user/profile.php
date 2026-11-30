@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 
@@ -209,13 +210,7 @@ $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700'
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>User Management | Profile</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
-
-
+<?php hr_head('User Management | Profile'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
@@ -266,35 +261,12 @@ $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700'
       .profile-page .profile-info dd { text-align: left; }
     }
   </style>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 
 
-<body class="profile-page h-screen overflow-hidden">
-
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Management | Profile</h2>
-
-          <!-- Profile -->
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-        <!-- Second Header: Submodules -->
-        <?php include __DIR__ . '/userNavbar.php'; ?>
-      </main>
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('User Management | Profile', 'users'); ?>
 
       <div class="profile-panel rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 w-full mx-auto">
 
@@ -381,7 +353,7 @@ $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700'
           <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <p class="text-xs uppercase tracking-[0.3em] profile-label">Employee Record</p>
-              <h2 class="text-2xl font-semibold profile-value">Personal & Employment Data</h2>
+              <h2 class="hr-card-title profile-value">Personal & Employment Data</h2>
 
             </div>
 
@@ -476,7 +448,7 @@ $verificationClass = $profile['is_verified'] ? 'bg-emerald-100 text-emerald-700'
           </div>
         </section>
       </div>
-    </div>
+    <?php hr_shell_close(); ?>
   </div>
 
   <!-- Image Preview Modal -->
