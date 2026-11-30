@@ -346,7 +346,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
                 </li>
                 <li class="flex items-start gap-2">
                   <div class="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs">2</div>
-                  <span>Click "Get Current Location" to fetch coordinates</span>
+                  <span>Click "Get Current Location", or click the map to place the pin</span>
                 </li>
                 <li class="flex items-start gap-2">
                   <div class="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs">3</div>
@@ -599,8 +599,7 @@ function getLocation() {
     </div>`;
   locationBtn.disabled = true;
 
-  navigator.geolocation.getCurrentPosition(
-    position => {
+  const onSuccess = position => {
       const lat = position.coords.latitude;
       const lng = position.coords.longitude;
 
@@ -626,12 +625,14 @@ function getLocation() {
       }, 3000);
 
       showAlert("Location successfully captured!", "success");
-    },
-    error => {
+  };
+
+  const onFinalError = error => {
       locationBtn.innerHTML = `
         <i data-lucide="map-pin" class="w-5 h-5"></i>
         <span>Get Current Location</span>`;
       locationBtn.disabled = false;
+      lucide.createIcons();
 
       let msg = "Please allow location access to continue.";
       switch(error.code) {
@@ -639,17 +640,44 @@ function getLocation() {
           msg = "Location access denied. Enable location in your browser.";
           break;
         case error.POSITION_UNAVAILABLE:
-          msg = "Location unavailable. Check device location services.";
+          msg = "Location unavailable. Turn on Wi-Fi and Location Services, or click the map to place the office pin.";
           break;
         case error.TIMEOUT:
-          msg = "Location request timed out. Try again.";
+          msg = "Location request timed out. Try again, or click the map to place the office pin.";
           break;
       }
       showAlert(msg, "error");
+  };
+
+  // Desktop browsers (Chrome on macOS especially) often fail the high-accuracy
+  // request. Retry once in normal mode and accept a position up to 5 minutes old.
+  navigator.geolocation.getCurrentPosition(
+    onSuccess,
+    error => {
+      if (error.code === error.PERMISSION_DENIED) {
+        onFinalError(error);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        onSuccess,
+        onFinalError,
+        { enableHighAccuracy: false, timeout: 20000, maximumAge: 300000 }
+      );
     },
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
   );
 }
+
+// Backup: click the map to place the office pin by hand
+map.on('click', e => {
+  const lat = Number(e.latlng.lat.toFixed(8));
+  const lng = Number(e.latlng.lng.toFixed(8));
+  latInput.value = lat;
+  lngInput.value = lng;
+  updateLocationStatus(lat, lng);
+  accuracyStatus.textContent = 'Placed on map';
+  accuracyBar.style.width = '0%';
+});
 
 // Alert notifications
 function showAlert(message, type) {
