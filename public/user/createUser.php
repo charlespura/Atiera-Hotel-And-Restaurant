@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
@@ -156,8 +157,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-
+<?php hr_head('User Management | Create User'); ?>
   <?php
   if ($accessScope !== 'own') {
       echo '<title>User Management | Create User</title>';
@@ -168,47 +168,20 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
   }
   ?>
 
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
-
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Management</h2>
-
-          <!-- Profile -->
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-
-        </div>
-        <!-- Second Header: Submodules -->
-        <?php include __DIR__ . '/userNavbar.php'; ?>
-      </main>
+<div class="flex h-full">
+<?php hr_shell_open('User Management', 'users'); ?>
 
       <!-- ADMIN AREA -->
       <?php if ($accessScope !== 'own'): ?>
 
-      <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-2 mb-2">
+      <div class="space-y-6">
         <!-- Display Message -->
         <?php if (!empty($message)): ?>
         <?php
@@ -234,7 +207,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
             </div>
 
             <!-- Main Form Card -->
-            <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 sm:p-8">
+            <div class="hr-card">
               <form action="" method="POST" enctype="multipart/form-data">
 
                 <!-- Employee Selection Row -->
@@ -242,7 +215,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
 
                   <!-- Employee Search -->
                   <div class="space-y-2 relative w-full max-w-md">
-                    <label for="employeeInput" class="block text-gray-700 font-semibold">
+                    <label for="employeeInput" class="hr-label">
                       Employee
                       <span class="text-red-500 ml-1">*</span>
                     </label>
@@ -251,7 +224,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                   <i data-lucide="search" class="h-5 w-5" aria-hidden="true"></i>
                       </div>
                       <input type="text" id="employeeInput"
-                        class="ui-input w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                        class="hr-input ui-input"
                         placeholder="Search employee name..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" required>
                       <input type="hidden" id="employee_id" name="employee_id">
                     </div>
@@ -264,7 +237,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
 
                   <!-- Username -->
                   <div class="space-y-2">
-                    <label for="username" class="block text-gray-700 font-semibold">
+                    <label for="username" class="hr-label">
                       Username
                       <span class="text-red-500 ml-1">*</span>
                     </label>
@@ -273,14 +246,14 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                   <i data-lucide="user-round" class="h-5 w-5" aria-hidden="true"></i>
                       </div>
                       <input type="text" id="username" name="username" autocomplete="username" required
-                        class="ui-input w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                        class="hr-input ui-input"
                         placeholder="Enter username">
                     </div>
                   </div>
 
                   <!-- Email -->
                   <div class="space-y-2">
-                    <label for="email" class="block text-gray-700 font-semibold">
+                    <label for="email" class="hr-label">
                       Email Address
                       <span class="text-red-500 ml-1">*</span>
                     </label>
@@ -289,7 +262,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                   <i data-lucide="mail" class="h-5 w-5" aria-hidden="true"></i>
                       </div>
                       <input type="email" id="email" name="email" autocomplete="email" required readonly
-                        class="ui-input w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl bg-gray-50 text-gray-600"
+                        class="hr-input ui-input"
                         placeholder="Email will auto-fill">
                     </div>
                   </div>
@@ -298,7 +271,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                 <!-- Password Section -->
                 <div class="mb-8">
                   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <label for="password" class="block text-gray-700 font-semibold">
+                    <label for="password" class="hr-label">
                       Password
                       <span class="text-red-500 ml-1">*</span>
                     </label>
@@ -317,7 +290,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                   <i data-lucide="lock-keyhole" class="h-5 w-5" aria-hidden="true"></i>
                       </div>
                       <input type="password" id="password" name="password" autocomplete="new-password" aria-describedby="strengthText password-tips" required
-                        class="ui-input w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                        class="hr-input ui-input"
                         placeholder="Enter secure password">
                       <button type="button" id="togglePassword" aria-label="Show password" aria-pressed="false" aria-controls="password"
                         class="ui-field-action text-gray-500 hover:text-blue-600 transition-colors duration-200">
@@ -368,7 +341,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
 
                 <!-- Role Selection -->
                 <div class="mb-8">
-                  <label for="role_id" class="block text-gray-700 font-semibold mb-3">
+                  <label for="role_id" class="hr-label">
                     Assign Role
                     <span class="text-red-500 ml-1">*</span>
                   </label>
@@ -377,7 +350,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                   <i data-lucide="shield-check" class="h-5 w-5" aria-hidden="true"></i>
                     </div>
                     <select id="role_id" name="role_id" required
-                      class="ui-input w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 appearance-none bg-white">
+                      class="hr-input ui-input">
                       <?php
                       $rolesRes = $mainConn->query("SELECT role_id, name FROM roles");
                       while($role = $rolesRes->fetch_assoc()) {
@@ -396,7 +369,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                 <!-- Profile Image Section -->
                 <div class="mb-8">
                   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <label class="block text-gray-700 font-semibold">
+                    <label class="hr-label">
                       Profile Image
                       <button type="button" id="profileInfoBtn"
                               class="ml-2 text-gray-400 hover:text-blue-600 focus:outline-none transition-colors duration-200"
@@ -433,7 +406,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                       <!-- File Input -->
                       <div class="relative">
                         <input type="file" id="reference_image" name="reference_image" accept="image/*"
-                               class="w-full border-2 border-dashed border-gray-300 hover:border-blue-400 rounded-xl p-4 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                               class="hr-input border-dashed file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 cursor-pointer">
                       </div>
 
                       <!-- Camera Button -->
@@ -898,25 +871,25 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
         $employee = $result->fetch_assoc();
         ?>
 
-        <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-2 mb-2 max-w-lg">
-            <h2 class="text-2xl font-bold mb-6 text-center">My Account</h2>
+        <div class="hr-card">
+            <h2 class="hr-card-title text-center">My Account</h2>
 
             <?php if ($employee): ?>
             <div class="space-y-4">
                 <div>
-                    <label class="block text-gray-700 font-semibold mb-1">Username</label>
+                    <label class="hr-label">Username</label>
                     <p class="p-2 border rounded bg-gray-50"><?php echo htmlspecialchars($employee['username']); ?></p>
                 </div>
                 <div>
-                    <label class="block text-gray-700 font-semibold mb-1">Email</label>
+                    <label class="hr-label">Email</label>
                     <p class="p-2 border rounded bg-gray-50"><?php echo htmlspecialchars($employee['email']); ?></p>
                 </div>
                 <div>
-                    <label class="block text-gray-700 font-semibold mb-1">First Name</label>
+                    <label class="hr-label">First Name</label>
                     <p class="p-2 border rounded bg-gray-50"><?php echo htmlspecialchars($employee['first_name']); ?></p>
                 </div>
                 <div>
-                    <label class="block text-gray-700 font-semibold mb-1">Last Name</label>
+                    <label class="hr-label">Last Name</label>
                     <p class="p-2 border rounded bg-gray-50"><?php echo htmlspecialchars($employee['last_name']); ?></p>
                 </div>
             </div>
@@ -926,7 +899,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
         </div>
       <?php endif; ?>
 
-    </div>
+    <?php hr_shell_close(); ?>
   </div>
 </body>
 </html>

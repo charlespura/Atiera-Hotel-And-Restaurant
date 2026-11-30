@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
@@ -19,49 +20,16 @@ $mainConn = $conn;
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>User Management | Login Logs</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
+<?php hr_head('User Management | Login Logs'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
-
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">User Management | Login Logs</h2>
-
-
-          <!-- ito yung profile ng may login wag kalimutan lagyan ng session yung profile.php para madetect nya if may login or wala -->
-<?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-
-        </div>
-<!-- Second Header: Submodules -->
-
-
-<?php
-include __DIR__ . '/userNavbar.php'; ?>
-</main>
+<div class="flex h-full">
+<?php hr_shell_open('User Management | Login Logs', 'users'); ?>
 <!-- Include jQuery and DataTables CSS/JS in the <head> or before </body> -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -120,16 +88,16 @@ $failureRate = $totalAttempts > 0
     : "0.00";
 ?>
 
-<div class="bg-white shadow-md rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 w-full mx-auto mb-10">
+<div class="space-y-6">
 
-<div class="p-6 mb-16 bg-white rounded-lg shadow-sm border border-gray-100 flex flex-col font-sans ">
+<div class="space-y-6 flex flex-col font-sans">
     <div class="flex justify-between items-center mb-6 ">
 
         <div>
-            <h3 class="text-lg font-semibold text-gray-800 leading-tight">Login Activity</h3>
+            <h3 class="hr-card-title leading-tight">Login Activity</h3>
             <p class="text-sm text-gray-500">Over the past 30 days</p>
         </div>
-        <div class="text-emerald-500 font-medium text-sm px-3 py-1 bg-emerald-50 rounded-full">
+        <div class="hr-badge hr-badge-success">
             <?= $totalSuccess ?> Successful Logins
         </div>
     </div>
@@ -167,13 +135,13 @@ $failureRate = $totalAttempts > 0
     </div>
 </div>
 
-<div class="p-6 mb-6 bg-white rounded-lg shadow-sm border border-gray-100 flex flex-col font-sans">
+<div class="space-y-6 flex flex-col font-sans">
     <div class="flex justify-between items-center mb-6">
         <div>
-            <h3 class="text-lg font-semibold text-red-600 leading-tight">Failed Login Activity</h3>
+            <h3 class="hr-card-title text-red-600 leading-tight">Failed Login Activity</h3>
             <p class="text-sm text-gray-500">Security Monitoring</p>
         </div>
-        <div class="text-red-500 font-medium text-sm px-3 py-1 bg-red-50 rounded-full">
+        <div class="hr-badge hr-badge-danger">
             <?= $totalFailed ?> Failures Login
         </div>
     </div>
@@ -213,19 +181,19 @@ $failureRate = $totalAttempts > 0
 
 
 <div class="overflow-x mt-6 p-0 sm:p-6 md:p-8 lg:p-10">
-    <table id="userLogsTable" class="ui-table min-w-full text-sm border border-gray-200 divide-y divide-gray-200">
-        <thead class="bg-gray-100">
+    <table id="userLogsTable" class="ui-table">
+        <thead>
             <tr>
-                <th class="px-2 py-1 text-left font-medium text-gray-600 uppercase">User Info</th>
-                <th class="px-2 py-1 text-left font-medium text-gray-600 uppercase">Role</th>
-                <th class="px-2 py-1 text-left font-medium text-gray-600 uppercase">Login Time</th>
-                <th class="px-2 py-1 text-left font-medium text-gray-600 uppercase">Logout Time</th>
-                <th class="px-2 py-1 text-left font-medium text-gray-600 uppercase">IP Address</th>
-                <th class="px-2 py-1 text-left font-medium text-gray-600 uppercase">User Agent</th>
-                <th class="px-2 py-1 text-left font-medium text-gray-600 uppercase">Status</th>
+                <th>User Info</th>
+                <th>Role</th>
+                <th>Login Time</th>
+                <th>Logout Time</th>
+                <th>IP Address</th>
+                <th>User Agent</th>
+                <th>Status</th>
             </tr>
         </thead>
-        <tbody class="bg-white divide-y divide-gray-200 text-xs">
+        <tbody>
         <?php
         $query = "
             SELECT u.user_id, u.username, p.first_name, p.last_name, r.name AS role_name,
@@ -282,7 +250,7 @@ $(document).ready(function() {
 </script>
 
     </div>
-</div>
+<?php hr_shell_close(); ?>
    </div>
 </body>
 </html>
