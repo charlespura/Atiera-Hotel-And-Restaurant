@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
@@ -13,34 +14,22 @@ $isManager = $helpScope === 'department';
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>System Help</title>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<?php hr_head('System Help'); ?>
 </head>
 <body class="h-screen overflow-hidden">
-  <div class="flex h-full">
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <div class="flex-1 flex flex-col overflow-y-auto">
-      <main class="p-6 space-y-4">
-        <div class="flex items-center justify-between border-b">
-          <h2 class="text-xl font-semibold text-gray-800 mt-4">System Help</h2>
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-
-        <div class="grid gap-6">
-          <section class="bg-white shadow-md rounded-2xl p-6" aria-labelledby="demo-help-heading">
-            <h3 id="demo-help-heading" class="text-lg font-semibold text-gray-800 mb-3">See HR3 in action</h3>
+<div class="flex h-full">
+<?php hr_shell_open('System Help', null); ?>
+<div class="grid gap-6">
+          <section class="hr-card" aria-labelledby="demo-help-heading">
+            <h3 id="demo-help-heading" class="hr-card-title">See HR3 in action</h3>
             <p class="text-gray-600 mb-4">A narrated introduction to your workspace, from attendance and schedules to leave, claims, and ATIERAbot.</p>
             <button type="button" class="demo-launch" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
               <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
               <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
             </button>
           </section>
-          <section class="bg-white shadow-md rounded-2xl p-6">
-            <h3 class="text-lg font-semibold text-gray-800 mb-3">User Manual</h3>
+          <section class="hr-card">
+            <h3 class="hr-card-title">User Manual</h3>
             <p class="text-gray-600 mb-4">Quick guide to the main modules in the HR3 system.</p>
             <div class="grid md:grid-cols-2 gap-4">
               <div class="border rounded-xl p-4">
@@ -78,8 +67,8 @@ $isManager = $helpScope === 'department';
             </div>
           </section>
 
-          <section class="bg-white shadow-md rounded-2xl p-6">
-            <h3 class="text-lg font-semibold text-gray-800 mb-3">Chatbot Help</h3>
+          <section class="hr-card">
+            <h3 class="hr-card-title">Chatbot Help</h3>
             <p class="text-gray-600 mb-4">Use these commands in ATIERAbot.</p>
 
             <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-700">
@@ -163,8 +152,7 @@ $isManager = $helpScope === 'department';
             </div>
           </section>
         </div>
-      </main>
-    </div>
+      <?php hr_shell_close(); ?>
   </div>
 <?php include HR3_ROOT . '/resources/views/components/system-demo.php'; ?>
 </body>

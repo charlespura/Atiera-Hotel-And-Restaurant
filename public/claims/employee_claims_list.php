@@ -1,9 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-session_start();
-require_once __DIR__ . '/../../app/Support/page_access.php'; // RBAC page gate (endpoint without the bootstrap)
-hr_enforce_page_access();
-error_reporting(E_ALL);
+require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../index.php");
@@ -77,24 +74,22 @@ $stmt->close();
 
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Employee Claims List</title>
-    <!-- Include your CSS and JS here -->
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<?php hr_head('Claims | Employees with Claims'); ?>
 </head>
-<body>
-    <div class="p-6">
-        <h2 class="text-2xl font-bold mb-6">Employees with Claims</h2>
-        
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Claims | Employees with Claims', 'claims'); ?>
+
         <div class="grid grid-cols-1 gap-4">
+            <?php if (!$employees): ?><div class="hr-card hr-empty">No employees with claims.</div><?php endif; ?>
             <?php foreach ($employees as $employee): ?>
-            <div class="bg-white rounded-lg shadow hover:shadow-lg transition-shadow">
-                <a href="employee_claims_detail.php?employee_id=<?= $employee['employee_id'] ?>" class="block p-6">
+            <div class="hr-card">
+                <a href="employee_claims_detail.php?employee_id=<?= urlencode((string) $employee['employee_id']) ?>" class="block">
                     <div class="flex justify-between items-center">
                         <div>
-                            <h3 class="text-xl font-semibold text-blue-600"><?= htmlspecialchars($employee['employee_name']) ?></h3>
+                            <h3 class="hr-card-title"><?= htmlspecialchars($employee['employee_name']) ?></h3>
                             <p class="text-sm text-gray-600"><?= htmlspecialchars($employee['department_name'] ?? 'No Department') ?></p>
                         </div>
                         <div class="text-right">
@@ -129,6 +124,7 @@ $stmt->close();
             </div>
             <?php endforeach; ?>
         </div>
-    </div>
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>
