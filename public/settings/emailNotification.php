@@ -984,7 +984,7 @@ if (PHP_SAPI === 'cli') {
 <div class="flex h-full">
 <?php hr_shell_open('Settings | Email Notification', 'settings'); ?>
 
-    <div class="space-y-6 page-panel">
+    <div class="hr-card page-panel">
       <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
           <h3 class="hr-card-title">Email notification system</h3>

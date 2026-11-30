@@ -223,7 +223,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
 <div class="flex h-full">
 <?php hr_shell_open('Settings | Monitoring & Maintenance', 'settings'); ?>
 
-      <div class="space-y-6">
+      <div class="hr-card">
         <!-- Dashboard Header -->
         <div class="mb-10">
           <h1 class="text-3xl font-bold text-gray-800">HRMS-HR3 Monitoring Dashboard</h1>

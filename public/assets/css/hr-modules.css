@@ -22,6 +22,7 @@
 /* Panels: same size and surface as HR3's page-panel (rounded-2xl, p-6, shadow-md) */
 .hr-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: var(--shadow-panel, 0 4px 6px -1px rgb(15 23 42 / .06), 0 2px 4px -2px rgb(15 23 42 / .06)); min-width: 0; }
 .hr-card + .hr-card, .hr-card + .hr-grid, .hr-grid + .hr-card, .hr-grid + .hr-grid { margin-top: 24px; }
+.hr-card .hr-card { box-shadow: none; } /* a section inside a page panel: border only */
 /* Cards side by side in a grid line up; the grid gap spaces them. */
 .hr-grid > .hr-card + .hr-card, .hr-grid > * + .hr-card { margin-top: 0; }
 .hr-card-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 18px; font-size: 18px; font-weight: 600; line-height: 1.35; color: var(--text); }
