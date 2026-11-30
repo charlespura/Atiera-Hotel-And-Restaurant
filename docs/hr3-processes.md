@@ -36,7 +36,7 @@ HR3 is one pipeline. Each step feeds the next, and it ends when HR hands clean, 
 
 The sidebar follows it: Shift & Schedule, Time & Attendance, Leave Management, Overtime & OB, Timesheet & Cut-off,
 Claims & Reimbursement. The old HR3 pages and the new ones show the same permission-based tabs
-(`hr_module_tabs_config()` in `app/Support/hr.php`; the old `*navbar.php` files call it). Settings pages sit under
+(`hr_module_tabs_config()` in `app/Support/hr.php`, shown by `hr_shell_open()` like every other department). Settings pages sit under
 each module's **Configure** menu, and the HR3 settings have their own page (Time & Attendance → Configure →
 Attendance rules).
 

@@ -69,7 +69,7 @@ test('the system status page has no delete action and the settings tabs match wh
     assert.doesNotMatch(page, /DELETE FROM module_heartbeat|\$_GET\['delete'\]/, 'deleting a heartbeat row was unsafe (GET, no token) and pointless');
     assert.match(page, /require_once HR3_ROOT \. '\/app\/Support\/system_status\.php';/);
     // The settings tabs are the shared module tabs (hr_module_tabs_config()['settings'] in app/Support/hr.php).
-    assert.match(read('public/user/settingNavbar.php'), /hr_module_tabs\('settings'\)/);
+    assert.match(page, /hr_shell_open\('Settings \| System status', 'settings'\)/);
     const hr = read('app/Support/hr.php');
     const tabs = hr.slice(hr.indexOf("'settings' => ['Settings', ["), hr.indexOf('\n        ]],', hr.indexOf("'settings' => ['Settings', [")));
     for (const tab of ['notificationManagement.php', 'emailNotification.php', 'system_health.php', 'module_name.php']) {

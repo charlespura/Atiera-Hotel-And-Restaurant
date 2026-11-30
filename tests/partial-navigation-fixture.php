@@ -103,10 +103,8 @@ $roles = 'Admin';
 </head><body class="h-screen overflow-hidden"><div class="flex h-full"><?php hr3_partial_review_sidebar(); ?><div class="flex-1 flex flex-col overflow-y-auto"><main class="p-6 space-y-4">
 <div class="flex items-center justify-between border-b"><h2 id="main-content-title"><?= htmlspecialchars($title) ?></h2><?php hr3_partial_review_header(); ?></div>
 <?php
-$nav = strpos($requestPath, '/employee/') !== false ? 'employee/employeeNavbar.php' : (strpos($requestPath, '/shift/') !== false ? 'shift/shiftnavbar.php' : 'timesheet/timesheetnavbar.php');
-$source = file_get_contents(HR3_PUBLIC_ROOT . '/' . $nav);
-$source = str_replace('__DIR__', var_export(dirname(HR3_PUBLIC_ROOT . '/' . $nav), true), $source);
-eval('?>' . hr3_partial_review_sanitize($source));
+require_once HR3_ROOT . '/app/Support/hr.php';
+hr_module_tabs(strpos($requestPath, '/employee/') !== false ? 'employee' : (strpos($requestPath, '/shift/') !== false ? 'shift' : 'timesheet'));
 ?>
 <section class="page-panel" id="review-page" data-page="<?= htmlspecialchars($page) ?>" data-query="<?= htmlspecialchars($_SERVER['QUERY_STRING'] ?? '') ?>" data-method="<?= htmlspecialchars($_SERVER['REQUEST_METHOD']) ?>" data-post="<?= htmlspecialchars(json_encode($_POST)) ?>">
 <h2 id="review-relative-style">Sample <?= htmlspecialchars($page) ?> records</h2>

@@ -1184,7 +1184,7 @@ function goBack() {
             </div>
             <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
           </div>
-          <?php include __DIR__ . '/claimsnavbar.php'; ?>
+          <?php hr_module_tabs('claims'); ?>
 
     <?php if ($showDashboardCards): ?>
     <!-- DASHBOARD CARDS -->

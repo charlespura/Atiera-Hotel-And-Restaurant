@@ -33,11 +33,10 @@ class Hr3PartialReviewConnection {
         return new Hr3PartialReviewResult($rows);
     }
 }
-function hr3_partial_review_actual_nav($relative) {
-    $roles = 'Admin';
-    $source = file_get_contents(HR3_PUBLIC_ROOT . '/' . $relative);
-    $source = str_replace('__DIR__', var_export(dirname(HR3_PUBLIC_ROOT . '/' . $relative), true), $source);
-    eval('?>' . hr3_partial_review_sanitize($source));
+function hr3_partial_review_actual_nav($module) {
+    // The shared module tabs (hr_module_tabs_config() in app/Support/hr.php), as on every page.
+    require_once HR3_ROOT . '/app/Support/hr.php';
+    hr_module_tabs($module);
 }
 function hr3_partial_review_actual_template($relative, array $values = []) {
     $roles = 'Admin';
@@ -55,9 +54,6 @@ function hr3_partial_review_actual_template($relative, array $values = []) {
         '<?php hr3_partial_review_sidebar(); ?>', '<?php hr3_partial_review_header(); ?>',
         '$conn = new Hr3PartialReviewConnection();', '$conn = new Hr3PartialReviewConnection();',
     ], $template);
-    foreach (['employee/employeeNavbar.php','user/userNavbar.php','user/settingNavbar.php','timesheet/timesheetnavbar.php'] as $nav) {
-        $template = str_replace("<?php include __DIR__ . '/" . basename($nav) . "'; ?>", '<?php hr3_partial_review_actual_nav(' . var_export($nav, true) . '); ?>', $template);
-    }
     $template = str_replace('__DIR__', var_export(dirname(HR3_PUBLIC_ROOT . '/' . $relative), true), $template);
     $template = hr3_partial_review_sanitize($template);
     $vendorHead = '<link rel="stylesheet" href="/review-vendor/datatables.css"><script src="/review-vendor/jquery.min.js"></script><script src="/review-vendor/datatables.min.js"></script><script src="/review-vendor/lucide.min.js"></script>';
@@ -77,7 +73,7 @@ function hr3_partial_review_actual_start($title, $nav = null, $extras = '') {
 function hr3_partial_review_actual_page($requestPath): bool {
     $connection = new Hr3PartialReviewConnection();
     if ($requestPath === '/AtieraHotelAndRestaurant/shift/assignShift.php') {
-        hr3_partial_review_actual_start('Shift and Schedule | Assign Shift', 'shift/shiftnavbar.php');
+        hr3_partial_review_actual_start('Shift and Schedule | Assign Shift', 'shift');
         require_once __DIR__ . '/partial-navigation-schedule.php';
         hr3_partial_review_actual_schedule();
         echo '</main></div></div></body></html>'; return true;
