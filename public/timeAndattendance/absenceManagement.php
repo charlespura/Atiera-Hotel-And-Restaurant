@@ -184,69 +184,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['action_update']) || 
     exit('You do not have permission to change absences.');
 }
 
-/* Handle status update */
+/* Decide an absence (app/Support/hr3_time.php, app/Support/hr3_leave.php):
+     unexcused  deducted in the next payroll (one day's pay, half for a half day)
+     excused    no deduction (typhoon, company-approved), with a reason
+     leave      covered by leave: a leave request is filed and approved, so the balance is used
+   Absences already deducted in a payroll, or on dates whose payroll is approved, are final. The amount is worked
+   out by payroll, not typed here. */
+require_once __DIR__ . '/../../app/Support/hr3_leave.php';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_update'])) {
-    $absence_id = $_POST['absence_id'];
-    $status = $_POST['status'];
-    $penalty_applied = isset($_POST['penalty_applied']) ? 1 : 0;
-    $deducted_amount = $_POST['deducted_amount'] ?? 0.00;
-    $absence_type = $_POST['absence_type'];
-    
-    $updateSql = "UPDATE absences SET 
-                  status = ?, 
-                  penalty_applied = ?, 
-                  deducted_amount = ?,
-                  absence_type = ? 
-                  WHERE absence_id = ?";
-    
-    $updateStmt = $mainConn->prepare($updateSql);
-    $deducted_amount = (float) $deducted_amount;
-    $updateStmt->bind_param("sidss", $status, $penalty_applied, $deducted_amount, $absence_type, $absence_id);
-    
-    if ($updateStmt->execute()) {
-        $_SESSION['flash_message'] = "✅ Absence record updated successfully";
+    $absence = hr_one('SELECT a.*, e.department_id FROM absences a JOIN employees e ON e.employee_id = a.employee_id WHERE a.absence_id = ?', [(string) ($_POST['absence_id'] ?? '')]);
+    $decision = (string) ($_POST['decision'] ?? '');
+    $reason = trim((string) ($_POST['reason'] ?? ''));
+    if (!$absence) {
+        $_SESSION['flash_message'] = "❌ Absence not found";
+    } elseif ($absence['payroll_period_id'] || hr3_locked($absence['absence_date'])) {
+        $_SESSION['flash_message'] = "❌ This absence is already in an approved payroll and can no longer change";
+    } elseif ($decision === 'unexcused') {
+        hr_exec("UPDATE absences SET status = 'Recorded', absence_type = 'Unexcused', reason = COALESCE(NULLIF(?, ''), reason), reviewed_by = ?, reviewed_at = NOW() WHERE absence_id = ?",
+            [$reason, $_SESSION['user_id'] ?? null, $absence['absence_id']]);
+        $_SESSION['flash_message'] = "✅ Marked unexcused: it is deducted in the next payroll";
+    } elseif ($decision === 'excused') {
+        if ($reason === '') {
+            $_SESSION['flash_message'] = "❌ Give the reason the absence is excused";
+        } else {
+            hr_exec("UPDATE absences SET status = 'Excused', absence_type = 'Excused', reason = ?, reviewed_by = ?, reviewed_at = NOW() WHERE absence_id = ?",
+                [$reason, $_SESSION['user_id'] ?? null, $absence['absence_id']]);
+            $_SESSION['flash_message'] = "✅ Excused: no deduction";
+        }
+    } elseif ($decision === 'leave') {
+        $result = hr3_leave_file(['employee_id' => $absence['employee_id'], 'leave_type_id' => (int) ($_POST['leave_type_id'] ?? 0),
+            'start_date' => $absence['absence_date'], 'end_date' => $absence['absence_date'], 'half_day' => (float) $absence['days'] === 0.5 ? 'AM' : null,
+            'reason' => $reason !== '' ? $reason : 'Filed for an absence'], null, true);
+        if (!$result['ok']) {
+            $_SESSION['flash_message'] = '❌ ' . implode(' ', $result['errors']);
+        } elseif ($result['status'] !== 'Approved') {
+            $_SESSION['flash_message'] = '✅ Leave filed; it covers the absence once the employee\'s approver approves it.';
+        } else {
+            $_SESSION['flash_message'] = '✅ Covered by leave (' . hr3_num((float) $result['days']) . ' day from the balance)';
+        }
     } else {
-        $_SESSION['flash_message'] = "❌ Error updating record";
+        $_SESSION['flash_message'] = "❌ Choose what to do with the absence";
     }
-    
+    if (!empty($absence) && in_array($decision, ['unexcused', 'excused'], true)) {
+        hr_audit('attendance.absence.' . $decision, ['description' => ucfirst($decision) . ' absence on ' . $absence['absence_date'], 'details' => ['absence_id' => $absence['absence_id'], 'employee_id' => $absence['employee_id'], 'reason' => $reason]]);
+    }
     header("Location: absenceManagement.php?" . http_build_query($_GET));
     exit;
 }
 
-/* Handle manual absence creation */
+/* Manual absence: only on a scheduled shift with no clock-in (the detection does the same every day). */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_create'])) {
-    $employee_id = $_POST['employee_id'];
-    $absence_date = $_POST['absence_date'];
-    $absence_type = $_POST['absence_type'];
-    $reason = $_POST['reason'];
-    
-    // Check if schedule exists for this employee on this date
-    $scheduleQuery = "SELECT schedule_id FROM employee_schedules 
-                      WHERE employee_id = ? AND work_date = ? AND status = 'scheduled'";
-    $scheduleStmt = $mainConn->prepare($scheduleQuery);
-    $scheduleStmt->bind_param("ss", $employee_id, $absence_date);
-    $scheduleStmt->execute();
-    $scheduleResult = $scheduleStmt->get_result();
-    
-    if ($scheduleRow = $scheduleResult->fetch_assoc()) {
-        $schedule_id = $scheduleRow['schedule_id'];
+    $employee_id = (string) ($_POST['employee_id'] ?? '');
+    $absence_date = (string) ($_POST['absence_date'] ?? '');
+    $reason = trim((string) ($_POST['reason'] ?? '')) ?: 'Recorded by HR';
+    $schedule = hr_one("SELECT es.schedule_id FROM employee_schedules es WHERE es.employee_id = ? AND es.work_date = ? AND es.status = 'scheduled' AND es.shift_id IS NOT NULL", [$employee_id, $absence_date]);
+    if (!$schedule) {
+        $_SESSION['flash_message'] = "❌ There is no scheduled shift on that date: an absence needs a work day";
+    } elseif (hr_val('SELECT 1 FROM attendance WHERE schedule_id = ? AND clock_in IS NOT NULL', [$schedule['schedule_id']])) {
+        $_SESSION['flash_message'] = "❌ The employee clocked in that day: correct the attendance instead";
+    } elseif (hr_val('SELECT 1 FROM absences WHERE schedule_id = ?', [$schedule['schedule_id']])) {
+        $_SESSION['flash_message'] = "❌ That absence is already recorded";
+    } elseif (hr3_locked($absence_date)) {
+        $_SESSION['flash_message'] = "❌ The payroll for that date is approved";
     } else {
-        // Create a placeholder schedule ID if none exists
-        $schedule_id = 'MANUAL-' . uniqid();
+        hr_exec("INSERT INTO absences (schedule_id, employee_id, absence_date, absence_type, days, reason, auto_detected, status, reviewed_by, reviewed_at)
+                 VALUES (?, ?, ?, 'Unexcused', 1, ?, 0, 'Recorded', ?, NOW())", [$schedule['schedule_id'], $employee_id, $absence_date, $reason, $_SESSION['user_id'] ?? null]);
+        $_SESSION['flash_message'] = "✅ Absence recorded (unexcused until it is excused or covered by leave)";
     }
-    
-    $insertSql = "INSERT INTO absences (schedule_id, employee_id, absence_date, absence_type, reason, auto_detected, status) 
-                  VALUES (?, ?, ?, ?, ?, 0, 'Recorded')";
-    
-    $insertStmt = $mainConn->prepare($insertSql);
-    $insertStmt->bind_param("sssss", $schedule_id, $employee_id, $absence_date, $absence_type, $reason);
-    
-    if ($insertStmt->execute()) {
-        $_SESSION['flash_message'] = "✅ Absence record created successfully";
-    } else {
-        $_SESSION['flash_message'] = "❌ Error creating record";
-    }
-    
     header("Location: absenceManagement.php?" . http_build_query($_GET));
     exit;
 }
@@ -501,38 +505,26 @@ while ($empRow = $empResult->fetch_assoc()) {
                 <input type="hidden" name="absence_id" id="edit_absence_id">
                 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
-                    <select name="status" id="edit_status" class="w-full border rounded px-3 py-2">
-                        <option value="Recorded">Recorded</option>
-                        <option value="Reviewed">Reviewed</option>
-                        <option value="Approved">Approved</option>
-                        <option value="Rejected">Rejected</option>
-                        <option value="Excused">Excused</option>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="edit_decision">Decision</label>
+                    <select name="decision" id="edit_decision" class="w-full border rounded px-3 py-2" required>
+                        <option value="unexcused">Unexcused: deducted in the next payroll</option>
+                        <option value="excused">Excused: no deduction (give the reason)</option>
+                        <option value="leave">Cover with leave: uses the leave balance</option>
                     </select>
                 </div>
-                
-                <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Absence Type</label>
-                    <select name="absence_type" id="edit_absence_type" class="w-full border rounded px-3 py-2">
-                        <option value="Unexcused">Unexcused</option>
-                        <option value="Excused">Excused</option>
-                        <option value="Sick-No-Cert">Sick (No Cert)</option>
-                        <option value="Emergency">Emergency</option>
-                        <option value="Approved Leave">Approved Leave</option>
+                <div class="mb-4" id="edit_leave_div">
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="edit_leave_type">Leave type</label>
+                    <select name="leave_type_id" id="edit_leave_type" class="w-full border rounded px-3 py-2">
+                        <?php foreach (hr_all('SELECT leave_type_id, leave_name FROM leave_types ORDER BY leave_name') as $lt): ?>
+                            <option value="<?= (int) $lt['leave_type_id'] ?>"><?= htmlspecialchars($lt['leave_name']) ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
-                
                 <div class="mb-4">
-                    <label class="flex items-center">
-                        <input type="checkbox" name="penalty_applied" id="edit_penalty" value="1" class="mr-2">
-                        <span class="text-sm text-gray-700">Apply Penalty</span>
-                    </label>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="edit_reason">Reason</label>
+                    <input type="text" name="reason" id="edit_reason" maxlength="500" class="w-full border rounded px-3 py-2" placeholder="For example: medical certificate received">
                 </div>
-                
-                <div class="mb-4" id="deduction_amount_div">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Deduction Amount (₱)</label>
-                    <input type="number" step="0.01" name="deducted_amount" id="edit_deducted_amount" class="w-full border rounded px-3 py-2">
-                </div>
+                <p class="text-xs text-gray-500 mb-4">The amount is worked out by payroll (one day's pay, half for a half day).</p>
                 
                 <div class="ui-modal-footer flex justify-end space-x-2">
                     <button type="button" onclick="closeEditModal()" class="ui-button ui-button-secondary bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel">
@@ -572,16 +564,7 @@ while ($empRow = $empResult->fetch_assoc()) {
                     <input type="date" name="absence_date" required class="w-full border rounded px-3 py-2">
                 </div>
                 
-                <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Absence Type</label>
-                    <select name="absence_type" required class="w-full border rounded px-3 py-2">
-                        <option value="Unexcused">Unexcused</option>
-                        <option value="Excused">Excused</option>
-                        <option value="Sick-No-Cert">Sick (No Cert)</option>
-                        <option value="Emergency">Emergency</option>
-                        <option value="Approved Leave">Approved Leave</option>
-                    </select>
-                </div>
+                <p class="text-xs text-gray-500 mb-4">Recorded as unexcused. Then excuse it or cover it with leave (sick, emergency) from the list.</p>
                 
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Reason</label>
@@ -643,10 +626,8 @@ $(document).ready(function () {
 
 function openEditModal(id, status, type, penalty, deducted) {
     document.getElementById('edit_absence_id').value = id;
-    document.getElementById('edit_status').value = status;
-    document.getElementById('edit_absence_type').value = type;
-    document.getElementById('edit_penalty').checked = penalty == 1;
-    document.getElementById('edit_deducted_amount').value = deducted;
+    document.getElementById('edit_decision').value = status === 'Excused' ? 'excused' : 'unexcused';
+    document.getElementById('edit_leave_div').style.display = 'none';
     const modal = document.getElementById('editModal');
     const modalContent = document.getElementById('editModalContent');
     modal.classList.remove('hidden');
@@ -736,9 +717,9 @@ function runAbsenceDetectionConfirm() {
     });
 }
 
-// Show/hide deduction amount based on penalty checkbox
-document.getElementById('edit_penalty')?.addEventListener('change', function() {
-    document.getElementById('deduction_amount_div').style.display = this.checked ? 'block' : 'block';
+// The leave type matters only when the absence is covered by leave.
+document.getElementById('edit_decision')?.addEventListener('change', function() {
+    document.getElementById('edit_leave_div').style.display = this.value === 'leave' ? 'block' : 'none';
 });
 
 // Close modals when clicking outside

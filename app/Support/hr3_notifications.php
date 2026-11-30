@@ -347,7 +347,8 @@ function hr3_leave_request($leaveRequestId): ?array
     return hr3n_rows(hr3n_db('main'), 'SELECT lr.leave_request_id, lr.employee_id, lr.leave_type_id, lr.start_date, lr.end_date, lr.total_days,
                                               lr.status, lr.reason, lt.leave_name,
                                               (SELECT b.total_days - b.used_days FROM employee_leave_balance b
-                                                WHERE b.employee_id = lr.employee_id AND b.leave_type_id = lr.leave_type_id ORDER BY b.id DESC LIMIT 1) AS days_left
+                                                WHERE b.employee_id = lr.employee_id AND b.leave_type_id = lr.leave_type_id
+                                                  AND b.year = COALESCE(lr.balance_year, YEAR(lr.start_date)) LIMIT 1) AS days_left
                                          FROM leave_requests lr LEFT JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id
                                         WHERE lr.leave_request_id = ? LIMIT 1', [(string) $leaveRequestId])[0] ?? null;
 }

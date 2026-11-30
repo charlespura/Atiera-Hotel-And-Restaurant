@@ -153,11 +153,11 @@ final class HrWorkflowTools
                 if (!$types) throw new InvalidArgumentException('Choose an available leave type.'); $type=$types[0];
                 if (!empty($type['max_days_per_year']) && $days > (int)$type['max_days_per_year']) throw new InvalidArgumentException('The requested days exceed the configured leave type maximum.');
                 if ($type['gender'] !== 'Both' && strcasecmp($type['gender'],$e['gender'] ?? '') !== 0) throw new InvalidArgumentException('That leave type is not available to this employee.');
-                $balances = $this->store->read('SELECT id, total_days, used_days FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ?' . $lock,[$e['employee_id'],$type['leave_type_id']]);
+                $balances = $this->store->read('SELECT id, total_days, used_days FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ? AND year = ?' . $lock,[$e['employee_id'],$type['leave_type_id'],(int)substr($start,0,4)]);
                 $pending = $this->store->read("SELECT leave_request_id, start_date, end_date, total_days, status FROM leave_requests WHERE employee_id = ? AND status IN ('Pending','Approved')" . $lock,[$e['employee_id']]);
                 $reserved=0;
                 foreach ($pending as $r) { if ($r['start_date'] <= $end && $r['end_date'] >= $start) throw new InvalidArgumentException('Those dates overlap an existing pending or approved leave request.'); }
-                $typePending = $this->store->read("SELECT total_days FROM leave_requests WHERE employee_id = ? AND leave_type_id = ? AND status = 'Pending'" . $lock,[$e['employee_id'],$type['leave_type_id']]);
+                $typePending = $this->store->read("SELECT total_days FROM leave_requests WHERE employee_id = ? AND leave_type_id = ? AND status = 'Pending' AND COALESCE(balance_year, YEAR(start_date)) = ?" . $lock,[$e['employee_id'],$type['leave_type_id'],(int)substr($start,0,4)]);
                 foreach ($typePending as $r) $reserved += (float)$r['total_days'];
                 if (count($balances)!==1 || (float)$balances[0]['total_days']-(float)$balances[0]['used_days']-$reserved < $days) throw new InvalidArgumentException('Insufficient available leave balance after existing pending requests.');
                 $a=['employee_name'=>$e['employee_name'],'employee_id'=>$e['employee_id'],'leave_type'=>$type['leave_name'],'start_date'=>$start,'end_date'=>$end,'reason'=>$reason];
@@ -255,7 +255,7 @@ final class HrWorkflowTools
     {
         switch ($action) {
             case 'prepare_leave_request':
-                $this->store->write("INSERT INTO leave_requests (employee_id,leave_type_id,start_date,end_date,total_days,reason,status) VALUES (?, ?, ?, ?, ?, ?, 'Pending')",[$d['employee_id'],$d['leave_type_id'],$d['start_date'],$d['end_date'],$d['total_days'],$d['reason']]);
+                $this->store->write("INSERT INTO leave_requests (employee_id,leave_type_id,start_date,end_date,total_days,balance_year,reason,status) VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending')",[$d['employee_id'],$d['leave_type_id'],$d['start_date'],$d['end_date'],$d['total_days'],(int)substr($d['start_date'],0,4),$d['reason']]);
                 $requestId = method_exists($this->store, 'insertId') ? $this->store->insertId() : null;
                 hr3_leave_requested($requestId, $this->identity['user_id'] ?? null); return '';
             case 'prepare_leave_cancellation':

@@ -465,8 +465,9 @@ function hr4_final_pay(array $separation, array $employee): array
 
     $leaveDays = (float) hr_val("SELECT COALESCE(SUM(GREATEST(b.total_days - b.used_days, 0)), 0) FROM employee_leave_balance b
                                    JOIN leave_types t ON t.leave_type_id = b.leave_type_id
-                                  WHERE b.employee_id = ? AND t.is_paid = 1 AND (t.leave_name LIKE '%Vacation%' OR t.leave_name LIKE '%Service Incentive%')",
-        [$employee['employee_id']]);
+                                  WHERE b.employee_id = ? AND t.is_paid = 1 AND b.year = ? AND b.closed_at IS NULL
+                                    AND (t.leave_name LIKE '%Vacation%' OR t.leave_name LIKE '%Service Incentive%')",
+        [$employee['employee_id'], (int) substr((string) $separation['last_day'], 0, 4)]);
     $leavePay = round($leaveDays * $daily, 2);
 
     $year = substr($separation['last_day'], 0, 4);

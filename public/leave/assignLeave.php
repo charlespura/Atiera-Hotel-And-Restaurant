@@ -275,274 +275,94 @@ $message = '';
 $messageType = '';
 
 // ==========================
-// ADD LEAVE REQUEST
+// LEAVE RULES: app/Support/hr3_leave.php (work days, balance per year, overlap, cancel returns the days, no
+// approving your own leave). Approve, reject and cancel are forms with the page token: a refresh, a double click
+// or the browser history cannot decide a request again.
 // ==========================
+require_once __DIR__ . '/../../app/Support/hr3_leave.php';
+
+/** Attachment for a leave request: PDF or image up to 5 MB, saved under uploads/leave_attachments. */
+function leave_page_attachment(): array
+{
+    if (!isset($_FILES['attachment']) || ($_FILES['attachment']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return [null, null];
+    }
+    $file = $_FILES['attachment'];
+    $ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
+    if ($file['error'] !== UPLOAD_ERR_OK || !in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true) || $file['size'] > 5 * 1024 * 1024) {
+        return [null, 'The attachment must be a PDF, JPG or PNG file up to 5 MB.'];
+    }
+    $dir = __DIR__ . '/../uploads/leave_attachments/';
+    if (!is_dir($dir)) mkdir($dir, 0775, true);
+    $name = bin2hex(random_bytes(8)) . '.' . $ext;
+    return move_uploaded_file($file['tmp_name'], $dir . $name) ? ['uploads/leave_attachments/' . $name, null] : [null, 'The attachment could not be saved.'];
+}
+
+/** Message text from a rule result. */
+function leave_page_message(array $result, string $ok): string
+{
+    return $result['errors'] ? implode(' ', $result['errors']) : $ok . ($result['warnings'] ? ' Note: ' . implode(' ', $result['warnings']) : '');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request'])) {
-
-    $employee_id = $_POST['employee_id'] ?? '';
-    $leave_type_id = isset($_POST['leave_type_id']) ? intval($_POST['leave_type_id']) : 0;
-    $start_date = $_POST['start_date'] ?? '';
-    $end_date = $_POST['end_date'] ?? '';
-    $reason = isset($_POST['reason']) ? trim($_POST['reason']) : '';
-    // Half-day leave: one date, morning (AM) or afternoon (PM), counts as 0.5 day.
-    $half_day = in_array($_POST['half_day'] ?? '', ['AM', 'PM'], true) ? $_POST['half_day'] : null;
-    if ($half_day) {
-        $end_date = $start_date;
-    }
-    
-    // Handle attachment
-    $attachmentPath = null;
-    if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
-        $uploadDir = __DIR__ . '/../uploads/leave_attachments/';
-        if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
-
-        $filename = basename($_FILES['attachment']['name']);
-        $ext = pathinfo($filename, PATHINFO_EXTENSION);
-        $newFileName = uniqid() . '.' . $ext;
-        $targetFile = $uploadDir . $newFileName;
-
-        if (move_uploaded_file($_FILES['attachment']['tmp_name'], $targetFile)) {
-            $attachmentPath = 'uploads/leave_attachments/' . $newFileName;
-        } else {
-            $message = "❌ Failed to upload attachment.";
-            $messageType = "error";
-            $_SESSION['flash_message'] = $message;
-            header("Location: " . $_SERVER['PHP_SELF']);
-            exit();
-        }
-    }
-
-    if (empty($employee_id) || $leave_type_id === 0 || empty($start_date) || empty($end_date)) {
-        $message = "Please fill in all required fields.";
+    if (!hr3_form_token_valid()) {
+        $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
     } else {
-        $start_ts = strtotime($start_date);
-        $end_ts = strtotime($end_date);
-        $today_ts = strtotime(date('Y-m-d'));
-        $max_ts = strtotime('+1 year', $today_ts);
-
-        if ($start_ts === false || $end_ts === false) {
-            $message = "Invalid start or end date.";
-            $messageType = "error";
-        } elseif ($start_ts > $max_ts || $end_ts > $max_ts) {
-            $message = "Start or end date cannot be more than 1 year from today.";
-            $messageType = "error";
-        } elseif ($end_ts < $start_ts) {
-            $message = "End date cannot be before start date.";
+        $target = hr3_person((string) ($_POST['employee_id'] ?? ''));
+        if (!$target || (!hr3_can_decide('leave.approve', $target) && (string) $target['employee_id'] !== (string) $loggedInUserId)) {
+            $message = "Choose an employee in your department.";
             $messageType = "error";
         } else {
-            $days = $half_day ? 0.5 : ($end_ts - $start_ts) / (60*60*24) + 1;
-
-            // Check max days per leave type
-            $stmt = $shiftConn->prepare("SELECT max_days_per_year FROM leave_types WHERE leave_type_id=?");
-            $stmt->bind_param("i", $leave_type_id);
-            $stmt->execute();
-            $result = $stmt->get_result()->fetch_assoc();
-            $max_days = $result['max_days_per_year'];
-            $stmt->close();
-
-            if ($days > $max_days) {
-                $message = "Requested leave days ($days) exceed the maximum allowed ($max_days) for this leave type.";
+            [$attachmentPath, $uploadError] = leave_page_attachment();
+            if ($uploadError) {
+                $message = $uploadError;
                 $messageType = "error";
             } else {
-                // ==========================
-                // Check employee leave balance
-                // ==========================
-                $stmt = $shiftConn->prepare("
-                    SELECT total_days, used_days 
-                    FROM employee_leave_balance 
-                    WHERE employee_id = ? AND leave_type_id = ?
-                ");
-                $stmt->bind_param("si", $employee_id, $leave_type_id);
-                $stmt->execute();
-                $balanceResult = $stmt->get_result()->fetch_assoc();
-                $stmt->close();
-
-                if (!$balanceResult) {
-                    $message = "No leave balance found for this employee and leave type.";
-                    $messageType = "error";
-                } else {
-                    $remainingDays = $balanceResult['total_days'] - $balanceResult['used_days'];
-
-                    if ($days > $remainingDays) {
-                        $message = "Requested leave days ($days) exceed remaining balance ($remainingDays).";
-                        $messageType = "error";
-                    } else {
-                        // Check if logged-in user is admin or manager
-                        $isAutoApprove = in_array($roles, ['Admin', 'Manager']);
-
-                        if ($isAutoApprove) {
-                            // Auto approve
-                            $stmt = $shiftConn->prepare("
-                                INSERT INTO leave_requests 
-                                (employee_id, leave_type_id, start_date, end_date, half_day, total_days, reason, status, approved_by, approved_date, attachment) 
-                                VALUES (?, ?, ?, ?, ?, ?, ?, 'Approved', ?, NOW(), ?)
-                            ");
-                            $stmt->bind_param("sisssdsss", $employee_id, $leave_type_id, $start_date, $end_date, $half_day, $days, $reason, $loggedInUserId, $attachmentPath);
-                        } else {
-                            // Regular request (pending)
-                            $stmt = $shiftConn->prepare("
-                                INSERT INTO leave_requests 
-                                (employee_id, leave_type_id, start_date, end_date, half_day, total_days, reason, status, attachment) 
-                                VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', ?)
-                            ");
-                            $stmt->bind_param("sisssdss", $employee_id, $leave_type_id, $start_date, $end_date, $half_day, $days, $reason, $attachmentPath);
-                        }
-
-                        if ($stmt->execute()) {
-                            hr3_leave_requested($stmt->insert_id); // approvers, or the employee when approved at once
-                            // Update used_days if auto-approved
-                            if ($isAutoApprove) {
-                                $stmtUpdate = $shiftConn->prepare("
-                                    UPDATE employee_leave_balance 
-                                    SET used_days = used_days + ? 
-                                    WHERE employee_id = ? AND leave_type_id = ?
-                                ");
-                                $stmtUpdate->bind_param("dsi", $days, $employee_id, $leave_type_id);
-                                $stmtUpdate->execute();
-                                $stmtUpdate->close();
-                            }
-
-                            $message = $isAutoApprove 
-                                ? "Leave request submitted and auto-approved!" 
-                                : "Leave request submitted successfully!";
-                            $messageType = "success";
-                        } else {
-                            $message = "Error: " . $shiftConn->error;
-                            $messageType = "error";
-                        }
-                        $stmt->close();
-                    }
-                }
+                // Filed for someone else by their approver: approved at once. Your own leave goes to your approver.
+                $result = hr3_leave_file([
+                    'employee_id' => $target['employee_id'], 'leave_type_id' => (int) ($_POST['leave_type_id'] ?? 0),
+                    'start_date' => (string) ($_POST['start_date'] ?? ''), 'end_date' => (string) ($_POST['end_date'] ?? ''),
+                    'half_day' => $_POST['half_day'] ?? null, 'reason' => (string) ($_POST['reason'] ?? ''),
+                ], $attachmentPath, true);
+                $message = leave_page_message($result, $result['status'] === 'Approved'
+                    ? 'Leave filed and approved (' . hr3_num((float) $result['days']) . ' work day(s)).'
+                    : 'Leave filed (' . hr3_num((float) $result['days']) . ' work day(s)). It waits for ' . ((string) $target['employee_id'] === (string) $loggedInUserId ? 'your approver.' : 'approval.'));
+                $messageType = $result['ok'] ? 'success' : 'error';
+                if (!$result['ok'] && $attachmentPath) @unlink(__DIR__ . '/../' . $attachmentPath);
             }
         }
     }
 }
 
-// ==========================
-// UPDATE STATUS (Approve/Reject/Cancel)
-// A form with the page's token, never a link: a refresh, a double click or the browser history must not
-// decide a request again (that deducted the days twice). Only a pending request can be decided.
-// ==========================
-/** Managers may act only on their own department's requests (same rule as the mobile and chatbot APIs). */
-$leaveInScope = static function (string $employeeId) use ($roles, $approver): bool {
-    if ($roles === 'Admin') {
-        return true;
-    }
-    $theirs = hr3_employee_info($employeeId)[1] ?? null;
-    return $theirs !== null && $theirs === (hr3_employee_info($approver)[1] ?? null);
-};
-
+// Approve / reject (pending only) and cancel (pending or approved: the days go back to the balance).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['leave_action'], $_POST['id'])) {
     $id = intval($_POST['id']);
-    $action = $_POST['leave_action'];
+    $action = (string) $_POST['leave_action'];
 
     if (!hr3_form_token_valid()) {
         $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
-    } elseif (in_array($action, ['Approved','Rejected','Cancelled'], true)) {
-        if ($approver) {
-            // ✅ Get leave details first
-            $stmt = $shiftConn->prepare("
-                SELECT employee_id, leave_type_id, total_days, status, start_date, end_date
-                FROM leave_requests 
-                WHERE leave_request_id = ?
-            ");
-            $stmt->bind_param("i", $id);
-            $stmt->execute();
-            $leaveData = $stmt->get_result()->fetch_assoc();
-            $stmt->close();
-
-            if (!$leaveData || !$leaveInScope((string) $leaveData['employee_id'])) {
-                $message = "Leave request not found!";
-                $messageType = "error";
-            } else {
-                $employee_id = $leaveData['employee_id'];
-                $leave_type_id = $leaveData['leave_type_id'];
-                $days = $leaveData['total_days'];
-
-                // ✅ Status and balance change together, and only while the request is still pending
-                $shiftConn->begin_transaction();
-                $stmt = $shiftConn->prepare("
-                    UPDATE leave_requests 
-                    SET status = ?, approved_by = ?, approved_date = NOW() 
-                    WHERE leave_request_id = ? AND status = 'Pending'
-                ");
-                $stmt->bind_param("ssi", $action, $approver, $id);
-                $ok = $stmt->execute();
-                $changed = $stmt->affected_rows;
-                $stmt->close();
-
-                if (!$ok) {
-                    $shiftConn->rollback();
-                    $message = "Error updating leave request: " . $shiftConn->error;
-                    $messageType = "error";
-                } elseif ($changed !== 1) {
-                    $shiftConn->rollback();
-                    $message = "This leave request was already " . strtolower((string) $leaveData['status']) . ". Nothing was changed.";
-                    $messageType = "error";
-                } else {
-                    // ✅ If approved → deduct from balance (a pending request has not used any days yet)
-                    if ($action === 'Approved') {
-                        $stmtUpdate = $shiftConn->prepare("
-                            UPDATE employee_leave_balance 
-                            SET used_days = used_days + ? 
-                            WHERE employee_id = ? AND leave_type_id = ?
-                        ");
-                        $stmtUpdate->bind_param("dsi", $days, $employee_id, $leave_type_id);
-                        $stmtUpdate->execute();
-                        $stmtUpdate->close();
-                    }
-                    $shiftConn->commit();
-
-                    $message = "Leave request $action successfully!";
-                    $messageType = "success";
-                    hr3_leave_decided($id); // tell the employee
-                    hr3_audit('leave.request.' . ['Approved' => 'approve', 'Rejected' => 'reject', 'Cancelled' => 'cancel'][$action], [
-                        'description' => $action . ' leave of ' . hr3_audit_employee_name($employee_id) . ' (' . $leaveData['start_date'] . ' to ' . $leaveData['end_date'] . ', ' . $days . ' day(s))',
-                        'details' => ['leave_request_id' => $id, 'employee_id' => $employee_id, 'leave_type_id' => $leave_type_id, 'days' => $days],
-                        'before' => ['status' => $leaveData['status']],
-                        'after' => ['status' => $action],
-                    ]);
-                }
-            }
-        } else {
-            $message = "No approver logged in!";
-            $messageType = "error";
-        }
+    } elseif (in_array($action, ['Approved', 'Rejected'], true)) {
+        $result = hr3_leave_decide($id, $action, (string) ($_POST['review_note'] ?? ''));
+        $message = $result['message'];
+        $messageType = $result['ok'] ? 'success' : 'error';
+    } elseif ($action === 'Cancelled') {
+        $result = hr3_leave_cancel($id, (string) ($_POST['review_note'] ?? ''));
+        $message = $result['message'];
+        $messageType = $result['ok'] ? 'success' : 'error';
     }
 }
 
-
-
-// ==========================
-// DELETE REQUEST (a form with the page's token, like the status buttons)
-// ==========================
+// Leave requests are kept for the record: the old delete button now cancels (and returns approved days).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
-    $id = intval($_POST['delete_id']);
-    $owner = $shiftConn->prepare("SELECT employee_id FROM leave_requests WHERE leave_request_id = ?");
-    $owner->bind_param("i", $id);
-    $owner->execute();
-    $ownerId = $owner->get_result()->fetch_assoc()['employee_id'] ?? null;
-    $owner->close();
-
     if (!hr3_form_token_valid()) {
         $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
-    } elseif ($ownerId === null || !$leaveInScope((string) $ownerId)) {
-        $message = "Leave request not found!";
-        $messageType = "error";
     } else {
-        $stmt = $shiftConn->prepare("DELETE FROM leave_requests WHERE leave_request_id=?");
-        $stmt->bind_param("i", $id);
-        if ($stmt->execute()) {
-            $message = "Leave request deleted!";
-            $messageType = "success";
-        } else {
-            $message = "Error deleting request: " . $shiftConn->error;
-            $messageType = "error";
-        }
-        $stmt->close();
+        $result = hr3_leave_cancel(intval($_POST['delete_id']), trim((string) ($_POST['cancel_reason'] ?? '')) ?: 'Cancelled by the approver');
+        $message = $result['message'];
+        $messageType = $result['ok'] ? 'success' : 'error';
     }
 }
 
@@ -734,6 +554,7 @@ if(isset($empRes)){
 <div class="bg-white shadow rounded-2xl p-6">
   <h3 class="text-lg font-semibold mb-4">Assign Leave</h3>
   <form method="POST" enctype="multipart/form-data" class="grid grid-cols-2 gap-4"> <!-- 🔥 enctype required for file upload -->
+    <?= hr3_form_token_field() ?>
 
     <!-- Employee input -->
     <div>
@@ -1017,6 +838,7 @@ if(isset($empRes)){
                     <form method="POST" class="flex gap-1" onsubmit="if (this.dataset.sent) return false; this.dataset.sent = '1';">
                       <?= hr3_form_token_field() ?>
                       <input type="hidden" name="id" value="<?= (int) $r['leave_request_id'] ?>">
+                      <input type="text" name="review_note" maxlength="500" placeholder="Note" aria-label="Note for this decision" class="border rounded px-1 text-xs w-20">
                       <button type="submit" name="leave_action" value="Approved"
                          class="px-2 py-1 bg-green-500 text-white rounded hover:bg-green-600 text-xs whitespace-nowrap flex items-center gap-1 min-w-[60px] justify-center">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1034,11 +856,13 @@ if(isset($empRes)){
                     </form>
                   <?php endif; ?>
 
-                  <!-- Trash Icon Button -->
-                  <button onclick="openDeleteModal('<?= $r['leave_request_id'] ?>')" 
-                          class="ui-action-icon ui-action ui-action-delete p-1 md:p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center min-w-[32px] h-full" data-ui-action="delete" title="Delete leave request" aria-label="Delete leave request" type="button">
-                    <i data-lucide="trash-2" aria-hidden="true"></i>
+                  <?php if (in_array($r['status'], ['Pending', 'Approved'], true)): ?>
+                  <!-- Cancel (kept for the record; approved days go back to the balance) -->
+                  <button onclick="openDeleteModal('<?= (int) $r['leave_request_id'] ?>')" 
+                          class="ui-action-icon ui-action ui-action-delete p-1 md:p-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center justify-center min-w-[32px] h-full" data-ui-action="delete" title="Cancel leave request" aria-label="Cancel leave request" type="button">
+                    <i data-lucide="x-circle" aria-hidden="true"></i>
                   </button>
+                  <?php endif; ?>
                 </div>
               </td>
             </tr>
@@ -1185,13 +1009,14 @@ if(isset($empRes)){
 <!-- Delete Modal -->
 <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300 opacity-0" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="assignLeave-deleteModal-title">
   <div class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
-    <h2 class="ui-modal-title text-lg font-bold mb-4" id="assignLeave-deleteModal-title">Are you sure?</h2>
-    <p class="mb-6 text-gray-600">The selected leave request will be permanently deleted. Continue?</p>
-    <form method="POST" class="ui-modal-footer flex justify-end space-x-3">
+    <h2 class="ui-modal-title text-lg font-bold mb-4" id="assignLeave-deleteModal-title">Cancel this leave?</h2>
+    <p class="mb-3 text-gray-600">The request is kept for the record. Approved days go back to the balance, its timesheet days are removed and absences it covered become unexcused again.</p>
+    <form method="POST" class="ui-modal-footer flex flex-wrap justify-end gap-3">
       <?= hr3_form_token_field() ?>
       <input type="hidden" name="delete_id" id="confirmDeleteId" value="">
+      <input type="text" name="cancel_reason" maxlength="500" required placeholder="Reason" aria-label="Reason for cancelling" class="w-full border rounded px-2 py-1">
       <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
-      <button id="confirmDeleteBtn" type="submit" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</button>
+      <button id="confirmDeleteBtn" type="submit" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Cancel leave</button>
     </form>
   </div>
 </div>
@@ -1266,90 +1091,73 @@ $shiftConn = $conn;
 // Message feedback
 $message = '';
 $messageType = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_leave'])) {
-
-   
-$leave_type_id = intval($_POST['leave_type_id']);
-$start_date = $_POST['start_date'];
-$end_date = $_POST['end_date'];
-$reason = trim($_POST['reason']);
-// Half-day leave: one date, morning (AM) or afternoon (PM), counts as 0.5 day.
-$half_day = in_array($_POST['half_day'] ?? '', ['AM', 'PM'], true) ? $_POST['half_day'] : null;
-if ($half_day) {
-    $end_date = $start_date;
+require_once __DIR__ . '/../../app/Support/hr3_leave.php';
+if (!function_exists('leave_page_attachment')) {
+    function leave_page_attachment(): array
+    {
+        if (!isset($_FILES['attachment']) || ($_FILES['attachment']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return [null, null];
+        }
+        $file = $_FILES['attachment'];
+        $ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
+        if ($file['error'] !== UPLOAD_ERR_OK || !in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true) || $file['size'] > 5 * 1024 * 1024) {
+            return [null, 'The attachment must be a PDF, JPG or PNG file up to 5 MB.'];
+        }
+        $dir = __DIR__ . '/../uploads/leave_attachments/';
+        if (!is_dir($dir)) mkdir($dir, 0775, true);
+        $name = bin2hex(random_bytes(8)) . '.' . $ext;
+        return move_uploaded_file($file['tmp_name'], $dir . $name) ? ['uploads/leave_attachments/' . $name, null] : [null, 'The attachment could not be saved.'];
+    }
 }
+require_once __DIR__ . '/../../app/Support/form_token.php';
 
-// -----------------------------
-// Handle optional file attachment
-// -----------------------------
-$attachmentPath = null;
-
-if (isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
-    $uploadDir = __DIR__ . '/../uploads/leave_attachments/';
-    if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
-
-    $filename = basename($_FILES['attachment']['name']);
-    $ext = pathinfo($filename, PATHINFO_EXTENSION);
-    $newFileName = uniqid() . '.' . $ext; // unique file name
-    $targetFile = $uploadDir . $newFileName;
-
-    if (move_uploaded_file($_FILES['attachment']['tmp_name'], $targetFile)) {
-        $attachmentPath = 'uploads/leave_attachments/' . $newFileName;
-    } else {
-        $message = "❌ Failed to upload attachment.";
+// File my own leave: checked by hr3_leave_validate() (work days, balance minus pending, overlap, dates, gender,
+// service, attachment) and sent to my approver.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_leave'])) {
+    [$attachmentPath, $uploadError] = leave_page_attachment();
+    if (!hr3_form_token_valid()) {
+        $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
+    } elseif ($uploadError) {
+        $message = $uploadError;
+        $messageType = "error";
+    } else {
+        $result = hr3_leave_file([
+            'employee_id' => (string) $employeeId, 'leave_type_id' => (int) ($_POST['leave_type_id'] ?? 0),
+            'start_date' => (string) ($_POST['start_date'] ?? ''), 'end_date' => (string) ($_POST['end_date'] ?? ''),
+            'half_day' => $_POST['half_day'] ?? null, 'reason' => trim((string) ($_POST['reason'] ?? '')),
+        ], $attachmentPath, false);
+        $message = $result['errors'] ? implode(' ', $result['errors'])
+            : 'Leave request sent: ' . hr3_num((float) $result['days']) . ' work day(s).' . ($result['warnings'] ? ' Note: ' . implode(' ', $result['warnings']) : '');
+        $messageType = $result['ok'] ? 'success' : 'error';
+        if (!$result['ok'] && $attachmentPath) @unlink(__DIR__ . '/../' . $attachmentPath);
     }
 }
 
-    // Calculate total days
-    $start_ts = strtotime($start_date);
-    $end_ts = strtotime($end_date);
-    $days = $half_day ? 0.5 : ($end_ts - $start_ts) / (60*60*24) + 1;
-
-    // Get max days for selected leave type
-    $stmt = $shiftConn->prepare("SELECT max_days_per_year FROM leave_types WHERE leave_type_id = ?");
-    $stmt->bind_param("i", $leave_type_id);
-    $stmt->execute();
-    $result = $stmt->get_result()->fetch_assoc();
-    $max_days = $result['max_days_per_year'] ?? 0;
-    $stmt->close();
-
-    // Check max days
-    if ($days > $max_days) {
-        $message = "Requested leave days ($days) exceed the maximum allowed ($max_days) for this leave type.";
+// Cancel my own leave: pending, or approved before it starts (the days go back to my balance).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_my_leave'])) {
+    if (!hr3_form_token_valid()) {
+        $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
     } else {
-        // Insert leave request
-       $stmt = $shiftConn->prepare("INSERT INTO leave_requests 
-    (employee_id, leave_type_id, start_date, end_date, half_day, total_days, reason, status, attachment) 
-    VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', ?)");
-$stmt->bind_param("sisssdss", $employeeId, $leave_type_id, $start_date, $end_date, $half_day, $days, $reason, $attachmentPath);
-
-
-        if ($stmt->execute()) {
-            hr3_leave_requested($stmt->insert_id); // tell the approvers
-            $message = "Leave request submitted successfully!";
-            $messageType = "success";
-        } else {
-            $message = "Error: " . $shiftConn->error;
+        $mine = hr_one('SELECT employee_id FROM leave_requests WHERE leave_request_id = ?', [(int) $_POST['cancel_my_leave']]);
+        if (!$mine || (string) $mine['employee_id'] !== (string) $employeeId) {
+            $message = "Leave request not found.";
             $messageType = "error";
+        } else {
+            $result = hr3_leave_cancel((int) $_POST['cancel_my_leave'], (string) ($_POST['cancel_reason'] ?? '') ?: 'Cancelled by the employee');
+            $message = $result['message'];
+            $messageType = $result['ok'] ? 'success' : 'error';
         }
-        $stmt->close();
     }
 }
 
 
 $employeeId = $_SESSION['employee_id'] ?? null;
 
-$leaveTypes = $shiftConn->query("
-    SELECT lt.leave_type_id, lt.leave_name, lt.description, lt.max_days_per_year
-    FROM leave_types lt
-    JOIN employee_leave_balance lb
-      ON lb.leave_type_id = lt.leave_type_id
-     AND lb.employee_id = '{$employeeId}'
-     AND (lb.total_days - lb.used_days) > 0
-    ORDER BY lt.leave_name
-")->fetch_all(MYSQLI_ASSOC);
+// Types I can file now: gender matches; yearly types only with days left this year (pending requests reserve days);
+// per-event types (maternity, paternity, special leave for women) and leave without pay need no balance.
+$leaveTypes = $employeeId ? hr3_leave_types_for((string) $employeeId) : [];
 
 
 // ==========================
@@ -1388,22 +1196,22 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
 
     <!-- Add enctype for file upload -->
     <form method="POST" enctype="multipart/form-data" class="space-y-4">
+        <?= hr3_form_token_field() ?>
         <div>
             <label class="block mb-1">Leave Type</label>
             <select id="leaveTypeSelect" name="leave_type_id" class="w-full border p-2 rounded" required>
                 <option value="">Select Type</option>
                 <?php foreach ($leaveTypes as $lt): ?>
                     <?php
-                    $balanceQuery = $shiftConn->query("
-                        SELECT total_days, used_days, (total_days - used_days) AS remaining_days
-                        FROM employee_leave_balance
-                        WHERE employee_id = '{$employeeId}' AND leave_type_id = {$lt['leave_type_id']}
-                    ")->fetch_assoc();
-                    $remainingDays = $balanceQuery['remaining_days'] ?? 0;
+                    // This year's balance; days waiting for approval are already reserved.
+                    $balanceQuery = $lt['balance_rule'] === 'yearly' ? hr3_leave_balance((string) $employeeId, (int) $lt['leave_type_id'], (int) date('Y')) : null;
+                    $remainingDays = $balanceQuery['available'] ?? 0;
                     $totalDays = $balanceQuery['total_days'] ?? 0;
                     $usedDays = $balanceQuery['used_days'] ?? 0;
                     ?>
                     <option value="<?= $lt['leave_type_id'] ?>" 
+                            data-rule="<?= htmlspecialchars($lt['balance_rule']) ?>"
+                            data-maxdays="<?= (float) $lt['max_days_per_year'] ?>"
                             data-total="<?= $totalDays ?>" 
                             data-used="<?= $usedDays ?>" 
                             data-remaining="<?= $remainingDays ?>">
@@ -1514,8 +1322,12 @@ function updateBalanceAndCheck() {
     const halfDay = form.querySelector('[data-half-day]');
     const requestedDays = halfDay && halfDay.value ? 0.5 : Math.floor((endDate - startDate)/(1000*60*60*24)) + 1;
 
-    if (requestedDays > remainingDays) {
-        leaveWarning.textContent = `Requested leave (${requestedDays} days) exceeds your remaining balance (${remainingDays} days).`;
+    // Only scheduled work days count (rest days and holidays do not): the exact number is checked when you submit.
+    if (selectedOption.dataset.rule !== 'yearly') {
+        leaveWarning.textContent = 'No yearly balance needed' + (parseFloat(selectedOption.dataset.maxdays) > 0 ? ` (up to ${selectedOption.dataset.maxdays} days each time).` : '.');
+        leaveWarning.classList.remove('hidden');
+    } else if (requestedDays > remainingDays) {
+        leaveWarning.textContent = `These dates cover ${requestedDays} calendar day(s) and you have ${remainingDays} day(s) available. Only your work days count; the exact number is checked when you submit.`;
         leaveWarning.classList.remove('hidden');
     } else {
         leaveWarning.classList.add('hidden');
@@ -1591,6 +1403,7 @@ leaveSelect.addEventListener('change', () => {
           <th class="border px-3 py-2 text-left">Status</th>
           <th class="border px-3 py-2 text-left">Approved By</th>
           <th class="border px-3 py-2 text-left">Attachment</th> <!-- new column -->
+          <th class="border px-3 py-2 text-left">Action</th>
         </tr>
       </thead>
       <tbody>
@@ -1610,6 +1423,18 @@ leaveSelect.addEventListener('change', () => {
               <?php else: ?>
                 -
               <?php endif; ?>
+            </td>
+            <td class="border px-3 py-2">
+              <?php if ($r['status'] === 'Pending' || ($r['status'] === 'Approved' && $r['start_date'] > date('Y-m-d'))): ?>
+                <form method="POST" class="flex gap-1" onsubmit="return confirm('Cancel this leave request?');">
+                  <?= hr3_form_token_field() ?>
+                  <input type="hidden" name="cancel_my_leave" value="<?= (int) $r['leave_request_id'] ?>">
+                  <input type="text" name="cancel_reason" maxlength="500" placeholder="Reason" aria-label="Reason for cancelling" class="border rounded px-1 text-xs w-24"<?= $r['status'] === 'Approved' ? ' required' : '' ?>>
+                  <button type="submit" class="px-2 py-1 bg-red-500 text-white rounded text-xs">Cancel</button>
+                </form>
+              <?php elseif (!empty($r['review_note']) || !empty($r['cancel_reason'])): ?>
+                <small class="text-gray-500"><?= htmlspecialchars((string) ($r['cancel_reason'] ?: $r['review_note'])) ?></small>
+              <?php else: ?>-<?php endif; ?>
             </td>
           </tr>
         <?php endforeach; ?>

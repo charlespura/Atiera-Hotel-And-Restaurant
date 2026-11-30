@@ -856,7 +856,7 @@ function dash_personal(): array
     }
 
     $balances = hr_all('SELECT lt.leave_name, b.total_days, b.used_days FROM employee_leave_balance b JOIN leave_types lt ON lt.leave_type_id = b.leave_type_id
-                         WHERE b.employee_id = ? AND b.total_days > 0 ORDER BY lt.leave_type_id', [$empId]);
+                         WHERE b.employee_id = ? AND b.year = YEAR(CURDATE()) AND b.total_days > 0 ORDER BY lt.leave_type_id', [$empId]);
     $shifts = hr_all("SELECT es.work_date, COALESCE(s.name, 'Shift') name, s.start_time, s.end_time FROM employee_schedules es LEFT JOIN shifts s ON s.shift_id = es.shift_id
                        WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ? ORDER BY es.work_date LIMIT 7", [$empId, $today, date('Y-m-d', strtotime('+6 days', $now))]);
 
