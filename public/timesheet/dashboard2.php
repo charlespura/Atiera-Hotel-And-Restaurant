@@ -101,7 +101,7 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-$roles = $_SESSION['roles'] ?? 'Employee';
+$accessScope = hr_view_scope('attendance.view'); // from permissions: 'all', 'department' or 'own'
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
 // DB Connections
@@ -200,10 +200,8 @@ $totalDiscordEmployees = $discordEmpCountRes->fetch_assoc()['total'] ?? 0;
 
 
 <?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
 
-if (in_array($roles, ['Admin', 'Manager'])): 
+if ($accessScope !== 'own'): 
 ?>
 
 <!-- Card: Employees with Shifts Today -->
@@ -360,8 +358,7 @@ endif;
   <div class="flex-1 grid grid-cols-3 gap-6 justify-items-center items-center text-gray-400">
 
   <?php
-  // Assume $roles contains the role of the currently logged-in user
-  if (in_array($roles, ['Admin', 'Manager'])): 
+  if ($accessScope !== 'own'): 
   ?>
 
     <!-- Create User -->
@@ -401,10 +398,8 @@ endif;
 
 
 <?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role'];
 
-if (in_array($roles, ['Employee'])): 
+if ($accessScope === 'own'): 
 ?>
 
    <!-- Create User -->
@@ -429,14 +424,12 @@ if (in_array($roles, ['Employee'])):
     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12A9 9 0 113 12a9 9 0 0118 0z" />
   </svg>
 <?php
-// Assume $roles contains the role of the currently logged-in user
-// e.g., $roles = $_SESSION['user_role']
 
-if (in_array($roles, ['Admin', 'Manager'])): 
+if ($accessScope !== 'own'): 
 ?>
     <span class="text-sm font-medium">Assign Shift</span>
 <?php 
-elseif ($roles === 'Employee'): 
+elseif ($accessScope === 'own'): 
 ?>
     <span class="text-sm font-medium">My Shift</span>
 <?php 

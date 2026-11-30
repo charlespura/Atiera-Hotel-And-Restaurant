@@ -147,11 +147,8 @@ try {
 
 <?php
 
-if (!isset($_SESSION['roles'])) {
-    $roles = 'Employee'; // fallback to default
-} else {
-    $roles = $_SESSION['roles'];
-}
+require_once __DIR__ . '/../../app/Support/rbac.php';
+$accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 'department' approver, 'own'
 ?>
 
 
@@ -162,9 +159,9 @@ if (!isset($_SESSION['roles'])) {
   <meta charset="UTF-8">
 
   <?php
-  if (in_array($roles, ['Admin', 'Manager'])) {
+  if ($accessScope !== 'own') {
       echo '<title>User Management | Create User</title>';
-  } elseif ($roles === 'Employee') {
+  } elseif ($accessScope === 'own') {
       echo '<title>User Management | Profile</title>';
   } else {
       echo '<title>User Management</title>';
@@ -209,7 +206,7 @@ if (!isset($_SESSION['roles'])) {
       </main>
 
       <!-- ADMIN AREA -->
-      <?php if (in_array($roles, ['Admin', 'Manager'])): ?>
+      <?php if ($accessScope !== 'own'): ?>
 
       <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-2 mb-2">
         <!-- Display Message -->
@@ -879,13 +876,12 @@ if (!isset($_SESSION['roles'])) {
         $mainConn = $conn;
 
         $user_id = $_SESSION['user_id'];
-        $roles = $_SESSION['roles']; // 'Admin', 'Manager', or 'Employee'
 
         // Connect to mainDB
         include __DIR__ . '/../../config/database/main.php';
 
         // Only allow employees to view this page
-        if ($roles !== 'Employee') {
+        if ($accessScope !== 'own') {
           exit;
         }
 

@@ -14,7 +14,7 @@ require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifi
 $shiftConn = $conn;
 
 // --- Session info ---
-$roles = $_SESSION['roles'] ?? 'Employee';
+$accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
 $user_department_id = $_SESSION['department_id'] ?? '';
 
 $message = '';
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $chosen        = array_values(array_filter($activeShifts, static fn ($sh) => in_array($sh['shift_id'], (array) ($_POST['shift_ids'] ?? []), true)));
 
     // --- Enforce Manager role department restriction ---
-    if ($roles === 'Manager' || hr_scope('schedule.manage') === 'department') {
+    if ($accessScope === 'department' || hr_scope('schedule.manage') === 'department') {
         $department_id = $user_department_id; // Managers can only assign in their own department
     }
 
@@ -115,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // --- Fetch departments and positions ---
-if ($roles === 'Manager') {
+if ($accessScope === 'department') {
     // Managers see only their department
     $departments = $empConn->query("
         SELECT * FROM departments WHERE department_id='" . $empConn->real_escape_string($user_department_id) . "'
@@ -174,18 +174,18 @@ $positions = $empConn->query("SELECT * FROM positions")->fetch_all(MYSQLI_ASSOC)
                     <?= hr3_form_token_field() ?>
                 <?php
 // User info from session
-$user_role = $_SESSION['roles'] ?? 'Employee';
+
 $user_department_id = $_SESSION['department_id'] ?? '';
 $user_department_name = $_SESSION['department_name'] ?? '';
 
 // Selected department (from form POST or default for Manager)
-$selected_department = $_POST['department_id'] ?? ($user_role == 'Manager' ? $user_department_id : '');
+$selected_department = $_POST['department_id'] ?? ($accessScope === 'department' ? $user_department_id : '');
 ?>
 <?php
 $selected_department = $_POST['department_id'] ?? ($_SESSION['department_id'] ?? '');
-$user_role = $_SESSION['roles'] ?? 'Employee';
 
-if ($user_role === 'Manager') {
+
+if ($accessScope === 'department') {
     // Managers can only see their own department
     $selected_department = $_SESSION['department_id'];
 }
@@ -205,7 +205,7 @@ if ($selected_department) {
     $stmt->close();
 } else {
     // No department selected, show empty list or all positions if Admin
-    if ($user_role === 'Admin') {
+    if ($accessScope === 'all') {
         $positions = $empConn->query("SELECT * FROM positions ORDER BY title")->fetch_all(MYSQLI_ASSOC);
     } else {
         $positions = [];
@@ -218,7 +218,7 @@ if ($selected_department) {
     <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
     <select id="department" name="department_id"
             class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            <?= $user_role == 'Manager' ? 'disabled' : '' ?>
+            <?= $accessScope === 'department' ? 'disabled' : '' ?>
             onchange="loadPositions(this.value)">
         <option value="">--Select Department--</option>
         <?php foreach ($departments as $dept): 
@@ -229,7 +229,7 @@ if ($selected_department) {
             </option>
         <?php endforeach; ?>
     </select>
-    <?php if ($user_role == 'Manager'): ?>
+    <?php if ($accessScope === 'department'): ?>
         <input type="hidden" name="department_id" value="<?= $user_department_id ?>">
     <?php endif; ?>
 </div>

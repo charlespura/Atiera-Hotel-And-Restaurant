@@ -7,7 +7,7 @@
  */
 if (PHP_SAPI !== 'cli') {
     require_once __DIR__ . '/../../bootstrap/app.php';
-    $discordJobAllowed = !empty($_SESSION['permissions']) ? hr_can('user.manage') : (($_SESSION['roles'] ?? '') === 'Admin');
+    $discordJobAllowed = hr_can('user.manage');
     if (!$discordJobAllowed) {
         hr_forbidden('Only HR administrators can run the Discord job.');
     }

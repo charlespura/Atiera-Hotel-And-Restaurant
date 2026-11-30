@@ -1,5 +1,5 @@
 <?php
-$user_role = $roles ?? ($_SESSION['roles'] ?? 'Employee');
+$accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
 $user_department_id = (string) ($_SESSION['department_id'] ?? '');
 $user_department_name = (string) ($_SESSION['department_name'] ?? '');
 
@@ -37,13 +37,13 @@ if ($notificationId !== '') {
     }
 }
 
-$selectedDepartment = $user_role === 'Manager'
+$selectedDepartment = $accessScope === 'department'
     ? $user_department_id
     : (string) ($_GET['department'] ?? ($notificationFilters['department'] ?? ''));
 if (!in_array($selectedDepartment, $validDepartmentIds, true)) {
     $selectedDepartment = '';
 }
-if ($user_role === 'Manager' && !empty($notificationFilters['department']) && $notificationFilters['department'] !== $user_department_id) {
+if ($accessScope === 'department' && !empty($notificationFilters['department']) && $notificationFilters['department'] !== $user_department_id) {
     $notificationFilters = [];
 }
 $selectedPosition = (string) ($_GET['role'] ?? ($notificationFilters['role'] ?? ''));
@@ -78,7 +78,7 @@ if (!function_exists('new_assign_h')) {
                 <div class="na-filter grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">
                     <div class="na-field">
                         <label for="departmentSelect">Department</label>
-                        <?php if ($user_role === 'Manager'): ?>
+                        <?php if ($accessScope === 'department'): ?>
                             <?php
                             $managerDepartmentName = '';
                             foreach ($departmentRows as $departmentRow) {

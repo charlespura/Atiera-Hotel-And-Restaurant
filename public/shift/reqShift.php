@@ -16,12 +16,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$roles       = $_SESSION['roles'] ?? 'Employee';
+$accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
 $employeeId  = $_SESSION['employee_id'] ?? null;
 
 // Get manager department
 $userDeptId = null;
-if ($roles === 'Manager' && $employeeId) {
+if ($accessScope === 'department' && $employeeId) {
     $stmt = $empConn->prepare("
         SELECT department_id 
         FROM employees 
@@ -37,12 +37,12 @@ if ($roles === 'Manager' && $employeeId) {
     $stmt->close();
 }
 $deptFilter = "";
-if ($roles === 'Manager' && $userDeptId) {
+if ($accessScope === 'department' && $userDeptId) {
     $deptFilter = " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' ";
 }
 
 $selfFilter = "";
-if ($roles === 'Employee' && $employeeId) {
+if ($accessScope === 'own' && $employeeId) {
     $selfFilter = " AND r.employee_id = '".$shiftConn->real_escape_string($employeeId)."' ";
 }
 $requestedId = isset($_GET['id']) ? $shiftConn->real_escape_string($_GET['id']) : '';
@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = ['ok' => false, 'message' => 'This form expired. Refresh the page and try again.'];
     } elseif (isset($_POST['submit_request'])) {
         $result = hr3sr_file([
-            'employee_id' => in_array($roles, ['Admin', 'Manager'], true) ? (string) ($_POST['employee_id'] ?? $employeeId) : (string) $employeeId,
+            'employee_id' => $accessScope !== 'own' ? (string) ($_POST['employee_id'] ?? $employeeId) : (string) $employeeId,
             'request_type' => (string) ($_POST['request_type'] ?? ''), 'request_date' => (string) ($_POST['request_date'] ?? ''),
             'other_date' => (string) ($_POST['other_date'] ?? ''), 'shift_id' => (string) ($_POST['shift_id'] ?? ''),
             'swap_employee_id' => (string) ($_POST['swap_employee_id'] ?? ''), 'notes' => (string) ($_POST['notes'] ?? ''),
@@ -103,7 +103,7 @@ while ($emp = $empResult->fetch_assoc()) {
 }
 
 // Fetch requests based on role
-if ($roles === 'Employee') {
+if ($accessScope === 'own') {
     // For employees: only show their own requests
     $requests = $shiftConn->query("
         SELECT 
@@ -164,14 +164,14 @@ if ($roles === 'Employee') {
 }
 
 // Fetch employees for dropdown (Admin/Manager only)
-if (in_array($roles, ['Admin', 'Manager'])) {
+if ($accessScope !== 'own') {
     $empSql = "
         SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname
         FROM employees
         WHERE 1=1
     ";
     
-    if ($roles === 'Manager' && $userDeptId) {
+    if ($accessScope === 'department' && $userDeptId) {
         $empSql .= " AND department_id = '".$empConn->real_escape_string($userDeptId)."'";
     }
     
@@ -191,7 +191,7 @@ $shifts = $shiftConn->query("
 $requestTypes = $shiftConn->query("SELECT type_name FROM request_types WHERE is_active = 1 ORDER BY type_name");
 
 // Request Stats for Admin/Manager
-if (in_array($roles, ['Admin', 'Manager'])) {
+if ($accessScope !== 'own') {
     // Approved
     $approvedRes = $shiftConn->query("
         SELECT COUNT(*) AS total 
@@ -280,7 +280,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
         <?php include __DIR__ . '/shiftnavbar.php'; ?>
 
 <?php
-$isApprover = in_array($roles, ['Admin', 'Manager'], true);
+$isApprover = $accessScope !== 'own';
 $typeLabels = ['day_off' => 'Change of rest day', 'swap' => 'Swap with a co-worker', 'extra_shift' => 'Extra shift'];
 $typeLabel = static fn ($t): string => $typeLabels[$t] ?? ucwords(str_replace('_', ' ', (string) $t));
 $statusTone = ['pending' => ['Pending', 'hr-badge-warning'], 'approved' => ['Approved', 'hr-badge-success'],

@@ -22,11 +22,11 @@ $userId = $_SESSION['user_id'];
 $isAdmin = false;
 $isManager = false;
 
-// Admin / Manager from RBAC permissions for the settings module (hr3_role() in rbac.php),
-// not role names, so Super Admin and other roles with the same keys are recognized.
-$settingsRole = hr3_role('settings');
-$isAdmin = $settingsRole === 'Admin';
-$isManager = $settingsRole === 'Manager';
+// From permissions only (hr_admin_menu_scope() in rbac.php): 'all' manages user accounts, 'department' is a
+// department approver.
+$settingsScope = hr_admin_menu_scope();
+$isAdmin = $settingsScope === 'all';
+$isManager = $settingsScope === 'department';
 
 // Allow access if admin OR manager
 if (!$isAdmin && !$isManager) {

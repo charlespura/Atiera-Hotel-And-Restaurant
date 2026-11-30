@@ -16,7 +16,8 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // Auth check
-if (!isset($_SESSION['user_id']) || strtolower($_SESSION['roles']) !== 'admin') {
+require_once __DIR__ . '/../../app/Support/rbac.php';
+if (!isset($_SESSION['user_id']) || !hr_scope_at_least('user.manage', 'all')) {
     die('Access denied');
 }
 

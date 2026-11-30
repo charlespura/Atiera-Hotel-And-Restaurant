@@ -13,9 +13,6 @@
 
 const HR_SCOPE_RANK = ['own' => 1, 'department' => 2, 'all' => 3];
 
-/** Roles that the existing HR3 pages compare against $_SESSION['roles'], highest first. */
-const HR_LEGACY_ROLES = ['Admin', 'Manager', 'Finance', 'Employee'];
-
 /** Effective access for one user: role names, widest scope per permission, department. */
 function hr_load_access(mysqli $mainConn, string $userId): array
 {
@@ -59,17 +56,6 @@ function hr_load_access(mysqli $mainConn, string $userId): array
     ];
 }
 
-/** The single role string old HR3 pages read. Deterministic even with several roles. */
-function hr_primary_role(array $roles): string
-{
-    foreach (HR_LEGACY_ROLES as $legacy) {
-        if (in_array($legacy, $roles, true)) {
-            return $legacy;
-        }
-    }
-    return 'Employee';
-}
-
 /** Most specific role first; "Employee" only when the user has nothing else. */
 const HR_DISPLAY_ROLE_ORDER = ['Super Admin', 'Admin', 'HR3 Admin', 'Payroll Officer', 'Finance Manager', 'Accountant', 'Finance', 'Administrative Officer',
     'Procurement Officer', 'Inventory Officer', 'Front Desk Officer', 'Housekeeping Supervisor', 'Restaurant Supervisor', 'Banquet Coordinator', 'Fleet Dispatcher',
@@ -89,90 +75,53 @@ function hr_display_role(?array $roles = null): string
             return $role; // a custom role created on the Roles page
         }
     }
-    return $roles ? 'Employee' : (string) ($_SESSION['roles'] ?? 'Employee');
+    return 'Employee';
 }
 
 /**
- * Old HR3 code compares one role string with 'Admin', 'Manager' or 'Employee'.
- * These helpers decide that string per module from the user's permissions (keys),
- * not from role names, so every role (Super Admin, HR3 Admin, custom roles) gets
- * the view its permissions allow:
- *
- *   permission scope "all"         -> 'Admin'    (all departments, approve/edit buttons)
- *   permission scope "department"  -> 'Manager'  (own department, approve/edit buttons)
- *   own or none                    -> 'Employee' (own records)
- *
- * The four old roles keep exactly their old behavior, because their permissions
- * were seeded to match it.
+ * How far this user reaches with one permission: 'all', 'department' or 'own' (also when not granted).
+ * Pages that show one list three ways (everyone / my department / only me) branch on this, naming the
+ * permission that decides it, e.g. hr_view_scope('leave.approve') === 'department'.
+ * Department scope without a known department falls back to 'own', like hr_can() denies it.
+ * Role names are never checked: access comes from permissions only (RBAC → Matrix).
  */
-const HR3_MODULE_PERMISSION = [
-    'leave' => 'leave.approve',
-    'shift' => 'schedule.manage',
-    'claims' => 'claims.approve',
-    'timesheet' => 'timesheet.approve',
-    'attendance' => 'attendance.view',
-    'employee' => 'employee.view',
-];
-
-/** All modules the old HR3 pages belong to ('hr3' = shared menus, help, dashboards). */
-const HR3_MODULES = ['leave', 'shift', 'claims', 'timesheet', 'attendance', 'employee', 'user', 'settings', 'hr3'];
-
-function hr3_module_role(string $module, array $permissions, ?string $departmentId): string
+function hr_view_scope(string $permission): string
 {
-    $scope = static function (string $permission) use ($permissions, $departmentId): ?string {
-        $value = $permissions[$permission] ?? null;
-        // Department scope needs a known department; otherwise only own records.
-        return $value === 'department' && ($departmentId === null || $departmentId === '') ? 'own' : $value;
-    };
-    $byScope = static fn(?string $value): string => $value === 'all' ? 'Admin' : ($value === 'department' ? 'Manager' : 'Employee');
-    if (isset(HR3_MODULE_PERMISSION[$module])) {
-        return $byScope($scope(HR3_MODULE_PERMISSION[$module]));
+    $scope = hr_scope($permission);
+    if ($scope === 'department' && (string) ($_SESSION['department_id'] ?? '') === '') {
+        return 'own';
     }
-    // Shared HR3 menus: HR admin = approves leave and manages schedules for all departments.
-    $leave = $scope('leave.approve');
-    $schedule = $scope('schedule.manage');
-    $general = $leave === 'all' && $schedule === 'all' ? 'Admin'
-        : (in_array($leave, ['department', 'all'], true) || in_array($schedule, ['department', 'all'], true) ? 'Manager' : 'Employee');
-    if ($module === 'user' || $module === 'settings') {
-        // User accounts and system settings: 'Admin' = manages user accounts; 'Manager' = a
-        // department approver (like the old Manager role). All-department HR roles without
-        // user.manage (e.g. HR3 Admin) get no access here, as before.
-        return $scope('user.manage') === 'all' ? 'Admin' : ($general === 'Manager' ? 'Manager' : 'Employee');
-    }
-    return $general;
+    return $scope ?? 'own';
 }
 
-function hr3_module_roles(array $permissions, ?string $departmentId): array
+/**
+ * User accounts and settings menus: 'all' = manages user accounts company-wide (user.manage),
+ * 'department' = a department approver (hr_hr3_scope() 'department'), else 'own'. A company-wide HR role without
+ * user.manage (HR3 Admin) gets 'own' here: it runs HR, not the system's accounts and settings.
+ */
+function hr_admin_menu_scope(): string
 {
-    $roles = [];
-    foreach (HR3_MODULES as $module) {
-        $roles[$module] = hr3_module_role($module, $permissions, $departmentId);
+    if (hr_scope_at_least('user.manage', 'all')) {
+        return 'all';
     }
-    return $roles;
+    return hr_hr3_scope() === 'department' ? 'department' : 'own';
 }
 
-/** The old-page role for one module in this session (falls back to the role name without RBAC). */
-function hr3_role(string $module): string
+/**
+ * Shared HR3 menus, help and search: 'all' = approves leave AND manages schedules company-wide (HR admin),
+ * 'department' = either one for at least a department, else 'own'.
+ */
+function hr_hr3_scope(): string
 {
-    if (!empty($_SESSION['rbac_loaded']) && isset($_SESSION['hr3_roles'][$module])) {
-        return (string) $_SESSION['hr3_roles'][$module];
+    $leave = hr_view_scope('leave.approve');
+    $schedule = hr_view_scope('schedule.manage');
+    if ($leave === 'all' && $schedule === 'all') {
+        return 'all';
     }
-    return (string) ($_SESSION['roles'] ?? 'Employee');
+    return $leave !== 'own' || $schedule !== 'own' ? 'department' : 'own';
 }
 
-/** Same, for endpoints that do not use the web session (mobile app APIs). */
-function hr3_role_for_user(mysqli $mainConn, string $userId, string $module): string
-{
-    try {
-        $access = hr_load_access($mainConn, $userId);
-    } catch (Throwable $error) {
-        error_log('RBAC load for API failed: ' . get_class($error));
-        return 'Employee';
-    }
-    return hr3_module_role($module, $access['permissions'], $access['department_id']);
-}
-
-/** Effective permissions for an API user (no session), e.g. to check claims.pay. */
+/** Effective permissions for a user without a web session (cron, CLI), e.g. to check claims.pay. */
 function hr3_permissions_for_user(mysqli $mainConn, string $userId): array
 {
     try {
@@ -180,20 +129,6 @@ function hr3_permissions_for_user(mysqli $mainConn, string $userId): array
     } catch (Throwable $error) {
         return [];
     }
-}
-
-/** Which module an old HR3 page belongs to, by its path under public/ (null = not an old HR3 page). */
-function hr3_page_module(string $relativePath): ?string
-{
-    $relativePath = ltrim(str_replace('\\', '/', $relativePath), '/');
-    if (preg_match('~^timesheet/dashboard2?\.php$~', $relativePath)) {
-        return 'attendance'; // the main dashboard shows attendance for the team
-    }
-    $folder = strpos($relativePath, '/') === false ? '' : substr($relativePath, 0, strpos($relativePath, '/'));
-    $map = ['leave' => 'leave', 'shift' => 'shift', 'claims' => 'claims', 'timesheet' => 'timesheet',
-        'timeAndattendance' => 'attendance', 'timeCheck' => 'attendance', 'employee' => 'employee',
-        'user' => 'user', 'settings' => 'settings', 'include' => 'hr3'];
-    return $map[$folder] ?? null;
 }
 
 function hr_refresh_session_access(mysqli $mainConn): void
@@ -205,16 +140,11 @@ function hr_refresh_session_access(mysqli $mainConn): void
     // Backup approver (approval_delegations): while the approver is away, their approval permissions are added.
     [$access['permissions'], $_SESSION['covering']] = hr_merge_delegated_approvals($mainConn, (string) $_SESSION['user_id'], $access['permissions'], $access['department_id']);
     $_SESSION['rbac_loaded']   = true; // RBAC tables exist and this session's access is loaded
-    $_SESSION['role_list']     = $access['roles'];
+    $_SESSION['role_list']     = $access['roles']; // names for display only (header, audit); never for access
     $_SESSION['permissions']   = $access['permissions'];
     $_SESSION['department_id'] = $access['department_id'];
-    $_SESSION['hr3_roles']     = hr3_module_roles($access['permissions'], $access['department_id']);
     if (empty($_SESSION['employee_id']) && $access['employee_id']) {
         $_SESSION['employee_id'] = $access['employee_id'];
-    }
-    if ($access['roles']) {
-        // Old pages compare this string with 'Admin', 'Manager', 'Finance' or 'Employee'.
-        $_SESSION['roles'] = hr_primary_role($access['roles']);
     }
 }
 
@@ -284,11 +214,6 @@ function hr_scope_at_least(string $permission, string $minimum): bool
 {
     $scope = hr_scope($permission);
     return $scope !== null && HR_SCOPE_RANK[$scope] >= HR_SCOPE_RANK[$minimum];
-}
-
-function hr_has_role(string ...$roles): bool
-{
-    return (bool) array_intersect($roles, $_SESSION['role_list'] ?? []);
 }
 
 /**

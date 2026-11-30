@@ -5,11 +5,12 @@ require __DIR__ . '/search_index.php';
 require_once __DIR__ . '/../../bootstrap/paths.php';
 require_once __DIR__ . '/../../app/Support/rbac.php';
 
-// Old HR3 pages list role names; compare them with the role that page's module permissions mean.
-$roleForUrl = static function (string $url): string {
-    $path = (string) parse_url($url, PHP_URL_PATH);
-    return hr3_role(hr3_page_module(implode('/', array_slice(explode('/', $path), -2))) ?? 'hr3');
-};
+require_once __DIR__ . '/../../app/Support/page_access.php';
+// An HR3 page is found when this person may open it: the entry's own "access", else the page gate's rule
+// (hr_url_allowed() in app/Support/page_access.php).
+$searchAllows = static fn (array $page): bool => isset($page['permission'])
+    ? hr_can($page['permission'])
+    : hr_url_allowed($page['url'], $page['access'] ?? null);
 $q = strtolower(trim($_GET['q'] ?? ''));
 
 $results = [];
@@ -22,11 +23,7 @@ if ($q !== '') {
             continue;
         }
 
-        // RBAC permission (new modules) or role-name check (existing HR3 pages)
-        $allowed = isset($page['permission'])
-            ? hr_can($page['permission'])
-            : (isset($page['roles']) && is_array($page['roles']) && in_array($roleForUrl($page['url']), $page['roles'], true));
-        if (!$allowed) {
+        if (!$searchAllows($page)) {
             continue;
         }
 

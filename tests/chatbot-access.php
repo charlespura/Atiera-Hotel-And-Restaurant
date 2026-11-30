@@ -30,17 +30,14 @@ $recruiter = ChatbotAccess::fromIdentity($identity(['Recruiter'], ['recruitment.
 $check($recruiter->overall() === 'self' && $recruiter->granted('recruitment.application.view') === 'all' && !$recruiter->has('payroll.run'), 'Recruiter scope must follow RBAC.');
 $check($recruiter->granted('own.missing') === null && $recruiter->scope('own.missing') === 'self', 'Missing permission grants nothing beyond own records.');
 
-// Legacy fallback (RBAC not loaded): old role names, other modules only for Admin / Super Admin.
-$legacyAdmin = ChatbotAccess::fromIdentity($identity(['Admin'], null));
-$check($legacyAdmin->overall() === 'all' && $legacyAdmin->granted('user.manage') === 'all', 'Legacy Admin keeps all access.');
-$legacyHr3 = ChatbotAccess::fromIdentity($identity(['HR3 Admin'], null));
-$check($legacyHr3->overall() === 'all' && $legacyHr3->granted('user.manage') === null, 'Legacy HR3 Admin keeps HR3 only.');
-$check(ChatbotAccess::fromIdentity($identity(['Employee'], null))->granted('payroll.run') === null, 'Legacy employee gets no other modules.');
+// Permissions not loaded: role names never grant anything, even Admin reaches only its own records.
+$unloadedAdmin = ChatbotAccess::fromIdentity($identity(['Super Admin', 'Admin'], null));
+$check(!$unloadedAdmin->usesRbac() && $unloadedAdmin->overall() === 'self' && $unloadedAdmin->granted('user.manage') === null, 'No permissions loaded: own records only, whatever the role name.');
 
 // Session form used by the widget.
 $session = ['rbac_loaded' => true, 'role_list' => ['Super Admin', 'Employee'], 'permissions' => $all, 'department_id' => 'd'];
 $check(ChatbotAccess::fromSession($session)->overall() === 'all', 'Widget must read RBAC from the session.');
-$check(ChatbotAccess::fromSession(['roles' => 'Manager', 'department_id' => 'd'])->overall() === 'department', 'Old sessions fall back to role names.');
+$check(ChatbotAccess::fromSession(['roles' => 'Manager', 'department_id' => 'd'])->overall() === 'self', 'An old role word in the session grants nothing.');
 
 // Shortcut buttons for other modules appear only with the permission.
 $labels = static fn(array $items) => array_column($items, 'label');

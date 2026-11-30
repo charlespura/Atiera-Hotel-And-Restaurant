@@ -3,7 +3,7 @@
 if (PHP_SAPI !== 'cli') {
     require_once __DIR__ . '/../../bootstrap/app.php';
     // Email logs show recipient addresses and "send" emails everyone: HR administrators only.
-    $emailPageAllowed = !empty($_SESSION['permissions']) ? hr_can('user.manage') : (($_SESSION['roles'] ?? '') === 'Admin');
+    $emailPageAllowed = hr_can('user.manage');
     if (!$emailPageAllowed) {
         hr_forbidden('Only HR administrators can manage email notifications.');
     }

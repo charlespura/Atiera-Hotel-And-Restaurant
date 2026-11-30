@@ -31,9 +31,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Get session info
-$roles = $_SESSION['roles'] ?? 'Employee';
-$roleArray = explode(',', $roles);
-$role = trim($roleArray[0]);
+$accessScope = hr_view_scope('timesheet.approve'); // from permissions: 'all', 'department' or 'own'
 
 $userName = $_SESSION['user_name'] ?? 'Guest';
 $userId = $_SESSION['user_id'] ?? null;
@@ -41,7 +39,7 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 $userDepartmentId = $_SESSION['department_id'] ?? null;
 
 // Can edit timesheets?
-$canEdit = in_array($role, ['Admin','Manager']);
+$canEdit = $accessScope !== 'own';
 
 date_default_timezone_set('Asia/Manila');
 
@@ -57,7 +55,7 @@ $mainConn = $conn;
 require_once __DIR__ . '/../../app/Support/hr3_time.php';
 $timesheetsSince = (string) hr_val('SELECT NOW()'); // database time on the connection that makes the timesheets (hr_db())
 try {
-    hr3_timesheet_sync($role === 'Employee' ? ['user_id' => (string) $userId] : []);
+    hr3_timesheet_sync($accessScope === 'own' ? ['user_id' => (string) $userId] : []);
 } catch (Throwable $error) {
     error_log('Timesheet sync failed: ' . $error->getMessage());
 }
@@ -82,12 +80,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['timesheet_action'], 
 $filters = [];
 
 // Employees: only their own
-if ($role === 'Employee') {
+if ($accessScope === 'own') {
     $filters[] = "t.user_id = '" . $mainConn->real_escape_string($userId) . "'";
 }
 
 // Managers: only employees in their department
-elseif ($role === 'Manager' && $userDepartmentId) {
+elseif ($accessScope === 'department' && $userDepartmentId) {
     $filters[] = "e.department_id = '" . $mainConn->real_escape_string($userDepartmentId) . "'";
 }
 
@@ -982,7 +980,7 @@ if(isset($_GET['export'])) {
 
     if ($exportType == 'pdf') {
         // Generate PDF
-        $html = generateTimesheetHTML($exportRes, $activeFilters, $role, $userName);
+        $html = generateTimesheetHTML($exportRes, $activeFilters, $accessScope, $userName);
 
         // Generate PDF with LONG BOND PAPER - PORTRAIT settings
         $mpdf = new Mpdf([
@@ -1083,19 +1081,19 @@ document.addEventListener("DOMContentLoaded", function () {
 </head>
 <body class="h-screen overflow-hidden bg-gray-100">
 <?php
-$canEdit = in_array($role, ['Manager', 'Admin']);
+$canEdit = $accessScope !== 'own';
 $userDeptId = $_SESSION['department_id'] ?? '';
 
 // Filters from GET
 $employeeName   = $_GET['employee_name'] ?? '';
-$selectedDept   = $_GET['department'] ?? ($role == 'Manager' ? $userDeptId : '');
+$selectedDept   = $_GET['department'] ?? ($accessScope === 'department' ? $userDeptId : '');
 $selectedPos    = $_GET['position'] ?? '';
 $selectedStatus = $_GET['status'] ?? '';
 $startDate      = $_GET['start_date'] ?? '';
 $endDate        = $_GET['end_date'] ?? '';
 
 // Admin sees every position; a manager only the positions in their department.
-if ($role === 'Admin') {
+if ($accessScope === 'all') {
     $posStmt = $empConn->prepare("SELECT position_id, title FROM positions ORDER BY title");
 } else {
     $posStmt = $empConn->prepare("
@@ -1157,7 +1155,7 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                     <div>
                         <h2 class="text-2xl font-semibold">Timesheets</h2>
                         <p class="text-sm text-gray-500 mt-1">
-                            <?= $role === 'Employee' ? 'Your daily timesheets' : 'Review and approve daily timesheets' ?>
+                            <?= $accessScope === 'own' ? 'Your daily timesheets' : 'Review and approve daily timesheets' ?>
                             <?php if ($startDate && $endDate): ?>
                                 &middot; <?= htmlspecialchars(date('M d, Y', strtotime($startDate))) ?> – <?= htmlspecialchars(date('M d, Y', strtotime($endDate))) ?>
                             <?php endif; ?>
@@ -1197,16 +1195,16 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
 
                     <div class="ts-field">
                         <label for="filterDepartment">Department</label>
-                        <select id="filterDepartment" name="department" class="w-full p-2 border rounded bg-white" onchange="this.form.submit()" <?= $role == 'Manager' ? 'disabled' : '' ?>>
+                        <select id="filterDepartment" name="department" class="w-full p-2 border rounded bg-white" onchange="this.form.submit()" <?= $accessScope === 'department' ? 'disabled' : '' ?>>
                             <option value="">All</option>
                             <?php if ($deptRes) {
                                 $deptRes->data_seek(0);
                                 while ($dept = $deptRes->fetch_assoc()):
-                                    if ($role == 'Manager' && $dept['department_id'] != $userDeptId) continue; ?>
+                                    if ($accessScope === 'department' && $dept['department_id'] != $userDeptId) continue; ?>
                                 <option value="<?= htmlspecialchars($dept['department_id']) ?>" <?= $selectedDept == $dept['department_id'] ? 'selected' : '' ?>><?= htmlspecialchars($dept['name']) ?></option>
                             <?php endwhile; } ?>
                         </select>
-                        <?php if ($role == 'Manager'): ?>
+                        <?php if ($accessScope === 'department'): ?>
                             <input type="hidden" name="department" value="<?= htmlspecialchars($userDeptId) ?>">
                         <?php endif; ?>
                     </div>
@@ -1364,7 +1362,7 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                 </form>
                 <?php endif; ?>
 
-                <?php if ($role === 'Employee'): ?>
+                <?php if ($accessScope === 'own'): ?>
                 <div class="mt-6 flex justify-end">
                     <div class="border border-gray-200 rounded-xl px-5 py-3 text-sm">
                         <span class="text-gray-500">Total hours worked:</span>

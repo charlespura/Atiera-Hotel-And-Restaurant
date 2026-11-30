@@ -37,7 +37,8 @@ test('the Discord job runs from the server cron or for an HR administrator, neve
     const guard = job.indexOf("if (PHP_SAPI !== 'cli') {");
     assert.ok(guard > 0 && guard < job.indexOf('$Main->query('), 'the check comes before any work');
     assert.match(job, /hr_forbidden\('Only HR administrators can run the Discord job\.'\);/);
-    assert.match(job, /\$discordJobAllowed = !empty\(\$_SESSION\['permissions'\]\) \? hr_can\('user\.manage'\)/, 'same rule as the email job');
+    assert.match(job, /\$discordJobAllowed = hr_can\('user\.manage'\);/, 'same rule as the email job');
+    assert.match(read('public/settings/emailNotification.php'), /\$emailPageAllowed = hr_can\('user\.manage'\);/);
     const cron = read('tools/cron/discord_notifications.php');
     assert.match(cron, /if \(PHP_SAPI !== 'cli'\) \{\s*http_response_code\(404\);/);
     assert.match(cron, /require dirname\(__DIR__, 2\) \. '\/public\/settings\/process_discord_notifications_cron\.php';/);

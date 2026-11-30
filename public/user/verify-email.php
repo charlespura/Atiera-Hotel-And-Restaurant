@@ -29,7 +29,6 @@ if (isset($_GET['token'])) {
             // You can automatically log the user in here if desired
             // $_SESSION['user_id'] = $user['user_id'];
             // $_SESSION['username'] = $user['username'];
-            // $_SESSION['roles'] = 'Employee'; // or fetch from database
         } else {
             $message = "❌ Error verifying your email. Please try again.";
             $messageType = 'error';

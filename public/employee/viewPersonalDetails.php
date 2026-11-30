@@ -12,7 +12,7 @@ function safe($value) {
 
 // Saving employee records needs RBAC employee.edit for all departments (Admin, Super Admin).
 // Others who may view employees (managers, HR3 Admin, payroll) get a read-only page.
-$canEditEmployee = !empty($_SESSION['rbac_loaded']) ? hr_scope('employee.edit') === 'all' : (($_SESSION['roles'] ?? '') === 'Admin');
+$canEditEmployee = hr_scope('employee.edit') === 'all';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$canEditEmployee) {
     http_response_code(403);
     exit('You do not have permission to edit employee records.');

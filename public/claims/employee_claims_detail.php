@@ -168,7 +168,7 @@ if (empty($employee_id)) {
 
 $userId = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
-$roles = $_SESSION['roles'] ?? 'Employee';
+$accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
 
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
@@ -200,7 +200,7 @@ if (!$employee) {
 // viewer's claims.view scope (own record / own department / everyone).
 $canViewTheseClaims = !empty($_SESSION['permissions'])
     ? hr_can('claims.view', ['employee_id' => $employee['employee_id'], 'department_id' => $employee['department_id']])
-    : ($roles === 'Admin' || $employee['employee_id'] === $employeeId);
+    : ($accessScope === 'all' || $employee['employee_id'] === $employeeId);
 if (!$canViewTheseClaims) {
     hr_forbidden('You can only view claims you are allowed to see.');
 }

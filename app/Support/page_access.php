@@ -2,26 +2,51 @@
 /**
  * Page-level RBAC for the existing HR3 pages and their action endpoints.
  *
- * One map: page => [permission, minimum scope], or ['module' => ..., 'module_roles' => [...]]
- * (the module's role from permissions, see hr3_module_role()).
+ * One map: page => [permission, minimum scope], ['any' => [[permission, minimum scope], ...]] (one is enough),
+ * or ['admin_menu' => true] (hr_admin_menu_scope(): manages user accounts, or a department approver).
+ * Only permissions decide; role names are never checked.
  * bootstrap/app.php calls hr_enforce_page_access() on every protected page; endpoints that do
  * not load the bootstrap call it themselves. Pages that are not listed keep their own checks
  * (the new HR1/HR2/HR4 pages check permissions per action).
  *
  * The map follows each module's own tab bars: self-service pages need "own" scope (every staff
  * account has the Employee role), management pages need department scope, admin pages need
- * all scope or an admin role. Without loaded permissions (RBAC not installed) nothing changes.
+ * all scope. A listed page is refused when this session's permissions cannot be loaded.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 require_once __DIR__ . '/rbac.php';
 
+/** Does this session's permissions satisfy one page rule (see hr_page_access_rules())? */
+function hr_page_rule_allows(array $rule): bool
+{
+    if (!empty($rule['admin_menu'])) {
+        return hr_admin_menu_scope() !== 'own';
+    }
+    foreach ($rule['any'] ?? [$rule] as [$permission, $minimum]) {
+        if (hr_scope_at_least($permission, $minimum)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * May this person open the page at $url? Its rule from hr_page_access_rules(), or $access (same format) for a page
+ * without one; a page with neither is open to every signed-in person. Used by search and the shortcuts list.
+ */
+function hr_url_allowed(string $url, ?array $access = null): bool
+{
+    $path = implode('/', array_slice(explode('/', (string) parse_url($url, PHP_URL_PATH)), -2));
+    $rule = $access ?? hr_page_access_rules()[$path] ?? null;
+    return $rule === null || hr_page_rule_allows($rule);
+}
+
 function hr_page_access_rules(): array
 {
     // System administration pages: whoever manages user accounts for the whole system
-    // (Admin and Super Admin today). Admin-or-Manager pages: the user/settings module role
-    // from permissions (hr3_module_role() in rbac.php), not role names.
+    // (Admin and Super Admin today). Admins-and-managers pages: that, or a department approver.
     $admins = ['user.manage', 'all'];
-    $adminsAndManagers = ['module' => 'settings', 'module_roles' => ['Admin', 'Manager']];
+    $adminsAndManagers = ['admin_menu' => true]; // hr_admin_menu_scope() in rbac.php is 'all' or 'department'
     return [
         // Employee module (HR4 Core HCM): directory for department+ scope, changes for HR admins only
         'employee/employee.php' => ['employee.view', 'department'],
@@ -89,7 +114,7 @@ function hr_page_access_rules(): array
         'settings/system_health.php' => $admins,
         'settings/discord_management_notification.php' => $admins,
         'settings/module_name.php' => $admins,
-        'settings/sessionTimeout.php' => $admins, // + Super Admin only, checked in the page
+        'settings/sessionTimeout.php' => ['system.settings.manage', 'all'],
 
         // User management (same audience as the User Management tab bar)
         'user/userProfile.php' => $adminsAndManagers,
@@ -125,9 +150,6 @@ function hr_enforce_page_access(?string $script = null): void
             error_log('RBAC load in page gate failed: ' . $error->getMessage());
         }
     }
-    if (empty($_SESSION['rbac_loaded'])) {
-        return; // RBAC not installed: keep each page's own checks.
-    }
     $public = realpath(HR3_PUBLIC_ROOT);
     $file = realpath($script ?? ($_SERVER['SCRIPT_FILENAME'] ?? ''));
     if (!$public || !$file || strpos($file, $public . DIRECTORY_SEPARATOR) !== 0) {
@@ -138,11 +160,7 @@ function hr_enforce_page_access(?string $script = null): void
     if ($rule === null) {
         return;
     }
-    if (isset($rule['module_roles'])) {
-        $allowed = in_array(hr3_role($rule['module']), $rule['module_roles'], true);
-    } else {
-        $allowed = isset($rule['roles']) ? hr_has_role(...$rule['roles']) : hr_scope_at_least($rule[0], $rule[1]);
-    }
+    $allowed = !empty($_SESSION['rbac_loaded']) && hr_page_rule_allows($rule); // permissions not loaded: refuse
     if ($allowed) {
         return;
     }

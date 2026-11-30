@@ -13,7 +13,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $employeeId = $_SESSION['employee_id'] ?? null;
-$roles = $_SESSION['roles'] ?? 'Employee'; // Role of logged-in user
+$accessScope = hr_view_scope('leave.approve'); // from permissions: 'all', 'department' or 'own'
 
 $message = '';
 $messageType = '';
@@ -238,7 +238,7 @@ $userId = $_SESSION['user_id'] ?? null;
 
 // Determine manager department
 $userDeptId = null;
-if ($roles === 'Manager') {
+if ($accessScope === 'department') {
     $stmtDept = $empConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
     $stmtDept->bind_param("s", $userId);
     $stmtDept->execute();
@@ -250,8 +250,8 @@ if ($roles === 'Manager') {
 }
 
 // Fetch employees based on role (for Admin/Manager only)
-if (in_array($roles, ['Admin', 'Manager'])) {
-    if ($roles === 'Admin') {
+if ($accessScope !== 'own') {
+    if ($accessScope === 'all') {
         $employees = $empConn->query("
             SELECT 
                 e.employee_id,
@@ -262,7 +262,7 @@ if (in_array($roles, ['Admin', 'Manager'])) {
             WHERE e.status IN (1, 2) -- every active employee, not only regular contracts
             ORDER BY e.first_name
         ")->fetch_all(MYSQLI_ASSOC);
-    } elseif ($roles === 'Manager' && $userDeptId) {
+    } elseif ($accessScope === 'department' && $userDeptId) {
         $stmt = $empConn->prepare("
             SELECT 
                 e.employee_id,
@@ -296,7 +296,7 @@ $balances = $shiftConn->query(
 
 // Fetch all balances for the employee lookup (for Admin/Manager only)
 $allBalances = [];
-if (in_array($roles, ['Admin', 'Manager'])) {
+if ($accessScope !== 'own') {
     $result = $shiftConn->query("SELECT elb.employee_id, lt.leave_name
         FROM employee_leave_balance elb
         JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id

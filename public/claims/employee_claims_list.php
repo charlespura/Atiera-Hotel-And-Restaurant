@@ -16,7 +16,7 @@ include __DIR__ . '/../../config/database/main.php';
 
 $userId = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
-$roles = hr3_role('claims'); // role from claims permissions (rbac.php)
+$accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
 
 // Get all employees with their claim statistics
 $query = "
@@ -41,7 +41,7 @@ $params = [];
 $types = "";
 
 // Role-based restrictions
-if ($roles === 'Manager') {
+if ($accessScope === 'department') {
     // Get manager's department
     $deptStmt = $empConn->prepare("SELECT department_id FROM employees WHERE employee_id = ?");
     $deptStmt->bind_param("s", $employeeId);
@@ -57,7 +57,7 @@ if ($roles === 'Manager') {
     } else {
         $query .= " AND 1=0";
     }
-} elseif ($roles === 'Employee') {
+} elseif ($accessScope === 'own') {
     $query .= " AND e.employee_id = ?";
     $params[] = $employeeId;
     $types .= "s";

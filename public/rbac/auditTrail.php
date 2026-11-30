@@ -7,7 +7,7 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
 require_once HR3_ROOT . '/app/Support/audit.php';
 
-if (!hr_can('audit.view') && !hr_has_role('Super Admin', 'Admin')) {
+if (!hr_can('audit.view')) {
     hr_forbidden('Only administrators can open the audit trail.');
 }
 

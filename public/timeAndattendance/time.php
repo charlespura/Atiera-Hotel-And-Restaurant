@@ -800,10 +800,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
     $targetStmt->execute();
     $target = $targetStmt->get_result()->fetch_assoc();
     $targetStmt->close();
-    $canEnter = !empty($_SESSION['rbac_loaded'])
-        ? ($target && hr_scope('attendance.correction.approve') !== null && hr_scope('attendance.correction.approve') !== 'own'
-            && hr_can('attendance.correction.approve', ['employee_id' => $target['employee_id'], 'department_id' => $target['department_id']]))
-        : in_array($_SESSION['roles'] ?? '', ['Admin', 'Manager'], true);
+    $canEnter = $target && hr_scope('attendance.correction.approve') !== null && hr_scope('attendance.correction.approve') !== 'own'
+        && hr_can('attendance.correction.approve', ['employee_id' => $target['employee_id'], 'department_id' => $target['department_id']]);
     if (!$canEnter) {
         http_response_code(403);
         exit('You do not have permission to enter attendance for this employee.');
@@ -1025,13 +1023,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         <?php
         $userId = $_SESSION['user_id'] ?? null;
         $employeeId = $_SESSION['employee_id'] ?? null;
-        $roles = $_SESSION['roles'] ?? 'Employee';
+        $accessScope = hr_view_scope('attendance.view'); // from permissions: 'all', 'department' or 'own'
 
-        if (in_array($roles, ['Admin', 'Manager'])): 
+        if ($accessScope !== 'own'): 
           
           // Get manager department if applicable
           $userDeptId = null;
-          if ($roles === 'Manager' && !empty($employeeId)) {
+          if ($accessScope === 'department' && !empty($employeeId)) {
               $stmt = $empConn->prepare("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1");
               $stmt->bind_param("s", $employeeId);
               $stmt->execute();
@@ -1186,7 +1184,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         <div class="attendance-stat-grid grid gap-4 mt-6">
           <?php
           // Department filter for metrics
-          $deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
+          $deptFilter = ($accessScope === 'department' && !empty($userDeptId)) 
               ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
               : "";
 
@@ -1194,7 +1192,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           $empCountRes = $empConn->query("
               SELECT COUNT(*) AS total 
               FROM employees e
-              " . ($roles === 'Manager' && !empty($userDeptId) ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
+              " . ($accessScope === 'department' && !empty($userDeptId) ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
           );
           $empCount = $empCountRes->fetch_assoc()['total'] ?? 0;
 
@@ -1297,7 +1295,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                 <option value="">Select Employee</option>
                 <?php
                 $empSql = "SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM employees WHERE 1=1";
-                if ($roles === 'Manager' && $userDeptId) {
+                if ($accessScope === 'department' && $userDeptId) {
                     $empSql .= " AND department_id = '" . $empConn->real_escape_string($userDeptId) . "'";
                 }
                 $empSql .= " ORDER BY name";

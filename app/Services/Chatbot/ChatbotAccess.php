@@ -12,23 +12,16 @@
  *   'self'        the user's own records
  *
  * Identity comes from the server (database or session), never from the chat.
- * When RBAC could not be loaded, the old role-name rules are used instead.
+ * Only permissions decide: when they could not be loaded, the user reaches only their own records.
+ * Role names are kept for the header label, never for access.
  */
 final class ChatbotAccess
 {
-    /** Old role names that meant "all departments" before RBAC. */
-    private const LEGACY_ALL_ROLES = ['super admin', 'admin', 'hr admin', 'hr3 admin'];
     /** HR3 permissions that decide the overall scope label and shortcut buttons. */
     private const HR3_VIEW = ['attendance.view', 'schedule.view', 'leave.view', 'timesheet.view', 'claims.view', 'employee.view'];
-    /** Permissions the old role-name rules applied to (legacy mode only). */
-    private const LEGACY_HR3 = ['attendance.view', 'schedule.view', 'leave.view', 'timesheet.view', 'claims.view', 'employee.view',
-        'leave.approve', 'schedule.manage', 'attendance.correction.approve'];
-
-    /** permission => 'own'|'department'|'all', or null for legacy (role-name) mode. */
-    private ?array $permissions;
-    private string $legacyScope;
-    /** Legacy mode only: the exact Admin / Super Admin role, as the old code required. */
-    private bool $legacyAdmin;
+    /** permission => 'own'|'department'|'all' (empty when permissions could not be loaded). */
+    private array $permissions;
+    private bool $loaded;
     private bool $hasDepartment;
     private array $roles;
 
@@ -36,12 +29,9 @@ final class ChatbotAccess
     {
         $this->roles = array_values(array_filter(array_map(static fn($role) => trim((string) $role), $roles), 'strlen'));
         $this->hasDepartment = $hasDepartment;
-        $this->permissions = $permissions === null ? null : array_filter($permissions,
+        $this->loaded = $permissions !== null;
+        $this->permissions = array_filter($permissions ?? [],
             static fn($scope, $name) => is_string($name) && in_array($scope, ['own', 'department', 'all'], true), ARRAY_FILTER_USE_BOTH);
-        $lower = array_map('strtolower', $this->roles);
-        $this->legacyScope = array_intersect($lower, self::LEGACY_ALL_ROLES) ? 'all'
-            : (in_array('manager', $lower, true) && $hasDepartment ? 'department' : 'self');
-        $this->legacyAdmin = (bool) array_intersect($lower, ['admin', 'super admin']);
     }
 
     /** From the identity the chatbot endpoint builds (roles + permissions + department). */
@@ -56,18 +46,13 @@ final class ChatbotAccess
     public static function fromSession(array $session): self
     {
         $roles = $session['role_list'] ?? [];
-        if (!$roles) {
-            foreach ((array) ($session['roles'] ?? 'Employee') as $value) {
-                $roles = array_merge($roles, explode(',', (string) $value));
-            }
-        }
         $permissions = !empty($session['rbac_loaded']) && is_array($session['permissions'] ?? null) ? $session['permissions'] : null;
         return new self($permissions, $roles, !empty($session['department_id']));
     }
 
     public function usesRbac(): bool
     {
-        return $this->permissions !== null;
+        return $this->loaded;
     }
 
     public function roles(): array
@@ -90,20 +75,9 @@ final class ChatbotAccess
         $rank = ['self' => 1, 'department' => 2, 'all' => 3];
         $best = null;
         foreach ($permissions as $permission) {
-            if ($this->permissions === null) {
-                // Legacy mode: the old role rules covered HR3 records only.
-                // Anything else (other modules, account totals) only for Admin / Super Admin.
-                if (!in_array($permission, self::LEGACY_HR3, true)) {
-                    if (!$this->legacyAdmin) continue;
-                    $scope = 'all';
-                } else {
-                    $scope = $this->legacyScope;
-                }
-            } else {
-                $raw = $this->permissions[$permission] ?? null;
-                if ($raw === null) continue;
-                $scope = $raw === 'own' ? 'self' : $raw;
-            }
+            $raw = $this->permissions[$permission] ?? null;
+            if ($raw === null) continue;
+            $scope = $raw === 'own' ? 'self' : $raw;
             if ($scope === 'department' && !$this->hasDepartment) $scope = 'self';
             if ($best === null || $rank[$scope] > $rank[$best]) $best = $scope;
         }

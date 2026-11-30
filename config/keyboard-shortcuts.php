@@ -4,7 +4,7 @@ require_once __DIR__ . '/../app/Support/navigation.php';
 /**
  * Global Keyboard Shortcuts Index
  * Used by resources/views/partials/keyboard-shortcuts.php
- * Format: Each shortcut includes title, description, keys (with Mac/Windows variants), url, context, and roles
+ * Format: Each shortcut includes title, description, keys (with Mac/Windows variants), url and context (shown only when the person may open the url: app/Support/page_access.php)
  */
 
 $KEYBOARD_SHORTCUTS = [
@@ -19,8 +19,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Shift", "?"]
         ],
         "url" => "#", // This would trigger the modal, not a page navigation
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
     [
         "category" => "Global",
@@ -31,8 +30,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "K"]
         ],
         "url" => "javascript:void(0);", // This would focus search, not navigate
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
     [
         "category" => "Global",
@@ -43,8 +41,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "D"]
         ],
         "url" => hr3_url('/timesheet/dashboard.php'),
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
     [
         "category" => "Global",
@@ -55,8 +52,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "N"]
         ],
         "url" => hr3_url('/settings/notificationManagement.php'),
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
     [
         "category" => "Global",
@@ -67,8 +63,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "I"]
         ],
         "url" => hr3_url('/user/quick_signin.php'),
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
     [
         "category" => "Global",
@@ -79,8 +74,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "B"]
         ],
         "url" => hr3_url('/support/reportProblem.php'),
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
 
     /* ================= NAVIGATION SHORTCUTS ================= */
@@ -93,8 +87,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["J"]
         ],
         "url" => "javascript:void(0);", // JavaScript action, not navigation
-        "context" => "lists",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "lists"
     ],
     [
         "category" => "Navigation",
@@ -105,8 +98,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["K"]
         ],
         "url" => "javascript:void(0);", // JavaScript action, not navigation
-        "context" => "lists",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "lists"
     ],
     [
         "category" => "Navigation",
@@ -117,8 +109,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Alt", "←"]
         ],
         "url" => "javascript:history.back()",
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
     [
         "category" => "Navigation",
@@ -129,8 +120,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Alt", "→"]
         ],
         "url" => "javascript:history.forward()",
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
     [
         "category" => "Navigation",
@@ -141,8 +131,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "R"]
         ],
         "url" => "javascript:location.reload()",
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
 
     /* ================= EMPLOYEE MANAGEMENT ================= */
@@ -155,8 +144,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "E"]
         ],
         "url" => hr3_url('/employee/employee.php'),
-        "context" => "employee",
-        "roles" => ["Admin", "Manager"] // Employees shouldn't see all employees
+        "context" => "employee" // Employees shouldn't see all employees
     ],
     [
         "category" => "Employee Management",
@@ -167,8 +155,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Shift", "E"]
         ],
         "url" => hr3_url('/employee/addemployee.php'),
-        "context" => "employee",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can add employees
+        "context" => "employee" // Only admins/managers can add employees
     ],
     [
         "category" => "Employee Management",
@@ -179,8 +166,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "U"]
         ],
         "url" => hr3_url('/user/userProfile.php'),
-        "context" => "employee",
-        "roles" => ["Admin", "Manager", "Employee"] // All users can view their own profile
+        "context" => "employee" // All users can view their own profile
     ],
 
     /* ================= TIME & ATTENDANCE ================= */
@@ -193,8 +179,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Shift", "A"]
         ],
         "url" => hr3_url('/timeAndattendance/time.php'),
-        "context" => "attendance",
-        "roles" => ["Admin", "Manager", "Employee"] // Employees can view their own attendance
+        "context" => "attendance" // Employees can view their own attendance
     ],
     [
         "category" => "Time & Attendance",
@@ -205,8 +190,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "C"]
         ],
         "url" => hr3_url('/timeCheck/clockinPython.php'),
-        "context" => "attendance",
-        "roles" => ["Admin", "Manager", "Employee"] // All employees can clock in/out
+        "context" => "attendance" // All employees can clock in/out
     ],
     [
         "category" => "Time & Attendance",
@@ -217,8 +201,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "F"]
         ],
         "url" => hr3_url('/timeCheck/clockinPython.php'),
-        "context" => "attendance",
-        "roles" => ["Admin", "Manager", "Employee"] // All employees can use face recognition
+        "context" => "attendance" // All employees can use face recognition
     ],
     [
         "category" => "Time & Attendance",
@@ -229,8 +212,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Shift", "A"]
         ],
         "url" => hr3_url('/timeAndattendance/exceptions.php'),
-        "context" => "attendance",
-        "roles" => ["Admin", "Manager", "Employee"] // everyone sees their own scope
+        "context" => "attendance" // everyone sees their own scope
     ],
     [
         "category" => "Time & Attendance",
@@ -241,8 +223,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "L"]
         ],
         "url" => hr3_url('/timeCheck/setOfficeLocation.php'),
-        "context" => "attendance",
-        "roles" => ["Admin"] // Only admins can manage locations
+        "context" => "attendance" // Only admins can manage locations
     ],
 
     /* ================= SHIFT MANAGEMENT ================= */
@@ -255,8 +236,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "S"]
         ],
         "url" => hr3_url('/shift/viewShift.php?my_shift=1'),
-        "context" => "shift",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "shift"
     ],
     [
         "category" => "Shift Management",
@@ -267,8 +247,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Shift", "S"]
         ],
         "url" => hr3_url('/shift/assignShift.php'),
-        "context" => "shift",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can assign shifts
+        "context" => "shift" // Only admins/managers can assign shifts
     ],
     [
         "category" => "Shift Management",
@@ -279,8 +258,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Shift", "R"]
         ],
         "url" => hr3_url('/shift/reqShift.php'),
-        "context" => "shift",
-        "roles" => ["Admin", "Manager", "Employee"] // All employees can request shifts
+        "context" => "shift" // All employees can request shifts
     ],
     [
         "category" => "Shift Management",
@@ -291,8 +269,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Shift", "V"]
         ],
         "url" => hr3_url('/shift/viewShift.php'),
-        "context" => "shift",
-        "roles" => ["Admin", "Manager", "Employee"] // Employees can view available shifts
+        "context" => "shift" // Employees can view available shifts
     ],
     [
         "category" => "Shift Management",
@@ -303,8 +280,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "S"]
         ],
         "url" => hr3_url('/shift/addShift.php'),
-        "context" => "shift",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can add shifts
+        "context" => "shift" // Only admins/managers can add shifts
     ],
     [
         "category" => "Shift Management",
@@ -315,8 +291,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "N"]
         ],
         "url" => hr3_url('/shift/noShift.php'),
-        "context" => "shift",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can view this
+        "context" => "shift" // Only admins/managers can view this
     ],
     [
         "category" => "Shift Management",
@@ -327,8 +302,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "B"]
         ],
         "url" => hr3_url('/shift/shiftAutoBalance.php'),
-        "context" => "shift",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can balance shifts
+        "context" => "shift" // Only admins/managers can balance shifts
     ],
 
     /* ================= TIMESHEET ================= */
@@ -341,8 +315,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "T"]
         ],
         "url" => hr3_url('/timesheet/timesheet.php'),
-        "context" => "timesheet",
-        "roles" => ["Admin", "Manager", "Employee"] // All users can view timesheet
+        "context" => "timesheet" // All users can view timesheet
     ],
     [
         "category" => "Timesheet",
@@ -353,8 +326,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Shift", "T"]
         ],
         "url" => hr3_url('/timesheet/timesheetReport.php'),
-        "context" => "timesheet",
-        "roles" => ["Admin", "Manager", "Employee"] // All users can generate their own reports
+        "context" => "timesheet" // All users can generate their own reports
     ],
     [
         "category" => "Timesheet",
@@ -365,8 +337,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "1", "5"]
         ],
         "url" => hr3_url('/timesheet/timesheet15day.php'),
-        "context" => "timesheet",
-        "roles" => ["Admin", "Manager", "Employee"] // All users can view 15-day view
+        "context" => "timesheet" // All users can view 15-day view
     ],
 
     /* ================= LEAVE MANAGEMENT ================= */
@@ -379,8 +350,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "L"]
         ],
         "url" => hr3_url('/leave/leaveBalance.php'),
-        "context" => "leave",
-        "roles" => ["Admin", "Manager", "Employee"] // All users can check their balance
+        "context" => "leave" // All users can check their balance
     ],
     [
         "category" => "Leave Management",
@@ -391,8 +361,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Shift", "L"]
         ],
         "url" => hr3_url('/leave/requestLeave.php'),
-        "context" => "leave",
-        "roles" => ["Admin", "Manager", "Employee"] // All users can request leave
+        "context" => "leave" // All users can request leave
     ],
     [
         "category" => "Leave Management",
@@ -403,8 +372,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "L"]
         ],
         "url" => hr3_url('/leave/assignLeave.php'),
-        "context" => "leave",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can assign leave
+        "context" => "leave" // Only admins/managers can assign leave
     ],
     [
         "category" => "Leave Management",
@@ -415,8 +383,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "E", "L"]
         ],
         "url" => hr3_url('/leave/employeeLeaveBalance.php'),
-        "context" => "leave",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can view all balances
+        "context" => "leave" // Only admins/managers can view all balances
     ],
     [
         "category" => "Leave Management",
@@ -427,8 +394,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "T"]
         ],
         "url" => hr3_url('/leave/leaveType.php'),
-        "context" => "leave",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can manage leave types
+        "context" => "leave" // Only admins/managers can manage leave types
     ],
 
     /* ================= CLAIMS MANAGEMENT ================= */
@@ -441,8 +407,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Shift", "C"]
         ],
         "url" => hr3_url('/claims/myClaims.php'),
-        "context" => "claims",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "claims"
     ],
     [
         "category" => "Claims Management",
@@ -453,8 +418,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Shift", "C"]
         ],
         "url" => hr3_url('/claims/viewAssignClaim.php'),
-        "context" => "claims",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can view all claims
+        "context" => "claims" // Only admins/managers can view all claims
     ],
     [
         "category" => "Claims Management",
@@ -465,8 +429,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "C"]
         ],
         "url" => hr3_url('/claims/claims.php'),
-        "context" => "claims",
-        "roles" => ["Admin", "Manager", "Employee"] // All users can submit claims
+        "context" => "claims" // All users can submit claims
     ],
     [
         "category" => "Claims Management",
@@ -477,8 +440,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "A"]
         ],
         "url" => hr3_url('/claims/claims.php'),
-        "context" => "claims",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can assign claims
+        "context" => "claims" // Only admins/managers can assign claims
     ],
     [
         "category" => "Claims Management",
@@ -489,8 +451,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "B"]
         ],
         "url" => hr3_url('/claims/claimsView.php'),
-        "context" => "claims",
-        "roles" => ["Admin", "Manager"]
+        "context" => "claims"
     ],
     [
         "category" => "Claims Management",
@@ -501,8 +462,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "E"]
         ],
         "url" => hr3_url('/claims/eventType.php'),
-        "context" => "claims",
-        "roles" => ["Admin", "Manager"]
+        "context" => "claims"
     ],
     [
         "category" => "Claims Management",
@@ -513,8 +473,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "X"]
         ],
         "url" => hr3_url('/claims/expensesType.php'),
-        "context" => "claims",
-        "roles" => ["Admin", "Manager"]
+        "context" => "claims"
     ],
 
     /* ================= ACTIONS ================= */
@@ -527,8 +486,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "S"]
         ],
         "url" => "javascript:void(0);", // JavaScript action
-        "context" => "forms",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "forms"
     ],
     [
         "category" => "Actions",
@@ -539,8 +497,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "P"]
         ],
         "url" => "javascript:window.print()",
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
     [
         "category" => "Actions",
@@ -551,8 +508,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Del"]
         ],
         "url" => "javascript:void(0);", // JavaScript action
-        "context" => "lists",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can delete items
+        "context" => "lists" // Only admins/managers can delete items
     ],
     [
         "category" => "Actions",
@@ -563,8 +519,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "A"]
         ],
         "url" => "javascript:void(0);", // JavaScript action
-        "context" => "approvals",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can approve
+        "context" => "approvals" // Only admins/managers can approve
     ],
     [
         "category" => "Actions",
@@ -575,8 +530,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "Alt", "R"]
         ],
         "url" => "javascript:void(0);", // JavaScript action
-        "context" => "approvals",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can reject
+        "context" => "approvals" // Only admins/managers can reject
     ],
 
     /* ================= SETTINGS ================= */
@@ -589,8 +543,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "P", "D"]
         ],
         "url" => hr3_url('/user/pdfReportPassword.php'),
-        "context" => "settings",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "settings"
     ],
     [
         "category" => "Settings",
@@ -601,8 +554,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "N", "S"]
         ],
         "url" => hr3_url('/settings/notificationManagement.php'),
-        "context" => "settings",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "settings"
     ],
     [
         "category" => "Settings",
@@ -613,8 +565,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "H"]
         ],
         "url" => hr3_url('/settings/system_health.php'),
-        "context" => "settings",
-        "roles" => ["Admin"]
+        "context" => "settings"
     ],
     [
         "category" => "Settings",
@@ -625,8 +576,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "M"]
         ],
         "url" => hr3_url('/settings/module_name.php'),
-        "context" => "settings",
-        "roles" => ["Admin"]
+        "context" => "settings"
     ],
 
     /* ================= USER MANAGEMENT ================= */
@@ -639,8 +589,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["Ctrl", "U", "L"]
         ],
         "url" => hr3_url('/user/userLog.php'),
-        "context" => "users",
-        "roles" => ["Admin", "Manager"]
+        "context" => "users"
     ],
 
     /* ================= HELP & SUPPORT ================= */
@@ -653,8 +602,7 @@ $KEYBOARD_SHORTCUTS = [
             "windows" => ["F1"]
         ],
         "url" => hr3_url('/help/index.php'),
-        "context" => "global",
-        "roles" => ["Admin", "Manager", "Employee"]
+        "context" => "global"
     ],
 
     /* ================= DISABLED SHORTCUTS (For reference) ================= */
@@ -668,7 +616,6 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "#",
         "context" => "disabled",
-        "roles" => [],
         "disabled" => true
     ],
     [
@@ -681,7 +628,6 @@ $KEYBOARD_SHORTCUTS = [
         ],
         "url" => "#",
         "context" => "disabled",
-        "roles" => [],
         "disabled" => true
     ]
 ];
@@ -706,16 +652,6 @@ function getShortcutsByCategory($category = null) {
     return $grouped;
 }
 
-/**
- * Helper function to get shortcuts by user role
- */
-function getShortcutsByRole($userRole) {
-    global $KEYBOARD_SHORTCUTS;
-    
-    return array_filter($KEYBOARD_SHORTCUTS, function($shortcut) use ($userRole) {
-        return in_array($userRole, $shortcut['roles']);
-    });
-}
 
 /**
  * Helper function to get shortcuts by context

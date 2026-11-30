@@ -162,7 +162,8 @@ try {
         $roles = $access['roles'];
         $permissions = $access['permissions'];
     } catch (mysqli_sql_exception $error) {
-        // RBAC tables missing (older database): fall back to the role names only.
+        // RBAC tables missing (older database): permissions stay null, so the chatbot reaches only this person's own
+        // records (ChatbotAccess). The role names below are only shown in the chat header.
         $stmt = $mainConn->prepare('SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.role_id WHERE ur.user_id = ?');
         $stmt->bind_param('s', $userId);
         $stmt->execute();

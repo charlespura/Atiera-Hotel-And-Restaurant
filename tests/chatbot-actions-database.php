@@ -1,5 +1,6 @@
 <?php
 /** Real SQL tests using connection-local TEMPORARY tables only; no HR records change. */
+require_once __DIR__ . '/fixtures/role-permissions.php'; // permissions of the test roles
 if (getenv('HR3_CHATBOT_ACTION_DB_TEST') !== '1') {
     echo "SKIP: set HR3_CHATBOT_ACTION_DB_TEST=1 for isolated temporary-table action tests.\n";
     exit;
@@ -40,9 +41,9 @@ try {
     $main->query("INSERT INTO holiday_types (holiday_type_id, type_name) VALUES ('test-type', 'Test Holiday Type')");
     $main->query("INSERT INTO leave_types (leave_type_id, leave_name) VALUES (1,'Test Leave')");
     // The approvers are not the employee whose leave they approve (nobody approves their own leave).
-    $admin = ['user_id' => 'test-admin', 'employee_id' => 'test-approver', 'role' => 'Admin', 'department_id' => 'dept-a'];
+    $admin = hr3_test_identity(['user_id' => 'test-admin', 'employee_id' => 'test-approver', 'role' => 'Admin', 'department_id' => 'dept-a']);
     $actions = new HrActionTools($store, $admin);
-    $manager = new HrActionTools($store, array_merge($admin, ['user_id' => 'test-manager', 'role' => 'Manager']));
+    $manager = new HrActionTools($store, array_merge($admin, hr3_test_identity(['user_id' => 'test-manager', 'role' => 'Manager'])));
     $token = static fn() => bin2hex(random_bytes(16));
 
     // Creation is read-only until confirmation; retries use the audit record.
@@ -95,7 +96,7 @@ try {
     $main->query("INSERT INTO employee_leave_balance (id, employee_id, leave_type_id, total_days, used_days) VALUES (1,'test-employee',1,10,0)");
     $main->query("INSERT INTO leave_requests (leave_request_id,employee_id,leave_type_id,start_date,end_date,total_days,status) VALUES (1,'test-employee',1,'2026-11-17','2026-11-19',3,'Pending')");
     $leave = ['employee_name' => 'Sample One', 'date' => '2026-11-17'];
-    $self = new HrActionTools($store, array_merge($admin, ['user_id' => 'test-self', 'employee_id' => 'test-employee', 'role' => 'Manager']));
+    $self = new HrActionTools($store, array_merge($admin, hr3_test_identity(['user_id' => 'test-self', 'employee_id' => 'test-employee', 'role' => 'Manager'])));
     $reject(static fn() => $self->execute('prepare_leave_approval', $leave), 'your own leave');
     $manager->execute('prepare_leave_approval', $leave);
     $leaveProposal = $manager->pending(); $leaveToken = $token();
@@ -112,7 +113,7 @@ try {
     $newAssignment = array_merge($assignment, ['start_date' => '2026-12-01', 'end_date' => '2026-12-04']);
     $manager->execute('prepare_shift_assignment', $newAssignment);
     $managerProposal = $manager->pending();
-    $movedManager = new HrActionTools($store, array_merge($admin, ['role' => 'Manager', 'department_id' => 'dept-b']));
+    $movedManager = new HrActionTools($store, array_merge($admin, hr3_test_identity(['role' => 'Manager', 'department_id' => 'dept-b'])));
     $reject(static fn() => $movedManager->confirm($managerProposal, $token()), 'accessible');
     $actions->execute('prepare_shift_assignment', $newAssignment);
     $stale = $actions->pending();

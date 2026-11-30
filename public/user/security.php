@@ -3,7 +3,7 @@
  * Sign-in & security (profile menu, Settings): everything about how this person signs in.
  *   Two-factor authentication  set up with an authenticator app (QR drawn in this browser: the secret never leaves
  *                              the site), new recovery codes, turn off (needs a current code; not allowed for the
- *                              roles in HR3_AUTH_2FA_ROLES)
+ *                              roles with the security.2fa.required permission)
  *   Passkeys                   add (asks for the password again), rename, remove
  *   Where you're signed in     sessions within the idle timeout; sign out one, or all others
  *   Trusted browsers           browsers that skip the email code (and may remember you); remove one

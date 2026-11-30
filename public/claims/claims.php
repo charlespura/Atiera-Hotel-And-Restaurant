@@ -189,7 +189,7 @@ if (isset($_GET['reset']) && $_GET['reset'] == 1) {
 }
 
 $employeeId = $_SESSION['employee_id'] ?? null;
-$roles = $_SESSION['roles'] ?? 'Employee';
+$accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
 
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
@@ -326,7 +326,7 @@ $expenses = $shiftConn->query("SELECT expense_type_id, expense_name FROM claim_e
 $displayEmployeeId = $_SESSION['employee_id'] ?? null;
 
 // If admin or manager AND a claim is being viewed, show that claim's employee
-if (in_array(strtolower($roles), ['admin', 'manager'])) {
+if ($accessScope !== 'own') {
     if (!empty($claimEmployeeId)) {
         $displayEmployeeId = $claimEmployeeId;
     } elseif (!empty($_SESSION['created_claim_employee_id'])) {
@@ -1068,7 +1068,7 @@ function goBack() {
         <div>
           
           <label class="block mb-1">Employee Name</label>
-          <?php if ($roles === 'Admin'): ?>
+          <?php if ($accessScope === 'all'): ?>
             <select id="employeeSelect" name="employee_id" required class="border rounded w-full p-2"></select>
 
           

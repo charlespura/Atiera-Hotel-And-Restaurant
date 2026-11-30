@@ -275,7 +275,7 @@ Start with the bug list in [improvement-guide.md](improvement-guide.md). The ite
 
 ### 6.1 Access inside old pages
 
-**Partial · P1 · L.** The page gate ([app/Support/page_access.php](../app/Support/page_access.php)) blocks pages a role should not open. Inside a page, the old code still filters rows by `$_SESSION['roles']` (Admin, Manager, Finance, Employee). Replace those filters with `hr_can()` / `hr_scope()` page by page, so new roles (HR3 Admin, Payroll Officer…) see exactly their scope.
+**Done (2026-11-30).** The page gate ([app/Support/page_access.php](../app/Support/page_access.php)) blocks pages a role should not open, and inside each page the rows are filtered by `hr_view_scope('permission')`. The old `$_SESSION['roles']` word, `hr3_role()` and `hr_has_role()` are removed; see the README section *Roles and access (RBAC)*.
 
 ### 6.2 Leave
 

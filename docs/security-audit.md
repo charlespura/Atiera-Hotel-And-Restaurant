@@ -524,6 +524,8 @@ Blocking `app/`, `config/`, `storage/` and the key files, plus the "do not run u
 
 **Status (2026-11-24): fixed.** The role word the old pages compare is now derived per module from permissions (`hr3_module_role()` in [app/Support/rbac.php](../app/Support/rbac.php)), for web pages (bootstrap), their AJAX endpoints and the mobile app API. `deleteEmployee.php` checks `employee.edit` with all scope. The pages' own `$roles === 'Admin'` comparisons remain, but they now mean "has this module's permission at all scope".
 
+**Update (2026-11-30): removed.** The role word is gone: pages ask `hr_view_scope('permission')`, the role-name checks became permissions (`security.2fa.required`, `system.settings.manage`, `report.password.manage`, `separation.clearance.*`), and a session whose permissions cannot be loaded gets nothing instead of falling back to role names (pages, page gate, chatbot).
+
 ---
 
 ## 7. Low findings
