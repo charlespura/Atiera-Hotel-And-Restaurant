@@ -606,18 +606,6 @@ $KEYBOARD_SHORTCUTS = [
     ],
     [
         "category" => "Settings",
-        "title" => "Sync To Cloud",
-        "description" => "Sync data to cloud",
-        "keys" => [
-            "mac" => ["⌘", "⌥", "S"],
-            "windows" => ["Ctrl", "Alt", "S"]
-        ],
-        "url" => hr3_url('/settings/syncToCloud.php'),
-        "context" => "settings",
-        "roles" => ["Admin", "Manager", "Employee"]
-    ],
-    [
-        "category" => "Settings",
         "title" => "System Health",
         "description" => "View system health status",
         "keys" => [

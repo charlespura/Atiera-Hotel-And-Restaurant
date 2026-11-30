@@ -137,10 +137,9 @@ Screenshots use demo data only (the `database/seeds/20261120_full_hr_demo.sql` s
 ### HR3 Workforce operations (8 modules)
 
 #### HR3.1 Time and Attendance
-**Face++ Integration with Time Anomaly Detection**  
+**Local face recognition with Time Anomaly Detection**  
 
-- Face Recognition Clock-In/Out via **Face++ API**  
-- **Face Recognition** (the main clock-in kiosk, `timeCheck/clockinPython.php`): backed by a small Python service (FastAPI) that runs **entirely on this computer**, with no Face++ or other cloud service, so no staff face leaves the machine. The browser follows the face with Google MediaPipe, which gives a real eye-closed score, so blinks are not missed with narrow eyes or glasses. It waits for a blink and a small head turn, then sends three frames. The service checks them again (MediaPipe) and recognises the employee by comparing face fingerprints (OpenCV YuNet + SFace) with every reference photo in one step, in well under a second. The kiosk shows a mirrored camera with a face oval, the three steps, a large Clock In / Clock Out button (or Enter), and a result card with the captured photo, the time and the shift or hours worked. It follows the app's light and dark mode, has a full-screen button, and keeps the screen awake. The old Face++ page (`timeCheck/clockin.php`) is kept and linked from the kiosk's footer and from search. See [Python face service](#python-face-service).
+- **Face Recognition** (the main clock-in kiosk, `timeCheck/clockinPython.php`): backed by a small Python service (FastAPI) that runs **entirely on this computer**, with no Face++ or other cloud service, so no staff face leaves the machine. The browser follows the face with Google MediaPipe, which gives a real eye-closed score, so blinks are not missed with narrow eyes or glasses. It waits for a blink and a small head turn, then sends three frames. The service checks them again (MediaPipe) and recognises the employee by comparing face fingerprints (OpenCV YuNet + SFace) with every reference photo in one step, in well under a second. The kiosk shows a mirrored camera with a face oval, the three steps, a large Clock In / Clock Out button (or Enter), and a result card with the captured photo, the time and the shift or hours worked. It follows the app's light and dark mode, has a full-screen button, and keeps the screen awake. The old Face++ kiosk was retired: `timeCheck/clockin.php` and `timeCheck/clock.php` now open this page. Reference photos and clock-in photos are private files (`storage/private/hr`), shown only through `include/hr3File.php`. See [Python face service](#python-face-service).
 - Attendance logs: Clock In/Out, Breaks, Hours Worked, Photos, Remarks  
 - Anomaly Detection: missing breaks, short/incomplete shifts, missing clock-ins/outs  
 - PDF export for attendance logs and anomalies  
@@ -660,7 +659,7 @@ How a clock-in works:
 2. `verifyPython.php` sends them to the service with the list of reference photos.
 3. The service finds the one face in each frame and measures the eyes and the head angle. It checks that the eyes are open, then closed, that the head turned, and that all three frames show the same person.
 4. It compares the main frame's fingerprint with every employee's. The best match must reach the threshold and clearly beat the next person.
-5. PHP then applies the clock-in rules from `app/Support/face_attendance.php`. They are the same as `verify.php`'s, except that clock-out after the end of a shift and an overnight clock-out the next morning are allowed.
+5. PHP then applies the clock-in rules from `app/Support/face_attendance.php` ([docs/hr3-processes.md](docs/hr3-processes.md)): clock-in from 30 minutes before the shift until it ends (late minutes are recorded), clock-out also after the end of a shift and the next morning of an overnight shift.
 
 Reference photos are turned into fingerprints once and saved in `python/face_service/data/` (not in git); a changed photo is read again. The live check stops printed photos and photo swaps. A video replayed on a phone screen could still pass, and a dedicated anti-spoofing model would be the next step for that.
 

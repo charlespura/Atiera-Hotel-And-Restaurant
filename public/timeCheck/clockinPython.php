@@ -2,7 +2,7 @@
 /**
  * Face Recognition: the main clock-in / clock-out kiosk, backed by the Python face service (python/face_service).
  * Same steps as the old clockin.php (location check, clock, weather, camera, live check, Clock In / Clock Out);
- * clockin.php and verify.php are kept as they are and still work on their own ("Old Face++ page" in the footer).
+ * The old Face++ kiosk (clockin.php, clock.php) was retired: those addresses now open this page.
  *
  * Browser: public/assets/js/face-clock-python.js (MediaPipe Face Landmarker finds the face, a blink and a head turn).
  * Server:  verifyPython.php -> Python service on this computer (live check again + who it is, no cloud) -> clock in/out.
@@ -272,7 +272,6 @@ $hrVision = $hrVisionLocal
 
     <footer class="fk-foot">
         <span>🔒 Faces are checked on this computer only; no photo goes to an outside company.</span>
-        <a href="clockin.php">Old Face++ page</a>
     </footer>
 </div>
 
@@ -283,8 +282,7 @@ window.FACE_PY = {
     bundle: <?= json_encode($hrVision['bundle'], JSON_UNESCAPED_SLASHES) ?>,
     wasm: <?= json_encode($hrVision['wasm'], JSON_UNESCAPED_SLASHES) ?>,
     model: <?= json_encode($hrVision['model'], JSON_UNESCAPED_SLASHES) ?>,
-    local: <?= $hrVisionLocal ? 'true' : 'false' ?>,
-    fallback: 'clockin.php'
+    local: <?= $hrVisionLocal ? 'true' : 'false' ?>
 };
 </script>
 <script src="<?= htmlspecialchars($hrFaceScriptUrl, ENT_QUOTES, 'UTF-8') ?>"></script>

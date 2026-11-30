@@ -24,7 +24,7 @@ require_once __DIR__ . '/../../app/Support/navigation.php';
            <i data-lucide="alert-circle" class="w-4 h-4 text-amber-400 group-hover:text-amber-300 transition-colors"></i>
            <span>Absence Management</span>
         </a>
-        <?php // The Python face service page is the main clock-in; the old Face++ page (clockin.php) is kept, linked from its footer. ?>
+        <?php // The Python face service page is the clock-in kiosk (the old Face++ pages were retired and redirect to it). ?>
         <a href="<?= hr3_url() ?>/timeCheck/clockinPython.php"
            target="_blank"
            rel="noopener noreferrer"
