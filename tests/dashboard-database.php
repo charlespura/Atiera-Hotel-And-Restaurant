@@ -118,5 +118,16 @@ if ($as('demo.employee')) {
     $check($mine['month']['present'] <= $mine['month']['scheduled'], 'present this month never exceeds scheduled');
 }
 
+// Links lead to a page the person may open (hr_module_landing): the Recruiter manages postings, not requisitions.
+if ($as('demo.recruiter')) {
+    $check(hr_module_landing('/recruitment/requisitions.php') === '/recruitment/postings.php', 'the Recruiter\'s Recruitment link opens Job postings');
+    $postings = array_values(array_filter(dash_overview()['cards'], static fn ($c) => $c['label'] === 'Open job postings'));
+    $check(!$postings || !str_contains((string) $postings[0]['href'], 'requisitions.php'), 'the Recruiter\'s job postings card does not open Requisitions');
+}
+if ($as('demo.admin')) {
+    $check(hr_module_landing('/recruitment/requisitions.php') === '/recruitment/requisitions.php', 'the HR head still opens Requisitions');
+    $check(hr_module_landing('/employee/employee.php') === '/employee/employee.php', 'a page that is not a module tab is unchanged');
+}
+
 echo "$checks dashboard database checks, $failed failed.\n";
 exit($failed ? 1 : 0);
