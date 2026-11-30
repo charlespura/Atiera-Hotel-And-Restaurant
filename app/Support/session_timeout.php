@@ -7,11 +7,16 @@
  *   hr3_idle_minutes()   the value for the person signed in now: roles that control accounts, pay and company
  *                        money (HR3_AUTH_2FA_ROLES) never get more than 15 minutes, whatever the setting says
  *
+ *   hr3_idle_expired()        has the person signed in now been inactive longer than that?
+ *   hr3_idle_end_session()    ends a timed-out session (audit entry first)
+ *   hr3_idle_check_endpoint() the same check for endpoints without bootstrap/app.php (app/Support/audit_request.php)
+ *
  * Used by bootstrap/app.php (the server check), user/keepalive.php, the sidebar warning (assets/js/sidebar.js reads
- * data-idle-minutes), the session list on Sign-in & security, and the "signed out" notice on the login page.
+ * data-idle-minutes and keepalive's idle_seconds), the chatbot, the 404 page, every endpoint that loads
+ * audit_request.php, the session list on Sign-in & security, and the "signed out" notice on the login page.
+ * PHP must keep session files longer than the longest limit: app/Support/session_security.php sets gc_maxlifetime.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/login_security.php';
 
 const HR3_IDLE_DEFAULT_MINUTES = 15;
 const HR3_IDLE_MIN_MINUTES = 5;
@@ -59,6 +64,7 @@ function hr3_idle_setting(?mysqli $db = null, bool $fresh = false): int
 /** Does this person have a role that keeps the short limit? */
 function hr3_idle_is_strict(?array $roles = null): bool
 {
+    require_once HR3_ROOT . '/app/Support/login_security.php'; // HR3_AUTH_2FA_ROLES; loaded only when needed
     $roles ??= $_SESSION['role_list'] ?? [$_SESSION['roles'] ?? 'Employee'];
     return (bool) array_intersect((array) $roles, HR3_AUTH_2FA_ROLES);
 }
@@ -83,4 +89,86 @@ function hr3_idle_save(mysqli $db, int $minutes, string $userId): int
     $stmt->execute();
     hr3_idle_setting($db, true);
     return $before;
+}
+
+/**
+ * Has the person signed in now gone longer than their limit without activity? Under the 5-minute minimum the answer
+ * is always no and over the 60-minute maximum always yes, so the setting (a database read) is only looked up between.
+ */
+function hr3_idle_expired(?mysqli $db = null): bool
+{
+    if (empty($_SESSION['user_id']) || !isset($_SESSION['last_activity'])) {
+        return false;
+    }
+    $idle = time() - (int) $_SESSION['last_activity'];
+    if ($idle > HR3_IDLE_MAX_MINUTES * 60) {
+        return true; // past the longest possible limit: no need to read the setting
+    }
+    return $idle > HR3_IDLE_MIN_MINUTES * 60 && $idle > hr3_idle_minutes($db) * 60;
+}
+
+/**
+ * Ends a timed-out session with the same bookkeeping as signing out (LogoutController.php), done first while the
+ * session still says who it was: the audit entry, the sign-out time in user_logins, the row in the session list
+ * (reason "timeout"), and the Live Office stops showing the person. "Remember me" is kept, as for any timeout.
+ * Works on an open session and on one read with read_and_close. Returns the limit in minutes (the login page notice).
+ */
+function hr3_idle_end_session(?mysqli $db = null): int
+{
+    $minutes = hr3_idle_minutes($db);
+    $userId = (string) ($_SESSION['user_id'] ?? '');
+    try {
+        require_once HR3_ROOT . '/app/Support/audit.php';
+        require_once HR3_ROOT . '/app/Support/login_security.php';
+        require_once HR3_ROOT . '/app/Support/presence.php';
+        hr3_audit('auth.session_timeout', [
+            'module' => 'auth',
+            'description' => 'Signed out automatically after ' . $minutes . ' minutes without activity',
+            'target_user_id' => $userId !== '' ? $userId : null,
+        ]);
+        $db = $db ?? hr3_audit_db();
+        if ($db instanceof mysqli && $userId !== '') {
+            hr3_auth_exec($db, "UPDATE user_logins SET logout_time = NOW()
+                                 WHERE user_id = ? AND login_status = 'SUCCESS' AND logout_time IS NULL
+                                 ORDER BY login_time DESC LIMIT 1", [$userId]);
+            if (hr3_auth_ready($db)) {
+                hr3_auth_end_session($db, hr3_auth_session_hash(), 'timeout');
+            }
+            hr_presence_forget($userId, $db);
+        }
+    } catch (Throwable $error) {
+        error_log('Session timeout bookkeeping failed: ' . $error->getMessage());
+    }
+    if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+        @session_start();
+    }
+    $_SESSION = [];
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_destroy();
+    }
+    return $minutes;
+}
+
+/**
+ * For endpoints without bootstrap/app.php (AJAX, exports, form handlers; app/Support/audit_request.php calls this):
+ * a timed-out session is ended here, so the endpoint's own "not signed in" check refuses it. The request does not
+ * count as activity (the notification bell polls on its own); only pages and user/keepalive.php reset the timer.
+ */
+function hr3_idle_check_endpoint(): void
+{
+    static $done = false;
+    if ($done || PHP_SAPI === 'cli') {
+        return;
+    }
+    $done = true;
+    if (session_status() === PHP_SESSION_NONE) {
+        // Read and close at once, like the form token check, so the endpoint's own session_start() still works.
+        $cookie = $_COOKIE[session_name()] ?? '';
+        if (!is_string($cookie) || $cookie === '' || headers_sent() || !@session_start(['read_and_close' => true])) {
+            return;
+        }
+    }
+    if (hr3_idle_expired()) {
+        hr3_idle_end_session();
+    }
 }

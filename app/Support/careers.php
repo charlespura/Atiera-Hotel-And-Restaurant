@@ -335,8 +335,7 @@ function careers_open(): void
 
 function careers_close(): void
 {
-    echo '</main><footer class="careers-footer">ATIERA Hotel &amp; Restaurant · Your information is handled under the Data Privacy Act of 2012 (RA 10173).'
-        . ' <a class="hr-link" href="' . hr_e(hr3_url('/index.php')) . '">Staff sign in</a></footer>';
+    echo '</main><footer class="careers-footer">ATIERA Hotel &amp; Restaurant · Your information is handled under the Data Privacy Act of 2012 (RA 10173).</footer>';
     if (!empty($_SESSION['applicant_id'])) {
         careers_idle_timer();
     }

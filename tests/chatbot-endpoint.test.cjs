@@ -32,7 +32,7 @@ function request(t, {
     method = 'POST', sessionData = {},
     query = 'action=chatbot', fields = { message: 'Attendance today', csrf_token: csrfToken },
     json, csrfHeader, expectSuccess = false, allowServices = false,
-    script = 'chatbotApi.php', accept,
+    script = 'chatbotApi.php', accept, allowDatabase = false,
 } = {}) {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-chatbot-guard-'));
     try {
@@ -91,7 +91,8 @@ register_shutdown_function(static function () {
         const included = JSON.parse(fs.readFileSync(path.join(directory, 'included.json'), 'utf8'));
         assert.ok(included.includes(path.join(root, 'app/Http/Controllers/Chat/AssistantController.php')));
         for (const file of included) {
-            assert.doesNotMatch(file, allowServices ? /\/config\/database\// : /(?:\/config\/database\/|\/vendor\/|\/Services\/Chatbot\/|\.env$)/, 'A guarded request loaded unexpected database or provider setup.');
+            const forbidden = allowServices ? /\/config\/database\// : allowDatabase ? /(?:\/vendor\/|\/Services\/Chatbot\/)/ : /(?:\/config\/database\/|\/vendor\/|\/Services\/Chatbot\/|\.env$)/;
+            assert.doesNotMatch(file, forbidden, 'A guarded request loaded unexpected database or provider setup.');
         }
         const events = fs.readdirSync(directory).filter(file => /^events-.*\.jsonl$/.test(file))
             .flatMap(file => fs.readFileSync(path.join(directory, file), 'utf8').trim().split('\n').map(JSON.parse));
@@ -121,8 +122,10 @@ test('chatbot POST requires an employee identity in the authenticated session', 
     expectStatus(request(t, { sessionData: session({ employee_id: undefined }) }), 401);
 });
 
-test('expired chatbot sessions are rejected before configuration or database setup', t => {
-    expectStatus(request(t, { sessionData: session({ last_activity: Math.floor(Date.now() / 1000) - 1000 }) }), 401);
+test('expired chatbot sessions are rejected before any chatbot service or provider setup', t => {
+    // The database is allowed here: the Super Admin's timeout is read from it and the timed-out session is closed
+    // in the session list (app/Support/session_timeout.php). Over the 60-minute maximum it is expired whatever the setting.
+    expectStatus(request(t, { allowDatabase: true, sessionData: session({ last_activity: Math.floor(Date.now() / 1000) - 4000 }) }), 401);
 });
 
 test('chatbot rejects missing and incorrect CSRF tokens', t => {

@@ -53,8 +53,11 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 if (empty($_SESSION['user_id']) || empty($_SESSION['employee_id'])) {
     hr3_chatbot_json(['success' => false, 'error' => 'Please log in to use the chatbot.'], 401);
 }
-if (isset($_SESSION['last_activity']) && time() - (int) $_SESSION['last_activity'] > 900) {
-    unset($_SESSION['chatbot_turns'], $_SESSION['chatbot_csrf']);
+// The Super Admin's idle timeout (app/Support/session_timeout.php), the same rule as every page. A timed-out
+// session is ended here, so a chatbot message cannot bring it back by refreshing last_activity below.
+require_once HR3_ROOT . '/app/Support/session_timeout.php';
+if (hr3_idle_expired()) {
+    hr3_idle_end_session();
     hr3_chatbot_json(['success' => false, 'error' => 'Your session has expired. Please log in again.'], 401);
 }
 
