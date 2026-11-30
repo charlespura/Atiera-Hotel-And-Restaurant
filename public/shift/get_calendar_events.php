@@ -10,9 +10,18 @@ if (!isset($_SESSION['employee_id'])) {
     exit;
 }
 
-$employee_id = $_GET['employee_id'] ?? $_SESSION['employee_id'];
-$month = $_GET['month'] ?? date('m');
-$year = $_GET['year'] ?? date('Y');
+$employee_id = (string) ($_GET['employee_id'] ?? $_SESSION['employee_id']);
+// Your own calendar, or one of an employee you may see schedules of (schedule.view for their department or all).
+require_once __DIR__ . '/../../app/Support/hr.php';
+$calendarOwner = hr_one('SELECT employee_id, department_id FROM employees WHERE employee_id = ?', [$employee_id]);
+if (!$calendarOwner || ($employee_id !== (string) $_SESSION['employee_id']
+        && !(in_array(hr_scope('schedule.view'), ['department', 'all'], true) && hr_can('schedule.view', $calendarOwner)))) {
+    http_response_code(403);
+    echo json_encode(['error' => 'Not allowed']);
+    exit;
+}
+$month = max(1, min(12, (int) ($_GET['month'] ?? date('m'))));
+$year = max(2000, min(2100, (int) ($_GET['year'] ?? date('Y'))));
 
 include __DIR__ . '/../../config/database/employee.php';
 $empConn = $conn;
@@ -24,8 +33,7 @@ $month_start = date('Y-m-01', strtotime("$year-$month-01"));
 $month_end = date('Y-m-t', strtotime($month_start));
 
 // Get employee info
-$employeeRes = $empConn->query("SELECT CONCAT(first_name,' ',last_name) AS fullname FROM employees WHERE employee_id = '{$employee_id}'");
-$employee = $employeeRes->fetch_assoc();
+$employee = hr_one("SELECT CONCAT(first_name,' ',last_name) AS fullname FROM employees WHERE employee_id = ?", [$employee_id]);
 
 // Get shifts
 $shiftsArray = [];
@@ -36,15 +44,15 @@ while ($row = $shiftsResult->fetch_assoc()) {
 
 // Get schedules
 $schedules = [];
-$res = $shiftConn->query("SELECT employee_id, shift_id, work_date, notes FROM employee_schedules WHERE employee_id='{$employee_id}' AND work_date BETWEEN '$month_start' AND '$month_end'");
-while ($row = $res->fetch_assoc()) {
+foreach (hr_all("SELECT employee_id, shift_id, work_date, notes, status FROM employee_schedules WHERE employee_id = ? AND work_date BETWEEN ? AND ?",
+             [$employee_id, $month_start, $month_end]) as $row) {
     $schedules[$row['work_date']] = $row;
 }
 
 // Get leaves
 $leaves = [];
-$resLeaves = $shiftConn->query("SELECT start_date, end_date FROM leave_requests WHERE employee_id='{$employee_id}' AND status='Approved' AND ((start_date BETWEEN '$month_start' AND '$month_end') OR (end_date BETWEEN '$month_start' AND '$month_end') OR ('$month_start' BETWEEN start_date AND end_date))");
-while ($row = $resLeaves->fetch_assoc()) {
+foreach (hr_all("SELECT start_date, end_date FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date <= ? AND end_date >= ?",
+             [$employee_id, $month_end, $month_start]) as $row) {
     $start = strtotime($row['start_date']);
     $end = strtotime($row['end_date']);
     while ($start <= $end) {

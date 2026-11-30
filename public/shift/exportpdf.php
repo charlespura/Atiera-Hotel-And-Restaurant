@@ -14,19 +14,25 @@ include __DIR__ . '/../../config/database/main.php';
 $shiftConn = $conn;
 
 // Read POST data
-$selected_department = $_POST['department'] ?? '';
-$selected_role = $_POST['role'] ?? '';
-$week_start_input = $_POST['week_start'] ?? date('Y-m-d', strtotime('monday this week'));
+$selected_department = (string) ($_POST['department'] ?? '');
+$selected_role = (string) ($_POST['role'] ?? '');
+$week_start_input = (string) ($_POST['week_start'] ?? date('Y-m-d', strtotime('monday this week')));
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $week_start_input)) {
+    $week_start_input = date('Y-m-d', strtotime('monday this week'));
+}
+// Values from the form never go into the SQL text (prepared below), and a department manager exports only their
+// own department.
+require_once __DIR__ . '/../../app/Support/hr.php';
+if (hr_scope('schedule.manage') !== 'all' && hr_scope('schedule.view') !== 'all') {
+    $selected_department = (string) ($_SESSION['department_id'] ?? '');
+}
 
 // Get employees
 $employees = [];
 if ($selected_role) {
-    $employees = $empConn->query("
-        SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname 
-        FROM employees 
-        WHERE position_id = '{$selected_role}' 
-        ORDER BY first_name
-    ");
+    $employees = hr_q("SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname FROM employees
+                        WHERE position_id = ? AND (? = '' OR department_id = ?) ORDER BY first_name",
+        [$selected_role, $selected_department, $selected_department])->get_result();
 }
 
 // Get shifts
@@ -48,11 +54,7 @@ $notes = [];
 if ($selected_role) {
     $dayStart = $days[0];
     $dayEnd = end($days);
-    $res = $shiftConn->query("
-        SELECT employee_id, shift_id, work_date, notes 
-        FROM employee_schedules 
-        WHERE work_date BETWEEN '$dayStart' AND '$dayEnd'
-    ");
+    $res = hr_q("SELECT employee_id, shift_id, work_date, notes FROM employee_schedules WHERE work_date BETWEEN ? AND ?", [$dayStart, $dayEnd])->get_result();
     while($row = $res->fetch_assoc()){
         $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
         $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
@@ -61,7 +63,7 @@ if ($selected_role) {
 // Fetch department name
 $department_name = '';
 if ($selected_department) {
-    $deptRes = $empConn->query("SELECT name FROM departments WHERE department_id='{$selected_department}' LIMIT 1");
+    $deptRes = hr_q("SELECT name FROM departments WHERE department_id = ? LIMIT 1", [$selected_department])->get_result();
     if ($deptRes && $deptRes->num_rows > 0) {
         $department_name = $deptRes->fetch_assoc()['name'];
     }
@@ -70,7 +72,7 @@ if ($selected_department) {
 // Fetch role title
 $role_name = '';
 if ($selected_role) {
-    $roleRes = $empConn->query("SELECT title FROM positions WHERE position_id='{$selected_role}' LIMIT 1");
+    $roleRes = hr_q("SELECT title FROM positions WHERE position_id = ? LIMIT 1", [$selected_role])->get_result();
     if ($roleRes && $roleRes->num_rows > 0) {
         $role_name = $roleRes->fetch_assoc()['title'];
     }

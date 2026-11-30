@@ -667,13 +667,14 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               foreach ($period as $dt) $days[] = $dt->format('Y-m-d');
 
               // Fetch employee info
-              $employeeRes = $empConn->query("SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname FROM employees WHERE employee_id = '{$loggedInUserId}'");
-              $employee = $employeeRes->fetch_assoc();
+              require_once __DIR__ . '/../../app/Support/hr.php'; // prepared queries (hr_one / hr_q)
+              $employee = hr_one("SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname FROM employees WHERE employee_id = ?", [(string) $loggedInUserId]);
 
               // Fetch schedules & notes
               $schedules = [];
               $notes = [];
-              $res = $shiftConn->query("SELECT employee_id, shift_id, work_date, notes FROM employee_schedules WHERE employee_id='{$loggedInUserId}' AND work_date BETWEEN '$month_start' AND '$month_end'");
+              $res = hr_q("SELECT employee_id, shift_id, work_date, notes FROM employee_schedules WHERE employee_id = ? AND work_date BETWEEN ? AND ?",
+                  [(string) $loggedInUserId, $month_start, $month_end])->get_result();
               while($row = $res->fetch_assoc()){
                   $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
                   $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
@@ -681,7 +682,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 
               // Fetch approved leaves
               $leaves = [];
-              $resLeaves = $shiftConn->query("SELECT employee_id, start_date, end_date FROM leave_requests WHERE employee_id='{$loggedInUserId}' AND status='Approved' AND ((start_date BETWEEN '$month_start' AND '$month_end') OR (end_date BETWEEN '$month_start' AND '$month_end') OR ('$month_start' BETWEEN start_date AND end_date))");
+              $resLeaves = hr_q("SELECT employee_id, start_date, end_date FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date <= ? AND end_date >= ?",
+                  [(string) $loggedInUserId, $month_end, $month_start])->get_result();
               while($row = $resLeaves->fetch_assoc()){
                   $start = strtotime($row['start_date']);
                   $end = strtotime($row['end_date']);
