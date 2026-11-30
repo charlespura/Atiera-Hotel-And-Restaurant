@@ -10,52 +10,20 @@ error_reporting(E_ALL);
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Shift and Schedule | Add Shift</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
+<?php hr_head('Shift and Schedule | Add Shift'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
-
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-           <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Shift and Schedule | Add Shift</h2>
+<div class="flex h-full">
+<?php hr_shell_open('Shift and Schedule | Add Shift', 'shift'); ?>
 
 
-          <!-- ito yung profile ng may login wag kalimutan lagyan ng session yung profile.php para madetect nya if may login or wala -->
-<?php 
-include __DIR__ . '/../../resources/views/layouts/header.php';
-?>
-
-        </div>
-
-
-     <?php 
-include __DIR__ . '/shiftnavbar.php';
-?>
-
-<div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
-    <h2 class="text-2xl font-bold mb-6">Manage Shifts</h2>
+<div class="hr-card">
+    <h2 class="hr-card-title">Manage Shifts</h2>
 
 <?php
 include __DIR__ . '/../../config/database/main.php';
@@ -183,24 +151,24 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
 <form method="post" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
     <input type="hidden" name="action" value="add">
     <div>
-        <label class="block mb-1 font-medium">Shift Code <span class="text-red-500">*</span></label>
-        <input type="text" name="shift_code" required class="border rounded w-full p-2">
+        <label class="hr-label">Shift Code <span class="text-red-500">*</span></label>
+        <input type="text" name="shift_code" required class="hr-input">
     </div>
     <div>
-        <label class="block mb-1 font-medium">Shift Name <span class="text-red-500">*</span></label>
-        <input type="text" name="name" required class="border rounded w-full p-2">
+        <label class="hr-label">Shift Name <span class="text-red-500">*</span></label>
+        <input type="text" name="name" required class="hr-input">
     </div>
     <div>
-        <label class="block mb-1 font-medium">Start Time <span class="text-red-500">*</span></label>
-        <input type="time" name="start_time" required class="border rounded w-full p-2">
+        <label class="hr-label">Start Time <span class="text-red-500">*</span></label>
+        <input type="time" name="start_time" required class="hr-input">
     </div>
     <div>
-        <label class="block mb-1 font-medium">End Time <span class="text-red-500">*</span></label>
-        <input type="time" name="end_time" required class="border rounded w-full p-2">
+        <label class="hr-label">End Time <span class="text-red-500">*</span></label>
+        <input type="time" name="end_time" required class="hr-input">
     </div>
     <div>
-        <label class="block mb-1 font-medium">Break Minutes</label>
-        <input type="number" name="break_minutes" value="0" min="0" class="border rounded w-full p-2">
+        <label class="hr-label">Break Minutes</label>
+        <input type="number" name="break_minutes" value="0" min="0" class="hr-input">
     </div>
     <div class="flex items-center">
         <input type="checkbox" name="is_overnight" value="1" class="mr-2">
@@ -215,40 +183,40 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
 <div class="relative -mx-4 sm:-mx-0">
 
     <!-- SHIFT TABLE -->
-    <h2 class="text-2xl font-bold mb-4">All Shifts</h2>
+    <h2 class="hr-card-title">All Shifts</h2>
 
-    <div class="overflow-x-auto overflow-y-hidden">
+    <div class="ui-table-scroll">
         <table id="shiftsTable"
-               class="ui-table min-w-[950px] w-full bg-white border rounded shadow whitespace-nowrap">
-            <thead class="bg-gray-100 text-sm">
+               class="ui-table min-w-[950px] whitespace-nowrap">
+            <thead>
                 <tr>
-                    <th class="py-2 px-3 border text-left">Code</th>
-                    <th class="py-2 px-3 border text-left">Name</th>
-                    <th class="py-2 px-3 border text-left">Start</th>
-                    <th class="py-2 px-3 border text-left">End</th>
-                    <th class="py-2 px-3 border text-left">Break</th>
-                    <th class="py-2 px-3 border text-left">Overnight</th>
-                    <th class="py-2 px-3 border text-left">Actions</th>
+                    <th>Code</th>
+                    <th>Name</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th>Break</th>
+                    <th>Overnight</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
 
             <tbody>
                 <?php while($s = $shifts->fetch_assoc()): ?>
-                    <tr class="hover:bg-gray-50 text-sm">
-                        <td class="py-2 px-3 border"><?= htmlspecialchars($s['shift_code']) ?></td>
-                        <td class="py-2 px-3 border"><?= htmlspecialchars($s['name']) ?></td>
-                        <td class="py-2 px-3 border"><?= $s['start_time'] ?></td>
-                        <td class="py-2 px-3 border"><?= $s['end_time'] ?></td>
+                    <tr>
+                        <td><?= htmlspecialchars($s['shift_code']) ?></td>
+                        <td><?= htmlspecialchars($s['name']) ?></td>
+                        <td><?= $s['start_time'] ?></td>
+                        <td><?= $s['end_time'] ?></td>
 
-                        <td class="py-2 px-3 border">
+                        <td>
                             <?= $s['break_minutes'] ?> min
                         </td>
 
-                        <td class="py-2 px-3 border">
+                        <td>
                             <?= $s['is_overnight'] ? 'Yes' : 'No' ?><?= (int) ($s['is_active'] ?? 1) ? '' : ' · <span class="text-gray-500">off</span>' ?>
                         </td>
 
-                        <td class="py-2 px-3 border">
+                        <td>
                             <div class="ui-actions flex items-center justify-center gap-2">
                                 <!-- Edit -->
                                 <button type="button"
@@ -261,7 +229,7 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
                                       '<?= $s['break_minutes'] ?>',
                                       '<?= $s['is_overnight'] ?>'
                                     )"
-                                    class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded" data-ui-action="edit" title="Edit shift" aria-label="Edit shift">
+                                    class="ui-action-icon ui-action ui-action-edit" data-ui-action="edit" title="Edit shift" aria-label="Edit shift">
                                     <i data-lucide="pencil" aria-hidden="true"></i>
                                 </button>
 
@@ -278,7 +246,7 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
                                       '<?= $s['shift_id'] ?>',
                                       '<?= htmlspecialchars($s['name'],ENT_QUOTES) ?>'
                                     )"
-                                    class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-600 text-white rounded" data-ui-action="delete" title="Delete shift" aria-label="Delete shift">
+                                    class="ui-action-icon ui-action ui-action-delete" data-ui-action="delete" title="Delete shift" aria-label="Delete shift">
                                     <i data-lucide="trash-2" aria-hidden="true"></i>
                                 </button>
                             </div>
@@ -332,23 +300,23 @@ $(document).ready(function () {
         <input type="hidden" name="shift_id" id="editShiftId">
         <div class="mb-2">
             <label class="font-medium">Shift Code</label>
-            <input type="text" name="shift_code" id="editShiftCode" class="border rounded w-full p-2" required>
+            <input type="text" name="shift_code" id="editShiftCode" class="hr-input" required>
         </div>
         <div class="mb-2">
             <label class="font-medium">Shift Name</label>
-            <input type="text" name="name" id="editShiftName" class="border rounded w-full p-2" required>
+            <input type="text" name="name" id="editShiftName" class="hr-input" required>
         </div>
         <div class="mb-2">
             <label class="font-medium">Start Time</label>
-            <input type="time" name="start_time" id="editStartTime" class="border rounded w-full p-2" required>
+            <input type="time" name="start_time" id="editStartTime" class="hr-input" required>
         </div>
         <div class="mb-2">
             <label class="font-medium">End Time</label>
-            <input type="time" name="end_time" id="editEndTime" class="border rounded w-full p-2" required>
+            <input type="time" name="end_time" id="editEndTime" class="hr-input" required>
         </div>
         <div class="mb-2">
             <label class="font-medium">Break Minutes</label>
-            <input type="number" name="break_minutes" id="editBreak" class="border rounded w-full p-2">
+            <input type="number" name="break_minutes" id="editBreak" class="hr-input">
         </div>
         <div class="flex items-center mb-4">
             <input type="checkbox" name="is_overnight" id="editOvernight" class="mr-2">
@@ -414,5 +382,7 @@ function closeDeleteModal(){
 </script>
 
 
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>

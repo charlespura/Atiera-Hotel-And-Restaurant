@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 ?>
@@ -13,48 +14,18 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Shift and Schedule | View Shift</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
+<?php hr_head('Shift and Schedule | View Shift'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 <link rel="stylesheet" href="../assets/css/hr-modules.css">
 </head>
 <body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Shift and Schedule | View Shift', 'shift'); ?>
 
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4 hr-page">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Shift and Schedule | View Shift</h2>
-
-
-          <!-- ito yung profile ng may login wag kalimutan lagyan ng session yung profile.php para madetect nya if may login or wala -->
-<?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-
-        </div>
-<!-- Second Header: Submodules -->
-
-
-<?php 
-include __DIR__ . '/shiftnavbar.php'; ?>
 
 <?php $scheduleScope = hr_scope('schedule.manage'); if (in_array($scheduleScope, ['department', 'all'], true)): ?>
 <?php
@@ -139,7 +110,7 @@ $statusBadge = static function (string $status): array {
   </div>
 
   <div class="ui-table-scroll">
-    <table id="scheduleTable" class="ui-table vs-table w-full text-sm">
+    <table id="scheduleTable" class="ui-table vs-table">
       <thead>
         <tr><th>Date</th><th>Employee</th><th>Shift</th><th>Time</th><th>Status</th><th>Notes</th></tr>
       </thead>
@@ -196,8 +167,7 @@ $(function () {
 <?php else: ?>
 <div class="hr-card hr-empty">You don't have access to the department schedule.</div>
 <?php endif; ?>
-      </main>
-    </div>
+      <?php hr_shell_close(); ?>
   </div>
 </body>
 </html>

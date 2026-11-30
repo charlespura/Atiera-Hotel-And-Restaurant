@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 
@@ -211,18 +212,12 @@ $upcoming_result = $mainConn->query($upcoming_sql);
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Shift and Schedule | Holiday</title>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="icon" type="image/png" href="../picture/logo2.png" />
-    <!-- Include jQuery and Select2 CSS/JS -->
+<?php hr_head('Shift and Schedule | Holiday'); ?>
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <!-- DataTables CSS & JS -->
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    <!-- Flatpickr for date picking -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <style>
@@ -257,13 +252,13 @@ $upcoming_result = $mainConn->query($upcoming_sql);
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             lucide.createIcons();
-            
+
             // Initialize flatpickr for date inputs
             flatpickr(".datepicker", {
                 dateFormat: "Y-m-d",
                 allowInput: true
             });
-            
+
             // Initialize DataTable
             $('#holidaysTable').DataTable({
                 "order": [[2, "asc"]], // Sort by date
@@ -275,26 +270,11 @@ $upcoming_result = $mainConn->query($upcoming_sql);
             });
         });
     </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-50">
-    <div class="flex h-full">
-        <!-- Sidebar -->
-        <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Shift and Schedule | Holiday', 'shift'); ?>
 
-        <!-- Main Content -->
-        <div class="flex-1 flex flex-col overflow-y-auto">
-            <main class="p-6 space-y-4">
-                <div class="flex items-center justify-between border-b ">
-                    <h2 class="text-2xl font-semibold text-gray-800" id="main-content-title">
-                        Shift and Schedule | Holiday 
-                    </h2>
-                    <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-                </div>
-                
-                <!-- Navigation Tabs -->
-                <?php include __DIR__ . '/shiftnavbar.php'; ?>
                 
                 <!-- Flash Messages -->
                 <?php if (!empty($_SESSION['flash_message'])): ?>
@@ -308,40 +288,40 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 <!-- Dashboard Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
                     <!-- Card: Total Holidays -->
-                    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                    <div class="hr-stat flex items-center justify-between">
                         <div>
-                            <h3 class="text-gray-500 text-sm">Total Holidays</h3>
-                            <p class="text-3xl font-bold text-gray-800"><?= $stats['total_holidays'] ?? 0 ?></p>
+                            <h3 class="hr-stat-label">Total Holidays</h3>
+                            <p class="hr-stat-value"><?= $stats['total_holidays'] ?? 0 ?></p>
                             <p class="text-xs text-gray-500">for <?= date('Y') ?></p>
                         </div>
                         <i data-lucide="calendar-days" class="w-10 h-10 text-blue-500"></i>
                     </div>
 
                     <!-- Card: This Month -->
-                    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                    <div class="hr-stat flex items-center justify-between">
                         <div>
-                            <h3 class="text-gray-500 text-sm">This Month</h3>
-                            <p class="text-3xl font-bold text-gray-800"><?= $stats['this_month'] ?? 0 ?></p>
+                            <h3 class="hr-stat-label">This Month</h3>
+                            <p class="hr-stat-value"><?= $stats['this_month'] ?? 0 ?></p>
                             <p class="text-xs text-gray-500"><?= date('F Y') ?></p>
                         </div>
                         <i data-lucide="calendar" class="w-10 h-10 text-green-500"></i>
                     </div>
 
                     <!-- Card: Upcoming -->
-                    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                    <div class="hr-stat flex items-center justify-between">
                         <div>
-                            <h3 class="text-gray-500 text-sm">Upcoming</h3>
-                            <p class="text-3xl font-bold text-gray-800"><?= $stats['upcoming'] ?? 0 ?></p>
+                            <h3 class="hr-stat-label">Upcoming</h3>
+                            <p class="hr-stat-value"><?= $stats['upcoming'] ?? 0 ?></p>
                             <p class="text-xs text-gray-500">next holidays</p>
                         </div>
                         <i data-lucide="clock" class="w-10 h-10 text-purple-500"></i>
                     </div>
 
                     <!-- Card: Holiday Types -->
-                    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+                    <div class="hr-stat flex items-center justify-between">
                         <div>
-                            <h3 class="text-gray-500 text-sm">Holiday Types</h3>
-                            <p class="text-3xl font-bold text-gray-800"><?= $types_result->num_rows ?></p>
+                            <h3 class="hr-stat-label">Holiday Types</h3>
+                            <p class="hr-stat-value"><?= $types_result->num_rows ?></p>
                             <p class="text-xs text-gray-500">categories</p>
                         </div>
                         <i data-lucide="tag" class="w-10 h-10 text-orange-500"></i>
@@ -350,8 +330,8 @@ $upcoming_result = $mainConn->query($upcoming_sql);
 
                 <!-- Upcoming Holidays Preview -->
                 <?php if ($upcoming_result && $upcoming_result->num_rows > 0): ?>
-                <div class="bg-white shadow-md rounded-2xl p-6">
-                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                <div class="hr-card">
+                    <h3 class="hr-card-title flex items-center">
                         <i data-lucide="gift" class="w-5 h-5 mr-2 text-red-500"></i>
                         Upcoming Holidays
                     </h3>
@@ -377,11 +357,11 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 <!-- Action Buttons -->
                 <div class="flex justify-between items-center">
                     <div class="space-x-2">
-                        <button onclick="openAddModal()" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded-lg inline-flex items-center transition-all duration-300 transform hover:scale-105">
+                        <button onclick="openAddModal()" class="ui-button ui-button-primary">
                             <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
                             Add Holiday
                         </button>
-                        <button onclick="openTypeModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg inline-flex items-center transition-all duration-300 transform hover:scale-105">
+                        <button onclick="openTypeModal()" class="ui-button ui-button-primary">
                             <i data-lucide="folder-plus" class="w-4 h-4 mr-2"></i>
                             Add Holiday Type
                         </button>
@@ -393,7 +373,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                     
                     <!-- Year Filter -->
                     <form method="GET" class="flex space-x-2">
-                        <select name="month" class="border rounded-lg px-3 py-2 text-sm">
+                        <select name="month" class="hr-input">
                             <option value="">All Months</option>
                             <?php for($m=1; $m<=12; $m++): ?>
                             <option value="<?= $m ?>" <?= $selected_month == $m ? 'selected' : '' ?>>
@@ -401,54 +381,54 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                             </option>
                             <?php endfor; ?>
                         </select>
-                        <select name="year" class="border rounded-lg px-3 py-2 text-sm">
+                        <select name="year" class="hr-input">
                             <?php for($y=date('Y')-1; $y<=date('Y')+2; $y++): ?>
                             <option value="<?= $y ?>" <?= $current_year == $y ? 'selected' : '' ?>>
                                 <?= $y ?>
                             </option>
                             <?php endfor; ?>
                         </select>
-                        <button type="submit" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm transition-all duration-300">
+                        <button type="submit" class="ui-button ui-button-secondary">
                             Filter
                         </button>
                     </form>
                 </div>
 
                 <!-- Holidays Table -->
-                <div class="bg-white shadow-md rounded-2xl p-6">
-                    <h3 class="text-lg font-semibold mb-4">Holidays List</h3>
-                    <div class="overflow-x-auto">
-                        <table id="holidaysTable" class="ui-table min-w-full divide-y divide-gray-300">
-                            <thead class="bg-gray-50">
+                <div class="hr-card">
+                    <h3 class="hr-card-title">Holidays List</h3>
+                    <div class="ui-table-scroll">
+                        <table id="holidaysTable" class="ui-table">
+                            <thead>
                                 <tr>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Holiday Name</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Day</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Recurring</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Paid</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                    <th>Holiday Name</th>
+                                    <th>Type</th>
+                                    <th>Date</th>
+                                    <th>Day</th>
+                                    <th>Recurring</th>
+                                    <th>Paid</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
+                            <tbody class="bg-white">
                                 <?php if ($holidays_result && $holidays_result->num_rows > 0): ?>
                                     <?php while($holiday = $holidays_result->fetch_assoc()): ?>
-                                    <tr class="hover:bg-gray-50">
-                                        <td class="px-4 py-3">
+                                    <tr>
+                                        <td>
                                             <div class="font-medium text-gray-900"><?= htmlspecialchars($holiday['holiday_name']) ?></div>
                                             <?php if (!empty($holiday['description'])): ?>
                                             <div class="text-xs text-gray-500"><?= htmlspecialchars($holiday['description']) ?></div>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="px-4 py-3">
+                                        <td>
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium text-white" style="background-color: <?= $holiday['color_code'] ?>">
                                                 <?= htmlspecialchars($holiday['type_name']) ?>
                                             </span>
                                         </td>
-                                        <td class="px-4 py-3 text-sm"><?= $holiday['formatted_date'] ?></td>
-                                        <td class="px-4 py-3 text-sm"><?= $holiday['day_of_week'] ?></td>
-                                        <td class="px-4 py-3">
+                                        <td><?= $holiday['formatted_date'] ?></td>
+                                        <td><?= $holiday['day_of_week'] ?></td>
+                                        <td>
                                             <?php if ($holiday['is_recurring_yearly']): ?>
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
                                                     <i data-lucide="repeat" class="w-3 h-3 mr-1"></i> Yearly
@@ -457,7 +437,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                                 <span class="text-xs text-gray-400">One-time</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="px-4 py-3">
+                                        <td>
                                             <?php if ($holiday['type_is_paid']): ?>
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
                                                     <i data-lucide="check" class="w-3 h-3 mr-1"></i> Paid
@@ -468,25 +448,25 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                                 </span>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="px-4 py-3">
+                                        <td>
                                             <?php if ($holiday['status'] == 'Active'): ?>
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Active</span>
                                             <?php else: ?>
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Inactive</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="px-4 py-3">
+                                        <td>
                                             <div class="ui-actions flex items-center space-x-2">
                                                 <!-- Edit Button with Animation -->
                                                 <button onclick="openEditModal('<?= $holiday['holiday_id'] ?>', '<?= $holiday['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($holiday['holiday_name'])) ?>', '<?= $holiday['holiday_date'] ?>', '<?= htmlspecialchars(addslashes($holiday['description'])) ?>', '<?= $holiday['is_recurring_yearly'] ?>', '<?= $holiday['status'] ?>')" 
-                                                        class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg flex items-center justify-center transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
+                                                        class="ui-action-icon ui-action ui-action-edit"
                                                         title="Edit Holiday" data-ui-action="edit" aria-label="Edit holiday" type="button">
                                                     <i data-lucide="pencil" aria-hidden="true"></i>
                                                 </button>
 
                                                 <!-- Delete Button with Animation -->
                                                 <button onclick="openDeleteModal('<?= $holiday['holiday_id'] ?>', '<?= htmlspecialchars(addslashes($holiday['holiday_name'])) ?>')" 
-                                                        class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-700 text-white rounded-lg flex items-center justify-center transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
+                                                        class="ui-action-icon ui-action ui-action-delete"
                                                         title="Delete Holiday" data-ui-action="delete" aria-label="Delete holiday" type="button">
                                                     <i data-lucide="trash-2" aria-hidden="true"></i>
                                                 </button>
@@ -496,7 +476,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                     <?php endwhile; ?>
                                 <?php else: ?>
                                     <!-- <tr>
-                                        <td colspan="8" class="px-4 py-8 text-center text-gray-500">
+                                        <td colspan="8" class="text-center">
                                             No holidays found for the selected period.
                                         </td>
                                     </tr> -->
@@ -507,8 +487,8 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 </div>
 
                 <!-- Holiday Types Section -->
-                <div class="bg-white shadow-md rounded-2xl p-6 mt-6">
-                    <h3 class="text-lg font-semibold mb-4">Holiday Types</h3>
+                <div class="hr-card">
+                    <h3 class="hr-card-title">Holiday Types</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <?php 
                         $types_result->data_seek(0); // Reset pointer
@@ -531,12 +511,12 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                             </div>
                             <div class="ui-actions flex space-x-2">
                                 <button onclick="editTypeModal('<?= $type['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($type['type_name'])) ?>', '<?= htmlspecialchars(addslashes($type['description'])) ?>', '<?= $type['color_code'] ?>', '<?= $type['is_paid'] ?>', '<?= htmlspecialchars($type['pay_rule'] ?? 'none') ?>')" 
-                                        class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
+                                        class="ui-action-icon ui-action ui-action-edit"
                                         title="Edit Type" data-ui-action="edit" aria-label="Edit holiday type" type="button">
                                     <i data-lucide="pencil" aria-hidden="true"></i>
                                 </button>
                                 <button onclick="openDeleteTypeModal('<?= $type['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($type['type_name'])) ?>')" 
-                                        class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-700 text-white rounded-lg transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
+                                        class="ui-action-icon ui-action ui-action-delete"
                                         title="Delete Type" data-ui-action="delete" aria-label="Delete holiday type" type="button">
                                     <i data-lucide="trash-2" aria-hidden="true"></i>
                                 </button>
@@ -545,8 +525,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                         <?php endwhile; ?>
                     </div>
                 </div>
-            </main>
-        </div>
+            <?php hr_shell_close(); ?>
     </div>
 
     <!-- Add/Edit Holiday Modal -->
@@ -567,8 +546,8 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 
                 <div class="space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Holiday Type *</label>
-                        <select name="holiday_type_id" id="holiday_type_id" required class="w-full border rounded-lg p-2">
+                        <label class="hr-label">Holiday Type *</label>
+                        <select name="holiday_type_id" id="holiday_type_id" required class="hr-input">
                             <option value="">Select Type</option>
                             <?php 
                             $types_result->data_seek(0);
@@ -582,21 +561,21 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Holiday Name *</label>
+                        <label class="hr-label">Holiday Name *</label>
                         <input type="text" name="holiday_name" id="holiday_name" required 
-                               class="w-full border rounded-lg p-2" placeholder="e.g., Christmas Day">
+                               class="hr-input" placeholder="e.g., Christmas Day">
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Holiday Date *</label>
+                        <label class="hr-label">Holiday Date *</label>
                         <input type="text" name="holiday_date" id="holiday_date" required 
-                               class="w-full border rounded-lg p-2 datepicker" placeholder="YYYY-MM-DD">
+                               class="hr-input datepicker" placeholder="YYYY-MM-DD">
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <label class="hr-label">Description</label>
                         <textarea name="description" id="description" rows="3" 
-                                  class="w-full border rounded-lg p-2" placeholder="Optional description"></textarea>
+                                  class="hr-input" placeholder="Optional description"></textarea>
                     </div>
                     
                     <div class="flex items-center space-x-4">
@@ -608,7 +587,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                         
                         <label class="flex items-center">
                             <span class="mr-2 text-sm text-gray-700">Status:</span>
-                            <select name="status" id="status" class="border rounded-lg p-1 text-sm">
+                            <select name="status" id="status" class="hr-input">
                                 <option value="Active">Active</option>
                                 <option value="Inactive">Inactive</option>
                             </select>
@@ -648,23 +627,23 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 
                 <div class="space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Type Name *</label>
+                        <label class="hr-label">Type Name *</label>
                         <input type="text" name="type_name" id="type_name" required 
-                               class="w-full border rounded-lg p-2" placeholder="e.g., Regular Holiday">
+                               class="hr-input" placeholder="e.g., Regular Holiday">
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <label class="hr-label">Description</label>
                         <textarea name="type_description" id="type_description" rows="2" 
-                                  class="w-full border rounded-lg p-2" placeholder="Optional description"></textarea>
+                                  class="hr-input" placeholder="Optional description"></textarea>
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Color Code</label>
+                        <label class="hr-label">Color Code</label>
                         <div class="flex items-center space-x-2">
                             <input type="color" name="color_code" id="color_code" value="#3b82f6" 
                                    class="h-10 w-20 border rounded">
-                            <input type="text" value="#3b82f6" class="border rounded-lg p-2 flex-1" 
+                            <input type="text" value="#3b82f6" class="hr-input flex-1" 
                                    id="color_preview" readonly>
                         </div>
                     </div>
@@ -677,8 +656,8 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                         </label>
                     </div>
                     <div>
-                        <label class="block text-sm text-gray-700 mb-1" for="pay_rule">Pay when worked</label>
-                        <select name="pay_rule" id="pay_rule" class="w-full border rounded-lg px-3 py-2">
+                        <label class="hr-label" for="pay_rule">Pay when worked</label>
+                        <select name="pay_rule" id="pay_rule" class="hr-input">
                             <option value="regular">Regular holiday: +100% (200%)</option>
                             <option value="special">Special non-working day: +30% (130%)</option>
                             <option value="none">Normal working day (no premium)</option>

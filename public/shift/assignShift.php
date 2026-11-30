@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 $accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
 
 error_reporting(E_ALL);
@@ -309,11 +310,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Shift and Schedule | Assign Shift</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
+<?php hr_head('Shift and Schedule | Assign Shift'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
@@ -329,7 +326,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     .modal-content { background:#fff; padding:20px; border-radius:5px; width:300px; transform: translateY(-50px); transition: all 0.3s ease; }
     .modal.show { display:flex; }
     .modal.show .modal-content { transform: translateY(0); }
-    
+
     /* Holiday styles */
     .holiday-badge {
         transition: all 0.2s ease;
@@ -397,7 +394,6 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     #zoomModal .ui-modal-header { flex: 0 0 auto; margin-bottom: 0; }
     #zoomContent { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; }
     #zoomContent > .schedule-table-scroll { flex: 1 1 auto; overflow: auto !important; overscroll-behavior: contain; }
-  
 
         .shift-roster { max-width: 1600px; margin-inline: auto; }
         .shift-roster .na-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-panel, 0 4px 18px rgb(15 23 42 / .05)); }
@@ -457,38 +453,15 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
         .shift-roster .na-checkbox { width: 17px; height: 17px; accent-color: var(--accent); }
         @media (max-width: 900px) { .shift-roster .na-quick-actions { grid-template-columns: 1fr; } }
         @media (max-width: 640px) { .shift-roster #assignScheduleTable { min-width: 1000px; } .shift-roster .na-card { border-radius: 14px; } }
-    
 
   </style>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Shift and Schedule | Assign Shift', 'shift'); ?>
 
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
 
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Shift and Schedule  | Assign Shift </h2>
-
-          <!-- Profile -->
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-        
-        <!-- Second Header: Submodules -->
-        <?php include __DIR__ . '/shiftnavbar.php'; ?>
-
-        <div class="page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto mt-6 mb-6">
+        <div class="space-y-6 page-panel">
           <?php
           if (session_status() === PHP_SESSION_NONE) {
               session_start();
@@ -584,28 +557,28 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
             
             <!-- Card: Employees -->
-            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="hr-stat stat-card flex items-center justify-between">
               <div>
-                <h3 class="text-gray-500 text-sm font-medium">Total Employees</h3>
-                <p id="empCount" class="text-2xl font-bold text-gray-800"><?= $empCount ?></p>
+                <h3 class="hr-stat-label">Total Employees</h3>
+                <p id="empCount" class="hr-stat-value"><?= $empCount ?></p>
               </div>
               <i data-lucide="users" class="w-10 h-10 text-blue-500"></i>
             </div>
 
             <!-- Card: Scheduled Today -->
-            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="hr-stat stat-card flex items-center justify-between">
               <div>
-                <h3 class="text-gray-500 text-sm font-medium">Scheduled Today</h3>
-                <p id="totalSchedToday" class="text-2xl font-bold text-gray-800"><?= $totalSchedToday ?></p>
+                <h3 class="hr-stat-label">Scheduled Today</h3>
+                <p id="totalSchedToday" class="hr-stat-value"><?= $totalSchedToday ?></p>
               </div>
               <i data-lucide="calendar" class="w-10 h-10 text-green-500"></i>
             </div>
 
             <!-- Card: No Shift Today -->
-            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="hr-stat stat-card flex items-center justify-between">
               <div>
-                <h3 class="text-gray-500 text-sm font-medium">No Shift Today</h3>
-                <p id="noShiftToday" class="text-2xl font-bold text-gray-800"><?= $noShiftToday ?></p>
+                <h3 class="hr-stat-label">No Shift Today</h3>
+                <p id="noShiftToday" class="hr-stat-value"><?= $noShiftToday ?></p>
               </div>
               <i data-lucide="ban" class="w-10 h-10 text-red-500"></i>
             </div>
@@ -713,7 +686,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
           ?>
 
   <?php if($employee): ?>
-<div class="bg-white shadow rounded-lg p-4">
+<div class="hr-card">
     <?php if (!empty($draftWeeks)): ?>
       <div class="hr-alert hr-alert-info" style="margin-bottom:12px">Not published yet: the week<?= count($draftWeeks) > 1 ? 's' : '' ?> of
         <?= htmlspecialchars(implode(', ', array_map(static fn ($m) => date('M j', strtotime($m)), $draftWeeks))) ?>. Your manager sends your schedule when it is ready.</div>
@@ -723,7 +696,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
         <div class="flex items-center space-x-2">
             <a href="?month=<?= date('m', strtotime($prevMonth)) ?>&year=<?= date('Y', strtotime($prevMonth)) ?>" 
                class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 transition">&larr; Previous</a>
-            <h2 class="text-xl font-semibold"><?= date('F Y', strtotime($month_start)) ?></h2>
+            <h2 class="hr-card-title"><?= date('F Y', strtotime($month_start)) ?></h2>
             <a href="?month=<?= date('m', strtotime($nextMonth)) ?>&year=<?= date('Y', strtotime($nextMonth)) ?>" 
                class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 transition">Next &rarr;</a>
         </div>
@@ -900,7 +873,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             <?php endif; ?>
             
             <?php if($note_text): ?>
-            <button type="button" class="ui-action-icon ui-action ui-action-view mt-1 text-blue-500 hover:text-blue-700 text-xs"
+            <button type="button" class="ui-action-icon ui-action ui-action-view mt-1"
                 onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')" data-ui-action="view" title="View shift note" aria-label="View shift note">
                 <i data-lucide="file-text" aria-hidden="true"></i>
             </button>
@@ -937,7 +910,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             <?php endif; ?>
             
             <?php if($note_text): ?>
-            <button type="button" class="ui-action-icon ui-action ui-action-view mt-0.5 text-blue-500 hover:text-blue-700 text-xs"
+            <button type="button" class="ui-action-icon ui-action ui-action-view mt-0.5"
                 onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')"
                 title="View shift note" data-ui-action="view" aria-label="View shift note">
                 <i data-lucide="file-text" aria-hidden="true"></i>
@@ -1008,8 +981,8 @@ function showEventDetails(eventData) {
 
     // Create modal content (found again by its id: the old ".bg-black" lookup never matched "bg-black/50")
     let content = `
-        <div id="dayDetailsModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="dayDetailsTitle">
-            <div class="bg-white rounded-lg p-6 max-w-sm w-full mx-auto">
+        <div id="dayDetailsModal" class="ui-modal flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="dayDetailsTitle">
+            <div class="ui-modal-panel">
                 <h3 class="text-lg font-bold mb-2" id="dayDetailsTitle">${esc(formattedDate)}</h3>
     `;
     
@@ -1176,8 +1149,7 @@ function closeModal(event) {
           endif; 
           ?>
         </div>
-      </main>
-    </div>
+      <?php hr_shell_close(); ?>
   </div>
 
   <script>

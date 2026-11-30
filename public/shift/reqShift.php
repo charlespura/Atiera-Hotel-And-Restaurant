@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 ?>
@@ -227,11 +228,7 @@ if ($accessScope !== 'own') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Shift and Schedule | Request Shift</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
+<?php hr_head('Shift and Schedule | Request Shift'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
@@ -251,33 +248,12 @@ if ($accessScope !== 'own') {
     .shift-request-table .request-highlight > td { background: var(--warning-bg) !important; }
     .request-highlight { outline: 2px solid var(--warning-text); outline-offset: -2px; }
   </style>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 <link rel="stylesheet" href="../assets/css/hr-modules.css">
 </head>
 <body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Shift and Schedule | Request Shift', 'shift'); ?>
 
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4 hr-page">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Shift and Schedule | Request Shift</h2>
-
-          <!-- Profile -->
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-
-        <?php include __DIR__ . '/shiftnavbar.php'; ?>
 
 <?php
 $isApprover = $accessScope !== 'own';
@@ -379,7 +355,7 @@ unset($_SESSION['flash_message']);
           </h3>
 
           <div class="ui-table-scroll" role="region" aria-labelledby="shift-requests-title" tabindex="0">
-            <table class="shift-request-table ui-table w-full text-sm">
+            <table class="shift-request-table ui-table">
               <thead>
                 <tr>
                   <?php if ($isApprover): ?><th style="width: 36px"><input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)" aria-label="Select all shift requests"></th><?php endif; ?>
@@ -432,7 +408,7 @@ unset($_SESSION['flash_message']);
                     <?php if (!empty($row['review_note'])): ?><span class="request-sub"><i data-lucide="message-square" class="w-3 h-3 inline"></i> <?= htmlspecialchars($row['review_note']) ?></span><?php endif; ?>
                   </td>
                   <td><span class="hr-badge <?= $stTone ?>"><?= $stLabel ?></span></td>
-                  <td class="text-xs" style="color: var(--muted)"><?= date('M j, Y', strtotime($row['created_at'])) ?><span class="request-sub"><?= date('g:i A', strtotime($row['created_at'])) ?></span></td>
+                  <td style="color: var(--muted)"><?= date('M j, Y', strtotime($row['created_at'])) ?><span class="request-sub"><?= date('g:i A', strtotime($row['created_at'])) ?></span></td>
                   <td class="request-actions">
                     <div class="ui-actions hr-actions">
                       <?php if ($row['status'] === 'pending' && $isPeer && $row['peer_status'] === 'Pending'): ?>
@@ -473,15 +449,14 @@ unset($_SESSION['flash_message']);
             </table>
           </div>
         </section>
-      </main>
-    </div>
+      <?php hr_shell_close(); ?>
   </div>
 
 <!-- Bulk cancel confirmation -->
 <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="reqShift-deleteModal-title">
   <div id="deleteModalContent" class="ui-modal-panel bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
     <div class="flex items-center justify-center mb-4">
-      <div class="bg-red-100 rounded-full p-3"><i data-lucide="x-circle" class="h-8 w-8 text-red-600"></i></div>
+      <div class="hr-badge hr-badge-danger"><i data-lucide="x-circle" class="h-8 w-8 text-red-600"></i></div>
     </div>
     <h2 class="ui-modal-title text-xl font-bold text-center mb-2" id="reqShift-deleteModal-title">Cancel requests?</h2>
     <p id="deleteMessage" class="text-center text-gray-600 mb-6"></p>

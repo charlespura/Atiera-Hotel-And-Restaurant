@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 ?>
@@ -71,53 +72,23 @@ if (!$result) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title> Shift and Schedule | Request Types</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-
+<?php hr_head('Shift and Schedule | Request Types'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
-
-  <!-- FLEX LAYOUT: Sidebar + Main -->
-  <div class="flex h-full">
-
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-
-      <!-- Main Top Header (inside content) -->
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Shift and Schedule | Request Types</h2>
+<div class="flex h-full">
+<?php hr_shell_open('Shift and Schedule | Request Types', 'shift'); ?>
 
 
-          <!-- ito yung profile ng may login wag kalimutan lagyan ng session yung profile.php para madetect nya if may login or wala -->
-<?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-
-        </div>
-        <?php
-include __DIR__ . '/shiftnavbar.php';
-?>
-
-</main>
 <div class="container mx-auto p-6">
-    <h2 class="text-2xl font-bold mb-4">Manage Request Types</h2>
+    <h2 class="hr-card-title">Manage Request Types</h2>
 
 <?php if (!empty($message)): ?>
-    <div class="mb-4 px-4 py-3 rounded-lg text-white 
-        <?= (isset($messageType) && $messageType === 'success') ? 'bg-green-500' : 'bg-red-500' ?>">
+    <div class="hr-alert <?= (isset($messageType) && $messageType === 'success') ? 'hr-alert-success' : 'hr-alert-danger' ?>">
         <?= htmlspecialchars($message) ?>
     </div>
 <?php endif; ?>
@@ -129,19 +100,19 @@ include __DIR__ . '/shiftnavbar.php';
         <input type="hidden" name="type_id" id="type_id">
         
         <div>
-            <label class="block mb-1 font-medium">Type Name</label>
-            <input type="text" name="type_name" id="type_name" required class="border rounded w-full p-2">
+            <label class="hr-label">Type Name</label>
+            <input type="text" name="type_name" id="type_name" required class="hr-input">
         </div>
         <div>
-            <label class="block mb-1 font-medium">Description</label>
-            <input type="text" name="description" id="description" class="border rounded w-full p-2">
+            <label class="hr-label">Description</label>
+            <input type="text" name="description" id="description" class="hr-input">
         </div>
         <div class="flex items-center">
             <input type="checkbox" name="is_active" id="is_active" checked class="mr-2">
             <label for="is_active">Active</label>
         </div>
         <div>
-            <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white hover:text-yellow-500 px-4 py-2 rounded w-full sm:w-auto" id="form_submit">Add</button>
+            <button type="submit" class="ui-button ui-button-primary w-full sm:w-auto" id="form_submit">Add</button>
         </div>
     </form>
 
@@ -153,29 +124,29 @@ $result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DES
     <!-- Mobile scroll hint -->
   
 
-    <div class="overflow-x-auto overflow-y-hidden">
-        <table class="ui-table min-w-[900px] w-full border border-gray-200 rounded-lg whitespace-nowrap">
+    <div class="ui-table-scroll">
+        <table class="ui-table min-w-[900px] whitespace-nowrap">
             <thead>
-                <tr class="bg-gray-100 text-left text-sm">
-                    <th class="px-3 py-2 border">Type ID</th>
-                    <th class="px-3 py-2 border">Type Name</th>
-                    <th class="px-3 py-2 border">Description</th>
-                    <th class="px-3 py-2 border">Active</th>
-                    <th class="px-3 py-2 border hidden md:table-cell">Created</th>
-                    <th class="px-3 py-2 border hidden md:table-cell">Updated</th>
-                    <th class="px-3 py-2 border">Actions</th>
+                <tr class="text-left">
+                    <th>Type ID</th>
+                    <th>Type Name</th>
+                    <th>Description</th>
+                    <th>Active</th>
+                    <th class="hidden md:table-cell">Created</th>
+                    <th class="hidden md:table-cell">Updated</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
 
             <tbody>
                 <?php if ($result && $result->num_rows > 0): ?>
                     <?php while ($row = $result->fetch_assoc()): ?>
-                        <tr class="hover:bg-gray-50 text-sm">
-                            <td class="px-3 py-2 border"><?= htmlspecialchars($row['type_id']) ?></td>
-                            <td class="px-3 py-2 border"><?= htmlspecialchars($row['type_name']) ?></td>
-                            <td class="px-3 py-2 border"><?= htmlspecialchars($row['description']) ?></td>
+                        <tr>
+                            <td><?= htmlspecialchars($row['type_id']) ?></td>
+                            <td><?= htmlspecialchars($row['type_name']) ?></td>
+                            <td><?= htmlspecialchars($row['description']) ?></td>
 
-                            <td class="px-3 py-2 border">
+                            <td>
                                 <?php if ($row['is_active'] == 1): ?>
                                     <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">Yes</span>
                                 <?php elseif ($row['is_active'] == 0): ?>
@@ -185,19 +156,19 @@ $result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DES
                                 <?php endif; ?>
                             </td>
 
-                            <td class="px-3 py-2 border hidden md:table-cell">
+                            <td class="hidden md:table-cell">
                                 <?= htmlspecialchars($row['created_at']) ?>
                             </td>
 
-                            <td class="px-3 py-2 border hidden md:table-cell">
+                            <td class="hidden md:table-cell">
                                 <?= htmlspecialchars($row['updated_at']) ?>
                             </td>
 
-                            <td class="px-3 py-2 border">
+                            <td>
                                 <div class="ui-actions flex items-center gap-2">
                                     <!-- Edit -->
                                     <button
-                                        class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded editBtn"
+                                        class="ui-action-icon ui-action ui-action-edit editBtn"
                                         data-id="<?= $row['type_id'] ?>"
                                         data-name="<?= htmlspecialchars($row['type_name']) ?>"
                                         data-desc="<?= htmlspecialchars($row['description']) ?>"
@@ -208,7 +179,7 @@ $result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DES
 
                                     <!-- Delete -->
                                     <button
-                                        class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-600 text-white rounded deleteBtn"
+                                        class="ui-action-icon ui-action ui-action-delete deleteBtn"
                                         data-id="<?= $row['type_id'] ?>"
                                         data-name="<?= htmlspecialchars($row['type_name']) ?>"
                                      data-ui-action="delete" title="Delete request type" aria-label="Delete request type" type="button">
@@ -220,7 +191,7 @@ $result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DES
                     <?php endwhile; ?>
                 <?php else: ?>
                     <tr>
-                        <td colspan="7" class="px-4 py-2 border text-yellow-600 text-center">
+                        <td colspan="7" class="text-yellow-600 text-center">
                             No request types found in the database.
                         </td>
                     </tr>
@@ -301,5 +272,7 @@ document.querySelectorAll('.editBtn').forEach(btn => {
 
 
 
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>
