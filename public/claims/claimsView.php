@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -206,12 +207,7 @@ mysqli_free_result($result);
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Claims | Budget Summary</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-  
+<?php hr_head('Claims | Budget Summary'); ?>
   <style>
         /* Blur effect for unverified content */
         .blur-content {
@@ -221,14 +217,14 @@ mysqli_free_result($result);
             position: relative;
             transition: filter 0.3s ease;
         }
-        
+
         .clear-content {
             filter: blur(0);
             pointer-events: auto;
             user-select: auto;
             transition: filter 0.3s ease;
         }
-        
+
         /* Overlay for unverified state */
         .verification-overlay {
             position: fixed;
@@ -241,7 +237,7 @@ mysqli_free_result($result);
             z-index: 40;
             display: <?php echo (!$show_content) ? 'block' : 'none'; ?>;
         }
-        
+
         @keyframes fadeInUp {
             from {
                 opacity: 0;
@@ -252,14 +248,14 @@ mysqli_free_result($result);
                 transform: translateY(0);
             }
         }
-        
+
         @keyframes pingSlow {
             75%, 100% {
                 transform: scale(1.5);
                 opacity: 0;
             }
         }
-        
+
         @keyframes ripple {
             0% {
                 transform: scale(0.8);
@@ -270,39 +266,39 @@ mysqli_free_result($result);
                 opacity: 0;
             }
         }
-        
+
         @keyframes pingDelayed {
             75%, 100% {
                 transform: scale(1.8);
                 opacity: 0;
             }
         }
-        
+
         .animate-fade-in-up {
             animation: fadeInUp 0.3s ease-out;
         }
-        
+
         .animate-ping-slow {
             animation: pingSlow 2s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
-        
+
         .animate-ping-delayed {
             animation: pingDelayed 2s cubic-bezier(0, 0, 0.2, 1) 0.5s infinite;
         }
-        
+
         .animate-ripple {
             animation: ripple 2s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
-        
+
         body.modal-open {
             overflow: hidden;
         }
-        
+
         .password-input-wrapper {
             position: relative;
             width: 100%;
         }
-        
+
         .password-input {
             width: 100%;
             padding: 12px 45px 12px 16px;
@@ -312,24 +308,24 @@ mysqli_free_result($result);
             transition: all 0.2s ease;
             background: white;
         }
-        
+
         .password-input:focus {
             border-color: #3b82f6;
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
             outline: none;
         }
-        
+
         .dark .password-input {
             background: #2b4670;
             border-color: #334155;
             color: white;
         }
-        
+
         .dark .password-input:focus {
             border-color: #60a5fa;
             box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
         }
-        
+
         .toggle-password {
             position: absolute;
             right: 12px;
@@ -343,15 +339,15 @@ mysqli_free_result($result);
             border-radius: 8px;
             transition: background-color 0.2s;
         }
-        
+
         .toggle-password:hover {
             background-color: rgba(0, 0, 0, 0.05);
         }
-        
+
         .dark .toggle-password:hover {
             background-color: rgba(255, 255, 255, 0.1);
         }
-        
+
         .caps-warning {
             font-size: 12px;
             color: #d97706;
@@ -360,7 +356,7 @@ mysqli_free_result($result);
             align-items: center;
             gap: 4px;
         }
-        
+
         .main-content-wrapper {
             position: relative;
             width: 100%;
@@ -539,8 +535,6 @@ mysqli_free_result($result);
             box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
         }
     </style>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden bg-gray-50 <?php echo ($show_password_modal || $show_nfc_modal) ? 'modal-open' : ''; ?>">
 
@@ -697,7 +691,7 @@ mysqli_free_result($result);
                             
                             <!-- Auto-refresh indicator -->
                             <div class="mt-4 text-center">
-                                <div class="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5">
+                                <div class="hr-badge hr-badge-neutral gap-2">
                                     <div class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
                                     <span class="text-xs text-gray-600" id="nfcRetryIndicator">Checking for NFC...</span>
                                 </div>
@@ -802,7 +796,7 @@ function goBack() {
         <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
 
         <div class="flex-1 flex flex-col overflow-y-auto">
-            <main class="p-6 space-y-4">
+            <main class="p-6 space-y-4 hr-page">
                 <div class="flex items-center justify-between border-b">
                     <div class="flex items-center flex-wrap gap-2">
                         <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">
@@ -842,7 +836,7 @@ function goBack() {
             </main>
 
             <!-- Budget Summary Table - Outside main but inside content wrapper -->
-            <div class="bg-white shadow-lg rounded-xl p-6 w-full mx-auto border border-gray-100" style="margin-top: 0;">
+            <div class="hr-card" style="margin-top: 0;">
                 <h1 class="text-2xl font-bold text-gray-800 mb-6 pb-3 border-b border-gray-200">Department Budget Summary</h1>
                 
                 <!-- Debug info -->
@@ -850,21 +844,21 @@ function goBack() {
                     Found <?= $num_rows ?> record(s) in database
                 </div>
 
-                <div class="overflow-x-auto rounded-lg border border-gray-200">
-                    <table class="ui-table min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
+                <div class="ui-table-scroll">
+                    <table class="ui-table">
+                        <thead>
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">ID</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Dept Code</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Period</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Currency</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Total Budget</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Allocated</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Spent</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Last Updated</th>
+                                <th>ID</th>
+                                <th>Dept Code</th>
+                                <th>Period</th>
+                                <th>Currency</th>
+                                <th>Total Budget</th>
+                                <th>Allocated</th>
+                                <th>Spent</th>
+                                <th>Last Updated</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white divide-y divide-gray-100">
+                        <tbody>
                             <?php
                             if ($num_rows > 0) {
                                 foreach ($budget_rows as $row) {

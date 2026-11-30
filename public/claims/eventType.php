@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -62,29 +63,13 @@ $events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Claims | Event Types</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('Claims | Event Types'); ?>
   <script>document.addEventListener("DOMContentLoaded",()=>{lucide.createIcons();});</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-100">
+<body class="h-screen overflow-hidden">
 <div class="flex h-full">
-  <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Claims | Event Types', 'claims'); ?>
 
-  <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-4">
-      <!-- Header -->
-
-      <div class="flex items-center justify-between border-b">
-            <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Claims | Event Types</h2>
-        <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-      </div>
-
-      <!-- ✅ Include Claims Navbar -->
-      <?php include __DIR__ . '/claimsnavbar.php'; ?>
 
       <?php if ($message): ?>
         <div class="p-3 rounded <?= $messageType=='success'?'bg-green-100 text-green-700':'bg-red-100 text-red-700' ?>">
@@ -92,65 +77,65 @@ $events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at
         </div>
       <?php endif; ?>
 
-      <div class="bg-white shadow-md rounded-2xl p-6">
-        <h3 class="text-lg font-semibold mb-4">Add / Edit Event Type</h3>
+      <div class="hr-card">
+        <h3 class="hr-card-title">Add / Edit Event Type</h3>
 
         <form method="POST" class="grid grid-cols-2 gap-4">
           <input type="hidden" id="event_type_id" name="event_type_id">
           <div>
-            <label class="block mb-1">Event Name</label>
-            <input type="text" id="event_name" name="event_name" required class="border rounded w-full p-2">
+            <label class="hr-label">Event Name</label>
+            <input type="text" id="event_name" name="event_name" required class="hr-input">
           </div>
           <div>
-            <label class="block mb-1">Description</label>
-            <input type="text" id="description" name="description" class="border rounded w-full p-2">
+            <label class="hr-label">Description</label>
+            <input type="text" id="description" name="description" class="hr-input">
           </div>
           <div class="flex items-center mt-2">
             <input type="checkbox" id="is_active" name="is_active" class="mr-2">
             <label for="is_active">Active</label>
           </div>
           <div class="col-span-2 text-right">
-            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Save</button>
+            <button type="submit" class="ui-button ui-button-primary">Save</button>
           </div>
         </form>
       </div>
 
 
-      <div class="bg-white shadow-md rounded-2xl p-6">
-        <h3 class="text-lg font-semibold mb-4">Event Types List</h3>
+      <div class="hr-card">
+        <h3 class="hr-card-title">Event Types List</h3>
 <!-- Force the wrapper to handle horizontal scroll -->
 <div class="w-full overflow-x-scroll border rounded-lg">
   
   <!-- Force the table to be wider than the container to GUARANTEE a scrollbar -->
-  <table class="ui-table min-w-[800px] w-full table-auto border text-sm">
-    <thead class="bg-gray-50">
-      <tr class="border-b">
+  <table class="ui-table min-w-[800px]">
+    <thead>
+      <tr>
         <!-- 'whitespace-nowrap' prevents text from squashing -->
-        <th class="px-4 py-2 text-left whitespace-nowrap">Event Name</th>
-        <th class="px-4 py-2 text-left whitespace-nowrap">Description</th>
-        <th class="px-4 py-2 text-center whitespace-nowrap">Active</th>
-        <th class="px-4 py-2 text-center whitespace-nowrap">Created At</th>
-        <th class="px-4 py-2 text-center whitespace-nowrap">Actions</th>
+        <th class="whitespace-nowrap">Event Name</th>
+        <th class="whitespace-nowrap">Description</th>
+        <th class="text-center whitespace-nowrap">Active</th>
+        <th class="text-center whitespace-nowrap">Created At</th>
+        <th class="text-center whitespace-nowrap">Actions</th>
       </tr>
     </thead>
     <tbody>
       <!-- ... your rows ... -->
           <?php while($r = $events->fetch_assoc()): ?>
-          <tr class="border-b hover:bg-gray-50">
+          <tr>
             <!-- max-w-xs and truncate work best if the container has space -->
-            <td class="px-2 sm:px-4 py-2 max-w-[200px] truncate" title="<?= htmlspecialchars($r['event_name']) ?>">
+            <td class="max-w-[200px] truncate" title="<?= htmlspecialchars($r['event_name']) ?>">
               <?= htmlspecialchars($r['event_name']) ?>
             </td>
-            <td class="px-2 sm:px-4 py-2 max-w-[200px] truncate" title="<?= htmlspecialchars($r['description']) ?>">
+            <td class="max-w-[200px] truncate" title="<?= htmlspecialchars($r['description']) ?>">
               <?= htmlspecialchars($r['description']) ?>
             </td>
-            <td class="px-2 sm:px-4 py-2 text-center whitespace-nowrap"><?= $r['is_active'] ? '✅' : '❌' ?></td>
-            <td class="px-2 sm:px-4 py-2 text-center whitespace-nowrap"><?= htmlspecialchars($r['created_at']) ?></td>
-            <td class="px-2 sm:px-4 py-2 text-center">
+            <td class="text-center whitespace-nowrap"><?= $r['is_active'] ? '✅' : '❌' ?></td>
+            <td class="text-center whitespace-nowrap"><?= htmlspecialchars($r['created_at']) ?></td>
+            <td class="text-center">
               <div class="ui-actions flex items-center justify-center space-x-1 sm:space-x-2">
                 <!-- Edit Button -->
                 <button type="button"
-                  class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center"
+                  class="ui-action-icon ui-action ui-action-edit"
                   onclick="editEvent('<?= $r['event_type_id'] ?>', '<?= htmlspecialchars(addslashes($r['event_name'])) ?>', '<?= htmlspecialchars(addslashes($r['description'])) ?>', <?= $r['is_active'] ?>)"
                   title="Edit" data-ui-action="edit" aria-label="Edit event type">
                   <i data-lucide="pencil" aria-hidden="true"></i>
@@ -159,7 +144,7 @@ $events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at
                 <!-- Delete Button -->
                 <button type="button"
                   onclick="openDeleteModal('<?= $r['event_type_id'] ?>', '<?= htmlspecialchars(addslashes($r['event_name'])) ?>')"
-                  class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center"
+                  class="ui-action-icon ui-action ui-action-delete"
                   title="Delete" data-ui-action="delete" aria-label="Delete event type">
                   <i data-lucide="trash-2" aria-hidden="true"></i>
                 </button>
@@ -194,8 +179,7 @@ $events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at
 
 </style>
 
-    </main>
-  </div>
+    <?php hr_shell_close(); ?>
 </div>
 <!-- Delete Confirmation Modal -->
 <div id="deleteModal" 
