@@ -125,14 +125,14 @@ test('the HR3 sidebar and tabs follow the flow; CCTV and the old anomaly check a
     assert.ok(out.timesheet.some(([p]) => p === '/timesheet/cutoff.php'));
     assert.equal(out.staffing, false);
 
-    for (const [file, key] of [['public/timeAndattendance/timenavbar.php', 'attendance'], ['public/shift/shiftnavbar.php', 'shift'], ['public/leave/leavenavbar.php', 'leave'],
-        ['public/claims/claimsnavbar.php', 'claims'], ['public/timesheet/timesheetnavbar.php', 'timesheet']]) {
-        const bar = read(file);
-        assert.match(bar, new RegExp(`hr_module_tabs\\('${key}'\\);`), `${file} shows the shared tabs`);
-        assert.doesNotMatch(bar, /\$roles/, `${file} no longer compares role names`);
+    // Like every other department, HR3 pages draw their tabs from hr_module_tabs_config(); no per-module navbar files.
+    for (const file of ['public/timeAndattendance/timenavbar.php', 'public/shift/shiftnavbar.php', 'public/leave/leavenavbar.php',
+        'public/claims/claimsnavbar.php', 'public/timesheet/timesheetnavbar.php', 'public/employee/employeeNavbar.php',
+        'public/user/userNavbar.php', 'public/user/settingNavbar.php']) {
+        assert.ok(!fs.existsSync(path.join(root, file)), `${file} is removed (shared tabs)`);
     }
     assert.ok(!fs.existsSync(path.join(root, 'public/timeAndattendance/cctvMonitoring.php')), 'the CCTV page is removed');
-    for (const file of ['public/timeAndattendance/timenavbar.php', 'app/Support/hr.php', 'app/Support/page_access.php', 'app/Support/navigation.php']) {
+    for (const file of ['app/Support/hr.php', 'app/Support/page_access.php', 'app/Support/navigation.php']) {
         assert.doesNotMatch(read(file), /cctv|GithubProject/i, `${file} has no CCTV link`);
     }
     for (const file of ['attendance_anomaly_report_csv', 'attendance_anomaly_report_excel', 'attendance_anomaly_report_pdf']) {

@@ -828,7 +828,7 @@ function goBack() {
                     <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
                 </div>
                 
-                <?php include __DIR__ . '/claimsnavbar.php'; ?>
+                <?php hr_module_tabs('claims'); ?>
                 
                 <!-- Employee Info Card -->
                 <div class="hr-card">

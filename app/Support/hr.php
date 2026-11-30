@@ -699,7 +699,7 @@ function hr_module_tabs_config(): array
             ['/ess/resign.php', 'Resignation', 'log-out', ['separation.request']],
         ]],
         // HR3 Workforce, in the order of the flow: plan and publish the roster → clock → exceptions and requests →
-        // cut-off → payroll. Old HR3 pages show the same tabs through their *navbar.php files.
+        // cut-off → payroll. Every page shows them through hr_shell_open() / hr_module_tabs().
         'shift' => ['Shift and schedule', [
             ['/staffing/planner.php', 'Staffing planner', 'trending-up', ['schedule.manage'], false, ['scope' => 'department']],
             ['/shift/assignShift.php', 'Roster', 'calendar-range', ['schedule.manage'], false, ['scope' => 'department']],

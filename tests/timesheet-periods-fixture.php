@@ -105,10 +105,8 @@ $template = substr($source, stripos($source, '<!doctype html>'));
 $template = str_replace([
     "<?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>",
     "<?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>",
-    "<?php include 'timesheetnavbar.php'; ?>",
 ], [
     '<?php hr3_partial_review_sidebar(); ?>', '<?php hr3_partial_review_header(); ?>',
-    '<?php include HR3_PUBLIC_ROOT . "/timesheet/timesheetnavbar.php"; ?>',
 ], $template);
 $template = str_replace('__DIR__', var_export(HR3_PUBLIC_ROOT . '/timesheet', true), $template);
 $template = hr3_partial_review_sanitize($template);

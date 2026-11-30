@@ -1232,7 +1232,7 @@ $currentTab = basename($_SERVER['SCRIPT_NAME'] ?? '');
 </nav>
 ```
 
-For Core HCM, add the new tabs (201 File, Job History, Government IDs) to the existing [employeeNavbar.php](../public/employee/employeeNavbar.php) instead of making a new tab bar.
+For Core HCM, add the new tabs (201 File, Job History, Government IDs) to the existing `employee` entry in `hr_module_tabs_config()` ([app/Support/hr.php](../app/Support/hr.php)) instead of making a new tab bar.
 
 **Page template.** This uses the same structure as [employee.php](../public/employee/employee.php). Keep that structure, because in-place navigation relies on the shell markers the sidebar include adds.
 
