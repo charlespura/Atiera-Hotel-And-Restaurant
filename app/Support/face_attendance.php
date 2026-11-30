@@ -2,21 +2,20 @@
 /**
  * Clock in / clock out after a face match, for the Python clock-in page (public/timeCheck/verifyPython.php).
  *
- * Same rules, tables and photo folders as public/timeCheck/verify.php (which is left unchanged):
- *   clock in   only on a scheduled shift (today's, or last night's overnight shift), not before the shift
- *              starts, not after it ends, and at most FA_GRACE_MINUTES after the start
- *   clock out  updates the same attendance row with the time, photo and hours worked
- * Two differences, because verify.php refuses these by mistake:
- *   - clocking out at or after the end of the shift is allowed (verify.php applies the clock-in window to
- *     clock-out too, so "Too late to clock in" at 17:00 for a shift ending at 17:00);
- *   - an overnight shift can be clocked out the next morning even when there is a new shift that day
- *     (verify.php finds the new day's shift first and says "Too early to clock in").
+ * Same tables and photo folders as public/timeCheck/verify.php, which now uses these rules too, so both kiosks
+ * decide the same way (docs/hr3-processes.md):
+ *   clock in   on a scheduled shift (today's, or last night's overnight shift), from attendance_early_minutes
+ *              (30) before the start until the shift ends. Paid time still starts at the shift start; a clock-in
+ *              later than attendance_grace_minutes (5) is late, counted from the start (app/Support/hr3_time.php).
+ *   clock out  updates the same attendance row, also after the shift end (overtime) and the next morning for an
+ *              overnight shift, until attendance_clock_out_hours (6) after the end. Then the timesheet is made.
  *
  *   fa_decide(...)  the rule itself, no database (tests/face-python.test.cjs)
  *   fa_record(...)  look up, decide and write
  */
 
-const FA_GRACE_MINUTES = 480;      // the same as $GRACE_MINUTES in verify.php
+const FA_EARLY_MINUTES = 30;       // defaults; the live values are the payroll settings attendance_*
+const FA_GRACE_MINUTES = 5;
 const FA_CLOCK_OUT_HOURS = 6;      // an open clock-in can be closed until 6 hours after its shift ends
 const FA_REPEAT_SECONDS = 120;     // the same person again within 2 minutes is a double scan, not a clock-out
 
@@ -39,8 +38,9 @@ function fa_shift_window(string $workDate, string $start, string $end, bool $ove
  *   $existing  the attendance row already saved for $schedule, or null
  * Returns ['action' => 'clock_in'|'clock_out'|'refuse', 'message' => ..., ...].
  */
-function fa_decide(?array $open, ?array $schedule, ?array $existing, DateTimeImmutable $now, string $name): array
+function fa_decide(?array $open, ?array $schedule, ?array $existing, DateTimeImmutable $now, string $name, array $rules = []): array
 {
+    $rules += ['early' => FA_EARLY_MINUTES, 'grace' => FA_GRACE_MINUTES, 'clock_out_hours' => FA_CLOCK_OUT_HOURS];
     $tz = $now->getTimezone();
     if ($open) {
         [, $openEnd] = fa_shift_window($open['work_date'], $open['start_time'], $open['end_time'], (bool) $open['is_overnight'], $tz);
@@ -49,7 +49,7 @@ function fa_decide(?array $open, ?array $schedule, ?array $existing, DateTimeImm
             return ['action' => 'refuse', 'type' => 'info',
                 'message' => "{$name} already clocked in at " . $clockIn->format('H:i') . '.'];
         }
-        if ($now <= $openEnd->modify('+' . FA_CLOCK_OUT_HOURS . ' hours')) {
+        if ($now <= $openEnd->modify('+' . (int) $rules['clock_out_hours'] . ' hours')) {
             return ['action' => 'clock_out', 'attendance' => $open];
         }
         // Too long after that shift: leave the missing clock-out for HR (Attendance Anomaly) and carry on.
@@ -68,18 +68,25 @@ function fa_decide(?array $open, ?array $schedule, ?array $existing, DateTimeImm
             'message' => "{$name}'s shift ended at " . $end->format('H:i') . ' without a clock-out. Please ask HR to add it.'];
     }
 
-    $graceEnd = $start->modify('+' . FA_GRACE_MINUTES . ' minutes');
-    if ($now < $start) {
-        return ['action' => 'refuse', 'type' => 'error', 'message' => '⏳ Too early to clock in. Your shift starts at ' . $start->format('H:i:s') . '.'];
-    }
-    if ($now > $end) {
+    $opens = $start->modify('-' . (int) $rules['early'] . ' minutes');
+    if ($now < $opens) {
         return ['action' => 'refuse', 'type' => 'error',
-            'message' => 'Too late to clock in. Your shift was ' . $start->format('H:i:s') . ' – ' . $end->format('H:i:s') . '.'];
+            'message' => '⏳ Too early to clock in. Clock-in opens at ' . $opens->format('H:i') . ' (your shift starts at ' . $start->format('H:i') . ').'];
     }
-    if ($now > $graceEnd) {
-        return ['action' => 'refuse', 'type' => 'error', 'message' => 'You are late. Allowed clock-in until ' . $graceEnd->format('H:i:s') . '.'];
+    if ($now >= $end) {
+        return ['action' => 'refuse', 'type' => 'error',
+            'message' => "{$name}'s shift ended at " . $end->format('H:i') . '. Ask your manager or HR to enter the attendance.'];
     }
-    return ['action' => 'clock_in', 'schedule' => $schedule];
+    $late = $now->getTimestamp() > $start->getTimestamp() + (int) $rules['grace'] * 60
+        ? (int) ceil(($now->getTimestamp() - $start->getTimestamp()) / 60) : 0;
+    return ['action' => 'clock_in', 'schedule' => $schedule, 'late_minutes' => $late];
+}
+
+/** The live attendance settings (hr3_rules()), in fa_decide() terms. */
+function fa_rules(): array
+{
+    $rules = hr3_rules();
+    return ['early' => $rules['early'], 'grace' => $rules['grace'], 'clock_out_hours' => $rules['clock_out_hours']];
 }
 
 /** Today's shift, or last night's overnight shift when now is inside it (the one running now wins). */
@@ -168,13 +175,15 @@ function fa_hours_text(float $hours): string
  */
 function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $now, string $photoDir): array
 {
+    require_once __DIR__ . '/hr3_time.php';
     $name = $person['name'];
     $decision = fa_decide(
         fa_open_attendance($db, $person['user_id'], $now),
         $schedule = fa_schedule_for($db, $person['employee_id'], $now),
         $schedule ? fa_attendance_for($db, $schedule['schedule_id'], $person['user_id']) : null,
         $now,
-        $name
+        $name,
+        fa_rules()
     );
     if ($decision['action'] === 'refuse') {
         return ['ok' => false, 'type' => $decision['type'], 'action' => 'refuse', 'message' => $decision['message'], 'speech' => $decision['message']];
@@ -197,10 +206,11 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
             $stmt->bind_param('ssss', $shift['schedule_id'], $person['user_id'], $at, $photo);
             $stmt->execute();
             $stmt->close();
-            return ['ok' => true, 'type' => 'success', 'action' => 'clock_in', 'schedule_id' => $shift['schedule_id'],
-                'time' => $now->format('H:i'),
+            $late = (int) ($decision['late_minutes'] ?? 0);
+            return ['ok' => true, 'type' => $late ? 'warning' : 'success', 'action' => 'clock_in', 'schedule_id' => $shift['schedule_id'],
+                'time' => $now->format('H:i'), 'late_minutes' => $late,
                 'shift' => $shift['shift_name'] . ' ' . substr((string) $shift['start_time'], 0, 5) . '–' . substr((string) $shift['end_time'], 0, 5),
-                'message' => "{$name} Clocked In! Shift: {$shift['shift_name']} ({$shift['start_time']}-{$shift['end_time']})",
+                'message' => "{$name} Clocked In! Shift: {$shift['shift_name']} ({$shift['start_time']}-{$shift['end_time']})" . ($late ? " · {$late} min late" : ''),
                 'speech' => "Welcome {$name}, you have successfully clocked in."];
         }
 
@@ -215,6 +225,11 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
         if ($changed !== 1) {
             @unlink($photo);
             return ['ok' => false, 'type' => 'info', 'action' => 'refuse', 'message' => "{$name} already clocked out for this shift.", 'speech' => ''];
+        }
+        try {
+            hr3_timesheet_sync(['schedule_id' => (string) $open['schedule_id']]); // the day's timesheet, with late / undertime / overtime
+        } catch (Throwable $error) {
+            error_log('Timesheet after clock-out failed: ' . $error->getMessage()); // the timesheet page makes it later
         }
         return ['ok' => true, 'type' => 'success', 'action' => 'clock_out', 'schedule_id' => $open['schedule_id'],
             'time' => $now->format('H:i'),

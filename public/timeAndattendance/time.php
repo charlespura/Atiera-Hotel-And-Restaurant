@@ -827,13 +827,24 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 
                 if ($clock_in) $clockInDT = "$work_date $clock_in:00";
                 if ($clock_out) $clockOutDT = "$work_date $clock_out:00";
+                // Overnight shift: a morning clock-in belongs to the next day, and a clock-out before the clock-in too.
+                if ($clockInDT && !empty($sched['is_overnight']) && $clock_in < '12:00') {
+                    $clockInDT = date('Y-m-d H:i:s', strtotime("$clockInDT +1 day"));
+                }
 
                 if ($clock_in && $clock_out) {
                     $inDT  = new DateTime($clockInDT);
                     $outDT = new DateTime($clockOutDT);
-                    if ($outDT < $inDT) $outDT->modify('+1 day');
+                    while ($outDT < $inDT) $outDT->modify('+1 day');
+                    $clockOutDT = $outDT->format('Y-m-d H:i:s'); // saved with the right date, not the work date
                     $seconds = $outDT->getTimestamp() - $inDT->getTimestamp();
                     $workedHours = max(0, $seconds / 3600);
+                }
+                require_once __DIR__ . '/../../app/Support/hr3_time.php';
+                if (hr3_locked($work_date)) {
+                    set_flash_message('error', "The payroll for {$work_date} is approved: its attendance can no longer change.");
+                    header('Location: ' . $_SERVER['PHP_SELF']);
+                    exit;
                 }
 
                 // Step 4: Insert / Update attendance
@@ -848,6 +859,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                     $ins->bind_param('sssssd', $schedule_id, $user_id, $clockInDT, $clockOutDT, $remarks, $workedHours);
 
                     if ($ins->execute()) {
+                        hr3_timesheet_reopen($user_id, $work_date); // the timesheet is recalculated and goes back for approval
+                        hr3_audit('attendance.manual.add', ['description' => "Added attendance for {$work_date}", 'details' => ['employee_id' => $employee_id, 'work_date' => $work_date, 'clock_in' => $clockInDT, 'clock_out' => $clockOutDT, 'remarks' => $remarks]]);
                         set_flash_message('success', "Attendance added for {$work_date}");
                     } else {
                         set_flash_message('error', "Insert Error: " . $ins->error);
@@ -863,6 +876,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                     $upd->bind_param('sssds', $clockInDT, $clockOutDT, $remarks, $workedHours, $attendance['attendance_id']);
 
                     if ($upd->execute()) {
+                        hr3_timesheet_reopen($user_id, $work_date); // the timesheet is recalculated and goes back for approval
+                        hr3_audit('attendance.manual.update', ['description' => "Corrected attendance for {$work_date}", 'details' => ['employee_id' => $employee_id, 'work_date' => $work_date, 'clock_in' => $clockInDT, 'clock_out' => $clockOutDT, 'remarks' => $remarks],
+                            'before' => ['clock_in' => $attendance['clock_in'] ?? null, 'clock_out' => $attendance['clock_out'] ?? null]]);
                         set_flash_message('success', "Attendance updated for {$work_date}");
                     } else {
                         set_flash_message('error', "Update Error: " . $upd->error);

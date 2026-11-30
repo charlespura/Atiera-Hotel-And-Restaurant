@@ -29,7 +29,8 @@ if (!$startDate || !$endDate || $startDate->format('Y-m-d') !== $viewStart || $e
 }
 require_once __DIR__ . '/../../app/Support/rbac.php'; // hr3_role(): role from permissions
 $role = hr3_role('timesheet');
-$employeeScope = $role === 'Employee' ? ' AND t.user_id = ?' : '';
+// Employees see their own row, department approvers their department (and themselves), HR everyone.
+$employeeScope = $role === 'Employee' ? ' AND t.user_id = ?' : ($role === 'Manager' ? ' AND (e.department_id = ? OR t.user_id = ?)' : '');
 $detailsQuery = $mainConn->prepare("
     SELECT 
         COALESCE(NULLIF(TRIM(CONCAT_WS(' ', NULLIF(e.first_name, ''), NULLIF(e.last_name, ''))), ''), 'N/A') AS employee_name,
@@ -55,6 +56,9 @@ $detailsQuery = $mainConn->prepare("
   $userId = $_SESSION['user_id'];
   if ($role === 'Employee') {
     $detailsQuery->bind_param('sss', $viewStart, $viewEnd, $userId);
+  } elseif ($role === 'Manager') {
+    $myDepartment = (string) ($_SESSION['department_id'] ?? '');
+    $detailsQuery->bind_param('ssss', $viewStart, $viewEnd, $myDepartment, $userId);
   } else {
     $detailsQuery->bind_param('ss', $viewStart, $viewEnd);
   }

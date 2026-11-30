@@ -52,229 +52,29 @@ include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $mainConn = $conn;
 
-// Auto-sync daily timesheet
-// ✅ Auto-sync daily timesheet (with Overnight Shift Handling)
-$syncSql = "
-INSERT INTO timesheet (
-    timesheet_id, user_id, schedule_id, period_start, period_end,
-    total_hours, break_hours, overtime_hours, undertime_hours, status
-)
-SELECT 
-    UUID(),
-    a.user_id,
-    a.schedule_id,
-    DATE(a.clock_in) AS period_start,
-    DATE(a.clock_in) AS period_end,
-
-    -- ✅ Actual total hours worked
-    ROUND(SUM(a.hours_worked), 2) AS total_hours,
-
-    -- ✅ Total break hours (in decimal)
-    IFNULL(SUM(TIMESTAMPDIFF(MINUTE, a.break_in, a.break_out)) / 60, 0) AS break_hours,
-
-    -- ✅ Compute shift duration in hours (handles overnight)
-    ROUND(SUM(
-        CASE 
-            WHEN a.hours_worked > (
-                (TIME_TO_SEC(
-                    TIMEDIFF(
-                        IF(s.end_time < s.start_time, ADDTIME(s.end_time, '24:00:00'), s.end_time),
-                        s.start_time
-                    )
-                ) / 60 - IFNULL(s.break_minutes, 0)
-                ) / 60
-            )
-            THEN a.hours_worked - (
-                (TIME_TO_SEC(
-                    TIMEDIFF(
-                        IF(s.end_time < s.start_time, ADDTIME(s.end_time, '24:00:00'), s.end_time),
-                        s.start_time
-                    )
-                ) / 60 - IFNULL(s.break_minutes, 0)
-                ) / 60
-            )
-            ELSE 0
-        END
-    ), 2) AS overtime_hours,
-
-    -- ✅ Compute Undertime hours
-    ROUND(SUM(
-        CASE 
-            WHEN a.hours_worked < (
-                (TIME_TO_SEC(
-                    TIMEDIFF(
-                        IF(s.end_time < s.start_time, ADDTIME(s.end_time, '24:00:00'), s.end_time),
-                        s.start_time
-                    )
-                ) / 60 - IFNULL(s.break_minutes, 0)
-                ) / 60
-            )
-            THEN (
-                (TIME_TO_SEC(
-                    TIMEDIFF(
-                        IF(s.end_time < s.start_time, ADDTIME(s.end_time, '24:00:00'), s.end_time),
-                        s.start_time
-                    )
-                ) / 60 - IFNULL(s.break_minutes, 0)
-                ) / 60
-            ) - a.hours_worked
-            ELSE 0
-        END
-    ), 2) AS undertime_hours,
-
-    'Pending' AS status
-
-FROM attendance a
-LEFT JOIN employee_schedules es ON a.schedule_id = es.schedule_id
-LEFT JOIN shifts s ON es.shift_id = s.shift_id
-WHERE a.clock_in IS NOT NULL
-GROUP BY a.user_id, a.schedule_id, DATE(a.clock_in)
-ON DUPLICATE KEY UPDATE
-    schedule_id = VALUES(schedule_id),
-    total_hours = VALUES(total_hours),
-    break_hours = VALUES(break_hours),
-    overtime_hours = VALUES(overtime_hours),
-    undertime_hours = VALUES(undertime_hours),
-    updated_at = NOW();
-";
-
-$timesheetsSince = $mainConn->query('SELECT NOW()')->fetch_row()[0]; // database time, to find the timesheets made below
-$mainConn->query($syncSql);
+// Timesheets are made from attendance and approved leave by the shared HR3 rules (app/Support/hr3_time.php):
+// late, undertime and overtime against the shift, and only Pending timesheets are ever recalculated.
+require_once __DIR__ . '/../../app/Support/hr3_time.php';
+$timesheetsSince = (string) hr_val('SELECT NOW()'); // database time on the connection that makes the timesheets (hr_db())
+try {
+    hr3_timesheet_sync($role === 'Employee' ? ['user_id' => (string) $userId] : []);
+} catch (Throwable $error) {
+    error_log('Timesheet sync failed: ' . $error->getMessage());
+}
 hr3_timesheets_waiting($timesheetsSince); // approvers hear about new timesheets, at most once a day per department
 
-// Handle single Approve/Reject
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'], $_POST['timesheet_id'])) {
-    $timesheet_id = $_POST['timesheet_id'];
-    $action = $_POST['timesheet_action'];
-
-    $changing = hr3_timesheets_changing([$timesheet_id], (string) $action);
-    $stmt = $mainConn->prepare("UPDATE timesheet SET status = ? WHERE timesheet_id = ?");
-    $stmt->bind_param('ss', $action, $timesheet_id);
-    $stmt->execute();
-    hr3_timesheets_decided($changing); // tell the employee
-    hr3_audit('timesheet.timesheet.' . (['Approved' => 'approve', 'Rejected' => 'reject'][$action] ?? 'update'), ['description' => $action . ' timesheet ' . $timesheet_id, 'details' => ['timesheet_id' => $timesheet_id, 'status' => $action, 'rows_changed' => $stmt->affected_rows]]);
-}
-
-// Handle bulk Approve/Reject
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['bulk_action'], $_POST['timesheet_ids'])) {
-    $bulk_action = $_POST['bulk_action'];
-    $ids = $_POST['timesheet_ids'];
-
-    if (!empty($ids) && in_array($bulk_action, ['Approved', 'Rejected'])) {
-        $escaped_ids = array_map(function($id) use ($mainConn) {
-            return "'" . $mainConn->real_escape_string($id) . "'";
-        }, $ids);
-        $ids_list = implode(',', $escaped_ids);
-        $changing = hr3_timesheets_changing($ids, $bulk_action);
-        $mainConn->query("UPDATE timesheet SET status='$bulk_action' WHERE timesheet_id IN ($ids_list)");
-        hr3_timesheets_decided($changing); // one message per employee
-        hr3_audit('timesheet.bulk.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$bulk_action], ['description' => $bulk_action . ' ' . count($ids) . ' timesheet(s)', 'details' => ['timesheet_ids' => $ids, 'status' => $bulk_action, 'rows_changed' => $mainConn->affected_rows]]);
-    }
-}
-
-// ==========================
-// APPLY APPROVED LEAVE TO TIMESHEET
-// ==========================
-$leaveSql = "
-SELECT 
-    lr.leave_request_id,
-    e.user_id,               -- ✅ CORRECT FOR TIMESHEET
-    lr.start_date,
-    lr.end_date,
-    lt.leave_name,
-    lt.is_paid
-FROM leave_requests lr
-JOIN employees e 
-    ON lr.employee_id = e.employee_id
-JOIN leave_types lt 
-    ON lr.leave_type_id = lt.leave_type_id
-WHERE lr.status = 'Approved'
-";
-
-$leaveRes = $mainConn->query($leaveSql);
-
-if ($leaveRes && $leaveRes->num_rows > 0) {
-
-    while ($leave = $leaveRes->fetch_assoc()) {
-
-        // ✅ USE user_id (NOT employee_id)
-        $userIdTS = $leave['user_id'];
-        if (empty($userIdTS)) continue; // safety check
-
-        $start = strtotime($leave['start_date']);
-        $end   = strtotime($leave['end_date']);
-        $leaveName = $leave['leave_name'];
-        $isPaid = (int)$leave['is_paid'];
-
-        // Company standard hours
-        $paidHours = $isPaid ? 8 : 0;
-
-        for ($date = $start; $date <= $end; $date = strtotime('+1 day', $date)) {
-
-            // OPTIONAL: Skip weekends
-            if (date('N', $date) >= 6) continue;
-
-            $workDate = date('Y-m-d', $date);
-            $remarks = $leaveName . ($isPaid ? ' (Paid)' : ' (Unpaid)');
-
-            // Check if timesheet already exists
-            $stmtCheck = $mainConn->prepare("
-                SELECT timesheet_id, remarks 
-                FROM timesheet
-                WHERE user_id = ?
-                  AND period_start = ?
-            ");
-            $stmtCheck->bind_param("ss", $userIdTS, $workDate);
-            $stmtCheck->execute();
-            $existing = $stmtCheck->get_result()->fetch_assoc();
-            $stmtCheck->close();
-
-            if ($existing) {
-                // Only override empty or existing leave records
-                if ($existing['remarks'] === null || str_contains($existing['remarks'], 'Leave')) {
-                    $stmtUpdate = $mainConn->prepare("
-                        UPDATE timesheet
-                        SET total_hours = ?,
-                            overtime_hours = 0,
-                            undertime_hours = 0,
-                            break_hours = 0,
-                            status = 'Approved',
-                            remarks = ?
-                        WHERE timesheet_id = ?
-                    ");
-                    $stmtUpdate->bind_param(
-                        "dss",
-                        $paidHours,
-                        $remarks,
-                        $existing['timesheet_id']
-                    );
-                    $stmtUpdate->execute();
-                    $stmtUpdate->close();
-                }
-            } else {
-                // Insert new leave timesheet
-                $stmtInsert = $mainConn->prepare("
-                    INSERT INTO timesheet
-                    (timesheet_id, user_id, schedule_id, period_start, period_end,
-                     total_hours, break_hours, overtime_hours, undertime_hours,
-                     late_minutes, break_violation, status, remarks, created_at)
-                    VALUES
-                    (UUID(), ?, NULL, ?, ?, ?, 0, 0, 0, 0, 0, 'Approved', ?, NOW())
-                ");
-
-                $stmtInsert->bind_param(
-                    "sssds",
-                    $userIdTS,
-                    $workDate,
-                    $workDate,
-                    $paidHours,
-                    $remarks
-                );
-
-                $stmtInsert->execute();
-                $stmtInsert->close();
-            }
-        }
+// Approve / reject (forms without JavaScript): timesheet.approve for the employee's department, never your own,
+// only Pending, never on a date whose payroll is approved (hr3_timesheet_decide()).
+$timesheetPost = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['timesheet_action'], $_POST['timesheet_id']) || isset($_POST['bulk_action'], $_POST['timesheet_ids']))) {
+    $postAction = (string) ($_POST['timesheet_action'] ?? $_POST['bulk_action']);
+    $postIds = isset($_POST['timesheet_ids']) ? (array) $_POST['timesheet_ids'] : [(string) $_POST['timesheet_id']];
+    $changing = hr3_timesheets_changing($postIds, $postAction, true);
+    $timesheetPost = hr3_timesheet_decide($postIds, $postAction, (string) ($_POST['review_note'] ?? ''));
+    hr3_timesheets_decided(array_values(array_intersect($changing, $timesheetPost['changed'])));
+    if ($timesheetPost['changed']) {
+        hr3_audit('timesheet.bulk.' . (['Approved' => 'approve', 'Rejected' => 'reject'][$postAction] ?? 'update'),
+            ['description' => $postAction . ' ' . count($timesheetPost['changed']) . ' timesheet(s)', 'details' => ['timesheet_ids' => $timesheetPost['changed'], 'skipped' => $timesheetPost['skipped']]]);
     }
 }
 
@@ -1941,7 +1741,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const result = await response.json();
 
         if (result.status === 'success') {
-          selectedIds.forEach(id => {
+          (result.changed || selectedIds).forEach(id => {
             const row = document.querySelector(`input[value="${id}"]`)?.closest('tr');
             if (!row) return;
 
@@ -1970,7 +1770,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
           });
 
-          alert(`✅ ${result.count} timesheet(s) ${action.toLowerCase()} successfully!`);
+          alert(`✅ ${result.count} timesheet(s) ${action.toLowerCase()} successfully!` + (result.message ? `\n${result.message}` : ''));
         } else {
           alert('Error: ' + result.message);
         }

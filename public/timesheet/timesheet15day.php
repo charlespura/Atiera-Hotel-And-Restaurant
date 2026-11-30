@@ -36,31 +36,14 @@ include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $mainConn = $conn;
 
-// Auto-sync daily timesheet
-$syncSql = "
-INSERT INTO timesheet (
-    timesheet_id, user_id, schedule_id, period_start, period_end, total_hours, break_hours, status
-)
-SELECT 
-    UUID(),
-    a.user_id,
-    a.schedule_id,
-    DATE(a.clock_in) AS period_start,
-    DATE(a.clock_in) AS period_end,
-    SUM(a.hours_worked) AS total_hours,
-    IFNULL(SUM(TIMESTAMPDIFF(MINUTE, a.break_in, a.break_out)) / 60, 0) AS break_hours,
-    'Pending' AS status
-FROM attendance a
-WHERE a.clock_in IS NOT NULL
-GROUP BY a.user_id, a.schedule_id, DATE(a.clock_in)
-ON DUPLICATE KEY UPDATE
-    schedule_id = VALUES(schedule_id),
-    total_hours = VALUES(total_hours),
-    break_hours = VALUES(break_hours),
-    updated_at = NOW()
-";
-$timesheetsSince = $mainConn->query('SELECT NOW()')->fetch_row()[0]; // database time, to find the timesheets made below
-$mainConn->query($syncSql);
+// Timesheets come from the shared HR3 rules (app/Support/hr3_time.php); only Pending ones are recalculated.
+require_once __DIR__ . '/../../app/Support/hr3_time.php';
+$timesheetsSince = (string) hr_val('SELECT NOW()'); // database time on the connection that makes the timesheets (hr_db())
+try {
+    hr3_timesheet_sync($role === 'Employee' ? ['user_id' => (string) $userId] : []);
+} catch (Throwable $error) {
+    error_log('Timesheet sync failed: ' . $error->getMessage());
+}
 hr3_timesheets_waiting($timesheetsSince); // approvers hear about new timesheets, at most once a day per department
 
 // --- FILTERS ---
@@ -110,15 +93,9 @@ SELECT
     d.name AS department_name,
     p.title AS position_title,
     
-    -- Calculate 15-day period range
-    DATE_ADD(
-        DATE(t.period_start) - INTERVAL (DAY(t.period_start)-1) DAY,
-        INTERVAL (FLOOR((DAY(t.period_start)-1)/15)*15) DAY
-    ) AS period_start_15,
-    DATE_ADD(
-        DATE(t.period_start) - INTERVAL (DAY(t.period_start)-1) DAY,
-        INTERVAL (FLOOR((DAY(t.period_start)-1)/15)*15 + 14) DAY
-    ) AS period_end_15,
+    -- Semi-monthly pay periods: 1-15 and 16 to the last day of the month
+    IF(DAY(t.period_start) <= 15, DATE_FORMAT(t.period_start, '%Y-%m-01'), DATE_FORMAT(t.period_start, '%Y-%m-16')) AS period_start_15,
+    IF(DAY(t.period_start) <= 15, DATE_FORMAT(t.period_start, '%Y-%m-15'), LAST_DAY(t.period_start)) AS period_end_15,
     
     -- Sum the work data
     SUM(t.total_hours) AS total_hours,
@@ -271,26 +248,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
     }
 
     if (in_array($action, ['Approved', 'Rejected'], true) && !empty($periodStart) && !empty($periodEnd)) {
-        // The timesheets this changes, so each employee hears once about their own (not about ones already decided)
-        $changing = array_column(hr3n_rows(hr3n_db('main'), 'SELECT timesheet_id FROM timesheet WHERE period_start >= ? AND period_end <= ? AND status <> ?',
-            [$periodStart, $periodEnd, $action]), 'timesheet_id');
-        $stmt = $mainConn->prepare("
-            UPDATE timesheet
-            SET status = ?, updated_at = NOW()
-            WHERE period_start >= ? AND period_end <= ?
-        ");
-        $stmt->bind_param('sss', $action, $periodStart, $periodEnd);
-        $stmt->execute();
-        hr3_timesheets_decided($changing); // one message per employee for the period
-        hr3_audit('timesheet.period.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], ['description' => $action . " all timesheets from $periodStart to $periodEnd (" . $stmt->affected_rows . ' changed)', 'details' => ['period_start' => $periodStart, 'period_end' => $periodEnd, 'status' => $action, 'rows_changed' => $stmt->affected_rows]]);
+        // Every PENDING timesheet of the period that this approver may decide: their department (or all for HR),
+        // not their own, not on a date with an approved payroll (hr3_timesheet_decide()).
+        [$scopeSql, $scopeArgs] = hr_scope_filter('timesheet.approve', 'e');
+        $ids = array_column(hr_all("SELECT t.timesheet_id FROM timesheet t JOIN employees e ON e.user_id = t.user_id
+                                     WHERE t.status = 'Pending' AND t.period_start BETWEEN ? AND ? AND $scopeSql",
+            [$periodStart, $periodEnd, ...$scopeArgs]), 'timesheet_id');
+        $changing = hr3_timesheets_changing($ids, $action, true);
+        $decided = hr3_timesheet_decide($ids, $action);
+        hr3_timesheets_decided(array_values(array_intersect($changing, $decided['changed']))); // one message per employee
+        hr3_audit('timesheet.period.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], ['description' => $action . " pending timesheets from $periodStart to $periodEnd (" . count($decided['changed']) . ' changed)', 'details' => ['period_start' => $periodStart, 'period_end' => $periodEnd, 'status' => $action, 'changed' => $decided['changed'], 'skipped' => $decided['skipped']]]);
 
-        if ($stmt->affected_rows > 0) {
-            $_SESSION['message'] = "All timesheets from $periodStart to $periodEnd set to $action.";
-        } else {
-            $_SESSION['message'] = "No matching timesheets found for that period.";
-        }
-
-        $stmt->close();
+        $skippedCount = count($decided['skipped']);
+        $_SESSION['message'] = $decided['changed']
+            ? count($decided['changed']) . " pending timesheet(s) from $periodStart to $periodEnd set to $action." . ($skippedCount ? " $skippedCount skipped (your own, or the payroll is approved)." : '')
+            : 'No pending timesheets you can decide in that period.';
     } else {
         $_SESSION['message'] = "Invalid action or missing period range.";
     }
@@ -302,33 +274,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
 
 
 // === FETCH GROUPED 15-DAY PERIODS ===
-$periodScope = $role === 'Employee' ? 'WHERE user_id = ?' : '';
+[$periodScopeSql, $periodScopeArgs] = $role === 'Employee' ? ['t.user_id = ?', [(string) $userId]] : hr_scope_filter('timesheet.approve', 'e');
+$periodScope = 'JOIN employees e ON e.user_id = t.user_id WHERE ' . $periodScopeSql;
 $periodSql = "
     SELECT
         CASE 
-            WHEN DAY(period_start) <= 15 
-                THEN DATE_FORMAT(period_start, '%Y-%m-01')
-            ELSE DATE_FORMAT(DATE_ADD(period_start, INTERVAL 15-DAY(period_start)+1 DAY), '%Y-%m-16')
+            WHEN DAY(t.period_start) <= 15 
+                THEN DATE_FORMAT(t.period_start, '%Y-%m-01')
+            ELSE DATE_FORMAT(t.period_start, '%Y-%m-16')
         END AS period_start_15,
         CASE 
-            WHEN DAY(period_start) <= 15 
-                THEN DATE_FORMAT(period_start, '%Y-%m-15')
-            ELSE LAST_DAY(period_start)
+            WHEN DAY(t.period_start) <= 15 
+                THEN DATE_FORMAT(t.period_start, '%Y-%m-15')
+            ELSE LAST_DAY(t.period_start)
         END AS period_end_15,
-        GROUP_CONCAT(DISTINCT status) AS statuses
-    FROM timesheet
+        GROUP_CONCAT(DISTINCT t.status) AS statuses
+    FROM timesheet t
     $periodScope
     GROUP BY period_start_15, period_end_15
     ORDER BY period_start_15 DESC
 ";
-if ($role === 'Employee') {
-    $periodsStatement = $mainConn->prepare($periodSql);
-    $periodsStatement->bind_param('s', $userId);
-    $periodsStatement->execute();
-    $periodsQuery = $periodsStatement->get_result();
-} else {
-    $periodsQuery = $mainConn->query($periodSql);
-}
+$periodsQuery = hr_q($periodSql, $periodScopeArgs)->get_result();
 ?>
 
 <!DOCTYPE html>
@@ -352,7 +318,7 @@ if ($role === 'Employee') {
             </div>
             <?php include __DIR__ . '/timesheetnavbar.php'; ?>
 
-            <?php $canEdit = in_array($role, ['Manager', 'Admin']); ?>
+            <?php $canEdit = in_array(hr_scope('timesheet.approve'), ['department', 'all'], true); ?>
             <section class="timesheet-periods-workspace" aria-labelledby="periodsHeading">
                 <header class="timesheet-periods-heading">
                     <div>
@@ -414,7 +380,7 @@ if ($role === 'Employee') {
                                                         <input type="hidden" name="period_start_15" value="<?= htmlspecialchars($periodStart) ?>">
                                                         <input type="hidden" name="period_end_15" value="<?= htmlspecialchars($periodEnd) ?>">
                                                         <input type="hidden" name="timesheet_action" value="Approved">
-                                                        <button type="submit" class="ui-action ui-action-approve ui-action-icon" title="Approve period" aria-label="Approve all timesheets for <?= htmlspecialchars($periodLabel) ?>">
+                                                        <button type="submit" class="ui-action ui-action-approve ui-action-icon" title="Approve period" aria-label="Approve the pending timesheets you can decide for <?= htmlspecialchars($periodLabel) ?>">
                                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
                                                         </button>
                                                     </form>
@@ -422,7 +388,7 @@ if ($role === 'Employee') {
                                                         <input type="hidden" name="period_start_15" value="<?= htmlspecialchars($periodStart) ?>">
                                                         <input type="hidden" name="period_end_15" value="<?= htmlspecialchars($periodEnd) ?>">
                                                         <input type="hidden" name="timesheet_action" value="Rejected">
-                                                        <button type="submit" class="ui-action ui-action-reject ui-action-icon" title="Reject period" aria-label="Reject all timesheets for <?= htmlspecialchars($periodLabel) ?>">
+                                                        <button type="submit" class="ui-action ui-action-reject ui-action-icon" title="Reject period" aria-label="Reject the pending timesheets you can decide for <?= htmlspecialchars($periodLabel) ?>">
                                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
                                                         </button>
                                                     </form>
