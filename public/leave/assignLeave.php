@@ -39,7 +39,7 @@ updateModuleHeartbeat('Leave Management');
 <?php hr_shell_open('Leave Management | Assign Leave', 'leave'); ?>
 
 
-      <div class="space-y-6">
+      <div class="hr-card">
 
 
 

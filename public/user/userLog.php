@@ -88,9 +88,9 @@ $failureRate = $totalAttempts > 0
     : "0.00";
 ?>
 
-<div class="space-y-6">
+<div class="hr-card">
 
-<div class="space-y-6 flex flex-col font-sans">
+<div class="hr-card flex flex-col font-sans">
     <div class="flex justify-between items-center mb-6 ">
 
         <div>
@@ -135,7 +135,7 @@ $failureRate = $totalAttempts > 0
     </div>
 </div>
 
-<div class="space-y-6 flex flex-col font-sans">
+<div class="hr-card flex flex-col font-sans">
     <div class="flex justify-between items-center mb-6">
         <div>
             <h3 class="hr-card-title text-red-600 leading-tight">Failed Login Activity</h3>

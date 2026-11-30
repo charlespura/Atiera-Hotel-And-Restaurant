@@ -181,7 +181,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
       <!-- ADMIN AREA -->
       <?php if ($accessScope !== 'own'): ?>
 
-      <div class="space-y-6">
+      <div class="hr-card">
         <!-- Display Message -->
         <?php if (!empty($message)): ?>
         <?php

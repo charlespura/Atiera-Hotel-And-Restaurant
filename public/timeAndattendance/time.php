@@ -1004,7 +1004,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
     <?php hr_shell_open('Time and Attendance | AI Analytics', 'attendance'); ?>
 
       <!-- Attendance Dashboard -->
-      <div class="space-y-6 attendance-dashboard page-panel">
+      <div class="hr-card attendance-dashboard page-panel">
         <?php
         $userId = $_SESSION['user_id'] ?? null;
         $employeeId = $_SESSION['employee_id'] ?? null;

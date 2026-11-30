@@ -13,7 +13,7 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 <?php hr_shell_open('Leave Management | Leave Types', 'leave'); ?>
 
 
-      <div class="space-y-6">
+      <div class="hr-card">
 
 <?php
 error_reporting(E_ALL);

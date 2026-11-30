@@ -461,7 +461,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
 <?php hr_shell_open('Shift and Schedule | Assign Shift', 'shift'); ?>
 
 
-        <div class="space-y-6 page-panel">
+        <div class="hr-card page-panel">
           <?php
           if (session_status() === PHP_SESSION_NONE) {
               session_start();
