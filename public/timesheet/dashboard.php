@@ -1,1542 +1,662 @@
 <?php
-require_once __DIR__ . '/../../app/Support/navigation.php';
-
+/**
+ * Dashboard: the first page after sign-in, for every role. Data comes from app/Support/dashboard.php.
+ *
+ *  1. Welcome banner: greeting, what this person sees (company, department or own records), quick actions and My day
+ *     (today's shift, clock-in, leave).
+ *  2. Needs your attention: My approvals by kind plus other to-dos, most urgent first.
+ *  3. Department snapshot: a figure for each department the person has a permission in (partials/hr-overview.php).
+ *  4. Workforce, for attendance.view at department or all scope: today, trends, who is out, attendance watch, activity.
+ *     The department filter is only for all scope; department scope always sees its own department.
+ *     Personal view, for own scope: my month, the last 14 days, leave balances, shifts and requests.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-error_reporting(E_ALL);
-
-// Include heartbeat file
-require_once __DIR__ . '/../../config/heartbeat.php';
+require_once HR3_ROOT . '/app/Support/dashboard.php';
+require_once HR3_ROOT . '/config/heartbeat.php';
 updateModuleHeartbeat('HR3 Dashboard');
 
-// ==========================
-// SESSION DATA
-// ==========================
-$userId     = $_SESSION['user_id'] ?? null;
-$employeeId = $_SESSION['employee_id'] ?? null;
-$roles      = $_SESSION['roles'] ?? 'Employee';
+$me = hr_me();
+$scope = dash_scope();
+$team = $scope !== 'own';
+$withPay = dash_can_see_pay();
+$departments = $scope === 'all' ? hr_all('SELECT department_id, name FROM departments ORDER BY name') : [];
+$department = in_array(hr_get('dept'), array_column($departments, 'department_id'), true) ? hr_get('dept') : '';
+$days = in_array((int) hr_get('days'), DASH_PERIODS, true) ? (int) hr_get('days') : 30;
 
-// ==========================
-// RBAC: pick the dashboard view from permissions, not the role name.
-//   attendance.view scope all → organisation view, department → department view, own → personal view.
-// $roles below is only this page's view switch. Without loaded permissions (migration not
-// imported) the original role-name behaviour is kept.
-// ==========================
-require_once __DIR__ . '/../../app/Support/hr.php';
-$canSeeSalaryTotals = in_array($roles, ['Admin', 'Manager'], true);
-if (!empty($_SESSION['permissions'])) {
-    $dashboardScope = hr_scope('attendance.view');
-    $roles = $dashboardScope === 'all' ? 'Admin' : ($dashboardScope === 'department' ? 'Manager' : 'Employee');
-    // Salary totals are sensitive: only for people allowed to see salaries beyond their own.
-    $canSeeSalaryTotals = hr_scope_at_least('employee.sensitive.view', 'department');
+$overview = dash_overview();
+$todos = $overview['todos'];
+$myDay = dash_my_day();
+$quick = dash_quick_actions($overview['approvals']);
+$workforce = $team ? dash_workforce($scope, $department, $days, $withPay) : null;
+$personal = $team ? null : dash_personal();
+
+$employee = hr_one('SELECT e.first_name, e.preferred_name, d.name department FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE e.employee_id = ?',
+    [(string) ($me['employee_id'] ?? '')]);
+$firstName = trim((string) ($employee['preferred_name'] ?? '')) ?: trim((string) ($employee['first_name'] ?? '')) ?: (string) $me['name'];
+$hour = (int) date('G');
+$greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
+$departmentName = trim((string) ($employee['department'] ?? ''));
+$filteredName = $department !== '' ? (string) (array_column($departments, 'name', 'department_id')[$department] ?? '') : '';
+$scopeLabel = match ($scope) {
+    'all' => 'Company-wide view',
+    'department' => 'Your department' . ($departmentName !== '' ? ': ' . $departmentName : ''),
+    default => 'Your own records',
+};
+$query = array_filter(['dept' => $department, 'days' => $days !== 30 ? $days : null]);
+$selfUrl = hr3_url('/timesheet/dashboard.php') . ($query ? '?' . http_build_query($query) : '');
+$inboxUrl = dash_link('/approvals/inbox.php');
+$plural = static fn (int $n, string $word): string => $n . ' ' . $word . ($n === 1 ? '' : 's');
+$num = static fn (float $v): string => rtrim(rtrim(number_format($v, 1), '0'), '.');
+$pct = static fn (?float $v): string => $v === null ? '—' : $num($v) . '%';
+
+$stateLabels = ['on_time' => 'Present', 'late' => 'Late', 'absent' => 'Absent', 'not_in' => 'Not in', 'leave' => 'Leave', 'holiday' => 'Holiday', 'upcoming' => 'Shift', 'off' => 'Off'];
+
+// Chart data: attendance per day and leave days per month (also shown as tables).
+$chartData = null;
+if ($workforce) {
+    $trend = $workforce['trend'];
+    $months = $workforce['leave_months'];
+    $thisMonth = date('Y-m');
+    $chartData = [
+        'trend' => [
+            'labels' => array_map(static fn ($d) => date('M j', strtotime($d)), array_keys($trend)),
+            'expected' => array_values(array_map(static fn ($t) => $t['scheduled'] - $t['leave'], $trend)),
+            'present' => array_values(array_column($trend, 'present')),
+            'late' => array_values(array_column($trend, 'late')),
+        ],
+        'leave' => [
+            'labels' => array_map(static fn ($m) => date('M Y', strtotime("$m-01")), array_keys($months)),
+            'days' => array_values(array_column($months, 'days')),
+            'ahead' => array_map(static fn ($m) => $m > $thisMonth, array_keys($months)),
+        ],
+    ];
 }
-
-// ==========================
-// CONNECT TO BOTH DATABASES
-// ==========================
-include __DIR__ . '/../../config/database/employee.php'; // employees DB
-$empConn = $conn;
-
-include __DIR__ . '/../../config/database/main.php';    // shifts/attendance DB
-$shiftConn = $conn;
-
-// ==========================
-// GET MANAGER DEPARTMENT
-// ==========================
-$userDeptId = null;
-if ($roles === 'Manager' && !empty($employeeId)) {
-    $stmt = $empConn->prepare("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1");
-    $stmt->bind_param("s", $employeeId);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    if ($row = $res->fetch_assoc()) {
-        $userDeptId = $row['department_id'];
-    }
-    $stmt->close();
-}
-
-// ==========================
-// HELPER: DEPARTMENT FILTERS
-// ==========================
-$deptFilter = ($roles === 'Manager' && !empty($userDeptId)) 
-    ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
-    : "";
-
-// ==========================
-// EMPLOYEES SUMMARY
-// ==========================
-$totalEmployees  = $empConn->query("
-    SELECT COUNT(*) AS c FROM employees e WHERE 1=1" . 
-    ($roles === 'Manager' ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
-)->fetch_assoc()['c'] ?? 0;
-
-$activeEmployees = $empConn->query("
-    SELECT COUNT(*) AS c FROM employees e WHERE e.status = 1" . 
-    ($roles === 'Manager' ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
-)->fetch_assoc()['c'] ?? 0;
-
-$onLeaveEmployees = $empConn->query("
-    SELECT COUNT(*) AS c FROM employees e WHERE e.status = 2" . 
-    ($roles === 'Manager' ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
-)->fetch_assoc()['c'] ?? 0;
-
-$inactiveEmployees = $empConn->query("
-    SELECT COUNT(*) AS c FROM employees e WHERE e.status NOT IN (1,2)" . 
-    ($roles === 'Manager' ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
-)->fetch_assoc()['c'] ?? 0;
-
-// ==========================
-// DEPARTMENT STATS
-// ==========================
-$departmentStats = $empConn->query("
-    SELECT d.name, COUNT(e.employee_id) as emp_count
-    FROM departments d
-    LEFT JOIN employees e ON e.department_id = d.department_id
-    GROUP BY d.department_id
-    ORDER BY emp_count DESC
-    LIMIT 5
-");
-
-// ==========================
-// CLAIMS SUMMARY
-// ==========================
-$claimsData = $shiftConn->query("
-    SELECT 
-        COUNT(*) as total,
-        SUM(CASE WHEN c.status NOT IN ('Cancelled', 'Rejected') THEN 1 ELSE 0 END) as active,
-        SUM(CASE WHEN c.status IN ('Pending', 'Initiated', 'Submitted') THEN 1 ELSE 0 END) as pending,
-        SUM(CASE WHEN c.status = 'Approved' THEN 1 ELSE 0 END) as approved,
-        SUM(CASE WHEN c.status = 'Rejected' THEN 1 ELSE 0 END) as rejected,
-        SUM(CASE WHEN c.status = 'Cancelled' THEN 1 ELSE 0 END) as cancelled,
-        IFNULL(SUM(c.total_amount),0) as total_amount,
-        IFNULL(SUM(CASE WHEN c.status = 'Approved' THEN c.total_amount ELSE 0 END),0) as approved_amount
-    FROM claims c
-    JOIN employees e ON e.employee_id = c.employee_id
-    WHERE 1=1 $deptFilter
-")->fetch_assoc();
-
-$totalClaims = $claimsData['total'] ?? 0;
-$activeClaims = $claimsData['active'] ?? 0;
-$pendingClaims = $claimsData['pending'] ?? 0;
-$approvedClaims = $claimsData['approved'] ?? 0;
-$rejectedClaims = $claimsData['rejected'] ?? 0;
-$cancelledClaims = $claimsData['cancelled'] ?? 0;
-$totalClaimsAmount = $claimsData['total_amount'] ?? 0;
-$approvedClaimsAmount = $claimsData['approved_amount'] ?? 0;
-
-// ==========================
-// LEAVE SUMMARY
-// ==========================
-$leaveData = $shiftConn->query("
-    SELECT 
-        COUNT(*) as total,
-        SUM(CASE WHEN lr.status = 'Pending' THEN 1 ELSE 0 END) as pending,
-        SUM(CASE WHEN lr.status = 'Approved' THEN 1 ELSE 0 END) as approved,
-        SUM(CASE WHEN lr.status = 'Rejected' THEN 1 ELSE 0 END) as rejected,
-        SUM(CASE WHEN lr.status = 'Cancelled' THEN 1 ELSE 0 END) as cancelled,
-        IFNULL(SUM(lr.total_days),0) as total_days
-    FROM leave_requests lr
-    JOIN employees e ON e.employee_id = lr.employee_id
-    WHERE 1=1 $deptFilter
-")->fetch_assoc();
-
-$totalLeave = $leaveData['total'] ?? 0;
-$pendingLeave = $leaveData['pending'] ?? 0;
-$approvedLeave = $leaveData['approved'] ?? 0;
-$rejectedLeave = $leaveData['rejected'] ?? 0;
-$cancelledLeave = $leaveData['cancelled'] ?? 0;
-$totalLeaveDays = $leaveData['total_days'] ?? 0;
-
-// ==========================
-// ATTENDANCE / ANOMALIES
-// ==========================
-$totalAnomalies = $shiftConn->query("
-    SELECT COUNT(*) AS c
-    FROM attendance_anomalies aa
-    JOIN employees e ON e.employee_id = aa.employee_id
-    WHERE 1=1 $deptFilter
-")->fetch_assoc()['c'] ?? 0;
-
-$criticalAnomalies = $shiftConn->query("
-    SELECT COUNT(*) AS c
-    FROM attendance_anomalies aa
-    JOIN employees e ON e.employee_id = aa.employee_id
-    WHERE aa.anomaly_score >= 70 $deptFilter
-")->fetch_assoc()['c'] ?? 0;
-
-$totalAttendance = $shiftConn->query("
-    SELECT COUNT(*) AS c
-    FROM attendance a
-    JOIN employees e ON e.user_id = a.user_id
-    WHERE 1=1 $deptFilter
-")->fetch_assoc()['c'] ?? 0;
-
-$attendanceToday = $shiftConn->query("
-    SELECT COUNT(DISTINCT a.user_id) AS c
-    FROM attendance a
-    JOIN employees e ON e.user_id = a.user_id
-    WHERE DATE(a.clock_in) = CURDATE() $deptFilter
-")->fetch_assoc()['c'] ?? 0;
-
-$avgHoursToday = $shiftConn->query("
-    SELECT IFNULL(AVG(a.hours_worked),0) AS avg_hours
-    FROM attendance a
-    JOIN employees e ON e.user_id = a.user_id
-    WHERE DATE(a.clock_in) = CURDATE() $deptFilter
-")->fetch_assoc()['avg_hours'] ?? 0;
-
-// ==========================
-// WEEKLY ATTENDANCE TREND - FIXED
-// ==========================
-$chartLabels = [];
-$chartCounts = [];
-
-$attendanceQuery = $shiftConn->query("
-    SELECT 
-        DATE(a.clock_in) AS d, 
-        COUNT(DISTINCT a.user_id) AS unique_employees
-    FROM attendance a
-    JOIN employees e ON e.user_id = a.user_id
-    WHERE a.clock_in >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
-    AND a.clock_in < CURDATE()
-    AND 1=1 $deptFilter
-    GROUP BY DATE(a.clock_in)
-    ORDER BY d ASC
-");
-
-if ($attendanceQuery && $attendanceQuery->num_rows > 0) {
-    while ($row = $attendanceQuery->fetch_assoc()) {
-        $chartLabels[] = date('M d', strtotime($row['d']));
-        $chartCounts[] = (int)$row['unique_employees'];
-    }
-} else {
-    // Fallback data for the last 7 days
-    for ($i = 6; $i >= 0; $i--) {
-        $chartLabels[] = date('M d', strtotime("-$i days"));
-        $chartCounts[] = 0;
-    }
-}
-
-// ==========================
-// CLAIMS TREND (Last 7 days)
-// ==========================
-$claimsTrendData = [];
-$claimsTrendLabels = [];
-
-$claimsTrendQuery = $shiftConn->query("
-    SELECT 
-        DATE(c.created_at) AS claim_date, 
-        c.status, 
-        COUNT(*) AS total
-    FROM claims c
-    JOIN employees e ON e.employee_id = c.employee_id
-    WHERE c.created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
-    AND 1=1 $deptFilter
-    GROUP BY DATE(c.created_at), c.status
-    ORDER BY DATE(c.created_at) ASC
-");
-
-if ($claimsTrendQuery) {
-    while ($row = $claimsTrendQuery->fetch_assoc()) {
-        $date = $row['claim_date'];
-        $status = $row['status'];
-        $total = (int)$row['total'];
-        
-        if (!in_array($date, $claimsTrendLabels)) {
-            $claimsTrendLabels[] = $date;
-        }
-        
-        if (!isset($claimsTrendData[$status])) {
-            $claimsTrendData[$status] = [];
-        }
-        $claimsTrendData[$status][$date] = $total;
-    }
-}
-
-// ==========================
-// LEAVE TREND (Monthly)
-// ==========================
-$leaveMonths = [];
-$leaveCounts = [];
-$leaveDays = [];
-
-$monthlyLeaveQuery = $shiftConn->query("
-    SELECT 
-        DATE_FORMAT(lr.created_at, '%Y-%m') as month,
-        COUNT(*) as total_requests,
-        SUM(lr.total_days) as total_days
-    FROM leave_requests lr
-    JOIN employees e ON e.employee_id = lr.employee_id
-    WHERE lr.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
-    AND 1=1 $deptFilter
-    GROUP BY DATE_FORMAT(lr.created_at, '%Y-%m')
-    ORDER BY month ASC
-    LIMIT 6
-");
-
-if ($monthlyLeaveQuery) {
-    while ($row = $monthlyLeaveQuery->fetch_assoc()) {
-        $leaveMonths[] = date('M Y', strtotime($row['month'] . '-01'));
-        $leaveCounts[] = (int)$row['total_requests'];
-        $leaveDays[] = (float) $row['total_days'];
-    }
-}
-
-// ==========================
-// SALARY SUMMARY
-// ==========================
-$totalSalary = $empConn->query("
-    SELECT IFNULL(SUM(salary_amount),0) AS s
-    FROM employees e
-    " . ($roles === 'Manager' && $userDeptId ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
-)->fetch_assoc()['s'] ?? 0;
-
-$avgSalary = $empConn->query("
-    SELECT IFNULL(AVG(salary_amount),0) AS avg
-    FROM employees e
-    " . ($roles === 'Manager' && $userDeptId ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
-)->fetch_assoc()['avg'] ?? 0;
-
-// ==========================
-// RECENT EMPLOYEES
-// ==========================
-$recentEmployees = $empConn->query("
-    SELECT employee_code, first_name, last_name, hire_date, salary_amount, status
-    FROM employees e
-    " . ($roles === 'Manager' && $userDeptId ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "") . "
-    ORDER BY created_at DESC
-    LIMIT 5
-");
-
-// ==========================
-// RECENT ACTIVITY
-// ==========================
-$recentActivity = $shiftConn->query("
-    (SELECT 
-        'claim' as type,
-        c.created_at as date,
-        CONCAT(e.first_name, ' ', e.last_name) as employee,
-        CONCAT('Submitted claim - ', c.currency_code, ' ', FORMAT(c.total_amount, 0)) as description,
-        c.status
-    FROM claims c
-    JOIN employees e ON e.employee_id = c.employee_id
-    WHERE 1=1 $deptFilter
-    ORDER BY c.created_at DESC
-    LIMIT 3)
-    UNION ALL
-    (SELECT 
-        'leave' as type,
-        lr.created_at as date,
-        CONCAT(e.first_name, ' ', e.last_name) as employee,
-        CONCAT('Requested ', lr.total_days, ' days leave') as description,
-        lr.status
-    FROM leave_requests lr
-    JOIN employees e ON e.employee_id = lr.employee_id
-    WHERE 1=1 $deptFilter
-    ORDER BY lr.created_at DESC
-    LIMIT 3)
-    UNION ALL
-    (SELECT 
-        'attendance' as type,
-        a.clock_in as date,
-        CONCAT(e.first_name, ' ', e.last_name) as employee,
-        CONCAT('Clocked in at ', TIME_FORMAT(a.clock_in, '%h:%i %p')) as description,
-        'Present' as status
-    FROM attendance a
-    JOIN employees e ON e.user_id = a.user_id
-    WHERE 1=1 $deptFilter
-    ORDER BY a.clock_in DESC
-    LIMIT 3)
-    ORDER BY date DESC
-    LIMIT 7
-");
-
-// ==========================
-// TOP PERFORMERS (by attendance)
-// ==========================
-$topPerformers = $shiftConn->query("
-    SELECT 
-        e.first_name,
-        e.last_name,
-        COUNT(a.attendance_id) as attendance_count
-    FROM employees e
-    LEFT JOIN attendance a ON a.user_id = e.user_id 
-        AND a.clock_in >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-    WHERE 1=1 $deptFilter
-    GROUP BY e.employee_id
-    HAVING attendance_count > 0
-    ORDER BY attendance_count DESC
-    LIMIT 5
-");
-
-// ==========================
-// UPCOMING LEAVE
-// ==========================
-$upcomingLeave = $shiftConn->query("
-    SELECT 
-        lr.start_date,
-        lr.total_days,
-        lt.leave_name,
-        CONCAT(e.first_name, ' ', e.last_name) as employee_name
-    FROM leave_requests lr
-    JOIN employees e ON e.employee_id = lr.employee_id
-    JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id
-    WHERE lr.start_date >= CURDATE()
-    AND lr.status = 'Approved'
-    AND 1=1 $deptFilter
-    ORDER BY lr.start_date ASC
-    LIMIT 5
-");
-
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>HR3 Dashboard</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-<link rel="icon" type="image/png" href="<?= hr3_url() ?>/picture/logo2.png" />
-<style>
-    /* Dashboard card reveal animation (scroll + hover) */
-    .dash-reveal {
-        opacity: 0;
-        transform: translateY(14px) scale(0.985);
-        transition:
-            opacity 520ms cubic-bezier(0.21, 1, 0.32, 1),
-            transform 520ms cubic-bezier(0.21, 1, 0.32, 1);
-        will-change: opacity, transform;
-    }
-
-    .dash-reveal.dash-reveal--in {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-
-    /* Subtle lift on hover (only after reveal) */
-    .dash-reveal.dash-reveal--in.dash-reveal--card:hover {
-        transform: translateY(-3px) scale(1.01);
-    }
-
-    /* Stat card shine on reveal / hover */
-    .dash-stat-card {
-        position: relative;
-        overflow: hidden;
-    }
-    .dash-stat-card::after {
-        content: "";
-        position: absolute;
-        top: -20%;
-        left: -60%;
-        width: 45%;
-        height: 140%;
-        transform: skewX(-18deg) translateX(-120%);
-        background: linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0) 0%,
-            rgba(255, 255, 255, 0.45) 50%,
-            rgba(255, 255, 255, 0) 100%
-        );
-        pointer-events: none;
-        opacity: 0;
-    }
-    .dash-stat-card.dash-reveal--in::after {
-        opacity: 0.55;
-        animation: dashShine 900ms cubic-bezier(0.21, 1, 0.32, 1) 1;
-    }
-    .dash-stat-card:hover::after {
-        opacity: 0.65;
-        animation: dashShine 900ms cubic-bezier(0.21, 1, 0.32, 1) 1;
-    }
-    @keyframes dashShine {
-        0% { transform: skewX(-18deg) translateX(-120%); }
-        100% { transform: skewX(-18deg) translateX(360%); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .dash-reveal,
-        .dash-reveal.dash-reveal--in {
-            opacity: 1 !important;
-            transform: none !important;
-            transition: none !important;
-        }
-        .dash-stat-card::after {
-            display: none !important;
-            animation: none !important;
-        }
-    }
-</style>
-<script>
-    // Shared (Admin/Manager + Employee) dashboard reveal
-    window.__hr3DashboardRevealInit = false;
-    window.initHr3DashboardReveal = function initHr3DashboardReveal() {
-        if (window.__hr3DashboardRevealInit) return;
-        window.__hr3DashboardRevealInit = true;
-
-        const main = document.querySelector('main');
-        if (!main) return;
-
-        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        const selectors = [
-            // Top stat cards (anchors)
-            'a.bg-white.shadow-lg.rounded-2xl.p-6',
-            // Standard cards
-            'div.bg-white.rounded-2xl.shadow.p-6',
-            'div.bg-white.shadow-lg.rounded-2xl.p-6',
-            // Gradient welcome card (employee view)
-            'div.bg-gradient-to-r.rounded-2xl.p-8'
-        ];
-
-        const targets = Array.from(main.querySelectorAll(selectors.join(',')));
-        if (targets.length === 0) return;
-
-        targets.forEach((el, idx) => {
-            el.classList.add('dash-reveal');
-            if (el.tagName === 'A' || el.classList.contains('shadow-lg')) {
-                el.classList.add('dash-reveal--card');
-            }
-            const delay = Math.min(idx * 35, 220);
-            el.style.transitionDelay = `${delay}ms`;
-        });
-
-        function formatCount(value, el) {
-            const prefix = el.getAttribute('data-countup-prefix') || '';
-            const suffix = el.getAttribute('data-countup-suffix') || '';
-            const decimalsAttr = el.getAttribute('data-countup-decimals');
-            const decimals = decimalsAttr !== null ? Math.max(0, Math.min(6, parseInt(decimalsAttr, 10) || 0)) : 0;
-            const format = el.getAttribute('data-countup-format') || '';
-
-            let out = '';
-            if (format === 'currency0') {
-                out = Math.round(value).toLocaleString('en-US');
-            } else if (decimals > 0) {
-                out = value.toFixed(decimals);
-            } else {
-                out = Math.round(value).toLocaleString('en-US');
-            }
-            return `${prefix}${out}${suffix}`;
-        }
-
-        function animateCountupWithin(container) {
-            const nodes = Array.from(container.querySelectorAll('[data-countup][data-countup-to]'));
-            if (nodes.length === 0) return;
-
-            for (const el of nodes) {
-                if (el.__countedUp) continue;
-                el.__countedUp = true;
-
-                const to = parseFloat(el.getAttribute('data-countup-to') || '0');
-                const isNumber = Number.isFinite(to);
-                if (!isNumber) continue;
-
-                const duration = 650;
-                const start = performance.now();
-                const from = 0;
-
-                const tick = (now) => {
-                    const t = Math.min(1, (now - start) / duration);
-                    // easeOutCubic
-                    const eased = 1 - Math.pow(1 - t, 3);
-                    const current = from + (to - from) * eased;
-                    el.textContent = formatCount(current, el);
-                    if (t < 1) requestAnimationFrame(tick);
-                };
-                requestAnimationFrame(tick);
-            }
-        }
-
-        if (prefersReducedMotion || !('IntersectionObserver' in window)) {
-            targets.forEach((el) => {
-                el.classList.add('dash-reveal--in');
-                animateCountupWithin(el);
-            });
-            return;
-        }
-
-        const io = new IntersectionObserver((entries) => {
-            for (const entry of entries) {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('dash-reveal--in');
-                    animateCountupWithin(entry.target);
-                    io.unobserve(entry.target);
-                }
-            }
-        }, { threshold: 0.12, rootMargin: '0px 0px -10% 0px' });
-
-        targets.forEach((el) => io.observe(el));
-    };
-</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<?php hr_head('Dashboard'); ?>
+<link rel="stylesheet" href="<?= hr_e(hr3_url('/assets/css/dashboard.css')) ?>?v=<?= (int) @filemtime(HR3_PUBLIC_ROOT . '/assets/css/dashboard.css') ?>">
+<?php if ($workforce): ?><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script><?php endif; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-100">
+<body class="h-screen overflow-hidden">
 <div class="flex h-full">
+<?php hr_shell_open('Dashboard'); ?>
 
-    <!-- SIDEBAR -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<div class="dash" data-dash data-dash-user="<?= hr_e(substr(hash('sha256', (string) ($me['user_id'] ?? '')), 0, 12)) ?>">
 
-    <!-- MAIN CONTENT -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-8">
-
-         <!-- Header -->
-<div class="flex items-center justify-between border-b ">
+  <!-- 1. Welcome banner -->
+  <section class="dash-hero" aria-labelledby="dash-hello">
     <div>
-        <h2 class="text-2xl font-semibold text-gray-800" id="main-content-title">
-            <?= $roles === 'Admin' ? 'HR Dashboard' : ($roles === 'Manager' ? 'Department Dashboard' : 'My Dashboard') ?>
-        </h2>
+      <h3 class="dash-hello" id="dash-hello"><?= $greeting ?>, <?= hr_e($firstName) ?></h3>
+      <p class="dash-sub"><?= date('l, F j, Y') ?> · <?= hr_e(hr_display_role()) ?><?= $departmentName !== '' ? ' · ' . hr_e($departmentName) : '' ?></p>
+      <span class="dash-scope"><i data-lucide="eye" aria-hidden="true"></i><?= hr_e($scopeLabel) ?></span>
+      <?php if ($quick): ?>
+        <nav class="dash-actions" aria-label="Quick actions">
+          <?php foreach ($quick as $action): ?>
+            <a class="dash-action" href="<?= hr_e($action['href']) ?>"><i data-lucide="<?= hr_e($action['icon']) ?>" aria-hidden="true"></i><?= hr_e($action['label']) ?>
+              <?php if ($action['count'] > 0): ?><span class="dash-action-count" aria-label="<?= (int) $action['count'] ?> waiting"><?= (int) $action['count'] ?></span><?php endif; ?></a>
+          <?php endforeach; ?>
+        </nav>
+      <?php endif; ?>
     </div>
-    <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-</div>
-
-<?php include __DIR__ . '/../../resources/views/partials/hr-overview.php'; // HR1–HR4 cards, by permission ?>
-
-<?php if (in_array($roles, ['Admin', 'Manager'])): ?>
-
-<!-- ==================== STATS CARDS ==================== -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-6 mt-6">
-
-    <!-- Card: Total Employees -->
-    <a href="<?= hr3_url() ?>/employee/employee.php"
-       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-blue-50 transition duration-200 border-l-4 border-transparent">
-        <div>
-            <h3 class="text-gray-500 text-xs uppercase tracking-wider">Total Employees</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (int)$totalEmployees ?>"><?= $totalEmployees ?></p>
-            <p class="text-xs text-green-600 mt-1" data-countup data-countup-to="<?= (int)$activeEmployees ?>" data-countup-suffix=" active"><?= $activeEmployees ?> active</p>
-        </div>
-        <i data-lucide="users" class="w-10 h-10 text-blue-500 transition-transform duration-200 group-hover:scale-110"></i>
-    </a>
-
-    <!-- Card: Attendance Today -->
-    <a href="<?= hr3_url() ?>/timeAndattendance/time.php"
-       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-green-50 transition duration-200 border-l-4 border-transparent">
-        <div>
-            <h3 class="text-gray-500 text-xs uppercase tracking-wider">Attendance Today</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (int)$attendanceToday ?>"><?= $attendanceToday ?></p>
-            <p class="text-xs text-gray-500 mt-1" data-countup data-countup-to="<?= (float)number_format((float)$avgHoursToday, 1, '.', '') ?>" data-countup-decimals="1" data-countup-prefix="Avg: " data-countup-suffix=" hrs">Avg: <?= number_format($avgHoursToday, 1) ?> hrs</p>
-        </div>
-        <i data-lucide="check-circle" class="w-10 h-10 text-green-500 transition-transform duration-200 group-hover:scale-110"></i>
-    </a>
-
-    <!-- Card: Active Claims -->
-    <a href="<?= hr3_url() ?>/claims/viewAssignClaim.php"
-       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-amber-50 transition duration-200 border-l-4 border-transparent">
-        <div>
-            <h3 class="text-gray-500 text-xs uppercase tracking-wider">Active Claims</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (int)$activeClaims ?>"><?= $activeClaims ?></p>
-            <p class="text-xs text-amber-600 mt-1" data-countup data-countup-to="<?= (float)$totalClaimsAmount ?>" data-countup-prefix="₱" data-countup-suffix=" total" data-countup-format="currency0">₱<?= number_format($totalClaimsAmount, 0) ?> total</p>
-        </div>
-        <i data-lucide="file-text" class="w-10 h-10 text-amber-500 transition-transform duration-200 group-hover:scale-110"></i>
-    </a>
-
-    <!-- Card: Leave Requests -->
-    <a href="<?= hr3_url() ?>/leave/assignLeave.php"
-       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-purple-50 transition duration-200 border-l-4 border-transparent">
-        <div>
-            <h3 class="text-gray-500 text-xs uppercase tracking-wider">Leave Requests</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (int)$totalLeave ?>"><?= $totalLeave ?></p>
-            <p class="text-xs text-purple-600 mt-1" data-countup data-countup-to="<?= (int)$pendingLeave ?>" data-countup-suffix=" pending"><?= $pendingLeave ?> pending</p>
-        </div>
-        <i data-lucide="calendar" class="w-10 h-10 text-purple-500 transition-transform duration-200 group-hover:scale-110"></i>
-    </a>
-
-    <!-- Card: Anomalies -->
-    <a href="<?= hr3_url() ?>/timeAndattendance/timeAnomaly.php"
-       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-red-50 transition duration-200 border-l-4 border-transparent">
-        <div>
-            <h3 class="text-gray-500 text-xs uppercase tracking-wider">Anomalies</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (int)$totalAnomalies ?>"><?= $totalAnomalies ?></p>
-            <p class="text-xs text-red-600 mt-1" data-countup data-countup-to="<?= (int)$criticalAnomalies ?>" data-countup-suffix=" critical"><?= $criticalAnomalies ?> critical</p>
-        </div>
-        <i data-lucide="alert-triangle" class="w-10 h-10 text-red-500 transition-transform duration-200 group-hover:scale-110"></i>
-    </a>
-
-    <!-- Card: Total Salary (RBAC: employee.sensitive.view at department or all scope) -->
-    <?php if ($canSeeSalaryTotals): ?>
-    <a href="<?= hr3_url() ?>/employee/employee.php"
-       class="dash-stat-card group block bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between 
-              hover:bg-indigo-50 transition duration-200 border-l-4 border-transparent">
-        <div>
-            <h3 class="text-gray-500 text-xs uppercase tracking-wider">Total Salary</h3>
-            <p class="text-2xl font-bold text-gray-800 mt-1" data-countup data-countup-to="<?= (float)number_format(((float)$totalSalary/1000000), 1, '.', '') ?>" data-countup-decimals="1" data-countup-prefix="₱" data-countup-suffix="M">₱<?= number_format($totalSalary/1000000, 1) ?>M</p>
-            <p class="text-xs text-gray-500 mt-1" data-countup data-countup-to="<?= (float)number_format(((float)$avgSalary/1000), 0, '.', '') ?>" data-countup-decimals="0" data-countup-prefix="Avg: ₱" data-countup-suffix="k">Avg: ₱<?= number_format($avgSalary/1000, 0) ?>k</p>
-        </div>
-        <i data-lucide="wallet" class="w-10 h-10 text-indigo-500 transition-transform duration-200 group-hover:scale-110"></i>
-    </a>
+    <?php if ($myDay): $timesheetUrl = dash_link('/timesheet/timesheet.php'); ?>
+      <aside class="dash-myday" aria-label="My day">
+        <div class="dash-myday-head"><span>My day</span><?php if ($timesheetUrl): ?><a href="<?= hr_e($timesheetUrl) ?>">My timesheet</a><?php endif; ?></div>
+        <div class="dash-myday-status"><span class="dash-myday-dot tone-<?= hr_e($myDay['tone']) ?>" aria-hidden="true"></span><?= hr_e($myDay['text']) ?></div>
+        <?php if ($myDay['detail'] !== ''): ?><div class="dash-myday-detail"><?= hr_e($myDay['detail']) ?></div><?php endif; ?>
+        <div class="dash-myday-shift"><i data-lucide="<?= $myDay['shift'] ? 'clock' : 'calendar-clock' ?>" aria-hidden="true"></i><?= hr_e($myDay['footer']) ?></div>
+      </aside>
     <?php endif; ?>
+  </section>
 
-</div>
-
-<!-- ==================== CHARTS ROW 1 ==================== -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-    
-    <!-- Weekly Attendance Trend - FIXED -->
-    <div class="bg-white rounded-2xl shadow p-6">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-semibold text-gray-800">📈 Weekly Attendance Trend</h3>
-            <span class="text-xs bg-blue-100 text-blue-800 px-3 py-1 rounded-full">
-                Last 7 days
+  <!-- 2. Needs your attention -->
+  <section aria-labelledby="dash-todo-title">
+    <div class="dash-section-head">
+      <div>
+        <h3 class="dash-section-title" id="dash-todo-title"><i data-lucide="bell-ring" aria-hidden="true"></i>Needs your attention
+          <?php if ($todos): ?><span class="dash-count-pill"><?= array_sum(array_column($todos, 'count')) ?></span><?php endif; ?></h3>
+        <p class="dash-section-note">
+          <?php if ($overview['covering']): ?>Includes requests you cover for <?= hr_e(implode(', ', array_column($overview['covering'], 0))) ?> while they are away.
+          <?php elseif (function_exists('approvals_escalation_days')): ?>Overdue and decisions first. Approvals turn red after <?= approvals_escalation_days() ?> days.
+          <?php else: ?>Most urgent first.<?php endif; ?>
+        </p>
+      </div>
+      <div class="dash-meta">
+        <span>As of <?= date('g:i A') ?></span>
+        <a href="<?= hr_e($selfUrl) ?>"><i data-lucide="refresh-cw" aria-hidden="true"></i>Refresh</a>
+        <?php if ($inboxUrl && $overview['approvals']): ?><a href="<?= hr_e($inboxUrl) ?>"><i data-lucide="inbox" aria-hidden="true"></i>My approvals</a><?php endif; ?>
+      </div>
+    </div>
+    <?php if ($todos): ?>
+      <div class="dash-todos" id="dash-todos">
+        <?php foreach ($todos as $i => $todo): ?>
+          <a class="dash-todo<?= $todo['overdue'] ? ' is-overdue' : '' ?><?= $i >= 8 ? ' is-extra' : '' ?>" href="<?= hr_e($todo['href']) ?>">
+            <span class="dash-icon tone-<?= hr_e($todo['tone']) ?>" aria-hidden="true"><i data-lucide="<?= hr_e($todo['icon']) ?>"></i></span>
+            <span class="dash-todo-text">
+              <span class="dash-todo-label"><span><?= hr_e($todo['label']) ?></span><span class="dash-tag"><?= $todo['dept'] === 'ME' ? 'You' : hr_e($todo['dept']) ?></span></span>
+              <span class="dash-todo-note"><?php if ($todo['overdue']): ?><span class="is-late">Overdue</span> · <?php endif; ?><?= hr_e($todo['note']) ?></span>
             </span>
-        </div>
-        <div style="height: 200px;">
-            <canvas id="attendanceChart"></canvas>
-        </div>
-    </div>
-
-    <!-- Department Distribution -->
-    <div class="bg-white rounded-2xl shadow p-6">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-semibold text-gray-800">🏢 Department Distribution</h3>
-            <!-- <a href="<?= hr3_url() ?>/employee/department.php" class="text-xs text-blue-600 hover:underline">View all</a> -->
-        </div>
-        <div class="space-y-3">
-            <?php 
-            $maxCount = 0;
-            $deptData = [];
-            if ($departmentStats) {
-                while($dept = $departmentStats->fetch_assoc()) {
-                    $deptData[] = $dept;
-                    if($dept['emp_count'] > $maxCount) $maxCount = $dept['emp_count'];
-                }
-            }
-            $colors = ['bg-blue-500', 'bg-green-500', 'bg-amber-500', 'bg-purple-500', 'bg-pink-500'];
-            $i = 0;
-            foreach($deptData as $dept): 
-            ?>
-            <div>
-                <div class="flex justify-between text-sm mb-1">
-                    <span class="font-medium text-gray-700"><?= htmlspecialchars($dept['name'] ?? 'Unknown') ?></span>
-                    <span class="text-gray-600"><?= $dept['emp_count'] ?? 0 ?> employees</span>
-                </div>
-                <div class="w-full bg-gray-200 rounded-full h-2">
-                    <div class="<?= $colors[$i % 5] ?> h-2 rounded-full" style="width: <?= $maxCount > 0 ? (($dept['emp_count'] ?? 0)/$maxCount)*100 : 0 ?>%"></div>
-                </div>
-            </div>
-            <?php $i++; endforeach; ?>
-        </div>
-    </div>
-</div>
-
-<!-- ==================== CHARTS ROW 2 ==================== -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    
-    <!-- Leave Status - Donut -->
-    <div class="bg-white rounded-2xl shadow p-6">
-        <h3 class="text-lg font-semibold text-gray-800 mb-2">🍃 Leave Status</h3>
-        <div class="flex justify-center" style="height: 150px;">
-            <canvas id="donutLeave"></canvas>
-        </div>
-        <div class="grid grid-cols-3 gap-2 mt-4 text-center text-xs">
-            <div><span class="inline-block w-2 h-2 bg-yellow-400 rounded-full mr-1"></span> Pending: <?= $pendingLeave ?></div>
-            <div><span class="inline-block w-2 h-2 bg-green-500 rounded-full mr-1"></span> Approved: <?= $approvedLeave ?></div>
-            <div><span class="inline-block w-2 h-2 bg-red-500 rounded-full mr-1"></span> Rejected: <?= $rejectedLeave ?></div>
-        </div>
-    </div>
-
-    <!-- Anomaly vs Normal -->
-    <div class="bg-white rounded-2xl shadow p-6">
-        <h3 class="text-lg font-semibold text-gray-800 mb-2">⚠️ Attendance Health</h3>
-        <div class="flex justify-center" style="height: 150px;">
-            <canvas id="pieAnomaly"></canvas>
-        </div>
-        <div class="flex justify-center mt-4 space-x-4 text-xs">
-            <div><span class="inline-block w-2 h-2 bg-blue-500 rounded-full mr-1"></span> Normal: <?= max(0, $totalAttendance - $totalAnomalies) ?></div>
-            <div><span class="inline-block w-2 h-2 bg-red-500 rounded-full mr-1"></span> Anomalies: <?= $totalAnomalies ?></div>
-        </div>
-    </div>
-
-    <!-- Employee Status -->
-    <div class="bg-white rounded-2xl shadow p-6">
-        <h3 class="text-lg font-semibold text-gray-800 mb-2">👥 Employee Status</h3>
-        <div class="flex justify-center" style="height: 150px;">
-            <canvas id="barStatus"></canvas>
-        </div>
-        <div class="grid grid-cols-3 gap-2 mt-4 text-center text-xs">
-            <div><span class="inline-block w-2 h-2 bg-green-500 rounded-full mr-1"></span> Active: <?= $activeEmployees ?></div>
-            <div><span class="inline-block w-2 h-2 bg-blue-500 rounded-full mr-1"></span> On Leave: <?= $onLeaveEmployees ?></div>
-            <div><span class="inline-block w-2 h-2 bg-gray-500 rounded-full mr-1"></span> Inactive: <?= $inactiveEmployees ?></div>
-        </div>
-    </div>
-</div>
-
-<!-- ==================== CHARTS ROW 3 ==================== -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    
-    <!-- Claims Trend Line Chart -->
-    <div class="bg-white rounded-2xl shadow p-6">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-semibold text-gray-800">💰 Claims Over Time</h3>
-            <span class="text-xs bg-green-100 text-green-800 px-3 py-1 rounded-full">
-                ₱<?= number_format($approvedClaimsAmount, 0) ?> approved
-            </span>
-        </div>
-        <div style="height: 200px;">
-            <canvas id="claimsLineChart"></canvas>
-        </div>
-    </div>
-
-    <!-- Monthly Leave Trend -->
-    <div class="bg-white rounded-2xl shadow p-6">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-semibold text-gray-800">📊 Monthly Leave Trend</h3>
-            <span class="text-xs bg-purple-100 text-purple-800 px-3 py-1 rounded-full">
-                <?= array_sum($leaveDays) ?> total days
-            </span>
-        </div>
-        <div style="height: 200px;">
-            <canvas id="leaveTrendChart"></canvas>
-        </div>
-    </div>
-</div>
-
-<!-- ==================== RECENT ACTIVITY & TOP PERFORMERS ==================== -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    
-    <!-- Recent Activity Feed -->
-    <div class="bg-white rounded-2xl shadow p-6 lg:col-span-2">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-            <i data-lucide="activity" class="w-5 h-5 mr-2 text-blue-500"></i>
-            Recent Activity
-        </h3>
-        <div class="space-y-3">
-            <?php if ($recentActivity && $recentActivity->num_rows > 0): ?>
-                <?php while($activity = $recentActivity->fetch_assoc()): ?>
-                <div class="flex items-center p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition">
-                    <div class="w-8 h-8 rounded-full flex items-center justify-center 
-                        <?= $activity['type'] == 'attendance' ? 'bg-green-100' : ($activity['type'] == 'claim' ? 'bg-amber-100' : 'bg-purple-100') ?>">
-                        <i data-lucide="<?= $activity['type'] == 'attendance' ? 'clock' : ($activity['type'] == 'claim' ? 'file-text' : 'calendar') ?>" 
-                           class="w-4 h-4 <?= $activity['type'] == 'attendance' ? 'text-green-600' : ($activity['type'] == 'claim' ? 'text-amber-600' : 'text-purple-600') ?>"></i>
-                    </div>
-                    <div class="ml-3 flex-1">
-                        <p class="text-sm font-medium text-gray-800"><?= htmlspecialchars($activity['employee'] ?? '') ?></p>
-                        <p class="text-xs text-gray-500"><?= htmlspecialchars($activity['description'] ?? '') ?></p>
-                        <p class="text-xs text-gray-400 mt-1"><?= isset($activity['date']) ? date('M d, g:i A', strtotime($activity['date'])) : '' ?></p>
-                    </div>
-                    <span class="text-xs px-2 py-1 rounded-full 
-                        <?= isset($activity['status']) && ($activity['status'] == 'Approved' || $activity['status'] == 'Present') ? 'bg-green-100 text-green-700' : 
-                          (isset($activity['status']) && ($activity['status'] == 'Pending' || $activity['status'] == 'Initiated' || $activity['status'] == 'Submitted') ? 'bg-yellow-100 text-yellow-700' : 
-                          (isset($activity['status']) && ($activity['status'] == 'Rejected' || $activity['status'] == 'Cancelled') ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700')) ?>">
-                        <?= $activity['status'] ?? '' ?>
-                    </span>
-                </div>
-                <?php endwhile; ?>
-            <?php else: ?>
-                <p class="text-gray-500 text-sm text-center py-4">No recent activity</p>
-            <?php endif; ?>
-        </div>
-    </div>
-
-    <!-- Right Column: Top Performers & Upcoming Leave -->
-    <div class="space-y-6">
-        
-        <!-- Top Performers -->
-        <div class="bg-white rounded-2xl shadow p-6">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-                <i data-lucide="award" class="w-5 h-5 mr-2 text-yellow-500"></i>
-                Top Performers
-            </h3>
-            <div class="space-y-3">
-                <?php if ($topPerformers && $topPerformers->num_rows > 0): ?>
-                    <?php while($performer = $topPerformers->fetch_assoc()): ?>
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center">
-                            <span class="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center text-xs font-bold text-blue-700 mr-2">
-                                <?= substr($performer['first_name'] ?? '', 0, 1) ?><?= substr($performer['last_name'] ?? '', 0, 1) ?>
-                            </span>
-                            <span class="text-sm font-medium text-gray-800">
-                                <?= htmlspecialchars(($performer['first_name'] ?? '') . ' ' . ($performer['last_name'] ?? '')) ?>
-                            </span>
-                        </div>
-                        <div class="text-xs">
-                            <span class="font-bold text-gray-900"><?= $performer['attendance_count'] ?? 0 ?></span>
-                            <span class="text-gray-500"> days</span>
-                        </div>
-                    </div>
-                    <?php endwhile; ?>
-                <?php else: ?>
-                    <p class="text-gray-500 text-sm text-center py-2">No data available</p>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <!-- Upcoming Leave -->
-        <div class="bg-white rounded-2xl shadow p-6">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-                <i data-lucide="calendar" class="w-5 h-5 mr-2 text-purple-500"></i>
-                Upcoming Leave
-            </h3>
-            <div class="space-y-3">
-                <?php if ($upcomingLeave && $upcomingLeave->num_rows > 0): ?>
-                    <?php while($leave = $upcomingLeave->fetch_assoc()): ?>
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm font-medium text-gray-800"><?= htmlspecialchars($leave['employee_name'] ?? '') ?></p>
-                            <p class="text-xs text-gray-500"><?= htmlspecialchars($leave['leave_name'] ?? '') ?></p>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-xs font-semibold text-gray-900"><?= isset($leave['start_date']) ? date('M d', strtotime($leave['start_date'])) : '' ?></p>
-                            <p class="text-xs text-gray-500"><?= (float) ($leave['total_days'] ?? 0) ?> days</p>
-                        </div>
-                    </div>
-                    <?php endwhile; ?>
-                <?php else: ?>
-                    <p class="text-gray-500 text-sm text-center py-2">No upcoming leave</p>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- ==================== RECENT EMPLOYEES ==================== -->
-<div class="bg-white rounded-2xl shadow p-6">
-    <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold text-gray-800 flex items-center">
-            <i data-lucide="user-plus" class="w-5 h-5 mr-2 text-green-500"></i>
-            Recently Hired
-        </h3>
-        <a href="<?= hr3_url() ?>/employee/employee.php" class="text-xs text-blue-600 hover:underline">View all</a>
-    </div>
-    <div class="overflow-x-auto">
-        <table class="ui-table min-w-full divide-y divide-gray-200">
-            <thead>
-                <tr class="bg-gray-50">
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee Code</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hire Date</th>
-                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Salary</th>
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Status</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200">
-                <?php if ($recentEmployees): ?>
-                    <?php while($emp = $recentEmployees->fetch_assoc()): ?>
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3 text-sm font-mono text-gray-600"><?= htmlspecialchars($emp['employee_code'] ?? '') ?></td>
-                        <td class="px-4 py-3 text-sm font-medium text-gray-900"><?= htmlspecialchars(($emp['first_name'] ?? '') . ' ' . ($emp['last_name'] ?? '')) ?></td>
-                        <td class="px-4 py-3 text-sm text-gray-600"><?= isset($emp['hire_date']) ? date('M d, Y', strtotime($emp['hire_date'])) : '' ?></td>
-                        <td class="px-4 py-3 text-sm text-right font-mono">₱<?= number_format($emp['salary_amount'] ?? 0, 0) ?></td>
-                        <td class="px-4 py-3 text-sm text-center">
-                            <span class="px-2 py-1 rounded-full text-xs 
-                                <?= ($emp['status'] ?? 0) == 1 ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800' ?>">
-                                <?= ($emp['status'] ?? 0) == 1 ? 'Active' : 'Inactive' ?>
-                            </span>
-                        </td>
-                    </tr>
-                    <?php endwhile; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- ==================== SCRIPTS ==================== -->
-<script>
-document.addEventListener("DOMContentLoaded", function() {
-    lucide.createIcons();
-
-    if (typeof window.initHr3DashboardReveal === 'function') {
-        window.initHr3DashboardReveal();
-    }
-
-    // Live Clock
-  
-
-    // 📈 Weekly Attendance Trend - FIXED
-    <?php if (!empty($chartLabels) && !empty($chartCounts)): ?>
-    new Chart(document.getElementById('attendanceChart').getContext('2d'), {
-        type: 'line',
-        data: {
-            labels: <?= json_encode($chartLabels) ?>,
-            datasets: [{
-                label: 'Unique Employees',
-                data: <?= json_encode($chartCounts) ?>,
-                borderColor: '#3b82f6',
-                backgroundColor: 'rgba(59,130,246,0.1)',
-                borderWidth: 3,
-                pointBackgroundColor: '#3b82f6',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2,
-                pointRadius: 4,
-                pointHoverRadius: 6,
-                tension: 0.3,
-                fill: true
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: { mode: 'index', intersect: false }
-            },
-            scales: {
-                y: { 
-                    beginAtZero: true, 
-                    grid: { color: 'rgba(0,0,0,0.03)' },
-                    ticks: { stepSize: 1 }
-                },
-                x: { grid: { display: false } }
-            }
-        }
-    });
+            <span class="dash-todo-count"><?= (int) $todo['count'] ?></span>
+            <i data-lucide="chevron-right" aria-hidden="true"></i>
+          </a>
+        <?php endforeach; ?>
+      </div>
+      <?php if (count($todos) > 8): ?>
+        <div class="dash-more"><button type="button" class="dash-link-button" data-dash-more aria-controls="dash-todos" aria-expanded="false" hidden>
+          <i data-lucide="chevrons-down" aria-hidden="true"></i><span>Show <?= count($todos) - 8 ?> more</span></button></div>
+      <?php endif; ?>
+    <?php else: ?>
+      <div class="dash-clear"><i data-lucide="circle-check-big" aria-hidden="true"></i><div><strong>You are all caught up</strong>Nothing is waiting for you right now.</div></div>
     <?php endif; ?>
+  </section>
 
-    // 🍃 Leave Donut Chart
-    new Chart(document.getElementById('donutLeave').getContext('2d'), {
-        type: 'doughnut',
-        data: {
-            labels: ['Pending', 'Approved', 'Rejected', 'Cancelled'],
-            datasets: [{
-                data: [<?= $pendingLeave ?>, <?= $approvedLeave ?>, <?= $rejectedLeave ?>, <?= $cancelledLeave ?>],
-                backgroundColor: ['#facc15', '#22c55e', '#ef4444', '#9ca3af'],
-                borderWidth: 0
-            }]
-        },
-        options: {
-            cutout: '70%',
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } }
-        }
-    });
+  <!-- 3. Department snapshot -->
+  <?php $dashCards = $overview['cards']; include HR3_ROOT . '/resources/views/partials/hr-overview.php'; ?>
 
-    // ⚠️ Anomaly Pie Chart
-    new Chart(document.getElementById('pieAnomaly').getContext('2d'), {
-        type: 'pie',
-        data: {
-            labels: ['Normal', 'Anomalies'],
-            datasets: [{
-                data: [<?= max(0, $totalAttendance - $totalAnomalies) ?>, <?= $totalAnomalies ?>],
-                backgroundColor: ['#3b82f6', '#ef4444'],
-                borderWidth: 0
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } }
-        }
-    });
-
-    // 👥 Employee Status Bar Chart
-    new Chart(document.getElementById('barStatus').getContext('2d'), {
-        type: 'bar',
-        data: {
-            labels: ['Active', 'On Leave', 'Inactive'],
-            datasets: [{
-                data: [<?= $activeEmployees ?>, <?= $onLeaveEmployees ?>, <?= $inactiveEmployees ?>],
-                backgroundColor: ['#22c55e', '#3b82f6', '#9ca3af'],
-                borderRadius: 6,
-                barPercentage: 0.6
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                y: { 
-                    beginAtZero: true, 
-                    grid: { color: 'rgba(0,0,0,0.03)' },
-                    ticks: { stepSize: 1 }
-                },
-                x: { grid: { display: false } }
-            }
-        }
-    });
-
-    // 📊 Monthly Leave Trend Chart
-    <?php if (!empty($leaveMonths)): ?>
-    new Chart(document.getElementById('leaveTrendChart').getContext('2d'), {
-        type: 'bar',
-        data: {
-            labels: <?= json_encode($leaveMonths) ?>,
-            datasets: [
-                {
-                    label: 'Leave Requests',
-                    data: <?= json_encode($leaveCounts) ?>,
-                    backgroundColor: '#8b5cf6',
-                    borderRadius: 6,
-                    yAxisID: 'y'
-                },
-                {
-                    label: 'Total Days',
-                    data: <?= json_encode($leaveDays) ?>,
-                    backgroundColor: '#c084fc',
-                    borderRadius: 6,
-                    yAxisID: 'y1'
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { position: 'top', labels: { boxWidth: 12 } }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    title: { display: true, text: 'Request Count' },
-                    grid: { color: 'rgba(0,0,0,0.03)' },
-                    ticks: { stepSize: 1 }
-                },
-                y1: {
-                    beginAtZero: true,
-                    position: 'right',
-                    title: { display: true, text: 'Days' },
-                    grid: { drawOnChartArea: false },
-                    ticks: { stepSize: 1 }
-                }
-            }
-        }
-    });
-    <?php endif; ?>
-
-    // 💰 Claims Line Chart
-    <?php if (!empty($claimsTrendLabels)): ?>
-    new Chart(document.getElementById('claimsLineChart').getContext('2d'), {
-        type: 'line',
-        data: {
-            labels: <?= json_encode($claimsTrendLabels) ?>,
-            datasets: [
-                <?php 
-                $statusColors = [
-                    'Initiated' => '#FBBF24',
-                    'Submitted' => '#60A5FA',
-                    'Approved' => '#34D399',
-                    'Rejected' => '#ef4444',
-                    'Paid' => '#A78BFA',
-                    'Cancelled' => '#9ca3af'
-                ];
-                foreach ($statusColors as $status => $color): 
-                    if (isset($claimsTrendData[$status])): 
-                        $dataPoints = [];
-                        foreach ($claimsTrendLabels as $date) {
-                            $dataPoints[] = $claimsTrendData[$status][$date] ?? 0;
-                        }
-                ?>
-                {
-                    label: '<?= $status ?>',
-                    data: <?= json_encode($dataPoints) ?>,
-                    borderColor: '<?= $color ?>',
-                    backgroundColor: 'rgba(0,0,0,0)',
-                    borderWidth: 2,
-                    pointRadius: 3,
-                    pointHoverRadius: 5,
-                    tension: 0.3
-                },
-                <?php 
-                    endif;
-                endforeach; 
-                ?>
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-                legend: { position: 'top', labels: { boxWidth: 12 } },
-                tooltip: { mode: 'index', intersect: false }
-            },
-            scales: {
-                y: { 
-                    beginAtZero: true, 
-                    title: { display: true, text: 'Number of Claims' },
-                    grid: { color: 'rgba(0,0,0,0.03)' },
-                    ticks: { stepSize: 1 }
-                },
-                x: { grid: { display: false } }
-            }
-        }
-    });
-    <?php endif; ?>
-
-});
-</script>
-
-<?php endif; ?>
-
-<!-- ==================== EMPLOYEE DASHBOARD ==================== -->
-<?php if (in_array($roles, ['Employee'])): ?>
-
-<?php
-// Re-fetch employee data for employee view
-if (!isset($_SESSION['employee_id'])) {
-    header("Location: ../index.php");
-    exit();
-}
-
-$employeeId = $_SESSION['employee_id'];
-
-// Fetch employee info
-$empQuery = $empConn->query("
-    SELECT 
-        e.*, 
-        d.name AS department_name, 
-        p.title AS position_name, 
-        c.name AS contract_name
-    FROM employees e
-    LEFT JOIN departments d ON e.department_id = d.department_id
-    LEFT JOIN positions p ON e.position_id = p.position_id
-    LEFT JOIN contract_types c ON e.contract_type_id = c.contract_type_id
-    WHERE e.employee_id = '$employeeId'
-");
-$employee = $empQuery->fetch_assoc();
-$userId = $employee['user_id'] ?? null;
-
-// Personal Claims
-$totalClaims = $shiftConn->query("SELECT COUNT(*) AS c FROM claims WHERE employee_id = '$employeeId'")->fetch_assoc()['c'] ?? 0;
-$pendingClaims = $shiftConn->query("SELECT COUNT(*) AS c FROM claims WHERE employee_id = '$employeeId' AND status IN ('Initiated','Submitted')")->fetch_assoc()['c'] ?? 0;
-$approvedClaims = $shiftConn->query("SELECT COUNT(*) AS c FROM claims WHERE employee_id = '$employeeId' AND status = 'Approved'")->fetch_assoc()['c'] ?? 0;
-$totalClaimAmount = $shiftConn->query("SELECT IFNULL(SUM(total_amount),0) AS total FROM claims WHERE employee_id = '$employeeId'")->fetch_assoc()['total'] ?? 0;
-
-// Personal Leave
-$totalLeave = $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE employee_id = '$employeeId'")->fetch_assoc()['c'] ?? 0;
-$pendingLeave = $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE employee_id = '$employeeId' AND status = 'Pending'")->fetch_assoc()['c'] ?? 0;
-$approvedLeave = $shiftConn->query("SELECT COUNT(*) AS c FROM leave_requests WHERE employee_id = '$employeeId' AND status = 'Approved'")->fetch_assoc()['c'] ?? 0;
-$totalLeaveDays = $shiftConn->query("SELECT IFNULL(SUM(total_days),0) AS days FROM leave_requests WHERE employee_id = '$employeeId' AND status = 'Approved'")->fetch_assoc()['days'] ?? 0;
-
-// Leave Balance
-$leaveBalance = $shiftConn->query("
-    SELECT lt.leave_name, elb.total_days
-    FROM employee_leave_balance elb
-    JOIN leave_types lt ON lt.leave_type_id = elb.leave_type_id
-    WHERE elb.employee_id = '$employeeId'
-    ORDER BY elb.total_days DESC
-");
-
-// Attendance
-$totalAttendance = $shiftConn->query("SELECT COUNT(*) AS c FROM attendance WHERE user_id = '$userId'")->fetch_assoc()['c'] ?? 0;
-$presentThisMonth = $shiftConn->query("
-    SELECT COUNT(*) AS c 
-    FROM attendance 
-    WHERE user_id = '$userId'
-    AND MONTH(clock_in) = MONTH(CURDATE())
-    AND YEAR(clock_in) = YEAR(CURDATE())
-")->fetch_assoc()['c'] ?? 0;
-
-// Personal Attendance Trend
-$personalChartLabels = [];
-$personalChartCounts = [];
-
-$personalAttendanceQuery = $shiftConn->query("
-    SELECT DATE(clock_in) AS d, COUNT(*) AS c
-    FROM attendance
-    WHERE user_id = '$userId'
-    GROUP BY DATE(clock_in)
-    ORDER BY d DESC
-    LIMIT 7
-");
-
-if ($personalAttendanceQuery) {
-    $tempData = [];
-    while ($row = $personalAttendanceQuery->fetch_assoc()) {
-        $tempData[] = $row;
-    }
-    $tempData = array_reverse($tempData);
-    foreach ($tempData as $row) {
-        $personalChartLabels[] = date('M d', strtotime($row['d']));
-        $personalChartCounts[] = (int)$row['c'];
-    }
-}
-
-// Recent Claims
-$recentClaims = $shiftConn->query("
-    SELECT reference_id, total_amount, status, created_at
-    FROM claims
-    WHERE employee_id = '$employeeId'
-    ORDER BY created_at DESC
-    LIMIT 5
-");
-
-// Recent Leave
-$recentLeave = $shiftConn->query("
-    SELECT lt.leave_name, lr.total_days, lr.status, lr.start_date
-    FROM leave_requests lr
-    JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id
-    WHERE lr.employee_id = '$employeeId'
-    ORDER BY lr.created_at DESC
-    LIMIT 5
-");
+<?php if ($workforce):
+    $w = $workforce;
+    $t = $w['today_state'];
+    $people = $w['people'];
+    $timeUrl = dash_link('/timeAndattendance/time.php');
+    $leaveUrl = dash_link('/leave/assignLeave.php');
+    $claimsUrl = dash_link('/claims/viewAssignClaim.php');
+    $employeesUrl = dash_link('/employee/employee.php');
+    $anomalyUrl = dash_link('/timeAndattendance/timeAnomaly.php');
+    $detailsAllowed = dash_link('/employee/viewPersonalDetails.php') !== null;
+    $kpi = static function (string $label, string $icon, string $value, string $note, ?string $href, string $extra = '', string $class = ''): string {
+        $tag = $href ? 'a href="' . hr_e($href) . '"' : 'div';
+        return '<' . $tag . ' class="dash-kpi' . ($class ? ' ' . $class : '') . '"><div class="dash-kpi-label"><i data-lucide="' . hr_e($icon) . '" aria-hidden="true"></i>' . hr_e($label) . '</div>'
+            . '<div class="dash-kpi-value">' . $value . '</div><div class="dash-kpi-note">' . $note . '</div>' . $extra . '</' . ($href ? 'a' : 'div') . '>';
+    };
+    $presentPct = $t['scheduled'] ? ($t['present'] - $t['late']) / $t['scheduled'] * 100 : 0;
+    $latePct = $t['scheduled'] ? $t['late'] / $t['scheduled'] * 100 : 0;
+    $periodLabel = 'last ' . $days . ' days';
+    $claimTotal = array_sum(array_column($w['claims'], 'count'));
+    $foreignClaims = array_sum(array_column($w['claims'], 'foreign'));
+    $headMax = max(1, ...array_map('intval', array_column($w['headcount'], 'n') ?: [1]));
 ?>
-
-<!-- Employee Welcome Header -->
-<div class="bg-gradient-to-r bg-gray-800 to-indigo-700 rounded-2xl p-8 text-white mb-6">
-    <div class="flex items-center justify-between">
-        <div>
-            <h2 class="text-3xl font-bold mb-2">Welcome back, <?= htmlspecialchars($employee['first_name'] ?? '') ?>! 👋</h2>
-            <p class="text-blue-100"><?= date('l, F j, Y') ?></p>
-        </div>
-        <div class="bg-white/20 rounded-full p-4">
-            <i data-lucide="user" class="w-12 h-12"></i>
-        </div>
-    </div>
-</div>
-
-<!-- Employee Stats Cards -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-    <div class="bg-white shadow-lg rounded-2xl p-6 border-l-4 border-blue-500">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-gray-500 text-sm">Attendance This Month</p>
-                <p class="text-3xl font-bold text-gray-800"><?= $presentThisMonth ?></p>
-                <p class="text-xs text-gray-500 mt-1">out of <?= date('t') ?> days</p>
-            </div>
-            <i data-lucide="calendar-check" class="w-10 h-10 text-blue-500"></i>
-        </div>
+  <!-- 4. Workforce -->
+  <section aria-labelledby="dash-team-title">
+    <div class="dash-section-head">
+      <div>
+        <h3 class="dash-section-title" id="dash-team-title"><i data-lucide="users" aria-hidden="true"></i><?= $scope === 'all' ? ($filteredName !== '' ? hr_e($filteredName) : 'Workforce') : 'My team' ?></h3>
+        <p class="dash-section-note">Attendance, leave and claims<?= $scope === 'department' && $departmentName !== '' ? ' for ' . hr_e($departmentName) : '' ?> · today and the <?= $periodLabel ?></p>
+      </div>
+      <form method="get" class="dash-filters" data-dash-filters>
+        <?php if ($departments): ?>
+          <label for="dash-dept">Department</label>
+          <select id="dash-dept" name="dept">
+            <option value="">All departments</option>
+            <?= hr_options_map(array_column($departments, 'name', 'department_id'), $department) ?>
+          </select>
+        <?php endif; ?>
+        <label for="dash-days">Period</label>
+        <select id="dash-days" name="days">
+          <?php foreach (DASH_PERIODS as $option): ?><option value="<?= $option ?>"<?= $option === $days ? ' selected' : '' ?>>Last <?= $option ?> days</option><?php endforeach; ?>
+        </select>
+        <button type="submit" class="dash-link-button" data-dash-apply>Apply</button>
+      </form>
     </div>
 
-    <div class="bg-white shadow-lg rounded-2xl p-6 border-l-4 border-green-500">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-gray-500 text-sm">Approved Leave</p>
-                <p class="text-3xl font-bold text-gray-800"><?= $approvedLeave ?></p>
-                <p class="text-xs text-gray-500 mt-1"><?= $totalLeaveDays ?> days total</p>
-            </div>
-            <i data-lucide="umbrella" class="w-10 h-10 text-green-500"></i>
+    <div class="dash-kpis is-4">
+      <?= $kpi('Headcount', 'users', (string) ($people['active'] + $people['on_leave']),
+          $people['active'] . ' active · ' . $people['on_leave'] . ' on leave' . ($people['new_this_month'] ? ' · ' . $people['new_this_month'] . ' joined this month' : ''), $employeesUrl) ?>
+      <?= $kpi('Present today', 'user-check', $t['present'] . ($t['scheduled'] ? ' <small>of ' . $t['scheduled'] . '</small>' : ''),
+          $t['scheduled'] ? ($t['upcoming'] ? $t['upcoming'] . ' still to clock in (shift not started)' : 'Everyone scheduled today') : 'No shifts scheduled today', $timeUrl,
+          '<div class="dash-meter" role="img" aria-label="' . $t['present'] . ' of ' . $t['scheduled'] . ' present"><span class="m-present" style="width:' . round($presentPct, 1) . '%"></span><span class="m-late" style="width:' . round($latePct, 1) . '%"></span></div>') ?>
+      <?= $kpi('Late today', 'alarm-clock', (string) $t['late'], 'Clocked in more than ' . DASH_LATE_GRACE_MINUTES . ' min after the shift started', $timeUrl, '', $t['late'] ? 'is-warn' : '') ?>
+      <?= $kpi('Not in yet', 'user-x', (string) $t['not_in'], 'Shift started, no clock-in and no approved leave', $timeUrl, '', $t['not_in'] ? 'is-alert' : '') ?>
+      <?= $kpi('On leave today', 'plane', (string) $t['on_leave'], $w['pending_leave'] ? $plural($w['pending_leave'], 'leave request') . ' waiting for a decision' : 'No leave requests waiting', $leaveUrl) ?>
+      <?= $kpi('Attendance rate', 'activity', $pct($w['rate']), 'On time ' . $pct($w['on_time_rate']) . ' · ' . $periodLabel
+          . ($w['anomalies']['count'] ? ' · ' . $plural($w['anomalies']['count'], 'anomaly flag') : ''), $anomalyUrl && $w['anomalies']['count'] ? $anomalyUrl : $timeUrl,
+          '<div class="dash-meter" aria-hidden="true"><span class="m-main" style="width:' . (float) ($w['rate'] ?? 0) . '%"></span></div>') ?>
+      <?php $open = $w['open_claims']; $pesoOpen = $open['count'] - $open['foreign']; ?>
+      <?= $kpi('Open claims', 'receipt', (string) $open['count'], !$open['count'] ? 'Nothing waiting for a decision'
+          : implode(' · ', array_filter([$pesoOpen ? hr_money($open['amount']) . ' in ' . $plural($pesoOpen, 'peso claim') : '',
+              $open['foreign'] ? $open['foreign'] . ' in other currencies' : ''])) . ', not yet decided', $claimsUrl) ?>
+      <?php if ($people['payroll'] !== null): ?>
+        <?= $kpi('Monthly basic pay', 'wallet', hr_e(hr_money($people['payroll'])), 'Salaries of active staff in this view', $employeesUrl) ?>
+      <?php endif; ?>
+    </div>
+  </section>
+
+  <div class="dash-grid dash-grid-2-1">
+    <section class="hr-card" aria-labelledby="dash-trend-title">
+      <div class="hr-card-title"><span id="dash-trend-title">Attendance, <?= $periodLabel ?></span><small>Present against expected (scheduled, not on leave)</small></div>
+      <ul class="dash-legend" aria-hidden="true">
+        <li><i class="is-line" style="background:var(--hr-series-1)"></i>Present</li>
+        <li><i class="is-dashed" style="color:var(--muted)"></i>Expected</li>
+        <li><i style="background:var(--hr-series-2)"></i>Late</li>
+      </ul>
+      <div class="hr-chart"><canvas id="dash-trend" role="img" aria-label="Line chart of employees present and expected per day, with late arrivals as bars"></canvas></div>
+      <details class="hr-chart-data"><summary>Show as table</summary>
+        <div class="ui-table-scroll"><table class="ui-table" data-no-export><thead><tr><th>Day</th><th class="hr-num">Expected</th><th class="hr-num">Present</th><th class="hr-num">Late</th><th class="hr-num">Absent</th><th class="hr-num">On leave</th></tr></thead><tbody>
+        <?php foreach (array_reverse($w['trend'], true) as $date => $row): ?>
+          <tr><td><?= hr_date($date, 'D, M j') ?></td><td class="hr-num"><?= $row['scheduled'] - $row['leave'] ?></td><td class="hr-num"><?= $row['present'] ?></td><td class="hr-num"><?= $row['late'] ?></td><td class="hr-num"><?= $row['absent'] ?></td><td class="hr-num"><?= $row['leave'] ?></td></tr>
+        <?php endforeach; ?>
+        </tbody></table></div>
+      </details>
+    </section>
+
+    <section class="hr-card" aria-labelledby="dash-late-title">
+      <div class="hr-card-title"><span id="dash-late-title">Late or not in today</span><?php if ($timeUrl): ?><a href="<?= hr_e($timeUrl) ?>">Attendance</a><?php endif; ?></div>
+      <?php if ($w['today_list']): ?>
+        <ul class="dash-list">
+          <?php foreach ($w['today_list'] as $row): ?>
+            <li>
+              <span class="dash-avatar" aria-hidden="true"><?= hr_e(dash_initials($row['name'])) ?></span>
+              <div class="dash-list-main">
+                <div class="dash-list-title"><?= hr_e($row['name']) ?></div>
+                <div class="dash-list-sub"><?= hr_e($row['shift']) ?> · starts <?= dash_time($row['starts']) ?><?= $row['department'] ? ' · ' . hr_e($row['department']) : '' ?></div>
+              </div>
+              <div class="dash-list-end">
+                <?php if ($row['state'] === 'late'): ?><span class="hr-badge hr-badge-warning"><?= $row['minutes'] ?> min late</span><strong style="margin-top:4px">In <?= dash_time($row['first_in']) ?></strong>
+                <?php else: ?><span class="hr-badge hr-badge-danger">Not in</span><strong style="margin-top:4px"><?= $row['minutes'] ?> min</strong><?php endif; ?>
+              </div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+        <?php if ($w['today_list_total'] > count($w['today_list'])): ?><p class="dash-foot">And <?= $w['today_list_total'] - count($w['today_list']) ?> more.</p><?php endif; ?>
+      <?php else: ?>
+        <div class="dash-empty"><i data-lucide="circle-check-big" aria-hidden="true"></i><?= $t['scheduled'] ? 'Everyone whose shift has started is in.' : 'No shifts are scheduled today.' ?></div>
+      <?php endif; ?>
+    </section>
+  </div>
+
+  <div class="dash-grid dash-grid-2">
+    <section class="hr-card" aria-labelledby="dash-leave-title">
+      <div class="hr-card-title"><span id="dash-leave-title">Leave days by month</span><small>Approved leave by start month</small></div>
+      <ul class="dash-legend" aria-hidden="true">
+        <li><i style="background:var(--hr-series-1)"></i>Taken</li>
+        <li><i style="background:var(--hr-series-1);opacity:.4"></i>Booked ahead</li>
+      </ul>
+      <div class="hr-chart"><canvas id="dash-leave" role="img" aria-label="Bar chart of approved leave days per month, including months ahead"></canvas></div>
+      <details class="hr-chart-data"><summary>Show as table</summary>
+        <div class="ui-table-scroll"><table class="ui-table" data-no-export><thead><tr><th>Month</th><th class="hr-num">Requests</th><th class="hr-num">Days</th></tr></thead><tbody>
+        <?php foreach ($w['leave_months'] as $month => $row): ?>
+          <tr><td><?= date('F Y', strtotime("$month-01")) ?><?= $month > date('Y-m') ? ' (booked)' : '' ?></td><td class="hr-num"><?= $row['requests'] ?></td><td class="hr-num"><?= $num($row['days']) ?></td></tr>
+        <?php endforeach; ?>
+        </tbody></table></div>
+      </details>
+    </section>
+
+    <section class="hr-card" aria-labelledby="dash-out-title">
+      <div class="hr-card-title"><span id="dash-out-title">Who's out, next 14 days</span><?php if ($leaveUrl): ?><a href="<?= hr_e($leaveUrl) ?>">Leave</a><?php endif; ?></div>
+      <?php if ($w['leave_soon']): ?>
+        <ul class="dash-list">
+          <?php foreach ($w['leave_soon'] as $row): $outNow = $row['start_date'] <= $w['today']; ?>
+            <li>
+              <span class="dash-avatar" aria-hidden="true"><?= hr_e(dash_initials($row['name'])) ?></span>
+              <div class="dash-list-main">
+                <div class="dash-list-title"><?= hr_e($row['name']) ?></div>
+                <div class="dash-list-sub"><?= hr_e($row['leave_name']) ?> · <?= $num((float) $row['total_days']) ?> day(s)</div>
+              </div>
+              <div class="dash-list-end">
+                <?= $outNow ? '<span class="hr-badge hr-badge-purple">Out today</span>' : '<strong>' . hr_date($row['start_date'], 'D, M j') . '</strong>' ?>
+                <div style="margin-top:3px"><?= $row['end_date'] !== $row['start_date'] ? 'until ' . hr_date($row['end_date'], 'M j') : 'one day' ?></div>
+              </div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <div class="dash-empty"><i data-lucide="calendar-check" aria-hidden="true"></i>No approved leave in the next 14 days.</div>
+      <?php endif; ?>
+      <?php if ($w['pending_leave']): ?><p class="dash-foot">Not shown: <?= $plural($w['pending_leave'], 'leave request') ?> still waiting for a decision.</p><?php endif; ?>
+    </section>
+  </div>
+
+  <div class="dash-grid dash-grid-3">
+    <section class="hr-card" aria-labelledby="dash-watch-title">
+      <div class="hr-card-title"><span id="dash-watch-title">Attendance watch</span><small><?= ucfirst($periodLabel) ?></small></div>
+      <?php if ($w['watch']): ?>
+        <ul class="dash-list">
+          <?php foreach ($w['watch'] as $row): ?>
+            <li>
+              <span class="dash-avatar" aria-hidden="true"><?= hr_e(dash_initials($row['name'])) ?></span>
+              <div class="dash-list-main">
+                <div class="dash-list-title"><?= hr_e($row['name']) ?></div>
+                <div class="dash-list-sub"><?= hr_e($row['department'] ?? '—') ?><?= $row['late'] ? ' · avg ' . round($row['late_minutes'] / $row['late']) . ' min late' : '' ?></div>
+              </div>
+              <div class="dash-list-end">
+                <?php if ($row['absent']): ?><span class="hr-badge hr-badge-danger"><?= $row['absent'] ?> absent</span><?php endif; ?>
+                <?php if ($row['late']): ?><span class="hr-badge hr-badge-warning"><?= $row['late'] ?> late</span><?php endif; ?>
+              </div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+        <p class="dash-foot">Absent: scheduled, no clock-in and no approved leave. Late: more than <?= DASH_LATE_GRACE_MINUTES ?> min after the shift started.</p>
+      <?php else: ?>
+        <div class="dash-empty"><i data-lucide="award" aria-hidden="true"></i>No late arrivals or absences in the <?= $periodLabel ?>.</div>
+      <?php endif; ?>
+    </section>
+
+    <section class="hr-card" aria-labelledby="dash-head-title">
+      <div class="hr-card-title"><span id="dash-head-title">Headcount by <?= $w['headcount_by'] ?></span><small>Active and on leave</small></div>
+      <?php if ($w['headcount']): ?>
+        <?php $bar = static fn (array $row): string => '<div class="hr-bar-row"><span title="' . hr_e($row['label']) . '">' . hr_e(trim($row['label'])) . '</span>'
+            . '<div class="hr-progress" role="img" aria-label="' . hr_e(trim($row['label'])) . ': ' . (int) $row['n'] . '"><span style="width:' . round((int) $row['n'] / $headMax * 100, 1) . '%"></span></div>'
+            . '<span>' . (int) $row['n'] . '</span></div>'; ?>
+        <div class="dash-bars">
+          <?= implode('', array_map($bar, array_slice($w['headcount'], 0, 8))) ?>
+          <?php if (count($w['headcount']) > 8): ?>
+            <details class="dash-more-rows"><summary>Show <?= count($w['headcount']) - 8 ?> more</summary><?= implode('', array_map($bar, array_slice($w['headcount'], 8))) ?></details>
+          <?php endif; ?>
         </div>
-    </div>
+      <?php else: ?>
+        <div class="dash-empty">No employees in this view.</div>
+      <?php endif; ?>
+    </section>
 
-    <div class="bg-white shadow-lg rounded-2xl p-6 border-l-4 border-amber-500">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-gray-500 text-sm">Pending Requests</p>
-                <p class="text-3xl font-bold text-gray-800"><?= $pendingClaims + $pendingLeave ?></p>
-                <p class="text-xs text-gray-500 mt-1">Claims: <?= $pendingClaims ?> • Leave: <?= $pendingLeave ?></p>
-            </div>
-            <i data-lucide="clock" class="w-10 h-10 text-amber-500"></i>
+    <section class="hr-card" aria-labelledby="dash-claims-title">
+      <div class="hr-card-title"><span id="dash-claims-title">Claims filed</span><?php if ($claimsUrl): ?><a href="<?= hr_e($claimsUrl) ?>">Claims</a><?php else: ?><small><?= ucfirst($periodLabel) ?></small><?php endif; ?></div>
+      <?php if ($w['claims']): ?>
+        <?php foreach (['Initiated', 'Submitted', 'Approved', 'Paid', 'Rejected', 'Cancelled'] as $status): if (empty($w['claims'][$status])) continue; $row = $w['claims'][$status]; ?>
+          <div class="dash-status-row"><span><?= hr_badge($status) ?></span><span class="hr-num"><?= $row['count'] ?></span><span class="hr-num"><?= hr_money($row['amount']) ?></span></div>
+        <?php endforeach; ?>
+        <p class="dash-foot"><?= $plural($claimTotal, 'claim') ?> in the <?= $periodLabel ?>.<?= $foreignClaims ? ' Amounts add up peso claims only; ' . $foreignClaims . ' in other currencies are counted, not added.' : '' ?></p>
+      <?php else: ?>
+        <div class="dash-empty"><i data-lucide="receipt" aria-hidden="true"></i>No claims filed in the <?= $periodLabel ?>.</div>
+      <?php endif; ?>
+    </section>
+  </div>
+
+  <div class="dash-grid dash-grid-2-1">
+    <section class="hr-card" aria-labelledby="dash-activity-title">
+      <div class="hr-card-title"><span id="dash-activity-title">Recent activity</span>
+        <div class="dash-tabs" role="tablist" aria-label="Filter activity">
+          <?php foreach (['all' => 'All', 'attendance' => 'Clock-ins', 'leave' => 'Leave', 'claim' => 'Claims'] as $key => $label): ?>
+            <button type="button" class="dash-tab" role="tab" data-dash-tab="<?= $key ?>" aria-selected="<?= $key === 'all' ? 'true' : 'false' ?>" aria-controls="dash-activity"><?= $label ?></button>
+          <?php endforeach; ?>
         </div>
-    </div>
+      </div>
+      <?php if ($w['activity']): ?>
+        <ul class="dash-list" id="dash-activity" role="tabpanel" aria-labelledby="dash-activity-title">
+          <?php foreach ($w['activity'] as $item): $icon = ['attendance' => 'log-in', 'leave' => 'plane', 'claim' => 'receipt'][$item['type']]; $tone = ['attendance' => 'success', 'leave' => 'purple', 'claim' => 'warning'][$item['type']]; ?>
+            <li data-dash-type="<?= $item['type'] ?>">
+              <span class="dash-icon tone-<?= $tone ?>" aria-hidden="true" style="width:34px;height:34px;border-radius:50%"><i data-lucide="<?= $icon ?>"></i></span>
+              <div class="dash-list-main">
+                <div class="dash-list-title"><?= hr_e($item['who']) ?></div>
+                <div class="dash-list-sub"><?= hr_e($item['what']) ?></div>
+              </div>
+              <div class="dash-list-end">
+                <?= $item['tone'] ? '<span class="hr-badge hr-badge-' . $item['tone'] . '">' . hr_e($item['status']) . '</span>' : hr_badge($item['status']) ?>
+                <div style="margin-top:3px"><time datetime="<?= hr_e(date('c', strtotime($item['at']))) ?>" title="<?= hr_e(hr_datetime($item['at'])) ?>"><?= hr_e(dash_ago($item['at'])) ?></time></div>
+              </div>
+            </li>
+          <?php endforeach; ?>
+          <li data-dash-none hidden><div class="dash-empty" style="width:100%">Nothing of this kind recently.</div></li>
+        </ul>
+      <?php else: ?>
+        <div class="dash-empty">No activity yet.</div>
+      <?php endif; ?>
+    </section>
 
-    <div class="bg-white shadow-lg rounded-2xl p-6 border-l-4 border-purple-500">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-gray-500 text-sm">Total Claims</p>
-                <p class="text-3xl font-bold text-gray-800"><?= $totalClaims ?></p>
-                <p class="text-xs text-gray-500 mt-1">₱<?= number_format($totalClaimAmount, 0) ?> total</p>
-            </div>
-            <i data-lucide="wallet" class="w-10 h-10 text-purple-500"></i>
-        </div>
-    </div>
-</div>
-
-<!-- Employee Profile & Charts -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-    
-    <!-- Profile Card -->
-    <div class="bg-white rounded-2xl shadow p-6">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-            <i data-lucide="id-card" class="w-5 h-5 mr-2 text-blue-500"></i>
-            My Profile
-        </h3>
-        <div class="space-y-3">
-            <div class="flex justify-between">
-                <span class="text-gray-500 text-sm">Employee Code</span>
-                <span class="text-sm font-mono font-medium"><?= htmlspecialchars($employee['employee_code'] ?? '') ?></span>
-            </div>
-            <div class="flex justify-between">
-                <span class="text-gray-500 text-sm">Department</span>
-                <span class="text-sm font-medium"><?= htmlspecialchars($employee['department_name'] ?? 'N/A') ?></span>
-            </div>
-            <div class="flex justify-between">
-                <span class="text-gray-500 text-sm">Position</span>
-                <span class="text-sm font-medium"><?= htmlspecialchars($employee['position_name'] ?? 'N/A') ?></span>
-            </div>
-            <div class="flex justify-between">
-                <span class="text-gray-500 text-sm">Hire Date</span>
-                <span class="text-sm font-medium"><?= isset($employee['hire_date']) ? date('M d, Y', strtotime($employee['hire_date'])) : 'N/A' ?></span>
-            </div>
-            <div class="flex justify-between">
-                <span class="text-gray-500 text-sm">Status</span>
-                <span class="px-2 py-1 text-xs rounded-full <?= ($employee['status'] ?? 0) == 1 ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800' ?>">
-                    <?= ($employee['status'] ?? 0) == 1 ? 'Active' : 'Inactive' ?>
-                </span>
-            </div>
-        </div>
-    </div>
-
-    <!-- My Attendance Trend -->
-    <div class="bg-white rounded-2xl shadow p-6 lg:col-span-2">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-            <i data-lucide="activity" class="w-5 h-5 mr-2 text-green-500"></i>
-            My Attendance (Last 7 Days)
-        </h3>
-        <div style="height: 150px;">
-            <canvas id="personalAttendanceChart"></canvas>
-        </div>
-    </div>
-</div>
-
-<!-- Leave Balance & Recent Activity -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-    
-    <!-- Leave Balance -->
-    <div class="bg-white rounded-2xl shadow p-6">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-            <i data-lucide="gauge" class="w-5 h-5 mr-2 text-purple-500"></i>
-            My Leave Balance
-        </h3>
-        <div class="space-y-4">
-            <?php if ($leaveBalance && $leaveBalance->num_rows > 0): ?>
-                <?php while($balance = $leaveBalance->fetch_assoc()): ?>
-                <div>
-                    <div class="flex justify-between text-sm mb-1">
-                        <span class="font-medium text-gray-700"><?= htmlspecialchars($balance['leave_name'] ?? '') ?></span>
-                        <span class="text-gray-600"><?= $balance['remaining_days'] ?? 0 ?> / <?= $balance['total_days'] ?? 0 ?> days</span>
-                    </div>
-                    <div class="w-full bg-gray-200 rounded-full h-2">
-                        <div class="bg-purple-600 h-2 rounded-full" style="width: <?= ($balance['total_days'] ?? 0) > 0 ? (($balance['remaining_days'] ?? 0)/($balance['total_days'] ?? 1))*100 : 0 ?>%"></div>
-                    </div>
-                </div>
-                <?php endwhile; ?>
-            <?php else: ?>
-                <p class="text-gray-500 text-sm text-center py-4">No leave balance information</p>
-            <?php endif; ?>
-        </div>
-    </div>
-
-    <!-- Recent Claims -->
-    <div class="bg-white rounded-2xl shadow p-6">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-            <i data-lucide="file-text" class="w-5 h-5 mr-2 text-amber-500"></i>
-            Recent Claims
-        </h3>
-        <div class="space-y-3">
-            <?php if ($recentClaims && $recentClaims->num_rows > 0): ?>
-                <?php while($claim = $recentClaims->fetch_assoc()): ?>
-                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded-lg">
-                    <div>
-                        <p class="text-sm font-medium text-gray-800">#<?= htmlspecialchars($claim['reference_id'] ?? '') ?></p>
-                        <p class="text-xs text-gray-500"><?= isset($claim['created_at']) ? date('M d, Y', strtotime($claim['created_at'])) : '' ?></p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-sm font-semibold">₱<?= number_format($claim['total_amount'] ?? 0, 0) ?></p>
-                        <span class="text-xs px-2 py-1 rounded-full 
-                            <?= ($claim['status'] ?? '') == 'Approved' ? 'bg-green-100 text-green-800' : 
-                              (($claim['status'] ?? '') == 'Rejected' ? 'bg-red-100 text-red-800' : 
-                              'bg-yellow-100 text-yellow-800') ?>">
-                            <?= $claim['status'] ?? '' ?>
-                        </span>
-                    </div>
-                </div>
-                <?php endwhile; ?>
-            <?php else: ?>
-                <p class="text-gray-500 text-sm text-center py-4">No claims submitted</p>
-            <?php endif; ?>
-        </div>
-    </div>
-</div>
-
-<!-- Recent Leave Requests -->
-<div class="bg-white rounded-2xl shadow p-6">
-    <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-        <i data-lucide="calendar" class="w-5 h-5 mr-2 text-blue-500"></i>
-        Recent Leave Requests
-    </h3>
-    <div class="overflow-x-auto">
-        <table class="ui-table min-w-full divide-y divide-gray-200">
-            <thead>
-                <tr class="bg-gray-50">
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Leave Type</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Start Date</th>
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Days</th>
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Status</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200">
-                <?php if ($recentLeave && $recentLeave->num_rows > 0): ?>
-                    <?php while($leave = $recentLeave->fetch_assoc()): ?>
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3 text-sm font-medium text-gray-900"><?= htmlspecialchars($leave['leave_name'] ?? '') ?></td>
-                        <td class="px-4 py-3 text-sm text-gray-600"><?= isset($leave['start_date']) ? date('M d, Y', strtotime($leave['start_date'])) : '' ?></td>
-                        <td class="px-4 py-3 text-sm text-center"><?= (float) ($leave['total_days'] ?? 0) ?></td>
-                        <td class="px-4 py-3 text-sm text-center">
-                            <span class="px-2 py-1 rounded-full text-xs 
-                                <?= ($leave['status'] ?? '') == 'Approved' ? 'bg-green-100 text-green-800' : 
-                                  (($leave['status'] ?? '') == 'Rejected' ? 'bg-red-100 text-red-800' : 
-                                  'bg-yellow-100 text-yellow-800') ?>">
-                                <?= $leave['status'] ?? '' ?>
-                            </span>
-                        </td>
-                    </tr>
-                    <?php endwhile; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="4" class="px-4 py-6 text-center text-gray-500">No leave requests found</td>
-                    </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<script>
-document.addEventListener("DOMContentLoaded", function() {
-    lucide.createIcons();
-    if (typeof window.initHr3DashboardReveal === 'function') {
-        window.initHr3DashboardReveal();
-    }
-
-    // Personal Attendance Chart
-    <?php if (!empty($personalChartLabels) && !empty($personalChartCounts)): ?>
-    new Chart(document.getElementById('personalAttendanceChart').getContext('2d'), {
-        type: 'line',
-        data: {
-            labels: <?= json_encode($personalChartLabels) ?>,
-            datasets: [{
-                label: 'Days Attended',
-                data: <?= json_encode($personalChartCounts) ?>,
-                borderColor: '#22c55e',
-                backgroundColor: 'rgba(34,197,94,0.1)',
-                borderWidth: 3,
-                pointBackgroundColor: '#22c55e',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2,
-                pointRadius: 4,
-                pointHoverRadius: 6,
-                tension: 0.3,
-                fill: true
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: { mode: 'index', intersect: false }
-            },
-            scales: {
-                y: { 
-                    beginAtZero: true, 
-                    grid: { color: 'rgba(0,0,0,0.03)' },
-                    ticks: { stepSize: 1 }
-                },
-                x: { grid: { display: false } }
-            }
-        }
-    });
-    <?php endif; ?>
-});
-</script>
-
+    <section class="hr-card" aria-labelledby="dash-hired-title">
+      <div class="hr-card-title"><span id="dash-hired-title">Recently hired</span><?php if ($employeesUrl): ?><a href="<?= hr_e($employeesUrl) ?>">All employees</a><?php endif; ?></div>
+      <?php if ($w['hired']): ?>
+        <ul class="dash-list">
+          <?php foreach ($w['hired'] as $row): $detail = $detailsAllowed ? hr3_url('/employee/viewPersonalDetails.php?id=' . rawurlencode($row['employee_id'])) : null; ?>
+            <li>
+              <span class="dash-avatar" aria-hidden="true"><?= hr_e(dash_initials($row['name'])) ?></span>
+              <div class="dash-list-main">
+                <div class="dash-list-title"><?php if ($detail): ?><a class="hr-link" href="<?= hr_e($detail) ?>"><?= hr_e($row['name']) ?></a><?php else: ?><?= hr_e($row['name']) ?><?php endif; ?></div>
+                <div class="dash-list-sub"><?= hr_e(implode(' · ', array_filter([$row['position'], $row['department']]))) ?: hr_e($row['employee_code']) ?></div>
+              </div>
+              <div class="dash-list-end">
+                <strong><?= hr_date($row['hire_date'], 'M j, Y') ?></strong>
+                <?php if (isset($row['salary_amount'])): ?><div style="margin-top:3px"><?= hr_money($row['salary_amount']) ?></div><?php endif; ?>
+              </div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <div class="dash-empty">No employees in this view.</div>
+      <?php endif; ?>
+    </section>
+  </div>
 <?php endif; ?>
 
-        </main>
+<?php if ($personal):
+    $p = $personal;
+    $m = $p['month'];
+    $requestUrls = ['leave' => dash_link('/leave/assignLeave.php'), 'claim' => dash_link('/claims/viewAssignClaim.php'), 'overtime' => dash_link('/overtime/requests.php')];
+    $kpi = static function (string $label, string $icon, string $value, string $note, string $class = ''): string {
+        return '<div class="dash-kpi' . ($class ? ' ' . $class : '') . '"><div class="dash-kpi-label"><i data-lucide="' . hr_e($icon) . '" aria-hidden="true"></i>' . hr_e($label) . '</div>'
+            . '<div class="dash-kpi-value">' . $value . '</div><div class="dash-kpi-note">' . $note . '</div></div>';
+    };
+?>
+  <!-- 4. Personal view -->
+  <section aria-labelledby="dash-me-title">
+    <div class="dash-section-head">
+      <div>
+        <h3 class="dash-section-title" id="dash-me-title"><i data-lucide="user-round" aria-hidden="true"></i>My attendance and requests</h3>
+        <p class="dash-section-note"><?= date('F') ?> so far, and the last 14 days</p>
+      </div>
+      <?php if ($ess = dash_link('/ess/home.php')): ?><div class="dash-meta"><a href="<?= hr_e($ess) ?>"><i data-lucide="id-card" aria-hidden="true"></i>Self-Service</a></div><?php endif; ?>
     </div>
+    <div class="dash-kpis">
+      <?= $kpi('Present this month', 'calendar-check', $m['present'] . ' <small>of ' . $m['scheduled'] . ' shifts</small>',
+          $m['absent'] ? $plural($m['absent'], 'shift') . ' without a clock-in' : ($m['scheduled'] ? 'No missed shifts' : 'No shifts yet this month')) ?>
+      <?= $kpi('Late this month', 'alarm-clock', (string) $m['late'], $m['late'] ? $m['late_minutes'] . ' min in total' : 'Always on time', $m['late'] ? 'is-warn' : '') ?>
+      <?= $p['leave_main'] ? $kpi($p['leave_main']['name'] . ' left', 'plane', $num($p['leave_main']['left']) . ' <small>of ' . $num($p['leave_main']['total']) . ' days</small>',
+          $p['leave_sick'] ? $num($p['leave_sick']['left']) . ' days of sick leave left' : 'See all balances below') : '' ?>
+      <?= $kpi('Pending requests', 'hourglass', (string) $p['pending'], $p['pending'] ? 'Leave, claims or overtime waiting for a decision' : 'Nothing waiting') ?>
+      <?php if ($p['payslip'] && hr_can('payslip.view')): ?>
+        <?= $kpi('Last net pay', 'wallet', hr_e(hr_money($p['payslip']['net_pay'])), hr_e($p['payslip']['name'])) ?>
+      <?php endif; ?>
+    </div>
+  </section>
+
+  <section class="hr-card" aria-labelledby="dash-strip-title">
+    <div class="hr-card-title"><span id="dash-strip-title">My last 14 days</span><?php if ($u = dash_link('/timesheet/timesheet.php')): ?><a href="<?= hr_e($u) ?>">My timesheet</a><?php endif; ?></div>
+    <ol class="dash-strip">
+      <?php foreach ($p['strip'] as $day):
+          $title = hr_date($day['date'], 'l, M j') . ': ' . ($day['state'] === 'holiday' ? 'Holiday · ' . $day['holiday'] : $stateLabels[$day['state']])
+              . ($day['shift'] ? ' · ' . $day['shift'] : '') . ($day['first_in'] ? ' · in ' . dash_time($day['first_in']) : '') . ($day['minutes'] ? ' · ' . $day['minutes'] . ' min late' : ''); ?>
+        <li class="dash-day is-<?= hr_e($day['state']) ?><?= $day['date'] === date('Y-m-d') ? ' is-today' : '' ?>" title="<?= hr_e($title) ?>" aria-label="<?= hr_e($title) ?>">
+          <span><?= date('D', strtotime($day['date'])) ?></span><b><?= date('j', strtotime($day['date'])) ?></b><em><?= hr_e($stateLabels[$day['state']]) ?></em>
+        </li>
+      <?php endforeach; ?>
+    </ol>
+  </section>
+
+  <div class="dash-grid dash-grid-3">
+    <section class="hr-card" aria-labelledby="dash-balance-title">
+      <div class="hr-card-title"><span id="dash-balance-title">Leave balances</span><?php if ($u = dash_link('/leave/leaveBalance.php')): ?><a href="<?= hr_e($u) ?>">Details</a><?php endif; ?></div>
+      <?php if ($p['balances']): ?>
+        <div class="dash-bars">
+          <?php foreach ($p['balances'] as $b): $left = max(0, (float) $b['total_days'] - (float) $b['used_days']); ?>
+            <div class="hr-bar-row"><span title="<?= hr_e($b['leave_name']) ?>"><?= hr_e($b['leave_name']) ?></span>
+              <div class="hr-progress" role="img" aria-label="<?= hr_e($b['leave_name']) ?>: <?= $num($left) ?> of <?= $num((float) $b['total_days']) ?> days left"><span style="width:<?= round($left / max(0.01, (float) $b['total_days']) * 100, 1) ?>%"></span></div>
+              <span><?= $num($left) ?></span></div>
+          <?php endforeach; ?>
+        </div>
+        <p class="dash-foot">Days left this year. The bar shows what is left of each allowance.</p>
+      <?php else: ?>
+        <div class="dash-empty">No leave allowance set up yet. Ask HR.</div>
+      <?php endif; ?>
+    </section>
+
+    <section class="hr-card" aria-labelledby="dash-shifts-title">
+      <div class="hr-card-title"><span id="dash-shifts-title">My next 7 days</span><?php if ($u = dash_link('/shift/assignShift.php')): ?><a href="<?= hr_e($u) ?>">Schedule</a><?php endif; ?></div>
+      <?php if ($p['shifts']): ?>
+        <ul class="dash-list">
+          <?php foreach ($p['shifts'] as $s): ?>
+            <li>
+              <span class="dash-avatar" aria-hidden="true" style="border-radius:10px"><?= date('j', strtotime($s['work_date'])) ?></span>
+              <div class="dash-list-main"><div class="dash-list-title"><?= $s['work_date'] === date('Y-m-d') ? 'Today' : hr_date($s['work_date'], 'l') ?></div><div class="dash-list-sub"><?= hr_e($s['name']) ?></div></div>
+              <div class="dash-list-end"><?php if ($s['start_time']): ?><strong><?= dash_time($s['work_date'] . ' ' . $s['start_time']) ?></strong>to <?= dash_time($s['work_date'] . ' ' . $s['end_time']) ?><?php else: ?>Time not set<?php endif; ?></div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <div class="dash-empty"><i data-lucide="calendar" aria-hidden="true"></i>No shifts scheduled in the next 7 days.</div>
+      <?php endif; ?>
+    </section>
+
+    <section class="hr-card" aria-labelledby="dash-req-title">
+      <div class="hr-card-title"><span id="dash-req-title">My recent requests</span></div>
+      <?php if ($p['requests']): ?>
+        <ul class="dash-list">
+          <?php foreach ($p['requests'] as $r): $icon = ['leave' => 'plane', 'claim' => 'receipt', 'overtime' => 'timer'][$r['type']]; $href = $requestUrls[$r['type']]; ?>
+            <li>
+              <span class="dash-icon tone-<?= ['leave' => 'purple', 'claim' => 'warning', 'overtime' => 'info'][$r['type']] ?>" aria-hidden="true" style="width:34px;height:34px;border-radius:50%"><i data-lucide="<?= $icon ?>"></i></span>
+              <div class="dash-list-main">
+                <div class="dash-list-title"><?php if ($href): ?><a class="hr-link" href="<?= hr_e($href) ?>"><?= hr_e($r['title']) ?></a><?php else: ?><?= hr_e($r['title']) ?><?php endif; ?></div>
+                <div class="dash-list-sub"><?= hr_e($r['detail']) ?></div>
+              </div>
+              <div class="dash-list-end"><?= hr_badge($r['status']) ?><div style="margin-top:3px"><?= hr_e(dash_ago($r['at'])) ?></div></div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <div class="dash-empty"><i data-lucide="inbox" aria-hidden="true"></i>You have not filed any requests yet.</div>
+      <?php endif; ?>
+    </section>
+  </div>
+<?php endif; ?>
+
+</div>
+
+<?php if ($chartData): ?><script type="application/json" id="dash-chart-data"><?= json_encode($chartData, JSON_HEX_TAG | JSON_HEX_AMP) ?></script><?php endif; ?>
+<script>
+(function () {
+  var root = document.querySelector('[data-dash]');
+  if (!root) return;
+  var user = root.getAttribute('data-dash-user') || '';
+  function remember(key, value) {
+    try {
+      if (value === undefined) return window.localStorage.getItem('dash:' + user + ':' + key);
+      window.localStorage.setItem('dash:' + user + ':' + key, value);
+    } catch (e) { return null; }
+    return null;
+  }
+
+  // Department snapshot: filter chips, remembered per person in this browser.
+  var chips = Array.prototype.slice.call(root.querySelectorAll('[data-dash-chip]'));
+  function showGroup(group) {
+    chips.forEach(function (chip) { chip.setAttribute('aria-pressed', String(chip.getAttribute('data-dash-chip') === group)); });
+    root.querySelectorAll('[data-dash-group]').forEach(function (tile) {
+      tile.hidden = group !== 'all' && tile.getAttribute('data-dash-group') !== group;
+    });
+  }
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var group = chip.getAttribute('data-dash-chip');
+      showGroup(group);
+      remember('group', group);
+    });
+  });
+  var savedGroup = remember('group');
+  if (savedGroup && chips.some(function (chip) { return chip.getAttribute('data-dash-chip') === savedGroup; })) showGroup(savedGroup);
+
+  // Needs your attention: the first 8, then "Show all".
+  var todoList = root.querySelector('#dash-todos');
+  var more = root.querySelector('[data-dash-more]');
+  if (todoList && more) {
+    todoList.setAttribute('data-collapsed', '');
+    more.hidden = false;
+    var moreLabel = more.querySelector('span').textContent;
+    more.addEventListener('click', function () {
+      var open = todoList.hasAttribute('data-collapsed');
+      if (open) todoList.removeAttribute('data-collapsed'); else todoList.setAttribute('data-collapsed', '');
+      more.setAttribute('aria-expanded', String(open));
+      more.querySelector('span').textContent = open ? 'Show fewer' : moreLabel;
+    });
+  }
+
+  // Workforce filters apply as soon as they change.
+  var filters = root.querySelector('[data-dash-filters]');
+  if (filters) {
+    var apply = filters.querySelector('[data-dash-apply]');
+    if (apply) apply.hidden = true;
+    filters.querySelectorAll('select').forEach(function (select) {
+      select.addEventListener('change', function () { filters.requestSubmit ? filters.requestSubmit() : filters.submit(); });
+    });
+  }
+
+  // Recent activity tabs.
+  var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-dash-tab]'));
+  var activity = root.querySelector('#dash-activity');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var type = tab.getAttribute('data-dash-tab');
+      var shown = 0;
+      tabs.forEach(function (other) { other.setAttribute('aria-selected', String(other === tab)); });
+      if (!activity) return;
+      activity.querySelectorAll('[data-dash-type]').forEach(function (item) {
+        item.hidden = type !== 'all' && item.getAttribute('data-dash-type') !== type;
+        if (!item.hidden) shown++;
+      });
+      var none = activity.querySelector('[data-dash-none]');
+      if (none) none.hidden = shown > 0;
+    });
+  });
+
+  // Charts (Chart.js), redrawn in the theme's colors when it changes.
+  var dataNode = document.getElementById('dash-chart-data');
+  if (!dataNode) return;
+  var data = JSON.parse(dataNode.textContent);
+  var charts = [];
+  function token(name, fallback) {
+    var value = getComputedStyle(document.querySelector('.hr-page') || document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
+  }
+  function alpha(color, a) {
+    var hex = color.replace('#', '');
+    if (hex.length !== 6) return color;
+    return 'rgba(' + parseInt(hex.slice(0, 2), 16) + ',' + parseInt(hex.slice(2, 4), 16) + ',' + parseInt(hex.slice(4, 6), 16) + ',' + a + ')';
+  }
+  function draw() {
+    if (!window.Chart) return;
+    charts.forEach(function (chart) { chart.destroy(); });
+    charts = [];
+    var ink = token('--muted', '#5c6c82'), grid = token('--border', '#dce3ed'), surface = token('--surface', '#ffffff');
+    var one = token('--hr-series-1', '#2a78d6'), two = token('--hr-series-2', '#eb6834');
+    var axisX = { grid: { display: false }, border: { color: grid }, ticks: { color: ink, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } };
+    var axisY = { beginAtZero: true, grid: { color: grid }, border: { display: false }, ticks: { color: ink, precision: 0 } };
+    var trend = document.getElementById('dash-trend');
+    if (trend) {
+      charts.push(new Chart(trend, {
+        data: {
+          labels: data.trend.labels,
+          datasets: [
+            { type: 'line', label: 'Present', data: data.trend.present, borderColor: one, backgroundColor: alpha(one, 0.12), fill: true, borderWidth: 2, tension: 0.25,
+              pointRadius: data.trend.labels.length > 31 ? 0 : 2.5, pointHoverRadius: 5, pointBackgroundColor: one, pointHoverBorderColor: surface, pointHoverBorderWidth: 2, order: 1 },
+            { type: 'line', label: 'Expected', data: data.trend.expected, borderColor: ink, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 4, tension: 0, fill: false, order: 2 },
+            { type: 'bar', label: 'Late', data: data.trend.late, backgroundColor: two, borderRadius: 3, maxBarThickness: 14, order: 3 }
+          ]
+        },
+        options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { footer: function (items) {
+            var present = items.find(function (i) { return i.dataset.label === 'Present'; });
+            var expected = items.find(function (i) { return i.dataset.label === 'Expected'; });
+            return present && expected && expected.parsed.y ? 'Rate: ' + Math.round(present.parsed.y / expected.parsed.y * 100) + '%' : '';
+          } } } },
+          scales: { x: axisX, y: axisY } }
+      }));
+    }
+    var leave = document.getElementById('dash-leave');
+    if (leave) {
+      charts.push(new Chart(leave, {
+        type: 'bar',
+        data: { labels: data.leave.labels, datasets: [{ label: 'Leave days', data: data.leave.days,
+          backgroundColor: data.leave.ahead.map(function (ahead) { return ahead ? alpha(one, 0.4) : one; }), borderRadius: 4, maxBarThickness: 36 }] },
+        options: { maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) {
+            return c.parsed.y + ' day(s)' + (data.leave.ahead[c.dataIndex] ? ' booked ahead' : ' taken');
+          } } } },
+          scales: { x: axisX, y: axisY } }
+      }));
+    }
+  }
+  draw();
+  window.addEventListener('themeChanged', function () { setTimeout(draw, 0); });
+})();
+</script>
+
+<?php hr_shell_close(); ?>
 </div>
 </body>
 </html>
