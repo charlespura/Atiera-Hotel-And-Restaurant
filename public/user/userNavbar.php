@@ -1,62 +1,7 @@
 <?php
-require_once __DIR__ . '/../../app/Support/rbac.php';
-$userMenuScope = hr_admin_menu_scope(); // 'all' = manages user accounts, 'department' = department approver
-
-if ($userMenuScope !== 'own'): 
-?>
-
-<nav class="module-nav flex flex-wrap relative" aria-label="User management navigation">
-    
-    <a href="userProfile.php"
-       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
-       <i data-lucide="user" class="w-4 h-4 text-blue-400 group-hover:text-blue-300 transition-colors"></i>
-       <span>User Profile</span>
-    </a>
-
-    <a href="userLog.php"
-       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
-       <i data-lucide="history" class="w-4 h-4 text-green-400 group-hover:text-green-300 transition-colors"></i>
-       <span>User Log</span>
-    </a>
-
-    <a href="../rbac/auditTrail.php"
-       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
-       <i data-lucide="scroll-text" class="w-4 h-4 text-amber-400 group-hover:text-amber-300 transition-colors"></i>
-       <span>Audit Trail</span>
-    </a>
-
-    <?php
-    if ($userMenuScope === 'all'): 
-    ?>
-
-    <!-- Dropdown wrapper -->
-    <div class="module-nav-dropdown relative">
-        <button id="configBtn" type="button" data-module-nav-toggle aria-controls="configMenu" aria-expanded="false"
-            class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
-            <i data-lucide="settings" class="w-4 h-4 text-slate-400 group-hover:text-slate-300 transition-colors"></i>
-            <span>Configure</span>
-            <i data-lucide="chevron-down" class="w-4 h-4 transition-transform text-slate-400 group-hover:text-slate-300" id="configArrow"></i>
-        </button>
-
-        <!-- Dropdown menu -->
-        <div id="configMenu"
-             class="module-nav-menu hidden absolute mt-2 bg-gray-800 border border-gray-700 rounded-lg shadow-lg w-48 z-50">
-            <a href="roleType.php"
-               class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
-               <i data-lucide="shield" class="w-4 h-4 text-purple-400 group-hover:text-purple-300 transition-colors"></i>
-               <span>Role Type</span>
-            </a>
-        </div>
-    </div>
-
-    <?php 
-    else: 
-    endif; 
-    ?>
-    
-</nav>
-
-<?php 
-else: 
-endif; 
-?>
+/**
+ * User management tabs for the older pages: the same permission-based tabs as every other module
+ * (hr_module_tabs_config()['users'] in app/Support/hr.php).
+ */
+require_once dirname(__DIR__, 2) . '/app/Support/hr.php';
+hr_module_tabs('users');
