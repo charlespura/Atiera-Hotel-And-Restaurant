@@ -19,6 +19,14 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Clock-in / clock-out photos are private files (app/Support/hr3_files.php), shown through include/hr3File.php.
 require_once __DIR__ . '/../../app/Support/hr3_files.php';
+require_once __DIR__ . '/../../app/Support/hr3_time.php';
+
+/** Late = clocked in more than the grace minutes after the shift start: the same setting as face clock-in
+ *  (attendance_grace_minutes on Attendance Rules, hr3_rules()), not a fixed 15 minutes. */
+function ta_is_late(array $record): bool
+{
+    return isset($record['late_seconds']) && (int) $record['late_seconds'] > hr3_rules()['grace'] * 60;
+}
 
 date_default_timezone_set('Asia/Manila');
 
@@ -115,6 +123,7 @@ function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $depa
             a.hours_worked,
             sh.start_time as shift_start,
             TIMEDIFF(a.clock_in, CONCAT(s.work_date, ' ', sh.start_time)) as late_minutes,
+            TIMESTAMPDIFF(SECOND, CONCAT(s.work_date, ' ', sh.start_time), a.clock_in) as late_seconds,
             TIME(a.clock_in) as clock_in_time
         FROM attendance a
         JOIN employee_schedules s ON a.schedule_id = s.schedule_id
@@ -156,7 +165,7 @@ function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $depa
         $employee_patterns[$emp]['total_days']++;
         
         // Track lateness
-        if (isset($row['late_minutes']) && strtotime($row['late_minutes']) > strtotime('00:15:00')) {
+        if (ta_is_late($row)) {
             $employee_patterns[$emp]['late_count']++;
             $employee_patterns[$emp]['late_times'][] = $row['clock_in_time'];
         }
@@ -171,7 +180,7 @@ function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $depa
             $employee_patterns[$emp]['day_patterns'][$day] = ['total' => 0, 'late' => 0];
         }
         $employee_patterns[$emp]['day_patterns'][$day]['total']++;
-        if (isset($row['late_minutes']) && strtotime($row['late_minutes']) > strtotime('00:15:00')) {
+        if (ta_is_late($row)) {
             $employee_patterns[$emp]['day_patterns'][$day]['late']++;
         }
     }
@@ -191,7 +200,7 @@ function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $depa
     $day_patterns = [];
     
     foreach ($attendance_data as $record) {
-        if (isset($record['late_minutes']) && strtotime($record['late_minutes']) > strtotime('00:15:00')) {
+        if (ta_is_late($record)) {
             $late_count++;
         }
         if ($record['break_violation']) {
@@ -203,7 +212,7 @@ function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $depa
             $day_patterns[$day] = ['total' => 0, 'late' => 0];
         }
         $day_patterns[$day]['total']++;
-        if (isset($record['late_minutes']) && strtotime($record['late_minutes']) > strtotime('00:15:00')) {
+        if (ta_is_late($record)) {
             $day_patterns[$day]['late']++;
         }
     }
@@ -221,12 +230,12 @@ function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $depa
         $days_ago = (strtotime(date('Y-m-d')) - strtotime($record['work_date'])) / 86400;
         if ($days_ago <= 30) {
             $recent_total++;
-            if (isset($record['late_minutes']) && strtotime($record['late_minutes']) > strtotime('00:15:00')) {
+            if (ta_is_late($record)) {
                 $recent_late++;
             }
         } elseif ($days_ago <= 60) {
             $previous_total++;
-            if (isset($record['late_minutes']) && strtotime($record['late_minutes']) > strtotime('00:15:00')) {
+            if (ta_is_late($record)) {
                 $previous_late++;
             }
         }
@@ -639,7 +648,7 @@ function calculateScheduleAdherence($attendance_data) {
     
     foreach ($attendance_data as $record) {
         $total++;
-        if (!isset($record['late_minutes']) || strtotime($record['late_minutes']) <= strtotime('00:15:00')) {
+        if (!ta_is_late($record)) {
             $on_time_count++;
         }
     }
