@@ -874,6 +874,73 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
     }
 }
 
+/* Rows for the attendance records table: server-side DataTables (app/Support/datatables.php), one page at a time
+   within the chosen dates. Same scope as the table: everyone, or the manager's own department. */
+require_once HR3_ROOT . '/app/Support/datatables.php';
+if (hr_dt_requested()) {
+    $dtScope = hr_view_scope('attendance.view');
+    if ($dtScope === 'own') {
+        http_response_code(403);
+        hr_dt_send(['error' => 'You can only see your own attendance.']);
+    }
+    $dtFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['from'] ?? '')) ? $_GET['from'] : date('Y-m-d', strtotime('-31 days'));
+    $dtTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? $_GET['to'] : date('Y-m-d');
+    $dtWhere = 's.work_date BETWEEN ? AND ?';
+    $dtParams = [$dtFrom, $dtTo];
+    if ($dtScope === 'department') {
+        $dtWhere .= ' AND e.department_id = ?';
+        $dtParams[] = (string) (hr_one('SELECT department_id FROM employees WHERE employee_id = ?', [(string) ($_SESSION['employee_id'] ?? '')])['department_id'] ?? '');
+    }
+    $dtPhoto = static function (array $row, string $kind): string {
+        if (empty($row[$kind . '_image'])) {
+            return '<span class="text-xs text-gray-400">No Photo</span>';
+        }
+        $url = htmlspecialchars(hr3_file_url($kind, (string) $row['attendance_id']));
+        return '<img src="' . $url . '" loading="lazy" data-src="' . $url . '" class="h-10 w-10 object-cover rounded border preview-img" alt="'
+            . ($kind === 'clock_in' ? 'Clock In' : 'Clock Out') . '" onerror="this.onerror=null; this.src=\'\'; this.parentNode.innerHTML=\'No Photo\';">';
+    };
+    hr_dt_send(hr_dt_query(
+        'e.employee_id, e.first_name, e.last_name, d.name AS department_name, p.title AS position, u.username, s.work_date, a.attendance_id,
+         a.clock_in, a.clock_out, a.break_in, a.break_out, a.break_violation, a.break_over_minutes, a.clock_in_image, a.clock_out_image,
+         a.hours_worked, a.remarks',
+        'attendance a JOIN users u ON a.user_id = u.user_id JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+         JOIN employees e ON s.employee_id = e.employee_id LEFT JOIN departments d ON e.department_id = d.department_id
+         LEFT JOIN positions p ON e.position_id = p.position_id',
+        $dtWhere, $dtParams,
+        [
+            ['order' => 'e.last_name, e.first_name', 'search' => "CONCAT_WS(' ', e.first_name, e.last_name, e.employee_id, d.name, p.title)"],
+            ['order' => 'u.username', 'search' => 'u.username'],
+            ['order' => 's.work_date', 'search' => 's.work_date'],
+            ['order' => 'a.clock_in', 'search' => null],
+            ['order' => 'a.clock_out', 'search' => null],
+            ['order' => 'a.break_in', 'search' => null],
+            ['order' => 'a.break_out', 'search' => null],
+            ['order' => 'a.break_violation', 'search' => null],
+            ['order' => null, 'search' => null],
+            ['order' => null, 'search' => null],
+            ['order' => 'a.hours_worked', 'search' => null],
+            ['order' => 'a.remarks', 'search' => 'a.remarks'],
+        ],
+        's.work_date DESC, e.employee_id',
+        static fn (array $row): array => [
+            '<div class="employee-info"><div class="employee-name">' . htmlspecialchars($row['first_name'] . ' ' . $row['last_name']) . '</div>'
+                . '<div class="employee-details">' . htmlspecialchars($row['position'] ?? '') . ' • ' . htmlspecialchars($row['department_name'] ?? '') . '</div>'
+                . '<div class="employee-id">ID: ' . htmlspecialchars($row['employee_id']) . '</div></div>',
+            htmlspecialchars($row['username'] ?? ''),
+            htmlspecialchars($row['work_date'] ?? ''),
+            htmlspecialchars($row['clock_in'] ?? 'Not Clocked In'),
+            htmlspecialchars($row['clock_out'] ?? 'Not Clocked Out'),
+            htmlspecialchars($row['break_in'] ?? 'Not Started'),
+            htmlspecialchars($row['break_out'] ?? 'Not Ended'),
+            $row['break_violation'] ? '<span class="text-red-600 font-semibold">Exceeded ' . (int) $row['break_over_minutes'] . ' min</span>' : '-',
+            $dtPhoto($row, 'clock_in'),
+            $dtPhoto($row, 'clock_out'),
+            htmlspecialchars(formatHoursWorked($row['hours_worked'])),
+            htmlspecialchars($row['remarks'] ?? '-'),
+        ]
+    ));
+}
+
 ?>
 
 
@@ -1332,68 +1399,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           <input type="date" name="to" value="<?= htmlspecialchars($listTo) ?>" class="hr-input" aria-label="Records to">
           <button type="submit" class="border rounded px-2 py-1">Show</button>
         </form>
-        <?php
-        $sql = "
-        SELECT 
-            e.employee_id,
-            e.first_name,
-            e.last_name,
-            d.name AS department_name,
-            p.title AS position,
-            u.username,
-            s.work_date,
-            a.attendance_id,
-            a.clock_in,
-            a.clock_out,
-            a.break_in,
-            a.break_out,
-            a.break_violation,
-            a.break_over_minutes,
-            a.clock_in_image,
-            a.clock_out_image,
-            a.hours_worked,
-            a.remarks
-        FROM attendance a
-        JOIN users u ON a.user_id = u.user_id
-        JOIN employee_schedules s ON a.schedule_id = s.schedule_id
-        JOIN employees e ON s.employee_id = e.employee_id
-        LEFT JOIN departments d ON e.department_id = d.department_id
-        LEFT JOIN positions p ON e.position_id = p.position_id
-        WHERE s.work_date BETWEEN ? AND ?" . ($deptFilter ? " AND e.department_id = ?" : "") . "
-        ORDER BY e.employee_id ASC, s.work_date DESC
-        ";
-
-        $listStmt = $mainConn->prepare($sql);
-        if ($deptFilter) {
-            $listStmt->bind_param('sss', $listFrom, $listTo, $userDeptId);
-        } else {
-            $listStmt->bind_param('ss', $listFrom, $listTo);
-        }
-        $listStmt->execute();
-        $result = $listStmt->get_result();
-        ?>
-
-        <!-- Filter + Export Section -->
-        <div class="flex flex-wrap gap-4 items-end justify-between mb-4 mt-6">
-          <div class="flex flex-wrap gap-2 items-center min-w-0">
-            <label for="employeeFilter" class="font-semibold text-gray-700">Employee:</label>
-            <input type="text" id="employeeFilter" class="hr-input" placeholder="Enter employee name">
-          </div>
-
-          <div class="flex flex-wrap gap-2 items-center min-w-0">
-            <label for="startDate" class="font-semibold text-gray-700">From:</label>
-            <input type="date" id="startDate" class="hr-input">
-
-            <label for="endDate" class="font-semibold text-gray-700">To:</label>
-            <input type="date" id="endDate" class="hr-input">
-
-            <button id="applyFilter" class="ui-button ui-button-primary">Apply Filter</button>
-          </div>
-        </div>
-
         <!-- Attendance Table -->
 <div class="overflow-x-auto bg-white rounded-lg shadow mb-16"> <!-- Added mb-16 for bottom margin -->
-  <table id="attendanceTable" class="ui-table">
+  <table id="attendanceTable" class="ui-table" data-dt-server="<?= htmlspecialchars(hr_self(['dt' => 1, 'from' => $listFrom, 'to' => $listTo])) ?>" data-order='[[2, "desc"]]'>
     <thead>
       <tr>
         <th>Employee</th>
@@ -1404,62 +1412,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         <th>Break In</th>
         <th>Break Out</th>
         <th>Break Violation</th>
-        <th>Clock In Photo</th>
-        <th>Clock Out Photo</th>
+        <th data-orderable="false">Clock In Photo</th>
+        <th data-orderable="false">Clock Out Photo</th>
         <th>Hours Worked</th>
         <th>Remarks</th>
       </tr>
     </thead>
-    <tbody>
-      <?php if ($result->num_rows > 0): ?>
-        <?php while ($row = $result->fetch_assoc()): ?>
-          <tr class="<?= $row['break_violation'] ? 'bg-red-50' : 'hover:bg-gray-50' ?>">
-            <td>
-              <div class="employee-info">
-                <div class="employee-name"><?= htmlspecialchars($row['first_name'] . ' ' . $row['last_name']) ?></div>
-                <div class="employee-details"><?= htmlspecialchars($row['position'] ?? '') ?> • <?= htmlspecialchars($row['department_name'] ?? '') ?></div>
-                <div class="employee-id">ID: <?= htmlspecialchars($row['employee_id']) ?></div>
-              </div>
-            </td>
-            <td><?= htmlspecialchars($row['username'] ?? '') ?></td>
-            <td><?= htmlspecialchars($row['work_date'] ?? '') ?></td>
-            <td><?= htmlspecialchars($row['clock_in'] ?? 'Not Clocked In') ?></td>
-            <td><?= htmlspecialchars($row['clock_out'] ?? 'Not Clocked Out') ?></td>
-            <td><?= htmlspecialchars($row['break_in'] ?? 'Not Started') ?></td>
-            <td><?= htmlspecialchars($row['break_out'] ?? 'Not Ended') ?></td>
-            <td class="<?= $row['break_violation'] ? 'text-red-600 font-semibold' : '' ?>">
-              <?= $row['break_violation'] ? "Exceeded {$row['break_over_minutes']} min" : '-' ?>
-            </td>
-            <td>
-              <?php if (!empty($row['clock_in_image'])): ?>
-              <img src="<?= htmlspecialchars(hr3_file_url('clock_in', (string) $row['attendance_id'])) ?>" loading="lazy"
-                     data-src="<?= htmlspecialchars(hr3_file_url('clock_in', (string) $row['attendance_id'])) ?>"
-                     class="h-10 w-10 object-cover rounded border preview-img"
-                     alt="Clock In"
-                     onerror="this.onerror=null; this.src=''; this.parentNode.innerHTML='No Photo';">
-              <?php else: ?>
-                <span class="text-xs text-gray-400">No Photo</span>
-              <?php endif; ?>
-            </td>
-            <td>
-              <?php if (!empty($row['clock_out_image'])): ?>
-                <img src="<?= htmlspecialchars(hr3_file_url('clock_out', (string) $row['attendance_id'])) ?>" loading="lazy"
-                     data-src="<?= htmlspecialchars(hr3_file_url('clock_out', (string) $row['attendance_id'])) ?>"
-                     class="h-10 w-10 object-cover rounded border preview-img"
-                     alt="Clock Out"
-                     onerror="this.onerror=null; this.src=''; this.parentNode.innerHTML='No Photo';">
-              <?php else: ?>
-                <span class="text-xs text-gray-400">No Photo</span>
-              <?php endif; ?>
-            </td>
-            <td><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
-            <td><?= htmlspecialchars($row['remarks'] ?? '-') ?></td>
-          </tr>
-        <?php endwhile; ?>
-      <?php else: ?>
-        <tr><td colspan="12" class="text-center">No attendance records found.</td></tr>
-      <?php endif; ?>
-    </tbody>
+    <tbody><tr><td colspan="12" class="text-center">No attendance records found for these dates.</td></tr></tbody>
   </table>
 </div>
 
@@ -1475,34 +1434,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
               width: '100%'
             });
             
-            // Initialize DataTable
-            var table = $('#attendanceTable').DataTable({
-                order: [[2, "desc"]]
-            });
-
-            // Employee filter
-            $('#employeeFilter').on('keyup', function() {
-              table.column(0).search(this.value).draw();
-            });
-
-            // Date range filter
-            $.fn.dataTable.ext.search.push(
-              function(settings, data, dataIndex) {
-                var min = $('#startDate').val();
-                var max = $('#endDate').val();
-                var date = data[2] || ''; // Work date column
-
-                if (min === '' && max === '') return true;
-                if (min === '' && date <= max) return true;
-                if (max === '' && date >= min) return true;
-                if (date >= min && date <= max) return true;
-                return false;
-              }
-            );
-
-            $('#applyFilter').on('click', function() {
-              table.draw();
-            });
+            // The attendance table is a server-side DataTable (data-dt-server above, assets/js/datatables.js).
 
           });
         </script>

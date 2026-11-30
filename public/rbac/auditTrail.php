@@ -6,6 +6,7 @@
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
 require_once HR3_ROOT . '/app/Support/audit.php';
+require_once HR3_ROOT . '/app/Support/datatables.php';
 
 if (!hr_can('audit.view')) {
     hr_forbidden('Only administrators can open the audit trail.');
@@ -82,6 +83,38 @@ $who = static function (array $row): string {
     return (string) ($row['actor_name'] ?: ($row['actor_user_id'] ?: 'Unknown'));
 };
 
+$query = array_filter($filters, static fn ($value) => $value !== '');
+
+/** The table's cells for one entry (also used for the DataTables rows below). */
+$cells = static function (array $row) use ($query, $from, $to, $who, $channels, $groupBadge): array {
+    $user = $row['actor_user_id']
+        ? '<a class="hr-link" href="' . hr_e(hr_self(['actor' => $row['actor_user_id'], 'from' => $from, 'to' => $to])) . '" title="Show everything this user did">' . hr_e($who($row)) . '</a>'
+        : '<strong>' . hr_e($who($row)) . '</strong>';
+    $role = trim(($row['actor_role'] ?? '') . ($row['actor_type'] !== 'user' ? ' · ' . ($channels[$row['actor_type']] ?? $row['actor_type']) : ''), ' ·');
+    return [
+        '<span style="white-space:nowrap">' . hr_e(date('M j, Y', strtotime($row['created_at']))) . '<br><small class="hr-muted">' . hr_e(date('g:i:s A', strtotime($row['created_at']))) . '</small></span>',
+        $user . '<br><small class="hr-muted">' . hr_e($role) . '</small>',
+        $groupBadge($row['action_group']),
+        hr_e(hr3_audit_module_label($row['module'])),
+        '<a class="hr-link" style="font-weight:500" href="' . hr_e(hr_self($query + ['id' => $row['audit_id']])) . '">' . hr_e($row['description'] ?: $row['action']) . '</a>',
+        $row['status'] === 'failed' ? '<span class="hr-badge hr-badge-danger">Failed</span>' : '<span class="hr-badge hr-badge-success">Success</span>',
+        '<small>' . hr_e($row['ip_address'] ?: '—') . '</small>',
+    ];
+};
+
+/* ---------------- Rows for the table (server-side DataTables, app/Support/datatables.php) ---------------- */
+if ($ready && hr_dt_requested()) {
+    hr_dt_send(hr_dt_query($columns, 'user_audit_logs l', $whereSql, $params, [
+        ['order' => 'l.created_at', 'search' => null],
+        ['order' => 'l.actor_name', 'search' => 'l.actor_name'],
+        ['order' => 'l.action_group', 'search' => 'l.action'],
+        ['order' => 'l.module', 'search' => 'l.module'],
+        ['order' => 'l.description', 'search' => 'l.description'],
+        ['order' => 'l.status', 'search' => null],
+        ['order' => 'l.ip_address', 'search' => 'l.ip_address'],
+    ], 'l.created_at DESC, l.audit_id DESC', $cells));
+}
+
 /* ---------------- Exports (PDF / Excel / CSV, app/Support/export.php) ---------------- */
 $export = hr_get('export');
 if ($ready && in_array($export, ['csv', 'pdf', 'xlsx'], true)) {
@@ -135,10 +168,7 @@ if ($ready && hr_get('id') !== '') {
     }
 }
 
-/* ---------------- List ---------------- */
-$perPage = 50;
-$page = max(1, (int) hr_get('page', '1'));
-$rows = [];
+/* ---------------- List (rows come from ?dt=1 above) ---------------- */
 $total = 0;
 $stats = ['total' => 0, 'logins' => 0, 'decisions' => 0, 'failed' => 0];
 $users = [];
@@ -150,9 +180,6 @@ if ($ready) {
                             COALESCE(SUM(l.status = 'failed'), 0) AS failed
                        FROM user_audit_logs l WHERE $whereSql", $params) ?: $stats;
     $total = (int) $stats['total'];
-    $pages = max(1, (int) ceil($total / $perPage));
-    $page = min($page, $pages);
-    $rows = hr_all("SELECT $columns FROM user_audit_logs l WHERE $whereSql ORDER BY l.created_at DESC, l.audit_id LIMIT $perPage OFFSET " . (($page - 1) * $perPage), $params);
 
     foreach (hr_all("SELECT u.user_id, u.username, TRIM(CONCAT(IFNULL(e.first_name, ''), ' ', IFNULL(e.last_name, ''))) AS name
                        FROM users u LEFT JOIN employees e ON e.user_id = u.user_id ORDER BY name, u.username") as $u) {
@@ -164,8 +191,6 @@ if ($ready) {
     }
     asort($modules);
 }
-$pages = $pages ?? 1;
-$query = array_filter($filters, static fn ($value) => $value !== '');
 
 /** A value from the details JSON, readable. */
 $show = static function ($value) use ($names): string {
@@ -277,30 +302,9 @@ $show = static function ($value) use ($names): string {
         <a class="ui-action" href="<?= hr_e(hr_self($query + ['export' => 'csv'])) ?>" target="_blank" rel="noopener"><i data-lucide="file" class="w-4 h-4"></i> CSV</a>
       </span>
     </div>
-    <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Module</th><th>What happened</th><th>Result</th><th>IP</th></tr></thead><tbody>
-    <?php foreach ($rows as $row): $link = hr_self($query + ['page' => $page, 'id' => $row['audit_id']]); ?>
-      <tr>
-        <td data-label="When" style="white-space:nowrap"><?= hr_e(date('M j, Y', strtotime($row['created_at']))) ?><br><small class="hr-muted"><?= hr_e(date('g:i:s A', strtotime($row['created_at']))) ?></small></td>
-        <td data-label="User"><?php if ($row['actor_user_id']): ?><a class="hr-link" href="<?= hr_e(hr_self(['actor' => $row['actor_user_id'], 'from' => $from, 'to' => $to])) ?>" title="Show everything this user did"><?= hr_e($who($row)) ?></a><?php else: ?><strong><?= hr_e($who($row)) ?></strong><?php endif; ?>
-          <br><small class="hr-muted"><?= hr_e(trim(($row['actor_role'] ?? '') . ($row['actor_type'] !== 'user' ? ' · ' . ($channels[$row['actor_type']] ?? $row['actor_type']) : ''), ' ·')) ?></small></td>
-        <td data-label="Action"><?= $groupBadge($row['action_group']) ?></td>
-        <td data-label="Module"><?= hr_e(hr3_audit_module_label($row['module'])) ?></td>
-        <td data-label="What happened"><a class="hr-link" style="font-weight:500" href="<?= hr_e($link) ?>"><?= hr_e($row['description'] ?: $row['action']) ?></a></td>
-        <td data-label="Result"><?= $row['status'] === 'failed' ? '<span class="hr-badge hr-badge-danger">Failed</span>' : '<span class="hr-badge hr-badge-success">Success</span>' ?></td>
-        <td data-label="IP"><small><?= hr_e($row['ip_address'] ?: '—') ?></small></td>
-      </tr>
-    <?php endforeach; ?>
-    <?php if (!$rows) echo hr_empty(7, 'No actions match these filters.'); ?>
-    </tbody></table></div>
-    <?php if ($pages > 1): ?>
-    <nav class="hr-actions" style="justify-content:space-between;margin-top:14px" aria-label="Pages">
-      <span class="hr-muted">Page <?= $page ?> of <?= $pages ?></span>
-      <span class="hr-actions">
-        <?php if ($page > 1): ?><a class="ui-action" href="<?= hr_e(hr_self($query + ['page' => $page - 1])) ?>">← Newer</a><?php endif; ?>
-        <?php if ($page < $pages): ?><a class="ui-action" href="<?= hr_e(hr_self($query + ['page' => $page + 1])) ?>">Older →</a><?php endif; ?>
-      </span>
-    </nav>
-    <?php endif; ?>
+    <div class="ui-table-scroll"><table class="ui-table" data-dt-server="<?= hr_e(hr_self($query + ['dt' => 1])) ?>" data-page-length="50">
+      <thead><tr><th>When</th><th>User</th><th>Action</th><th>Module</th><th>What happened</th><th>Result</th><th>IP</th></tr></thead>
+      <tbody><?= hr_empty(7, 'No actions match these filters.') ?></tbody></table></div>
   </section>
 <?php endif; ?>
 
