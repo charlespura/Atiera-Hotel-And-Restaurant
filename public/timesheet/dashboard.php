@@ -351,7 +351,7 @@ if ($workforce) {
     <section class="hr-card" aria-labelledby="dash-claims-title">
       <div class="hr-card-title"><span id="dash-claims-title">Claims filed</span><?php if ($claimsUrl): ?><a href="<?= hr_e($claimsUrl) ?>">Claims</a><?php else: ?><small><?= ucfirst($periodLabel) ?></small><?php endif; ?></div>
       <?php if ($w['claims']): ?>
-        <?php foreach (['Initiated', 'Submitted', 'Approved', 'Paid', 'Rejected', 'Cancelled'] as $status): if (empty($w['claims'][$status])) continue; $row = $w['claims'][$status]; ?>
+        <?php foreach (['Initiated', 'Submitted', 'Endorsed', 'Approved', 'Paid', 'Rejected', 'Cancelled'] as $status): if (empty($w['claims'][$status])) continue; $row = $w['claims'][$status]; ?>
           <div class="dash-status-row"><span><?= hr_badge($status) ?></span><span class="hr-num"><?= $row['count'] ?></span><span class="hr-num"><?= hr_money($row['amount']) ?></span></div>
         <?php endforeach; ?>
         <p class="dash-foot"><?= $plural($claimTotal, 'claim') ?> in the <?= $periodLabel ?>.<?= $foreignClaims ? ' Amounts add up peso claims only; ' . $foreignClaims . ' in other currencies are counted, not added.' : '' ?></p>

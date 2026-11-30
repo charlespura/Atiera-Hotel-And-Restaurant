@@ -237,6 +237,7 @@ $total_amount = array_sum(array_column($claims, 'total_amount'));
 $status_counts = [
     'Initiated' => 0,
     'Submitted' => 0,
+    'Endorsed' => 0,
     'Approved' => 0,
     'Rejected' => 0,
     'Cancelled' => 0,
@@ -861,7 +862,7 @@ function goBack() {
                     </div>
                     <div class="bg-white shadow-lg rounded-2xl p-6">
                         <h3 class="text-gray-500 text-sm font-medium">Pending</h3>
-                        <p class="text-3xl font-bold text-yellow-600"><?= $status_counts['Submitted'] ?></p>
+                        <p class="text-3xl font-bold text-yellow-600"><?= $status_counts['Submitted'] + $status_counts['Endorsed'] ?></p>
                     </div>
                     <div class="bg-white shadow-lg rounded-2xl p-6">
                         <h3 class="text-gray-500 text-sm font-medium">Approved</h3>

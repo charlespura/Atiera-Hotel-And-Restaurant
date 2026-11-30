@@ -34,9 +34,14 @@ function approval_sources(): array
         'ob' => ['Official business', 'ob.approve', 'ob_requests',
             "SELECT o.request_id AS id, $emp, CONCAT(DATE_FORMAT(o.work_date, '%b %e'), ' · ', o.destination) AS what, NULL AS amount, o.created_at AS since
                FROM ob_requests o JOIN employees e ON e.employee_id = o.employee_id WHERE o.status = 'Pending'"],
-        'claims' => ['Claims', 'claims.approve', 'claims',
-            "SELECT c.claim_id AS id, $emp, CONCAT('Claim ', c.reference_id) AS what, c.total_amount AS amount, c.created_at AS since
+        // Claims (app/Support/hr3_claims.php): the department manager endorses, then Finance / Admin approves.
+        'claims' => ['Claims to endorse', 'claims.approve', 'claims',
+            "SELECT c.claim_id AS id, $emp, CONCAT('Claim ', c.reference_id) AS what, c.total_amount AS amount, COALESCE(c.submitted_at, c.created_at) AS since
                FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status = 'Submitted'"],
+        'claims_final' => ['Claims to approve', 'claims.approve', 'claims',
+            "SELECT c.claim_id AS id, $emp, CONCAT('Claim ', c.reference_id, IF(c.endorsed_by IS NULL, '', ' · endorsed')) AS what, c.total_amount AS amount,
+                    COALESCE(c.endorsed_at, c.submitted_at, c.created_at) AS since, c.endorsed_by AS endorser
+               FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status = 'Endorsed'", ['min_scope' => 'all']],
         'timesheets' => ['Timesheets', 'timesheet.approve', 'timesheet',
             "SELECT t.timesheet_id AS id, $emp, CONCAT('Timesheet ', DATE_FORMAT(t.period_start, '%b %e'), ' · ', ROUND(t.total_hours, 1), ' h') AS what, NULL AS amount, t.created_at AS since
                FROM timesheet t JOIN employees e ON e.user_id = t.user_id WHERE t.status = 'Pending'"],
@@ -147,13 +152,19 @@ function approvals_for_me(int $limit = 50): array
 {
     $me = hr_me();
     $groups = [];
-    foreach (approval_sources() as $key => [$label, $permission, $source, $sql]) {
-        if (!hr_can($permission)) {
+    foreach (approval_sources() as $key => $definition) {
+        [$label, $permission, $source, $sql] = $definition;
+        $options = $definition[4] ?? [];
+        if (!hr_can($permission) || (($options['min_scope'] ?? null) === 'all' && hr_scope($permission) !== 'all')) {
             continue;
         }
         [$where, $params] = hr_scope_filter($permission, 'q');
         $base = "FROM ($sql) q WHERE $where AND (q.employee_id IS NULL OR q.employee_id <> ?) AND (q.requester IS NULL OR q.requester <> ?)";
         $args = [...$params, (string) ($me['employee_id'] ?? ''), (string) ($me['user_id'] ?? '')];
+        if (($options['min_scope'] ?? null) === 'all' && strpos($sql, 'AS endorser') !== false) {
+            $base .= ' AND (q.endorser IS NULL OR q.endorser <> ?)'; // whoever endorsed a claim does not give the final approval
+            $args[] = (string) ($me['employee_id'] ?? '');
+        }
         try {
             $count = (int) hr_val("SELECT COUNT(*) $base", $args);
             if ($count === 0) {

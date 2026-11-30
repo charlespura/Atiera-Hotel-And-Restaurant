@@ -497,7 +497,7 @@ function hr4_hr3_clearance_issues(array $employee): array
     $issues = [];
     $pendingLeave = (int) hr_val("SELECT COUNT(*) FROM leave_requests WHERE employee_id = ? AND status = 'Pending'", [$employee['employee_id']]);
     $pendingTimesheets = (int) hr_val("SELECT COUNT(*) FROM timesheet WHERE user_id = ? AND status = 'Pending'", [(string) $employee['user_id']]);
-    $openClaims = (int) hr_val("SELECT COUNT(*) FROM claims WHERE employee_id = ? AND status IN ('Initiated', 'Submitted', 'Approved')", [$employee['employee_id']]);
+    $openClaims = (int) hr_val("SELECT COUNT(*) FROM claims WHERE employee_id = ? AND status IN ('Initiated', 'Submitted', 'Endorsed', 'Approved')", [$employee['employee_id']]);
     if ($pendingLeave) $issues[] = "$pendingLeave pending leave request(s)";
     if ($pendingTimesheets) $issues[] = "$pendingTimesheets timesheet(s) not yet approved";
     if ($openClaims) $issues[] = "$openClaims claim(s) not yet paid or closed";

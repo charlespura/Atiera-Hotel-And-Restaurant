@@ -277,247 +277,36 @@ $shiftConn = $conn;
 $message = '';
 $messageType = '';
 
-// ============ CREATE CLAIM ============
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_claim'])) {
-    // ✅ Get employee_id from the form or fallback to current user
-    $selectedEmployeeId = $_POST['employee_id'] ?? $employeeId;
-
-    $eventTypeId = $_POST['event_type_id'];
-    $currencyCode = $_POST['currency_code'];
-    $remarks = $_POST['remarks'];
-
-    if (empty($selectedEmployeeId)) {
-        $message = 'Please select an employee.';
-        $messageType = 'error';
-    } else {
-        $claimId = uniqid('claim_');
-        $referenceId = date('YmdHis');
-
-        $stmt = $shiftConn->prepare("
-            INSERT INTO claims (claim_id, employee_id, reference_id, event_type_id, status, currency_code, remarks, created_at, updated_at)
-            VALUES (?, ?, ?, ?, 'Initiated', ?, ?, NOW(), NOW())
-        ");
-        $stmt->bind_param("ssssss", $claimId, $selectedEmployeeId, $referenceId, $eventTypeId, $currencyCode, $remarks);
-
-        if ($stmt->execute()) {
-            $_SESSION['created_claim_employee_id'] = $selectedEmployeeId;
-            $_SESSION['created_claim_id'] = $claimId;
-            $message = 'Claim created successfully!';
-            $messageType = 'success';
-
-            // ✅ Redirect after creation to reload session properly
-            header("Location: claims.php?claim_id=" . urlencode($claimId));
-            exit;
-        } else {
-            $message = 'Error creating claim: ' . $stmt->error;
-            $messageType = 'error';
-        }
-        $stmt->close();
+// ============ CLAIM ACTIONS ============
+// Create, add expenses, submit, endorse, approve, return, reject and cancel follow app/Support/hr3_claims.php:
+// only drafts change, submitting checks the expenses and receipts, the department manager endorses, Finance / Admin
+// approves (never their own claim or one they endorsed), FIN pays.
+require_once __DIR__ . '/../../app/Support/hr3_claims.php';
+$claimAction = hr3c_handle_post((string) ($_SESSION['employee_id'] ?? ''));
+if ($claimAction) {
+    $message = $claimAction['message'];
+    $messageType = $claimAction['ok'] ? 'success' : 'error';
+    if (!empty($claimAction['redirect'])) {
+        header('Location: ' . $claimAction['redirect']);
+        exit;
     }
-}
-
-// ============ HANDLE CLAIM ACTIONS ============
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $claimId = $_POST['claim_id'] ?? ($_SESSION['created_claim_id'] ?? null);
-    $currentUserId = $_SESSION['employee_id'] ?? null;
-
-    if (!$claimId) {
-        $message = 'Claim ID is missing.';
-        $messageType = 'error';
-    } else {
-        // Get current claim status
-        $statusStmt = $shiftConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
-        $statusStmt->bind_param("s", $claimId);
-        $statusStmt->execute();
-        $statusResult = $statusStmt->get_result();
-        $statusRow = $statusResult->fetch_assoc();
-        $currentStatus = $statusRow['status'] ?? null;
-        $statusStmt->close();
-    }
-
-    // Submit Claim (Employee) - Only allowed for Initiated claims
-    if (isset($_POST['submit_claim']) && $claimId) {
-        if ($currentStatus === 'Initiated') {
-            $stmt = $shiftConn->prepare("UPDATE claims SET status='Submitted', updated_at=NOW() WHERE claim_id=?");
-            $stmt->bind_param("s", $claimId);
-            if ($stmt->execute()) {
-                $message = 'Claim submitted successfully!';
-                hr3_claim_submitted($claimId); // tell the approvers
-                $messageType = 'success';
-                unset($_SESSION['created_claim_id']);
-            } else {
-                $message = 'Error submitting claim: ' . $stmt->error;
-                $messageType = 'error';
-            }
-            $stmt->close();
-        } else {
-            $message = 'This claim cannot be submitted because it is no longer in Initiated status.';
-            $messageType = 'error';
-        }
-    }
-
-    // Cancel Claim (Employee or Admin)
-   // Cancel Claim (Employee or Admin)
-if (isset($_POST['cancel_claim']) && $claimId) {
-    $cancelReason = trim($_POST['cancel_reason'] ?? '');
-    if (empty($cancelReason)) {
-        $message = 'Please provide a reason for canceling the claim.';
-        $messageType = 'error';
-    } else {
-        // Allow cancel only from Initiated or Submitted status
-        if (in_array($currentStatus, ['Initiated', 'Submitted'])) {
-            $stmt = $shiftConn->prepare("
-                UPDATE claims 
-                SET status='Cancelled', 
-                    cancelled_by=?, 
-                    cancelled_reason=?, 
-                    cancelled_at=NOW(), 
-                    updated_at=NOW() 
-                WHERE claim_id=?
-            ");
-            $stmt->bind_param("sss", $currentUserId, $cancelReason, $claimId);
-
-            if ($stmt->execute()) {
-                $message = 'Claim cancelled successfully.';
-                hr3_claim_decided($claimId); // tell the employee when someone else cancelled it
-                $messageType = 'error'; // red
-                unset($_SESSION['created_claim_id']);
-            } else {
-                $message = 'Error canceling claim: ' . $stmt->error;
-                $messageType = 'error';
-            }
-            $stmt->close();
-        } else {
-            $message = 'This claim cannot be cancelled because it is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be cancelled.';
-            $messageType = 'error';
-        }
-    }
-}
-    
-
-    // Approve Claim (Admin)
-    if (isset($_POST['approve_claim']) && $claimId && $roles === 'Admin') {
-        // Can approve from Submitted or Initiated
-        if (in_array($currentStatus, ['Submitted', 'Initiated'])) {
-            // 1. Get employee_id and reference_id from claims
-            $stmtGet = $shiftConn->prepare("SELECT employee_id, reference_id FROM claims WHERE claim_id=?");
-            $stmtGet->bind_param("s", $claimId);
-            $stmtGet->execute();
-            $stmtGet->bind_result($employeeId, $referenceId);
-            $stmtGet->fetch();
-            $stmtGet->close();
-
-            // 2. Get employee name from employees table
-            $stmtEmp = $empConn->prepare("SELECT CONCAT(first_name, ' ', last_name) FROM employees WHERE employee_id=?");
-            $stmtEmp->bind_param("s", $employeeId);
-            $stmtEmp->execute();
-            $stmtEmp->bind_result($employeeName);
-            $stmtEmp->fetch();
-            $stmtEmp->close();
-
-            // 3. Approve the claim
-            $stmt = $shiftConn->prepare("UPDATE claims SET status='Approved', updated_at=NOW() WHERE claim_id=?");
-            $stmt->bind_param("s", $claimId);
-
-            if ($stmt->execute()) {
-                // Use reference_id in the message
-                $message = "Claim {$referenceId} ({$employeeName}) approved successfully!";
-                hr3_claim_decided($claimId); // tell the employee, and whoever pays it
-                hr3_audit('claims.claim.approve', ['description' => "Approved claim {$referenceId} of {$employeeName}", 'details' => ['claim_id' => $claimId, 'reference_id' => $referenceId, 'employee_id' => $employeeId], 'before' => ['status' => $currentStatus], 'after' => ['status' => 'Approved']]);
-                $messageType = 'success';
-                unset($_SESSION['created_claim_id']);
-            } else {
-                $message = 'Error approving claim: ' . $stmt->error;
-                $messageType = 'error';
-            }
-            $stmt->close();
-        } else {
-            $message = 'This claim cannot be approved because it is not in Submitted or Initiated status.';
-            $messageType = 'error';
-        }
-    }
-
-    // Reject Claim (Admin)
-  // Reject Claim (Admin)
-if (isset($_POST['reject_claim']) && $claimId && $roles === 'Admin') {
-    $rejectReason = trim($_POST['reject_reason'] ?? 'Rejected by admin');
-    
-    // Can reject only from Submitted or Initiated status (NOT Approved)
-    if (in_array($currentStatus, ['Submitted', 'Initiated'])) {
-        $stmt = $shiftConn->prepare("
-            UPDATE claims 
-            SET status='Rejected', 
-                cancelled_by=?, 
-                cancelled_reason=?, 
-                updated_at=NOW() 
-            WHERE claim_id=?
-        ");
-        $stmt->bind_param("sss", $currentUserId, $rejectReason, $claimId);
-
-        if ($stmt->execute()) {
-            $message = 'Claim Rejected successfully.';
-            hr3_claim_decided($claimId); // tell the employee, with the reason
-            hr3_audit('claims.claim.reject', ['description' => 'Rejected claim ' . $claimId . ': ' . $rejectReason, 'details' => ['claim_id' => $claimId, 'reason' => $rejectReason], 'before' => ['status' => $currentStatus], 'after' => ['status' => 'Rejected']]);
-            $messageType = 'success';
-            unset($_SESSION['created_claim_id']);
-        } else {
-            $message = 'Error rejecting claim: ' . $stmt->error;
-            $messageType = 'error';
-        }
-        $stmt->close();
-    } else {
-        $message = 'This claim cannot be rejected because it is ' . strtolower($currentStatus) . '. Only Submitted or Initiated claims can be rejected.';
-        $messageType = 'error';
-    }
-}
 }
 
 // Ensure claimId always loaded if already created
 $claimId = $_SESSION['created_claim_id'] ?? ($_POST['claim_id'] ?? null);
 
-// ============ ADD EXPENSE ============
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_expense'])) {
-    if ($claimId) {
-        // Get current claim status
-        $statusStmt = $shiftConn->prepare("SELECT status FROM claims WHERE claim_id = ?");
-        $statusStmt->bind_param("s", $claimId);
-        $statusStmt->execute();
-        $statusResult = $statusStmt->get_result();
-        $statusRow = $statusResult->fetch_assoc();
-        $currentStatus = $statusRow['status'] ?? null;
-        $statusStmt->close();
-        
-        // Check if claim is editable (only Initiated and Submitted)
-        if (!in_array($currentStatus, ['Initiated', 'Submitted'])) {
-            $message = 'Cannot add expenses to a claim that is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be edited.';
-            $messageType = 'error';
-        } else {
-            $expenseType = $_POST['expense_type_id'];
-            $expenseDate = $_POST['expense_date'];
-            $note = $_POST['note'];
-            $amount = $_POST['amount'];
-
-            $expId = uniqid('exp_');
-            $stmt = $shiftConn->prepare("
-                INSERT INTO claim_expenses (expense_id, claim_id, expense_type_id, expense_date, note, amount)
-                VALUES (?, ?, ?, ?, ?, ?)
-            ");
-            $stmt->bind_param("sssssd", $expId, $claimId, $expenseType, $expenseDate, $note, $amount);
-            
-            if ($stmt->execute()) {
-                $message = 'Expense added successfully!';
-                $messageType = 'success';
-            } else {
-                $message = 'Error adding expense: ' . $stmt->error;
-                $messageType = 'error';
-            }
-            $stmt->close();
-        }
-    } else {
-        $message = 'Claim ID not found — please create claim first.';
-        $messageType = 'error';
-    }
+// The claim as it is now (after the action above), and only for someone allowed to see it.
+$claimRules = $claimId ? hr3c_claim((string) $claimId) : null;
+if ($claimId && (!$claimRules || !hr3c_can_view($claimRules))) {
+    unset($_SESSION['created_claim_id']);
+    $claimId = null;
+    $claim = null;
+    $claimRules = null;
+} elseif ($claimRules) {
+    $claim = hr_one('SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id = e.event_type_id WHERE c.claim_id = ?', [$claimId]);
 }
+$claimEditable = $claimRules ? hr3c_can_edit($claimRules) : false;
+$isEditable = $claimEditable;
 
 // ============ ADD ATTACHMENT ============
 if (isset($_POST['add_attachment'])) {
@@ -539,9 +328,14 @@ if (isset($_POST['add_attachment'])) {
         $currentStatus = $statusRow['status'] ?? null;
         $statusStmt->close();
         
-        // Check if claim is editable (only Initiated and Submitted)
-        if (!in_array($currentStatus, ['Initiated', 'Submitted'])) {
-            $message = 'Cannot add attachments to a claim that is ' . strtolower($currentStatus) . '. Only Initiated or Submitted claims can be edited.';
+        // Only a draft the person may edit (app/Support/hr3_claims.php); receipts as PDF or images up to 5 MB.
+        $attachClaim = hr3c_claim((string) $claimId);
+        $attachExt = strtolower(pathinfo((string) ($_FILES['file']['name'] ?? ''), PATHINFO_EXTENSION));
+        if (!$attachClaim || !hr3c_can_edit($attachClaim)) {
+            $message = 'Receipts can be added only to a draft claim of yours. A submitted claim is locked; the approver can return it for changes.';
+            $messageType = 'error';
+        } elseif (!in_array($attachExt, ['pdf', 'jpg', 'jpeg', 'png'], true) || (int) ($_FILES['file']['size'] ?? 0) > 5 * 1024 * 1024) {
+            $message = 'The receipt must be a PDF, JPG or PNG file up to 5 MB.';
             $messageType = 'error';
         } else {
             $uploadDir = __DIR__ . '/uploads/';
@@ -1329,15 +1123,18 @@ function goBack() {
           <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
             <?php if ($message): ?>
               <div class="mb-4 p-3 rounded <?= $messageType=='success'?'bg-green-100 text-green-700':'bg-red-100 text-red-700' ?>">
-                <?= $message ?>
+                <?= htmlspecialchars($message) ?>
               </div>
             <?php endif; ?>
 
-            <?php if ($claimId && $claim && !in_array($claim['status'], ['Initiated', 'Submitted'])): ?>
+            <?php if ($claimId && $claim && !$claimEditable): ?>
             <div class="readonly-banner">
                 <i data-lucide="lock" class="w-5 h-5"></i>
-                <p>This claim is <strong><?= htmlspecialchars($claim['status']) ?></strong> and is in read-only mode. You cannot add or edit expenses or attachments.</p>
+                <p>This claim is <strong><?= htmlspecialchars($claim['status'] === 'Endorsed' ? 'Endorsed (waiting for Finance)' : $claim['status']) ?></strong> and is read-only. Only a draft can change; an approver can return it for changes.</p>
             </div>
+            <?php endif; ?>
+            <?php if ($claimId && $claim && !empty($claim['return_note']) && $claim['status'] === 'Initiated'): ?>
+            <div class="mb-4 p-3 rounded bg-yellow-100 text-yellow-800">Returned for changes: <?= htmlspecialchars($claim['return_note']) ?></div>
             <?php endif; ?>
 
             <?php if (!isset($_SESSION['created_claim_id'])): ?>
@@ -1443,7 +1240,7 @@ function goBack() {
 
               <h4 class="font-semibold mb-2">Expenses</h4>
               
-              <?php if (in_array($claim['status'], ['Initiated', 'Submitted'])): ?>
+              <?php if ($claimEditable): ?>
               <form method="POST">
                 <div class="grid grid-cols-5 gap-2 mb-3">
                   <select name="expense_type_id" required class="border rounded p-2">
@@ -1455,9 +1252,9 @@ function goBack() {
                       <option value="<?= $r['expense_type_id'] ?>"><?= htmlspecialchars($r['expense_name']) ?></option>
                     <?php endwhile; ?>
                   </select>
-                  <input type="date" name="expense_date" required class="border rounded p-2">
+                  <input type="date" name="expense_date" required class="border rounded p-2" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d', strtotime('-' . (int) hr_setting('claim_filing_days', 60) . ' days')) ?>">
                   <input type="text" name="note" placeholder="Note" class="border rounded p-2">
-                  <input type="number" step="0.01" name="amount" required class="border rounded p-2" placeholder="Amount">
+                  <input type="number" step="0.01" min="0.01" name="amount" required class="border rounded p-2" placeholder="Amount">
                   <button type="submit" name="add_expense" class="bg-green-600 text-white px-3 rounded">Add</button>
                 </div>
               </form>
@@ -1518,7 +1315,7 @@ function goBack() {
 
             <h4 class="font-semibold mb-2">Attachments</h4>
 
-            <?php if (in_array($claim['status'], ['Initiated', 'Submitted'])): ?>
+            <?php if ($claimEditable): ?>
             <form method="POST" enctype="multipart/form-data" class="mb-4">
               <div class="grid grid-cols-4 gap-2 mb-3">
                 <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId ?? '') ?>">
@@ -1599,41 +1396,27 @@ function goBack() {
     <form method="POST" class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
         <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
 
-        <?php if ($roles === 'Admin'): ?>
-            <!-- Approve button - only for Submitted or Initiated claims -->
-            <?php if (in_array($claim['status'], ['Submitted', 'Initiated'])): ?>
-            <button type="submit" name="approve_claim" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 w-full sm:w-auto text-center">
-                Approve
-            </button>
-            <?php endif; ?>
-            
-            <!-- Reject button - only for Submitted or Initiated claims (NOT Approved) -->
-            <?php if (in_array($claim['status'], ['Submitted', 'Initiated'])): ?>
-            <button type="button" id="rejectBtn" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 w-full sm:w-auto text-center">
-                Reject
-            </button>
-            <?php endif; ?>
-            
-            <!-- Cancel button - only for Initiated or Submitted claims (NOT Approved) -->
-            <?php if (in_array($claim['status'], ['Initiated', 'Submitted'])): ?>
-            <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 w-full sm:w-auto text-center">
-                Cancel
-            </button>
-            <?php endif; ?>
-            
-        <?php else: ?>
-            <!-- Employee actions -->
-            <?php if ($claim['status'] === 'Initiated'): ?>
-            <button type="submit" name="submit_claim" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full sm:w-auto text-center">
-                Submit
-            </button>
-            <?php endif; ?>
-            
-            <?php if ($claim['status'] === 'Initiated'): ?>
-            <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 w-full sm:w-auto text-center">
-                Cancel
-            </button>
-            <?php endif; ?>
+        <?php $claimButtons = $claimRules ? hr3c_actions($claimRules) : []; ?>
+        <?php if (in_array('submit', $claimButtons, true)): ?>
+            <button type="submit" name="submit_claim" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full sm:w-auto text-center">Submit</button>
+        <?php endif; ?>
+        <?php if (in_array('endorse', $claimButtons, true) || in_array('approve', $claimButtons, true)): ?>
+            <input type="text" name="review_note" maxlength="500" placeholder="Note (optional)" aria-label="Note for this decision" class="border rounded px-2 py-2">
+        <?php endif; ?>
+        <?php if (in_array('endorse', $claimButtons, true)): ?>
+            <button type="submit" name="endorse_claim" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 w-full sm:w-auto text-center" title="Department approval: Finance approves next">Endorse</button>
+        <?php endif; ?>
+        <?php if (in_array('approve', $claimButtons, true)): ?>
+            <button type="submit" name="approve_claim" class="bg-green-700 text-white px-4 py-2 rounded hover:bg-green-800 w-full sm:w-auto text-center" title="Final approval: FIN pays it">Approve</button>
+        <?php endif; ?>
+        <?php if (in_array('return', $claimButtons, true)): ?>
+            <button type="button" id="returnBtn" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 w-full sm:w-auto text-center">Return for changes</button>
+        <?php endif; ?>
+        <?php if (in_array('reject', $claimButtons, true)): ?>
+            <button type="button" id="rejectBtn" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 w-full sm:w-auto text-center">Reject</button>
+        <?php endif; ?>
+        <?php if (in_array('cancel', $claimButtons, true)): ?>
+            <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 w-full sm:w-auto text-center">Cancel</button>
         <?php endif; ?>
     </form>
 </div>
@@ -1654,6 +1437,25 @@ function goBack() {
                 </div>
             </div>
             
+            <!-- Return Modal -->
+            <div id="returnModal" class="ui-modal fixed inset-0 bg-black/50 flex items-center justify-center hidden z-50" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="claims-returnModal-title">
+                <div class="ui-modal-panel bg-white rounded-lg p-6 w-96">
+                    <h3 class="ui-modal-title text-lg font-semibold mb-4" id="claims-returnModal-title">Return for changes</h3>
+                    <form method="POST">
+                        <input type="hidden" name="claim_id" value="<?= htmlspecialchars((string) $claimId) ?>">
+                        <label class="block mb-2">What should the employee change?</label>
+                        <textarea name="return_note" class="border rounded w-full p-2 mb-4" required></textarea>
+                        <div class="ui-modal-footer flex justify-end gap-2">
+                            <button type="button" onclick="document.getElementById('returnModal').classList.add('hidden')" class="ui-button ui-button-secondary bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500" data-ui-modal-close="" aria-label="Close">Close</button>
+                            <button type="submit" name="return_claim" class="ui-button ui-button-primary bg-gray-700 text-white px-4 py-2 rounded">Return</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <script>
+                document.getElementById('returnBtn')?.addEventListener('click', () => document.getElementById('returnModal').classList.remove('hidden'));
+            </script>
+
             <!-- Reject Modal -->
             <div id="rejectModal" class="ui-modal fixed inset-0 bg-black/50 flex items-center justify-center hidden z-50" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="claims-rejectModal-title">
                 <div class="ui-modal-panel bg-white rounded-lg p-6 w-96">
