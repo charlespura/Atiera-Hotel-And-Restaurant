@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 include __DIR__ . '/../../config/database/employee.php';
@@ -57,14 +58,11 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
+<?php hr_head('Employee | Department Types'); ?>
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
-    <title>Employee | Department Types</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
@@ -83,45 +81,32 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
       document.getElementById(modalId).classList.add('hidden');
     }
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-100">
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Department Types', 'employee'); ?>
 
-  <div class="flex h-full">
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <div class="flex-1 flex flex-col overflow-y-auto">
-      <main class="p-6 space-y-4">
-
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Department Types</h2>
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-
-        <?php include __DIR__ . '/employeeNavbar.php'; ?>
 
         <!-- Page Body -->
-        <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
+        <div class="hr-card">
           <div class="flex justify-between items-center mb-6">
-            <h2 class="text-2xl font-semibold">Department Types</h2>
-            <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Add Department</button>
+            <h2 class="hr-card-title">Department Types</h2>
+            <button onclick="document.getElementById('addModal').classList.remove('hidden')" class="ui-button ui-button-primary">Add Department</button>
           </div>
 <!-- Responsive Wrapper -->
-<div class="overflow-x-auto w-full">
-  <table id="departmentsTable" class="ui-table min-w-full w-full divide-y divide-gray-200">
-    <thead class="bg-gray-50">
+<div class="ui-table-scroll">
+  <table id="departmentsTable" class="ui-table">
+    <thead>
       <tr>
-        <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Code</th>
-        <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Name</th>
-        <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Description</th>
-        <th class="px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Created</th>
-        <th class="px-4 py-2 text-center text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+        <th>Code</th>
+        <th>Name</th>
+        <th>Description</th>
+        <th>Created</th>
+        <th class="text-center">Actions</th>
       </tr>
     </thead>
 
-    <tbody class="bg-white divide-y divide-gray-200">
+    <tbody>
       <?php
       $sql = "SELECT * FROM `departments` ORDER BY `created_at` DESC";
       $result = $empConn->query($sql);
@@ -164,8 +149,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
 </div>
 
         </div>
-      </main>
-    </div>
+      <?php hr_shell_close(); ?>
   </div>
 <!-- Delete Confirmation Modal -->
 <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
@@ -218,12 +202,12 @@ function closeDeleteModal(){
     <div class="ui-modal-panel bg-white rounded-lg shadow-lg p-6 w-full max-w-md mx-2">
       <h3 class="ui-modal-header text-lg font-semibold mb-4" id="addModalTitle">Add Department</h3>
       <form method="POST">
-        <label for="addModal_code" class="block text-sm font-medium mb-1">Code</label>
-        <input type="text" name="code" placeholder="Code" class="w-full mb-3 p-2 border rounded" required id="addModal_code">
-        <label for="addModal_name" class="block text-sm font-medium mb-1">Department name</label>
-        <input type="text" name="name" placeholder="Name" class="w-full mb-3 p-2 border rounded" required id="addModal_name">
-        <label for="addModal_description" class="block text-sm font-medium mb-1">Description</label>
-        <textarea name="description" placeholder="Description" class="w-full mb-3 p-2 border rounded" id="addModal_description"></textarea>
+        <label for="addModal_code" class="hr-label">Code</label>
+        <input type="text" name="code" placeholder="Code" class="hr-input mb-3" required id="addModal_code">
+        <label for="addModal_name" class="hr-label">Department name</label>
+        <input type="text" name="name" placeholder="Name" class="hr-input mb-3" required id="addModal_name">
+        <label for="addModal_description" class="hr-label">Description</label>
+        <textarea name="description" placeholder="Description" class="hr-input mb-3" id="addModal_description"></textarea>
         <div class="ui-modal-footer flex justify-end space-x-2">
           <button type="button" onclick="closeModal('addModal')" class="ui-button ui-button-secondary px-4 py-2 bg-gray-300 rounded hover:bg-gray-400" data-ui-modal-close>Cancel</button>
           <button type="submit" name="add_department" class="ui-button ui-button-primary px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Add</button>
@@ -238,14 +222,14 @@ function closeDeleteModal(){
       <h3 class="ui-modal-header text-lg font-semibold mb-4" id="editModalTitle">Edit Department</h3>
       <form method="POST">
         <input type="hidden" name="id" id="edit_id">
-        <label for="edit_code" class="block text-sm font-medium mb-1">Code</label>
-        <input type="text" name="code" id="edit_code" placeholder="Code" class="w-full mb-3 p-2 border rounded" required>
+        <label for="edit_code" class="hr-label">Code</label>
+        <input type="text" name="code" id="edit_code" placeholder="Code" class="hr-input mb-3" required>
 
-        <label for="edit_name" class="block text-sm font-medium mb-1">Department name</label>
-        <input type="text" name="name" id="edit_name" placeholder="Name" class="w-full mb-3 p-2 border rounded" required>
+        <label for="edit_name" class="hr-label">Department name</label>
+        <input type="text" name="name" id="edit_name" placeholder="Name" class="hr-input mb-3" required>
 
-        <label for="edit_description" class="block text-sm font-medium mb-1">Description</label>
-        <textarea name="description" id="edit_description" placeholder="Description" class="w-full mb-3 p-2 border rounded"></textarea>
+        <label for="edit_description" class="hr-label">Description</label>
+        <textarea name="description" id="edit_description" placeholder="Description" class="hr-input mb-3"></textarea>
 
         <div class="ui-modal-footer flex justify-end space-x-2">
           <button type="button" onclick="closeModal('editModal')" class="ui-button ui-button-secondary px-4 py-2 bg-gray-300 rounded hover:bg-gray-400" data-ui-modal-close>Cancel</button>
