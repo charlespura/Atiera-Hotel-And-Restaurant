@@ -51,6 +51,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     exit;
 }
 
+// Kiosk devices and the office network (app/Support/kiosk.php): where clock-in may happen.
+require_once __DIR__ . '/../../app/Support/kiosk.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['register_kiosk']) || isset($_POST['revoke_kiosk']) || isset($_POST['save_office_ips']))) {
+    if (isset($_POST['register_kiosk'])) {
+        $officeId = (int) ($_POST['kiosk_office_id'] ?? 0);
+        kiosk_register((string) ($_POST['kiosk_name'] ?? 'Kiosk'), $officeId > 0 ? $officeId : null);
+        $_SESSION['flash_message'] = "✅ This browser is now a registered kiosk. From now on, clock-in works only on registered kiosks.";
+    } elseif (isset($_POST['revoke_kiosk'])) {
+        $_SESSION['flash_message'] = kiosk_revoke((string) $_POST['revoke_kiosk']) ? "✅ Kiosk removed: it can no longer clock anyone in." : "❌ Kiosk not found.";
+    } else {
+        $ips = trim(preg_replace('/[^0-9a-fA-F:.\/,\s]/', '', (string) ($_POST['office_ips'] ?? '')));
+        hr_exec("INSERT INTO erp_settings (setting_key, value, description) VALUES ('attendance_office_ips', ?, 'Clock-in only from these IP addresses or CIDR ranges (empty = any network)')
+                 ON DUPLICATE KEY UPDATE value = VALUES(value)", [$ips]);
+        hr_audit('attendance.kiosk.network', ['description' => 'Office network for clock-in: ' . ($ips !== '' ? $ips : 'any'), 'details' => ['ips' => $ips]]);
+        $_SESSION['flash_message'] = "✅ Office network saved.";
+    }
+    header("Location: " . $_SERVER['PHP_SELF']);
+    exit;
+}
+$kioskDevices = hr_all('SELECT k.*, o.office_name FROM kiosk_devices k LEFT JOIN office_locations o ON o.id = k.office_location_id ORDER BY k.revoked_at IS NOT NULL, k.created_at DESC');
+$thisKiosk = kiosk_current();
+
 // Fetch all locations for table
 $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DESC");
 ?>
@@ -121,7 +143,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
 <?php if (!empty($_SESSION['flash_message'])): ?>
 <div class="mb-4 p-3 rounded-lg 
 <?= strpos($_SESSION['flash_message'], '✅') !== false ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
-<?= $_SESSION['flash_message']; unset($_SESSION['flash_message']); ?>
+<?= htmlspecialchars($_SESSION['flash_message']); unset($_SESSION['flash_message']); ?>
 </div>
 <?php endif; ?>
               <div class="mb-8">
@@ -377,6 +399,50 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
                 <div class="text-xs text-gray-500 text-center" id="lastUpdate">Last updated: --</div>
               </div>
             </div>
+
+            <!-- Kiosk devices: a location alone can be faked, so clock-in needs a registered kiosk -->
+<div class="bg-white border border-gray-200 rounded-xl p-5 mb-6">
+  <h4 class="font-semibold text-gray-800 mb-2">Kiosk devices</h4>
+  <p class="text-sm text-gray-600 mb-3">Open this page on the kiosk computer or tablet and register it. Once one kiosk is registered, clock-in works only on registered kiosks
+    (a phone at home cannot pretend to be at the office). <?= $thisKiosk ? '<strong>This browser is the kiosk "' . htmlspecialchars($thisKiosk['name']) . '".</strong>' : 'This browser is not a kiosk.' ?></p>
+  <?php if (!$thisKiosk): ?>
+  <form method="POST" class="flex flex-wrap gap-2 mb-4">
+    <input type="text" name="kiosk_name" required maxlength="100" placeholder="Name, e.g. Lobby kiosk" class="border rounded px-2 py-1">
+    <select name="kiosk_office_id" class="border rounded px-2 py-1" aria-label="Office of this kiosk">
+      <option value="">Any office</option>
+      <?php foreach (hr_all('SELECT id, office_name FROM office_locations ORDER BY office_name') as $o): ?>
+        <option value="<?= (int) $o['id'] ?>"><?= htmlspecialchars($o['office_name']) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <button type="submit" name="register_kiosk" value="1" class="bg-gray-800 text-white px-3 py-1 rounded">Register this browser as a kiosk</button>
+  </form>
+  <?php endif; ?>
+  <?php if ($kioskDevices): ?>
+  <table class="ui-table w-full text-sm mb-4">
+    <thead><tr><th class="text-left">Kiosk</th><th class="text-left">Office</th><th class="text-left">Last used</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($kioskDevices as $k): ?>
+      <tr>
+        <td><?= htmlspecialchars($k['name']) ?><?= $k['revoked_at'] ? ' <small class="text-gray-500">(removed)</small>' : '' ?></td>
+        <td><?= htmlspecialchars($k['office_name'] ?? 'Any office') ?></td>
+        <td><?= $k['last_used_at'] ? htmlspecialchars($k['last_used_at'] . ' · ' . $k['last_ip']) : 'never' ?></td>
+        <td><?php if (!$k['revoked_at']): ?>
+          <form method="POST" onsubmit="return confirm('Remove this kiosk? It can no longer clock anyone in.');">
+            <button type="submit" name="revoke_kiosk" value="<?= htmlspecialchars($k['device_id']) ?>" class="text-red-600">Remove</button>
+          </form>
+        <?php endif; ?></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+  <?php endif; ?>
+  <form method="POST" class="flex flex-wrap gap-2 items-center">
+    <label for="office_ips" class="text-sm">Office network (optional): IP addresses or ranges, comma separated</label>
+    <input type="text" id="office_ips" name="office_ips" value="<?= htmlspecialchars(kiosk_office_ips()) ?>" placeholder="e.g. 203.0.113.10, 192.168.1.0/24" class="border rounded px-2 py-1 flex-1">
+    <button type="submit" name="save_office_ips" value="1" class="border border-gray-800 px-3 py-1 rounded">Save</button>
+  </form>
+  <p class="text-xs text-gray-500 mt-1">Your address now: <?= htmlspecialchars(kiosk_client_ip()) ?>. Leave empty to allow any network.</p>
+</div>
 
             <!-- Map Preview (Placeholder) -->
 <div class="bg-gray-50 border border-gray-200 rounded-xl p-5">

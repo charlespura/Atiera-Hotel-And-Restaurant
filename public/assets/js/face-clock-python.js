@@ -221,12 +221,12 @@
     }
 
     // ---------------------------------------------------------------- location (same check as clockin.php)
-    function denyAccess() {
+    function denyAccess(reason) {
         var message = 'Access denied. You are not in the office.';
         document.body.innerHTML = '<main class="fk-denied"><div class="fk-denied-card">'
             + '<div class="fk-result-icon" aria-hidden="true">!</div>'
             + '<h1>You are not at the office</h1>'
-            + '<p>Clocking in works only inside the allowed office area. Move closer, turn on location, and try again.</p>'
+            + '<p>' + escapeHtml(reason || 'Clocking in works only inside the allowed office area. Move closer, turn on location, and try again.') + '</p>'
             + '<button type="button" class="fk-action" onclick="location.reload()">Try again</button>'
             + '</div></main>';
         speak(message);
@@ -241,10 +241,13 @@
             var form = new FormData();
             form.append('lat', position.coords.latitude);
             form.append('lng', position.coords.longitude);
+            form.append('accuracy', position.coords.accuracy); // the server refuses a position that could be anywhere
             fetchWeather(position.coords.latitude, position.coords.longitude);
             fetch(cfg.geo, { method: 'POST', body: form, credentials: 'same-origin' }).then(function (res) {
-                if (!res.ok) denyAccess();
-                else checkService(); // now allowed to keep the staff faces in step
+                if (!res.ok) {
+                    return res.json().catch(function () { return {}; }).then(function (data) { denyAccess(data.message); });
+                }
+                checkService(); // now allowed to keep the staff faces in step
             }).catch(function () { console.warn('Location check completed'); });
         }, function () {
             alert('Location permission required to clock in.');
@@ -562,6 +565,8 @@
     refreshSteps();
     checkService();
     requestLocation();
+    // The server accepts a location for 15 minutes; a kiosk that stays open checks again every 10.
+    setInterval(requestLocation, 10 * 60 * 1000);
     keepAwake();
     init();
 })();

@@ -3,12 +3,13 @@
  * Endpoint of the clock-in kiosk (clockinPython.php). JSON in, JSON out.
  *
  *   POST ?action=status   is the Python face service running, how many staff faces are ready; after the
- *                         location check it also sends users.reference_image, so new or changed photos are read
+ *                         place check it also sends users.reference_image, so new or changed photos are read
  *   POST ?action=verify   {"frames": {"main", "blink", "move"}}: the Python service checks the live face and
  *                         finds the employee on this computer, no cloud (python/face_service); then this file
  *                         clocks them in or out (app/Support/face_attendance.php, private photos)
  *
- * Like verify.php it needs the location check from geoLocation.php ($_SESSION['geo_allowed']) and no sign-in.
+ * No sign-in; instead the place is checked (app/Support/kiosk.php): a registered kiosk once any is registered,
+ * the office network when attendance_office_ips is set, and a location from geoLocation.php less than 15 minutes old.
  */
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail and form token check
 session_start();
@@ -86,7 +87,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     fp_reply(['ok' => false, 'message' => 'Use POST.'], 405);
 }
 $action = (string) ($_GET['action'] ?? '');
-$geoAllowed = ($_SESSION['geo_allowed'] ?? false) === true;
+// Registered kiosk, office network and a recent location (app/Support/kiosk.php): a location alone can be faked.
+require_once __DIR__ . '/../../app/Support/kiosk.php';
+$placeProblem = kiosk_problem($_SESSION);
+$geoAllowed = $placeProblem === null;
 
 // ---------------------------------------------------------------------------------------------------------
 // STATUS
@@ -119,7 +123,8 @@ if ($action !== 'verify') {
 // VERIFY: live face check and match (Python), then clock in / out (PHP)
 // ---------------------------------------------------------------------------------------------------------
 if (!$geoAllowed) {
-    fp_reply(['ok' => false, 'type' => 'error', 'code' => 'location', 'message' => 'Location verification required.'], 403);
+    fp_reply(['ok' => false, 'type' => 'error', 'code' => $placeProblem === 'Location verification required.' ? 'location' : 'place',
+        'message' => $placeProblem], 403);
 }
 
 $recent = array_values(array_filter((array) ($_SESSION['face_python_attempts'] ?? []), static function ($at) {
