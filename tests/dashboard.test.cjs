@@ -75,8 +75,8 @@ test('approvals come only from My approvals, so nothing is counted twice', () =>
 test('late, absent, not in yet and leave follow the attendance grace setting (same rule as face clock-in)', (t) => {
     const out = runPhp(t, boot + `
         $now = strtotime('2026-11-30 09:00:00');
-        $s = fn ($date, $starts, $in, $leave = false) => dash_shift_state($date, $starts, $in, $leave, $now);
-        $g = dash_late_grace_minutes(); // attendance_grace_minutes (Attendance Rules), default 5
+        $g = 7; // passed in, so no database is needed; pages use attendance_grace_minutes (Attendance Rules)
+        $s = fn ($date, $starts, $in, $leave = false) => dash_shift_state($date, $starts, $in, $leave, $now, $g);
         $at = fn ($base, $seconds) => date('Y-m-d H:i:s', strtotime($base) + $seconds);
         echo json_encode([
             'graceMinutes' => $g,
@@ -94,7 +94,9 @@ test('late, absent, not in yet and leave follow the attendance grace setting (sa
             'noStart' => dash_minutes_late(null, '2026-11-30 08:42:00'),
         ]);`);
     if (!out) return;
-    assert.ok(out.graceMinutes >= 0, 'the grace comes from the attendance setting');
+    assert.equal(out.graceMinutes, 7);
+    assert.match(support, /\$grace = \(\$graceMinutes \?\? dash_late_grace_minutes\(\)\) \* 60;/, 'without a value the grace comes from the attendance setting');
+    assert.match(support, /return hr3_rules\(\)\['grace'\];/, 'the same grace setting as face clock-in');
     assert.equal(out.onTime, 'on_time', 'exactly the grace minutes is still on time');
     assert.equal(out.late, 'late');
     assert.equal(out.leave, 'leave');
