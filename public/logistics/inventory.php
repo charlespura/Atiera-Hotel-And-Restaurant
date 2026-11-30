@@ -226,6 +226,39 @@ if ($canManage) {
 }
 $tabs['movements'] = ['Movement log', null];
 $tab = erp_current_tab($tabs);
+
+/* Movement log rows: server-side DataTables (app/Support/datatables.php), one page at a time, no row cap. */
+require_once HR3_ROOT . '/app/Support/datatables.php';
+if ($tab === 'movements' && hr_dt_requested()) {
+    $itemFilter = hr_get('item');
+    hr_dt_send(hr_dt_query(
+        'm.created_at, m.type, m.qty, m.total_cost, m.ref_no, m.note, i.name, i.unit, s.name AS storeroom, d.name AS department_name, u.username',
+        'stock_movements m JOIN inventory_items i ON i.item_id = m.item_id JOIN storerooms s ON s.storeroom_id = m.storeroom_id
+           LEFT JOIN departments d ON d.department_id = m.department_id LEFT JOIN users u ON u.user_id = m.created_by',
+        $itemFilter !== '' ? 'm.item_id = ?' : '',
+        $itemFilter !== '' ? [$itemFilter] : [],
+        [
+            ['order' => 'm.created_at', 'search' => 'u.username'],
+            ['order' => 'i.name', 'search' => "CONCAT_WS(' ', i.name, i.sku)"],
+            ['order' => 's.name', 'search' => 's.name'],
+            ['order' => 'm.type', 'search' => 'm.type'],
+            ['order' => 'm.qty', 'search' => null],
+            ['order' => 'm.total_cost', 'search' => null],
+            ['order' => 'm.ref_no', 'search' => "CONCAT_WS(' ', m.ref_no, d.name, m.note)"],
+        ],
+        'm.created_at DESC',
+        static fn (array $m): array => [
+            hr_datetime($m['created_at']) . '<br><small class="hr-muted">' . hr_e($m['username'] ?? '') . '</small>',
+            hr_e($m['name']),
+            hr_e($m['storeroom']),
+            hr_e($m['type']),
+            '<span style="color:' . ((float) $m['qty'] < 0 ? 'var(--danger, #b42318)' : 'inherit') . '">' . ((float) $m['qty'] > 0 ? '+' : '') . log_qty($m['qty']) . ' ' . hr_e($m['unit']) . '</span>',
+            hr_money($m['total_cost']),
+            hr_e(trim(($m['ref_no'] ?? '') . ' ' . ($m['department_name'] ? '· ' . $m['department_name'] : ''))) . ($m['note'] ? '<br><small class="hr-muted">' . hr_e($m['note']) . '</small>' : ''),
+        ],
+        'stock_movements m'
+    ));
+}
 $rooms = hr_all('SELECT storeroom_id, name FROM storerooms WHERE is_active = 1 ORDER BY name');
 $category = in_array(hr_get('category'), LOG_ITEM_CATEGORIES, true) ? hr_get('category') : '';
 $q = mb_substr(hr_get('q'), 0, 80);
@@ -408,25 +441,15 @@ $low = hr_get('low') === '1';
   </div>
 
 <?php else:
-    $itemFilter = hr_get('item');
-    $moves = hr_all('SELECT m.*, i.name, i.unit, s.name AS storeroom, d.name AS department_name, u.username FROM stock_movements m JOIN inventory_items i ON i.item_id = m.item_id
-                       JOIN storerooms s ON s.storeroom_id = m.storeroom_id LEFT JOIN departments d ON d.department_id = m.department_id
-                       LEFT JOIN users u ON u.user_id = m.created_by' . ($itemFilter !== '' ? ' WHERE m.item_id = ?' : '') . ' ORDER BY m.created_at DESC LIMIT 300',
-        $itemFilter !== '' ? [$itemFilter] : []); ?>
+    $itemFilter = hr_get('item'); ?>
   <section class="hr-card">
     <div class="hr-card-title">Inventory</div>
     <?= erp_tabs($tabs, $tab) ?>
     <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="movements">
       <select class="hr-input" name="item" onchange="this.form.submit()" aria-label="Item"><?= log_item_options($itemFilter, true, 'All items') ?></select></form>
-    <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>When</th><th>Item</th><th>Storeroom</th><th>Type</th><th class="hr-num">Qty</th><th class="hr-num">Value</th><th>Reference</th></tr></thead><tbody>
-    <?php foreach ($moves as $m): ?>
-      <tr><td data-label="When"><?= hr_datetime($m['created_at']) ?><br><small class="hr-muted"><?= hr_e($m['username'] ?? '') ?></small></td><td data-label="Item"><?= hr_e($m['name']) ?></td>
-        <td data-label="Storeroom"><?= hr_e($m['storeroom']) ?></td><td data-label="Type"><?= hr_e($m['type']) ?></td>
-        <td data-label="Qty" class="hr-num" style="color:<?= (float) $m['qty'] < 0 ? 'var(--danger, #b42318)' : 'inherit' ?>"><?= ((float) $m['qty'] > 0 ? '+' : '') . log_qty($m['qty']) ?> <?= hr_e($m['unit']) ?></td>
-        <td data-label="Value" class="hr-num"><?= hr_money($m['total_cost']) ?></td>
-        <td data-label="Reference"><?= hr_e(trim(($m['ref_no'] ?? '') . ' ' . ($m['department_name'] ? '· ' . $m['department_name'] : ''))) ?><?= $m['note'] ? '<br><small class="hr-muted">' . hr_e($m['note']) . '</small>' : '' ?></td></tr>
-    <?php endforeach; ?>
-    <?php if (!$moves) echo hr_empty(7, 'No stock movements yet.'); ?>
+    <div class="ui-table-scroll"><table id="stockMovementsTable" class="ui-table" data-dt-server="<?= hr_e(hr_self(array_filter(['tab' => 'movements', 'item' => $itemFilter], 'strlen') + ['dt' => 1])) ?>" data-page-length="25" data-order='[[0, "desc"]]'>
+      <thead><tr><th>When</th><th>Item</th><th>Storeroom</th><th>Type</th><th class="hr-num">Qty</th><th class="hr-num">Value</th><th>Reference</th></tr></thead><tbody>
+      <?= hr_empty(7, 'No stock movements yet.') ?>
     </tbody></table></div>
   </section>
 <?php endif; ?>

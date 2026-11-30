@@ -355,7 +355,7 @@ unset($_SESSION['flash_message']);
           </h3>
 
           <div class="ui-table-scroll" role="region" aria-labelledby="shift-requests-title" tabindex="0">
-            <table class="shift-request-table ui-table">
+            <table id="shiftRequestTable" class="shift-request-table ui-table">
               <thead>
                 <tr>
                   <?php if ($isApprover): ?><th style="width: 36px"><input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)" aria-label="Select all shift requests"></th><?php endif; ?>
@@ -479,18 +479,31 @@ function toggleShiftSelect() {
 toggleShiftSelect();
 
 <?php if ($isApprover): ?>
+// DataTables takes rows on other pages out of the document, so the checkboxes are read from the
+// DataTable itself; select all covers every row that matches the current search, on every page.
+function requestBoxes(searchedOnly) {
+    const table = document.getElementById('shiftRequestTable');
+    if (!table) return $();
+    const rows = $.fn.dataTable && $.fn.dataTable.isDataTable(table)
+        ? $(table).DataTable().rows(searchedOnly ? { search: 'applied' } : undefined).nodes()
+        : table.tBodies[0].rows;
+    return $(rows).find('.request_checkbox');
+}
 function toggleSelectAll(source) {
-    document.querySelectorAll('.request_checkbox').forEach(cb => cb.checked = source.checked);
+    requestBoxes(true).prop('checked', source.checked);
     toggleBulkButton();
 }
 function toggleBulkButton() {
-    const selected = document.querySelectorAll('.request_checkbox:checked').length;
+    const all = requestBoxes(false);
+    const selected = all.filter(':checked').length;
     const btn = document.getElementById('bulkDeleteBtn');
     btn.classList.toggle('hidden', selected === 0);
     btn.lastChild.textContent = selected ? ` Cancel selected (${selected})` : ' Cancel selected';
+    const head = document.getElementById('selectAll');
+    if (head) head.checked = selected > 0 && selected === all.length;
 }
 function showDeleteModal() {
-    const ids = Array.from(document.querySelectorAll('.request_checkbox:checked')).map(cb => cb.value);
+    const ids = requestBoxes(false).filter(':checked').map((_, cb) => cb.value).get();
     if (!ids.length) return;
     const box = document.getElementById('bulkInputs');
     box.innerHTML = '';
