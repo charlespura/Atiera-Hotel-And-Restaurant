@@ -12,6 +12,7 @@
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php'; // form token and flash messages
 require_once HR3_ROOT . '/app/Support/notification_preferences.php'; // departments and their alert switches
+require_once HR3_ROOT . '/app/Support/datatables.php'; // the notifications table loads one page at a time
 
 include HR3_ROOT . '/config/database/main.php';
 $Main = $conn;
@@ -123,63 +124,87 @@ if (in_array($filters['read'] ?? '', ['read', 'unread'], true)) {
 if (in_array($filters['days'] ?? '', ['7', '30', '90'], true)) {
     $where[] = 'created_at >= NOW() - INTERVAL ' . (int) $filters['days'] . ' DAY';
 }
-const NOTIFICATION_PAGE_LIMIT = 1000;
-$stmt = $Main->prepare('SELECT * FROM notifications' . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-    . ' ORDER BY created_at DESC, notification_id DESC LIMIT ' . (NOTIFICATION_PAGE_LIMIT + 1));
-if ($types !== '') {
-    $stmt->bind_param($types, ...$params);
-}
-$stmt->execute();
-$notifications = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$limited = count($notifications) > NOTIFICATION_PAGE_LIMIT;
-$notifications = array_slice($notifications, 0, NOTIFICATION_PAGE_LIMIT);
-
-/* ---------- Who each notification is about, and who received it (one query per table) ---------- */
-$employeeOf = []; // "source|id" => employee_id
-$bySource = [];
-foreach ($notifications as $n) {
-    $bySource[$n['source_table']][] = $n['source_id'];
-}
-foreach (NOTIFICATION_EMPLOYEE_SOURCES as $source => [$table, $idColumn]) {
-    foreach (notification_lookup($Main, "SELECT `$idColumn` AS id, employee_id FROM `$table` WHERE `$idColumn` IN (%s)", $bySource[$source] ?? []) as $row) {
-        $employeeOf["$source|{$row['id']}"] = $row['employee_id'];
-    }
-}
-foreach ($bySource['employees'] ?? [] as $id) {
-    $employeeOf["employees|$id"] = $id;
-}
-foreach ($bySource['employee_schedules'] ?? [] as $id) {
-    if (preg_match('/^week:([^:]+):/', (string) $id, $match)) {
-        $employeeOf["employee_schedules|$id"] = $match[1]; // one message per employee and week (app/Support/hr3_notifications.php)
-    }
-}
-$timesheetUsers = [];
-foreach (notification_lookup($Main, 'SELECT timesheet_id AS id, user_id FROM timesheet WHERE timesheet_id IN (%s)', $bySource['timesheet'] ?? []) as $row) {
-    $timesheetUsers["timesheet|{$row['id']}"] = $row['user_id'];
-}
-$recipientUsers = array_column($notifications, 'recipient_id'); // every notification is personal
-
-$people = [];       // employee_id => [name, department]
-$peopleByUser = []; // user_id => [name, department]
-$employeeSql = "SELECT e.employee_id, e.user_id, TRIM(CONCAT_WS(' ', e.first_name, e.last_name)) AS name, d.name AS department
-                  FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE %s IN (%%s)";
-foreach (notification_lookup($empConn, sprintf($employeeSql, 'e.employee_id'), array_values($employeeOf)) as $row) {
-    $people[$row['employee_id']] = [$row['name'], $row['department']];
-}
-foreach (notification_lookup($empConn, sprintf($employeeSql, 'e.user_id'), array_merge(array_values($timesheetUsers), $recipientUsers)) as $row) {
-    $peopleByUser[$row['user_id']] = [$row['name'], $row['department']];
-}
-$usernames = array_column(notification_lookup($Main, 'SELECT user_id, username FROM users WHERE user_id IN (%s)', $recipientUsers), 'username', 'user_id');
-
 $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-$about = static function (array $n) use ($employeeOf, $timesheetUsers, $people, $peopleByUser): ?array {
-    $key = $n['source_table'] . '|' . $n['source_id'];
-    if (isset($employeeOf[$key], $people[$employeeOf[$key]])) {
-        return $people[$employeeOf[$key]];
-    }
-    return isset($timesheetUsers[$key]) ? ($peopleByUser[$timesheetUsers[$key]] ?? null) : null;
-};
-$sentTo = static fn (array $n): string => $peopleByUser[$n['recipient_id']][0] ?? $usernames[$n['recipient_id']] ?? 'An employee';
+
+/* ---------- Rows for the table: server-side DataTables (app/Support/datatables.php), one page at a time ---------- */
+if (hr_dt_requested()) {
+    $about = $sentTo = null;
+    /* Who each notification on this page is about, and who received it (one query per table, for this page only). */
+    $prepare = static function (array $notifications) use ($Main, $empConn, &$about, &$sentTo): void {
+        $employeeOf = []; // "source|id" => employee_id
+        $bySource = [];
+        foreach ($notifications as $n) {
+            $bySource[$n['source_table']][] = $n['source_id'];
+        }
+        foreach (NOTIFICATION_EMPLOYEE_SOURCES as $source => [$table, $idColumn]) {
+            foreach (notification_lookup($Main, "SELECT `$idColumn` AS id, employee_id FROM `$table` WHERE `$idColumn` IN (%s)", $bySource[$source] ?? []) as $row) {
+                $employeeOf["$source|{$row['id']}"] = $row['employee_id'];
+            }
+        }
+        foreach ($bySource['employees'] ?? [] as $id) {
+            $employeeOf["employees|$id"] = $id;
+        }
+        foreach ($bySource['employee_schedules'] ?? [] as $id) {
+            if (preg_match('/^week:([^:]+):/', (string) $id, $match)) {
+                $employeeOf["employee_schedules|$id"] = $match[1]; // one message per employee and week (app/Support/hr3_notifications.php)
+            }
+        }
+        $timesheetUsers = [];
+        foreach (notification_lookup($Main, 'SELECT timesheet_id AS id, user_id FROM timesheet WHERE timesheet_id IN (%s)', $bySource['timesheet'] ?? []) as $row) {
+            $timesheetUsers["timesheet|{$row['id']}"] = $row['user_id'];
+        }
+        $recipientUsers = array_column($notifications, 'recipient_id'); // every notification is personal
+        $people = [];       // employee_id => [name, department]
+        $peopleByUser = []; // user_id => [name, department]
+        $employeeSql = "SELECT e.employee_id, e.user_id, TRIM(CONCAT_WS(' ', e.first_name, e.last_name)) AS name, d.name AS department
+                          FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE %s IN (%%s)";
+        foreach (notification_lookup($empConn, sprintf($employeeSql, 'e.employee_id'), array_values($employeeOf)) as $row) {
+            $people[$row['employee_id']] = [$row['name'], $row['department']];
+        }
+        foreach (notification_lookup($empConn, sprintf($employeeSql, 'e.user_id'), array_merge(array_values($timesheetUsers), $recipientUsers)) as $row) {
+            $peopleByUser[$row['user_id']] = [$row['name'], $row['department']];
+        }
+        $usernames = array_column(notification_lookup($Main, 'SELECT user_id, username FROM users WHERE user_id IN (%s)', $recipientUsers), 'username', 'user_id');
+        $about = static function (array $n) use ($employeeOf, $timesheetUsers, $people, $peopleByUser): ?array {
+            $key = $n['source_table'] . '|' . $n['source_id'];
+            if (isset($employeeOf[$key], $people[$employeeOf[$key]])) {
+                return $people[$employeeOf[$key]];
+            }
+            return isset($timesheetUsers[$key]) ? ($peopleByUser[$timesheetUsers[$key]] ?? null) : null;
+        };
+        $sentTo = static fn (array $n): string => $peopleByUser[$n['recipient_id']][0] ?? $usernames[$n['recipient_id']] ?? 'An employee';
+    };
+    $render = static function (array $n) use ($e, $departments, &$about, &$sentTo): array {
+        $person = $about($n);
+        $on = (bool) $n['is_enabled'];
+        return [
+            '<div class="notif-title">' . $e($n['title']) . '</div><div class="notif-message" title="' . $e($n['message']) . '">' . $e($n['message']) . '</div>',
+            $e(notification_type_label($n['source_table'])) . '<div class="hr-muted">' . $e($departments[hr_notification_department($n['source_table'])] ?? '') . '</div>',
+            $person ? $e($person[0]) . ($person[1] ? '<div class="hr-muted">' . $e($person[1]) . '</div>' : '') : '<span class="hr-muted">—</span>',
+            $e($sentTo($n)),
+            '<span class="notif-date">' . $e(date('M j, Y', strtotime($n['created_at']))) . '<div class="hr-muted">' . $e(date('g:i A', strtotime($n['created_at']))) . '</div></span>',
+            '<span class="hr-badge hr-badge-' . ($n['is_read'] ? 'neutral' : 'info') . '">' . ($n['is_read'] ? 'Read' : 'Unread') . '</span>',
+            '<span class="hr-badge hr-badge-' . ($on ? 'success' : 'neutral') . ($on ? '' : ' notif-off-mark') . '">' . ($on ? 'On' : 'Off') . '</span>',
+            '<form method="post">' . hr_csrf_field() . '<input type="hidden" name="notification_id" value="' . (int) $n['notification_id'] . '">'
+                . '<input type="hidden" name="alerts" value="' . ($on ? 'off' : 'on') . '"><button type="submit" class="ui-button ui-button-secondary" style="white-space:nowrap"'
+                . ' aria-label="Turn ' . ($on ? 'off' : 'on') . ' alerts for: ' . $e($n['title']) . '">Turn ' . ($on ? 'off' : 'on') . '</button></form>',
+        ];
+    };
+    hr_dt_send(hr_dt_query('*', 'notifications', $where ? implode(' AND ', $where) : '', $params,
+        [
+            ['order' => 'title', 'search' => 'title'],
+            ['order' => 'source_table', 'search' => 'message'],
+            ['order' => null, 'search' => null],
+            ['order' => 'recipient_id', 'search' => null],
+            ['order' => 'created_at', 'search' => null],
+            ['order' => 'is_read', 'search' => null],
+            ['order' => 'is_enabled', 'search' => null],
+            ['order' => null, 'search' => null],
+        ],
+        'created_at DESC, notification_id DESC', $render, null, $prepare));
+}
+$filteredTotal = (int) (hr_one('SELECT COUNT(*) AS n FROM notifications' . ($where ? ' WHERE ' . implode(' AND ', $where) : ''), $params)['n'] ?? 0);
+
 $select = static function (string $name, array $options, string $label) use ($filters, $e): string {
     $html = '<label class="hr-field"><span>' . $e($label) . '</span><select name="' . $e($name) . '">';
     foreach ($options as $value => $text) {
@@ -205,10 +230,10 @@ foreach ($typeCounts as $row) {
   .notif-title { font-weight: 600; color: var(--text); }
   .notif-message { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 420px; font-size: 13px; color: var(--muted); }
   #notificationsTable td { vertical-align: top; }
-  #notificationsTable td.notif-date { white-space: nowrap; }
+  #notificationsTable .notif-date { white-space: nowrap; }
   .notif-filters .hr-field { min-width: 165px; }
   .notif-flashes { display: grid; gap: 8px; margin-bottom: 16px; }
-  #notificationsTable tr.is-off td { opacity: .62; }
+  #notificationsTable tr:has(.notif-off-mark) td { opacity: .62; }
   @media (max-width: 900px) { .notif-groups { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -251,7 +276,7 @@ foreach ($typeCounts as $row) {
 
         <section class="hr-card">
           <h3 class="hr-card-title">Notifications
-            <small><?= count($notifications) ?> shown<?= $limited ? ', the newest ' . NOTIFICATION_PAGE_LIMIT . '. Use the filters to narrow them down' : '' ?>.</small>
+            <small><?= number_format($filteredTotal) ?> notification<?= $filteredTotal === 1 ? '' : 's' ?>, newest first.</small>
           </h3>
           <form method="get" class="hr-filters notif-filters" style="margin-bottom:18px">
             <?= $select('type', $typeOptions, 'Type') ?>
@@ -264,32 +289,11 @@ foreach ($typeCounts as $row) {
           </form>
 
           <div class="ui-table-scroll">
-            <table id="notificationsTable" class="ui-table">
+            <table id="notificationsTable" class="ui-table" data-dt-server="<?= $e(hr_self(array_filter($filters, 'strlen') + ['dt' => 1])) ?>" data-page-length="25" data-order='[[4, "desc"]]'>
               <thead>
-                <tr><th>Notification</th><th>Type</th><th>About</th><th>Sent to</th><th>Date</th><th>Read</th><th>Alerts</th><th><span class="sr-only">Action</span></th></tr>
+                <tr><th>Notification</th><th>Type</th><th data-orderable="false">About</th><th>Sent to</th><th>Date</th><th>Read</th><th>Alerts</th><th data-orderable="false"><span class="sr-only">Action</span></th></tr>
               </thead>
-              <tbody>
-                <?php foreach ($notifications as $n): $person = $about($n); $on = (bool) $n['is_enabled']; ?>
-                <tr class="<?= $on ? '' : 'is-off' ?>">
-                  <td><div class="notif-title"><?= $e($n['title']) ?></div><div class="notif-message" title="<?= $e($n['message']) ?>"><?= $e($n['message']) ?></div></td>
-                  <td><?= $e(notification_type_label($n['source_table'])) ?><div class="hr-muted"><?= $e($departments[hr_notification_department($n['source_table'])]) ?></div></td>
-                  <td><?php if ($person): ?><?= $e($person[0]) ?><?php if ($person[1]): ?><div class="hr-muted"><?= $e($person[1]) ?></div><?php endif; ?><?php else: ?><span class="hr-muted">—</span><?php endif; ?></td>
-                  <td><?= $e($sentTo($n)) ?></td>
-                  <td class="notif-date" data-order="<?= $e($n['created_at']) ?>"><?= $e(date('M j, Y', strtotime($n['created_at']))) ?><div class="hr-muted"><?= $e(date('g:i A', strtotime($n['created_at']))) ?></div></td>
-                  <td><span class="hr-badge hr-badge-<?= $n['is_read'] ? 'neutral' : 'info' ?>"><?= $n['is_read'] ? 'Read' : 'Unread' ?></span></td>
-                  <td><span class="hr-badge hr-badge-<?= $on ? 'success' : 'neutral' ?>"><?= $on ? 'On' : 'Off' ?></span></td>
-                  <td>
-                    <form method="post">
-                      <?= hr_csrf_field() ?>
-                      <input type="hidden" name="notification_id" value="<?= (int) $n['notification_id'] ?>">
-                      <input type="hidden" name="alerts" value="<?= $on ? 'off' : 'on' ?>">
-                      <button type="submit" class="ui-button ui-button-secondary" style="white-space:nowrap"
-                              aria-label="Turn <?= $on ? 'off' : 'on' ?> alerts for: <?= $e($n['title']) ?>">Turn <?= $on ? 'off' : 'on' ?></button>
-                    </form>
-                  </td>
-                </tr>
-                <?php endforeach; ?>
-              </tbody>
+              <tbody><tr><td colspan="8">No notifications match these filters.</td></tr></tbody>
             </table>
           </div>
         </section>
@@ -297,15 +301,5 @@ foreach ($typeCounts as $row) {
     <?php hr_shell_close(); ?>
 </div>
 
-<script>
-  $(function () {
-    $('#notificationsTable').DataTable({
-        pageLength: 25,
-        order: [[4, 'desc']],
-        columnDefs: [{ orderable: false, targets: [7] }],
-        language: { emptyTable: 'No notifications match these filters.' }
-    });
-  });
-</script>
 </body>
 </html>
