@@ -27,7 +27,8 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // --- SECURITY 3: Inactivity timeout ---
-$timeout = 900; // 15 minutes
+require_once HR3_ROOT . '/app/Support/session_timeout.php';
+$timeout = hr3_idle_minutes() * 60; // Settings → Session Timeout
 if (isset($_SESSION['last_activity']) &&
     (time() - $_SESSION['last_activity']) > $timeout) {
     session_unset();

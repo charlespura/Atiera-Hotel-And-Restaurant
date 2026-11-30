@@ -1,10 +1,12 @@
 <?php
 require_once __DIR__ . '/../../app/Support/navigation.php';
+require_once __DIR__ . '/../../app/Support/rbac.php';
+$isSuperAdmin = hr_has_role('Super Admin');
 
 // Assume $roles contains the role of the currently logged-in user
 // e.g., $roles = $_SESSION['user_role'];
 
-if (in_array($roles, ['Admin', 'Manager'])): 
+if (in_array($roles, ['Admin', 'Manager']) || $isSuperAdmin): 
 ?>
 
 <nav class="module-nav flex flex-wrap relative" aria-label="Settings navigation">
@@ -51,6 +53,14 @@ if (in_array($roles, ['Admin', 'Manager'])):
        <span>System Status</span>
     </a>
 
+    <?php endif; ?>
+
+    <?php if ($isSuperAdmin): // Session Timeout: Super Admin only (public/settings/sessionTimeout.php) ?>
+    <a href="<?= hr3_url() ?>/settings/sessionTimeout.php"
+       class="flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
+       <i data-lucide="timer" class="w-4 h-4 text-sky-400 group-hover:text-sky-300 transition-colors"></i>
+       <span>Session Timeout</span>
+    </a>
     <?php endif; ?>
     
 </nav>

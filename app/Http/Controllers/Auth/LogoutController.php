@@ -46,7 +46,7 @@ include HR3_ROOT . '/config/database/main.php';
 if ($userId !== '') {
     hr3_audit('auth.logout', [
         'module' => 'auth',
-        'description' => 'Signed out' . ($timedOut ? ' (15 minutes without activity)' : ''),
+        'description' => 'Signed out' . ($timedOut ? ' (no activity for the session timeout)' : ''),
         'target_user_id' => $userId,
     ]);
     hr_presence_forget($userId); // the Live Office stops showing which page they had open

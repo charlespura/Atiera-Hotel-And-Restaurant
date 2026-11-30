@@ -253,7 +253,7 @@ foreach ($sidebarSections as $links) {
     <button id="mobile-menu-button" class="mobile-menu-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><?= $sidebarIcon('menu') ?></button>
     <a class="mobile-workspace-brand" href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>"><strong>ATIERA</strong><span>Hotel &amp; Restaurant</span></a>
 </div>
-<aside id="sidebar" class="app-sidebar" aria-label="Main navigation" data-logout-url="<?= hr3_url() ?>/logout.php">
+<aside id="sidebar" class="app-sidebar" aria-label="Main navigation" data-logout-url="<?= hr3_url() ?>/logout.php" data-idle-minutes="<?= function_exists('hr3_idle_minutes') ? (int) hr3_idle_minutes() : 15 ?>">
     <div class="sidebar-brand">
         <a href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>" class="sidebar-brand-link" aria-label="ATIERA Hotel &amp; Restaurant dashboard">
             <span class="sidebar-brand-mark"><img src="<?= hr3_url() ?>/picture/logo2.png" alt="" width="36" height="36"></span>
@@ -273,17 +273,6 @@ foreach ($sidebarSections as $links) {
             <?php endforeach; ?>
         <?php endforeach; ?>
     </nav>
-    <div class="sidebar-footer">
-        <div class="sidebar-utility-link sidebar-theme-setting" title="Appearance">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
-            <select data-theme-select aria-label="Color theme">
-                <option value="light">Light mode</option>
-                <option value="dark">Dark mode</option>
-                <option value="system" selected>System</option>
-            </select>
-        </div>
-        <a class="sidebar-utility-link" href="<?= hr3_url() ?>/user/setting.php" title="Settings"><?= $sidebarIcon('settings') ?><span class="sidebar-text">Settings</span></a>
-    </div>
 </aside>
 <button id="mobile-menu-overlay" class="mobile-menu-overlay" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
 <nav class="bottom-nav" aria-label="Mobile shortcuts">

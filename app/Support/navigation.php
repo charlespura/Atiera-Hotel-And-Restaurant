@@ -105,7 +105,7 @@ function hr3_navigation_pages(): array
         'fleet' => ['trips', 'vehicles', 'costs'],
         'staffing' => ['planner'],
         'timeCheck' => ['clockinPython', 'setOfficeLocation'], // clockin.php and clock.php only redirect to clockinPython.php
-        'settings' => ['notificationManagement', 'notificationPreferences', 'viewNotification', 'emailNotification', 'email_dashboard', 'discord_management_notification', 'system_health', 'module_name'],
+        'settings' => ['notificationManagement', 'notificationPreferences', 'viewNotification', 'emailNotification', 'email_dashboard', 'discord_management_notification', 'system_health', 'module_name', 'sessionTimeout'],
         'user' => ['userProfile', 'userLog', 'createUser', 'roleType', 'changePassword', 'pdfReportPassword', 'setting', 'profile', 'privacyPolicy', 'terms', 'quick_signin', 'security'],
         'include' => ['systemHelp', 'downloadApp'],
     ];

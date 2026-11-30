@@ -76,13 +76,15 @@
     search?.setAttribute('aria-label', 'Search the HR workspace');
     if (search) search.placeholder = 'Search workspace…';
 
-    // Sign out after 15 minutes without activity in any ATIERA tab, with a one-minute warning first.
-    // While someone is active, user/keepalive.php is called every few minutes so the server's own 15-minute
-    // timer (bootstrap/app.php) does not expire on a page that is being read. Tabs share the last activity
+    // Sign out after the idle timeout (set by the Super Admin, data-idle-minutes on the sidebar; 15 by default)
+    // without activity in any ATIERA tab, with a one-minute warning first. While someone is active,
+    // user/keepalive.php is called every few minutes so the server's own timer (bootstrap/app.php) does not
+    // expire on a page that is being read. Tabs share the last activity
     // through localStorage, so working in one tab keeps the others open.
     const logoutUrl = new URL(sidebar.dataset.logoutUrl || '../logout.php', window.location.href).href;
     const keepaliveUrl = new URL('user/keepalive.php', logoutUrl).href;
-    const IDLE_MS = 15 * 60 * 1000, WARN_MS = 60 * 1000, PING_MS = 4 * 60 * 1000, KEY = 'atiera:lastActivity';
+    const idleMinutes = Math.min(60, Math.max(5, Number(sidebar.dataset.idleMinutes) || 15));
+    const IDLE_MS = idleMinutes * 60 * 1000, WARN_MS = 60 * 1000, PING_MS = 4 * 60 * 1000, KEY = 'atiera:lastActivity';
     let lastLocal = Date.now(), lastPing = Date.now(), warning = null;
     const lastActivity = () => {
         try { return Math.max(lastLocal, Number(localStorage.getItem(KEY) || 0)); } catch (error) { return lastLocal; }

@@ -247,7 +247,11 @@ if ($loginStep === 'email') {
 }
 if ($action === '' && empty($errors) && !$loginStep) {
     if (isset($_GET['timeout'])) {
-        $notice = 'You were signed out after ' . HR3_AUTH_IDLE_MINUTES . ' minutes without activity.';
+        // bootstrap/app.php sends the minutes (?timeout=20); the sidebar's sign-out sends ?timeout=1.
+        $idleShown = (int) $_GET['timeout'];
+        $notice = $idleShown >= 5 && $idleShown <= 60
+            ? 'You were signed out after ' . $idleShown . ' minutes without activity.'
+            : 'You were signed out after a period without activity.';
     } elseif (isset($_GET['signedout'])) {
         $notice = 'This browser was signed out from your account settings or after a password change. Please sign in again.';
     } elseif (isset($_GET['secured'])) {

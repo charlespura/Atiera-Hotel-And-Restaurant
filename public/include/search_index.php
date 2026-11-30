@@ -263,6 +263,12 @@ $SEARCH_PAGES = [
         "roles" => ["Admin", "Manager"]
     ],
     [
+        "title" => "Session Timeout (auto sign-out)",
+        "keywords" => ["session timeout", "idle", "logout timer", "auto logout", "inactivity"],
+        "url" => hr3_url('/settings/sessionTimeout.php'),
+        "permission" => "user.manage" // the page itself allows only the Super Admin
+    ],
+    [
         "title" => "Notification Management",
         "keywords" => ["notification"],
         "url" => hr3_url('/settings/notificationManagement.php'),
