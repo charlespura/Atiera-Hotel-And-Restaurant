@@ -106,17 +106,19 @@ function dash_where(string $scope, string $department = '', string $alias = 'e')
  * $starts is null when the schedule has no shift (no start time): a clock-in then counts as on time, and today stays
  * "upcoming" because there is no start to be late for.
  */
-function dash_shift_state(string $workDate, ?string $starts, ?string $firstIn, bool $onLeave, ?int $now = null): string
+/** $graceMinutes defaults to the attendance grace setting (dash_late_grace_minutes()); tests pass it to skip the database. */
+function dash_shift_state(string $workDate, ?string $starts, ?string $firstIn, bool $onLeave, ?int $now = null, ?int $graceMinutes = null): string
 {
     $now ??= time();
     $today = date('Y-m-d', $now);
+    $grace = ($graceMinutes ?? dash_late_grace_minutes()) * 60;
     if ($firstIn) {
-        return $starts && strtotime($firstIn) > strtotime($starts) + dash_late_grace_minutes() * 60 ? 'late' : 'on_time';
+        return $starts && strtotime($firstIn) > strtotime($starts) + $grace ? 'late' : 'on_time';
     }
     if ($onLeave) {
         return 'leave';
     }
-    if ($workDate > $today || ($workDate === $today && (!$starts || strtotime($starts) + dash_late_grace_minutes() * 60 > $now))) {
+    if ($workDate > $today || ($workDate === $today && (!$starts || strtotime($starts) + $grace > $now))) {
         return 'upcoming';
     }
     return $workDate === $today ? 'not_in' : 'absent';
