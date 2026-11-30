@@ -7,9 +7,16 @@
  *   overtime, late,  APPROVED rows in hr3 timesheet whose period_start falls in the payroll period
  *   undertime        (overtime: when payroll setting overtime_requires_approval = 1, only up to the hours of
  *                    APPROVED overtime_requests dated in the period; the rest is reported, not paid)
- *   unpaid leave     APPROVED leave_requests of unpaid leave types (leave_types.is_paid = 0)
+ *   unpaid leave     APPROVED leave_requests of unpaid leave types (leave_types.is_paid = 0), the work days
+ *                    they count (rest days and holidays are not deducted)
+ *   absences         unexcused HR3 absences (status Recorded): one day's pay each, half for a half day
+ *                    (payroll setting absence_deduction); the payroll that deducted them is saved on the absence
  *   night diff,      attendance clock-in/out: hours between 10 PM and 6 AM; hours worked on
- *   holiday pay      Regular / Special Non-Working holidays from the HR3 holidays table
+ *   holiday pay      holidays by their type's pay rule (holiday_types.pay_rule: regular +100%, special +30%)
+ *   rest-day pay     hours worked on a rest day (employee_schedules.rest_day_work): +30%; on a special holiday
+ *                    that is also a rest day +50%; on a regular holiday that is also a rest day +160%
+ *   leave conversion unused Service Incentive Leave converted to cash when HR3 closed the leave year
+ *                    (employee_leave_balance.converted_days), paid once; de minimis, so not taxed
  *   deductions       SSS, PhilHealth, Pag-IBIG, BIR withholding tax (payroll_settings, tax_brackets),
  *                    active HR4 benefit enrollments (employee share) and loan installments (app/Support/loans.php)
  *   employer share   SSS (with EC), PhilHealth and Pag-IBIG paid by ATIERA on top (hr4_employer_shares)
@@ -101,7 +108,7 @@ function hr4_annual_tax(float $taxable): float
 function hr4_year_end_adjustment(string $employeeId, array $period, float $taxableNow, float $taxNow): array
 {
     $year = (int) substr($period['end_date'], 0, 4);
-    $other = hr_one("SELECT COALESCE(SUM(ps.gross_pay - ps.sss - ps.philhealth - ps.pagibig), 0) AS taxable,
+    $other = hr_one("SELECT COALESCE(SUM(ps.gross_pay - ps.leave_conversion_pay - ps.sss - ps.philhealth - ps.pagibig), 0) AS taxable,
                             COALESCE(SUM(ps.withholding_tax + ps.tax_adjustment), 0) AS withheld
                        FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
                       WHERE ps.employee_id = ? AND pp.run_type = 'Regular' AND pp.period_id <> ? AND YEAR(pp.end_date) = ?
@@ -172,15 +179,18 @@ function hr4_compute_period(string $periodId): array
     $otNeedsApproval = hr_setting('overtime_requires_approval', 0) >= 1;
     $yearEnd = hr_setting('year_end_adjustment', 1) >= 1 && substr($end, 5) === '12-31';
 
+    // Holiday premiums follow each holiday type's pay rule (HR3 Holidays), not its name: Maundy Thursday,
+    // Good Friday and the two Eids are regular holidays.
     $holidays = [];
-    foreach (hr_all("SELECT h.holiday_date, t.type_name FROM holidays h JOIN holiday_types t ON t.holiday_type_id = h.holiday_type_id
-                      WHERE h.status = 'Active' AND h.holiday_date BETWEEN ? AND ?", [$start, $end]) as $row) {
-        if (stripos($row['type_name'], 'Regular') !== false) {
+    foreach (hr_all("SELECT h.holiday_date, t.pay_rule FROM holidays h JOIN holiday_types t ON t.holiday_type_id = h.holiday_type_id
+                      WHERE h.status = 'Active' AND h.holiday_date BETWEEN ? AND ? AND t.pay_rule IN ('regular', 'special')", [$start, $end]) as $row) {
+        if ($row['pay_rule'] === 'regular') {
             $holidays[$row['holiday_date']] = 'regular';
-        } elseif (stripos($row['type_name'], 'Special Non') !== false) {
+        } else {
             $holidays[$row['holiday_date']] ??= 'special';
         }
     }
+    require_once __DIR__ . '/hr3_time.php';
 
     $employees = hr_all(
         'SELECT employee_id, user_id, salary_amount, hire_date, end_date FROM employees
@@ -205,29 +215,62 @@ function hr4_compute_period(string $periodId): array
                             FROM timesheet WHERE user_id = ? AND status = 'Approved' AND period_start BETWEEN ? AND ?",
                 [(string) $emp['user_id'], $start, $end]);
 
+            // Unpaid leave: only the work days the leave counts (rest days and holidays are not deducted).
             $unpaidDays = 0;
-            foreach (hr_all("SELECT lr.start_date, lr.end_date, lr.half_day FROM leave_requests lr JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id
+            foreach (hr_all("SELECT lr.start_date, lr.end_date, lr.half_day, lr.counted_dates FROM leave_requests lr JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id
                               WHERE lr.employee_id = ? AND lr.status = 'Approved' AND lt.is_paid = 0 AND lr.start_date <= ? AND lr.end_date >= ?",
                          [$emp['employee_id'], $end, $start]) as $leave) {
-                $days = hr4_overlap_days($start, $end, $leave['start_date'], $leave['end_date']);
+                $days = count(array_filter(hr3_leave_dates_of($leave), static fn ($d) => $d >= $start && $d <= $end));
                 $unpaidDays += $leave['half_day'] ? min($days, 1) * 0.5 : $days; // half-day leave = 0.5 day
+            }
+
+            // Unexcused absences (HR3): one day's pay each, half for a half day; saved on the absence.
+            $absentDays = 0.0;
+            if (hr_setting('absence_deduction', 1) >= 1) {
+                hr_exec("UPDATE absences SET payroll_period_id = NULL, deducted_amount = 0, penalty_applied = 0 WHERE employee_id = ? AND payroll_period_id = ?", [$emp['employee_id'], $periodId]);
+                $absentDays = (float) hr_val("SELECT COALESCE(SUM(days), 0) FROM absences WHERE employee_id = ? AND status = 'Recorded' AND absence_type = 'Unexcused'
+                                                AND absence_date BETWEEN ? AND ? AND payroll_period_id IS NULL", [$emp['employee_id'], $start, $end]);
             }
 
             $nightHours = 0.0;
             $holidayPay = 0.0;
             $holidayHours = 0.0;
-            foreach (hr_all("SELECT clock_in, clock_out, hours_worked FROM attendance
-                              WHERE user_id = ? AND clock_out IS NOT NULL AND clock_in BETWEEN ? AND ?",
+            $restDayHours = 0.0;
+            $restDayPay = 0.0;
+            foreach (hr_all("SELECT a.clock_in, a.clock_out, a.hours_worked, es.work_date, es.rest_day_work, t.total_hours AS paid_hours
+                               FROM attendance a
+                               LEFT JOIN employee_schedules es ON es.schedule_id = a.schedule_id
+                               LEFT JOIN timesheet t ON t.user_id = a.user_id AND t.period_start = es.work_date AND t.status = 'Approved'
+                              WHERE a.user_id = ? AND a.clock_out IS NOT NULL AND a.clock_in BETWEEN ? AND ?",
                          [(string) $emp['user_id'], "$start 00:00:00", "$end 23:59:59"]) as $att) {
                 $in = strtotime($att['clock_in']);
                 $out = strtotime($att['clock_out']);
                 $nightHours += hr4_night_hours($in, $out);
-                $type = $holidays[date('Y-m-d', $in)] ?? null;
-                if ($type) {
-                    $worked = $att['hours_worked'] !== null ? (float) $att['hours_worked'] : ($out - $in) / 3600;
+                $day = $att['work_date'] ?: date('Y-m-d', $in);
+                $type = $holidays[$day] ?? null;
+                $restDay = (int) ($att['rest_day_work'] ?? 0) === 1;
+                if (!$type && !$restDay) {
+                    continue;
+                }
+                // Paid hours from the approved timesheet (inside the shift, plus overtime); else the clock span.
+                $worked = $att['paid_hours'] !== null ? (float) $att['paid_hours'] : ($att['hours_worked'] !== null ? (float) $att['hours_worked'] : ($out - $in) / 3600);
+                if ($restDay) {
+                    $premium = $type === 'regular' ? hr_setting('regular_holiday_rest_day_premium', 1.6)
+                        : ($type === 'special' ? hr_setting('special_holiday_rest_day_premium', 0.5) : hr_setting('rest_day_premium', 0.3));
+                    $restDayHours += $worked;
+                    $restDayPay += $worked * $hourly * $premium;
+                } else {
                     $holidayHours += $worked;
                     $holidayPay += $worked * $hourly * hr_setting($type === 'regular' ? 'regular_holiday_premium' : 'special_holiday_premium', $type === 'regular' ? 1.0 : 0.3);
                 }
+            }
+
+            // Unused SIL converted to cash when the leave year was closed: paid once, in this payroll.
+            $conversionDays = 0.0;
+            foreach (hr_all("SELECT id, converted_days FROM employee_leave_balance WHERE employee_id = ? AND converted_days > 0
+                               AND (converted_period_id IS NULL OR converted_period_id = ?) AND closed_at <= ?", [$emp['employee_id'], $periodId, "$end 23:59:59"]) as $conversion) {
+                $conversionDays += (float) $conversion['converted_days'];
+                hr_exec('UPDATE employee_leave_balance SET converted_period_id = ? WHERE id = ?', [$periodId, $conversion['id']]);
             }
 
             // Overtime: worked hours come from approved timesheets; with approval required, only hours
@@ -244,18 +287,27 @@ function hr4_compute_period(string $periodId): array
             $overtimePay = round($paidOt * $hourly * hr_setting('overtime_multiplier', 1.25), 2);
             $nightPay = round($nightHours * $hourly * hr_setting('night_diff_rate', 0.10), 2);
             $holidayPay = round($holidayPay, 2);
+            $restDayPay = round($restDayPay, 2);
+            $absenceDeduction = round($absentDays * $daily, 2);
+            $conversionPay = round($conversionDays * $daily, 2);
             // Late and undertime, minus hours excused by approved official business and half-day leave.
             $excused = hr4_excused_hours($emp['employee_id'], (string) $emp['user_id'], $start, $end, $hoursPerDay);
             $lateUndertime = round(max(0, (float) $ts['late'] / 60 + (float) $ts['ut'] - $excused) * $hourly, 2);
             $unpaid = round($unpaidDays * $daily, 2);
             $serviceCharge = $serviceCharges['shares'][$emp['employee_id']] ?? ['amount' => 0.0, 'days' => 0];
-            $gross = round(max(0, $basic + $overtimePay + $nightPay + $holidayPay - $lateUndertime - $unpaid) + $serviceCharge['amount'], 2);
+            $gross = round(max(0, $basic + $overtimePay + $nightPay + $holidayPay + $restDayPay - $lateUndertime - $unpaid - $absenceDeduction)
+                + $serviceCharge['amount'] + $conversionPay, 2);
+            if ($absentDays > 0) {
+                hr_exec("UPDATE absences SET payroll_period_id = ?, penalty_applied = 1, deducted_amount = ROUND(days * ?, 2)
+                          WHERE employee_id = ? AND status = 'Recorded' AND absence_type = 'Unexcused' AND absence_date BETWEEN ? AND ? AND payroll_period_id IS NULL",
+                    [$periodId, $daily, $emp['employee_id'], $start, $end]);
+            }
 
             $gov = $employedDays > 0 ? hr4_statutory($monthly) : ['sss' => 0, 'philhealth' => 0, 'pagibig' => 0];
             $employer = $employedDays > 0 ? hr4_employer_shares($monthly) : ['msc' => 0, 'sss_er' => 0, 'sss_ec' => 0, 'philhealth_er' => 0, 'pagibig_er' => 0];
             $benefits = round((float) hr_val("SELECT COALESCE(SUM(p.employee_share), 0) FROM benefit_enrollments b JOIN benefit_plans p ON p.plan_id = b.plan_id
                                                WHERE b.employee_id = ? AND b.status = 'Active' AND p.is_active = 1", [$emp['employee_id']]) / 2, 2);
-            $taxable = $gross - $gov['sss'] - $gov['philhealth'] - $gov['pagibig'];
+            $taxable = $gross - $conversionPay - $gov['sss'] - $gov['philhealth'] - $gov['pagibig']; // converted SIL is de minimis
             $tax = hr4_withholding_tax($taxable);
             // Last regular payroll of December: settle the whole year's tax (withhold the shortfall or refund).
             [$taxAdjustment, $taxNote] = $yearEnd ? hr4_year_end_adjustment($emp['employee_id'], $period, $taxable, $tax) : [0.0, null];
@@ -278,6 +330,8 @@ function hr4_compute_period(string $periodId): array
                 'holiday_hours' => round($holidayHours, 2), 'late_minutes' => (int) $ts['late'], 'undertime_hours' => (float) $ts['ut'],
                 'unpaid_leave_days' => $unpaidDays, 'basic_pay' => $basic, 'overtime_pay' => $overtimePay, 'night_diff_pay' => $nightPay,
                 'holiday_pay' => $holidayPay, 'service_charge' => $serviceCharge['amount'], 'service_charge_days' => $serviceCharge['days'],
+                'rest_day_hours' => round($restDayHours, 2), 'rest_day_pay' => $restDayPay, 'absent_days' => $absentDays, 'absence_deduction' => $absenceDeduction,
+                'leave_conversion_days' => $conversionDays, 'leave_conversion_pay' => $conversionPay,
                 'late_undertime_deduction' => $lateUndertime, 'unpaid_leave_deduction' => $unpaid, 'gross_pay' => $gross,
                 'sss' => $gov['sss'], 'philhealth' => $gov['philhealth'], 'pagibig' => $gov['pagibig'],
                 'sss_msc' => $employer['msc'], 'sss_er' => $employer['sss_er'], 'sss_ec' => $employer['sss_ec'],
@@ -341,7 +395,7 @@ function hr4_compute_thirteenth_month(array $period): array
         $totals = ['count' => 0, 'gross' => 0.0, 'net' => 0.0, 'unapproved_ot_hours' => 0.0];
         foreach ($employees as $emp) {
             $monthly = (float) $emp['salary_amount'];
-            $fromPayslips = (float) hr_val("SELECT COALESCE(SUM(ps.basic_pay - ps.late_undertime_deduction - ps.unpaid_leave_deduction), 0)
+            $fromPayslips = (float) hr_val("SELECT COALESCE(SUM(ps.basic_pay - ps.late_undertime_deduction - ps.unpaid_leave_deduction - ps.absence_deduction), 0)
                                               FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
                                              WHERE ps.employee_id = ? AND pp.run_type = 'Regular' AND pp.status = 'Released' AND pp.end_date BETWEEN ? AND ?",
                 [$emp['employee_id'], $yearStart, $yearEnd]);
@@ -407,9 +461,12 @@ function hr4_payslip_html(array $p): string
         . ($p['overtime_pay'] > 0 ? $row('Overtime', $p['overtime_pay'], $p['overtime_hours'] . ' h') : '')
         . ($p['night_diff_pay'] > 0 ? $row('Night differential', $p['night_diff_pay'], $p['night_diff_hours'] . ' h') : '')
         . ($p['holiday_pay'] > 0 ? $row('Holiday premium', $p['holiday_pay'], $p['holiday_hours'] . ' h') : '')
+        . ((float) ($p['rest_day_pay'] ?? 0) > 0 ? $row('Rest-day premium', $p['rest_day_pay'], $p['rest_day_hours'] . ' h') : '')
+        . ((float) ($p['leave_conversion_pay'] ?? 0) > 0 ? $row('Unused SIL converted to cash', $p['leave_conversion_pay'], rtrim(rtrim((string) $p['leave_conversion_days'], '0'), '.') . ' day(s), not taxed') : '')
         . ((float) ($p['service_charge'] ?? 0) > 0 ? $row('Service charge share', $p['service_charge'], rtrim(rtrim((string) $p['service_charge_days'], '0'), '.') . ' day(s) worked') : '')
         . ($p['late_undertime_deduction'] > 0 ? $row('Less: late / undertime', -$p['late_undertime_deduction'], $p['late_minutes'] . ' min late, ' . $p['undertime_hours'] . ' h undertime') : '')
-        . ($p['unpaid_leave_deduction'] > 0 ? $row('Less: unpaid leave', -$p['unpaid_leave_deduction'], $p['unpaid_leave_days'] . ' day(s)') : '');
+        . ($p['unpaid_leave_deduction'] > 0 ? $row('Less: unpaid leave', -$p['unpaid_leave_deduction'], $p['unpaid_leave_days'] . ' day(s)') : '')
+        . ((float) ($p['absence_deduction'] ?? 0) > 0 ? $row('Less: unexcused absences', -$p['absence_deduction'], rtrim(rtrim((string) $p['absent_days'], '0'), '.') . ' day(s)') : '');
     $deductions = $row('SSS', $p['sss']) . $row('PhilHealth', $p['philhealth']) . $row('Pag-IBIG', $p['pagibig'])
         . $row('Withholding tax', $p['withholding_tax'])
         . ((float) ($p['tax_adjustment'] ?? 0) != 0 ? $row((float) $p['tax_adjustment'] > 0 ? 'Year-end tax adjustment' : 'Year-end tax refund', $p['tax_adjustment'], 'annual tax settled') : '')
