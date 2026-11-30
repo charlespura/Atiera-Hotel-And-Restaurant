@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -350,16 +351,11 @@ if (!empty($displayEmployeeId)) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Claims | Create Claim</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- jQuery + Select2 -->
+<?php hr_head('Claims | Create Claim'); ?>
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-  
   <style>
         /* Blur effect for unverified content */
         .blur-content {
@@ -369,14 +365,14 @@ if (!empty($displayEmployeeId)) {
             position: relative;
             transition: filter 0.3s ease;
         }
-        
+
         .clear-content {
             filter: blur(0);
             pointer-events: auto;
             user-select: auto;
             transition: filter 0.3s ease;
         }
-        
+
         /* Overlay for unverified state */
         .verification-overlay {
             position: fixed;
@@ -389,7 +385,7 @@ if (!empty($displayEmployeeId)) {
             z-index: 40;
             display: <?php echo (!$show_content) ? 'block' : 'none'; ?>;
         }
-        
+
         @keyframes fadeInUp {
             from {
                 opacity: 0;
@@ -400,14 +396,14 @@ if (!empty($displayEmployeeId)) {
                 transform: translateY(0);
             }
         }
-        
+
         @keyframes pingSlow {
             75%, 100% {
                 transform: scale(1.5);
                 opacity: 0;
             }
         }
-        
+
         @keyframes ripple {
             0% {
                 transform: scale(0.8);
@@ -418,39 +414,39 @@ if (!empty($displayEmployeeId)) {
                 opacity: 0;
             }
         }
-        
+
         @keyframes pingDelayed {
             75%, 100% {
                 transform: scale(1.8);
                 opacity: 0;
             }
         }
-        
+
         .animate-fade-in-up {
             animation: fadeInUp 0.3s ease-out;
         }
-        
+
         .animate-ping-slow {
             animation: pingSlow 2s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
-        
+
         .animate-ping-delayed {
             animation: pingDelayed 2s cubic-bezier(0, 0, 0.2, 1) 0.5s infinite;
         }
-        
+
         .animate-ripple {
             animation: ripple 2s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
-        
+
         body.modal-open {
             overflow: hidden;
         }
-        
+
         .password-input-wrapper {
             position: relative;
             width: 100%;
         }
-        
+
         .password-input {
             width: 100%;
             padding: 12px 45px 12px 16px;
@@ -460,24 +456,24 @@ if (!empty($displayEmployeeId)) {
             transition: all 0.2s ease;
             background: white;
         }
-        
+
         .password-input:focus {
             border-color: #3b82f6;
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
             outline: none;
         }
-        
+
         .dark .password-input {
             background: #2b4670;
             border-color: #334155;
             color: white;
         }
-        
+
         .dark .password-input:focus {
             border-color: #60a5fa;
             box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
         }
-        
+
         .toggle-password {
             position: absolute;
             right: 12px;
@@ -491,15 +487,15 @@ if (!empty($displayEmployeeId)) {
             border-radius: 8px;
             transition: background-color 0.2s;
         }
-        
+
         .toggle-password:hover {
             background-color: rgba(0, 0, 0, 0.05);
         }
-        
+
         .dark .toggle-password:hover {
             background-color: rgba(255, 255, 255, 0.1);
         }
-        
+
         .caps-warning {
             font-size: 12px;
             color: #d97706;
@@ -508,7 +504,7 @@ if (!empty($displayEmployeeId)) {
             align-items: center;
             gap: 4px;
         }
-        
+
         .main-content-wrapper {
             position: relative;
             width: 100%;
@@ -695,37 +691,37 @@ if (!empty($displayEmployeeId)) {
             font-size: 12px;
             font-weight: 500;
         }
-        
+
         .status-initiated {
             background-color: #e0f2fe;
             color: #0369a1;
         }
-        
+
         .status-submitted {
             background-color: #cffafe;
             color: #0e7490;
         }
-        
+
         .status-approved {
             background-color: #dcfce7;
             color: #166534;
         }
-        
+
         .status-rejected {
             background-color: #fee2e2;
             color: #991b1b;
         }
-        
+
         .status-cancelled {
             background-color: #f3f4f6;
             color: #1f2937;
         }
-        
+
         .status-paid {
             background-color: #fef9c3;
             color: #854d0e;
         }
-        
+
         .readonly-banner {
             background-color: #fee2e2;
             border: 1px solid #fecaca;
@@ -738,10 +734,8 @@ if (!empty($displayEmployeeId)) {
             gap: 8px;
         }
     </style>
-    
+
   <script>document.addEventListener("DOMContentLoaded",()=>{lucide.createIcons();});</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden <?php echo ($show_password_modal || $show_nfc_modal) ? 'modal-open' : ''; ?>">
 
@@ -898,7 +892,7 @@ if (!empty($displayEmployeeId)) {
                             
                             <!-- Auto-refresh indicator -->
                             <div class="mt-4 text-center">
-                                <div class="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5">
+                                <div class="hr-badge hr-badge-neutral gap-2">
                                     <div class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
                                     <span class="text-xs text-gray-600" id="nfcRetryIndicator">Checking for NFC...</span>
                                 </div>
@@ -1001,7 +995,7 @@ function goBack() {
     <div class="flex h-full">
       <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
       <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-4">
+        <main class="p-6 space-y-4 hr-page">
           <div class="flex items-center justify-between border-b">
             <div class="flex items-center flex-wrap gap-2">
                 <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">
@@ -1043,7 +1037,7 @@ function goBack() {
           </div>
           <?php include __DIR__ . '/claimsnavbar.php'; ?>
 
-          <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
+          <div class="hr-card">
             <?php if ($message): ?>
               <div class="mb-4 p-3 rounded <?= $messageType=='success'?'bg-green-100 text-green-700':'bg-red-100 text-red-700' ?>">
                 <?= htmlspecialchars($message) ?>
@@ -1063,13 +1057,13 @@ function goBack() {
             <?php if (!isset($_SESSION['created_claim_id'])): ?>
               
            <form method="POST">
-      <h3 class="text-lg font-semibold mb-4">Create Claim Request</h3>
+      <h3 class="hr-card-title">Create Claim Request</h3>
       <div class="grid grid-cols-2 gap-4">
         <div>
           
-          <label class="block mb-1">Employee Name</label>
+          <label class="hr-label">Employee Name</label>
           <?php if ($accessScope === 'all'): ?>
-            <select id="employeeSelect" name="employee_id" required class="border rounded w-full p-2"></select>
+            <select id="employeeSelect" name="employee_id" required class="hr-input"></select>
 
           
             <script>
@@ -1103,14 +1097,14 @@ function goBack() {
 
           <?php else: ?>
             <input type="hidden" name="employee_id" value="<?= htmlspecialchars($employeeId) ?>">
-            <input type="text" class="border rounded w-full p-2 bg-gray-100" 
+            <input type="text" class="hr-input bg-gray-100" 
                    value="<?= htmlspecialchars($employee['fullname'] ?? '') ?>" readonly>
           <?php endif; ?>
         </div>
 
         <div>
-          <label class="block mb-1">Event</label>
-          <select name="event_type_id" required class="border rounded w-full p-2">
+          <label class="hr-label">Event</label>
+          <select name="event_type_id" required class="hr-input">
             <option value="">-- Select --</option>
             <?php while($r=$events->fetch_assoc()): ?>
               <option value="<?= $r['event_type_id'] ?>"><?= htmlspecialchars($r['event_name']) ?></option>
@@ -1119,8 +1113,8 @@ function goBack() {
         </div>
 
         <div>
-          <label class="block mb-1">Currency</label>
-          <select name="currency_code" required class="border rounded w-full p-2">
+          <label class="hr-label">Currency</label>
+          <select name="currency_code" required class="hr-input">
             <option value="">-- Select --</option>
             <?php while($r=$currencies->fetch_assoc()): ?>
               <option value="<?= $r['currency_code'] ?>"><?= htmlspecialchars($r['currency_name']) ?></option>
@@ -1129,13 +1123,13 @@ function goBack() {
         </div>
 
         <div class="col-span-2">
-          <label class="block mb-1">Remarks</label>
-          <textarea name="remarks" class="border rounded w-full p-2" required></textarea>
+          <label class="hr-label">Remarks</label>
+          <textarea name="remarks" class="hr-input" required></textarea>
         </div>
       </div>
 
       <div class="mt-6 text-right">
-        <button type="submit" name="create_claim" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Create</button>
+        <button type="submit" name="create_claim" class="ui-button ui-button-primary">Create</button>
       </div>
     </form>
 
@@ -1147,7 +1141,7 @@ function goBack() {
               $attRows = hr_q("SELECT * FROM claim_attachments WHERE claim_id = ?", [(string) $claimId])->get_result();
               $total = 0;
               ?>
-              <h3 class="text-lg font-semibold mb-4">Assign Claim</h3>
+              <h3 class="hr-card-title">Assign Claim</h3>
               <div class="grid grid-cols-2 gap-4 mb-6">
                 <div><strong>Employee:</strong> <?= htmlspecialchars($employee['fullname']) ?></div>
                 <div><strong>Reference ID:</strong> <?= $claim['reference_id'] ?></div>
@@ -1166,7 +1160,7 @@ function goBack() {
               <?php if ($claimEditable): ?>
               <form method="POST">
                 <div class="grid grid-cols-5 gap-2 mb-3">
-                  <select name="expense_type_id" required class="border rounded p-2">
+                  <select name="expense_type_id" required class="hr-input">
                     <option value="">Expense Type</option>
                     <?php 
                     $expenses = $shiftConn->query("SELECT expense_type_id, expense_name FROM claim_expense_types WHERE is_active=1");
@@ -1175,10 +1169,10 @@ function goBack() {
                       <option value="<?= $r['expense_type_id'] ?>"><?= htmlspecialchars($r['expense_name']) ?></option>
                     <?php endwhile; ?>
                   </select>
-                  <input type="date" name="expense_date" required class="border rounded p-2" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d', strtotime('-' . (int) hr_setting('claim_filing_days', 60) . ' days')) ?>">
-                  <input type="text" name="note" placeholder="Note" class="border rounded p-2">
-                  <input type="number" step="0.01" min="0.01" name="amount" required class="border rounded p-2" placeholder="Amount">
-                  <button type="submit" name="add_expense" class="bg-green-600 text-white px-3 rounded">Add</button>
+                  <input type="date" name="expense_date" required class="hr-input" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d', strtotime('-' . (int) hr_setting('claim_filing_days', 60) . ' days')) ?>">
+                  <input type="text" name="note" placeholder="Note" class="hr-input">
+                  <input type="number" step="0.01" min="0.01" name="amount" required class="hr-input" placeholder="Amount">
+                  <button type="submit" name="add_expense" class="ui-button ui-button-primary">Add</button>
                 </div>
               </form>
               <?php else: ?>
@@ -1189,17 +1183,17 @@ function goBack() {
               <?php endif; ?>
 
               <div class="ui-table-scroll w-full overflow-x-auto">
-<table class="ui-table w-full border mb-6">
-                <thead class="bg-gray-100">
-                  <tr><th class="border p-2">Type</th><th class="border p-2">Date</th><th class="border p-2">Note</th><th class="border p-2">Amount</th></tr>
+<table class="ui-table mb-6">
+                <thead>
+                  <tr><th>Type</th><th>Date</th><th>Note</th><th>Amount</th></tr>
                 </thead>
                 <tbody>
                   <?php while($r=$expRows->fetch_assoc()): $total+=$r['amount']; ?>
                     <tr>
-                      <td class="border p-2"><?= htmlspecialchars($r['expense_name']) ?></td>
-                      <td class="border p-2"><?= $r['expense_date'] ?></td>
-                      <td class="border p-2"><?= htmlspecialchars($r['note']) ?></td>
-                      <td class="border p-2 text-right">
+                      <td><?= htmlspecialchars($r['expense_name']) ?></td>
+                      <td><?= $r['expense_date'] ?></td>
+                      <td><?= htmlspecialchars($r['note']) ?></td>
+                      <td class="text-right">
                         <div class="masked-amount-wrapper inline-block" data-expense-id="<?= $r['expense_id'] ?>" data-amount="<?= $r['amount'] ?>" data-currency="<?= htmlspecialchars($claim['currency_code']) ?>">
                             <?php if ($amounts_revealed): ?>
                                 <span class="revealed-amount">
@@ -1242,9 +1236,9 @@ function goBack() {
             <form method="POST" enctype="multipart/form-data" class="mb-4">
               <div class="grid grid-cols-4 gap-2 mb-3">
                 <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId ?? '') ?>">
-                <input type="file" name="file" required class="border p-2">
-                <input type="text" name="description" placeholder="Description" class="border p-2">
-                <button type="submit" name="add_attachment" class="bg-blue-600 text-white px-3 rounded">Add</button>
+                <input type="file" name="file" required class="hr-input">
+                <input type="text" name="description" placeholder="Description" class="hr-input">
+                <button type="submit" name="add_attachment" class="ui-button ui-button-primary">Add</button>
               </div>
             </form>
             <?php else: ?>
@@ -1254,22 +1248,22 @@ function goBack() {
             </div>
             <?php endif; ?>
 
-            <div class="w-full border rounded-lg shadow-sm overflow-x-auto">
-              <table class="ui-table min-w-full border-collapse border border-gray-300">
-                <thead class="bg-gray-100">
+            <div class="ui-table-scroll">
+              <table class="ui-table">
+                <thead>
                   <tr>
-                    <th class="border p-2 text-left">File Name</th>
-                    <th class="border p-2 text-left hidden sm:table-cell">Description</th>
-                    <th class="border p-2 text-left hidden sm:table-cell">Size</th>
-                    <th class="border p-2 text-left hidden sm:table-cell">Type</th>
-                    <th class="border p-2 text-center">Actions</th>
+                    <th>File Name</th>
+                    <th class="hidden sm:table-cell">Description</th>
+                    <th class="hidden sm:table-cell">Size</th>
+                    <th class="hidden sm:table-cell">Type</th>
+                    <th class="text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   <?php if($attRows->num_rows > 0): ?>
                     <?php while($r = $attRows->fetch_assoc()): ?>
-                    <tr class="hover:bg-gray-50">
-                      <td class="border p-2 break-words">
+                    <tr>
+                      <td class="break-words">
                         <div class="sm:block">
                           <?php if (!empty($r['file_path'])): ?>
                             <a href="<?= htmlspecialchars(hr3_file_url('claim', (string) $r['attachment_id'])) ?>" target="_blank" rel="noopener" class="text-blue-600 hover:underline">
@@ -1286,10 +1280,10 @@ function goBack() {
                           <div>Type: <?= htmlspecialchars($r['file_type'] ?? '-') ?></div>
                         </div>
                       </td>
-                      <td class="border p-2 text-left hidden sm:table-cell"><?= htmlspecialchars($r['description'] ?? '-') ?></td>
-                      <td class="border p-2 text-left hidden sm:table-cell"><?= number_format($r['file_size']/1024,1) ?> KB</td>
-                      <td class="border p-2 text-left hidden sm:table-cell"><?= htmlspecialchars($r['file_type'] ?? '-') ?></td>
-                      <td class="border p-2 text-center whitespace-nowrap">
+                      <td class="hidden sm:table-cell"><?= htmlspecialchars($r['description'] ?? '-') ?></td>
+                      <td class="hidden sm:table-cell"><?= number_format($r['file_size']/1024,1) ?> KB</td>
+                      <td class="hidden sm:table-cell"><?= htmlspecialchars($r['file_type'] ?? '-') ?></td>
+                      <td class="text-center whitespace-nowrap">
                         <?php if (!empty($r['file_path'])): ?>
                           <a href="<?= htmlspecialchars(hr3_file_url('claim', (string) $r['attachment_id'])) ?>" download class="text-green-600 hover:underline">
                             Download
@@ -1302,7 +1296,7 @@ function goBack() {
                     <?php endwhile; ?>
                   <?php else: ?>
                     <tr>
-                      <td colspan="5" class="text-center text-gray-500 py-4 italic">
+                      <td colspan="5" class="text-center italic">
                         No attachments found.
                       </td>
                     </tr>
@@ -1312,7 +1306,7 @@ function goBack() {
             </div>
 
          <div class="flex flex-col sm:flex-row sm:justify-end gap-2 mt-6">
-    <a href="claims.php?reset=1" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 w-full sm:w-auto text-center">
+    <a href="claims.php?reset=1" class="ui-button ui-button-secondary w-full sm:w-auto">
         Back
     </a>
 
@@ -1321,25 +1315,25 @@ function goBack() {
 
         <?php $claimButtons = $claimRules ? hr3c_actions($claimRules) : []; ?>
         <?php if (in_array('submit', $claimButtons, true)): ?>
-            <button type="submit" name="submit_claim" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full sm:w-auto text-center">Submit</button>
+            <button type="submit" name="submit_claim" class="ui-button ui-button-primary w-full sm:w-auto">Submit</button>
         <?php endif; ?>
         <?php if (in_array('endorse', $claimButtons, true) || in_array('approve', $claimButtons, true)): ?>
-            <input type="text" name="review_note" maxlength="500" placeholder="Note (optional)" aria-label="Note for this decision" class="border rounded px-2 py-2">
+            <input type="text" name="review_note" maxlength="500" placeholder="Note (optional)" aria-label="Note for this decision" class="hr-input">
         <?php endif; ?>
         <?php if (in_array('endorse', $claimButtons, true)): ?>
-            <button type="submit" name="endorse_claim" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 w-full sm:w-auto text-center" title="Department approval: Finance approves next">Endorse</button>
+            <button type="submit" name="endorse_claim" class="ui-button ui-button-primary w-full sm:w-auto" title="Department approval: Finance approves next">Endorse</button>
         <?php endif; ?>
         <?php if (in_array('approve', $claimButtons, true)): ?>
-            <button type="submit" name="approve_claim" class="bg-green-700 text-white px-4 py-2 rounded hover:bg-green-800 w-full sm:w-auto text-center" title="Final approval: FIN pays it">Approve</button>
+            <button type="submit" name="approve_claim" class="ui-button ui-button-primary w-full sm:w-auto" title="Final approval: FIN pays it">Approve</button>
         <?php endif; ?>
         <?php if (in_array('return', $claimButtons, true)): ?>
-            <button type="button" id="returnBtn" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 w-full sm:w-auto text-center">Return for changes</button>
+            <button type="button" id="returnBtn" class="ui-button ui-button-secondary w-full sm:w-auto">Return for changes</button>
         <?php endif; ?>
         <?php if (in_array('reject', $claimButtons, true)): ?>
-            <button type="button" id="rejectBtn" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 w-full sm:w-auto text-center">Reject</button>
+            <button type="button" id="rejectBtn" class="ui-button ui-button-danger w-full sm:w-auto">Reject</button>
         <?php endif; ?>
         <?php if (in_array('cancel', $claimButtons, true)): ?>
-            <button type="button" id="cancelBtn" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 w-full sm:w-auto text-center">Cancel</button>
+            <button type="button" id="cancelBtn" class="ui-button ui-button-danger w-full sm:w-auto">Cancel</button>
         <?php endif; ?>
     </form>
 </div>
@@ -1350,8 +1344,8 @@ function goBack() {
                     <h3 class="ui-modal-title text-lg font-semibold mb-4" id="claims-cancelModal-title">Cancel Claim</h3>
                     <form method="POST">
                         <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
-                        <label class="block mb-2">Reason for cancel:</label>
-                        <textarea name="cancel_reason" class="border rounded w-full p-2 mb-4" required></textarea>
+                        <label class="hr-label">Reason for cancel:</label>
+                        <textarea name="cancel_reason" class="hr-input mb-4" required></textarea>
                         <div class="ui-modal-footer flex justify-end gap-2">
                             <button type="button" id="closeCancelModal" class="ui-button ui-button-secondary bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500" data-ui-modal-close="" aria-label="Close">Close</button>
                             <button type="submit" name="cancel_claim" class="ui-button ui-button-danger bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Confirm Cancel</button>
@@ -1366,8 +1360,8 @@ function goBack() {
                     <h3 class="ui-modal-title text-lg font-semibold mb-4" id="claims-returnModal-title">Return for changes</h3>
                     <form method="POST">
                         <input type="hidden" name="claim_id" value="<?= htmlspecialchars((string) $claimId) ?>">
-                        <label class="block mb-2">What should the employee change?</label>
-                        <textarea name="return_note" class="border rounded w-full p-2 mb-4" required></textarea>
+                        <label class="hr-label">What should the employee change?</label>
+                        <textarea name="return_note" class="hr-input mb-4" required></textarea>
                         <div class="ui-modal-footer flex justify-end gap-2">
                             <button type="button" onclick="document.getElementById('returnModal').classList.add('hidden')" class="ui-button ui-button-secondary bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500" data-ui-modal-close="" aria-label="Close">Close</button>
                             <button type="submit" name="return_claim" class="ui-button ui-button-primary bg-gray-700 text-white px-4 py-2 rounded">Return</button>
@@ -1385,8 +1379,8 @@ function goBack() {
                     <h3 class="ui-modal-title text-lg font-semibold mb-4" id="claims-rejectModal-title">Reject Claim</h3>
                     <form method="POST">
                         <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
-                        <label class="block mb-2">Reason for rejection:</label>
-                        <textarea name="reject_reason" class="border rounded w-full p-2 mb-4" required></textarea>
+                        <label class="hr-label">Reason for rejection:</label>
+                        <textarea name="reject_reason" class="hr-input mb-4" required></textarea>
                         <div class="ui-modal-footer flex justify-end gap-2">
                             <button type="button" id="closeRejectModal" class="ui-button ui-button-secondary bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500" data-ui-modal-close="" aria-label="Close">Close</button>
                             <button type="submit" name="reject_claim" class="ui-button ui-button-danger bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700">Confirm Reject</button>

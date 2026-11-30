@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -76,30 +77,13 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Claims | Expense Types</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('Claims | Expense Types'); ?>
   <script>document.addEventListener("DOMContentLoaded",()=>{lucide.createIcons();});</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-100">
+<body class="h-screen overflow-hidden">
 <div class="flex h-full">
-  <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Claims | Expense Types', 'claims'); ?>
 
-  <div class="flex-1 flex flex-col overflow-y-auto">
-      <main class="p-6 space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b">
-          <!-- Left: Title -->
-          <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Claims | Expense Types</h2>
-
-        <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-      </div>
-
-      <!-- ✅ Include Claims Navbar -->
-      <?php include __DIR__ . '/claimsnavbar.php'; ?>
 
       <?php if ($message): ?>
         <div class="p-3 rounded <?= $messageType=='success'?'bg-green-100 text-green-700':'bg-red-100 text-red-700' ?>">
@@ -107,68 +91,68 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
         </div>
       <?php endif; ?>
 
-      <div class="bg-white shadow-md rounded-2xl p-6">
-        <h3 class="text-lg font-semibold mb-4">Add / Edit Expense Type</h3>
+      <div class="hr-card">
+        <h3 class="hr-card-title">Add / Edit Expense Type</h3>
 
         <form method="POST" class="grid grid-cols-2 gap-4">
           <input type="hidden" id="expense_type_id" name="expense_type_id">
           <div>
-            <label class="block mb-1">Expense Name</label>
-            <input type="text" id="expense_name" name="expense_name" required class="border rounded w-full p-2">
+            <label class="hr-label">Expense Name</label>
+            <input type="text" id="expense_name" name="expense_name" required class="hr-input">
           </div>
           <div>
-            <label class="block mb-1">Description</label>
-            <input type="text" id="description" name="description" class="border rounded w-full p-2">
+            <label class="hr-label">Description</label>
+            <input type="text" id="description" name="description" class="hr-input">
           </div>
           <div>
-            <label class="block mb-1" for="max_amount">Most per expense (₱, empty = no limit)</label>
-            <input type="number" step="0.01" min="0" id="max_amount" name="max_amount" class="border rounded w-full p-2">
+            <label class="hr-label" for="max_amount">Most per expense (₱, empty = no limit)</label>
+            <input type="number" step="0.01" min="0" id="max_amount" name="max_amount" class="hr-input">
           </div>
           <div class="flex items-center mt-2 gap-4">
             <label><input type="checkbox" id="is_active" name="is_active" class="mr-2">Active</label>
             <label><input type="checkbox" id="receipt_required" name="receipt_required" class="mr-2" checked>Receipt required</label>
           </div>
           <div class="col-span-2 text-right">
-            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Save</button>
+            <button type="submit" class="ui-button ui-button-primary">Save</button>
           </div>
         </form>
       </div>
-<div class="bg-white shadow-md rounded-2xl p-6 mt-8 relative -mx-4 sm:-mx-0">
+<div class="hr-card relative">
 
-  <h3 class="text-lg font-semibold mb-4">Existing Expense Types</h3>
+  <h3 class="hr-card-title">Existing Expense Types</h3>
 
   <!-- Optional mobile scroll hint
   <div class="text-xs text-gray-500 mb-2 sm:hidden">
     ← Swipe left / right to see full table →
   </div> -->
 
-  <div class="overflow-x-auto overflow-y-hidden">
-    <table class="ui-table min-w-[850px] w-full border text-sm whitespace-nowrap">
-      <thead class="bg-gray-50 text-sm">
-        <tr class="border-b">
-          <th class="px-4 py-2 text-left">Expense Name</th>
-          <th class="px-4 py-2 text-left">Description</th>
-          <th class="px-4 py-2 text-right">Limit</th>
-          <th class="px-4 py-2 text-center">Receipt</th>
-          <th class="px-4 py-2 text-center">Active</th>
-          <th class="px-4 py-2 text-center">Created At</th>
-          <th class="px-4 py-2 text-center">Actions</th>
+  <div class="ui-table-scroll">
+    <table class="ui-table min-w-[850px] whitespace-nowrap">
+      <thead>
+        <tr>
+          <th>Expense Name</th>
+          <th>Description</th>
+          <th class="text-right">Limit</th>
+          <th class="text-center">Receipt</th>
+          <th class="text-center">Active</th>
+          <th class="text-center">Created At</th>
+          <th class="text-center">Actions</th>
         </tr>
       </thead>
       <tbody>
         <?php while($r = $expenses->fetch_assoc()): ?>
-          <tr class="border-b hover:bg-gray-50">
-            <td class="px-4 py-2"><?= htmlspecialchars($r['expense_name']) ?></td>
-            <td class="px-4 py-2"><?= htmlspecialchars($r['description']) ?></td>
-            <td class="px-4 py-2 text-right"><?= $r['max_amount'] !== null ? '₱' . number_format((float) $r['max_amount'], 2) : '—' ?></td>
-            <td class="px-4 py-2 text-center"><?= (int) $r['receipt_required'] ? 'Required' : 'Optional' ?></td>
-            <td class="px-4 py-2 text-center"><?= $r['is_active'] ? '✅' : '❌' ?></td>
-            <td class="px-4 py-2 text-center"><?= htmlspecialchars($r['created_at']) ?></td>
-            <td class="px-4 py-2 text-center">
+          <tr>
+            <td><?= htmlspecialchars($r['expense_name']) ?></td>
+            <td><?= htmlspecialchars($r['description']) ?></td>
+            <td class="text-right"><?= $r['max_amount'] !== null ? '₱' . number_format((float) $r['max_amount'], 2) : '—' ?></td>
+            <td class="text-center"><?= (int) $r['receipt_required'] ? 'Required' : 'Optional' ?></td>
+            <td class="text-center"><?= $r['is_active'] ? '✅' : '❌' ?></td>
+            <td class="text-center"><?= htmlspecialchars($r['created_at']) ?></td>
+            <td class="text-center">
               <div class="ui-actions flex items-center justify-center space-x-2">
                 <!-- Edit Button -->
                 <button type="button"
-                  class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center"
+                  class="ui-action-icon ui-action ui-action-edit"
                   onclick="editExpense(
                     '<?= $r['expense_type_id'] ?>', 
                     '<?= htmlspecialchars(addslashes($r['expense_name'])) ?>', 
@@ -185,7 +169,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
                 <!-- Delete Button -->
                 <button type="button"
                   onclick="openDeleteModal('<?= $r['expense_type_id'] ?>', '<?= htmlspecialchars(addslashes($r['expense_name'])) ?>', 'expense')"
-                  class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center"
+                  class="ui-action-icon ui-action ui-action-delete"
                   title="Delete"
                  data-ui-action="delete" aria-label="Delete expense type">
                   <i data-lucide="trash-2" aria-hidden="true"></i>
@@ -199,8 +183,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
   </div>
 </div>
 
-    </main>
-  </div>
+    <?php hr_shell_close(); ?>
 </div>
 <!-- Delete Confirmation Modal -->
 <div id="deleteModal" 

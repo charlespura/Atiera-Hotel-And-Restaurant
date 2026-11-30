@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -495,18 +496,13 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Claims | Employee Summary</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- jQuery + Select2 + DataTables -->
+<?php hr_head('Claims | Employee Summary'); ?>
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
-  
   <style>
         /* Blur effect for unverified content */
         .blur-content {
@@ -516,14 +512,14 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             position: relative;
             transition: filter 0.3s ease;
         }
-        
+
         .clear-content {
             filter: blur(0);
             pointer-events: auto;
             user-select: auto;
             transition: filter 0.3s ease;
         }
-        
+
         /* Overlay for unverified state */
         .verification-overlay {
             position: fixed;
@@ -536,7 +532,7 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             z-index: 40;
             display: <?php echo (!$show_content) ? 'block' : 'none'; ?>;
         }
-        
+
         @keyframes fadeInUp {
             from {
                 opacity: 0;
@@ -547,14 +543,14 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
                 transform: translateY(0);
             }
         }
-        
+
         @keyframes pingSlow {
             75%, 100% {
                 transform: scale(1.5);
                 opacity: 0;
             }
         }
-        
+
         @keyframes ripple {
             0% {
                 transform: scale(0.8);
@@ -565,39 +561,39 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
                 opacity: 0;
             }
         }
-        
+
         @keyframes pingDelayed {
             75%, 100% {
                 transform: scale(1.8);
                 opacity: 0;
             }
         }
-        
+
         .animate-fade-in-up {
             animation: fadeInUp 0.3s ease-out;
         }
-        
+
         .animate-ping-slow {
             animation: pingSlow 2s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
-        
+
         .animate-ping-delayed {
             animation: pingDelayed 2s cubic-bezier(0, 0, 0.2, 1) 0.5s infinite;
         }
-        
+
         .animate-ripple {
             animation: ripple 2s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
-        
+
         body.modal-open {
             overflow: hidden;
         }
-        
+
         .password-input-wrapper {
             position: relative;
             width: 100%;
         }
-        
+
         .password-input {
             width: 100%;
             padding: 12px 45px 12px 16px;
@@ -607,24 +603,24 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             transition: all 0.2s ease;
             background: white;
         }
-        
+
         .password-input:focus {
             border-color: #3b82f6;
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
             outline: none;
         }
-        
+
         .dark .password-input {
             background: #2b4670;
             border-color: #334155;
             color: white;
         }
-        
+
         .dark .password-input:focus {
             border-color: #60a5fa;
             box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
         }
-        
+
         .toggle-password {
             position: absolute;
             right: 12px;
@@ -638,15 +634,15 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             border-radius: 8px;
             transition: background-color 0.2s;
         }
-        
+
         .toggle-password:hover {
             background-color: rgba(0, 0, 0, 0.05);
         }
-        
+
         .dark .toggle-password:hover {
             background-color: rgba(255, 255, 255, 0.1);
         }
-        
+
         .caps-warning {
             font-size: 12px;
             color: #d97706;
@@ -655,7 +651,7 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             align-items: center;
             gap: 4px;
         }
-        
+
         .main-content-wrapper {
             position: relative;
             width: 100%;
@@ -842,37 +838,37 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
             font-size: 12px;
             font-weight: 500;
         }
-        
+
         .status-initiated {
             background-color: #e0f2fe;
             color: #0369a1;
         }
-        
+
         .status-submitted {
             background-color: #cffafe;
             color: #0e7490;
         }
-        
+
         .status-approved {
             background-color: #dcfce7;
             color: #166534;
         }
-        
+
         .status-rejected {
             background-color: #fee2e2;
             color: #991b1b;
         }
-        
+
         .status-cancelled {
             background-color: #f3f4f6;
             color: #1f2937;
         }
-        
+
         .status-paid {
             background-color: #fef9c3;
             color: #854d0e;
         }
-        
+
         .readonly-banner {
             background-color: #fee2e2;
             border: 1px solid #fecaca;
@@ -889,16 +885,14 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
         .employee-card {
             transition: all 0.2s ease;
         }
-        
+
         .employee-card:hover {
             transform: translateY(-2px);
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
         }
     </style>
-    
+
   <script>document.addEventListener("DOMContentLoaded",()=>{lucide.createIcons();});</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden <?php echo ($show_password_modal || $show_nfc_modal) ? 'modal-open' : ''; ?>">
 
@@ -1055,7 +1049,7 @@ $eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
                             
                             <!-- Auto-refresh indicator -->
                             <div class="mt-4 text-center">
-                                <div class="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5">
+                                <div class="hr-badge hr-badge-neutral gap-2">
                                     <div class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
                                     <span class="text-xs text-gray-600" id="nfcRetryIndicator">Checking for NFC...</span>
                                 </div>
@@ -1158,7 +1152,7 @@ function goBack() {
     <div class="flex h-full">
       <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
       <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-4">
+        <main class="p-6 space-y-4 hr-page">
           <div class="flex items-center justify-between border-b">
             <div class="flex items-center flex-wrap gap-2">
                 <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">
@@ -1196,66 +1190,66 @@ function goBack() {
     <!-- DASHBOARD CARDS -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
     <!-- Total Employees with Claims -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Total Employees with Claims</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= count($employees) ?></p>
+            <h3 class="hr-stat-label">Total Employees with Claims</h3>
+            <p class="hr-stat-value"><?= count($employees) ?></p>
         </div>
         <i data-lucide="users" class="w-10 h-10 text-purple-500"></i>
     </div>
     
     <!-- Total Claims -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Total Claims</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $totalClaims ?></p>
+            <h3 class="hr-stat-label">Total Claims</h3>
+            <p class="hr-stat-value"><?= $totalClaims ?></p>
             <p class="text-xs text-gray-400 mt-1">All time</p>
         </div>
         <i data-lucide="file-text" class="w-10 h-10 text-blue-500"></i>
     </div>
     
     <!-- Pending Claims -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Pending</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $pendingClaims ?></p>
+            <h3 class="hr-stat-label">Pending</h3>
+            <p class="hr-stat-value"><?= $pendingClaims ?></p>
             <p class="text-xs text-gray-400 mt-1">Awaiting approval</p>
         </div>
         <i data-lucide="clock" class="w-10 h-10 text-yellow-500"></i>
     </div>
     
     <!-- Approved Claims -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Approved</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $approvedClaims ?></p>
+            <h3 class="hr-stat-label">Approved</h3>
+            <p class="hr-stat-value"><?= $approvedClaims ?></p>
             <p class="text-xs text-gray-400 mt-1">Ready for payment</p>
         </div>
         <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
     </div>
     
     <!-- Paid Claims -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Paid</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $paidClaims ?></p>
+            <h3 class="hr-stat-label">Paid</h3>
+            <p class="hr-stat-value"><?= $paidClaims ?></p>
             <p class="text-xs text-gray-400 mt-1">Completed</p>
         </div>
         <i data-lucide="credit-card" class="w-10 h-10 text-teal-500"></i>
     </div>
     
     <!-- Cancelled Claims -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Cancelled</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $cancelledClaims ?></p>
+            <h3 class="hr-stat-label">Cancelled</h3>
+            <p class="hr-stat-value"><?= $cancelledClaims ?></p>
             <p class="text-xs text-gray-400 mt-1">Rejected/Cancelled</p>
         </div>
         <i data-lucide="x-circle" class="w-10 h-10 text-gray-500"></i>
     </div>
     
     <!-- Total Amount -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-card flex items-center justify-between">
         <div>
             <h3 class="text-gray-500 text-sm font-medium">Total Amount</h3>
             <div class="masked-amount-wrapper inline-block" data-total-amount="true" data-amount="<?= $totalAmount ?>" data-currency="">
@@ -1285,10 +1279,10 @@ function goBack() {
         $approvalRate = round(($totalApproved / ($totalSubmitted + $totalApproved)) * 100, 1);
     }
     ?>
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Approval Rate</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $approvalRate ?>%</p>
+            <h3 class="hr-stat-label">Approval Rate</h3>
+            <p class="hr-stat-value"><?= $approvalRate ?>%</p>
             <p class="text-xs text-gray-400 mt-1">Average</p>
         </div>
         <i data-lucide="percent" class="w-10 h-10 text-purple-500"></i>
@@ -1300,7 +1294,7 @@ function goBack() {
     $totalClaimsCount = $totalClaims;
     $avgAmount = $totalClaimsCount > 0 ? $totalAmountValue / $totalClaimsCount : 0;
     ?>
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-card flex items-center justify-between">
         <div>
             <h3 class="text-gray-500 text-sm font-medium">Avg. Amount</h3>
             <div class="masked-amount-wrapper inline-block" data-avg-amount="true" data-amount="<?= $avgAmount ?>" data-currency="">
@@ -1321,54 +1315,54 @@ function goBack() {
     </div>
     
     <!-- Upcoming Claims (Today's claims) -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm font-medium">Today's Claims</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $upcomingClaims ?></p>
+            <h3 class="hr-stat-label">Today's Claims</h3>
+            <p class="hr-stat-value"><?= $upcomingClaims ?></p>
             <p class="text-xs text-gray-400 mt-1">Submitted today</p>
         </div>
         <i data-lucide="calendar" class="w-10 h-10 text-orange-500"></i>
     </div>
     </div>
     <?php else: ?>
-    <div class="mt-6 rounded-2xl bg-white shadow-md p-6 border border-gray-100">
+    <div class="hr-card">
         <p class="text-sm text-gray-600">
             Dashboard summaries are reserved for Admin and Manager roles. Contact an administrator if you believe you should see this data.
         </p>
     </div>
     <?php endif; ?>
 <!-- ENHANCED FILTER FORM -->
-<form id="filterForm" class="bg-white shadow-md rounded-2xl p-6 mt-6 space-y-4">
+<form id="filterForm" class="hr-card space-y-4">
     <!-- Main Filter Row 1 - Employee and Reference -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="user" class="w-4 h-4 text-gray-500"></i>
                 Employee Name
             </label>
             <input type="text" name="employee_name" 
                    value="<?= htmlspecialchars($filters['employee_name']) ?>" 
                    placeholder="Search by employee name..." 
-                   class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                   class="hr-input">
         </div>
         
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="hash" class="w-4 h-4 text-gray-500"></i>
                 Reference ID
             </label>
             <input type="text" name="reference_id" 
                    value="<?= htmlspecialchars($filters['reference_id']) ?>" 
                    placeholder="Enter reference ID..." 
-                   class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                   class="hr-input">
         </div>
         
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="layers" class="w-4 h-4 text-gray-500"></i>
                 Department
             </label>
-            <select name="department_id" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <select name="department_id" class="hr-input">
                 <option value="">All Departments</option>
                 <?php
                 // Fetch departments from database
@@ -1383,11 +1377,11 @@ function goBack() {
         </div>
         
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="tag" class="w-4 h-4 text-gray-500"></i>
                 Event Type
             </label>
-            <select name="event_type" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <select name="event_type" class="hr-input">
                 <option value="">All Event Types</option>
                 <?php 
                 $eventQuery = "SELECT event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name";
@@ -1406,11 +1400,11 @@ function goBack() {
     <!-- Filter Row 2 - Status and Date Range -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="activity" class="w-4 h-4 text-gray-500"></i>
                 Claim Status
             </label>
-            <select name="status" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <select name="status" class="hr-input">
                 <option value="">All Statuses</option>
                 <option value="Initiated" <?= ($filters['status'] == 'Initiated') ? 'selected' : '' ?>>Initiated</option>
                 <option value="Submitted" <?= ($filters['status'] == 'Submitted') ? 'selected' : '' ?>>Submitted</option>
@@ -1423,31 +1417,31 @@ function goBack() {
         </div>
         
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="calendar" class="w-4 h-4 text-gray-500"></i>
                 From Date
             </label>
             <input type="date" name="from_date" 
                    value="<?= htmlspecialchars($filters['from_date']) ?>" 
-                   class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                   class="hr-input">
         </div>
         
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="calendar" class="w-4 h-4 text-gray-500"></i>
                 To Date
             </label>
             <input type="date" name="to_date" 
                    value="<?= htmlspecialchars($filters['to_date']) ?>" 
-                   class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                   class="hr-input">
         </div>
         
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="filter" class="w-4 h-4 text-gray-500"></i>
                 Amount Range
             </label>
-            <select name="amount_range" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <select name="amount_range" class="hr-input">
                 <option value="">Any Amount</option>
                 <option value="0-1000" <?= ($filters['amount_range'] == '0-1000') ? 'selected' : '' ?>>Below 1,000</option>
                 <option value="1000-5000" <?= ($filters['amount_range'] == '1000-5000') ? 'selected' : '' ?>>1,000 - 5,000</option>
@@ -1461,11 +1455,11 @@ function goBack() {
     <!-- Filter Row 3 - Additional Filters -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="flag" class="w-4 h-4 text-gray-500"></i>
                 Priority
             </label>
-            <select name="priority" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <select name="priority" class="hr-input">
                 <option value="">All Priorities</option>
                 <option value="high" <?= ($filters['priority'] == 'high') ? 'selected' : '' ?>>High</option>
                 <option value="medium" <?= ($filters['priority'] == 'medium') ? 'selected' : '' ?>>Medium</option>
@@ -1474,11 +1468,11 @@ function goBack() {
         </div>
         
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="clock" class="w-4 h-4 text-gray-500"></i>
                 Age of Claim
             </label>
-            <select name="claim_age" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <select name="claim_age" class="hr-input">
                 <option value="">Any Age</option>
                 <option value="today" <?= ($filters['claim_age'] == 'today') ? 'selected' : '' ?>>Today</option>
                 <option value="week" <?= ($filters['claim_age'] == 'week') ? 'selected' : '' ?>>This Week</option>
@@ -1489,11 +1483,11 @@ function goBack() {
         </div>
         
         <div>
-            <label class="block text-sm font-medium mb-1 flex items-center gap-1">
+            <label class="hr-label flex items-center gap-1">
                 <i data-lucide="dollar-sign" class="w-4 h-4 text-gray-500"></i>
                 Currency
             </label>
-            <select name="currency" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <select name="currency" class="hr-input">
                 <option value="">All Currencies</option>
                 <?php
                 $currencyQuery = "SELECT currency_code, currency_name FROM currencies WHERE is_active=1 ORDER BY currency_name";
@@ -1521,12 +1515,12 @@ function goBack() {
     <div class="flex items-center justify-between pt-4 border-t">
         <div class="space-x-2">
             <button type="button" id="applyFilters" 
-                    class="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center gap-2">
+                    class="ui-button ui-button-primary">
                 <i data-lucide="filter" class="w-4 h-4"></i>
                 Apply Filters
             </button>
             <button type="button" id="resetFilters" 
-                    class="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors inline-flex items-center gap-2">
+                    class="ui-button ui-button-secondary">
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                 Reset All
             </button>
@@ -1567,43 +1561,43 @@ function goBack() {
 
           <!-- EMPLOYEE SUMMARY TABLE -->
           <div class="flex justify-between items-center mb-4">
-              <h3 class="text-lg font-semibold text-gray-800">Employee Claims Summary</h3>
+              <h3 class="hr-card-title">Employee Claims Summary</h3>
               <span class="record-count text-sm text-gray-600">(<?= count($employees) ?>) Employees Found</span>
           </div>
 
           <!-- Responsive Table Wrapper -->
-          <div class="overflow-x-auto w-full">
-              <table id="claimsTable" class="ui-table min-w-full border border-gray-300 rounded-lg overflow-hidden text-sm md:text-base">
-                  <thead class="bg-gray-100 text-gray-700 uppercase text-xs md:text-sm">
+          <div class="ui-table-scroll">
+              <table id="claimsTable" class="ui-table">
+                  <thead>
                       <tr>
-                          <th class="px-3 py-2 text-left">Employee Name</th>
-                          <th class="px-3 py-2 text-left">Department</th>
-                          <th class="px-3 py-2 text-center">Total</th>
-                          <th class="px-3 py-2 text-center">Initiated</th>
-                          <th class="px-3 py-2 text-center">Submitted</th>
-                          <th class="px-3 py-2 text-center">Approved</th>
-                          <th class="px-3 py-2 text-center">Paid</th>
-                          <th class="px-3 py-2 text-center">Rejected</th>
-                          <th class="px-3 py-2 text-center">Cancelled</th>
-                          <th class="px-3 py-2 text-right">Total Amount</th>
-                          <th class="px-3 py-2 text-center">Actions</th>
+                          <th>Employee Name</th>
+                          <th>Department</th>
+                          <th class="text-center">Total</th>
+                          <th class="text-center">Initiated</th>
+                          <th class="text-center">Submitted</th>
+                          <th class="text-center">Approved</th>
+                          <th class="text-center">Paid</th>
+                          <th class="text-center">Rejected</th>
+                          <th class="text-center">Cancelled</th>
+                          <th class="text-right">Total Amount</th>
+                          <th class="text-center">Actions</th>
                       </tr>
                   </thead>
-                  <tbody class="bg-white divide-y divide-gray-200">
+                  <tbody>
                       <?php if (!empty($employees)): ?>
                           <?php foreach ($employees as $emp): ?>
-                          <tr class="hover:bg-gray-50 transition-colors employee-card">
-                              <td class="px-3 py-2 whitespace-nowrap font-medium"><?= htmlspecialchars($emp['employee_name'] ?? '-') ?></td>
+                          <tr class="employee-card">
+                              <td class="whitespace-nowrap font-medium"><?= htmlspecialchars($emp['employee_name'] ?? '-') ?></td>
                      <!-- In the table body section, around line 850 -->
-<td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($emp['department_name'] ?? '-') ?></td>
-                              <td class="px-3 py-2 text-center"><?= $emp['total_claims'] ?></td>
-                              <td class="px-3 py-2 text-center text-blue-600"><?= $emp['initiated_claims'] ?></td>
-                              <td class="px-3 py-2 text-center text-yellow-600"><?= $emp['pending_claims'] ?></td>
-                              <td class="px-3 py-2 text-center text-green-600"><?= $emp['approved_claims'] ?></td>
-                              <td class="px-3 py-2 text-center text-teal-600"><?= $emp['paid_claims'] ?></td>
-                              <td class="px-3 py-2 text-center text-red-600"><?= $emp['rejected_claims'] ?></td>
-                              <td class="px-3 py-2 text-center text-gray-600"><?= $emp['cancelled_claims'] ?></td>
-                              <td class="px-3 py-2 text-right whitespace-nowrap">
+<td class="whitespace-nowrap"><?= htmlspecialchars($emp['department_name'] ?? '-') ?></td>
+                              <td class="text-center"><?= $emp['total_claims'] ?></td>
+                              <td class="text-center text-blue-600"><?= $emp['initiated_claims'] ?></td>
+                              <td class="text-center text-yellow-600"><?= $emp['pending_claims'] ?></td>
+                              <td class="text-center text-green-600"><?= $emp['approved_claims'] ?></td>
+                              <td class="text-center text-teal-600"><?= $emp['paid_claims'] ?></td>
+                              <td class="text-center text-red-600"><?= $emp['rejected_claims'] ?></td>
+                              <td class="text-center"><?= $emp['cancelled_claims'] ?></td>
+                              <td class="text-right whitespace-nowrap">
                                   <div class="masked-amount-wrapper" data-employee-id="<?= $emp['employee_id'] ?>" data-amount="<?= $emp['total_amount'] ?>" data-currency="">
                                       <?php if ($amounts_revealed): ?>
                                           <span class="revealed-amount">
@@ -1618,7 +1612,7 @@ function goBack() {
                                       <?php endif; ?>
                                   </div>
                               </td>
-                              <td class="px-3 py-2 text-center whitespace-nowrap">
+                              <td class="text-center whitespace-nowrap">
                                   <a href="employee_claims_detail.php?employee_id=<?= urlencode($emp['employee_id']) ?>" 
                                      class="text-blue-600 hover:underline font-medium">View Claims</a>
                               </td>
@@ -1626,7 +1620,7 @@ function goBack() {
                           <?php endforeach; ?>
                       <?php else: ?>
                           <!-- <tr>
-                              <td colspan="11" class="px-3 py-4 text-center text-gray-500">No employees with claims found.</td>
+                              <td colspan="11" class="text-center">No employees with claims found.</td>
                           </tr> -->
                       <?php endif; ?>
                   </tbody>

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -255,15 +256,11 @@ foreach ($claims as $claim) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Employee Claims Details</title>
-    <script src="https://unpkg.com/lucide@latest"></script>
+<?php hr_head('Employee Claims Details'); ?>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    <link rel="icon" type="image/png" href="../picture/logo2.png" />
-    
+
     <style>
         /* Copy all the style from your claims.php here */
         .blur-content {
@@ -273,14 +270,14 @@ foreach ($claims as $claim) {
             position: relative;
             transition: filter 0.3s ease;
         }
-        
+
         .clear-content {
             filter: blur(0);
             pointer-events: auto;
             user-select: auto;
             transition: filter 0.3s ease;
         }
-        
+
         .verification-overlay {
             position: fixed;
             top: 0;
@@ -292,7 +289,7 @@ foreach ($claims as $claim) {
             z-index: 40;
             display: <?php echo (!$show_content) ? 'block' : 'none'; ?>;
         }
-        
+
         @keyframes fadeInUp {
             from {
                 opacity: 0;
@@ -303,20 +300,20 @@ foreach ($claims as $claim) {
                 transform: translateY(0);
             }
         }
-        
+
         .animate-fade-in-up {
             animation: fadeInUp 0.3s ease-out;
         }
-        
+
         body.modal-open {
             overflow: hidden;
         }
-        
+
         .password-input-wrapper {
             position: relative;
             width: 100%;
         }
-        
+
         .password-input {
             width: 100%;
             padding: 12px 45px 12px 16px;
@@ -326,24 +323,24 @@ foreach ($claims as $claim) {
             transition: all 0.2s ease;
             background: white;
         }
-        
+
         .password-input:focus {
             border-color: #3b82f6;
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
             outline: none;
         }
-        
+
         .dark .password-input {
             background: #2b4670;
             border-color: #334155;
             color: white;
         }
-        
+
         .dark .password-input:focus {
             border-color: #60a5fa;
             box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
         }
-        
+
         .toggle-password {
             position: absolute;
             right: 12px;
@@ -357,11 +354,11 @@ foreach ($claims as $claim) {
             border-radius: 8px;
             transition: background-color 0.2s;
         }
-        
+
         .toggle-password:hover {
             background-color: rgba(0, 0, 0, 0.05);
         }
-        
+
         .main-content-wrapper {
             position: relative;
             width: 100%;
@@ -530,38 +527,37 @@ foreach ($claims as $claim) {
             font-size: 12px;
             font-weight: 500;
         }
-        
+
         .status-initiated {
             background-color: #e0f2fe;
             color: #0369a1;
         }
-        
+
         .status-submitted {
             background-color: #cffafe;
             color: #0e7490;
         }
-        
+
         .status-approved {
             background-color: #dcfce7;
             color: #166534;
         }
-        
+
         .status-rejected {
             background-color: #fee2e2;
             color: #991b1b;
         }
-        
+
         .status-cancelled {
             background-color: #f3f4f6;
             color: #1f2937;
         }
-        
+
         .status-paid {
             background-color: #fef9c3;
             color: #854d0e;
         }
     </style>
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden <?php echo ($show_password_modal || $show_nfc_modal) ? 'modal-open' : ''; ?>">
 
@@ -703,7 +699,7 @@ foreach ($claims as $claim) {
                             </div>
                             
                             <div class="mt-4 text-center">
-                                <div class="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5">
+                                <div class="hr-badge hr-badge-neutral gap-2">
                                     <div class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
                                     <span class="text-xs text-gray-600" id="nfcRetryIndicator">Checking for NFC...</span>
                                 </div>
@@ -799,7 +795,7 @@ function goBack() {
         <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
         
         <div class="flex-1 flex flex-col overflow-y-auto">
-            <main class="p-6 space-y-4">
+            <main class="p-6 space-y-4 hr-page">
                 <div class="flex items-center justify-between border-b">
                     <div class="flex items-center flex-wrap gap-2">
                         <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">
@@ -835,10 +831,10 @@ function goBack() {
                 <?php include __DIR__ . '/claimsnavbar.php'; ?>
                 
                 <!-- Employee Info Card -->
-                <div class="bg-white shadow-lg rounded-2xl p-6 mt-6">
+                <div class="hr-card">
                     <div class="flex items-start justify-between">
                         <div>
-                            <h3 class="text-2xl font-bold text-gray-800"><?= htmlspecialchars($employee['first_name'] . ' ' . $employee['last_name']) ?></h3>
+                            <h3 class="hr-card-title"><?= htmlspecialchars($employee['first_name'] . ' ' . $employee['last_name']) ?></h3>
                             <p class="text-gray-600 mt-1">
                                 <?= htmlspecialchars($employee['position_title'] ?? 'No Position') ?> 
                                 <?php if ($employee['department_name']): ?>
@@ -847,7 +843,7 @@ function goBack() {
                             </p>
                             <p class="text-sm text-gray-500 mt-2">Employee ID: <?= htmlspecialchars($employee['employee_id']) ?></p>
                         </div>
-                        <a href="viewAssignClaim.php" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors">
+                        <a href="viewAssignClaim.php" class="ui-button ui-button-secondary">
                             <i data-lucide="arrow-left" class="inline-block w-4 h-4 mr-2"></i>
                             Back to Summary
                         </a>
@@ -856,19 +852,19 @@ function goBack() {
                 
                 <!-- Stats Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-                    <div class="bg-white shadow-lg rounded-2xl p-6">
-                        <h3 class="text-gray-500 text-sm font-medium">Total Claims</h3>
-                        <p class="text-3xl font-bold text-gray-800"><?= $total_claims ?></p>
+                    <div class="hr-stat">
+                        <h3 class="hr-stat-label">Total Claims</h3>
+                        <p class="hr-stat-value"><?= $total_claims ?></p>
                     </div>
-                    <div class="bg-white shadow-lg rounded-2xl p-6">
-                        <h3 class="text-gray-500 text-sm font-medium">Pending</h3>
-                        <p class="text-3xl font-bold text-yellow-600"><?= $status_counts['Submitted'] + $status_counts['Endorsed'] ?></p>
+                    <div class="hr-stat">
+                        <h3 class="hr-stat-label">Pending</h3>
+                        <p class="hr-stat-value"><?= $status_counts['Submitted'] + $status_counts['Endorsed'] ?></p>
                     </div>
-                    <div class="bg-white shadow-lg rounded-2xl p-6">
-                        <h3 class="text-gray-500 text-sm font-medium">Approved</h3>
-                        <p class="text-3xl font-bold text-green-600"><?= $status_counts['Approved'] ?></p>
+                    <div class="hr-stat">
+                        <h3 class="hr-stat-label">Approved</h3>
+                        <p class="hr-stat-value"><?= $status_counts['Approved'] ?></p>
                     </div>
-                    <div class="bg-white shadow-lg rounded-2xl p-6">
+                    <div class="hr-card">
                         <h3 class="text-gray-500 text-sm font-medium">Total Amount</h3>
                         <div class="masked-amount-wrapper inline-block" data-total-amount="true" data-amount="<?= $total_amount ?>" data-currency="">
                             <?php if ($amounts_revealed): ?>
@@ -887,23 +883,23 @@ function goBack() {
                 </div>
                 
                 <!-- Claims Table -->
-                <div class="bg-white shadow-md rounded-2xl p-6">
-                    <h3 class="text-lg font-semibold mb-4">Claim History</h3>
+                <div class="hr-card">
+                    <h3 class="hr-card-title">Claim History</h3>
                     
-                    <div class="overflow-x-auto">
-                        <table id="claimsTable" class="ui-table min-w-full border border-gray-300 rounded-lg overflow-hidden">
-                            <thead class="bg-gray-100 text-gray-700 uppercase text-xs md:text-sm">
+                    <div class="ui-table-scroll">
+                        <table id="claimsTable" class="ui-table">
+                            <thead>
                                 <tr>
-                                    <th class="px-3 py-2 text-left">Reference ID</th>
-                                    <th class="px-3 py-2 text-left">Event</th>
-                                    <th class="px-3 py-2 text-left">Currency</th>
-                                    <th class="px-3 py-2 text-left">Submitted Date</th>
-                                    <th class="px-3 py-2 text-left">Status</th>
-                                    <th class="px-3 py-2 text-right">Amount</th>
-                                    <th class="px-3 py-2 text-center">Actions</th>
+                                    <th>Reference ID</th>
+                                    <th>Event</th>
+                                    <th>Currency</th>
+                                    <th>Submitted Date</th>
+                                    <th>Status</th>
+                                    <th class="text-right">Amount</th>
+                                    <th class="text-center">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
+                            <tbody>
                                 <?php if (!empty($claims)): ?>
                                     <?php foreach ($claims as $claim): ?>
                                         <?php 
@@ -918,17 +914,17 @@ function goBack() {
                                                 default     => 'bg-gray-100 text-gray-700'
                                             };
                                         ?>
-                                        <tr class="hover:bg-gray-50 transition-colors">
-                                            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($claim['reference_id'] ?? '-') ?></td>
-                                            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($claim['event_name'] ?? '-') ?></td>
-                                            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($claim['currency_code'] ?? '-') ?></td>
-                                            <td class="px-3 py-2 whitespace-nowrap"><?= htmlspecialchars($claim['submitted_date'] ?? '-') ?></td>
-                                            <td class="px-3 py-2 whitespace-nowrap">
+                                        <tr>
+                                            <td class="whitespace-nowrap"><?= htmlspecialchars($claim['reference_id'] ?? '-') ?></td>
+                                            <td class="whitespace-nowrap"><?= htmlspecialchars($claim['event_name'] ?? '-') ?></td>
+                                            <td class="whitespace-nowrap"><?= htmlspecialchars($claim['currency_code'] ?? '-') ?></td>
+                                            <td class="whitespace-nowrap"><?= htmlspecialchars($claim['submitted_date'] ?? '-') ?></td>
+                                            <td class="whitespace-nowrap">
                                                 <span class="status-badge <?= $statusClass ?>">
                                                     <?= $status ?: '-' ?>
                                                 </span>
                                             </td>
-                                            <td class="px-3 py-2 text-right whitespace-nowrap">
+                                            <td class="text-right whitespace-nowrap">
                                                 <div class="masked-amount-wrapper" data-claim-id="<?= $claim['claim_id'] ?>" data-amount="<?= $claim['total_amount'] ?? 0 ?>" data-currency="<?= htmlspecialchars($claim['currency_code'] ?? '') ?>">
                                                     <?php if ($amounts_revealed): ?>
                                                         <span class="revealed-amount">
@@ -943,7 +939,7 @@ function goBack() {
                                                     <?php endif; ?>
                                                 </div>
                                             </td>
-                                            <td class="px-3 py-2 text-center whitespace-nowrap">
+                                            <td class="text-center whitespace-nowrap">
                                                 <a href="claims.php?claim_id=<?= $claim['claim_id'] ?>" 
                                                    class="text-blue-600 hover:underline font-medium">View</a>
                                             </td>
@@ -951,7 +947,7 @@ function goBack() {
                                     <?php endforeach; ?>
                                 <?php else: ?>
                                     <tr>
-                                        <td colspan="7" class="px-3 py-4 text-center text-gray-500">No claims found for this employee.</td>
+                                        <td colspan="7" class="text-center">No claims found for this employee.</td>
                                     </tr>
                                 <?php endif; ?>
                             </tbody>
