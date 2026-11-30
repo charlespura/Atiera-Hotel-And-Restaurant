@@ -39,7 +39,8 @@ try {
     $main->query("INSERT INTO employees VALUES ('test-employee','TEST-1','Sample','One','dept-a'), ('test-other','TEST-2','Sample','Other','dept-b')");
     $main->query("INSERT INTO holiday_types (holiday_type_id, type_name) VALUES ('test-type', 'Test Holiday Type')");
     $main->query("INSERT INTO leave_types (leave_type_id, leave_name) VALUES (1,'Test Leave')");
-    $admin = ['user_id' => 'test-admin', 'employee_id' => 'test-employee', 'role' => 'Admin', 'department_id' => 'dept-a'];
+    // The approvers are not the employee whose leave they approve (nobody approves their own leave).
+    $admin = ['user_id' => 'test-admin', 'employee_id' => 'test-approver', 'role' => 'Admin', 'department_id' => 'dept-a'];
     $actions = new HrActionTools($store, $admin);
     $manager = new HrActionTools($store, array_merge($admin, ['user_id' => 'test-manager', 'role' => 'Manager']));
     $token = static fn() => bin2hex(random_bytes(16));
@@ -94,6 +95,8 @@ try {
     $main->query("INSERT INTO employee_leave_balance (id, employee_id, leave_type_id, total_days, used_days) VALUES (1,'test-employee',1,10,0)");
     $main->query("INSERT INTO leave_requests (leave_request_id,employee_id,leave_type_id,start_date,end_date,total_days,status) VALUES (1,'test-employee',1,'2026-11-17','2026-11-19',3,'Pending')");
     $leave = ['employee_name' => 'Sample One', 'date' => '2026-11-17'];
+    $self = new HrActionTools($store, array_merge($admin, ['user_id' => 'test-self', 'employee_id' => 'test-employee', 'role' => 'Manager']));
+    $reject(static fn() => $self->execute('prepare_leave_approval', $leave), 'your own leave');
     $manager->execute('prepare_leave_approval', $leave);
     $leaveProposal = $manager->pending(); $leaveToken = $token();
     $check(str_contains($leaveProposal['summary'], '2026-11-17 through 2026-11-19'), 'An included date must preview the entire leave request.');
@@ -101,7 +104,7 @@ try {
     $manager->confirm($leaveProposal, $leaveToken);
     $manager->confirm($leaveProposal, $leaveToken);
     $check($scalar('SELECT status FROM leave_requests WHERE leave_request_id = 1') === 'Approved' && (float) $scalar('SELECT used_days FROM employee_leave_balance WHERE id = 1') === 3.0, 'Leave approval or balance deduction was repeated or lost.');
-    $check($scalar('SELECT approved_by FROM leave_requests WHERE leave_request_id = 1') === 'test-employee', 'Approver must be the authenticated employee, never a model argument.');
+    $check($scalar('SELECT approved_by FROM leave_requests WHERE leave_request_id = 1') === 'test-approver', 'Approver must be the authenticated employee, never a model argument.');
     $reject(static fn() => $actions->execute('prepare_leave_approval', $leave), 'No pending');
     $reject(static fn() => $actions->execute('prepare_shift_assignment', $assignment), 'Approved leave');
 

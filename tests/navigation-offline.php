@@ -30,8 +30,10 @@ foreach (['', '/AtieraHotelAndRestaurant', '/hr/project'] as $base) {
     expect_navigation(hr3_resolve_legacy_page('/employee/employee.php', $root, $base), $base . '/employee/employee.php');
     expect_navigation(hr3_resolve_legacy_page('/AtieraHotelAndRestaurant/user/profile.php?embed=1', $root, $base), $base . '/user/profile.php');
     expect_navigation(hr3_resolve_legacy_page('employee.php?department=HR3#people', $root, $base), $base . '/employee/employee.php?department=HR3#people');
-    expect_navigation(hr3_resolve_legacy_page('/timeCheck/clockin?embed=1', $root, $base), $base . '/timeCheck/clockin.php');
-    expect_navigation(hr3_resolve_legacy_page('/timeCheck/clockin.php', $root, $base), $base . '/timeCheck/clockin.php');
+    expect_navigation(hr3_resolve_legacy_page('/timeCheck/clockinPython?embed=1', $root, $base), $base . '/timeCheck/clockinPython.php');
+    expect_navigation(hr3_resolve_legacy_page('/timeCheck/clockin?embed=1', $root, $base), $base . '/timeCheck/clockinPython.php');
+    expect_navigation(hr3_resolve_legacy_page('/timeCheck/clock.php', $root, $base), $base . '/timeCheck/clockinPython.php');
+    expect_navigation(hr3_resolve_legacy_page('/timeCheck/clockinPython.php', $root, $base), $base . '/timeCheck/clockinPython.php');
     expect_navigation(hr3_resolve_legacy_page('/claims/viewAssignClaim.php?filters[department]=HR3&filters[status][]=pending&filters[status][]=paid&search=A%26B&status=one&status=two&embed=1&%65mbed=0&embed[]=1#claims', $root, $base),
         $base . '/claims/viewAssignClaim.php?filters[department]=HR3&filters[status][]=pending&filters[status][]=paid&search=A%26B&status=one&status=two#claims');
     expect_navigation(hr3_resolve_legacy_page('/user/profile.php?tab=personal&embedder=yes#contact details', $root, $base), $base . '/user/profile.php?tab=personal&embedder=yes#contact%20details');
