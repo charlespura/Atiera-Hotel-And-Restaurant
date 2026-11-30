@@ -506,9 +506,7 @@ if($role === 'Admin'){
         e.last_name,
         e.gender
     FROM employees e
-    JOIN contract_types ct
-        ON ct.contract_type_id = e.contract_type_id
-    WHERE ct.name = 'Regular'
+    WHERE e.status IN (1, 2) -- every active employee: maternity, sick and SIL leave apply to probationary and contractual staff too
     ORDER BY e.first_name
 ");
 
@@ -520,10 +518,8 @@ if($role === 'Admin'){
         e.last_name,
         e.gender
     FROM employees e
-    JOIN contract_types ct
-        ON ct.contract_type_id = e.contract_type_id
     WHERE e.department_id = ?
-      AND ct.name = 'Regular'
+      AND e.status IN (1, 2) -- every active employee, not only regular contracts
     ORDER BY e.first_name
 ");
 $stmt->bind_param("s", $userDeptId);
@@ -1335,50 +1331,20 @@ form.querySelector('[data-half-day]')?.addEventListener('change', updateBalanceA
 
 
 <script>
-const leaveSelect = document.getElementById('leaveTypeSelect');
-const maxDaysDisplay = document.getElementById('maxDaysDisplay');
-const maxDaysValue = document.getElementById('maxDaysValue');
-
-// Employee gender from PHP
-const employeeGender = "<?= strtolower($employeeGender) ?>";
-
-// Leave types from PHP
-const leaveTypes = <?= json_encode($leaveTypes) ?>;
-
-// Populate leave types based on gender
-function populateLeaveTypes() {
-    leaveSelect.innerHTML = '<option value="">Select Type</option>';
-
-    leaveTypes.forEach(lt => {
-        const ltGender = (lt.gender || 'Both').toLowerCase().trim();
-
-        if (ltGender === 'both' || ltGender === employeeGender) {
-            const option = document.createElement('option');
-            option.value = lt.leave_type_id;
-            option.textContent = lt.leave_name;
-            option.dataset.maxdays = lt.max_days_per_year;
-            leaveSelect.appendChild(option);
-        }
+// Max days of the chosen leave type. The list itself comes from the server (hr3_leave_types_for(): gender and
+// balance already checked), so it is not rebuilt here. Its own scope: the script above already has leaveSelect.
+(function () {
+    const select = document.getElementById('leaveTypeSelect');
+    const maxDaysDisplay = document.getElementById('maxDaysDisplay');
+    const maxDaysValue = document.getElementById('maxDaysValue');
+    if (!select || !maxDaysDisplay || !maxDaysValue) return;
+    select.addEventListener('change', () => {
+        const selectedOption = select.selectedOptions[0];
+        const max = selectedOption ? parseFloat(selectedOption.dataset.maxdays || '0') : 0;
+        maxDaysValue.textContent = max > 0 ? max : 'no limit';
+        maxDaysDisplay.classList.toggle('hidden', !(selectedOption && selectedOption.value));
     });
-
-    maxDaysDisplay.classList.add('hidden');
-    maxDaysValue.textContent = '';
-}
-
-// Populate leave types on page load
-populateLeaveTypes();
-
-// Update max days when a leave type is selected
-leaveSelect.addEventListener('change', () => {
-    const selectedOption = leaveSelect.selectedOptions[0];
-    if (selectedOption.value) {
-        maxDaysValue.textContent = selectedOption.dataset.maxdays || 0;
-        maxDaysDisplay.classList.remove('hidden');
-    } else {
-        maxDaysDisplay.classList.add('hidden');
-        maxDaysValue.textContent = '';
-    }
-});
+})();
 </script>
 
 

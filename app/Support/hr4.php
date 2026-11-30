@@ -148,17 +148,29 @@ function hr4_excused_hours(string $employeeId, string $userId, string $start, st
                  [$employeeId, $start, $end]) as $row) {
         $excuse[$row['start_date']] = ($excuse[$row['start_date']] ?? 0) + $hoursPerDay / 2;
     }
-    if (!$excuse || $userId === '') {
+    if (!$excuse) {
         return 0.0;
     }
     $dates = array_keys($excuse);
     $marks = implode(', ', array_fill(0, count($dates), '?'));
     $total = 0.0;
+    // The employee's timesheets (employee_id; older rows only have the account).
     foreach (hr_all("SELECT period_start, SUM(late_minutes) / 60 + SUM(undertime_hours) AS short FROM timesheet
-                      WHERE user_id = ? AND status = 'Approved' AND period_start IN ($marks) GROUP BY period_start", [$userId, ...$dates]) as $row) {
+                      WHERE (employee_id = ? OR (employee_id IS NULL AND user_id = ?)) AND status = 'Approved' AND period_start IN ($marks) GROUP BY period_start",
+                 [$employeeId, $userId, ...$dates]) as $row) {
         $total += min((float) $row['short'], $excuse[$row['period_start']]);
     }
     return round($total, 2);
+}
+
+/** Payslip note of an employee with no HR3 schedule, attendance or leave in the period (checked before approval). */
+const HR4_NO_HR3_RECORD = 'HR3 check: no schedule, attendance or leave in this period.';
+
+/** Employees of a computed period flagged by the HR3 check: [employee name, ...]. */
+function hr4_unscheduled(string $periodId): array
+{
+    return array_column(hr_all("SELECT CONCAT(e.first_name, ' ', e.last_name) AS name FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id
+                                 WHERE ps.period_id = ? AND ps.notes LIKE ? ORDER BY name", [$periodId, HR4_NO_HR3_RECORD . '%']), 'name');
 }
 
 /** Compute (or recompute) every payslip of an Open/Computed period. */
@@ -200,7 +212,7 @@ function hr4_compute_period(string $periodId): array
 
     return hr_tx(function () use ($period, $periodId, $employees, $start, $end, $periodDays, $workDays, $hoursPerDay, $holidays, $otNeedsApproval, $yearEnd) {
         hr_exec('DELETE FROM payslips WHERE period_id = ?', [$periodId]);
-        $totals = ['count' => 0, 'gross' => 0.0, 'net' => 0.0, 'unapproved_ot_hours' => 0.0];
+        $totals = ['count' => 0, 'gross' => 0.0, 'net' => 0.0, 'unapproved_ot_hours' => 0.0, 'unscheduled' => []];
         // RA 11360: 100% of the service charge available goes to covered staff, by days worked.
         $serviceCharges = sc_distribution($period, $employees);
         foreach ($employees as $emp) {
@@ -212,8 +224,8 @@ function hr4_compute_period(string $periodId): array
 
             $ts = hr_one("SELECT COUNT(*) n, COALESCE(SUM(total_hours), 0) total, COALESCE(SUM(overtime_hours), 0) ot,
                                  COALESCE(SUM(undertime_hours), 0) ut, COALESCE(SUM(late_minutes), 0) late
-                            FROM timesheet WHERE user_id = ? AND status = 'Approved' AND period_start BETWEEN ? AND ?",
-                [(string) $emp['user_id'], $start, $end]);
+                            FROM timesheet WHERE (employee_id = ? OR (employee_id IS NULL AND user_id = ?)) AND status = 'Approved' AND period_start BETWEEN ? AND ?",
+                [$emp['employee_id'], (string) $emp['user_id'], $start, $end]); // by employee: history stays when the account changes
 
             // Unpaid leave: only the work days the leave counts (rest days and holidays are not deducted).
             $unpaidDays = 0;
@@ -240,9 +252,10 @@ function hr4_compute_period(string $periodId): array
             foreach (hr_all("SELECT a.clock_in, a.clock_out, a.hours_worked, es.work_date, es.rest_day_work, t.total_hours AS paid_hours
                                FROM attendance a
                                LEFT JOIN employee_schedules es ON es.schedule_id = a.schedule_id
-                               LEFT JOIN timesheet t ON t.user_id = a.user_id AND t.period_start = es.work_date AND t.status = 'Approved'
-                              WHERE a.user_id = ? AND a.clock_out IS NOT NULL AND a.clock_in BETWEEN ? AND ?",
-                         [(string) $emp['user_id'], "$start 00:00:00", "$end 23:59:59"]) as $att) {
+                               LEFT JOIN timesheet t ON t.period_start = es.work_date AND t.status = 'Approved'
+                                     AND (t.employee_id = es.employee_id OR (t.employee_id IS NULL AND t.user_id = a.user_id))
+                              WHERE (a.employee_id = ? OR (a.employee_id IS NULL AND a.user_id = ?)) AND a.clock_out IS NOT NULL AND a.clock_in BETWEEN ? AND ?",
+                         [$emp['employee_id'], (string) $emp['user_id'], "$start 00:00:00", "$end 23:59:59"]) as $att) {
                 $in = strtotime($att['clock_in']);
                 $out = strtotime($att['clock_out']);
                 $nightHours += hr4_night_hours($in, $out);
@@ -323,6 +336,17 @@ function hr4_compute_period(string $periodId): array
             $deductions = round($deductions + $loans, 2);
             $net = round($gross - $deductions, 2);
 
+            // HR3 check: someone employed in the period with no schedule and no clock-in at all is still paid the
+            // monthly salary (absences exist only for scheduled days). Flag it; approval needs a confirmation.
+            $hr3Check = null;
+            if ($employedDays > 0 && $absentDays == 0 && $unpaidDays == 0
+                && !hr_val("SELECT 1 FROM employee_schedules WHERE employee_id = ? AND work_date BETWEEN ? AND ? AND status = 'scheduled' AND shift_id IS NOT NULL LIMIT 1", [$emp['employee_id'], $start, $end])
+                && !hr_val('SELECT 1 FROM attendance WHERE (employee_id = ? OR (employee_id IS NULL AND user_id = ?)) AND clock_in BETWEEN ? AND ? LIMIT 1', [$emp['employee_id'], (string) $emp['user_id'], "$start 00:00:00", "$end 23:59:59"])
+                && !hr_val("SELECT 1 FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date <= ? AND end_date >= ? LIMIT 1", [$emp['employee_id'], $end, $start])) {
+                $hr3Check = HR4_NO_HR3_RECORD;
+                $totals['unscheduled'][] = $emp['employee_id'];
+            }
+
             $payslipId = hr_uuid();
             hr4_insert_payslip([
                 'payslip_id' => $payslipId, 'period_id' => $periodId, 'employee_id' => $emp['employee_id'], 'monthly_salary' => $monthly,
@@ -337,7 +361,7 @@ function hr4_compute_period(string $periodId): array
                 'sss_msc' => $employer['msc'], 'sss_er' => $employer['sss_er'], 'sss_ec' => $employer['sss_ec'],
                 'philhealth_er' => $employer['philhealth_er'], 'pagibig_er' => $employer['pagibig_er'],
                 'withholding_tax' => $tax, 'tax_adjustment' => $taxAdjustment, 'benefit_deductions' => $benefits, 'loan_deductions' => $loans,
-                'total_deductions' => $deductions, 'net_pay' => $net, 'timesheet_count' => (int) $ts['n'], 'notes' => $taxNote,
+                'total_deductions' => $deductions, 'net_pay' => $net, 'timesheet_count' => (int) $ts['n'], 'notes' => trim(($hr3Check ? $hr3Check . ' ' : '') . (string) $taxNote) ?: null,
             ]);
             foreach ($loanLines as $loanId => $amount) {
                 hr_exec('INSERT INTO employee_loan_deductions (deduction_id, loan_id, payslip_id, period_id, amount) VALUES (?, ?, ?, ?, ?)',
@@ -553,7 +577,8 @@ function hr4_hr3_clearance_issues(array $employee): array
 {
     $issues = [];
     $pendingLeave = (int) hr_val("SELECT COUNT(*) FROM leave_requests WHERE employee_id = ? AND status = 'Pending'", [$employee['employee_id']]);
-    $pendingTimesheets = (int) hr_val("SELECT COUNT(*) FROM timesheet WHERE user_id = ? AND status = 'Pending'", [(string) $employee['user_id']]);
+    $pendingTimesheets = (int) hr_val("SELECT COUNT(*) FROM timesheet WHERE (employee_id = ? OR (employee_id IS NULL AND user_id = ?)) AND status = 'Pending'",
+        [$employee['employee_id'], (string) $employee['user_id']]);
     $openClaims = (int) hr_val("SELECT COUNT(*) FROM claims WHERE employee_id = ? AND status IN ('Initiated', 'Submitted', 'Endorsed', 'Approved')", [$employee['employee_id']]);
     if ($pendingLeave) $issues[] = "$pendingLeave pending leave request(s)";
     if ($pendingTimesheets) $issues[] = "$pendingTimesheets timesheet(s) not yet approved";

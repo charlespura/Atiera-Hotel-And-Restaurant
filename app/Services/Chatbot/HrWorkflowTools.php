@@ -273,7 +273,7 @@ final class HrWorkflowTools
                 if ($d['decision']==='Approved') {
                     $c=$d['correction']; $old=$c['original']; $hours=$this->correctedHours($c);
                     if ($old['attendance_id']!==null) $this->store->write('UPDATE attendance SET clock_in = ?, clock_out = ?, hours_worked = ? WHERE attendance_id = ?',[$c['clock_in'],$c['clock_out'],$hours,$old['attendance_id']]);
-                    else $this->store->write('INSERT INTO attendance (attendance_id,schedule_id,user_id,clock_in,clock_out,hours_worked) VALUES (?, ?, ?, ?, ?, ?)',[bin2hex(random_bytes(16)),$old['schedule_id'],$c['user_id'],$c['clock_in'],$c['clock_out'],$hours]);
+                    else $this->store->write('INSERT INTO attendance (attendance_id,schedule_id,user_id,employee_id,clock_in,clock_out,hours_worked) VALUES (?, ?, ?, (SELECT es.employee_id FROM employee_schedules es WHERE es.schedule_id = ?), ?, ?, ?)',[bin2hex(random_bytes(16)),$old['schedule_id'],$c['user_id'],$old['schedule_id'],$c['clock_in'],$c['clock_out'],$hours]);
                 }
                 if ($this->store->write("UPDATE chatbot_workflows SET status = ?, reviewed_by = ?, review_note = ? WHERE workflow_id = ? AND status = 'Pending'",[$d['decision'],$this->identity['user_id'],$d['review_note'],$d['workflow']['workflow_id']])!==1) throw new InvalidArgumentException('The correction has already been reviewed.'); return '';
             case 'prepare_onboarding_task':
