@@ -422,8 +422,8 @@ $pendingNotificationsSql = "
     AND n.is_enabled = 1
     AND ed.discord_id IS NOT NULL
     AND (np.is_discord_enabled = 1 OR np.is_discord_enabled IS NULL)
+    AND dnl.notification_id IS NULL -- not sent yet; every pending one is listed (DataTables pages the table)
     ORDER BY n.created_at DESC
-    LIMIT 100
 ";
 
 $pendingNotifications = $Main->query($pendingNotificationsSql);
@@ -687,44 +687,80 @@ function formatNotificationMessage($notification) {
                     </div>
 
                     <?php if ($pendingCount > 0): ?>
-                    <form method="POST" id="notificationForm">
-                        <div class="p-4 bg-gray-50 border-b flex items-center">
-                            <button type="submit" name="send_selected" class="ui-button ui-button-primary">
-                                Send Selected
-                            </button>
-                        </div>
-                        <div class="divide-y divide-gray-200 max-h-96 overflow-y-auto">
-                            <?php
-                            if ($pendingNotifications) {
-                                $pendingNotifications->data_seek(0);
-                                while ($notif = $pendingNotifications->fetch_assoc()):
-                                    if ($notif['already_sent_to_discord']) continue;
-                            ?>
-                            <div class="notification-card p-4 hover:bg-gray-50">
-                                <div class="flex items-start space-x-3">
-                                    <input type="checkbox" name="selected_notifications[]" value="<?= $notif['notification_id'] ?>" class="mt-1">
-                                    <div class="flex-1">
-                                        <div class="flex justify-between">
-                                            <div>
-                                                <span class="font-medium"><?= htmlspecialchars($notif['first_name'] . ' ' . $notif['last_name']) ?></span>
-                                                <span class="text-sm text-gray-500 ml-2">@<?= htmlspecialchars($notif['username']) ?></span>
-                                            </div>
-                                            <span class="text-sm text-gray-500"><?= date('Y-m-d H:i', strtotime($notif['created_at'])) ?></span>
-                                        </div>
-                                        <div class="mt-2">
-                                            <div class="font-medium text-blue-600"><?= htmlspecialchars($notif['title']) ?></div>
-                                            <div class="text-sm text-gray-700 mt-1"><?= htmlspecialchars($notif['message']) ?></div>
-                                            <div class="text-xs text-gray-500 mt-1">Source: <?= $notif['source_table'] ?></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <?php
-                                endwhile;
-                            }
-                            ?>
-                        </div>
+                    <!-- The checkboxes stay outside the form: DataTables takes rows on other pages out of the
+                         document, so the script below copies every ticked row into the form when it is sent. -->
+                    <form method="POST" id="notificationForm" class="p-4 bg-gray-50 border-b flex items-center gap-3">
+                        <div id="selectedNotificationInputs"></div>
+                        <button type="submit" name="send_selected" class="ui-button ui-button-primary">
+                            Send Selected
+                        </button>
+                        <span id="selectedNotificationCount" class="text-sm text-gray-500"></span>
                     </form>
+                    <div class="ui-table-scroll">
+                        <table id="pendingDiscordTable" class="ui-table" data-page-length="25">
+                            <thead>
+                                <tr>
+                                    <th style="width:36px"><input type="checkbox" id="selectAllNotifications" aria-label="Select all pending notifications"></th>
+                                    <th>Employee</th>
+                                    <th>Notification</th>
+                                    <th>Source</th>
+                                    <th>Created</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            <?php
+                            $pendingNotifications->data_seek(0);
+                            while ($notif = $pendingNotifications->fetch_assoc()):
+                            ?>
+                                <tr>
+                                    <td class="text-center"><input type="checkbox" class="pending_notification_checkbox" value="<?= htmlspecialchars($notif['notification_id']) ?>" aria-label="Select notification for <?= htmlspecialchars($notif['first_name'] . ' ' . $notif['last_name']) ?>"></td>
+                                    <td data-label="Employee"><span class="font-medium"><?= htmlspecialchars($notif['first_name'] . ' ' . $notif['last_name']) ?></span><br><small class="hr-muted">@<?= htmlspecialchars($notif['username']) ?></small></td>
+                                    <td data-label="Notification"><div class="font-medium"><?= htmlspecialchars($notif['title']) ?></div><div class="text-sm hr-muted"><?= htmlspecialchars($notif['message']) ?></div></td>
+                                    <td data-label="Source"><?= htmlspecialchars((string) $notif['source_table']) ?></td>
+                                    <td data-label="Created" data-order="<?= htmlspecialchars($notif['created_at']) ?>"><?= date('Y-m-d H:i', strtotime($notif['created_at'])) ?></td>
+                                </tr>
+                            <?php endwhile; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <script>
+                    (function () {
+                        const table = document.getElementById('pendingDiscordTable');
+                        // Checkboxes on every DataTables page (searchedOnly: only rows matching the search box).
+                        const boxes = searchedOnly => {
+                            const rows = window.jQuery && $.fn.dataTable && $.fn.dataTable.isDataTable(table)
+                                ? $(table).DataTable().rows(searchedOnly ? { search: 'applied' } : undefined).nodes()
+                                : table.tBodies[0].rows;
+                            return $(rows).find('.pending_notification_checkbox');
+                        };
+                        const updateCount = () => {
+                            const all = boxes(false);
+                            const n = all.filter(':checked').length;
+                            document.getElementById('selectedNotificationCount').textContent = n ? n + ' selected' : '';
+                            document.getElementById('selectAllNotifications').checked = n > 0 && n === all.length;
+                        };
+                        // Listeners sit on the table, so opening the page again (in-app navigation) never doubles them.
+                        table.addEventListener('change', function (event) {
+                            if (event.target.id === 'selectAllNotifications') boxes(true).prop('checked', event.target.checked);
+                            if (event.target.id === 'selectAllNotifications' || event.target.classList.contains('pending_notification_checkbox')) updateCount();
+                        });
+                        document.getElementById('notificationForm').addEventListener('submit', function (event) {
+                            const ids = boxes(false).filter(':checked').map((_, el) => el.value).get();
+                            if (!ids.length) {
+                                event.preventDefault();
+                                document.getElementById('selectedNotificationCount').textContent = 'Tick at least one notification first.';
+                                return;
+                            }
+                            const holder = document.getElementById('selectedNotificationInputs');
+                            holder.innerHTML = '';
+                            ids.forEach(id => {
+                                const input = document.createElement('input');
+                                input.type = 'hidden'; input.name = 'selected_notifications[]'; input.value = id;
+                                holder.appendChild(input);
+                            });
+                        });
+                    })();
+                    </script>
                     <?php else: ?>
                     <div class="p-8 text-center text-gray-500">
                         No pending notifications to send

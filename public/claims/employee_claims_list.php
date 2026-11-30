@@ -82,48 +82,41 @@ $stmt->close();
 <div class="flex h-full">
 <?php hr_shell_open('Claims | Employees with Claims', 'claims'); ?>
 
-        <div class="grid grid-cols-1 gap-4">
-            <?php if (!$employees): ?><div class="hr-card hr-empty">No employees with claims.</div><?php endif; ?>
-            <?php foreach ($employees as $employee): ?>
-            <div class="hr-card">
-                <a href="employee_claims_detail.php?employee_id=<?= urlencode((string) $employee['employee_id']) ?>" class="block">
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <h3 class="hr-card-title"><?= htmlspecialchars($employee['employee_name']) ?></h3>
-                            <p class="text-sm text-gray-600"><?= htmlspecialchars($employee['department_name'] ?? 'No Department') ?></p>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-2xl font-bold"><?= $employee['total_claims'] ?></span>
-                            <span class="text-gray-600">Total Claims</span>
-                        </div>
-                    </div>
-                    
-                    <div class="grid grid-cols-5 gap-4 mt-4 text-center">
-                        <div>
-                            <div class="text-yellow-600 font-bold"><?= $employee['pending_claims'] ?></div>
-                            <div class="text-xs text-gray-600">Pending</div>
-                        </div>
-                        <div>
-                            <div class="text-green-600 font-bold"><?= $employee['approved_claims'] ?></div>
-                            <div class="text-xs text-gray-600">Approved</div>
-                        </div>
-                        <div>
-                            <div class="text-teal-600 font-bold"><?= $employee['paid_claims'] ?></div>
-                            <div class="text-xs text-gray-600">Paid</div>
-                        </div>
-                        <div>
-                            <div class="text-red-600 font-bold"><?= $employee['rejected_claims'] ?></div>
-                            <div class="text-xs text-gray-600">Rejected</div>
-                        </div>
-                        <div>
-                            <div class="text-purple-600 font-bold">$<?= number_format($employee['total_amount'], 2) ?></div>
-                            <div class="text-xs text-gray-600">Total Amount</div>
-                        </div>
-                    </div>
-                </a>
+        <section class="hr-card">
+            <div class="ui-table-scroll">
+                <table id="employeeClaimsTable" class="ui-table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Department</th>
+                            <th class="hr-num">Pending</th>
+                            <th class="hr-num">Approved</th>
+                            <th class="hr-num">Paid</th>
+                            <th class="hr-num">Rejected</th>
+                            <th class="hr-num">Total claims</th>
+                            <th class="hr-num">Total amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <?php if (!$employees): ?>
+                        <tr><td colspan="8" class="hr-empty">No employees with claims.</td></tr>
+                    <?php endif; ?>
+                    <?php foreach ($employees as $employee): ?>
+                        <tr>
+                            <td data-label="Employee"><a class="hr-link" href="employee_claims_detail.php?employee_id=<?= urlencode((string) $employee['employee_id']) ?>"><strong><?= hr_e($employee['employee_name']) ?></strong></a></td>
+                            <td data-label="Department"><?= hr_e($employee['department_name'] ?? 'No Department') ?></td>
+                            <td data-label="Pending" class="hr-num"><?= (int) $employee['pending_claims'] ?></td>
+                            <td data-label="Approved" class="hr-num"><?= (int) $employee['approved_claims'] ?></td>
+                            <td data-label="Paid" class="hr-num"><?= (int) $employee['paid_claims'] ?></td>
+                            <td data-label="Rejected" class="hr-num"><?= (int) $employee['rejected_claims'] ?></td>
+                            <td data-label="Total claims" class="hr-num"><?= (int) $employee['total_claims'] ?></td>
+                            <td data-label="Total amount" class="hr-num" data-order="<?= hr_e((string) (float) $employee['total_amount']) ?>"><?= hr_money($employee['total_amount']) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
             </div>
-            <?php endforeach; ?>
-        </div>
+        </section>
 <?php hr_shell_close(); ?>
 </div>
 </body>
