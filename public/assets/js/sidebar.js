@@ -80,7 +80,7 @@
     // While someone is active, user/keepalive.php is called every few minutes so the server's own 15-minute
     // timer (bootstrap/app.php) does not expire on a page that is being read. Tabs share the last activity
     // through localStorage, so working in one tab keeps the others open.
-    const logoutUrl = sidebar.querySelector('.sidebar-logout')?.href || new URL('../logout.php', window.location.href).href;
+    const logoutUrl = new URL(sidebar.dataset.logoutUrl || '../logout.php', window.location.href).href;
     const keepaliveUrl = new URL('user/keepalive.php', logoutUrl).href;
     const IDLE_MS = 15 * 60 * 1000, WARN_MS = 60 * 1000, PING_MS = 4 * 60 * 1000, KEY = 'atiera:lastActivity';
     let lastLocal = Date.now(), lastPing = Date.now(), warning = null;
