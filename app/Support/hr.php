@@ -901,6 +901,35 @@ function hr_module_tabs(string $module): void
  * $options['unless'] = [permission, scope], it is hidden from people who have that permission at that scope (a
  * staff tab like "My schedule" beside the manager's "Roster" for the same page).
  */
+/**
+ * The page a sidebar link should open. When $path is a module tab this person cannot open (e.g. Recruitment →
+ * Requisitions for a Recruiter, who may only manage job postings), it returns the first tab of that module they
+ * can open, so the sidebar never leads to "Access denied". Pages that are not module tabs are returned unchanged.
+ */
+function hr_module_landing(string $path): string
+{
+    foreach (hr_module_tabs_config() as $config) {
+        $tabs = $config[1];
+        $paths = array_column($tabs, 0);
+        if (!in_array($path, $paths, true)) {
+            continue;
+        }
+        foreach ($tabs as $tab) {
+            if ($tab[0] === $path && hr_module_tab_visible($tab[3], $tab[5] ?? [])) {
+                return $path;
+            }
+        }
+        foreach ($tabs as $tab) {
+            if (empty($tab[4]) && empty(($tab[5] ?? [])['configure']) && hr_module_tab_visible($tab[3], $tab[5] ?? [])
+                && is_file(hr3_public_path((string) parse_url($tab[0], PHP_URL_PATH)))) {
+                return $tab[0];
+            }
+        }
+        return $path;
+    }
+    return $path;
+}
+
 function hr_module_tab_visible(array $permissions, array $options = []): bool
 {
     if (isset($options['if'])) {

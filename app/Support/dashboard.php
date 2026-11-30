@@ -236,7 +236,7 @@ function dash_overview(): array
             $params = $deptOnly ? [$dept] : [];
             $open = (int) hr_val("SELECT COUNT(*) FROM job_postings jp JOIN job_requisitions jr ON jr.requisition_id = jp.requisition_id WHERE jp.status = 'Published'$where", $params);
             $pending = (int) hr_val("SELECT COUNT(*) FROM job_requisitions jr WHERE jr.status = 'Pending'$where", $params);
-            $card('HR1', 'Open job postings', $open, $pending . ' requisition(s) pending approval', '/recruitment/requisitions.php', 'briefcase', 'info');
+            $card('HR1', 'Open job postings', $open, $pending . ' requisition(s) pending approval', hr_module_landing('/recruitment/requisitions.php'), 'briefcase', 'info');
         }
         if (hr_can('recruitment.application.view')) {
             [$sql, $params] = hr1_application_scope();

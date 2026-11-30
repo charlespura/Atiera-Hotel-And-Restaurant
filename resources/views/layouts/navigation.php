@@ -188,12 +188,17 @@ $sidebarSections = [
         ['Audit Trail', '/rbac/auditTrail.php', 'history', '/rbac/auditTrail.php', $canSee('audit.view')],
     ],
 ];
-// Hide links whose landing page is not built yet, then hide empty headings.
+// Hide links whose landing page is not built yet, then hide empty headings. A link whose landing page is a
+// module tab this person cannot open goes to the first tab they can open (hr_module_landing in app/Support/hr.php).
 foreach ($sidebarSections as $heading => $links) {
-    $sidebarSections[$heading] = array_values(array_filter(
+    $links = array_values(array_filter(
         $links,
         static fn (array $link): bool => $link[4] && is_file(hr3_public_path($link[1]))
     ));
+    foreach ($links as $index => $link) {
+        $links[$index][1] = hr_module_landing($link[1]);
+    }
+    $sidebarSections[$heading] = $links;
 }
 $sidebarSections = array_filter($sidebarSections);
 $isSidebarActive = static function ($patterns) use ($currentPath) {
