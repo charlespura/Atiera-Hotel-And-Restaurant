@@ -71,28 +71,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
     $timezone   = $_POST['timezone'];
     $locale     = $_POST['locale'];
 
-    // Handle image upload if a new file is provided
+    // Face reference photo for the clock-in kiosk: stored privately in the Python face service's folder
+    // (storage/private/hr/faces, app/Support/hr3_files.php); the old photo is removed.
     if (isset($_FILES['reference_image']) && $_FILES['reference_image']['error'] !== UPLOAD_ERR_NO_FILE) {
-        if ($_FILES['reference_image']['error'] === UPLOAD_ERR_OK) {
-            $uploadDir = __DIR__ . '/../uploads/reference_image/';
-            if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
-
-            $ext = pathinfo($_FILES['reference_image']['name'], PATHINFO_EXTENSION);
-            $filename = $user_id . '.' . $ext;
-            $filePath = $uploadDir . $filename;
-
-            if (move_uploaded_file($_FILES['reference_image']['tmp_name'], $filePath)) {
-                $reference_image = 'uploads/reference_image/' . $filename;
-
-                $stmt = $shiftConn->prepare("UPDATE users SET reference_image=? WHERE user_id=?");
-                $stmt->bind_param("ss", $reference_image, $user_id);
-                $stmt->execute();
-                $stmt->close();
-            } else {
-                $imageUploadError = "Failed to move uploaded image.";
-            }
-        } else {
-            $imageUploadError = "Error uploading image. Error code: " . $_FILES['reference_image']['error'];
+        require_once __DIR__ . '/../../app/Support/hr3_files.php';
+        try {
+            $reference_image = hr3_store_face($_FILES['reference_image']);
+            $old = $shiftConn->prepare("SELECT reference_image FROM users WHERE user_id = ?");
+            $old->bind_param("s", $user_id);
+            $old->execute();
+            $previous = $old->get_result()->fetch_assoc()['reference_image'] ?? null;
+            $old->close();
+            $stmt = $shiftConn->prepare("UPDATE users SET reference_image=? WHERE user_id=?");
+            $stmt->bind_param("ss", $reference_image, $user_id);
+            $stmt->execute();
+            $stmt->close();
+            hr3_delete_stored($previous, 'faces');
+        } catch (Throwable $error) {
+            $imageUploadError = $error->getMessage();
         }
     }
 
@@ -350,10 +346,10 @@ $res = $shiftConn->query("
                       <td class="p-2 whitespace-nowrap"><?= htmlspecialchars($row['last_name']) ?></td>
                       <td class="p-2">
                           <?php if (!empty($row['reference_image'])): ?>
-                          <img src="<?= hr3_url() ?>/<?= htmlspecialchars($row['reference_image']) ?>"
+                          <img src="<?= htmlspecialchars(hr3_url('/include/hr3File.php?kind=face&id=' . rawurlencode((string) $row['user_id']))) ?>" loading="lazy"
                                alt="Profile Image"
                                class="w-12 h-12 rounded-full object-cover cursor-pointer preview-img"
-                               data-src="<?= hr3_url() ?>/<?= htmlspecialchars($row['reference_image']) ?>" />
+                               data-src="<?= htmlspecialchars(hr3_url('/include/hr3File.php?kind=face&id=' . rawurlencode((string) $row['user_id']))) ?>" />
                           <?php else: ?>
                           <span class="text-gray-400">No image</span>
                           <?php endif; ?>
@@ -493,7 +489,7 @@ $(document).ready(function() {
         <div>
           <label class="block mb-1">Profile Image</label>
           <img id="edit_reference_image_preview" src="<?= hr3_url() ?>/picture/placeholder.jpg" class="w-24 h-24 rounded-full mb-2 object-cover" alt="Profile Image Preview">
-          <input type="file" name="reference_image" id="edit_reference_image" accept="image/*" class="w-full border p-2 rounded">
+          <input type="file" name="reference_image" id="edit_reference_image" accept="image/jpeg,image/png,image/webp" class="w-full border p-2 rounded">
         </div>
 
         <div>
@@ -578,7 +574,7 @@ $(document).ready(function() {
 
       const preview = document.getElementById("edit_reference_image_preview");
       if (data.reference_image) {
-          preview.src = "<?= hr3_url() ?>/" + data.reference_image;
+          preview.src = "<?= hr3_url('/include/hr3File.php?kind=face&id=') ?>" + encodeURIComponent(data.user_id || "");
       } else {
           preview.src = "<?= hr3_url() ?>/picture/placeholder.jpg";
       }

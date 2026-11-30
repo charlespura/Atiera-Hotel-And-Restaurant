@@ -6,8 +6,7 @@
  *                         location check it also sends users.reference_image, so new or changed photos are read
  *   POST ?action=verify   {"frames": {"main", "blink", "move"}}: the Python service checks the live face and
  *                         finds the employee on this computer, no cloud (python/face_service); then this file
- *                         clocks them in or out
- *                         (app/Support/face_attendance.php, the same rules and folders as verify.php)
+ *                         clocks them in or out (app/Support/face_attendance.php, private photos)
  *
  * Like verify.php it needs the location check from geoLocation.php ($_SESSION['geo_allowed']) and no sign-in.
  */
@@ -22,7 +21,7 @@ header('Cache-Control: no-store');
 
 const FP_MAX_BODY = 4000000;        // three camera frames are about 0.3 MB
 const FP_ATTEMPTS_PER_MINUTE = 10;  // per browser session: stops someone trying photo after photo
-const FP_PHOTO_DIR = __DIR__ . '/AtieraHr3/uploads/attenance'; // the folder verify.php saves to (sic)
+const FP_PHOTO_DIR = ''; // photos are private files now (app/Support/hr3_files.php); fa_record() ignores this
 
 function fp_reply(array $body, int $status = 200): void
 {

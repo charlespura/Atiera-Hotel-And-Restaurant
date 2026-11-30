@@ -2,7 +2,7 @@
 
 PHP sends the list of reference photos (user_id + file path, users.reference_image). New or changed photos
 are read again; removed ones are forgotten. The fingerprints are saved in data/reference_faces.json, so a
-restart does not read every photo again. Photos are only read from public/uploads/reference_image.
+restart does not read every photo again. Photos are only read from storage/private/hr/faces (private, not under public/).
 """
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ class ReferenceFaces:
     # --- what PHP asked for -----------------------------------------------------------------------------
 
     def _photo(self, path: str) -> tuple[Path | None, str | None]:
-        """The real file inside public/uploads/reference_image, or the reason it cannot be used."""
+        """The real file inside the reference photo folder (storage/private/hr/faces), or the reason it cannot be used."""
         try:
             file = Path(path).resolve(strict=True)
             # The same folder on disk, not the same spelling: macOS ignores capitals, so the site opened as

@@ -190,7 +190,8 @@ if ($initials === '' && !empty($profile['username'])) {
 }
 
 $referenceImage = ltrim($profile['reference_image'], '/');
-$profileImageUrl = $referenceImage ? hr3_url('/') . $referenceImage : '/default-avatar.png';
+// The face reference photo is a private file: it opens through include/hr3File.php (the person, or user admins).
+$profileImageUrl = $referenceImage ? hr3_url('/include/hr3File.php?kind=face&id=' . rawurlencode((string) ($_SESSION['user_id'] ?? ''))) : '/default-avatar.png';
 
 $joinedLabel = 'Not available';
 if (!empty($profile['created_at'])) {

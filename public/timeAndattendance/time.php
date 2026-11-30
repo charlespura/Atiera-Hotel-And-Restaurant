@@ -17,19 +17,8 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-function imageUrl($fullPath) {
-    if (empty($fullPath)) return '';
-
-    $fullPath = str_replace('\\', '/', $fullPath);
-
-    if (strpos($fullPath, hr3_url('/')) !== false) {
-        $relative = substr($fullPath, strpos($fullPath, hr3_url('/')) + strlen(hr3_url('')));
-    } else {
-        $relative = $fullPath;
-    }
-
-    return $relative;
-}
+// Clock-in / clock-out photos are private files (app/Support/hr3_files.php), shown through include/hr3File.php.
+require_once __DIR__ . '/../../app/Support/hr3_files.php';
 
 date_default_timezone_set('Asia/Manila');
 
@@ -1364,6 +1353,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             p.title AS position,
             u.username,
             s.work_date,
+            a.attendance_id,
             a.clock_in,
             a.clock_out,
             a.break_in,
@@ -1447,8 +1437,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             </td>
             <td class="px-3 py-2">
               <?php if (!empty($row['clock_in_image'])): ?>
-              <img src="<?= hr3_url() ?>/<?= htmlspecialchars(imageUrl($row['clock_in_image'])) ?>"
-                     data-src="<?= hr3_url() ?>/<?= htmlspecialchars(imageUrl($row['clock_in_image'])) ?>"
+              <img src="<?= htmlspecialchars(hr3_file_url('clock_in', (string) $row['attendance_id'])) ?>" loading="lazy"
+                     data-src="<?= htmlspecialchars(hr3_file_url('clock_in', (string) $row['attendance_id'])) ?>"
                      class="h-10 w-10 object-cover rounded border preview-img"
                      alt="Clock In"
                      onerror="this.onerror=null; this.src=''; this.parentNode.innerHTML='No Photo';">
@@ -1458,8 +1448,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
             </td>
             <td class="px-3 py-2">
               <?php if (!empty($row['clock_out_image'])): ?>
-                <img src="<?= hr3_url() ?>/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>"
-                     data-src="<?= hr3_url() ?>/<?= htmlspecialchars(imageUrl($row['clock_out_image'])) ?>"
+                <img src="<?= htmlspecialchars(hr3_file_url('clock_out', (string) $row['attendance_id'])) ?>" loading="lazy"
+                     data-src="<?= htmlspecialchars(hr3_file_url('clock_out', (string) $row['attendance_id'])) ?>"
                      class="h-10 w-10 object-cover rounded border preview-img"
                      alt="Clock Out"
                      onerror="this.onerror=null; this.src=''; this.parentNode.innerHTML='No Photo';">

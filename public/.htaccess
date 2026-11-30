@@ -14,6 +14,11 @@ RewriteRule ^(?:HRSuperadmin/config\.php|hr3/(?:config|mainDb|dbEmployee)\.php|s
 # User-controlled media must never execute as server scripts.
 RewriteRule ^(?:uploads|picture|claims/uploads|leave/uploads|timeCheck/AtieraHr3/uploads)/.*\.(?:php[0-9]*|phtml|phar|cgi|pl|py|sh)(?:[./]|$) - [F,L,NC]
 
+# Private HR3 files (medical certificates, receipts, clock-in photos, face photos) are never opened by address:
+# they live in storage/private/hr and show only through include/hr3File.php after a permission check. These are the
+# old public folders (tools/hr3_private_files.php moves what is left in them); answer 404 so nobody learns names.
+RewriteRule ^(?:uploads/(?:leave_attachments|reference_image|attenance|attendance)|claims/uploads|timeCheck/AtieraHr3|timeCheck/uploads)(?:/|$) - [R=404,L,NC]
+
 # Keep the former browser-asset paths working without changing request methods.
 RewriteRule ^src/output\.css$ assets/css/tailwind.css [L]
 RewriteRule ^css/styles\.css$ assets/css/legacy.css [L]

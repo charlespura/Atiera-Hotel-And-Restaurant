@@ -80,7 +80,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         # How alike two faces must be (SFace cosine similarity, -1..1) to be the same person.
         # OpenCV's published value is 0.363; 0.40 is a little stricter.
         match_threshold=number("FACE_MATCH_THRESHOLD", 0.40),
-        reference_root=PROJECT_ROOT / "public" / "uploads" / "reference_image",
+        reference_root=PROJECT_ROOT / "storage" / "private" / "hr" / "faces",  # private: not under public/
         state_file=SERVICE_DIR / "data" / "reference_faces.json",
         models_dir=SERVICE_DIR / "models",
         browser_dir=PROJECT_ROOT / "public" / "assets" / "vendor" / "mediapipe",
