@@ -1,0 +1,189 @@
+// HR3 process rules (docs/hr3-processes.md): the arithmetic of a worked day, pay periods, and that every page
+// uses the shared rules in app/Support/hr3_*.php instead of its own copy. Database checks: tests/hr3-processes-database.php.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const test = require('node:test');
+
+const root = path.resolve(__dirname, '..');
+const xampp = '/Applications/XAMPP/xamppfiles/bin/php';
+const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+function runPhp(t, code) {
+    const result = spawnSync(php, ['-r', code], { encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root } });
+    if (result.error && result.error.code === 'ENOENT') {
+        t.skip('PHP is not installed');
+        return null;
+    }
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    return JSON.parse(result.stdout);
+}
+
+test('a worked day: paid time inside the shift, late and undertime separate, overtime after the shift', t => {
+    const out = runPhp(t, `
+        require getenv('HR_TEST_ROOT') . '/app/Support/hr3_time.php';
+        $rules = ['grace' => 5, 'ot_min' => 30];
+        $office = ['work_date' => '2027-01-04', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'break_minutes' => 60, 'is_overnight' => 0];
+        $hotel = ['work_date' => '2027-01-04', 'start_time' => '07:00:00', 'end_time' => '15:00:00', 'break_minutes' => 20, 'is_overnight' => 0];
+        $night = ['work_date' => '2027-01-04', 'start_time' => '23:00:00', 'end_time' => '07:00:00', 'break_minutes' => 20, 'is_overnight' => 1];
+        $day = fn ($shift, $in, $out = null, $bin = null, $bout = null) => hr3_day_result($shift, ['clock_in' => $in, 'clock_out' => $out, 'break_in' => $bin, 'break_out' => $bout], $rules);
+        echo json_encode([
+            'exact office day' => $day($office, '2027-01-04 08:00:00', '2027-01-04 17:00:00'),
+            'early arrival' => $day($office, '2027-01-04 07:30:00', '2027-01-04 17:00:00'),
+            'within grace' => $day($office, '2027-01-04 08:04:00', '2027-01-04 17:00:00'),
+            'late and stayed longer' => $day($office, '2027-01-04 08:30:00', '2027-01-04 17:30:00'),
+            'left early' => $day($office, '2027-01-04 08:00:00', '2027-01-04 16:00:00'),
+            'overtime' => $day($office, '2027-01-04 08:00:00', '2027-01-04 19:00:00'),
+            'under 30 minutes after' => $day($office, '2027-01-04 08:00:00', '2027-01-04 17:20:00'),
+            'hotel shift, paid short meal' => $day($hotel, '2027-01-04 07:00:00', '2027-01-04 15:00:00'),
+            'long break' => $day($hotel, '2027-01-04 07:00:00', '2027-01-04 15:00:00', '2027-01-04 11:00:00', '2027-01-04 11:50:00'),
+            'night shift' => $day($night, '2027-01-04 22:55:00', '2027-01-05 07:00:00'),
+            'still in' => $day($office, '2027-01-04 08:20:00'),
+            'paid hours' => [hr3_shift_hours($office), hr3_shift_hours($hotel), hr3_shift_hours($night)],
+            'unpaid break' => [hr3_unpaid_break(20), hr3_unpaid_break(30), hr3_unpaid_break(60)],
+        ]);
+    `);
+    if (!out) return;
+    const pick = d => [d.total_hours, d.late_minutes, d.undertime_hours, d.overtime_hours, d.break_hours];
+    assert.deepEqual(pick(out['exact office day']), [8, 0, 0, 0, 1], 'the unpaid lunch hour is taken off: 8 paid hours, no overtime');
+    assert.deepEqual(pick(out['early arrival']), [8, 0, 0, 0, 1], 'arriving early is not overtime');
+    assert.deepEqual(pick(out['within grace']), [7.93, 0, 0, 0, 1], 'within the grace minutes: not late');
+    assert.deepEqual(pick(out['late and stayed longer']), [7.5, 30, 0, 0, 1], 'staying 30 minutes longer does not cancel being late (and is under the overtime minimum)');
+    assert.deepEqual(pick(out['left early']), [7, 0, 1, 0, 1], 'leaving an hour early is 1 h undertime');
+    assert.deepEqual(pick(out.overtime), [10, 0, 0, 2, 1], 'two hours after the shift are overtime');
+    assert.deepEqual(pick(out['under 30 minutes after']), [8, 0, 0, 0, 1], '20 minutes after the shift is not overtime');
+    assert.deepEqual(pick(out['hotel shift, paid short meal']), [8, 0, 0, 0, 0], 'a 20-minute meal in a non-stop hotel shift is paid');
+    assert.deepEqual(pick(out['long break']), [7.5, 0, 0.5, 0, 0], 'a 50-minute break where 20 are allowed: 30 minutes undertime');
+    assert.deepEqual(pick(out['night shift']), [8, 0, 0, 0, 0], 'an overnight shift ends the next morning');
+    assert.equal(out['still in'].complete, false);
+    assert.equal(out['still in'].late_minutes, 20);
+    assert.deepEqual(out['paid hours'], [8, 8, 8]);
+    assert.deepEqual(out['unpaid break'], [0, 0, 60]);
+});
+
+test('pay periods and rest between shifts', t => {
+    const out = runPhp(t, `
+        require getenv('HR_TEST_ROOT') . '/app/Support/hr3_time.php';
+        echo json_encode([
+            hr3_half_month('2027-01-15'), hr3_half_month('2027-01-16'), hr3_half_month('2027-01-31'), hr3_half_month('2028-02-20'),
+            hr3_rest_hours(hr3_window('2027-01-04', '23:00:00', '07:00:00', true), hr3_window('2027-01-05', '07:00:00', '15:00:00')),
+            hr3_rest_hours(hr3_window('2027-01-04', '15:00:00', '23:00:00'), hr3_window('2027-01-05', '07:00:00', '15:00:00')),
+        ]);
+    `);
+    if (!out) return;
+    assert.deepEqual(out.slice(0, 4), [['2027-01-01', '2027-01-15'], ['2027-01-16', '2027-01-31'], ['2027-01-16', '2027-01-31'], ['2028-02-16', '2028-02-29']],
+        '1-15 and 16 to the last day of the month (the 31st is not its own period)');
+    assert.equal(out[4], 0, 'night shift then morning shift: no rest');
+    assert.equal(out[5], 8, 'afternoon then morning: 8 hours');
+});
+
+test('every HR3 page uses the shared rules', () => {
+    const uses = {
+        'public/timeCheck/verifyPython.php': /fa_record\(/,
+        'public/timesheet/timesheet.php': /hr3_timesheet_sync\(/,
+        'public/timesheet/timesheet15day.php': /hr3_timesheet_decide\(/,
+        'public/timesheet/timesheet_action.php': /hr3_timesheet_decide\(/,
+        'public/leave/assignLeave.php': /hr3_leave_file\(/,
+        'public/leave/leaveBalance.php': /hr3_leave_year_close\(/,
+        'public/timeAndattendance/cronjobAbsence.php': /hr3_detect_absences\(/,
+        'public/timeAndattendance/absenceManagement.php': /hr3_leave_file\(/,
+        'public/timeAndattendance/time.php': /hr3_timesheet_reopen\(/,
+        'public/shift/save_schedule.php': /hr3_schedule_save\(/,
+        'public/shift/shiftAutoBalance.php': /hr3_schedule_save\(/,
+        'public/staffing/planner.php': /hr3_schedule_save\(/,
+        'public/shift/reqShift.php': /hr3sr_decide\(/,
+        'public/claims/claims.php': /hr3c_handle_post\(/,
+        'public/claims/viewAssignClaim.php': /hr3c_handle_post\(/,
+    };
+    for (const [file, pattern] of Object.entries(uses)) {
+        assert.match(read(file), pattern, file);
+    }
+    // The old copies of the rules are gone.
+    assert.doesNotMatch(read('public/timesheet/timesheet.php'), /INSERT INTO timesheet|date\('N', \$date\) >= 6/, 'no own timesheet SQL, no "skip weekends"');
+    assert.doesNotMatch(read('public/timesheet/timesheet15day.php'), /FLOOR\(\(DAY\(t\.period_start\)-1\)\/15\)/, 'no 15-day arithmetic that made the 31st its own period');
+    assert.doesNotMatch(read('public/leave/assignLeave.php'), /\(\$end_ts - \$start_ts\) \/ \(60\*60\*24\) \+ 1|DELETE FROM leave_requests/, 'no calendar-day count, no delete');
+    assert.doesNotMatch(read('public/timeAndattendance/cronjobAbsence.php'), /class AbsenceCronJob/);
+    assert.match(read('public/timeAndattendance/cronjobAbsence.php'), /Only attendance approvers can run absence detection/, 'a visitor cannot run it with ?run_cron=1');
+    assert.ok(!fs.existsSync(path.join(root, 'public/shift/autoBalance.php')));
+    assert.doesNotMatch(read('public/shift/shiftAutoBalance.php'), /array_rand|die\("Discord bot token missing/, 'no random shifts; Discord is optional');
+});
+
+test('payroll reads HR3 the way HR3 records it', () => {
+    const hr4 = read('app/Support/hr4.php');
+    assert.match(hr4, /t\.pay_rule IN \('regular', 'special'\)/, 'holiday premiums by pay rule, not by the type name');
+    assert.doesNotMatch(hr4, /stripos\(\$row\['type_name'\], 'Regular'\)/);
+    assert.match(hr4, /status = 'Recorded' AND absence_type = 'Unexcused'/, 'unexcused absences are deducted');
+    assert.match(hr4, /regular_holiday_rest_day_premium/, 'rest-day premium, also on holidays');
+    assert.match(hr4, /hr3_leave_dates_of\(\$leave\)/, 'unpaid leave by the work days it counts');
+    assert.match(hr4, /\$taxable = \$gross - \$conversionPay/, 'converted SIL is not taxed');
+});
+
+test('the migration covers every new column and is safe to run twice', () => {
+    const sql = read('database/migrations/20261216_hr3_process_fixes.sql');
+    for (const column of ['rest_day_work', 'balance_rule', 'count_rule', 'counted_dates', 'converted_days', 'pay_rule', 'endorsed_by', 'approved_by',
+        'swap_employee_id', 'peer_status', 'max_amount', 'receipt_required', 'calc_version', 'absence_deduction', 'rest_day_pay', 'leave_conversion_pay']) {
+        assert.match(sql, new RegExp(`ADD COLUMN IF NOT EXISTS ${column}\\b`), column);
+    }
+    assert.match(sql, /ADD UNIQUE KEY IF NOT EXISTS uniq_balance_year \(employee_id, leave_type_id, year\)/);
+    assert.match(sql, /WHERE h\.holiday_name IN \('Maundy Thursday', 'Good Friday', 'Eid''l Fitr', 'Eid''l Adha'\)/, 'the four regular holidays');
+    assert.doesNotMatch(sql, /^\s*USE\s/m, 'no database name (atiera_db or a copy)');
+});
+
+test('security and clean-up: no unused outside connections, no SQL built from input, private files', () => {
+    for (const file of ['public/timeCheck/verify.php', 'public/timesheet/timesheet_sync_api.php', 'public/timesheet/timesheetSync.php',
+        'public/timesheet/timesheetSyncOnline.php', 'public/api/timesheetApiOnline.php', 'public/syncOnlineToLocal', 'public/settings/syncToCloud.php',
+        'public/api/discord', 'public/shift/autoBalance.php', 'public/timeCheck/models']) {
+        assert.ok(!fs.existsSync(path.join(root, file)), `${file} is removed (not used)`);
+    }
+    // Values from the address, the form or the session never go into the SQL text of these pages.
+    for (const [file, pattern] of Object.entries({
+        'public/claims/claims.php': /WHERE claim_id='\$claimId'/,
+        'public/shift/get_calendar_events.php': /'\{\$employee_id\}'/,
+        'public/shift/download_calendar.php': /'\{\$employee_id\}'/,
+        'public/shift/exportpdf.php': /'\{\$selected_(department|role)\}'/,
+        'public/shift/pdfreport.php': /'\{\$selected_(department|role)\}'/,
+        'public/shift/assignShift.php': /'\{\$loggedInUserId\}'/,
+        'public/leave/assignLeave.php': /'\{\$employeeId\}'/,
+    })) {
+        assert.doesNotMatch(read(file), pattern, file);
+    }
+    assert.match(read('public/shift/get_calendar_events.php'), /hr_can\('schedule\.view', \$calendarOwner\)/, 'only your own calendar or one in your scope');
+
+    // Medical certificates, receipts, clock-in photos and face photos: private, shown only after a permission check.
+    const files = read('app/Support/hr3_files.php');
+    assert.match(files, /hr_private_path\('faces'\)/);
+    const page = read('public/include/hr3File.php');
+    for (const kind of ["case 'leave'", "case 'claim'", "case 'clock_in'", "case 'face'"]) {
+        assert.ok(page.includes(kind), kind);
+    }
+    assert.match(page, /hr3c_can_view\(\$claim\)/);
+    assert.match(read('public/.htaccess'), /uploads\/\(\?:leave_attachments\|reference_image\|attenance\|attendance\)\|claims\/uploads\|timeCheck\/AtieraHr3\|timeCheck\/uploads\)\(\?:\/\|\$\) - \[R=404/);
+    assert.match(read('python/face_service/atiera_face/settings.py'), /reference_root=PROJECT_ROOT \/ "storage" \/ "private" \/ "hr" \/ "faces"/);
+    for (const file of ['public/leave/assignLeave.php', 'public/claims/claims.php', 'public/timeAndattendance/time.php', 'public/user/userProfile.php']) {
+        assert.doesNotMatch(read(file), /hr3_url\(\) \?>\/<\?= htmlspecialchars\(\$(r|row)\['(attachment|file_path|reference_image)'\]\)|imageUrl\(/, `${file} links files through include/hr3File.php`);
+    }
+});
+
+test('process gaps: unscheduled staff in payroll, worked shift times, Manila time, lighter pages', () => {
+    const hr4 = read('app/Support/hr4.php');
+    assert.match(hr4, /const HR4_NO_HR3_RECORD = /);
+    assert.match(read('public/payroll/periods.php'), /if \(\$unscheduled && empty\(\$_POST\['confirm_unscheduled'\]\)\)/, 'approval needs the confirmation');
+    assert.match(hr4, /WHERE \(employee_id = \? OR \(employee_id IS NULL AND user_id = \?\)\) AND status = 'Approved' AND period_start BETWEEN/, 'payroll reads timesheets by employee');
+    assert.match(read('app/Support/face_attendance.php'), /INSERT INTO attendance \(attendance_id, schedule_id, user_id, employee_id,/);
+    assert.match(read('public/shift/addShift.php'), /This shift was already worked, so its times cannot change/);
+    for (const file of ['config/database/connection.php', 'app/Support/hr.php', 'app/Support/hr3_notifications.php']) {
+        assert.match(read(file), /SET time_zone = '\+08:00'/, file);
+    }
+    assert.match(read('public/timesheet/timesheet.php'), /\$_GET\['start_date'\] = date\('Y-m-d', strtotime\('-31 days'\)\)/, 'the timesheet page shows 31 days by default');
+    assert.match(read('public/timeAndattendance/time.php'), /WHERE s\.work_date BETWEEN \? AND \?/, 'the attendance list is limited to a date range');
+    assert.match(read('public/timeAndattendance/time.php'), /attendance_insights_cached\('insights'/, 'the insights are cached');
+    assert.match(read('config/heartbeat.php'), /filemtime\(\$cacheFile\) > time\(\) - 60/, 'one heartbeat a minute, not one per page view');
+    for (const file of ['public/shift/save_schedule.php', 'public/shift/shiftAutoBalance.php']) {
+        assert.doesNotMatch(read(file), /function sendDiscordDM|function loadEnv/, `${file}: Discord through the notification queue, .env through hr3_env()`);
+    }
+    const leavePage = read('public/leave/assignLeave.php');
+    assert.equal((leavePage.match(/^const leaveSelect/gm) || []).length, 1, 'one leaveSelect per view (the employee script used to declare it twice)');
+    assert.doesNotMatch(leavePage + read('public/leave/leaveBalance.php'), /ct\.name = 'Regular'/, 'leave for every active employee');
+});

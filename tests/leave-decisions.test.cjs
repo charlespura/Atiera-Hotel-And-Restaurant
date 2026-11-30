@@ -20,16 +20,28 @@ test('the Leave page decides and deletes only through forms with the page token'
     assert.doesNotMatch(page, /href="\?action=|delete_id=" \+ id/, 'no approve, reject or delete links');
     assert.match(page, /\$_SERVER\['REQUEST_METHOD'\] === 'POST' && isset\(\$_POST\['leave_action'\], \$_POST\['id'\]\)\) \{[\s\S]{0,200}if \(!hr3_form_token_valid\(\)\)/);
     assert.match(page, /\$_SERVER\['REQUEST_METHOD'\] === 'POST' && isset\(\$_POST\['delete_id'\]\)\) \{[\s\S]{0,400}if \(!hr3_form_token_valid\(\)\)/);
-    assert.equal((page.match(/<\?= hr3_form_token_field\(\) \?>/g) || []).length, 2, 'the Approve / Reject form and the delete dialog');
+    // Assign leave, Approve / Reject, the cancel dialog, Request leave and Cancel my leave.
+    assert.equal((page.match(/<\?= hr3_form_token_field\(\) \?>/g) || []).length, 5, 'every form that changes leave carries the token');
+    assert.match(page, /isset\(\$_POST\['add_leave_request'\]\)\) \{\s*if \(!hr3_form_token_valid\(\)\)/);
+    assert.match(page, /isset\(\$_POST\['request_leave'\]\)\) \{[\s\S]{0,200}if \(!hr3_form_token_valid\(\)\)/);
 });
 
 test('the Leave page changes a request only while it is pending, with the balance in the same transaction', () => {
+    // The page calls the leave rules (app/Support/hr3_leave.php); they hold the transaction and the checks.
     const page = read('public/leave/assignLeave.php');
-    assert.match(page, /WHERE leave_request_id = \? AND status = 'Pending'/);
-    assert.match(page, /\} elseif \(\$changed !== 1\) \{\s*\$shiftConn->rollback\(\);\s*\$message = "This leave request was already "/);
-    assert.match(page, /\$shiftConn->begin_transaction\(\);[\s\S]*?used_days = used_days \+ \?[\s\S]*?\$shiftConn->commit\(\);/);
-    assert.match(page, /\$leaveInScope = static function[\s\S]*?\$roles === 'Admin'[\s\S]*?hr3_employee_info\(\$approver\)/, 'Managers act only in their own department');
-    assert.equal((page.match(/\$leaveInScope\(/g) || []).length, 2, 'decisions and deletes');
+    assert.match(page, /hr3_leave_decide\(\$id, \$action,/);
+    assert.match(page, /hr3_leave_cancel\(intval\(\$_POST\['delete_id'\]\)/, 'the old delete cancels: requests stay for the record');
+    assert.doesNotMatch(page, /DELETE FROM leave_requests/, 'leave is never deleted');
+    const rules = read('app/Support/hr3_leave.php');
+    const decide = fn(rules, 'hr3_leave_decide');
+    assert.match(decide, /hr3_can_decide\('leave\.approve', \$employee\)/, 'only the approver of the department, never your own leave');
+    assert.match(decide, /SELECT \* FROM leave_requests WHERE leave_request_id = \? FOR UPDATE/);
+    assert.match(decide, /hr_tx\(function[\s\S]*?FOR UPDATE[\s\S]*?used_days = used_days \+ \?[\s\S]*?WHERE leave_request_id = \? AND status = 'Pending'/,
+        'the balance is re-checked and used in the same transaction as the status change');
+    assert.match(decide, /'at_approval' => true/, 'the days and the balance are checked again when approving');
+    const cancel = fn(rules, 'hr3_leave_cancel');
+    assert.match(cancel, /used_days = GREATEST\(0, used_days - \?\)/, 'cancelling approved leave returns the days');
+    assert.match(cancel, /hr3_absences_uncover\(\$id\)/, 'and the absences it covered are unexcused again');
 });
 
 test('the retired mobile API in chatbotApi.php is gone (it approved leave for any user_id sent to it)', () => {

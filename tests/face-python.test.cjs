@@ -55,23 +55,27 @@ function request(t, { method = 'POST', query = '', body = '', env = {} } = {}) {
     }
 }
 
-test('Face Recognition opens the Python page; the old Face++ page is kept and linked', () => {
+test('Face Recognition is the Python kiosk; the Face++ kiosk is retired', () => {
     const nav = read('public/timeAndattendance/timenavbar.php');
     assert.match(nav, /\/timeCheck\/clockinPython\.php"\s+target="_blank"[\s\S]{0,300}<span>Face Recognition<\/span>/);
-    assert.doesNotMatch(nav, /\/timeCheck\/clockin\.php"/, 'the old page left the tab bar');
-    for (const file of ['public/timeCheck/clockin.php', 'public/timeCheck/verify.php']) {
-        assert.ok(fs.existsSync(path.join(root, file)), file + ' is kept');
+    assert.doesNotMatch(nav, /\/timeCheck\/clockin\.php"/);
+    // No face photo goes to Face++: verify.php is gone, the old addresses only redirect to the Python kiosk.
+    assert.ok(!fs.existsSync(path.join(root, 'public/timeCheck/verify.php')), 'verify.php (Face++ compare) is removed');
+    for (const file of ['public/timeCheck/clockin.php', 'public/timeCheck/clock.php']) {
+        const page = read(file);
+        assert.match(page, /header\('Location: ' \. hr3_url\('\/timeCheck\/clockinPython\.php'\)/, file + ' redirects to the Python kiosk');
+        assert.doesNotMatch(page, /facepp|verify\.php/i);
     }
-    assert.match(read('public/timeCheck/clockin.php'), /action="verify\.php"/, 'and still works on its own');
-    assert.match(read('public/timeCheck/clockinPython.php'), /<a href="clockin\.php">Old Face\+\+ page<\/a>/);
-    const search = read('public/include/search_index.php');
-    assert.match(search, /"title" => "Face Recognition",[\s\S]{0,160}clockinPython\.php/);
-    assert.match(search, /"title" => "Face Recognition \(old Face\+\+ page\)",[\s\S]{0,160}\/timeCheck\/clockin\.php/);
+    for (const file of ['public/user/createUser.php', 'public/timeCheck/clockinPython.php', 'public/include/search_index.php', '.env.example']) {
+        assert.doesNotMatch(read(file), /faceplusplus|FACEPP_|Old Face\+\+ page/i, file + ' has no Face++ left');
+    }
+    assert.ok(!fs.existsSync(path.join(root, 'public/timeCheck/models')), 'the face-api.js models of the old page are gone');
+    assert.match(read('public/include/search_index.php'), /"title" => "Face Recognition",[\s\S]{0,160}clockinPython\.php/);
     assert.match(read('resources/views/auth/login.php'), /\/timeCheck\/clockinPython\.php">Face recognition</);
     const shortcuts = read('config/keyboard-shortcuts.php');
     assert.equal((shortcuts.match(/timeCheck\/clockinPython\.php/g) || []).length, 2, 'Clock In/Out and Face Recognition shortcuts');
     assert.doesNotMatch(shortcuts, /timeCheck\/clockin\.php/);
-    assert.match(read('app/Support/navigation.php'), /'timeCheck' => \['clockin', 'clockinPython',/);
+    assert.match(read('app/Support/navigation.php'), /'timeCheck' => \['clockinPython', 'setOfficeLocation'\]/);
     for (const file of ['app/Support/page_response.php', 'public/assets/js/navigation.js']) {
         assert.match(read(file), /clockin\|clockinPython\|clock/, file + ' keeps the kiosk out of the sidebar shell');
     }
@@ -102,8 +106,8 @@ test('the kiosk page keeps the old steps and sends three frames to verifyPython.
     assert.doesNotMatch(page, /face-api\.js/);
     assert.match(page, /\$hrVisionLocal[\s\S]*'\/assets\/vendor\/mediapipe\/vision_bundle\.js'/, 'MediaPipe from this computer once start.sh downloaded it');
     assert.match(page, /endpoint: 'verifyPython\.php'/);
-    assert.match(page, /geo: 'geoLocation\.php'/, 'the same location check as clockin.php');
-    assert.match(page, /href="clockin\.php"/, 'a way back to the regular page');
+    assert.match(page, /geo: 'geoLocation\.php'/, 'the location check');
+    assert.doesNotMatch(page, /href="clockin\.php"|fallback:/, 'no way back to a Face++ page');
     const js = read('public/assets/js/face-clock-python.js');
     assert.match(js, /frames = \{ main: live\.main\.frame, blink: live\.blink\.frame, move: live\.move\.frame \}/);
     assert.match(js, /categoryName === 'eyeBlinkLeft' \|\| c\.categoryName === 'eyeBlinkRight'/, 'MediaPipe\'s eye-closed scores');
@@ -117,7 +121,7 @@ test('the kiosk page keeps the old steps and sends three frames to verifyPython.
     assert.match(js, /open-meteo\.com/, 'weather as before');
 });
 
-test('the clock in / out rules: same as verify.php, plus clock-out after the shift and overnight mornings', t => {
+test('the clock in / out rules of the kiosk', t => {
     const out = runPhp(t, `
         require getenv('HR_TEST_ROOT') . '/app/Support/face_attendance.php';
         $tz = new DateTimeZone('Asia/Manila');
@@ -125,33 +129,40 @@ test('the clock in / out rules: same as verify.php, plus clock-out after the shi
         $day = ['schedule_id' => 'S1', 'work_date' => '2026-11-30', 'shift_name' => 'Day', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'is_overnight' => 0];
         $open = $day + ['attendance_id' => 'A1', 'clock_in' => '2026-11-30 08:05:00'];
         $night = ['schedule_id' => 'S0', 'work_date' => '2026-11-29', 'shift_name' => 'Night', 'start_time' => '22:00:00', 'end_time' => '06:00:00', 'is_overnight' => 1];
-        $long = ['start_time' => '08:00:00', 'end_time' => '20:00:00'] + $day;
         $cases = [
-            'on time' => fa_decide(null, $day, null, $at('2026-11-30 08:10'), 'Ana'),
-            'early' => fa_decide(null, $day, null, $at('2026-11-30 07:30'), 'Ana'),
+            'on time' => fa_decide(null, $day, null, $at('2026-11-30 08:03'), 'Ana'),
+            'early, inside the 30 minutes' => fa_decide(null, $day, null, $at('2026-11-30 07:35'), 'Ana'),
+            'too early' => fa_decide(null, $day, null, $at('2026-11-30 07:20'), 'Ana'),
+            'late' => fa_decide(null, $day, null, $at('2026-11-30 10:15'), 'Ana'),
             'after the shift' => fa_decide(null, $day, null, $at('2026-11-30 17:30'), 'Ana'),
-            'past the grace minutes' => fa_decide(null, $long, null, $at('2026-11-30 16:30'), 'Ana'),
             'no schedule' => fa_decide(null, null, null, $at('2026-11-30 08:10'), 'Ana'),
             'out at the end of the shift' => fa_decide($open, $day, $open, $at('2026-11-30 17:20'), 'Ana'),
             'double scan' => fa_decide($open, $day, $open, $at('2026-11-30 08:06'), 'Ana'),
             'already out' => fa_decide(null, $day, $open + ['clock_out' => '2026-11-30 17:00:00'], $at('2026-11-30 17:30'), 'Ana'),
             'overnight, next morning' => fa_decide($night + ['attendance_id' => 'A0', 'clock_in' => '2026-11-29 22:01:00'], $day, null, $at('2026-11-30 06:10'), 'Ana'),
             'forgot yesterday' => fa_decide(['work_date' => '2026-11-29', 'clock_in' => '2026-11-29 08:00:00'] + $day, $day, null, $at('2026-11-30 08:10'), 'Ana'),
+            'settings' => fa_decide(null, $day, null, $at('2026-11-30 07:20'), 'Ana', ['early' => 45]),
         ];
-        echo json_encode(array_map(fn($d) => [$d['action'], $d['message'] ?? ''], $cases) + ['hours' => fa_hours_text(8.999)]);
+        echo json_encode(array_map(fn($d) => [$d['action'], $d['message'] ?? '', $d['late_minutes'] ?? null], $cases) + ['hours' => fa_hours_text(8.999)]);
     `);
     if (!out) return;
-    assert.equal(out['on time'][0], 'clock_in');
-    assert.deepEqual(out.early, ['refuse', '⏳ Too early to clock in. Your shift starts at 08:00:00.']);
-    assert.deepEqual(out['after the shift'], ['refuse', 'Too late to clock in. Your shift was 08:00:00 – 17:00:00.']);
-    assert.deepEqual(out['past the grace minutes'], ['refuse', 'You are late. Allowed clock-in until 16:00:00.'], '480 minutes, as verify.php');
+    assert.deepEqual(out['on time'], ['clock_in', '', 0], 'within the 5 grace minutes: not late');
+    assert.deepEqual(out['early, inside the 30 minutes'], ['clock_in', '', 0], 'early clock-in is accepted (paid time still starts at 08:00)');
+    assert.deepEqual(out['too early'], ['refuse', '⏳ Too early to clock in. Clock-in opens at 07:30 (your shift starts at 08:00).', null]);
+    assert.deepEqual(out.late, ['clock_in', '', 135], 'a late clock-in is accepted and the minutes are counted from the shift start (no 8-hour grace)');
+    assert.match(out['after the shift'][1], /shift ended at 17:00\. Ask your manager or HR to enter the attendance/);
     assert.match(out['no schedule'][1], /Ana has no schedule or shift assigned for today/);
-    assert.equal(out['out at the end of the shift'][0], 'clock_out', 'verify.php says "Too late to clock in" here');
-    assert.deepEqual(out['double scan'], ['refuse', 'Ana already clocked in at 08:05.']);
+    assert.equal(out['out at the end of the shift'][0], 'clock_out', 'clock-out after the shift end (overtime) is allowed');
+    assert.equal(out['double scan'][0], 'refuse');
     assert.match(out['already out'][1], /already clocked out for this shift/);
-    assert.equal(out['overnight, next morning'][0], 'clock_out', 'verify.php finds the new day\'s shift and says "Too early"');
+    assert.equal(out['overnight, next morning'][0], 'clock_out', 'an overnight shift is clocked out the next morning');
     assert.equal(out['forgot yesterday'][0], 'clock_in', 'a clock-out missing since yesterday does not block today');
+    assert.equal(out.settings[0], 'clock_in', 'the payroll settings change the window');
     assert.equal(out.hours, '9h 00m');
+
+    const record = read('app/Support/face_attendance.php');
+    assert.match(record, /\$photo = hr3_store_photo\(\$jpeg\);/, 'the camera photo is a private file');
+    assert.doesNotMatch(record, /file_put_contents\(\$photo/);
 });
 
 test('PHP only talks to a service on this computer, with the token', t => {
@@ -187,7 +198,12 @@ test('verifyPython.php: POST only, the location check first, and a non-local ser
     assert.match(endpoint, /FP_ATTEMPTS_PER_MINUTE = 10/, 'tries per minute are limited');
     assert.match(endpoint, /session_write_close\(\); \/\/ the check takes a few seconds/);
     assert.match(endpoint, /hr3_audit\('timeCheck\.face_python\.'/, 'clock-ins and refusals go to the audit trail');
-    assert.match(endpoint, /FP_PHOTO_DIR = __DIR__ \. '\/AtieraHr3\/uploads\/attenance'/, 'photos in the same folder as verify.php');
+    assert.doesNotMatch(endpoint, /AtieraHr3\/uploads/, 'no photo in a public folder');
+    assert.match(endpoint, /\$placeProblem = kiosk_problem\(\$_SESSION\);/, 'registered kiosk, office network and a recent location');
+    const kiosk = read('app/Support/kiosk.php');
+    assert.match(kiosk, /\$_SERVER\['REMOTE_ADDR'\]/, 'the office network check does not trust forwarded headers');
+    assert.match(kiosk, /\(int\) \(\$session\['geo_checked_at'\] \?\? 0\) < time\(\) - KIOSK_GEO_MINUTES \* 60/, 'a location check expires');
+    assert.match(kiosk, /hash\('sha256', \$token\)/, 'only the hash of the kiosk secret is stored');
 });
 
 test('the Python service: settings, ignore rules and its own tests', t => {

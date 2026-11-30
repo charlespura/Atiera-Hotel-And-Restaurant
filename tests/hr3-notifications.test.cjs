@@ -60,9 +60,11 @@ test('messages read naturally', (t) => {
 
 test('every place that changes a schedule tells the employee once per week', () => {
     const writers = {
-        'public/shift/save_schedule.php': 2, 'public/shift/autoBalance.php': 1, 'public/shift/shiftAutoBalance.php': 1,
-        'public/staffing/planner.php': 1, 'app/Services/Chatbot/HrActionTools.php': 1,
+        // The grid, auto-balance, the staffing planner, approved shift requests (app/Support/hr3_shift_requests.php) and ATIERAbot.
+        'public/shift/save_schedule.php': 1, 'public/shift/shiftAutoBalance.php': 1,
+        'public/staffing/planner.php': 1, 'app/Support/hr3_shift_requests.php': 1, 'app/Services/Chatbot/HrActionTools.php': 1,
     };
+    assert.ok(!fs.existsSync(path.join(root, 'public/shift/autoBalance.php')), 'the old unused auto-balance copy (no login check) is gone');
     for (const [file, calls] of Object.entries(writers)) {
         const source = read(file);
         assert.match(source, /hr3_notifications\.php/, `${file} loads the helper`);
@@ -74,23 +76,26 @@ test('every place that changes a schedule tells the employee once per week', () 
 });
 
 test('shift requests go to schedule managers, and decisions to the employee, from every channel', () => {
-    for (const file of ['public/shift/reqShift.php']) {
-        const source = read(file);
-        assert.match(source, /hr3_notify_shift_request_submitted\(/, `${file}: new requests`);
-        assert.equal((source.match(/hr3_notify_shift_request_decided\(\$\w+, true/g) || []).length, 2, `${file}: approved, and filed by an Admin or Manager`);
-        assert.match(source, /hr3_notify_shift_request_decided\(\$\w+, false/, `${file}: rejected`);
-    }
-    for (const file of ['public/api/discord/requestShift.php', 'public/api/discord/process_shift_request.php']) {
-        assert.match(read(file), /hr3_notify_shift_request_submitted\(\$request_id, hr3_employee_info\(/, `${file}: requests from Discord`);
-    }
+    // The page uses the shift request rules; they notify: new requests, a swap the co-worker accepted, and decisions.
+    assert.match(read('public/shift/reqShift.php'), /require_once __DIR__ \. '\/\.\.\/\.\.\/app\/Support\/hr3_shift_requests\.php';/);
+    const rules = read('app/Support/hr3_shift_requests.php');
+    assert.match(rules, /hr3_notifications\.php/);
+    assert.equal((rules.match(/hr3_notify_shift_request_submitted\(\$\w+\)/g) || []).length, 2, 'a new request, and a swap once the co-worker accepted');
+    assert.match(rules, /hr3_notify_shift_request_decided\(\$requestId, \$approve\)/, 'approved or rejected');
+    assert.match(rules, /hr3_notify_employee\(\(string\) \$swap\['employee_id'\], 'employee_shift_requests'/, 'the co-worker is asked to accept a swap');
+    // The Discord bot commands (public/api/discord/) were not used and had no signature check: removed. Shift requests
+    // are filed in Shift → Request Shift; Discord still delivers the notifications.
+    assert.ok(!fs.existsSync(path.join(root, 'public/api/discord')), 'no unsigned Discord request endpoint');
     assert.match(helper, /hr3_notify_approvers\('schedule\.manage', \$info\[1\], 'employee_shift_requests'/);
 });
 
 test('approved requests are applied once, when approved', () => {
     const page = read('public/shift/reqShift.php');
     assert.doesNotMatch(page, /Sync all approved requests/, 'opening the page re-applied every approved request');
-    assert.equal((page.match(/reqshift_apply_to_schedule\(\$shiftConn,/g) || []).length, 2, 'the Approve button and Admin/Manager requests');
-    assert.match(page, /str_replace\(' ', '_', strtolower\(trim\(\$reqType\)\)\)/, 'the database spells it "half day"');
+    assert.doesNotMatch(page, /INSERT INTO employee_schedules|DELETE FROM employee_schedules/, 'the page never writes schedules itself');
+    const rules = read('app/Support/hr3_shift_requests.php');
+    assert.equal((rules.match(/hr3sr_apply\(\$changes\)/g) || []).length, 1, 'only an approval applies a request, once, after the status changed');
+    assert.match(rules, /function hr3sr_type[\s\S]*?str_replace\(' ', '_', strtolower\(trim\(\$name\)\)\)/, 'the database spells it "half day"');
 });
 
 test('leave messages read naturally', (t) => {
@@ -123,7 +128,9 @@ test('leave messages read naturally', (t) => {
 test('leave requests go to leave approvers, and decisions and balances to the employee, from every channel', () => {
     const calls = {
         // file: [requests filed, decisions, balances given or changed]
-        'public/leave/assignLeave.php': [2, 1, 0],
+        // The Leave page files, decides and cancels through app/Support/hr3_leave.php, which notifies.
+        'public/leave/assignLeave.php': [0, 0, 0],
+        'app/Support/hr3_leave.php': [1, 2, 0],
         'public/leave/leaveBalance.php': [0, 0, 2],
         'public/leave/employeeLeaveBalance.php': [0, 0, 1],
         'app/Services/Chatbot/HrActionTools.php': [0, 1, 0],
@@ -173,12 +180,14 @@ test('claim messages read naturally', (t) => {
 test('submitted claims go to claim approvers, and decisions to the employee, from every channel', () => {
     const calls = {
         // file: [submitted, decided]
-        'public/claims/claims.php': [1, 3],
-        'public/claims/viewAssignClaim.php': [1, 3],
+        // Both claim pages use app/Support/hr3_claims.php: submitted (to the department), approved, rejected, cancelled.
+        'public/claims/claims.php': [0, 0],
+        'public/claims/viewAssignClaim.php': [0, 0],
+        'app/Support/hr3_claims.php': [1, 3],
     };
     for (const [file, [submitted, decided]] of Object.entries(calls)) {
         const source = read(file);
-        assert.match(source, /hr3_notifications\.php/, `${file} loads the helper`);
+        assert.match(source, /hr3_notifications\.php|hr3_claims\.php/, `${file} loads the helper`);
         assert.equal((source.match(/hr3_claim_submitted\(/g) || []).length, submitted, `${file}: submitted claims`);
         assert.equal((source.match(/hr3_claim_decided\(/g) || []).length, decided, `${file}: approvals, rejections, payments and cancellations`);
     }
@@ -186,6 +195,7 @@ test('submitted claims go to claim approvers, and decisions to the employee, fro
     assert.match(helper, /hr3_notify_approvers\('disbursement\.release', null, 'fin_vouchers'/, 'approved peso claims go to FIN → Payments, like approved payroll');
     assert.match(helper, /hr3_notify_approvers\('claims\.pay', /, 'other currencies go to whoever marks claims paid');
     assert.match(helper, /if \(!\$claim \|\| \$claim\['status'\] !== 'Submitted'\) \{\s*return 0;/, 'a draft tells nobody');
+    assert.match(read('app/Support/hr3_claims.php'), /hr3_notify_approvers\('claims\.approve', null, 'claims'/, 'an endorsed claim goes to Finance / Admin');
     const fin = read('app/Support/fin.php');
     assert.match(fin, /'Claim paid',/, 'FIN → Payments sends its own message with the payment method');
     assert.doesNotMatch(fin, /hr3_claim_decided|hr3_notifications/, 'so it does not send a second one');
@@ -207,9 +217,9 @@ test('timesheet and attendance messages read naturally', (t) => {
 test('timesheets: new ones go to timesheet approvers once a day, decisions to the employee, from every channel', () => {
     const calls = {
         // file: [timesheets made, decisions]
-        'public/timesheet/timesheet.php': [1, 2],
+        'public/timesheet/timesheet.php': [1, 1],
         'public/timesheet/timesheet15day.php': [1, 1],
-        'public/timesheet/timesheet_action.php': [0, 2],
+        'public/timesheet/timesheet_action.php': [0, 1],
     };
     for (const [file, [made, decided]] of Object.entries(calls)) {
         const source = read(file);
@@ -218,11 +228,13 @@ test('timesheets: new ones go to timesheet approvers once a day, decisions to th
         assert.equal((source.match(/hr3_timesheets_decided\(/g) || []).length, decided, `${file}: approvals and rejections`);
     }
     for (const file of ['public/timesheet/timesheet.php', 'public/timesheet/timesheet15day.php']) {
-        assert.match(read(file), /\$timesheetsSince = \$mainConn->query\('SELECT NOW\(\)'\)->fetch_row\(\)\[0\];[^\n]*\n\$mainConn->query\(\$syncSql\);\nhr3_timesheets_waiting\(\$timesheetsSince\);/,
-            `${file}: the time is taken on the connection that makes the timesheets`);
+        assert.match(read(file), /\$timesheetsSince = \(string\) hr_val\('SELECT NOW\(\)'\);[^\n]*\ntry \{\n    hr3_timesheet_sync\([\s\S]{0,200}hr3_timesheets_waiting\(\$timesheetsSince\);/,
+            `${file}: the time is taken on the connection that makes the timesheets (hr_db(), used by hr3_timesheet_sync())`);
     }
-    for (const file of ['public/syncOnlineToLocal/timesheetOnlineToLocal.php', 'public/timesheet/timesheetSyncOnline.php', 'public/timesheet/timesheet_sync_api.php', 'public/timesheet/timesheetSync.php']) {
-        assert.doesNotMatch(read(file), /hr3_timesheets_|hr3_notifications/, `${file} only copies timesheets, so it never notifies`);
+    // The timesheet cloud sync was not used, had no key and wrote any status it was sent: removed.
+    for (const file of ['public/syncOnlineToLocal', 'public/timesheet/timesheetSyncOnline.php', 'public/timesheet/timesheet_sync_api.php',
+        'public/timesheet/timesheetSync.php', 'public/api/timesheetApiOnline.php', 'public/settings/syncToCloud.php']) {
+        assert.ok(!fs.existsSync(path.join(root, file)), `${file} is removed`);
     }
     assert.match(helper, /hr3_notify_approvers\('timesheet\.approve', \$departmentId \?: null, 'timesheet', 'waiting:'[\s\S]*?'once' => true/, 'at most once a day per department');
     assert.match(helper, /if \(!empty\(\$options\['once'\]\) && hr3n_rows\(/, "'once' skips a notification the person already has");

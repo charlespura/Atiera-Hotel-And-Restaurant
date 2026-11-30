@@ -119,12 +119,12 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `timeAndattendance/anomaly_checker.php`
 - `timeAndattendance/cronjobAbsence.php`
 - `timeAndattendance/cctvMonitoring.php`
-- `timeCheck/clockin.php`
-- `timeCheck/verify.php`
+- `timeCheck/clockinPython.php` (the kiosk: local Python face service; `clockin.php` and `clock.php` redirect to it)
+- `timeCheck/verifyPython.php`
 - `timeCheck/geoLocation.php`
 - `timeCheck/addGeolocation.php`
-- `timeCheck/setOfficeLocation.php`
-- `timeCheck/clock.php`
+- `timeCheck/setOfficeLocation.php` (office locations, registered kiosk devices, office network)
+- `include/hr3File.php` (private HR3 files after a permission check)
 
 ### Features
 - Attendance log viewing.
@@ -195,9 +195,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `timesheet/timesheet15day.php`
 - `timesheet/fetch_timesheet_details.php`
 - `timesheet/timesheet_action.php`
-- `timesheet/timesheetSync.php`
-- `timesheet/timesheetSyncOnline.php`
-- `timesheet/timesheet_sync_api.php`
 - `timesheet/manageAllowedLocation.php`
 
 ### Features
@@ -338,7 +335,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `settings/process_discord_notifications_cron.php` (admins only from the web)
 - `settings/system_health.php`
 - `settings/module_name.php`
-- `settings/syncToCloud.php`
 
 ### Features
 - Admin notification management table, filtered by type, department, alerts, read state and date.
@@ -428,7 +424,7 @@ Removed on 2026-11-29: the mobile app is no longer built or used, and its endpoi
 
 ## 14. Public/Integration APIs (removed)
 
-On 2026-11-27 the integration APIs for other teams were removed, because every ATIERA department is now built in this one system and they connect through the shared database (see [LOG1 and FIN](log1-fin.md)): `employeesApi`, `timesheetApi`, `scheduleApi`, `scheduleManagerApi`, `leaveApi`, `leaveReqApi`, `leaveApihr2`, `hr4ApiLeave`, `claimsApi`, `claimsApprove`, `core1ApiShift`, `core2ApiShift`, `TimeandAttendance` and `timetable`. The attendance anomaly checker reads the database directly. Kept: the chatbot endpoints (`api/chatbot.php`, `api/chatbotApi.php`), `api/timesheetApiOnline.php` (online-to-local sync), `api/discord/`. The mobile app APIs (`mobileAppApi/`) were removed on 2026-11-29.
+On 2026-11-27 the integration APIs for other teams were removed, because every ATIERA department is now built in this one system and they connect through the shared database (see [LOG1 and FIN](log1-fin.md)): `employeesApi`, `timesheetApi`, `scheduleApi`, `scheduleManagerApi`, `leaveApi`, `leaveReqApi`, `leaveApihr2`, `hr4ApiLeave`, `claimsApi`, `claimsApprove`, `core1ApiShift`, `core2ApiShift`, `TimeandAttendance` and `timetable`. The attendance anomaly checker reads the database directly. Kept: the chatbot endpoints (`api/chatbot.php`, `api/chatbotApi.php`). The mobile app APIs (`mobileAppApi/`) were removed on 2026-11-29. On 2026-11-30 the unused outside connections of HR3 were removed too: the Face++ kiosk (`timeCheck/verify.php`), the timesheet cloud sync (`api/timesheetApiOnline.php`, `timesheet/timesheet_sync_api.php`, `timesheet/timesheetSync.php`, `timesheet/timesheetSyncOnline.php`, `syncOnlineToLocal/`, Settings → Sync To Cloud) and the Discord bot commands (`api/discord/`); Discord notifications stay ([HR3 processes](hr3-processes.md)).
 
 ## 15. ADM Administrative Department
 
@@ -452,11 +448,8 @@ Suppliers, purchase requests with a budget check, quotations and purchase orders
 
 ## 16. Sync And Sample Utilities
 
-### Main files
-- `syncOnlineToLocal/timesheetOnlineToLocal.php`
-
-### Features
-- Sync timesheets from cloud to local database.
+There is no sync any more: the timesheet cloud sync (`syncOnlineToLocal/`, `api/timesheetApiOnline.php` and the
+`timesheet/*Sync*` files) was not used and was removed on 2026-11-30. One system, one database.
 
 The `sampleSync/` todo experiments, `api/fullApi.php` (whole tables without login) and `api/leavereqSample.php` (unchecked upload) were removed on 2026-11-21 as security risks; see [security audit](security-audit.md).
 

@@ -57,9 +57,10 @@ test('legacy shell defaults to the dashboard when hosted at the document root', 
 });
 
 test('legacy shell handles standalone clock-in bookmarks directly', t => {
-    const response = request(t, { page: '/AtieraHotelAndRestaurant/timeCheck/clockin?embed=1&station=lobby' });
+    // The kiosk is clockinPython.php (the old Face++ clockin.php only redirects there).
+    const response = request(t, { page: '/AtieraHotelAndRestaurant/timeCheck/clockinPython?embed=1&station=lobby' });
     if (!response) return;
-    assert.match(response.headers, /^Location: \/AtieraHotelAndRestaurant\/timeCheck\/clockin.php\?station=lobby\r?$/m);
+    assert.match(response.headers, /^Location: \/AtieraHotelAndRestaurant\/timeCheck\/clockinPython.php\?station=lobby\r?$/m);
     assert.equal(response.body, '');
 });
 
