@@ -1,7 +1,6 @@
 <?php
 /**
- * Endpoint of the Python clock-in page (clockinPython.php). JSON in, JSON out; clockin.php and verify.php
- * are not used or changed by it.
+ * Endpoint of the clock-in kiosk (clockinPython.php). JSON in, JSON out.
  *
  *   POST ?action=status   is the Python face service running, how many staff faces are ready; after the
  *                         location check it also sends users.reference_image, so new or changed photos are read
@@ -154,7 +153,7 @@ if ($jpeg === false || strlen($jpeg) < 1000) {
 $db = fp_db();
 $call = hr3_face_service_call('POST', '/verify', ['frames' => $frames, 'users' => hr3_face_reference_users($db)], 45);
 if (!$call['ok']) {
-    fp_reply(['ok' => false, 'type' => 'error', 'code' => 'service_off', 'message' => $call['error'], 'fallback' => 'clockin.php'], 503);
+    fp_reply(['ok' => false, 'type' => 'error', 'code' => 'service_off', 'message' => $call['error']], 503);
 }
 $check = (array) $call['data'];
 

@@ -2,8 +2,7 @@
 /**
  * Clock in / clock out after a face match, for the Python clock-in page (public/timeCheck/verifyPython.php).
  *
- * Same tables and photo folders as public/timeCheck/verify.php, which now uses these rules too, so both kiosks
- * decide the same way (docs/hr3-processes.md):
+ * The rule for the clock-in kiosk (docs/hr3-processes.md); the old Face++ kiosk was retired:
  *   clock in   on a scheduled shift (today's, or last night's overnight shift), from attendance_early_minutes
  *              (30) before the start until the shift ends. Paid time still starts at the shift start; a clock-in
  *              later than attendance_grace_minutes (5) is late, counted from the start (app/Support/hr3_time.php).
@@ -156,7 +155,7 @@ function fa_attendance_for(mysqli $db, string $scheduleId, string $userId): ?arr
     return $row ?: null;
 }
 
-/** "8h 05m" from hours, as verify.php shows it. */
+/** "8h 05m" from hours. */
 function fa_hours_text(float $hours): string
 {
     $whole = (int) floor($hours);

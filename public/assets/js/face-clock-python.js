@@ -178,7 +178,8 @@
             method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' }
         }).then(function (res) { return res.json(); }).then(function (data) {
             service = data.service || 'off';
-            var fallback = ' <a href="' + escapeHtml(cfg.fallback) + '">Use the old Face++ page</a>.';
+            // There is no other kiosk: when the service is off, HR enters the attendance (Time & Attendance → Manual entry).
+            var fallback = ' Until then, ask HR to enter the attendance.';
             if (service === 'not_set_up') {
                 facesReady = false;
                 setChip('Face service not set up', 'off');
@@ -187,7 +188,7 @@
                 facesReady = false;
                 setChip('Face service off', 'off');
                 setBanner('⚠️ The Python face service is off. Start it in Terminal with '
-                    + '<code>python/face_service/start.sh</code>, or' + fallback, 'off');
+                    + '<code>python/face_service/start.sh</code>.' + fallback, 'off');
                 statusTimer = setTimeout(checkService, 8000);
             } else {
                 var faces = data.faces || {};

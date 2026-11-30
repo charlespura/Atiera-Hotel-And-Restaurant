@@ -63,8 +63,7 @@ $stack = [
     [
         'title' => 'AI / Vision / Identity Features',
         'items' => [
-            'face-api.js',
-            'Face++ API',
+            'Python face service (OpenCV YuNet + SFace, MediaPipe), on this computer only',
             'Gemini API',
             'Google Authenticator TOTP',
             'Google reCAPTCHA'

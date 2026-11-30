@@ -104,8 +104,8 @@ function hr3_navigation_pages(): array
         'restaurant' => ['pos', 'kitchen', 'tables', 'menu', 'banquets'],
         'fleet' => ['trips', 'vehicles', 'costs'],
         'staffing' => ['planner'],
-        'timeCheck' => ['clockin', 'clockinPython', 'clock', 'setOfficeLocation'],
-        'settings' => ['notificationManagement', 'notificationPreferences', 'viewNotification', 'emailNotification', 'email_dashboard', 'discord_management_notification', 'system_health', 'module_name', 'syncToCloud'],
+        'timeCheck' => ['clockinPython', 'setOfficeLocation'], // clockin.php and clock.php only redirect to clockinPython.php
+        'settings' => ['notificationManagement', 'notificationPreferences', 'viewNotification', 'emailNotification', 'email_dashboard', 'discord_management_notification', 'system_health', 'module_name'],
         'user' => ['userProfile', 'userLog', 'createUser', 'roleType', 'changePassword', 'pdfReportPassword', 'setting', 'profile', 'privacyPolicy', 'terms', 'quick_signin', 'security'],
         'include' => ['systemHelp', 'downloadApp'],
     ];
@@ -164,9 +164,10 @@ function hr3_resolve_legacy_page($requested, string $siteRoot, string $basePath)
         }
     }
 
-    // Older bookmarks used both spellings for the standalone clock-in screen.
-    if ($path === '/timeCheck/clockin') {
-        $path .= '.php';
+    // Older bookmarks of the clock-in screen (with or without .php, and the retired Face++ pages clockin / clock)
+    // open the Python kiosk.
+    if (in_array($path, ['/timeCheck/clockin', '/timeCheck/clockin.php', '/timeCheck/clock', '/timeCheck/clock.php', '/timeCheck/clockinPython'], true)) {
+        $path = '/timeCheck/clockinPython.php';
     }
     $allowed = [];
     foreach (hr3_navigation_pages() as $module => $pages) {

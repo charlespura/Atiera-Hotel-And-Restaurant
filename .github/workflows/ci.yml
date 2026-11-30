@@ -38,7 +38,7 @@ jobs:
       - name: Install PHP packages
         run: composer install --no-interaction --no-progress --prefer-dist
 
-      # tests/face-python.test.cjs runs the Python face service's own tests when this .venv exists (Face++ is faked).
+      # tests/face-python.test.cjs runs the Python face service's own tests when this .venv exists (a fake engine stands in for the models).
       - name: Install the Python face service packages (python/face_service)
         run: |
           python3 -m venv python/face_service/.venv

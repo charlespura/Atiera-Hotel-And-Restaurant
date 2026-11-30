@@ -79,7 +79,6 @@ function hr_page_access_rules(): array
         // Settings (same audience as the Settings tab bar)
         'user/pdfReportPassword.php' => $adminsAndManagers,
         'settings/notificationManagement.php' => $adminsAndManagers,
-        'settings/syncToCloud.php' => $adminsAndManagers,
         'settings/emailNotification.php' => ['user.manage', 'all'],
         'settings/email_dashboard.php' => ['user.manage', 'all'],
         'settings/system_health.php' => $admins,

@@ -66,12 +66,6 @@ $SEARCH_PAGES = [
         "roles" => ["Admin"]
     ],
     [
-        "title" => "Face Recognition (old Face++ page)",
-        "keywords" => ["face", "camera", "clock in", "face++", "old"],
-        "url" => hr3_url('/timeCheck/clockin.php'),
-        "roles" => ["Admin"]
-    ],
-    [
         "title" => "Allowed Location",
         "keywords" => ["location", "office location"],
         "url" => hr3_url('/timeCheck/setOfficeLocation.php'),
@@ -248,12 +242,6 @@ $SEARCH_PAGES = [
         "title" => "Notification Management",
         "keywords" => ["notification"],
         "url" => hr3_url('/settings/notificationManagement.php'),
-        "roles" => ["Admin", "Manager"]
-    ],
-    [
-        "title" => "Sync To Cloud",
-        "keywords" => ["sync", "cloud"],
-        "url" => hr3_url('/settings/syncToCloud.php'),
         "roles" => ["Admin", "Manager"]
     ],
     [
