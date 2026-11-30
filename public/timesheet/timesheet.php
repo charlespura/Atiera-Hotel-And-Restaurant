@@ -1059,36 +1059,19 @@ if(isset($_GET['export'])) {
 <head>
 <meta charset="UTF-8">
 <title>Timesheet | View Timesheet</title>
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="icon" type="image/png" href="../picture/logo2.png" />
 <style>
-.timesheet-highlight {
-    outline: 2px solid #f59e0b;
-    background-color: #fffbeb;
-}
-/* Keep dates and durations readable when browser zoom reduces the viewport. */
-.timesheet-records { min-width: 0; width: 100%; max-width: 100%; }
-.timesheet-table-toolbar, .timesheet-table-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-.timesheet-table-viewport {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-}
-#timesheetTable { min-width: 76rem; table-layout: auto; }
-#timesheetTable .timesheet-employee { min-width: 10rem; }
-#timesheetTable .timesheet-period { min-width: 13rem; white-space: nowrap; }
+.timesheet-highlight > td { background-color: #fffbeb !important; }
+.timesheet-highlight > td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+#timesheetTable .timesheet-period,
 #timesheetTable .timesheet-duration { white-space: nowrap; font-variant-numeric: tabular-nums; }
-#timesheetTable .timesheet-remarks { min-width: 13rem; max-width: 24rem; overflow-wrap: anywhere; }
-#timesheetTable .timesheet-period-separator { padding-inline: 4px; color: var(--muted); }
+#timesheetTable .timesheet-remarks { min-width: 12rem; max-width: 22rem; overflow-wrap: anywhere; }
+.ts-field { display: flex; flex-direction: column; gap: 4px; }
+.ts-field label { font-size: .75rem; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; }
 </style>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -1098,706 +1081,485 @@ document.addEventListener("DOMContentLoaded", function () {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden">
+<body class="h-screen overflow-hidden bg-gray-100">
+<?php
+$canEdit = in_array($role, ['Manager', 'Admin']);
+$userDeptId = $_SESSION['department_id'] ?? '';
+
+// Filters from GET
+$employeeName   = $_GET['employee_name'] ?? '';
+$selectedDept   = $_GET['department'] ?? ($role == 'Manager' ? $userDeptId : '');
+$selectedPos    = $_GET['position'] ?? '';
+$selectedStatus = $_GET['status'] ?? '';
+$startDate      = $_GET['start_date'] ?? '';
+$endDate        = $_GET['end_date'] ?? '';
+
+// Admin sees every position; a manager only the positions in their department.
+if ($role === 'Admin') {
+    $posStmt = $empConn->prepare("SELECT position_id, title FROM positions ORDER BY title");
+} else {
+    $posStmt = $empConn->prepare("
+        SELECT DISTINCT p.position_id, p.title
+        FROM positions p
+        JOIN employees e ON e.position_id = p.position_id
+        WHERE e.department_id = ?
+        ORDER BY p.title
+    ");
+    $posStmt->bind_param("s", $userDeptId);
+}
+$posStmt->execute();
+$posRes = $posStmt->get_result();
+
+// Totals for the cards, from the filtered rows
+$totalEntries = $res ? $res->num_rows : 0;
+$totalHoursSum = 0;
+$pendingCount = 0;
+$totalOvertime = 0;
+if ($res && $totalEntries > 0) {
+    $res->data_seek(0);
+    while ($row = $res->fetch_assoc()) {
+        $totalHoursSum += floatval($row['total_hours']);
+        if ($row['status'] == 'Pending') $pendingCount++;
+        $totalOvertime += floatval($row['overtime_hours']);
+    }
+    $res->data_seek(0);
+}
+
+$statusBadge = static fn ($status) => $status === 'Approved' ? 'bg-green-100 text-green-700'
+    : ($status === 'Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700');
+$fmtHours = static function ($value) {
+    $value = floatval($value);
+    $h = floor($value);
+    $m = round(($value - $h) * 60);
+    return $h . 'h ' . str_pad((string) $m, 2, '0', STR_PAD_LEFT) . 'm';
+};
+$thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider';
+?>
+
 <div class="flex h-full">
     <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+
     <div class="flex-1 flex flex-col overflow-y-auto">
         <main class="p-6 space-y-4">
+
+            <!-- Header -->
             <div class="flex items-center justify-between border-b">
-                <h2 class="text-xl font-semibold text-gray-800">Timesheet | View Timesheet</h2>
+                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Timesheet | View Timesheet</h2>
                 <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
             </div>
 
             <?php include __DIR__ . '/timesheetnavbar.php'; ?>
 
-         <div class="bg-white shadow-md rounded-2xl p-6 md:p-10 w-full mx-auto mt-6 mb-10">
-    <div class="max-w-7xl mx-auto">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-2xl font-bold flex items-center gap-2">
-                <i data-lucide="clock"></i>
-                Timesheet Management (<?= htmlspecialchars($role) ?>)
-            </h1>
+            <!-- Page Body -->
+            <div class="bg-white shadow-md rounded-2xl p-6 md:p-10 w-full mx-auto mt-10 mb-10">
 
-            <?php if (in_array($role, ['Admin', 'Manager'])): ?>
-            <!-- Timesheet report: summary totals, department, position and approver, for the current filters.
-                 The table's own PDF / Excel buttons export only what the table shows. -->
-            <span class="flex flex-wrap items-center gap-2" aria-label="Timesheet report">
-                <?php foreach (['pdf' => ['file-text', 'Report PDF'], 'excel' => ['file-spreadsheet', 'Report Excel'], 'csv' => ['file', 'Report CSV']] as $format => [$icon, $label]): ?>
-                <a class="ui-action" href="?<?= htmlspecialchars(http_build_query(array_merge($_GET, ['export' => $format])), ENT_QUOTES) ?>"
-                   <?= $format === 'pdf' ? 'target="_blank" rel="noopener"' : '' ?>><i data-lucide="<?= $icon ?>" class="w-4 h-4"></i> <?= $label ?></a>
-                <?php endforeach; ?>
-            </span>
-            <?php endif; ?>
-        </div>
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-semibold">Timesheets</h2>
+                        <p class="text-sm text-gray-500 mt-1">
+                            <?= $role === 'Employee' ? 'Your daily timesheets' : 'Review and approve daily timesheets' ?>
+                            <?php if ($startDate && $endDate): ?>
+                                &middot; <?= htmlspecialchars(date('M d, Y', strtotime($startDate))) ?> – <?= htmlspecialchars(date('M d, Y', strtotime($endDate))) ?>
+                            <?php endif; ?>
+                        </p>
+                    </div>
 
-        <?php $canEdit = in_array($role, ['Manager', 'Admin']); ?>
-        
-<?php
-// Current role
-$roles = $_SESSION['roles'] ?? 'Employee';
-$roleArray = explode(',', $roles);
-$role = trim($roleArray[0]);
+                    <?php if (in_array($role, ['Admin', 'Manager'])): ?>
+            <!-- Timesheet report: summary totals, department, position and approver, for the current filters. -->
+                    <div class="flex flex-wrap items-center gap-2" aria-label="Timesheet report">
+                        <?php foreach (['pdf' => ['file-text', 'PDF'], 'excel' => ['file-spreadsheet', 'Excel'], 'csv' => ['file', 'CSV']] as $format => [$icon, $label]): ?>
+                        <a class="ui-button ui-button-secondary inline-flex items-center gap-2 px-4 py-2 rounded border text-sm"
+                           href="?<?= htmlspecialchars(http_build_query(array_merge($_GET, ['export' => $format])), ENT_QUOTES) ?>"
+                           <?= $format === 'pdf' ? 'target="_blank" rel="noopener"' : '' ?>>
+                            <i data-lucide="<?= $icon ?>" aria-hidden="true"></i> <?= $label ?>
+                        </a>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
 
-// Manager's department
-$userDeptId = $_SESSION['department_id'] ?? '';
+                <!-- Summary -->
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+                    <?php foreach ([
+                        ['Total entries', $totalEntries, 'file-text', 'text-blue-600 bg-blue-50'],
+                        ['Total hours', number_format($totalHoursSum, 1) . 'h', 'clock', 'text-green-600 bg-green-50'],
+                        ['Pending', $pendingCount, 'hourglass', 'text-yellow-600 bg-yellow-50'],
+                        ['Overtime', number_format($totalOvertime, 1) . 'h', 'trending-up', 'text-purple-600 bg-purple-50'],
+                        ['Average / day', ($totalEntries ? number_format($totalHoursSum / $totalEntries, 1) : '0') . 'h', 'bar-chart-2', 'text-indigo-600 bg-indigo-50'],
+                    ] as [$label, $value, $icon, $tone]): ?>
+                    <div class="border border-gray-200 rounded-xl p-4 flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 <?= $tone ?>">
+                            <i data-lucide="<?= $icon ?>" class="w-5 h-5" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider"><?= $label ?></p>
+                            <p class="text-xl font-semibold text-gray-800"><?= $value ?></p>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
 
-// Filters from GET
-$employeeName   = $_GET['employee_name'] ?? '';
-$selectedDept   = $_GET['department'] ?? ($role=='Manager' ? $userDeptId : '');
-$selectedPos    = $_GET['position'] ?? '';
-$selectedStatus = $_GET['status'] ?? '';
-$startDate      = $_GET['start_date'] ?? '';
-$endDate        = $_GET['end_date'] ?? '';
-?>
+                <?php if ($canEdit): ?>
+                <!-- Filters -->
+                <form method="GET" id="filterForm" class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end">
+                    <div class="ts-field lg:col-span-2">
+                        <label for="employeeInput">Employee</label>
+                        <input type="text" id="employeeInput" name="employee_name" class="w-full p-2 border rounded bg-white"
+                               placeholder="Type a name..." value="<?= htmlspecialchars($employeeName) ?>">
+                    </div>
 
-<?php
-// For admin, fetch all positions
-if ($role === 'Admin') {
-    $posSql = "SELECT position_id, title FROM positions";
-} else {
-    // Manager: fetch only positions of employees in their department
-    $posSql = "
-        SELECT DISTINCT p.position_id, p.title
-        FROM positions p
-        JOIN employees e 
-          ON e.position_id = p.position_id
-        WHERE e.department_id = ?
-    ";
-}
-$posStmt = $empConn->prepare($posSql);
-if ($role !== 'Admin') {
-    $posStmt->bind_param("s", $userDeptId);
-}
-$posStmt->execute();
-$posRes = $posStmt->get_result();
-?>
+                    <div class="ts-field">
+                        <label for="filterDepartment">Department</label>
+                        <select id="filterDepartment" name="department" class="w-full p-2 border rounded bg-white" onchange="this.form.submit()" <?= $role == 'Manager' ? 'disabled' : '' ?>>
+                            <option value="">All</option>
+                            <?php if ($deptRes) {
+                                $deptRes->data_seek(0);
+                                while ($dept = $deptRes->fetch_assoc()):
+                                    if ($role == 'Manager' && $dept['department_id'] != $userDeptId) continue; ?>
+                                <option value="<?= htmlspecialchars($dept['department_id']) ?>" <?= $selectedDept == $dept['department_id'] ? 'selected' : '' ?>><?= htmlspecialchars($dept['name']) ?></option>
+                            <?php endwhile; } ?>
+                        </select>
+                        <?php if ($role == 'Manager'): ?>
+                            <input type="hidden" name="department" value="<?= htmlspecialchars($userDeptId) ?>">
+                        <?php endif; ?>
+                    </div>
 
-<?php if (in_array($role, ['Admin', 'Manager'])): ?>
-<form method="GET" class="mb-6 flex flex-wrap gap-2 items-end" id="filterForm">
+                    <div class="ts-field">
+                        <label for="filterPosition">Position</label>
+                        <select id="filterPosition" name="position" class="w-full p-2 border rounded bg-white" onchange="this.form.submit()">
+                            <option value="">All</option>
+                            <?php while ($pos = $posRes->fetch_assoc()): ?>
+                                <option value="<?= htmlspecialchars($pos['position_id']) ?>" <?= $selectedPos == $pos['position_id'] ? 'selected' : '' ?>><?= htmlspecialchars($pos['title']) ?></option>
+                            <?php endwhile; ?>
+                        </select>
+                    </div>
 
-    <!-- Employee Name -->
-    <div class="flex flex-col">
-        <label class="text-sm">Employee</label>
-      <input type="text" 
-       id="employeeInput"
-       name="employee_name" 
-       class="border rounded px-2 py-1 w-full md:w-48" 
-       placeholder="Type employee..." 
-       value="<?= htmlspecialchars($employeeName) ?>">
+                    <div class="ts-field">
+                        <label for="filterStatus">Status</label>
+                        <select id="filterStatus" name="status" class="w-full p-2 border rounded bg-white" onchange="this.form.submit()">
+                            <option value="">All</option>
+                            <?php foreach (['Pending', 'Approved', 'Rejected'] as $s): ?>
+                                <option value="<?= $s ?>" <?= $selectedStatus == $s ? 'selected' : '' ?>><?= $s ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
 
-    </div>
+                    <div class="ts-field">
+                        <label for="filterStart">From</label>
+                        <input type="date" id="filterStart" name="start_date" class="w-full p-2 border rounded bg-white" value="<?= htmlspecialchars($startDate) ?>" onchange="this.form.submit()">
+                    </div>
 
-    <!-- Department -->
-    <div class="flex flex-col">
-        <label class="text-sm">Department</label>
-        <select name="department" class="border rounded px-2 py-1 w-full md:w-48" onchange="this.form.submit()" <?= $role=='Manager' ? 'disabled' : '' ?>>
-            <option value="">All</option>
-            <?php 
-            if ($deptRes) {
-                $deptRes->data_seek(0);
-                while($dept = $deptRes->fetch_assoc()):
-                    // Managers only see their own department
-                    if ($role=='Manager' && $dept['department_id'] != $userDeptId) continue;
-                    $isSelected = $selectedDept==$dept['department_id'] ? 'selected' : '';
-            ?>
-                <option value="<?= $dept['department_id'] ?>" <?= $isSelected ?>>
-                    <?= htmlspecialchars($dept['name']) ?>
-                </option>
-            <?php endwhile; } ?>
-        </select>
+                    <div class="ts-field">
+                        <label for="filterEnd">To</label>
+                        <input type="date" id="filterEnd" name="end_date" class="w-full p-2 border rounded bg-white" value="<?= htmlspecialchars($endDate) ?>" onchange="this.form.submit()">
+                    </div>
 
-        <?php if ($role=='Manager'): ?>
-            <input type="hidden" name="department" value="<?= htmlspecialchars($userDeptId) ?>">
-        <?php endif; ?>
-    </div>
+                    <div class="sm:col-span-2 lg:col-span-7 flex justify-end">
+                        <a href="<?= htmlspecialchars(strtok($_SERVER['REQUEST_URI'], '?')) ?>"
+                           class="ui-button ui-button-secondary inline-flex items-center gap-2 px-4 py-2 rounded border text-sm">
+                            <i data-lucide="rotate-ccw" aria-hidden="true"></i> Clear filters
+                        </a>
+                    </div>
+                </form>
 
-    <!-- Position -->
-    <div class="flex flex-col">
-        <label class="text-sm">Position</label>
-       <select name="position" class="border rounded px-2 py-1 w-full md:w-48" onchange="this.form.submit()">
-    <option value="">All</option>
-    <?php while($pos = $posRes->fetch_assoc()): ?>
-        <option value="<?= $pos['position_id'] ?>" <?= $selectedPos == $pos['position_id'] ? 'selected' : '' ?>>
-            <?= htmlspecialchars($pos['title']) ?>
-        </option>
-    <?php endwhile; ?>
-</select>
+                <script>
+                // Submit the employee filter a second after typing stops.
+                (function () {
+                    let typingTimer;
+                    const employeeInput = document.getElementById("employeeInput");
+                    if (!employeeInput) return;
+                    employeeInput.addEventListener("keyup", function () {
+                        clearTimeout(typingTimer);
+                        typingTimer = setTimeout(() => document.getElementById("filterForm").submit(), 1000);
+                    });
+                })();
+                </script>
+                <?php endif; ?>
 
-    </div>
+                <?php if ($canEdit): ?>
+                <form method="POST" id="bulkForm">
+                    <!-- Bulk action -->
+                    <div class="flex flex-wrap items-center gap-2 mb-4">
+                        <label for="bulkAction" class="sr-only">Bulk action</label>
+                        <select id="bulkAction" name="bulk_action" class="p-2 border rounded bg-white text-sm">
+                            <option value="">Bulk action...</option>
+                            <option value="Approved">Approve selected</option>
+                            <option value="Rejected">Reject selected</option>
+                        </select>
+                        <button type="submit" class="ui-button ui-button-primary px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 text-sm">Apply</button>
+                        <span id="selectedCount" class="text-sm text-gray-500"></span>
+                    </div>
+                <?php endif; ?>
 
-    <!-- Status -->
-    <div class="flex flex-col">
-        <label class="text-sm">Status</label>
-        <select name="status" class="border rounded px-2 py-1 w-full md:w-36" onchange="this.form.submit()">
-            <option value="">All</option>
-            <option value="Pending" <?= $selectedStatus=='Pending'?'selected':'' ?>>Pending</option>
-            <option value="Approved" <?= $selectedStatus=='Approved'?'selected':'' ?>>Approved</option>
-            <option value="Rejected" <?= $selectedStatus=='Rejected'?'selected':'' ?>>Rejected</option>
-        </select>
-    </div>
+                <!-- Responsive Wrapper -->
+                <div class="overflow-x-auto w-full">
+                    <table id="timesheetTable" class="ui-table min-w-full w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <?php if ($canEdit): ?>
+                                <th class="px-4 py-2 text-left"><input type="checkbox" id="select_all" aria-label="Select all timesheets"></th>
+                                <?php endif; ?>
+                                <th class="<?= $thClass ?>">Employee</th>
+                                <th class="<?= $thClass ?>">Period</th>
+                                <th class="<?= $thClass ?>">Total Hours</th>
+                                <th class="<?= $thClass ?>">Overtime</th>
+                                <th class="<?= $thClass ?>">Undertime</th>
+                                <th class="<?= $thClass ?>">Break</th>
+                                <th class="<?= $thClass ?>">Status</th>
+                                <th class="<?= $thClass ?>">Remarks</th>
+                                <th class="<?= str_replace('text-left', 'text-center', $thClass) ?>">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                        <?php if ($res && $res->num_rows > 0): ?>
+                            <?php while ($row = $res->fetch_assoc()):
+                                $isHighlighted = $requestedId && ($row['timesheet_id'] === $requestedId || $row['schedule_id'] === $requestedId);
+                                $isFinal = in_array($row['status'], ['Approved', 'Rejected']);
+                                $ot = floatval($row['overtime_hours'] ?? 0);
+                                $ut = floatval($row['undertime_hours'] ?? 0);
+                                $tsId = htmlspecialchars($row['timesheet_id'], ENT_QUOTES);
+                            ?>
+                            <tr class="text-xs sm:text-sm<?= $isHighlighted ? ' timesheet-highlight' : '' ?>">
+                                <?php if ($canEdit): ?>
+                                <td class="px-4 py-3"><input type="checkbox" name="timesheet_ids[]" value="<?= $tsId ?>" aria-label="Select timesheet of <?= htmlspecialchars($row['employee_name'], ENT_QUOTES) ?>"></td>
+                                <?php endif; ?>
 
-    <!-- Start Date -->
-    <div class="flex flex-col">
-        <label class="text-sm">Start Date</label>
-        <input type="date" name="start_date" class="border rounded px-2 py-1 w-full md:w-40" value="<?= htmlspecialchars($startDate) ?>" onchange="this.form.submit()">
-    </div>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <div class="font-medium text-gray-800"><?= htmlspecialchars($row['employee_name']) ?></div>
+                                    <div class="text-xs text-gray-500"><?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> &middot; <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?></div>
+                                </td>
 
-    <!-- End Date -->
-    <div class="flex flex-col">
-        <label class="text-sm">End Date</label>
-        <input type="date" name="end_date" class="border rounded px-2 py-1 w-full md:w-40" value="<?= htmlspecialchars($endDate) ?>" onchange="this.form.submit()">
-    </div>
+                                <td class="timesheet-period px-4 py-3" data-order="<?= htmlspecialchars($row['period_start']) ?>">
+                                    <time datetime="<?= htmlspecialchars($row['period_start']) ?>"><?= htmlspecialchars(date('M d, Y', strtotime($row['period_start']))) ?></time>
+                                    <?php if ($row['period_end'] && $row['period_end'] !== $row['period_start']): ?>
+                                        <span class="text-gray-400 px-1" aria-label="to">→</span>
+                                        <time datetime="<?= htmlspecialchars($row['period_end']) ?>"><?= htmlspecialchars(date('M d, Y', strtotime($row['period_end']))) ?></time>
+                                    <?php endif; ?>
+                                </td>
 
-    <!-- Buttons -->
-    <div class="flex flex-col gap-1">
-        <button type="submit" name="clear_filters" value="1" class="bg-gray-500 text-white px-3 py-1 rounded w-full md:w-auto" onclick="const url = '<?= strtok($_SERVER['REQUEST_URI'], '?') ?>'; if (window.HRNavigation) window.HRNavigation.navigate(url); else window.location.href = url; return false;">
-            Clear Filters
-        </button>
-    </div>
-</form>
-<?php endif; ?>
+                                <td class="timesheet-duration px-4 py-3 font-medium text-gray-800" data-order="<?= floatval($row['total_hours']) ?>"><?= $fmtHours($row['total_hours']) ?></td>
+                                <td class="timesheet-duration px-4 py-3 <?= $ot > 0 ? 'text-green-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ot ?>"><?= number_format($ot, 2) ?> h</td>
+                                <td class="timesheet-duration px-4 py-3 <?= $ut > 0 ? 'text-red-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ut ?>"><?= number_format($ut, 2) ?> h</td>
+                                <td class="timesheet-duration px-4 py-3 text-gray-600"><?= number_format(floatval($row['break_hours'] ?? 0), 2) ?> h</td>
 
-<script>
-// Auto-submit employee text field after typing (debounce 500ms)
-let typingTimer;
-const employeeInput = document.getElementById("employeeInput");
-if (employeeInput) {
-    employeeInput.addEventListener("keyup", function() {
-        clearTimeout(typingTimer);
-        typingTimer = setTimeout(() => {
-            document.getElementById("filterForm").submit();
-        }, 1000);
-    });
-}
-</script>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <span class="status-text inline-block px-2 py-1 rounded-full text-xs font-medium <?= $statusBadge($row['status']) ?>"><?= htmlspecialchars($row['status']) ?></span>
+                                </td>
 
+                                <td class="timesheet-remarks px-4 py-3 text-gray-600"><?= htmlspecialchars($row['remarks'] ?? '') ?: '<span class="text-gray-400">—</span>' ?></td>
 
-        <!-- BULK ACTION -->
-        <?php if ($canEdit): ?>
-        <form method="POST" id="bulkForm">
-            <div class="mb-4 flex flex-wrap gap-2 items-center">
-                <select name="bulk_action" class="border rounded px-2 py-1">
-                    <option value="">Bulk Action</option>
-                    <option value="Approved">Approve Selected</option>
-                    <option value="Rejected">Reject Selected</option>
-                </select>
-                <button type="submit" class="bg-blue-500 text-white px-3 py-1 rounded">Apply</button>
+                                <td class="px-4 py-3 text-center whitespace-nowrap">
+                                    <?php if ($canEdit): ?>
+                                    <div class="ui-actions flex items-center justify-center space-x-2">
+                                        <button type="button" class="approve-btn ui-action ui-action-approve ui-action-icon p-2 rounded transition"
+                                                data-ui-action="approve" data-id="<?= $tsId ?>" data-action="Approved"
+                                                aria-label="Approve timesheet" title="<?= $isFinal ? 'Already finalized' : 'Approve' ?>" <?= $isFinal ? 'disabled' : '' ?>>
+                                            <i data-lucide="check" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="reject-btn ui-action ui-action-delete ui-action-icon p-2 rounded transition"
+                                                data-ui-action="reject" data-id="<?= $tsId ?>" data-action="Rejected"
+                                                aria-label="Reject timesheet" title="<?= $isFinal ? 'Already finalized' : 'Reject' ?>" <?= $isFinal ? 'disabled' : '' ?>>
+                                            <i data-lucide="x" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                    <?php else: ?>
+                                    <span class="text-gray-400 text-xs">—</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endwhile; ?>
+                        <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+                <?php if ($canEdit): ?>
+                </form>
+                <?php endif; ?>
+
+                <?php if ($role === 'Employee'): ?>
+                <div class="mt-6 flex justify-end">
+                    <div class="border border-gray-200 rounded-xl px-5 py-3 text-sm">
+                        <span class="text-gray-500">Total hours worked:</span>
+                        <span class="font-semibold text-gray-800 ml-1"><?= $fmtHours($totalHoursSum) ?></span>
+                    </div>
+                </div>
+                <?php endif; ?>
+
             </div>
-        <?php endif; ?>
-
-<!-- Dashboard Stats Cards -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
-    <?php
-    // Calculate totals from current filtered results
-    $totalEntries = $res->num_rows;
-    $totalHoursSum = 0;
-    $pendingCount = 0;
-    $totalOvertime = 0;
-    
-    if($res && $totalEntries > 0) {
-        $res->data_seek(0);
-        while($row = $res->fetch_assoc()) {
-            $totalHoursSum += floatval($row['total_hours']);
-            if($row['status'] == 'Pending') $pendingCount++;
-            $totalOvertime += floatval($row['overtime_hours']);
-        }
-        $res->data_seek(0);
-    }
-    ?>
-    
-    <!-- Card: Total Entries -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Total Entries</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $totalEntries ?></p>
-        </div>
-        <i data-lucide="file-text" class="w-10 h-10 text-blue-500"></i>
-    </div>
-    
-    <!-- Card: Total Hours -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Total Hours</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= number_format($totalHoursSum, 1) ?>h</p>
-        </div>
-        <i data-lucide="clock" class="w-10 h-10 text-green-500"></i>
-    </div>
-    
-    <!-- Card: Pending -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Pending</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $pendingCount ?></p>
-        </div>
-        <i data-lucide="hourglass" class="w-10 h-10 text-yellow-500"></i>
-    </div>
-    
-    <!-- Card: Overtime (4th card - will appear on second row) -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Overtime</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= number_format($totalOvertime, 1) ?>h</p>
-        </div>
-        <i data-lucide="trending-up" class="w-10 h-10 text-purple-500"></i>
-    </div>
-    
-    <!-- Card: Average Per Day (5th card - will appear on second row) -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
-        <div>
-            <h3 class="text-gray-500 text-sm font-medium">Avg/Day</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $totalEntries ? number_format($totalHoursSum/$totalEntries, 1) : 0 ?>h</p>
-        </div>
-        <i data-lucide="bar-chart-2" class="w-10 h-10 text-indigo-500"></i>
+        </main>
     </div>
 </div>
-<!-- TIMESHEET TABLE -->
-<h2 class="text-2xl font-bold mb-4">All Timesheets</h2>
 
-<div class="ui-table-scroll timesheet-records">
-<table id="timesheetTable" class="ui-table min-w-full bg-white border rounded shadow">
-    <thead class="bg-gray-100">
-        <tr>
-            <?php if ($canEdit): ?>
-                <th class="py-2 px-3 border text-left text-sm md:text-base">
-                    <input type="checkbox" id="select_all" aria-label="Select all timesheets">
-                </th>
-            <?php endif; ?>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Employee</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Period</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Total Hours</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Overtime</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Undertime</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Break</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Status</th>
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Remarks</th>
-
-            <th class="py-2 px-3 border text-left text-sm md:text-base">Actions</th>
-        </tr>
-    </thead>
-   <tbody>
-    <?php if ($res && $res->num_rows > 0): ?>
-        <?php while($row = $res->fetch_assoc()): ?>
-            <?php
-                $totalHours = floatval($row['total_hours']);
-                $hours = floor($totalHours);
-                $minutes = round(($totalHours - $hours) * 60);
-                $isHighlighted = $requestedId && ($row['timesheet_id'] === $requestedId || $row['schedule_id'] === $requestedId);
-            ?>
-       <tr class="hover:bg-gray-50<?= $isHighlighted ? ' timesheet-highlight' : '' ?>">
-    <?php if ($canEdit): ?>
-        <td class="py-2 px-3 border text-sm md:text-base text-center">
-            <input type="checkbox" name="timesheet_ids[]" value="<?= $row['timesheet_id'] ?>">
-        </td>
-    <?php endif; ?>
-
-    <!-- Employee -->
-    <td class="timesheet-employee py-2 px-3 border text-sm md:text-base">
-        <div class="text-gray-800 font-medium"><?= htmlspecialchars($row['employee_name']) ?></div>
-        <div class="text-xs text-gray-500">
-            <?= htmlspecialchars($row['department_name'] ?? 'N/A') ?> • <?= htmlspecialchars($row['position_title'] ?? 'N/A') ?>
+<!-- Approve/Reject Confirmation Modal -->
+<div id="actionModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal role="dialog" aria-modal="true" aria-labelledby="actionTitle" tabindex="-1">
+    <div id="actionModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+        <h2 id="actionTitle" class="ui-modal-header text-lg font-bold mb-4">Confirm action</h2>
+        <p id="actionMessage" class="mb-6 text-gray-600">Are you sure you want to approve this timesheet?</p>
+        <div class="ui-modal-footer flex justify-end space-x-3">
+            <button onclick="closeActionModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close type="button">Cancel</button>
+            <button id="confirmActionBtn" class="ui-button ui-button-primary px-4 py-2 rounded text-white" type="button">Confirm</button>
         </div>
-    </td>
-
-    <!-- Period -->
-    <td class="timesheet-period py-2 px-3 border text-sm md:text-base">
-        <time datetime="<?= htmlspecialchars($row['period_start']) ?>"><?= htmlspecialchars($row['period_start']) ?></time>
-        <span class="timesheet-period-separator" aria-label="to">→</span>
-        <time datetime="<?= htmlspecialchars($row['period_end']) ?>"><?= htmlspecialchars($row['period_end']) ?></time>
-    </td>
-
-    <!-- Total Hours -->
-    <td class="timesheet-duration py-2 px-3 border text-sm md:text-base">
-        <?php
-            $totalHours = floatval($row['total_hours']);
-            $hours = floor($totalHours);
-            $minutes = round(($totalHours - $hours) * 60);
-        ?>
-        <?= $hours ?> hrs <?= $minutes ?> mins
-    </td>
-
-    <!-- Overtime -->
-    <td class="timesheet-duration py-2 px-3 border text-green-600 text-sm md:text-base">
-        <?= $row['overtime_hours'] ?? 0 ?> hrs
-    </td>
-
-    <!-- Undertime -->
-    <td class="timesheet-duration py-2 px-3 border text-red-600 text-sm md:text-base">
-        <?= $row['undertime_hours'] ?? 0 ?> hrs
-    </td>
-
-    <!-- Break -->
-    <td class="timesheet-duration py-2 px-3 border text-sm md:text-base">
-        <?= $row['break_hours'] ?? 0 ?> hrs
-    </td>
-
-    <!-- Status -->
- <td class="py-2 px-3 border text-sm md:text-base">
-    <span class="status-text px-2 py-1 rounded-full text-xs font-medium 
-        <?= $row['status']=='Approved' ? 'bg-green-100 text-green-700' : 
-           ($row['status']=='Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') ?>">
-        <?= htmlspecialchars($row['status']) ?>
-    </span>
-</td>
-
-
-    <!-- Remarks -->
-    <td class="timesheet-remarks py-2 px-3 border text-sm md:text-base">
-        <?= htmlspecialchars($row['remarks'] ?? '') ?>
-    </td>
-<td class="py-2 px-3 border text-sm md:text-base">
-    <?php 
-        // Determine if this timesheet is finalized
-        $isFinal = in_array($row['status'], ['Approved', 'Rejected']);
-    ?>
-
-    <?php if ($canEdit): ?>
-        <div class="flex items-center justify-center space-x-2">
-
-            <!-- Approve Button -->
-            <button type="button"
-                class="approve-btn p-3 rounded flex items-center justify-center
-                    <?= $isFinal ? 'bg-gray-300 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 text-white' ?>"
-                data-id="<?= $row['timesheet_id'] ?>"
-                data-action="Approved"
-                title="<?= $isFinal ? 'Already finalized' : 'Approve' ?>"
-                <?= $isFinal ? 'disabled' : '' ?>>
-
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6"
-                     fill="none" viewBox="0 0 24 24"
-                     stroke="<?= $isFinal ? '#9ca3af' : 'white' ?>" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-            </button>
-
-            <!-- Reject Button -->
-            <button type="button"
-                class="reject-btn p-3 rounded flex items-center justify-center
-                    <?= $isFinal ? 'bg-gray-300 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600 text-white' ?>"
-                data-id="<?= $row['timesheet_id'] ?>"
-                data-action="Rejected"
-                title="<?= $isFinal ? 'Already finalized' : 'Reject' ?>"
-                <?= $isFinal ? 'disabled' : '' ?>>
-
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6"
-                     fill="none" viewBox="0 0 24 24"
-                     stroke="<?= $isFinal ? '#9ca3af' : 'white' ?>" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-
-        </div>
-    <?php else: ?>
-        <span class="text-gray-400 text-xs">No Actions</span>
-    <?php endif; ?>
-</td>
-
-
-</tr>
-
-        <?php endwhile; ?>
-    <?php else: ?>
-        <!-- Empty row matching column count -->
-        <tr>
-          <?php 
-    $cols = $canEdit ? 10 : 9; 
-    for ($i = 0; $i < $cols; $i++): 
-?>
-    <td class="py-4 px-3 border text-center text-gray-500">
-        <?php if ($i == 0): ?>No timesheet records found.<?php endif; ?>
-    </td>
-<?php endfor; ?>
-
-        </tr>
-    <?php endif; ?>
-</tbody>
-
-</table>
+    </div>
 </div>
-
-<!-- DataTables Setup -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
 <script>
-$(document).ready(function () {
-    $('#timesheetTable').DataTable({
+const STATUS_BADGE = {
+    Approved: 'bg-green-100 text-green-700',
+    Rejected: 'bg-red-100 text-red-700',
+    Pending: 'bg-yellow-100 text-yellow-700'
+};
+
+function markRow(row, status) {
+    const badge = row.querySelector('.status-text');
+    if (badge) {
+        badge.textContent = status;
+        badge.className = 'status-text inline-block px-2 py-1 rounded-full text-xs font-medium ' + (STATUS_BADGE[status] || STATUS_BADGE.Pending);
+    }
+    row.style.transition = 'background 0.4s';
+    row.style.backgroundColor = '#e6fffa';
+    setTimeout(() => (row.style.backgroundColor = ''), 600);
+    row.querySelectorAll('.approve-btn, .reject-btn').forEach(btn => {
+        btn.disabled = true;
+        btn.title = 'Already finalized';
+    });
+    const box = row.querySelector('input[name="timesheet_ids[]"]');
+    if (box) box.checked = false;
+}
+
+$(function () {
+    const table = $('#timesheetTable').DataTable({
         pageLength: 10,
         lengthMenu: [5, 10, 25, 50, 100],
-        ordering: true,
-        searching: true,
+        order: [[<?= $canEdit ? 2 : 1 ?>, 'desc']],
+        scrollX: true,
         autoWidth: false,
-        dom: '<"timesheet-table-toolbar"lf><"timesheet-table-viewport"t><"timesheet-table-footer"ip>',
-        initComplete: function () {
-            const viewport = this.api().table().container().querySelector('.timesheet-table-viewport');
-            viewport.setAttribute('tabindex', '0');
-            viewport.setAttribute('role', 'region');
-            viewport.setAttribute('aria-label', 'Scrollable timesheet records');
+        columnDefs: [{ targets: [<?= $canEdit ? '0, 9' : '8' ?>], orderable: false, searchable: false }],
+        language: {
+            search: 'Search records:',
+            searchPlaceholder: 'Search timesheets...',
+            lengthMenu: 'Show _MENU_ entries',
+            info: 'Showing _START_ to _END_ of _TOTAL_ timesheets',
+            infoEmpty: 'No timesheets to display',
+            emptyTable: 'No timesheets found for these filters.',
+            zeroRecords: 'No matching timesheets found.',
+            paginate: { previous: 'Prev', next: 'Next' }
         },
-        columnDefs: [
-            { orderable: false, targets: [<?= $canEdit ? '0, 9' : '8' ?>] }
-        ]
+        drawCallback: function () { if (window.lucide) lucide.createIcons(); }
     });
 
-    // Select All logic
-    $('#select_all').on('click', function() {
-        $('input[name="timesheet_ids[]"]').prop('checked', this.checked);
-    });
-
-    $(document).on('change', 'input[name="timesheet_ids[]"]', function() {
-        $('#select_all').prop('checked', $('input[name="timesheet_ids[]"]').length === $('input[name="timesheet_ids[]"]:checked').length);
-    });
+    // Select all (only the rows on every page that DataTables holds)
+    const boxes = () => $(table.rows().nodes()).find('input[name="timesheet_ids[]"]');
+    const updateCount = () => {
+        const n = boxes().filter(':checked').length;
+        $('#selectedCount').text(n ? n + ' selected' : '');
+        $('#select_all').prop('checked', n > 0 && n === boxes().length);
+    };
+    $(document).on('change', '#select_all', function () { boxes().prop('checked', this.checked); updateCount(); });
+    $(document).on('change', 'input[name="timesheet_ids[]"]', updateCount);
+    window.tsSelectedIds = () => boxes().filter(':checked').map((_, el) => el.value).get();
+    window.tsRowFor = id => boxes().filter((_, el) => el.value === String(id)).closest('tr')[0];
+    window.tsUpdateCount = updateCount;
 });
 
-</script>
-
-    <?php if ($role === 'Employee'): ?>
-        <?php
-         $totalWorkedHours = 0;
-            $totalHrs = floor($totalWorkedHours);
-            $totalMins = round(($totalWorkedHours - $totalHrs) * 60);
-        ?>
-        <p class="mt-4 font-bold text-right">
-            Total Hours Worked: <?= $totalHrs ?> hrs <?= $totalMins ?> mins
-        </p>
-    <?php endif; ?>
-</div>
-
-<?php if ($canEdit): ?>
-</form>
-<?php endif; ?>
-
-<!-- ✅ Select All Checkbox -->
-<script>
-document.getElementById('select_all')?.addEventListener('change', function(e){
-    document.querySelectorAll('input[name="timesheet_ids[]"]').forEach(cb => cb.checked = e.target.checked);
-});
-</script>
-<!-- ✅ Approve/Reject Confirmation Modal -->
-<div id="actionModal"
-     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="actionTitle">
-  <div id="actionModalContent"
-       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 id="actionTitle" class="ui-modal-title text-lg font-bold mb-4 text-gray-800">Confirm Action</h2>
-    <p id="actionMessage" class="mb-6 text-gray-600">
-      Are you sure you want to approve this timesheet?
-    </p>
-
-    <div class="ui-modal-footer flex justify-end space-x-3">
-      <button onclick="closeActionModal()"
-              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="No, Cancel" type="button">
-        No, Cancel
-      </button>
-      <button id="confirmActionBtn"
-              class="ui-button ui-button-primary px-4 py-2 rounded text-white font-medium" type="button">
-        Yes, Confirm
-      </button>
-    </div>
-  </div>
-</div>
-<script>
 let pendingAction = null;
 let pendingData = {};
 
-// 🔹 Open Modal with dynamic color and message
 function openActionModal(actionType, callback, extraData = {}) {
-  const modal = document.getElementById('actionModal');
-  const modalContent = document.getElementById('actionModalContent');
-  const title = document.getElementById('actionTitle');
-  const message = document.getElementById('actionMessage');
-  const confirmBtn = document.getElementById('confirmActionBtn');
+    const modal = document.getElementById('actionModal');
+    const modalContent = document.getElementById('actionModalContent');
+    const confirmBtn = document.getElementById('confirmActionBtn');
+    pendingAction = callback;
+    pendingData = extraData;
 
-  // Save callback & data for later confirmation
-  pendingAction = callback;
-  pendingData = extraData;
+    const isApprove = actionType.toLowerCase().startsWith('approve');
+    confirmBtn.className = 'ui-button ' + (isApprove ? 'ui-button-primary' : 'ui-button-danger') + ' px-4 py-2 rounded text-white';
+    confirmBtn.textContent = isApprove ? 'Approve' : 'Reject';
+    document.getElementById('actionTitle').textContent = isApprove ? 'Approve timesheet?' : 'Reject timesheet?';
+    document.getElementById('actionMessage').textContent =
+        'Are you sure you want to ' + (isApprove ? 'approve' : 'reject') + ' ' +
+        (extraData.count ? extraData.count + ' selected timesheet(s)' : 'this timesheet') + '?';
 
-  // Set color scheme
-  const isApprove = actionType.toLowerCase() === 'approve';
-  confirmBtn.className = `ui-button ${isApprove ? 'ui-button-primary' : 'ui-button-danger'} px-4 py-2 rounded text-white font-medium transition-colors duration-200 ${
-    isApprove ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'
-  }`;
-
-  // Update modal text
-  title.textContent = isApprove ? 'Approve Timesheet' : 'Reject Timesheet';
-  message.textContent = `Are you sure you want to ${actionType.toLowerCase()} ${extraData?.count ? extraData.count + ' selected timesheet(s)' : 'this timesheet'}?`;
-
-  // Show modal with animation
-  modal.classList.remove('hidden');
-  modal.style.opacity = '0';
-  modalContent.style.opacity = '0';
-  modalContent.style.transform = 'scale(0.9) translateY(10px)';
-
-  requestAnimationFrame(() => {
-    modal.style.transition = 'opacity 0.25s ease';
-    modalContent.style.transition = 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)';
-    modal.style.opacity = '1';
-    modalContent.style.opacity = '1';
-    modalContent.style.transform = 'scale(1) translateY(0)';
-  });
+    modal.classList.remove('hidden');
+    setTimeout(() => {
+        modalContent.classList.remove('scale-95', 'opacity-0');
+        modalContent.classList.add('scale-100', 'opacity-100');
+    }, 10);
 }
 
-// 🔹 Close Modal
 function closeActionModal() {
-  const modal = document.getElementById('actionModal');
-  const modalContent = document.getElementById('actionModalContent');
-
-  modal.style.transition = 'opacity 0.2s ease';
-  modalContent.style.transition = 'all 0.2s ease';
-  modal.style.opacity = '0';
-  modalContent.style.opacity = '0';
-  modalContent.style.transform = 'scale(0.95) translateY(10px)';
-
-  modal.classList.add('hidden');
+    const modalContent = document.getElementById('actionModalContent');
+    modalContent.classList.add('scale-95', 'opacity-0');
+    modalContent.classList.remove('scale-100', 'opacity-100');
+    document.getElementById('actionModal').classList.add('hidden');
 }
 
-// 🔹 Handle confirm button click
 document.getElementById('confirmActionBtn').addEventListener('click', () => {
-  if (pendingAction) pendingAction(pendingData);
-  closeActionModal();
+    if (pendingAction) pendingAction(pendingData);
+    closeActionModal();
 });
 
+// Single approve / reject
+$(document).on('click', '.approve-btn, .reject-btn', function () {
+    const button = this;
+    const timesheetId = button.dataset.id;
+    const action = button.dataset.action;
+    const row = button.closest('tr');
 
-// ✅ SINGLE APPROVE/REJECT AJAX
-document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('.approve-btn, .reject-btn').forEach(button => {
-    button.addEventListener('click', function () {
-      const timesheetId = this.dataset.id;
-      const action = this.dataset.action;
-      const row = this.closest('tr');
-      const isApprove = action.toLowerCase() === 'approved';
-
-      openActionModal(isApprove ? 'Approve' : 'Reject', async () => {
-        this.disabled = true;
-
+    openActionModal(action === 'Approved' ? 'Approve' : 'Reject', async () => {
+        button.disabled = true;
         try {
-          const response = await fetch('timesheet_action.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({
-              timesheet_id: timesheetId,
-              action: action
-            })
-          });
-
-          const result = await response.json();
-
-          if (result.status === 'success') {
-            const statusCell = row.querySelector('.status-text');
-            if (!statusCell) return;
-
-            const newStatus = result.new_status.trim();
-
-            // ✅ UPDATE TEXT
-            statusCell.textContent = newStatus;
-
-            // ✅ UPDATE COLOR
-            statusCell.className =
-              'status-text px-2 py-1 rounded-full text-xs font-medium ' +
-              (newStatus === 'Approved'
-                ? 'bg-green-100 text-green-700'
-                : newStatus === 'Rejected'
-                ? 'bg-red-100 text-red-700'
-                : 'bg-yellow-100 text-yellow-700');
-
-            // ✨ Highlight row
-            row.style.transition = 'background 0.4s';
-            row.style.backgroundColor = '#e6fffa';
-            setTimeout(() => (row.style.backgroundColor = ''), 600);
-
-            // 🔒 Disable buttons after final action
-            row.querySelectorAll('.approve-btn, .reject-btn').forEach(btn => {
-              btn.disabled = true;
-              btn.classList.add('bg-gray-300', 'cursor-not-allowed');
-              btn.classList.remove(
-                'bg-green-600',
-                'bg-red-500',
-                'hover:bg-green-700',
-                'hover:bg-red-600'
-              );
+            const response = await fetch('timesheet_action.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ timesheet_id: timesheetId, action: action })
             });
-          } else {
+            const result = await response.json();
+            if (result.status === 'success') {
+                markRow(row, result.new_status.trim());
+                return;
+            }
             alert('Error: ' + result.message);
-          }
         } catch (err) {
-          alert('Request failed: ' + err.message);
-        } finally {
-          this.disabled = false;
+            alert('Request failed: ' + err.message);
         }
-      });
+        button.disabled = false;
     });
-  });
 });
 
-
-// ✅ BULK APPROVE/REJECT AJAX
-document.addEventListener('DOMContentLoaded', () => {
-  const bulkForm = document.getElementById('bulkForm');
-  if (!bulkForm) return;
-
-  bulkForm.addEventListener('submit', function (e) {
+// Bulk approve / reject
+document.getElementById('bulkForm')?.addEventListener('submit', function (e) {
     e.preventDefault();
-
     const action = this.querySelector('select[name="bulk_action"]').value;
-    const checkboxes = document.querySelectorAll('input[name="timesheet_ids[]"]:checked');
-    const selectedIds = Array.from(checkboxes).map(cb => cb.value);
+    const selectedIds = window.tsSelectedIds ? window.tsSelectedIds() : [];
 
-    if (!action) return alert('Please select a bulk action.');
+    if (!action) return alert('Please choose a bulk action.');
     if (selectedIds.length === 0) return alert('Please select at least one timesheet.');
 
     openActionModal(action, async () => {
-      try {
-        const response = await fetch('timesheet_action.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          // One timesheet_ids[] entry per ID (an array value would be sent as one "a,b,c" string).
-          body: new URLSearchParams([['action', action], ...selectedIds.map(id => ['timesheet_ids[]', id])])
-        });
-
-        const result = await response.json();
-
-        if (result.status === 'success') {
-          (result.changed || selectedIds).forEach(id => {
-            const row = document.querySelector(`input[value="${id}"]`)?.closest('tr');
-            if (!row) return;
-
-            const statusCell = row.querySelector('.status-text');
-            if (!statusCell) return;
-
-            // ✅ UPDATE TEXT
-            statusCell.textContent = action;
-
-            // ✅ UPDATE COLOR
-            statusCell.className =
-              'status-text px-2 py-1 rounded-full text-xs font-medium ' +
-              (action === 'Approved'
-                ? 'bg-green-100 text-green-700'
-                : 'bg-red-100 text-red-700');
-
-            // ✨ Highlight row
-            row.style.transition = 'background 0.4s';
-            row.style.backgroundColor = '#e6fffa';
-            setTimeout(() => (row.style.backgroundColor = ''), 600);
-
-            // 🔒 Disable buttons
-            row.querySelectorAll('.approve-btn, .reject-btn').forEach(btn => {
-              btn.disabled = true;
-              btn.classList.add('bg-gray-300', 'cursor-not-allowed');
+        try {
+            const response = await fetch('timesheet_action.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                // One timesheet_ids[] entry per ID (an array value would be sent as one "a,b,c" string).
+                body: new URLSearchParams([['action', action], ...selectedIds.map(id => ['timesheet_ids[]', id])])
             });
-          });
-
-          alert(`✅ ${result.count} timesheet(s) ${action.toLowerCase()} successfully!` + (result.message ? `\n${result.message}` : ''));
-        } else {
-          alert('Error: ' + result.message);
+            const result = await response.json();
+            if (result.status === 'success') {
+                (result.changed || selectedIds).forEach(id => {
+                    const row = window.tsRowFor(id);
+                    if (row) markRow(row, action);
+                });
+                window.tsUpdateCount();
+                alert(result.count + ' timesheet(s) ' + action.toLowerCase() + '.' + (result.message ? '\n' + result.message : ''));
+            } else {
+                alert('Error: ' + result.message);
+            }
+        } catch (err) {
+            alert('Request failed: ' + err.message);
         }
-      } catch (err) {
-        alert('Request failed: ' + err.message);
-      }
     }, { count: selectedIds.length });
-  });
 });
-
 </script>
-
-    </div>
 </body>
 </html>
