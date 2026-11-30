@@ -22,8 +22,8 @@ if (hr_is_post()) {
         if (in_array($roleName, RBAC_PROTECTED, true) && !hr_can('rbac.manage')) {
             throw new RuntimeException("Only a Super Admin can grant or remove $roleName.");
         }
-        if ($action === 'remove' && $userId === $me['user_id'] && $roleName === 'Super Admin') {
-            throw new RuntimeException('You cannot remove your own Super Admin role (you would lock yourself out).');
+        if ($userId === $me['user_id']) {
+            throw new RuntimeException('You cannot change your own roles. Ask another administrator.');
         }
         if ($action === 'remove' && $roleName === 'Super Admin' && (int) hr_val("SELECT COUNT(*) FROM user_roles WHERE role_id = ?", [$roleId]) <= 1) {
             throw new RuntimeException('At least one Super Admin must remain.');
