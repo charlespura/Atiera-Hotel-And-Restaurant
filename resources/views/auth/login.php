@@ -276,7 +276,7 @@ document.querySelector("form").addEventListener("submit", function () {
 
 <p class="auth-footer">
     © 2026 ATIERA BSIT 4101 CLUSTER 1
-    <span class="auth-footer-links"><a href="<?= hr3_url() ?>/include/downloadApp.php">Download app</a><span aria-hidden="true">·</span><a href="<?= hr3_url() ?>/timeCheck/clockin.php">Face recognition</a></span>
+    <span class="auth-footer-links"><a href="<?= hr3_url() ?>/include/downloadApp.php">Download app</a><span aria-hidden="true">·</span><a href="<?= hr3_url() ?>/timeCheck/clockinPython.php">Face recognition</a></span>
 </p>
 
 </form>

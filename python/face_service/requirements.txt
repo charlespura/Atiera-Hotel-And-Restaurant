@@ -1,0 +1,7 @@
+# The face service runs entirely on this computer (no Face++ or other cloud service).
+fastapi==0.115.6
+uvicorn==0.34.0
+mediapipe==1.2.3                  # eye-closed scores and face points for the live check
+opencv-contrib-python==5.1.0.95   # YuNet face finder and SFace recogniser (mediapipe needs this OpenCV build)
+numpy==2.5.5
+httpx==0.28.1                     # only for the tests (FastAPI's test client)

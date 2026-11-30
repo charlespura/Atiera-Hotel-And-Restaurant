@@ -140,6 +140,7 @@ Screenshots use demo data only (the `database/seeds/20261120_full_hr_demo.sql` s
 **Face++ Integration with Time Anomaly Detection**  
 
 - Face Recognition Clock-In/Out via **Face++ API**  
+- **Face Recognition** (the main clock-in kiosk, `timeCheck/clockinPython.php`): backed by a small Python service (FastAPI) that runs **entirely on this computer**, with no Face++ or other cloud service, so no staff face leaves the machine. The browser follows the face with Google MediaPipe, which gives a real eye-closed score, so blinks are not missed with narrow eyes or glasses. It waits for a blink and a small head turn, then sends three frames. The service checks them again (MediaPipe) and recognises the employee by comparing face fingerprints (OpenCV YuNet + SFace) with every reference photo in one step, in well under a second. The kiosk shows a mirrored camera with a face oval, the three steps, a large Clock In / Clock Out button (or Enter), and a result card with the captured photo, the time and the shift or hours worked. It follows the app's light and dark mode, has a full-screen button, and keeps the screen awake. The old Face++ page (`timeCheck/clockin.php`) is kept and linked from the kiosk's footer and from search. See [Python face service](#python-face-service).
 - Attendance logs: Clock In/Out, Breaks, Hours Worked, Photos, Remarks  
 - Anomaly Detection: missing breaks, short/incomplete shifts, missing clock-ins/outs  
 - PDF export for attendance logs and anomalies  
@@ -635,6 +636,39 @@ The PHP process needs write access to `storage/cache/mpdf/`, `storage/reports/`,
 Workspace navigation uses `app/Support/page_response.php`, `public/assets/js/navigation.js` and `page-runtime.js`. Keep shared assets in manifest order, add new UI destinations to the existing navigation allowlist, and use `data-native-navigation` for full-document flows. See [UI architecture](docs/ui-architecture.md) for lifecycle and fallback rules.
 
 Scheduled email processing now runs as `php tools/cron/email_notifications.php`; update any external cron entry that used `settings/cron_email_notifications.php`. Diagnostics in `tools/` may contact external services or send mail and should only be run deliberately in development.
+
+### Python face service
+
+The **Face Recognition** tab, the sign-in page's "Face recognition" link and the clock-in shortcuts open `timeCheck/clockinPython.php`, which needs the service in `python/face_service/` to be running:
+
+```sh
+python/face_service/start.sh
+```
+
+The first run creates `.venv`, installs the packages (FastAPI, Uvicorn, MediaPipe, which brings OpenCV and NumPy) and downloads three model files (about 43 MB) into `python/face_service/models/`. It also downloads MediaPipe's browser files (about 10 MB) into `public/assets/vendor/mediapipe/`, so the clock-in page loads them from this computer instead of from the internet; until then the page uses the internet copy. Each download is checked against its SHA-256, and none of these files are in git. After that it starts in a few seconds. Running it again while it is already running just says so.
+
+It listens on `127.0.0.1:5001` only and reads `.env`: `FACE_SERVICE_TOKEN` (a random secret of at least 24 characters that PHP sends with every request) and, optionally, `FACE_SERVICE_URL` and `FACE_MATCH_THRESHOLD` (default 0.40). When the service is off, the page says so and links to the regular `clockin.php`.
+
+| Model | Job | Licence |
+|---|---|---|
+| OpenCV YuNet | finds faces | MIT |
+| OpenCV SFace | turns a face into 128 numbers; two photos of one person give similar numbers | Apache 2.0 |
+| Google MediaPipe Face Landmarker | eye-closed scores and face points for the live check (browser and server) | Apache 2.0 |
+
+How a clock-in works:
+1. The browser keeps three frames: eyes open, the blink, and the turned head.
+2. `verifyPython.php` sends them to the service with the list of reference photos.
+3. The service finds the one face in each frame and measures the eyes and the head angle. It checks that the eyes are open, then closed, that the head turned, and that all three frames show the same person.
+4. It compares the main frame's fingerprint with every employee's. The best match must reach the threshold and clearly beat the next person.
+5. PHP then applies the clock-in rules from `app/Support/face_attendance.php`. They are the same as `verify.php`'s, except that clock-out after the end of a shift and an overnight clock-out the next morning are allowed.
+
+Reference photos are turned into fingerprints once and saved in `python/face_service/data/` (not in git); a changed photo is read again. The live check stops printed photos and photo swaps. A video replayed on a phone screen could still pass, and a dedicated anti-spoofing model would be the next step for that.
+
+The service's tests use a fake engine and run inside `npm test` once the `.venv` exists. With the models downloaded, they also run the real models on the staff reference photos:
+
+```sh
+cd python/face_service && .venv/bin/python -m unittest discover -s tests -t .
+```
 
 ## Running with Docker
 

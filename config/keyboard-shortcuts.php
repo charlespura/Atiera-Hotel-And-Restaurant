@@ -204,7 +204,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "C"],
             "windows" => ["Ctrl", "Alt", "C"]
         ],
-        "url" => hr3_url('/timeCheck/clockin.php'),
+        "url" => hr3_url('/timeCheck/clockinPython.php'),
         "context" => "attendance",
         "roles" => ["Admin", "Manager", "Employee"] // All employees can clock in/out
     ],
@@ -216,7 +216,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "F"],
             "windows" => ["Ctrl", "F"]
         ],
-        "url" => hr3_url('/timeCheck/clockin.php'),
+        "url" => hr3_url('/timeCheck/clockinPython.php'),
         "context" => "attendance",
         "roles" => ["Admin", "Manager", "Employee"] // All employees can use face recognition
     ],

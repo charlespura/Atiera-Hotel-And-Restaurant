@@ -61,7 +61,13 @@ $SEARCH_PAGES = [
     ],
     [
         "title" => "Face Recognition",
-        "keywords" => ["face", "camera", "clock in"],
+        "keywords" => ["face", "camera", "clock in", "clock out", "time clock", "python"],
+        "url" => hr3_url('/timeCheck/clockinPython.php'),
+        "roles" => ["Admin"]
+    ],
+    [
+        "title" => "Face Recognition (old Face++ page)",
+        "keywords" => ["face", "camera", "clock in", "face++", "old"],
         "url" => hr3_url('/timeCheck/clockin.php'),
         "roles" => ["Admin"]
     ],
