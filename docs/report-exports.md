@@ -27,7 +27,7 @@ the name of the person who exported it, a row in `report_exports`, and an audit 
 Pages listed in `hr_export_reports()` (`app/Support/export.php`) show **Export: PDF | Excel** above
 each report table (`public/assets/js/table-export.js`). The button sends the rows the person can see
 with the current search and filters; for DataTables that is every matching row, not just the visible
-page. `public/include/exportTable.php` checks the form token and that the page is listed, then
+page (for server-side DataTables the rows are fetched again from the table's `?dt=1` answer, up to 10,000). `public/include/exportTable.php` checks the form token and that the page is listed, then
 builds the file.
 
 - Add a page: add its path to a report's list in `hr_export_reports()`.

@@ -181,7 +181,7 @@ test('process gaps: unscheduled staff in payroll, worked shift times, Manila tim
         assert.match(read(file), /SET time_zone = '\+08:00'/, file);
     }
     assert.match(read('public/timesheet/timesheet.php'), /\$_GET\['start_date'\] = date\('Y-m-d', strtotime\('-31 days'\)\)/, 'the timesheet page shows 31 days by default');
-    assert.match(read('public/timeAndattendance/time.php'), /WHERE s\.work_date BETWEEN \? AND \?/, 'the attendance list is limited to a date range');
+    assert.match(read('public/timeAndattendance/time.php'), /\$dtWhere = 's\.work_date BETWEEN \? AND \?'/, 'the attendance list is limited to a date range (and paged by the server)');
     assert.match(read('public/timeAndattendance/time.php'), /attendance_insights_cached\('insights'/, 'the insights are cached');
     assert.match(read('config/heartbeat.php'), /filemtime\(\$cacheFile\) > time\(\) - 60/, 'one heartbeat a minute, not one per page view');
     for (const file of ['public/shift/save_schedule.php', 'public/shift/shiftAutoBalance.php']) {

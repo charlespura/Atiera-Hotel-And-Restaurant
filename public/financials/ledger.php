@@ -159,6 +159,38 @@ $view = hr_get('id') !== '' && hr_can('ledger.view') ? hr_one('SELECT j.*, c.use
 $from = hr_date_in('from') ?: date('Y-m-01');
 $to = hr_date_in('to') ?: date('Y-m-d');
 $departments = hr_department_options(null, true);
+
+/* Journal entries: the filters below, and one page at a time for the table (server-side DataTables, app/Support/datatables.php). */
+$journalSource = hr_get('source');
+$journalQ = mb_substr(hr_get('q'), 0, 80);
+$journalWhere = ['(j.status = "Draft" OR j.entry_date BETWEEN ? AND ?)'];
+$journalParams = [$from, $to];
+if ($journalSource !== '') { $journalWhere[] = 'j.source = ?'; $journalParams[] = $journalSource; }
+if ($journalQ !== '') { $journalWhere[] = '(j.entry_no LIKE ? OR j.description LIKE ?)'; array_push($journalParams, "%$journalQ%", "%$journalQ%"); }
+require_once HR3_ROOT . '/app/Support/datatables.php';
+if (hr_dt_requested() && hr_can('ledger.view')) {
+    hr_dt_send(hr_dt_query(
+        'j.entry_id, j.entry_no, j.entry_date, j.source, j.description, j.status, (SELECT SUM(debit) FROM fin_journal_lines l WHERE l.entry_id = j.entry_id) AS amount',
+        'fin_journal j', implode(' AND ', $journalWhere), $journalParams,
+        [
+            ['order' => 'j.entry_no', 'search' => 'j.entry_no'],
+            ['order' => 'j.entry_date', 'search' => null],
+            ['order' => 'j.source', 'search' => 'j.source'],
+            ['order' => 'j.description', 'search' => 'j.description'],
+            ['order' => 'amount', 'search' => null],
+            ['order' => 'j.status', 'search' => 'j.status'],
+        ],
+        'j.status = "Draft" DESC, j.entry_date DESC, j.entry_no DESC',
+        static fn (array $e): array => [
+            '<a class="hr-link" href="' . hr_e(hr_self(['id' => $e['entry_id']])) . '"><strong>' . hr_e($e['entry_no']) . '</strong></a>',
+            hr_date($e['entry_date']),
+            hr_e($e['source']),
+            hr_e($e['description']),
+            hr_money($e['amount']),
+            hr_badge($e['status']),
+        ]
+    ));
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -267,7 +299,7 @@ $departments = hr_department_options(null, true);
       <label class="hr-muted">To <input class="hr-input" type="date" name="to" value="<?= hr_e($to) ?>"></label>
       <button class="ui-button ui-button-secondary" type="submit">Show</button>
     </form>
-    <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Date</th><th>Entry</th><th>Description</th><th class="hr-num">Debit</th><th class="hr-num">Credit</th><th class="hr-num">Balance</th></tr></thead><tbody>
+    <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Date</th><th>Entry</th><th>Description</th><th class="hr-num">Debit</th><th class="hr-num">Credit</th><th class="hr-num">Balance</th></tr></thead><tbody>
       <tr><td colspan="5"><strong>Opening balance</strong></td><td class="hr-num"><strong><?= hr_money($opening) ?></strong></td></tr>
     <?php foreach ($rows as $r): $running += (float) $r['debit'] - (float) $r['credit']; ?>
       <tr><td data-label="Date"><?= hr_date($r['entry_date']) ?></td><td data-label="Entry"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $r['entry_id']])) ?>"><?= hr_e($r['entry_no']) ?></a><br><small class="hr-muted"><?= hr_e($r['source']) ?></small></td>
@@ -281,14 +313,8 @@ $departments = hr_department_options(null, true);
   </section>
 
 <?php else:
-    $source = hr_get('source');
-    $q = mb_substr(hr_get('q'), 0, 80);
-    $where = ['(j.status = "Draft" OR j.entry_date BETWEEN ? AND ?)'];
-    $params = [$from, $to];
-    if ($source !== '') { $where[] = 'j.source = ?'; $params[] = $source; }
-    if ($q !== '') { $where[] = '(j.entry_no LIKE ? OR j.description LIKE ?)'; array_push($params, "%$q%", "%$q%"); }
-    $entries = hr_all('SELECT j.*, (SELECT SUM(debit) FROM fin_journal_lines l WHERE l.entry_id = j.entry_id) AS amount FROM fin_journal j WHERE ' . implode(' AND ', $where)
-        . ' ORDER BY j.status = "Draft" DESC, j.entry_date DESC, j.entry_no DESC LIMIT 400', $params);
+    $source = $journalSource;
+    $q = $journalQ;
     $sources = array_column(hr_all('SELECT DISTINCT source FROM fin_journal ORDER BY source'), 'source'); ?>
   <section class="hr-card">
     <div class="hr-card-title">Financials</div>
@@ -300,14 +326,9 @@ $departments = hr_department_options(null, true);
       <input class="hr-input" type="search" name="q" value="<?= hr_e($q) ?>" placeholder="Entry no. or description" aria-label="Search entries">
       <button class="ui-button ui-button-secondary" type="submit">Show</button>
     </form>
-    <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Entry</th><th>Date</th><th>Source</th><th>Description</th><th class="hr-num">Amount</th><th>Status</th></tr></thead><tbody>
-    <?php foreach ($entries as $e): ?>
-      <tr><td data-label="Entry"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $e['entry_id']])) ?>"><strong><?= hr_e($e['entry_no']) ?></strong></a></td><td data-label="Date"><?= hr_date($e['entry_date']) ?></td>
-        <td data-label="Source"><?= hr_e($e['source']) ?></td><td data-label="Description"><?= hr_e($e['description']) ?></td>
-        <td data-label="Amount" class="hr-num"><?= hr_money($e['amount']) ?></td><td data-label="Status"><?= hr_badge($e['status']) ?></td></tr>
-    <?php endforeach; ?>
-    <?php if (!$entries) echo hr_empty(6, 'No journal entries in this period.'); ?>
-    </tbody></table></div>
+    <div class="ui-table-scroll"><table class="ui-table" data-dt-server="<?= hr_e(hr_self(array_filter(['tab' => 'journal', 'from' => $from, 'to' => $to, 'source' => $source, 'q' => $q, 'dt' => 1], static fn ($v) => $v !== ''))) ?>">
+      <thead><tr><th>Entry</th><th>Date</th><th>Source</th><th>Description</th><th class="hr-num">Amount</th><th>Status</th></tr></thead>
+      <tbody><?= hr_empty(6, 'No journal entries in this period.') ?></tbody></table></div>
   </section>
 <?php endif; ?>
 
