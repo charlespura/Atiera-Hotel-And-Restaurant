@@ -236,8 +236,12 @@ if ($claimId) {
     }
     
     // Fetch full claim details
-    $claimQuery = $shiftConn->query("SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id=e.event_type_id WHERE claim_id='$claimId'");
-    $claim = $claimQuery->fetch_assoc();
+    // Prepared: the claim id comes from the address or the form, so it is never part of the SQL text.
+    $claimQuery = $shiftConn->prepare("SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id=e.event_type_id WHERE c.claim_id = ?");
+    $claimQuery->bind_param("s", $claimId);
+    $claimQuery->execute();
+    $claim = $claimQuery->get_result()->fetch_assoc();
+    $claimQuery->close();
 }
 
 // ✅ Check if claim is editable (can add expenses/attachments)
@@ -1138,9 +1142,9 @@ function goBack() {
             <?php else: ?>
               <?php
               $claimId = $_SESSION['created_claim_id'];
-              $claim = $shiftConn->query("SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id=e.event_type_id WHERE claim_id='$claimId'")->fetch_assoc();
-              $expRows = $shiftConn->query("SELECT ex.*, t.expense_name FROM claim_expenses ex LEFT JOIN claim_expense_types t ON ex.expense_type_id=t.expense_type_id WHERE claim_id='$claimId'");
-              $attRows = $shiftConn->query("SELECT * FROM claim_attachments WHERE claim_id='$claimId'");
+              $claim = hr_one("SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id=e.event_type_id WHERE c.claim_id = ?", [(string) $claimId]);
+              $expRows = hr_q("SELECT ex.*, t.expense_name FROM claim_expenses ex LEFT JOIN claim_expense_types t ON ex.expense_type_id=t.expense_type_id WHERE ex.claim_id = ?", [(string) $claimId])->get_result();
+              $attRows = hr_q("SELECT * FROM claim_attachments WHERE claim_id = ?", [(string) $claimId])->get_result();
               $total = 0;
               ?>
               <h3 class="text-lg font-semibold mb-4">Assign Claim</h3>
