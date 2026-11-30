@@ -58,7 +58,7 @@ function hr_export_reports(): array
         'attendance_log' => ['Attendance log, exceptions, corrections and absences', 'HR3', 'password', ['timeAndattendance/time.php', 'timeAndattendance/exceptions.php',
             'timeAndattendance/corrections.php', 'timeAndattendance/absenceManagement.php']],
         'attendance_report' => ['Attendance reports (PDF / Excel / CSV buttons)', 'HR3', 'password', []],
-        'timesheet_report' => ['Timesheet reports and cut-off checklist', 'HR3', 'password', ['timesheet/timesheet.php', 'timesheet/cutoff.php']],
+        'timesheet_report' => ['Timesheet reports and cut-off checklist', 'HR3', 'password', ['timesheet/timesheet.php', 'timesheet/timesheetReport.php', 'timesheet/cutoff.php']],
         'leave' => ['Leave requests and balances', 'HR3', 'password', ['leave/assignLeave.php', 'leave/leaveBalance.php', 'leave/employeeLeaveBalance.php', 'leave/blackouts.php']],
         'claims' => ['Claims', 'HR3', 'password', ['claims/claimsView.php', 'claims/claims.php']],
         'shifts' => ['Shift schedules and requests', 'HR3', 'none', ['shift/viewShift.php', 'shift/reqShift.php', 'shift/noShift.php', 'shift/publish.php']],
