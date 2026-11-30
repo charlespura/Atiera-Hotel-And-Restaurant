@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 include __DIR__ . '/../../config/database/main.php';
 if (session_status() === PHP_SESSION_NONE) {
@@ -82,36 +83,19 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Time and Attendance | Set Office Location</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Leaflet CSS -->
+<?php hr_head('Time and Attendance | Set Office Location'); ?>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
-  <div class="flex h-full">
-    <!-- Sidebar -->
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col overflow-y-auto">
-      <main class="p-6 space-y-4">
-        <div class="flex items-center justify-between border-b">
-              <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Time and Attendance | Set Office Location</h2>
-          <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-        </div>
-        <?php include __DIR__ . '/../timeAndattendance/timenavbar.php'; ?>
+<div class="flex h-full">
+<?php hr_shell_open('Time and Attendance | Set Office Location', 'attendance'); ?>
        
    
 
@@ -138,7 +122,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
             
           <!-- Left Column - Form -->
           <div class="lg:col-span-2">
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="hr-card">
                 
 <?php if (!empty($_SESSION['flash_message'])): ?>
 <div class="mb-4 p-3 rounded-lg 
@@ -147,14 +131,14 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
 </div>
 <?php endif; ?>
               <div class="mb-8">
-                <h3 class="text-lg font-semibold text-gray-800 mb-2">📍 Office Location Details</h3>
+                <h3 class="hr-card-title">📍 Office Location Details</h3>
                 <p class="text-gray-600">Set up your office geolocation for attendance tracking</p>
               </div>
 
               <form method="POST" action="addGeolocation.php" class="space-y-6">
                 <!-- Office Name -->
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                  <label class="hr-label">
                     <div class="flex items-center gap-2">
                       <i data-lucide="building" class="w-4 h-4"></i>
                       Office Name
@@ -166,7 +150,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
                       name="office_name" 
                       required
                       placeholder="Enter office name (e.g., Main Office, Branch Office)"
-                      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none"
+                      class="hr-input"
                     >
                   </div>
                 </div>
@@ -174,7 +158,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
                 <!-- Location Coordinates -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                    <label class="hr-label">
                       <div class="flex items-center gap-2">
                         <i data-lucide="map" class="w-4 h-4"></i>
                         Latitude
@@ -187,12 +171,12 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
                       readonly 
                       required
                       placeholder="Click 'Get Location' to populate"
-                      class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-600 cursor-not-allowed"
+                      class="hr-input cursor-not-allowed"
                     >
                   </div>
                   
                   <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                    <label class="hr-label">
                       <div class="flex items-center gap-2">
                         <i data-lucide="map" class="w-4 h-4"></i>
                         Longitude
@@ -205,14 +189,14 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
                       readonly 
                       required
                       placeholder="Click 'Get Location' to populate"
-                      class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-600 cursor-not-allowed"
+                      class="hr-input cursor-not-allowed"
                     >
                   </div>
                 </div>
 
                 <!-- Radius Setting -->
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                  <label class="hr-label">
                     <div class="flex items-center gap-2">
                       <i data-lucide="radius" class="w-4 h-4"></i>
                       Allowed Radius
@@ -239,7 +223,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
                         required
                         min="50" 
                         max="500"
-                        class="w-24 px-3 py-2 border border-gray-300 rounded-lg text-center"
+                        class="hr-input w-24 text-center"
                         onchange="updateRadiusSlider(this.value)"
                       >
                       <span class="text-gray-600">meters</span>
@@ -258,7 +242,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
                     type="button" 
                     onclick="getLocation()"
                     id="locationBtn"
-                    class="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    class="ui-button ui-button-primary"
                   >
                     <i data-lucide="map-pin" class="w-5 h-5"></i>
                     Get Current Location
@@ -268,7 +252,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
                     type="submit" 
                     id="saveBtn"
                     disabled
-                    class="flex items-center justify-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    class="ui-button ui-button-primary"
                   >
                     <i data-lucide="save" class="w-5 h-5"></i>
                     Save Location
@@ -280,37 +264,37 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
               </form>
                  <!-- Office Locations Table -->
 <div class="mt-8 border-t pt-6">
-  <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+  <h3 class="hr-card-title flex items-center gap-2">
     <i data-lucide="map-pin" class="w-5 h-5"></i>
     Saved Office Locations
   </h3>
 
-  <div class="overflow-x-auto rounded-lg border border-gray-200">
-    <table class="ui-table min-w-full text-sm text-left">
-      <thead class="bg-gray-100 text-gray-700">
+  <div class="ui-table-scroll">
+    <table class="ui-table">
+      <thead>
         <tr>
-          <th class="px-4 py-3">Office</th>
-          <th class="px-4 py-3">Latitude</th>
-          <th class="px-4 py-3">Longitude</th>
-          <th class="px-4 py-3">Radius</th>
-          <th class="px-4 py-3 text-center">Actions</th>
+          <th>Office</th>
+          <th>Latitude</th>
+          <th>Longitude</th>
+          <th>Radius</th>
+          <th class="text-center">Actions</th>
         </tr>
       </thead>
-      <tbody class="divide-y">
+      <tbody>
         <?php if ($locations->num_rows > 0): ?>
           <?php while ($row = $locations->fetch_assoc()): ?>
-          <tr class="hover:bg-gray-50 transition">
-            <td class="px-4 py-3 font-medium text-gray-800">
+          <tr>
+            <td class="font-medium">
               <?= htmlspecialchars($row['office_name']) ?>
             </td>
-            <td class="px-4 py-3"><?= $row['latitude'] ?></td>
-            <td class="px-4 py-3"><?= $row['longitude'] ?></td>
-            <td class="px-4 py-3">
-              <span class="px-2 py-1 rounded-full bg-blue-100 text-blue-700 text-xs">
+            <td><?= $row['latitude'] ?></td>
+            <td><?= $row['longitude'] ?></td>
+            <td>
+              <span class="hr-badge hr-badge-info">
                 <?= $row['allowed_radius'] ?> m
               </span>
             </td>
-<td class="px-3 py-3 text-center"><div class="ui-actions">
+<td class="text-center"><div class="ui-actions">
   <!-- Edit Button -->
   <button type="button"
     onclick="openEditModal(
@@ -320,7 +304,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
       <?= $row['longitude'] ?>,
       <?= $row['allowed_radius'] ?>
     )"
-    class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded flex items-center justify-center"
+    class="ui-action-icon ui-action ui-action-edit"
     title="Edit" data-ui-action="edit" aria-label="Edit office location">
     <i data-lucide="pencil" aria-hidden="true"></i>
   </button>
@@ -331,7 +315,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
       <?= $row['id'] ?>,
       '<?= htmlspecialchars(addslashes($row['office_name'])) ?>'
     )"
-    class="ui-action-icon ui-action ui-action-delete p-2 bg-red-500 hover:bg-red-600 text-white rounded flex items-center justify-center"
+    class="ui-action-icon ui-action ui-action-delete"
     title="Delete" data-ui-action="delete" aria-label="Delete office location">
     <i data-lucide="trash-2" aria-hidden="true"></i>
   </button>
@@ -342,7 +326,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
           <?php endwhile; ?>
         <?php else: ?>
           <tr>
-            <td colspan="5" class="px-4 py-6 text-center text-gray-500">
+            <td colspan="5" class="text-center">
               No office locations saved yet.
             </td>
           </tr>
@@ -382,7 +366,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
             </div>
 
             <!-- Location Status Card -->
-            <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <div class="hr-card">
               <h4 class="font-semibold text-gray-800 mb-4">📍 Location Status</h4>
               <div id="locationStatus" class="space-y-4">
                 <div class="flex items-center justify-between">
@@ -401,25 +385,25 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
             </div>
 
             <!-- Kiosk devices: a location alone can be faked, so clock-in needs a registered kiosk -->
-<div class="bg-white border border-gray-200 rounded-xl p-5 mb-6">
+<div class="hr-card">
   <h4 class="font-semibold text-gray-800 mb-2">Kiosk devices</h4>
   <p class="text-sm text-gray-600 mb-3">Open this page on the kiosk computer or tablet and register it. Once one kiosk is registered, clock-in works only on registered kiosks
     (a phone at home cannot pretend to be at the office). <?= $thisKiosk ? '<strong>This browser is the kiosk "' . htmlspecialchars($thisKiosk['name']) . '".</strong>' : 'This browser is not a kiosk.' ?></p>
   <?php if (!$thisKiosk): ?>
   <form method="POST" class="flex flex-wrap gap-2 mb-4">
-    <input type="text" name="kiosk_name" required maxlength="100" placeholder="Name, e.g. Lobby kiosk" class="border rounded px-2 py-1">
-    <select name="kiosk_office_id" class="border rounded px-2 py-1" aria-label="Office of this kiosk">
+    <input type="text" name="kiosk_name" required maxlength="100" placeholder="Name, e.g. Lobby kiosk" class="hr-input">
+    <select name="kiosk_office_id" class="hr-input" aria-label="Office of this kiosk">
       <option value="">Any office</option>
       <?php foreach (hr_all('SELECT id, office_name FROM office_locations ORDER BY office_name') as $o): ?>
         <option value="<?= (int) $o['id'] ?>"><?= htmlspecialchars($o['office_name']) ?></option>
       <?php endforeach; ?>
     </select>
-    <button type="submit" name="register_kiosk" value="1" class="bg-gray-800 text-white px-3 py-1 rounded">Register this browser as a kiosk</button>
+    <button type="submit" name="register_kiosk" value="1" class="ui-button ui-button-primary">Register this browser as a kiosk</button>
   </form>
   <?php endif; ?>
   <?php if ($kioskDevices): ?>
-  <table class="ui-table w-full text-sm mb-4">
-    <thead><tr><th class="text-left">Kiosk</th><th class="text-left">Office</th><th class="text-left">Last used</th><th></th></tr></thead>
+  <table class="ui-table mb-4">
+    <thead><tr><th>Kiosk</th><th>Office</th><th>Last used</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($kioskDevices as $k): ?>
       <tr>
@@ -438,7 +422,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
   <?php endif; ?>
   <form method="POST" class="flex flex-wrap gap-2 items-center">
     <label for="office_ips" class="text-sm">Office network (optional): IP addresses or ranges, comma separated</label>
-    <input type="text" id="office_ips" name="office_ips" value="<?= htmlspecialchars(kiosk_office_ips()) ?>" placeholder="e.g. 203.0.113.10, 192.168.1.0/24" class="border rounded px-2 py-1 flex-1">
+    <input type="text" id="office_ips" name="office_ips" value="<?= htmlspecialchars(kiosk_office_ips()) ?>" placeholder="e.g. 203.0.113.10, 192.168.1.0/24" class="hr-input flex-1">
     <button type="submit" name="save_office_ips" value="1" class="border border-gray-800 px-3 py-1 rounded">Save</button>
   </form>
   <p class="text-xs text-gray-500 mt-1">Your address now: <?= htmlspecialchars(kiosk_client_ip()) ?>. Leave empty to allow any network.</p>
@@ -458,10 +442,8 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
 
           </div>
         </div>
-      </main>
-    </div>
-  </div>
-   </main>
+<?php hr_shell_close(); ?>
+</div>
    <!-- Delete Confirmation Modal -->
 <div id="deleteModal" 
      class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="setOfficeLocation-deleteModal-title">
@@ -530,26 +512,26 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
       <div>
         <label class="text-sm font-medium">Office Name</label>
         <input type="text" name="office_name" id="edit_office"
-               class="w-full px-4 py-2 border rounded-lg" required>
+               class="hr-input" required>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="text-sm font-medium">Latitude</label>
           <input type="text" name="latitude" id="edit_lat"
-                 class="w-full px-4 py-2 border rounded-lg" required>
+                 class="hr-input" required>
         </div>
         <div>
           <label class="text-sm font-medium">Longitude</label>
           <input type="text" name="longitude" id="edit_lng"
-                 class="w-full px-4 py-2 border rounded-lg" required>
+                 class="hr-input" required>
         </div>
       </div>
 
       <div>
         <label class="text-sm font-medium">Allowed Radius (meters)</label>
         <input type="number" name="allowed_radius" id="edit_radius"
-               class="w-full px-4 py-2 border rounded-lg" required>
+               class="hr-input" required>
       </div>
 
       <div class="ui-modal-footer flex justify-end gap-3 pt-4">

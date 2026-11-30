@@ -1,7 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/page_access.php'; // RBAC page gate (endpoint without the bootstrap)
-hr_enforce_page_access();
+require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 include __DIR__ . '/../../config/database/main.php';
 
 /* ======================
@@ -67,44 +66,43 @@ if (isset($_GET['edit'])) {
 $result = $conn->query("SELECT * FROM office_locations ORDER BY id DESC");
 ?>
 
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Manage Office Locations</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<?php hr_head('Time and Attendance | Office Locations'); ?>
 </head>
-<body class="p-4 sm:p-6">
-<main class="page-panel max-w-6xl mx-auto p-6">
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Time and Attendance | Office Locations', 'attendance'); ?>
 
-<h1 class="text-2xl font-semibold mb-6"><?= $editData ? 'Edit Location' : 'Add Location' ?></h1>
+<div class="hr-card">
+<h3 class="hr-card-title"><?= $editData ? 'Edit Location' : 'Add Location' ?></h3>
 
-<form method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-    <input type="hidden" name="id" value="<?= $editData['id'] ?? '' ?>">
+<form method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <input type="hidden" name="id" value="<?= hr_e((string) ($editData['id'] ?? '')) ?>">
 
     <div>
-        <label for="office_name" class="block text-sm font-medium mb-2">Office name</label>
-        <input id="office_name" type="text" name="office_name" class="w-full border rounded-lg px-3 py-2" placeholder="Office name" required
-            value="<?= $editData['office_name'] ?? '' ?>">
+        <label for="office_name" class="hr-label">Office name</label>
+        <input id="office_name" type="text" name="office_name" class="hr-input" placeholder="Office name" required
+            value="<?= hr_e((string) ($editData['office_name'] ?? '')) ?>">
     </div>
 
     <div>
-        <label for="latitude" class="block text-sm font-medium mb-2">Latitude</label>
-        <input id="latitude" type="number" step="0.00000001" name="latitude" class="w-full border rounded-lg px-3 py-2" placeholder="Latitude" required
-            value="<?= $editData['latitude'] ?? '' ?>">
+        <label for="latitude" class="hr-label">Latitude</label>
+        <input id="latitude" type="number" step="0.00000001" name="latitude" class="hr-input" placeholder="Latitude" required
+            value="<?= hr_e((string) ($editData['latitude'] ?? '')) ?>">
     </div>
 
     <div>
-        <label for="longitude" class="block text-sm font-medium mb-2">Longitude</label>
-        <input id="longitude" type="number" step="0.00000001" name="longitude" class="w-full border rounded-lg px-3 py-2" placeholder="Longitude" required
-            value="<?= $editData['longitude'] ?? '' ?>">
+        <label for="longitude" class="hr-label">Longitude</label>
+        <input id="longitude" type="number" step="0.00000001" name="longitude" class="hr-input" placeholder="Longitude" required
+            value="<?= hr_e((string) ($editData['longitude'] ?? '')) ?>">
     </div>
 
     <div>
-        <label for="allowed_radius" class="block text-sm font-medium mb-2">Allowed radius (meters)</label>
-        <input id="allowed_radius" type="number" name="allowed_radius" class="w-full border rounded-lg px-3 py-2" placeholder="Radius (meters)" required
-            value="<?= $editData['allowed_radius'] ?? 100 ?>">
+        <label for="allowed_radius" class="hr-label">Allowed radius (meters)</label>
+        <input id="allowed_radius" type="number" name="allowed_radius" class="hr-input" placeholder="Radius (meters)" required
+            value="<?= hr_e((string) ($editData['allowed_radius'] ?? 100)) ?>">
     </div>
 
     <div class="flex items-center gap-3 sm:col-span-2">
@@ -117,11 +115,13 @@ $result = $conn->query("SELECT * FROM office_locations ORDER BY id DESC");
     <?php endif; ?>
     </div>
 </form>
+</div>
 
-<h2 class="text-xl font-semibold mb-4">Office Locations</h2>
+<div class="hr-card">
+<h3 class="hr-card-title">Office Locations</h3>
 
-<div class="overflow-x-auto rounded-xl border">
-<table class="ui-table w-full">
+<div class="ui-table-scroll">
+<table class="ui-table">
     <thead>
     <tr>
         <th>ID</th>
@@ -135,7 +135,7 @@ $result = $conn->query("SELECT * FROM office_locations ORDER BY id DESC");
     <tbody>
     <?php while ($row = $result->fetch_assoc()): ?>
     <tr>
-        <td><?= $row['id'] ?></td>
+        <td><?= (int) $row['id'] ?></td>
         <td><?= htmlspecialchars($row['office_name']) ?></td>
         <td><?= $row['latitude'] ?></td>
         <td><?= $row['longitude'] ?></td>
@@ -152,7 +152,9 @@ $result = $conn->query("SELECT * FROM office_locations ORDER BY id DESC");
     </tbody>
 </table>
 </div>
-</main>
+</div>
 
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>
