@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 
@@ -240,10 +241,7 @@ if ($start_date && $end_date) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Shift and Schedule | No Shift Assignment</title>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('Shift and Schedule | No Shift Assignment'); ?>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
         .missing-shifts { min-width: 0; }
@@ -326,42 +324,19 @@ if ($start_date && $end_date) {
             lucide.createIcons();
         });
     </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-50">
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Shift and Schedule | No Shift Assignment', 'shift'); ?>
 
-    <!-- FLEX LAYOUT: Sidebar + Main -->
-    <div class="flex h-full">
-
-        <!-- Sidebar -->
-        <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-
-        <!-- Main Content -->
-        <div class="flex-1 flex flex-col overflow-y-auto">
-
-            <!-- Main Top Header -->
-            <main class="p-6 space-y-4">
-                <!-- Header -->
-                <div class="flex items-center justify-between border-b ">
-                    <!-- Left: Title with Icon -->
-                    <h2 class="text-xl font-semibold text-gray-800 flex items-center" id="main-content-title">
-                   
-                        Shift and Schedule | No Shift Assignment
-                    </h2>
-                    <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-                </div>
-
-                <!-- Sub Navigation -->
-                <?php include __DIR__ . '/shiftnavbar.php'; ?>
 
                 <!-- Main Content Area -->
-                <div class="missing-shifts bg-white shadow-xl rounded-2xl p-8 w-full mx-auto mt-6 fade-in">
+                <div class="hr-card missing-shifts fade-in">
                     
                     <!-- Header with Stats Summary -->
                     <div class="missing-shifts-heading flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
                         <div>
-                            <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                            <h2 class="hr-card-title flex items-center">
                                 <i data-lucide="users" class="w-7 h-7 mr-2 text-red-500"></i>
                                 Employees Missing Shifts
                                 <span class="text-sm font-normal text-gray-500" id="dateRangeText"><?php echo $dateRangeText; ?></span>
@@ -389,21 +364,21 @@ if ($start_date && $end_date) {
                     <!-- Filter Form (AJAX - No Page Refresh) -->
                     <div id="missing-shifts-filters" class="missing-shifts-filters mb-8 bg-gray-50 p-4 rounded-xl border border-gray-200">
                         <div>
-                            <label for="start_date" class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                            <label for="start_date" class="hr-label">Start Date</label>
                             <input type="date" id="start_date" name="start_date" value="<?php echo htmlspecialchars($start_date); ?>" 
-                                   class="ui-input w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 filter-input">
+                                   class="hr-input ui-input filter-input">
                         </div>
                         
                         <div>
-                            <label for="end_date" class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                            <label for="end_date" class="hr-label">End Date</label>
                             <input type="date" id="end_date" name="end_date" value="<?php echo htmlspecialchars($end_date); ?>" 
-                                   class="ui-input w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 filter-input">
+                                   class="hr-input ui-input filter-input">
                         </div>
 
                         <!-- Department Filter -->
                         <div>
-                            <label for="department_id" class="block text-sm font-medium text-gray-700 mb-1">Department</label>
-                            <select id="department_id" name="department_id" class="ui-input w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 filter-input">
+                            <label for="department_id" class="hr-label">Department</label>
+                            <select id="department_id" name="department_id" class="hr-input ui-input filter-input">
                                 <option value="">All Departments</option>
                                 <?php foreach ($departments as $dept): ?>
                                     <option value="<?php echo $dept['department_id']; ?>" 
@@ -416,8 +391,8 @@ if ($start_date && $end_date) {
 
                         <!-- Employee Autocomplete -->
                         <div class="relative">
-                            <label for="employeeInput" class="block text-sm font-medium text-gray-700 mb-1">Employee</label>
-                            <input type="text" id="employeeInput" class="ui-input w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            <label for="employeeInput" class="hr-label">Employee</label>
+                            <input type="text" id="employeeInput" class="hr-input ui-input"
                                    placeholder="Type employee name..." autocomplete="off"
                                    value="<?php
                                        if ($employee_id) {
@@ -472,7 +447,7 @@ if ($start_date && $end_date) {
 
                             <!-- Results Count -->
                             <div class="missing-shifts-results-heading flex justify-between items-center mb-4">
-                                <h3 class="text-lg font-semibold text-gray-800">
+                                <h3 class="hr-card-title">
                                     Results 
                                     <span class="ml-2 text-sm font-normal text-gray-500" id="resultCount">
                                         (<?php echo $totalEmployees; ?> employee<?php echo $totalEmployees != 1 ? 's' : ''; ?> found)
@@ -491,21 +466,21 @@ if ($start_date && $end_date) {
                             <div id="employeesTable">
                                 <?php if (!empty($noShiftEmployees)): ?>
                                     <div class="ui-table-scroll" role="region" aria-label="Employees missing shifts" tabindex="0">
-                                        <table class="ui-table min-w-full divide-y divide-gray-200">
-                                            <thead class="bg-gray-50">
+                                        <table class="ui-table">
+                                            <thead>
                                                 <tr>
-                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
-                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Code</th>
-                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
-                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
-                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Missing Dates</th>
-                                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                                    <th>Employee</th>
+                                                    <th>Code</th>
+                                                    <th>Department</th>
+                                                    <th>Position</th>
+                                                    <th>Missing Dates</th>
+                                                    <th>Actions</th>
                                                 </tr>
                                             </thead>
-                                            <tbody class="bg-white divide-y divide-gray-200">
+                                            <tbody>
                                                 <?php foreach ($noShiftEmployees as $emp): ?>
-                                                    <tr class="hover:bg-gray-50 transition duration-150">
-                                                        <td class="px-6 py-4 whitespace-nowrap">
+                                                    <tr>
+                                                        <td class="whitespace-nowrap">
                                                             <div class="flex items-center">
                                                                 <div class="flex-shrink-0 h-10 w-10 bg-red-100 rounded-full flex items-center justify-center">
                                                                     <i data-lucide="user" class="w-5 h-5 text-red-600"></i>
@@ -520,19 +495,19 @@ if ($start_date && $end_date) {
                                                                 </div>
                                                             </div>
                                                         </td>
-                                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                                        <td class="whitespace-nowrap">
                                                             <?php echo htmlspecialchars($emp['employee_code'] ?? 'N/A'); ?>
                                                         </td>
-                                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                                        <td class="whitespace-nowrap">
                                                             <?php echo htmlspecialchars($emp['department_name'] ?? 'Unassigned'); ?>
                                                         </td>
-                                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                                        <td class="whitespace-nowrap">
                                                             <?php echo htmlspecialchars($emp['position_title'] ?? 'No Position'); ?>
                                                         </td>
-                                                        <td class="px-6 py-4 whitespace-normal text-xs text-gray-600">
+                                                        <td class="whitespace-normal">
                                                             <?php echo htmlspecialchars(implode(', ', $emp['missing_dates_formatted'] ?? [])); ?>
                                                         </td>
-                                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                        <td class="whitespace-nowrap font-medium">
                                                             <a href="assignShift.php?employee_id=<?php echo urlencode($emp['employee_id']); ?>&start_date=<?php echo urlencode($start_date); ?>&end_date=<?php echo urlencode($end_date); ?>" 
                                                                class="ui-action ui-action-view">
                                                                 <i data-lucide="clock" class="w-4 h-4"></i>
@@ -547,7 +522,7 @@ if ($start_date && $end_date) {
 
                                     <?php if (!empty($missingByDate)): ?>
                                         <div id="missingByDate" class="mt-6">
-                                            <h3 class="text-lg font-semibold text-gray-800 mb-3">Missing Dates by Day</h3>
+                                            <h3 class="hr-card-title">Missing Dates by Day</h3>
                                             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                                 <?php foreach ($missingByDate as $date => $emps): ?>
                                                     <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
@@ -577,7 +552,7 @@ if ($start_date && $end_date) {
                                                 <i data-lucide="check-circle" class="w-12 h-12 text-green-600"></i>
                                             </div>
                                         </div>
-                                        <h3 class="text-xl font-semibold text-gray-700 mb-2">All Good! 🎉</h3>
+                                        <h3 class="hr-card-title">All Good! 🎉</h3>
                                         <p class="text-gray-500 max-w-md mx-auto">
                                             All employees have shifts assigned between 
                                             <span class="font-medium"><?php echo date('M d, Y', strtotime($start_date)); ?></span> 
@@ -596,7 +571,7 @@ if ($start_date && $end_date) {
                                         <i data-lucide="calendar" class="w-12 h-12 text-blue-600"></i>
                                     </div>
                                 </div>
-                                <h3 class="text-xl font-semibold text-gray-700 mb-2">Select Date Range</h3>
+                                <h3 class="hr-card-title">Select Date Range</h3>
                                 <p class="text-gray-500 max-w-md mx-auto">
                                     Please select a start and end date above to check which employees don't have shifts assigned.
                                 </p>
@@ -614,8 +589,7 @@ if ($start_date && $end_date) {
                         <?php endif; ?>
                     </div>
                 </div>
-            </main>
-        </div>
+            <?php hr_shell_close(); ?>
     </div>
 
     <script>
@@ -909,7 +883,7 @@ if ($start_date && $end_date) {
             if (data.employees.length > 0) {
                 tableHtml = `
                     <div class="missing-shifts-results-heading flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-semibold text-gray-800">
+                        <h3 class="hr-card-title">
                             Results 
                             <span class="ml-2 text-sm font-normal text-gray-500">
                                 (${data.total} employee${data.total !== 1 ? 's' : ''} found)
@@ -921,24 +895,24 @@ if ($start_date && $end_date) {
                         </button>
                     </div>
                     <div class="ui-table-scroll" role="region" aria-label="Employees missing shifts" tabindex="0">
-                        <table class="ui-table min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
+                        <table class="ui-table">
+                            <thead>
                                 <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Code</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Missing Dates</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    <th>Employee</th>
+                                    <th>Code</th>
+                                    <th>Department</th>
+                                    <th>Position</th>
+                                    <th>Missing Dates</th>
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
+                            <tbody>
                 `;
                 
                 data.employees.forEach(emp => {
                     tableHtml += `
-                        <tr class="hover:bg-gray-50 transition duration-150">
-                            <td class="px-6 py-4 whitespace-nowrap">
+                        <tr>
+                            <td class="whitespace-nowrap">
                                 <div class="flex items-center">
                                     <div class="flex-shrink-0 h-10 w-10 bg-red-100 rounded-full flex items-center justify-center">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-red-600"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -953,19 +927,19 @@ if ($start_date && $end_date) {
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <td class="whitespace-nowrap">
                                 ${emp.employee_code || 'N/A'}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <td class="whitespace-nowrap">
                                 ${emp.department_name || 'Unassigned'}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <td class="whitespace-nowrap">
                                 ${emp.position_title || 'No Position'}
                             </td>
-                            <td class="px-6 py-4 whitespace-normal text-xs text-gray-600">
+                            <td class="whitespace-normal">
                                 ${(emp.missing_dates_formatted || []).join(', ')}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <td class="whitespace-nowrap font-medium">
                                 <a href="assignShift.php?employee_id=${encodeURIComponent(emp.employee_id)}&start_date=${encodeURIComponent(data.dateRange.start)}&end_date=${encodeURIComponent(data.dateRange.end)}" 
                                    class="ui-action ui-action-view">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -989,7 +963,7 @@ if ($start_date && $end_date) {
                                 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-600"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                             </div>
                         </div>
-                        <h3 class="text-xl font-semibold text-gray-700 mb-2">All Good! 🎉</h3>
+                        <h3 class="hr-card-title">All Good! 🎉</h3>
                         <p class="text-gray-500 max-w-md mx-auto">
                             All employees have shifts assigned between 
                             <span class="font-medium">${data.dateRange.formatted_start}</span> 
@@ -1005,7 +979,7 @@ if ($start_date && $end_date) {
             if (Array.isArray(data.missingByDate) && data.missingByDate.length > 0) {
                 missingByDateHtml = `
                     <div id="missingByDate" class="mt-6">
-                        <h3 class="text-lg font-semibold text-gray-800 mb-3">Missing Dates by Day</h3>
+                        <h3 class="hr-card-title">Missing Dates by Day</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 `;
                 data.missingByDate.forEach(item => {

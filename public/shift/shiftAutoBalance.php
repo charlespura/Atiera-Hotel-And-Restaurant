@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
@@ -133,42 +134,28 @@ $positions = $empConn->query("SELECT * FROM positions")->fetch_all(MYSQLI_ASSOC)
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Shift and Schedule | Auto Balance</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('Shift and Schedule | Auto Balance'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
     });
   </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
 <body class="h-screen overflow-hidden">
 
 <div class="flex h-full">
-    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+<?php hr_shell_open('Shift and Schedule | Auto Balance', 'shift'); ?>
 
-    <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-4">
-            <div class="flex items-center justify-between border-b">
-                <h2 class="text-xl font-semibold text-gray-800 mt-4">Shift and Schedule | Auto Balance</h2>
-                <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-            </div>
-
-            <?php include __DIR__ . '/shiftnavbar.php'; ?>
-
-            <div class="bg-white shadow-md rounded-2xl p-10 w-full mx-auto mt-10 mb-10">
+            <div class="hr-card">
 
                 <!-- Feedback Message -->
                 <?php if ($message): ?>
-                <div class="mb-4 px-4 py-3 rounded-lg text-white <?= $messageType === 'success' ? 'bg-green-500' : 'bg-red-500' ?>">
+                <div class="hr-alert <?= $messageType === 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
                     <?= htmlspecialchars($message) ?>
                 </div>
                 <?php endif; ?>
 
-                <h2 class="text-2xl font-bold mb-6">Shift Auto Balance</h2>
+                <h2 class="hr-card-title">Shift Auto Balance</h2>
 
                 <form method="POST" class="space-y-4">
                     <?= hr3_form_token_field() ?>
@@ -215,9 +202,9 @@ if ($selected_department) {
 <!-- Replace the entire auto-balance form section with this -->
 
 <div>
-    <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
+    <label class="hr-label">Department</label>
     <select id="department" name="department_id"
-            class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            class="hr-input"
             <?= $accessScope === 'department' ? 'disabled' : '' ?>
             onchange="loadPositions(this.value)">
         <option value="">--Select Department--</option>
@@ -235,9 +222,9 @@ if ($selected_department) {
 </div>
 
 <div>
-    <label class="block mb-2 font-semibold">Position</label>
+    <label class="hr-label">Position</label>
     <select name="position_id" id="position" 
-            class="border p-2 w-full"
+            class="hr-input"
             onchange="fetchEmployees()">
         <option value="">--Select Position--</option>
         <?php 
@@ -272,7 +259,7 @@ if ($selected_department) {
 </div>
 
 <div>
-    <label class="block mb-2 font-semibold">Employees in Selection</label>
+    <label class="hr-label">Employees in Selection</label>
     <ul id="employeeList" class="border p-2 h-32 overflow-auto bg-gray-50">
         <?php
         // Load employees if both department and position are selected
@@ -301,14 +288,14 @@ if ($selected_department) {
 </div>
 
 <div>
-    <label class="block mb-2 font-semibold">Start Date</label>
-    <input type="date" name="start_date" class="border p-2 w-full" 
+    <label class="hr-label">Start Date</label>
+    <input type="date" name="start_date" class="hr-input" 
            value="<?= htmlspecialchars($_POST['start_date'] ?? '') ?>" required>
 </div>
 
 <div>
-    <label class="block mb-2 font-semibold">Duration</label>
-    <select name="duration_days" class="border p-2 w-full">
+    <label class="hr-label">Duration</label>
+    <select name="duration_days" class="hr-input">
         <option value="7" <?= ($_POST['duration_days'] ?? '') == '7' ? 'selected' : '' ?>>1 Week</option>
         <option value="14" <?= ($_POST['duration_days'] ?? '') == '14' ? 'selected' : '' ?>>2 Weeks</option>
         <option value="21" <?= ($_POST['duration_days'] ?? '') == '21' ? 'selected' : '' ?>>3 Weeks</option>
@@ -398,5 +385,7 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 });
 </script>
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>
