@@ -22,8 +22,40 @@ function set_flash_message(string $type, string $message) {
     ];
 }
 
+// Holidays are company-wide: only who manages schedules for all departments changes them.
+$canManageHolidays = hr_scope('schedule.manage') === 'all';
+
 // Handle CRUD Operations
+if ($_SERVER["REQUEST_METHOD"] === "POST" && !$canManageHolidays) {
+    set_flash_message('error', 'Only HR can change holidays.');
+    header("Location: " . $_SERVER['PHP_SELF']);
+    exit();
+}
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    // Copy the fixed-date recurring holidays of a year to the next year (holidays that move every year, like
+    // National Heroes Day or Eid'l Fitr, are not recurring: enter them from that year's proclamation).
+    if (isset($_POST['copy_recurring'])) {
+        $fromYear = (int) $_POST['copy_recurring'];
+        $copied = 0;
+        $rows = $mainConn->query("SELECT holiday_type_id, holiday_name, holiday_date, description FROM holidays
+                                   WHERE is_recurring_yearly = 1 AND status = 'Active' AND YEAR(holiday_date) = $fromYear")->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as $h) {
+            $next = ($fromYear + 1) . substr($h['holiday_date'], 4);
+            if (!checkdate((int) substr($next, 5, 2), (int) substr($next, 8, 2), $fromYear + 1)) {
+                continue; // February 29
+            }
+            $stmt = $mainConn->prepare("INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by)
+                                        SELECT UUID(), ?, ?, ?, ?, 1, 'Active', ? FROM DUAL
+                                         WHERE NOT EXISTS (SELECT 1 FROM holidays WHERE holiday_name = ? AND YEAR(holiday_date) = ?)");
+            $nextYear = $fromYear + 1;
+            $stmt->bind_param("ssssssi", $h['holiday_type_id'], $h['holiday_name'], $next, $h['description'], $_SESSION['user_id'], $h['holiday_name'], $nextYear);
+            $stmt->execute();
+            $copied += $stmt->affected_rows;
+            $stmt->close();
+        }
+        set_flash_message('success', "$copied holiday(s) copied to " . ($fromYear + 1) . ". Add the holidays that move every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) from the proclamation.");
+    }
     
     // Add/Edit Holiday
     if (isset($_POST['save_holiday'])) {
@@ -82,11 +114,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $description = $_POST['type_description'];
         $color_code = $_POST['color_code'];
         $is_paid = isset($_POST['is_paid']) ? 1 : 0;
+        // How payroll pays work on this kind of day (app/Support/hr4.php): regular +100%, special +30%, none = normal day.
+        $pay_rule = in_array($_POST['pay_rule'] ?? '', ['regular', 'special', 'none'], true) ? $_POST['pay_rule'] : 'none';
         
         if (empty($type_id)) {
-            $sql = "INSERT INTO holiday_types (holiday_type_id, type_name, description, color_code, is_paid) VALUES (UUID(), ?, ?, ?, ?)";
+            $sql = "INSERT INTO holiday_types (holiday_type_id, type_name, description, color_code, is_paid, pay_rule) VALUES (UUID(), ?, ?, ?, ?, ?)";
             $stmt = $mainConn->prepare($sql);
-            $stmt->bind_param("sssi", $type_name, $description, $color_code, $is_paid);
+            $stmt->bind_param("sssis", $type_name, $description, $color_code, $is_paid, $pay_rule);
             
             if ($stmt->execute()) {
                 set_flash_message('success', 'Holiday type added successfully');
@@ -94,9 +128,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 set_flash_message('error', 'Error adding holiday type: ' . $stmt->error);
             }
         } else {
-            $sql = "UPDATE holiday_types SET type_name=?, description=?, color_code=?, is_paid=? WHERE holiday_type_id=?";
+            $sql = "UPDATE holiday_types SET type_name=?, description=?, color_code=?, is_paid=?, pay_rule=? WHERE holiday_type_id=?";
             $stmt = $mainConn->prepare($sql);
-            $stmt->bind_param("sssis", $type_name, $description, $color_code, $is_paid, $type_id);
+            $stmt->bind_param("sssiss", $type_name, $description, $color_code, $is_paid, $pay_rule, $type_id);
             
             if ($stmt->execute()) {
                 set_flash_message('success', 'Holiday type updated successfully');
@@ -351,6 +385,12 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                             <i data-lucide="folder-plus" class="w-4 h-4 mr-2"></i>
                             Add Holiday Type
                         </button>
+                        <form method="POST" class="inline" onsubmit="return confirm('Copy the fixed-date recurring holidays of <?= (int) $current_year ?> to <?= (int) $current_year + 1 ?>?');">
+                            <button type="submit" name="copy_recurring" value="<?= (int) $current_year ?>" class="border border-gray-800 px-4 py-2 rounded-lg inline-flex items-center">
+                                <i data-lucide="copy" class="w-4 h-4 mr-2"></i>
+                                Copy recurring to <?= (int) $current_year + 1 ?>
+                            </button>
+                        </form>
                     </div>
                     
                     <!-- Year Filter -->
@@ -492,7 +532,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                 </div>
                             </div>
                             <div class="ui-actions flex space-x-2">
-                                <button onclick="editTypeModal('<?= $type['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($type['type_name'])) ?>', '<?= htmlspecialchars(addslashes($type['description'])) ?>', '<?= $type['color_code'] ?>', '<?= $type['is_paid'] ?>')" 
+                                <button onclick="editTypeModal('<?= $type['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($type['type_name'])) ?>', '<?= htmlspecialchars(addslashes($type['description'])) ?>', '<?= $type['color_code'] ?>', '<?= $type['is_paid'] ?>', '<?= htmlspecialchars($type['pay_rule'] ?? 'none') ?>')" 
                                         class="ui-action-icon ui-action ui-action-edit p-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg transition-all duration-300 transform hover:scale-110 hover:shadow-lg"
                                         title="Edit Type" data-ui-action="edit" aria-label="Edit holiday type" type="button">
                                     <i data-lucide="pencil" aria-hidden="true"></i>
@@ -638,6 +678,14 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                             <span class="ml-2 text-sm text-gray-700">Paid Holiday</span>
                         </label>
                     </div>
+                    <div>
+                        <label class="block text-sm text-gray-700 mb-1" for="pay_rule">Pay when worked</label>
+                        <select name="pay_rule" id="pay_rule" class="w-full border rounded-lg px-3 py-2">
+                            <option value="regular">Regular holiday: +100% (200%)</option>
+                            <option value="special">Special non-working day: +30% (130%)</option>
+                            <option value="none">Normal working day (no premium)</option>
+                        </select>
+                    </div>
                     
                     <div class="ui-modal-footer flex justify-end space-x-2 pt-4">
                         <button type="button" onclick="closeModal('addTypeModal')" 
@@ -780,7 +828,9 @@ $upcoming_result = $mainConn->query($upcoming_sql);
             }, 10);
         }
 
-        function editTypeModal(id, name, desc, color, isPaid) {
+        function editTypeModal(id, name, desc, color, isPaid, payRule) {
+            const payRuleField = document.getElementById('pay_rule');
+            if (payRuleField) payRuleField.value = payRule || 'none';
             const modal = document.getElementById('addTypeModal');
             const modalContent = modal.querySelector('.bg-white');
             

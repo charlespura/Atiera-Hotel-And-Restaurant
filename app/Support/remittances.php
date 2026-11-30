@@ -66,7 +66,7 @@ function rem_payslip_totals(string $from, string $to, string $runType = 'Regular
     return array_column(hr_all("SELECT ps.employee_id, MAX(ps.monthly_salary) AS monthly_salary, MAX(ps.sss_msc) AS sss_msc,
                                        SUM(ps.gross_pay) AS gross, SUM(ps.basic_pay) AS basic, SUM(ps.sss) AS sss, SUM(ps.sss_er) AS sss_er, SUM(ps.sss_ec) AS sss_ec,
                                        SUM(ps.philhealth) AS philhealth, SUM(ps.philhealth_er) AS philhealth_er, SUM(ps.pagibig) AS pagibig, SUM(ps.pagibig_er) AS pagibig_er,
-                                       SUM(ps.withholding_tax) AS tax, SUM(ps.tax_adjustment) AS tax_adjustment, COUNT(*) AS payslips
+                                       SUM(ps.withholding_tax) AS tax, SUM(ps.tax_adjustment) AS tax_adjustment, SUM(ps.leave_conversion_pay) AS deminimis, COUNT(*) AS payslips
                                   FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
                                  WHERE pp.status = 'Released' AND pp.run_type = ? AND pp.end_date BETWEEN ? AND ?
                                  GROUP BY ps.employee_id", [$runType, $from, $to]), null, 'employee_id');
@@ -157,9 +157,10 @@ function rem_bir_1601c(string $from, string $to): array
         $gross = (float) ($r['gross'] ?? 0) + $bonus;
         $statutory = (float) ($r['sss'] ?? 0) + (float) ($r['philhealth'] ?? 0) + (float) ($r['pagibig'] ?? 0);
         $bonusExempt = min($bonus, $exempt);
+        $deminimis = (float) ($r['deminimis'] ?? 0); // unused SIL converted to cash (HR3 leave year)
         $schedule[] = $person + [
-            'gross' => round($gross, 2), 'thirteenth_exempt' => round($bonusExempt, 2), 'statutory' => round($statutory, 2),
-            'taxable' => round($gross - $bonusExempt - $statutory, 2), 'tax' => (float) ($r['tax'] ?? 0), 'adjustment' => (float) ($r['tax_adjustment'] ?? 0),
+            'gross' => round($gross, 2), 'thirteenth_exempt' => round($bonusExempt, 2), 'statutory' => round($statutory, 2), 'deminimis' => round($deminimis, 2),
+            'taxable' => round($gross - $bonusExempt - $statutory - $deminimis, 2), 'tax' => (float) ($r['tax'] ?? 0), 'adjustment' => (float) ($r['tax_adjustment'] ?? 0),
         ];
     }
     $sum = static fn (string $key): float => round(array_sum(array_column($schedule, $key)), 2);
@@ -168,10 +169,10 @@ function rem_bir_1601c(string $from, string $to): array
         ['15', 'Statutory minimum wage of minimum wage earners (MWE)', 0.0],
         ['16', 'Holiday, overtime, night differential and hazard pay of MWE', 0.0],
         ['17', '13th-month pay and other benefits (non-taxable, up to ' . hr_money($exempt) . ')', $sum('thirteenth_exempt')],
-        ['18', 'De minimis benefits', 0.0],
+        ['18', 'De minimis benefits (monetized unused leave)', $sum('deminimis')],
         ['19', 'SSS, PhilHealth and Pag-IBIG contributions (employee share)', $sum('statutory')],
         ['20', 'Other non-taxable compensation', 0.0],
-        ['21', 'Total non-taxable compensation (15 to 20)', round($sum('thirteenth_exempt') + $sum('statutory'), 2)],
+        ['21', 'Total non-taxable compensation (15 to 20)', round($sum('thirteenth_exempt') + $sum('deminimis') + $sum('statutory'), 2)],
         ['22', 'Total taxable compensation (14 less 21)', $sum('taxable')],
         ['25', 'Total taxes withheld', $sum('tax')],
         ['26', 'Adjustment of taxes withheld (year-end adjustment)', $sum('adjustment')],
