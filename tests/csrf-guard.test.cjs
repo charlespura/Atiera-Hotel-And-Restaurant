@@ -162,11 +162,15 @@ test('no page deletes or disconnects from a link (GET) any more', () => {
         return /\$_GET\[['"](delete|delete_id|disconnect|ids)['"]\]/.test(source) ? [path.relative(root, file)] : [];
     });
     assert.deepEqual(offenders, []);
-    // The confirm buttons post instead (assets/js/csrf.js).
+    // The confirm buttons post instead: a data-hr-post link, or a POST form carrying the record id
+    // (assets/js/csrf.js adds the form token to both).
+    const postsDelete = /data-hr-post|<form method="POST"[^>]*>\s*<input type="hidden" name="(delete|delete_id)"/;
     for (const page of ['employee/positionType.php', 'employee/departmentType.php', 'user/userProfile.php', 'user/roleType.php',
         'timesheet/manageAllowedLocation.php', 'timeCheck/setOfficeLocation.php', 'leave/leaveType.php', 'leave/employeeLeaveBalance.php',
         'claims/expensesType.php', 'claims/eventType.php', 'user/setting.php']) {
-        assert.match(fs.readFileSync(path.join(root, 'public', page), 'utf8'), /data-hr-post/, page);
+        assert.match(fs.readFileSync(path.join(root, 'public', page), 'utf8'), postsDelete, page);
     }
+    assert.match(fs.readFileSync(path.join(root, 'public/leave/employeeLeaveBalance.php'), 'utf8'),
+        /\$_SERVER\['REQUEST_METHOD'\] === 'POST' && isset\(\$_POST\['delete_id'\]\)/, 'leave balances are deleted only by POST');
     assert.match(fs.readFileSync(path.join(root, 'public/employee/employee.php'), 'utf8'), /HR3Csrf\.post\("deleteEmployee\.php"/);
 });
