@@ -211,241 +211,225 @@ if(isset($_GET['download_pdf']) && $selectedUserId){
     hr_export_finish_mpdf($mpdf, $hrExport, $filename, ['rows' => count($rows), 'filters' => ['Employee' => $employeeName, 'From' => $startDate, 'To' => $endDate]]);
 }
 ?>
-
+<?php
+// Screen helpers
+$selectedName = '';
+foreach ($employeeList as $emp) {
+    if ($emp['user_id'] === $selectedUserId) { $selectedName = $emp['full_name']; break; }
+}
+if ($selectedName === '' && $rows) {
+    $selectedName = (string) ($rows[0]['employee_name'] ?? '');
+}
+$sumOt = $sumUt = $sumBreak = 0;
+$approvedCount = $pendingCount = 0;
+foreach ($rows as $r) {
+    $sumOt += floatval($r['overtime_hours'] ?? 0);
+    $sumUt += floatval($r['undertime_hours'] ?? 0);
+    $sumBreak += floatval($r['break_hours'] ?? 0);
+    if ($r['status'] === 'Approved') $approvedCount++;
+    if ($r['status'] === 'Pending') $pendingCount++;
+}
+$fmtHours = static function ($value) {
+    $value = floatval($value);
+    $h = floor($value);
+    $m = round(($value - $h) * 60);
+    return $h . 'h ' . str_pad((string) $m, 2, '0', STR_PAD_LEFT) . 'm';
+};
+$statusBadge = static fn ($status) => $status === 'Approved' ? 'bg-green-100 text-green-700'
+    : ($status === 'Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700');
+$thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Timesheet Report | ATIÉRA</title>
-    <?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="icon" type="image/png" href="../picture/logo2.png" />
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-    </style>
+<meta charset="UTF-8">
+<title>Timesheet Report | ATIÉRA</title>
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="icon" type="image/png" href="../picture/logo2.png" />
+<style>
+.ts-field { display: flex; flex-direction: column; gap: 4px; }
+.ts-field label { font-size: .75rem; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; }
+#reportTable .ts-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    lucide.createIcons();
+});
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="bg-gray-50 h-screen overflow-hidden">
+<body class="h-screen overflow-hidden bg-gray-100">
 
-    <!-- FLEX LAYOUT: Sidebar + Main -->
-    <div class="flex h-full">
+<div class="flex h-full">
+    <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
 
-        <!-- Sidebar -->
-        <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
+    <div class="flex-1 flex flex-col overflow-y-auto">
+        <main class="p-6 space-y-4">
 
-        <!-- Main Content -->
-        <div class="flex-1 flex flex-col overflow-y-auto">
-
-            <!-- Top Navigation Bar -->
-            <div class="bg-white border-b sticky top-0 z-10">
-                <div class="flex items-center justify-between px-6 py-3">
-                    <!-- Left: Title with icon -->
-                    <div class="flex items-center space-x-3">
-                        <div class="p-2 bg-blue-100 rounded-lg">
-                            <i data-lucide="clock" class="w-5 h-5 text-blue-600"></i>
-                        </div>
-                        <h1 class="text-xl font-semibold text-gray-800">Timesheet Report</h1>
-                    </div>
-
-                    <!-- Right: Profile -->
-                    <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-                </div>
-
-                <!-- Navigation Tabs -->
-                <?php include __DIR__ . '/timesheetnavbar.php'; ?>
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b">
+                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Timesheet | Report</h2>
+                <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
             </div>
 
-            <!-- Main Content Area -->
-            <div class="flex-1 p-6">
-                <div class="max-w-7xl mx-auto">
-                    
-                    <!-- Page Header -->
-                    <div class="mb-6">
-                        <h2 class="text-2xl font-bold text-gray-800">Generate Timesheet Report</h2>
-                        <p class="text-gray-600 mt-1">View and export employee timesheet records</p>
+            <?php include __DIR__ . '/timesheetnavbar.php'; ?>
+
+            <!-- Page Body -->
+            <div class="bg-white shadow-md rounded-2xl p-6 md:p-10 w-full mx-auto mt-10 mb-10">
+
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold">Timesheet Report</h2>
+                    <p class="text-sm text-gray-500 mt-1">Pick an employee and a date range to see their timesheets.</p>
+                </div>
+
+                <!-- Filters -->
+                <form method="GET" class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                    <div class="ts-field lg:col-span-2">
+                        <label for="reportEmployee">Employee</label>
+                        <select id="reportEmployee" name="employee_id" class="w-full p-2 border rounded bg-white" required>
+                            <option value="">Select employee...</option>
+                            <?php foreach ($employeeList as $emp): if (empty($emp['user_id'])) continue; // no login account, so no timesheets ?>
+                                <option value="<?= htmlspecialchars($emp['user_id']) ?>" <?= $selectedUserId === $emp['user_id'] ? 'selected' : '' ?>><?= htmlspecialchars($emp['full_name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
+                    <div class="ts-field">
+                        <label for="reportStart">From</label>
+                        <input type="date" id="reportStart" name="start_date" class="w-full p-2 border rounded bg-white" value="<?= htmlspecialchars($startDate) ?>">
+                    </div>
+                    <div class="ts-field">
+                        <label for="reportEnd">To</label>
+                        <input type="date" id="reportEnd" name="end_date" class="w-full p-2 border rounded bg-white" value="<?= htmlspecialchars($endDate) ?>">
+                    </div>
+                    <div>
+                        <button type="submit" class="ui-button ui-button-primary w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                            <i data-lucide="search" aria-hidden="true"></i> Show report
+                        </button>
+                    </div>
+                </form>
 
-                    <!-- Main Card -->
-                    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-                        
-                        <!-- Search Form Card -->
-                        <div class="p-6 border-b border-gray-200">
-                            <form method="GET" class="space-y-4">
-                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                    <!-- Employee Field -->
-                                    <div class="col-span-1">
-                                        <label class="block text-sm font-medium text-gray-700 mb-1">
-                                            <i data-lucide="user" class="w-4 h-4 inline mr-1"></i>
-                                            Employee
-                                        </label>
-                                        <input list="employees" 
-                                               name="employee_id" 
-                                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                               value="<?= htmlspecialchars($selectedUserId ?? '') ?>"
-                                               placeholder="Select employee..." 
-                                               required>
-                                        <datalist id="employees">
-                                            <?php foreach($employeeList as $emp): ?>
-                                                <option value="<?= $emp['user_id'] ?>"><?= htmlspecialchars($emp['full_name']) ?></option>
-                                            <?php endforeach; ?>
-                                        </datalist>
-                                    </div>
+                <?php if ($selectedUserId): ?>
 
-                                    <!-- Start Date -->
-                                    <div class="col-span-1">
-                                        <label class="block text-sm font-medium text-gray-700 mb-1">
-                                            <i data-lucide="calendar" class="w-4 h-4 inline mr-1"></i>
-                                            Start Date
-                                        </label>
-                                        <input type="date" 
-                                               name="start_date" 
-                                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                               value="<?= htmlspecialchars($startDate) ?>">
-                                    </div>
-
-                                    <!-- End Date -->
-                                    <div class="col-span-1">
-                                        <label class="block text-sm font-medium text-gray-700 mb-1">
-                                            <i data-lucide="calendar" class="w-4 h-4 inline mr-1"></i>
-                                            End Date
-                                        </label>
-                                        <input type="date" 
-                                               name="end_date" 
-                                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                               value="<?= htmlspecialchars($endDate) ?>">
-                                    </div>
-
-                                    <!-- Search Button -->
-                                    <div class="col-span-1 flex items-end">
-                                        <button type="submit" 
-                                                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition duration-150 ease-in-out flex items-center justify-center space-x-2">
-                                            <i data-lucide="search" class="w-4 h-4"></i>
-                                            <span>Search</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </form>
+                <!-- Summary -->
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+                    <?php foreach ([
+                        ['Records', count($rows), 'file-text', 'text-blue-600 bg-blue-50'],
+                        ['Total hours', $fmtHours($totalHours), 'clock', 'text-green-600 bg-green-50'],
+                        ['Overtime', number_format($sumOt, 1) . 'h', 'trending-up', 'text-purple-600 bg-purple-50'],
+                        ['Undertime', number_format($sumUt, 1) . 'h', 'trending-down', 'text-red-600 bg-red-50'],
+                        ['Approved', $approvedCount . ' / ' . count($rows), 'check-circle', 'text-indigo-600 bg-indigo-50'],
+                    ] as [$label, $value, $icon, $tone]): ?>
+                    <div class="border border-gray-200 rounded-xl p-4 flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 <?= $tone ?>">
+                            <i data-lucide="<?= $icon ?>" class="w-5 h-5" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider"><?= $label ?></p>
+                            <p class="text-xl font-semibold text-gray-800"><?= $value ?></p>
                         </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
 
-                        <!-- Results Section -->
-                        <?php if($selectedUserId): ?>
-                            <div class="p-6">
-                                <!-- Results Header -->
-                                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4">
-                                    <div>
-                                        <h3 class="text-lg font-semibold text-gray-800">Timesheet Records</h3>
-                                        <?php if(!empty($rows)): ?>
-                                            <p class="text-sm text-gray-600 mt-1">
-                                                Found <?= count($rows) ?> record(s) for the selected period
-                                            </p>
-                                        <?php endif; ?>
-                                    </div>
-                                    <!-- PDF / Excel: the locked export bar above the table (app/Support/export.php). -->
-                                </div>
-
-                                <!-- Table Container -->
-                                <div class="overflow-x-auto border border-gray-200 rounded-lg">
-                                    <table class="ui-table min-w-full divide-y divide-gray-200">
-                                        <thead class="bg-gray-50">
-                                            <tr>
-                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Period</th>
-                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Hours</th>
-                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Overtime</th>
-                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Undertime</th>
-                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Break</th>
-                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="bg-white divide-y divide-gray-200">
-                                            <?php if($rows): ?>
-                                                <?php foreach($rows as $row): 
-                                                    $hours = floor($row['total_hours']);
-                                                    $minutes = round(($row['total_hours'] - $hours) * 60);
-                                                    
-                                                    // Status badge color
-                                                    $statusColor = 'gray';
-                                                    if($row['status'] === 'Approved') $statusColor = 'green';
-                                                    elseif($row['status'] === 'Pending') $statusColor = 'yellow';
-                                                    elseif($row['status'] === 'Rejected') $statusColor = 'red';
-                                                ?>
-                                                <tr class="hover:bg-gray-50 transition duration-150">
-                                                    <td class="px-4 py-3 text-sm text-gray-900">
-                                                        <?= htmlspecialchars($row['period_start']) ?> 
-                                                        <span class="text-gray-400">→</span> 
-                                                        <?= htmlspecialchars($row['period_end']) ?>
-                                                    </td>
-                                                    <td class="px-4 py-3 text-sm font-medium text-gray-900">
-                                                        <?= $hours ?>h <?= $minutes ?>m
-                                                    </td>
-                                                    <td class="px-4 py-3 text-sm text-gray-600">
-                                                        <?= number_format($row['overtime_hours'] ?? 0, 1) ?>h
-                                                    </td>
-                                                    <td class="px-4 py-3 text-sm text-gray-600">
-                                                        <?= number_format($row['undertime_hours'] ?? 0, 1) ?>h
-                                                    </td>
-                                                    <td class="px-4 py-3 text-sm text-gray-600">
-                                                        <?= number_format($row['break_hours'] ?? 0, 1) ?>h
-                                                    </td>
-                                                    <td class="px-4 py-3">
-                                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-<?= $statusColor ?>-100 text-<?= $statusColor ?>-800">
-                                                            <?= htmlspecialchars($row['status']) ?>
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                                <?php endforeach; ?>
-                                            <?php else: ?>
-                                                <tr>
-                                                    <td colspan="6" class="px-4 py-8 text-center text-gray-500">
-                                                        <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-3 text-gray-400"></i>
-                                                        <p>No records found for the selected criteria</p>
-                                                    </td>
-                                                </tr>
-                                            <?php endif; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                <!-- Total Hours Summary -->
-                                <?php if($rows): 
-                                    $totalHoursInt = floor($totalHours);
-                                    $totalMinutes = round(($totalHours - $totalHoursInt) * 60);
-                                ?>
-                                <div class="mt-4 p-4 bg-blue-50 rounded-lg flex justify-between items-center">
-                                    <span class="text-sm font-medium text-gray-700">Total Hours Worked:</span>
-                                    <span class="text-lg font-bold text-blue-700"><?= $totalHoursInt ?> hours <?= $totalMinutes ?> minutes</span>
-                                </div>
-                                <?php endif; ?>
-                            </div>
+                <div class="mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800"><?= htmlspecialchars($selectedName ?: 'Timesheet records') ?></h3>
+                    <p class="text-sm text-gray-500">
+                        <?php if ($startDate || $endDate): ?>
+                            <?= $startDate ? htmlspecialchars(date('M d, Y', strtotime($startDate))) : 'Start' ?> – <?= $endDate ? htmlspecialchars(date('M d, Y', strtotime($endDate))) : 'today' ?>
                         <?php else: ?>
-                            <!-- Empty State -->
-                            <div class="p-12 text-center">
-                                <div class="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
-                                    <i data-lucide="file-text" class="w-8 h-8 text-gray-400"></i>
-                                </div>
-                                <h3 class="text-lg font-medium text-gray-900 mb-1">No Report Selected</h3>
-                                <p class="text-gray-500 mb-4">Please select an employee and date range to generate the report</p>
-                                <div class="text-sm text-gray-400">
-                                    <p>You can filter by:</p>
-                                    <ul class="mt-2 space-y-1">
-                                        <li>• Individual employee</li>
-                                        <li>• Date range</li>
-                                        <li>• Department (if Manager)</li>
-                                    </ul>
-                                </div>
-                            </div>
+                            All dates
                         <?php endif; ?>
+                    </p>
+                </div>
+
+                <!-- Responsive Wrapper -->
+                <div class="overflow-x-auto w-full">
+                    <table id="reportTable" class="ui-table min-w-full w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="<?= $thClass ?>">Period</th>
+                                <th class="<?= $thClass ?>">Total Hours</th>
+                                <th class="<?= $thClass ?>">Overtime</th>
+                                <th class="<?= $thClass ?>">Undertime</th>
+                                <th class="<?= $thClass ?>">Break</th>
+                                <th class="<?= $thClass ?>">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                        <?php foreach ($rows as $row):
+                            $ot = floatval($row['overtime_hours'] ?? 0);
+                            $ut = floatval($row['undertime_hours'] ?? 0);
+                        ?>
+                            <tr class="text-xs sm:text-sm">
+                                <td class="px-4 py-3 whitespace-nowrap" data-order="<?= htmlspecialchars($row['period_start']) ?>">
+                                    <?= htmlspecialchars(date('M d, Y', strtotime($row['period_start']))) ?>
+                                    <?php if ($row['period_end'] && $row['period_end'] !== $row['period_start']): ?>
+                                        <span class="text-gray-400 px-1">→</span><?= htmlspecialchars(date('M d, Y', strtotime($row['period_end']))) ?>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="ts-num px-4 py-3 font-medium text-gray-800" data-order="<?= floatval($row['total_hours']) ?>"><?= $fmtHours($row['total_hours']) ?></td>
+                                <td class="ts-num px-4 py-3 <?= $ot > 0 ? 'text-green-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ot ?>"><?= number_format($ot, 2) ?> h</td>
+                                <td class="ts-num px-4 py-3 <?= $ut > 0 ? 'text-red-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ut ?>"><?= number_format($ut, 2) ?> h</td>
+                                <td class="ts-num px-4 py-3 text-gray-600"><?= number_format(floatval($row['break_hours'] ?? 0), 2) ?> h</td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <span class="inline-block px-2 py-1 rounded-full text-xs font-medium <?= $statusBadge($row['status']) ?>"><?= htmlspecialchars($row['status']) ?></span>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+                <?php if ($rows): ?>
+                <div class="mt-6 flex justify-end">
+                    <div class="border border-gray-200 rounded-xl px-5 py-3 text-sm">
+                        <span class="text-gray-500">Total hours worked:</span>
+                        <span class="font-semibold text-gray-800 ml-1"><?= $fmtHours($totalHours) ?></span>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
+                <?php endif; ?>
 
-    <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            lucide.createIcons();
-        });
-    </script>
+                <?php else: ?>
+                <!-- Nothing picked yet -->
+                <div class="border border-dashed border-gray-300 rounded-xl p-12 text-center">
+                    <span class="inline-flex items-center justify-center w-14 h-14 bg-gray-100 rounded-full mb-4">
+                        <i data-lucide="file-text" class="w-7 h-7 text-gray-400" aria-hidden="true"></i>
+                    </span>
+                    <h3 class="text-lg font-medium text-gray-800 mb-1">No employee selected</h3>
+                    <p class="text-sm text-gray-500">Choose an employee and a date range above, then select Show report.</p>
+                </div>
+                <?php endif; ?>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+$(function () {
+    if (!document.getElementById('reportTable')) return;
+    $('#reportTable').DataTable({
+        pageLength: 10,
+        lengthMenu: [5, 10, 25, 50, 100],
+        order: [[0, 'desc']],
+        scrollX: true,
+        autoWidth: false,
+        language: {
+            search: 'Search records:',
+            searchPlaceholder: 'Search timesheets...',
+            lengthMenu: 'Show _MENU_ entries',
+            info: 'Showing _START_ to _END_ of _TOTAL_ timesheets',
+            infoEmpty: 'No timesheets to display',
+            emptyTable: 'No timesheets found for this employee and dates.',
+            zeroRecords: 'No matching timesheets found.',
+            paginate: { previous: 'Prev', next: 'Next' }
+        }
+    });
+});
+</script>
 </body>
 </html>
