@@ -1163,19 +1163,6 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                             <?php endif; ?>
                         </p>
                     </div>
-
-                    <?php if (in_array($role, ['Admin', 'Manager'])): ?>
-            <!-- Timesheet report: summary totals, department, position and approver, for the current filters. -->
-                    <div class="flex flex-wrap items-center gap-2" aria-label="Timesheet report">
-                        <?php foreach (['pdf' => ['file-text', 'PDF'], 'excel' => ['file-spreadsheet', 'Excel'], 'csv' => ['file', 'CSV']] as $format => [$icon, $label]): ?>
-                        <a class="ui-button ui-button-secondary inline-flex items-center gap-2 px-4 py-2 rounded border text-sm"
-                           href="?<?= htmlspecialchars(http_build_query(array_merge($_GET, ['export' => $format])), ENT_QUOTES) ?>"
-                           <?= $format === 'pdf' ? 'target="_blank" rel="noopener"' : '' ?>>
-                            <i data-lucide="<?= $icon ?>" aria-hidden="true"></i> <?= $label ?>
-                        </a>
-                        <?php endforeach; ?>
-                    </div>
-                    <?php endif; ?>
                 </div>
 
                 <!-- Summary -->
