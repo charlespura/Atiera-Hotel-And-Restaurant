@@ -68,13 +68,15 @@ test('the system status page has no delete action and the settings tabs match wh
     const page = read('public/settings/module_name.php');
     assert.doesNotMatch(page, /DELETE FROM module_heartbeat|\$_GET\['delete'\]/, 'deleting a heartbeat row was unsafe (GET, no token) and pointless');
     assert.match(page, /require_once HR3_ROOT \. '\/app\/Support\/system_status\.php';/);
-    const navbar = read('public/user/settingNavbar.php');
-    const adminOnly = navbar.slice(navbar.indexOf("if ($settingsScope === 'all'):"));
-    assert.ok(navbar.includes("if ($settingsScope === 'all'):"), 'the admin tabs follow user.manage (hr_admin_menu_scope())');
+    // The settings tabs are the shared module tabs (hr_module_tabs_config()['settings'] in app/Support/hr.php).
+    assert.match(read('public/user/settingNavbar.php'), /hr_module_tabs\('settings'\)/);
+    const hr = read('app/Support/hr.php');
+    const tabs = hr.slice(hr.indexOf("'settings' => ['Settings', ["), hr.indexOf('\n        ]],', hr.indexOf("'settings' => ['Settings', [")));
     for (const tab of ['notificationManagement.php', 'emailNotification.php', 'system_health.php', 'module_name.php']) {
-        assert.ok(adminOnly.includes(tab), `${tab} is only shown to administrators`);
+        const line = tabs.split('\n').find((l) => l.includes(tab)) || '';
+        assert.match(line, /hr_admin_menu_scope\(\) === 'all'/, `${tab} is only shown to administrators (user.manage, hr_admin_menu_scope())`);
     }
-    assert.match(navbar, /<span>System Status<\/span>/);
-    assert.doesNotMatch(navbar, /Module Status Detected|configMenu/, 'the one-item Configure menu is gone');
+    assert.match(tabs, /'System status'/);
+    assert.doesNotMatch(tabs, /module_name\.php'[^\n]*'configure' => true/, 'System status is a tab, not a one-item Configure menu');
     assert.match(read('public/settings/system_health.php'), /\$departments = getDepartmentStatus\(\);/, 'Monitoring shows the department summary');
 });

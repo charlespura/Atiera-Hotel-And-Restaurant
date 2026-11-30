@@ -831,15 +831,37 @@ function hr_module_tabs_config(): array
             ['/rbac/assignments.php', 'User roles', 'users', ['role.assign', 'rbac.manage']],
             ['/rbac/auditTrail.php', 'Audit trail', 'scroll-text', ['audit.view']],
         ]],
+        // HR4 201 file. Configure (departments, positions) is for people who edit every employee.
+        'employee' => ['Employee', [
+            ['/employee/employee.php', 'Employee masterlist', 'users', ['employee.view'], false, ['scope' => 'department']],
+            ['/employee/addemployee.php', 'Add employee', 'user-plus', ['employee.edit'], false, ['scope' => 'all']],
+            ['/employee/jobHistory.php', '201 file & job history', 'folder-open', ['employee.view'], false, ['scope' => 'department']],
+            ['/employee/governmentIds.php', 'Government IDs', 'shield', ['employee.sensitive.view']],
+            ['/employee/departmentType.php', 'Departments', 'building', ['employee.edit'], false, ['scope' => 'all', 'configure' => true]],
+            ['/employee/positionType.php', 'Positions', 'briefcase', ['employee.edit'], false, ['scope' => 'all', 'configure' => true]],
+        ]],
+        // User accounts: HR3 approvers (department) and account managers (all), as hr_admin_menu_scope() decides.
+        'users' => ['User management', [
+            ['/user/userProfile.php', 'User accounts', 'user', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() !== 'own']],
+            ['/user/userLog.php', 'User log', 'history', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() !== 'own']],
+            ['/rbac/auditTrail.php', 'Audit trail', 'scroll-text', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() !== 'own']],
+            ['/user/roleType.php', 'Role types', 'shield', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all', 'configure' => true]],
+        ]],
+        // System settings: export protection for approvers, the rest for account managers, session timeout for Super Admin.
+        'settings' => ['Settings', [
+            ['/user/pdfReportPassword.php', 'Export protection', 'file-lock', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() !== 'own' || hr_can('system.settings.manage')]],
+            ['/settings/notificationManagement.php', 'Notifications', 'bell', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
+            ['/settings/emailNotification.php', 'Email settings', 'mail', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
+            ['/settings/system_health.php', 'Monitoring & maintenance', 'activity', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
+            ['/settings/discord_management_notification.php', 'Discord', 'message-square', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
+            ['/settings/module_name.php', 'System status', 'layout-grid', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
+            ['/settings/sessionTimeout.php', 'Session timeout', 'timer', [], false, ['if' => static fn (): bool => hr_can('system.settings.manage')]],
+        ]],
     ];
 }
 
 function hr_module_tabs(string $module): void
 {
-    if ($module === 'employee') {
-        include HR3_PUBLIC_ROOT . '/employee/employeeNavbar.php';
-        return;
-    }
     $config = hr_module_tabs_config()[$module] ?? null;
     if (!$config) {
         return;
@@ -881,6 +903,9 @@ function hr_module_tabs(string $module): void
  */
 function hr_module_tab_visible(array $permissions, array $options = []): bool
 {
+    if (isset($options['if'])) {
+        return (bool) ($options['if'])(); // a rule that is not one permission (e.g. hr_admin_menu_scope())
+    }
     $minimum = $options['scope'] ?? 'own';
     $visible = false;
     foreach ($permissions as $permission) {
