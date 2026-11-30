@@ -43,7 +43,7 @@ function approval_sources(): array
         'shift_requests' => ['Shift requests', 'schedule.manage', 'employee_shift_requests',
             "SELECT r.request_id AS id, $emp, CONCAT('Shift request for ', DATE_FORMAT(r.request_date, '%b %e')) AS what, NULL AS amount, r.created_at AS since
                FROM employee_shift_requests r JOIN employees e ON e.employee_id = r.employee_id JOIN request_statuses s ON s.status_id = r.status_id
-              WHERE s.status_name = 'pending'"],
+              WHERE s.status_name = 'pending' AND (r.peer_status IS NULL OR r.peer_status = 'Accepted')"], // a swap waits for the co-worker first
         // HR1 / HR2
         'requisitions' => ['Manpower requests', 'recruitment.requisition.approve', 'job_requisitions',
             "SELECT q.requisition_id AS id, NULL AS employee_id, q.department_id, q.requested_by AS requester, d.name AS who,

@@ -50,7 +50,7 @@ if (($_SESSION['permissions']['schedule.manage'] ?? null) === 'department') {
 
 $stmt = $conn->prepare("
     INSERT INTO employee_schedules (employee_id, work_date, notes, status, created_at, updated_at)
-    VALUES (?, ?, ?, 'scheduled', NOW(), NOW())
+    VALUES (?, ?, ?, 'unassigned', NOW(), NOW()) -- a note alone is not a work day (no shift, so no absence either)
     ON DUPLICATE KEY UPDATE 
         notes = VALUES(notes),
         updated_at = NOW()

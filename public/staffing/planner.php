@@ -55,15 +55,25 @@ if (hr_is_post()) {
             }
             $free = array_column(wf_free_employees($department, $date), 'name', 'employee_id');
             $assigned = [];
+            $refused = [];
+            require_once HR3_ROOT . '/app/Support/hr3_time.php';
             foreach ($ids as $employeeId) {
                 if (!isset($free[$employeeId])) {
                     continue; // scheduled meanwhile, on leave, or not in this department
                 }
-                if (hr_exec("INSERT IGNORE INTO employee_schedules (employee_id, shift_id, work_date, status, notes) VALUES (?, ?, ?, 'scheduled', ?)",
-                    [$employeeId, $shift['shift_id'], $date, 'Staffing planner: ' . $area[0] . ' (' . $area[2] . ')']) > 0) {
-                    hr3_schedule_changed($employeeId, $date); // the employee is told about their new shift
+                // The HR3 schedule rules: rest between shifts, rest-day work (premium), leave, payroll lock.
+                $saved = hr3_schedule_save($employeeId, $date, $shift['shift_id']);
+                if (!$saved['saved']) {
+                    $refused[] = $free[$employeeId] . ': ' . ($saved['errors'][0] ?? 'not allowed');
+                    continue;
                 }
-                $assigned[] = $free[$employeeId];
+                hr_exec("UPDATE employee_schedules SET notes = COALESCE(NULLIF(notes, ''), ?) WHERE employee_id = ? AND work_date = ?",
+                    ['Staffing planner: ' . $area[0] . ' (' . $area[2] . ')', $employeeId, $date]);
+                hr3_schedule_changed($employeeId, $date); // the employee is told about their new shift
+                $assigned[] = $free[$employeeId] . ($saved['rest_day_work'] ? ' (rest-day work)' : '');
+            }
+            if ($refused) {
+                hr_flash('warning', 'Not added: ' . implode('; ', $refused));
             }
             hr_audit('hr3.staffing.assign', ['date' => $date, 'area' => hr_in('area'), 'shift' => $shift['name'], 'count' => count($assigned)]);
             hr_flash($assigned ? 'success' : 'warning', $assigned ? count($assigned) . ' ' . $area[0] . ' shift(s) added on ' . hr_date($date, 'M j') . ' (' . $shift['name'] . '): ' . implode(', ', $assigned) . '. They are notified.'
@@ -77,7 +87,7 @@ if (hr_is_post()) {
 }
 
 $plan = wf_staffing(7, $start);
-$shifts = array_column(hr_all("SELECT shift_id, CONCAT(name, ' ', TIME_FORMAT(start_time, '%H:%i'), '–', TIME_FORMAT(end_time, '%H:%i')) AS label FROM shifts ORDER BY start_time"), 'label', 'shift_id');
+$shifts = array_column(hr_all("SELECT shift_id, CONCAT(name, ' ', TIME_FORMAT(start_time, '%H:%i'), '–', TIME_FORMAT(end_time, '%H:%i')) AS label FROM shifts WHERE is_active = 1 ORDER BY start_time"), 'label', 'shift_id');
 $pickDate = hr_date_in('date');
 $pickArea = isset($areas[hr_get('area')]) ? hr_get('area') : null;
 $missing = array_filter($areas, static fn ($a) => erp_setting($a[1]) === '');
