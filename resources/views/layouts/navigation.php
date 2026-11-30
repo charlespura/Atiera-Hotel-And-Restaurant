@@ -237,8 +237,6 @@ foreach ($sidebarSections as $links) {
     break;
 }
 
-$nameWords = preg_split('/\s+/', trim($loggedInUserName));
-$initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) > 1 ? substr(end($nameWords), 0, 1) : ''));
 ?>
 <!-- hr-persistent-shell:start -->
 <script>
@@ -255,7 +253,7 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
     <button id="mobile-menu-button" class="mobile-menu-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><?= $sidebarIcon('menu') ?></button>
     <a class="mobile-workspace-brand" href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>"><strong>ATIERA</strong><span>Hotel &amp; Restaurant</span></a>
 </div>
-<aside id="sidebar" class="app-sidebar" aria-label="Main navigation">
+<aside id="sidebar" class="app-sidebar" aria-label="Main navigation" data-logout-url="<?= hr3_url() ?>/logout.php">
     <div class="sidebar-brand">
         <a href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>" class="sidebar-brand-link" aria-label="ATIERA Hotel &amp; Restaurant dashboard">
             <span class="sidebar-brand-mark"><img src="<?= hr3_url() ?>/picture/logo2.png" alt="" width="36" height="36"></span>
@@ -285,13 +283,6 @@ $initials = strtoupper(substr($nameWords[0] ?? 'U', 0, 1) . (count($nameWords) >
             </select>
         </div>
         <a class="sidebar-utility-link" href="<?= hr3_url() ?>/user/setting.php" title="Settings"><?= $sidebarIcon('settings') ?><span class="sidebar-text">Settings</span></a>
-        <div class="sidebar-user">
-            <a href="<?= hr3_url() ?>/user/profile.php" class="sidebar-user-profile" title="Your profile">
-                <span class="sidebar-avatar" aria-hidden="true"><?= $escapeSidebar($initials) ?></span>
-                <span class="sidebar-user-copy"><strong><?= $escapeSidebar($loggedInUserName) ?></strong><span><?= $escapeSidebar(function_exists('hr_display_role') ? hr_display_role() : $roles) ?></span></span>
-            </a>
-            <a href="<?= hr3_url() ?>/logout.php" data-hr-post class="sidebar-logout" aria-label="Sign out" title="Sign out"><?= $sidebarIcon('logout') ?></a>
-        </div>
     </div>
 </aside>
 <button id="mobile-menu-overlay" class="mobile-menu-overlay" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
