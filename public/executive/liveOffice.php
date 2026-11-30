@@ -3,7 +3,7 @@
  * Live Office: a 3D floor of all ten departments where every employee is a small person acting out
  * their work. Real actions come from the audit trail (LIVE), people stand in the room of the page they
  * have open (VIEWING, app/Support/presence.php), sample workflows fill the floor when it is quiet
- * (DEMO, can be switched off). Scene: public/assets/js/live-office.js, data:
+ * (DEMO, can be switched off). Story mode follows one process across departments with captions. Scene: public/assets/js/live-office.js, data:
  * app/Support/live_office.php through executive/liveOfficeFeed.php.
  * For the General Manager, Admin and Super Admin (executive.dashboard.view). View only.
  *
@@ -192,6 +192,26 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
   .lo-legend .lo-badge { min-width: 40px; justify-content: center; }
   .lo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+  /* Story mode: menu under the toolbar button and the caption bar on the stage */
+  .lo-story-wrap { position: relative; }
+  .lo-btn[aria-pressed="true"] { background: var(--lo-accent); border-color: transparent; color: var(--lo-surface); }
+  .lo-story-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; width: 300px; max-width: calc(100vw - 32px); display: grid; gap: 2px; padding: 6px; background: var(--lo-surface); border: 1px solid var(--lo-line); border-radius: 12px; box-shadow: 0 14px 36px rgb(15 23 42 / .22); }
+  .lo-story-menu button { display: grid; gap: 3px; text-align: left; font: inherit; color: var(--lo-text); background: none; border: 0; border-radius: 8px; padding: 9px 10px; cursor: pointer; }
+  .lo-story-menu button:hover, .lo-story-menu button:focus-visible { background: var(--lo-soft); outline: none; }
+  .lo-story-menu strong { font-size: 13px; font-weight: 600; }
+  .lo-story-menu span { font-size: 11.5px; color: var(--lo-muted); line-height: 1.35; }
+  .lo-caption { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; width: min(560px, calc(100% - 24px)); color: var(--lo-text); background: var(--lo-surface); border: 1px solid var(--lo-line); border-left: 4px solid var(--zone, var(--lo-accent)); border-radius: 12px; padding: 10px 12px; box-shadow: 0 10px 28px rgb(15 23 42 / .2); }
+  .lo-cap-top { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--lo-muted); }
+  .lo-cap-top .lo-icon-btn { margin-left: auto; width: 26px; height: 26px; }
+  .lo-caption h4 { margin: 4px 0 2px; font-size: 15px; font-weight: 600; }
+  .lo-caption p { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--lo-muted); }
+  .lo-cap-module { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 600; color: var(--zone, var(--lo-accent)); }
+  .lo-cap-note { margin-top: 4px !important; color: var(--warning-text, #805b10) !important; }
+  .lo-cap-dots { display: flex; gap: 4px; margin-top: 8px; }
+  .lo-cap-dots span { flex: 1; height: 4px; border-radius: 2px; background: var(--lo-line); }
+  .lo-cap-dots span.is-done { background: var(--lo-muted); }
+  .lo-cap-dots span.is-now { background: var(--zone, var(--lo-accent)); }
+  .lo-badge.is-story { color: #fff; background: #0d9488; }
   @keyframes lo-spin { to { transform: rotate(360deg); } }
   @keyframes lo-pulse { 50% { opacity: .35; } }
   @keyframes lo-arrive { from { opacity: 0; transform: translateY(-6px); } }
@@ -230,6 +250,13 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
           <button type="button" data-lo-speed="3" aria-pressed="false">3×</button>
         </div>
       </div>
+      <div class="lo-story-wrap" data-lo-story-wrap>
+        <button type="button" class="lo-btn" data-lo-story aria-haspopup="menu" aria-expanded="false" aria-pressed="false" title="Follow one process across departments">
+          <?= $loIcon('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>') ?>
+          <span class="lo-btn-text">Story</span>
+        </button>
+        <div class="lo-story-menu" role="menu" aria-label="Stories" data-lo-story-menu hidden></div>
+      </div>
       <span class="lo-spacer"></span>
       <div class="lo-view-actions">
         <button type="button" class="lo-btn" data-lo-reset title="Show the whole floor">
@@ -248,6 +275,15 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
       <div class="lo-hud" aria-hidden="true">
         <span class="lo-pill" data-lo-daylight>☀️ Day shift</span>
         <span class="lo-pill is-hint" data-lo-hint>Drag to rotate · Scroll to zoom · Right-drag to move</span>
+      </div>
+      <div class="lo-caption" data-lo-caption hidden role="region" aria-label="Story">
+        <div class="lo-cap-top"><span data-cap-story></span><span aria-hidden="true">·</span><span data-cap-step></span>
+          <button type="button" class="lo-icon-btn" data-cap-stop aria-label="Stop the story" title="Stop the story"><?= $loIcon('<rect x="6" y="6" width="12" height="12" rx="1"/>') ?></button></div>
+        <h4 data-cap-title></h4>
+        <p data-cap-text></p>
+        <p class="lo-cap-note" data-cap-note hidden></p>
+        <span class="lo-cap-module" data-cap-module></span>
+        <div class="lo-cap-dots" data-cap-dots aria-hidden="true"></div>
       </div>
       <div class="lo-card" data-lo-card hidden role="dialog" aria-label="Person details">
         <div class="lo-card-top">
@@ -308,6 +344,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
       <div><span class="lo-badge is-live">LIVE</span>Real action from the audit trail</div>
       <div><span class="lo-badge is-view">VIEWING</span>Page someone has open (not logged)</div>
       <div><span class="lo-badge">DEMO</span>Sample workflow of a department</div>
+      <div><span class="lo-badge is-story">STORY</span>One process followed across departments</div>
       <div>Click a person or a row to follow them.</div>
     </div>
     <div class="lo-sr" aria-live="polite" data-lo-announce></div>
