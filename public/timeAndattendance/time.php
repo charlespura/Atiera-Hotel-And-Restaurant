@@ -80,6 +80,22 @@ function formatHoursWorked($decimalHours) {
 }
 
 // ENHANCED AI Analysis Functions
+/**
+ * The attendance insights read 60 days of attendance: they are kept in the session for 10 minutes instead of being
+ * worked out again on every page view.
+ */
+function attendance_insights_cached(string $kind, array $args, callable $make)
+{
+    $key = $kind . ':' . md5(json_encode($args));
+    $hit = $_SESSION['attendance_insights'][$key] ?? null;
+    if (is_array($hit) && ($hit['at'] ?? 0) > time() - 600) {
+        return $hit['data'];
+    }
+    $data = $make();
+    $_SESSION['attendance_insights'] = array_slice(($_SESSION['attendance_insights'] ?? []) + [$key => ['at' => time(), 'data' => $data]], -6, null, true);
+    return $data;
+}
+
 function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $department_id = null) {
     $insights = [];
     
@@ -1049,8 +1065,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           $heatmap_data = getRealTimeHeatmap($mainConn, $empConn);
           
           // Get insights and predictions
-          $insights = getAIAttendanceInsights($mainConn, $empConn, null, $userDeptId);
-          $predictions = getAIPredictions($mainConn, $empConn);
+          $insights = attendance_insights_cached('insights', [null, $userDeptId], fn () => getAIAttendanceInsights($mainConn, $empConn, null, $userDeptId));
+          $predictions = attendance_insights_cached('predictions', [], fn () => getAIPredictions($mainConn, $empConn));
         ?>
 
         <!-- AI Insights Section with Enhanced UI -->
@@ -1062,7 +1078,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
               <span class="bg-purple-100 text-purple-800 text-xs font-medium px-2.5 py-0.5 rounded">Live Analysis</span>
             </div>
             <div class="flex gap-2">
-              <span class="text-xs bg-gray-100 px-2 py-1 rounded">Updated: <?= date('H:i') ?></span>
+              <span class="text-xs bg-gray-100 px-2 py-1 rounded">Updated every 10 minutes</span>
             </div>
           </div>
 
@@ -1343,7 +1359,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 
         <!-- Attendance Records Table -->
         <?php
-        // Main query for attendance records
+        // Main query for attendance records: one date range at a time (default the last 31 days), not every record
+        // ever, which made this page megabytes big. Prepared, so the dates and department are never part of the SQL text.
+        $listFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['from'] ?? '')) ? $_GET['from'] : date('Y-m-d', strtotime('-31 days'));
+        $listTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? $_GET['to'] : date('Y-m-d');
+        ?>
+        <form method="GET" class="flex flex-wrap gap-2 items-center mt-4 text-sm">
+          <span class="font-semibold text-gray-700">Records from</span>
+          <input type="date" name="from" value="<?= htmlspecialchars($listFrom) ?>" class="border rounded px-2 py-1" aria-label="Records from">
+          <span>to</span>
+          <input type="date" name="to" value="<?= htmlspecialchars($listTo) ?>" class="border rounded px-2 py-1" aria-label="Records to">
+          <button type="submit" class="border rounded px-2 py-1">Show</button>
+        </form>
+        <?php
         $sql = "
         SELECT 
             e.employee_id,
@@ -1370,12 +1398,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
         JOIN employees e ON s.employee_id = e.employee_id
         LEFT JOIN departments d ON e.department_id = d.department_id
         LEFT JOIN positions p ON e.position_id = p.position_id
-        " . ($deptFilter ? "WHERE e.department_id = '" . $empConn->real_escape_string($userDeptId) . "'" : "") . "
+        WHERE s.work_date BETWEEN ? AND ?" . ($deptFilter ? " AND e.department_id = ?" : "") . "
         ORDER BY e.employee_id ASC, s.work_date DESC
         ";
 
-        $result = $mainConn->query($sql);
-        if (!$result) die("Query failed: " . $mainConn->error);
+        $listStmt = $mainConn->prepare($sql);
+        if ($deptFilter) {
+            $listStmt->bind_param('sss', $listFrom, $listTo, $userDeptId);
+        } else {
+            $listStmt->bind_param('ss', $listFrom, $listTo);
+        }
+        $listStmt->execute();
+        $result = $listStmt->get_result();
         ?>
 
         <!-- Filter + Export Section -->
@@ -1535,8 +1569,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
           $loggedInEmployeeId = $_SESSION['employee_id'];
 
           // Get employee-specific AI insights
-          $personalInsights = getAIAttendanceInsights($mainConn, $empConn, $loggedInEmployeeId);
-          $personalPredictions = getAIPredictions($mainConn, $empConn, $loggedInEmployeeId);
+          $personalInsights = attendance_insights_cached('insights', [$loggedInEmployeeId], fn () => getAIAttendanceInsights($mainConn, $empConn, $loggedInEmployeeId));
+          $personalPredictions = attendance_insights_cached('predictions', [$loggedInEmployeeId], fn () => getAIPredictions($mainConn, $empConn, $loggedInEmployeeId));
 
           // Handle Break In/Out
           if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {

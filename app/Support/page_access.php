@@ -112,6 +112,7 @@ function hr_enforce_page_access(?string $script = null): void
             $hr3DbConfigOnly = true;
             $config = require HR3_ROOT . '/config/database/main.php';
             $mainDb = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
+            $mainDb->query("SET time_zone = '+08:00'");
             hr_refresh_session_access($mainDb);
             $mainDb->close();
         } catch (Throwable $error) {
