@@ -490,6 +490,8 @@ function prepareEmailContent($recipient, $notification) {
         'timesheet' => 'View timesheet',
         'overtime_requests' => 'View overtime request',
         'ob_requests' => 'View official business request',
+        'attendance_exceptions' => 'View attendance exception',
+        'attendance_corrections' => 'View attendance correction',
         'diag_requests' => 'View check-up request',
     ][$type] ?? 'Open notification';
     $actionLinks = '<p><a href="' . htmlspecialchars($openUrl) . '" style="background-color: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">'

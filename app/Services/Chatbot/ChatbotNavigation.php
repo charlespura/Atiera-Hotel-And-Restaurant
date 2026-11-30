@@ -42,7 +42,7 @@ final class ChatbotNavigation
             'departments' => ['Departments', '/employee/departmentType.php'],
             'positions' => ['Positions', '/employee/positionType.php'],
             'attendance' => ['Attendance', '/timeAndattendance/time.php'],
-            'anomalies' => ['Attendance Anomalies', '/timeAndattendance/timeAnomaly.php'],
+            'anomalies' => ['Attendance Exceptions', '/timeAndattendance/exceptions.php'],
             'absence' => ['Absence Management', '/timeAndattendance/absenceManagement.php'],
             'holidays' => ['Holidays', '/shift/holiday.php'],
             'help' => ['System Help', '/include/systemHelp.php'],

@@ -45,6 +45,19 @@ function approval_sources(): array
         'timesheets' => ['Timesheets', 'timesheet.approve', 'timesheet',
             "SELECT t.timesheet_id AS id, $emp, CONCAT('Timesheet ', DATE_FORMAT(t.period_start, '%b %e'), ' · ', ROUND(t.total_hours, 1), ' h') AS what, NULL AS amount, t.created_at AS since
                FROM timesheet t JOIN employees e ON e.user_id = t.user_id WHERE t.status = 'Pending'"],
+        // Attendance (app/Support/hr3_exceptions.php): corrections, and exceptions waiting for the manager (their own
+        // items, and an employee's item once they explained it) or for HR (company-wide approvers only).
+        'attendance_corrections' => ['Attendance corrections', 'attendance.correction.approve', 'attendance_corrections',
+            "SELECT c.correction_id AS id, $emp, CONCAT(DATE_FORMAT(c.work_date, '%b %e'), ' · ', LEFT(c.reason, 80)) AS what, NULL AS amount, c.created_at AS since
+               FROM attendance_corrections c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status = 'Pending'"],
+        'attendance_exceptions' => ['Attendance exceptions', 'attendance.correction.approve', 'attendance_exceptions',
+            "SELECT x.exception_id AS id, $emp, CONCAT(DATE_FORMAT(x.work_date, '%b %e'), ' · ', x.summary) AS what, NULL AS amount, x.created_at AS since
+               FROM attendance_exceptions x JOIN employees e ON e.employee_id = x.employee_id
+              WHERE x.severity <> 'info' AND ((x.owner = 'manager' AND x.status IN ('Open', 'Explained')) OR (x.owner = 'employee' AND x.status = 'Explained'))"],
+        'attendance_exceptions_hr' => ['Attendance exceptions for HR', 'attendance.correction.approve', 'attendance_exceptions',
+            "SELECT x.exception_id AS id, $emp, CONCAT(DATE_FORMAT(x.work_date, '%b %e'), ' · ', x.summary) AS what, NULL AS amount, x.created_at AS since
+               FROM attendance_exceptions x JOIN employees e ON e.employee_id = x.employee_id
+              WHERE x.owner = 'hr' AND x.status IN ('Open', 'Explained')", ['min_scope' => 'all']],
         'shift_requests' => ['Shift requests', 'schedule.manage', 'employee_shift_requests',
             "SELECT r.request_id AS id, $emp, CONCAT('Shift request for ', DATE_FORMAT(r.request_date, '%b %e')) AS what, NULL AS amount, r.created_at AS since
                FROM employee_shift_requests r JOIN employees e ON e.employee_id = r.employee_id JOIN request_statuses s ON s.status_id = r.status_id

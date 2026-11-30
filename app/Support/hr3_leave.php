@@ -9,7 +9,10 @@
  *              balance_rule: yearly = needs a balance; per_event = each request up to max_days_per_year (maternity
  *              105, paternity 7 for the first 4 births); none = no balance (leave without pay).
  *   Checks     valid dates, not more than leave_backdate_days back or a year ahead, no overlap with pending or
- *              approved leave, gender, months of service, attachment above attachment_after_days.
+ *              approved leave, gender, months of service, attachment above attachment_after_days, and no planned
+ *              leave on blackout dates (leave_blackouts; leave_types.ignores_blackout: sick, maternity... still can).
+ *   Coverage   the approver sees when the department would be short that day: the staffing planner's need for
+ *              Housekeeping, Front Office and F&B, else more than leave_max_off_percent of the department off.
  *   Decisions  leave.approve for the employee's department (or all), never your own; days re-checked when
  *              approved. Cancelling approved leave returns the days, removes the leave timesheets and makes the
  *              absences it covered unexcused again. Nothing changes on dates whose payroll is approved.
@@ -149,6 +152,23 @@ function hr3_leave_validate(array $in): array
         return $out;
     }
 
+    // Blackout dates: planned leave is refused when filed (a warning when approving a request filed before them).
+    if (empty($type['ignores_blackout'])) {
+        foreach (hr3_leave_blackouts((string) ($employee['department_id'] ?? ''), min($out['dates']), max($out['dates'])) as $blackout) {
+            $hit = array_filter($out['dates'], static fn (string $d): bool => $d >= $blackout['start_date'] && $d <= $blackout['end_date']);
+            if ($hit) {
+                $message = $blackout['name'] . ' (' . hr3n_dates_text($blackout['start_date'], $blackout['end_date']) . ') is a blackout period: '
+                    . $type['leave_name'] . ' cannot be taken then. Sick, maternity, paternity and bereavement leave still can.';
+                if ($atApproval) {
+                    $out['warnings'][] = $message;
+                } else {
+                    $out['errors'][] = $message;
+                }
+                break;
+            }
+        }
+    }
+
     // Overlap with pending or approved leave (an AM and a PM half day on the same date are fine).
     foreach (hr_all("SELECT leave_request_id, start_date, end_date, half_day, status FROM leave_requests
                       WHERE employee_id = ? AND status IN ('Pending', 'Approved') AND start_date <= ? AND end_date >= ? AND leave_request_id <> ?",
@@ -194,6 +214,91 @@ function hr3_leave_validate(array $in): array
         $out['warnings'][] = $type['leave_name'] . " should be filed at least $notice days ahead.";
     }
     return $out;
+}
+
+/** Blackout periods from $start to $end for a department (and the company-wide ones). Empty before the table exists. */
+function hr3_leave_blackouts(?string $departmentId, string $start, string $end): array
+{
+    try {
+        return hr_all("SELECT * FROM leave_blackouts WHERE start_date <= ? AND end_date >= ? AND (department_id IS NULL OR department_id = '' OR department_id = ?)
+                        ORDER BY start_date", [$end, $start, (string) $departmentId]);
+    } catch (Throwable $error) {
+        return [];
+    }
+}
+
+/**
+ * What the approver of a pending leave should know (at most 3 lines): a blackout period, and days when the
+ * department would be short. For the staffing planner's areas (Housekeeping, Front Office, F&B) it compares the
+ * people scheduled and not on leave with the planner's need; for other departments it warns when more than
+ * leave_max_off_percent of the department would be on leave.
+ * $leave: employee_id, leave_type_id, start_date, end_date, half_day, counted_dates.
+ */
+function hr3_leave_coverage(array $leave): array
+{
+    try {
+        $employee = hr3_person((string) $leave['employee_id']);
+        $department = (string) ($employee['department_id'] ?? '');
+        if ($department === '' || !empty($leave['half_day'])) {
+            return [];
+        }
+        $dates = array_slice(hr3_leave_dates_of($leave), 0, 31);
+        if (!$dates) {
+            return [];
+        }
+        $warnings = [];
+        $type = hr3_leave_type((int) ($leave['leave_type_id'] ?? 0));
+        if ($type && empty($type['ignores_blackout'])) {
+            foreach (hr3_leave_blackouts($department, min($dates), max($dates)) as $blackout) {
+                $warnings[] = 'Blackout period: ' . $blackout['name'] . ' (' . hr3n_dates_text($blackout['start_date'], $blackout['end_date']) . ').';
+                break;
+            }
+        }
+        $headcount = (int) hr_val('SELECT COUNT(*) FROM employees WHERE department_id = ? AND status IN (1, 2)', [$department]);
+        $off = [];
+        foreach (hr_all("SELECT lr.employee_id, lr.start_date, lr.end_date, lr.half_day, lr.counted_dates FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id
+                          WHERE e.department_id = ? AND lr.status = 'Approved' AND lr.half_day IS NULL AND lr.employee_id <> ? AND lr.start_date <= ? AND lr.end_date >= ?",
+                     [$department, $leave['employee_id'], max($dates), min($dates)]) as $other) {
+            foreach (hr3_leave_dates_of($other) as $date) {
+                $off[$date][$other['employee_id']] = true;
+            }
+        }
+        require_once __DIR__ . '/workforce.php';
+        $area = null;
+        foreach (wf_staffing_areas() as $key => $definition) {
+            if (erp_setting($definition[1]) === $department) {
+                $area = $key;
+            }
+        }
+        $future = array_values(array_filter($dates, static fn (string $d): bool => $d >= date('Y-m-d')));
+        $plan = $area && $future ? wf_staffing((int) ((strtotime(max($future)) - strtotime(min($future))) / 86400) + 1, min($future)) : [];
+        $name = (string) (hr_val('SELECT name FROM departments WHERE department_id = ?', [$department]) ?? 'the department');
+        $short = [];
+        foreach ($dates as $date) {
+            if ($area && isset($plan[$date])) {
+                $need = (int) $plan[$date]['areas'][$area]['need'];
+                $scheduledIds = array_column(hr_all("SELECT es.employee_id FROM employee_schedules es JOIN employees e ON e.employee_id = es.employee_id
+                                                      WHERE es.work_date = ? AND es.shift_id IS NOT NULL AND e.department_id = ?", [$date, $department]), 'employee_id');
+                $working = count(array_filter($scheduledIds, static fn (string $id): bool => !isset($off[$date][$id]) && $id !== (string) $leave['employee_id']));
+                if ($need > 0 && $working < $need) {
+                    $short[] = date('D M j', strtotime($date)) . ": $working working, the planner needs $need";
+                }
+            } elseif ($headcount > 1) {
+                $wouldBeOff = count($off[$date] ?? []) + 1;
+                $percent = (int) round($wouldBeOff / $headcount * 100);
+                if ($percent > (float) hr_setting('leave_max_off_percent', 30)) {
+                    $short[] = date('D M j', strtotime($date)) . ": $wouldBeOff of $headcount off ($percent%)";
+                }
+            }
+        }
+        if ($short) {
+            $warnings[] = $name . ' would be short on ' . implode('; ', array_slice($short, 0, 3)) . (count($short) > 3 ? ' and ' . (count($short) - 3) . ' more day(s)' : '') . '.';
+        }
+        return array_slice($warnings, 0, 3);
+    } catch (Throwable $error) {
+        error_log('Leave coverage check failed: ' . $error->getMessage());
+        return [];
+    }
 }
 
 function hr3_num(float $value): string

@@ -117,6 +117,7 @@ function hr3_notify_employee(?string $employeeId, string $source, string $source
  * Notify everyone who can act on something: active users whose $permission has scope "all", or scope
  * "department" in $departmentId. The actor is skipped. Returns how many people were notified.
  * It is work waiting for them, so it always shows in their bell (pass 'action' => false for news).
+ * 'scope' => 'all' sends only to the company-wide approvers (HR's work).
  */
 function hr3_notify_approvers(string $permission, ?string $departmentId, string $source, string $sourceId, string $title, string $message, array $options = []): int
 {
@@ -132,7 +133,12 @@ function hr3_notify_approvers(string $permission, ?string $departmentId, string 
         return 0;
     }
     $recipients = [];
+    $onlyScope = $options['scope'] ?? null; // 'all': company-wide approvers only (HR's work)
+    unset($options['scope']);
     foreach ($rows as $row) {
+        if ($onlyScope !== null && $row['scope'] !== $onlyScope) {
+            continue;
+        }
         if ($row['scope'] === 'all' || ($row['scope'] === 'department' && $departmentId !== null && $row['department_id'] === $departmentId)) {
             $recipients[$row['user_id']] = true;
         }
@@ -196,13 +202,35 @@ function hr3_schedule_changed(?string $employeeId, ?string $workDate, ?string $a
     }
 }
 
-/** Send the recorded schedule changes (runs once, after the page or API has answered). */
+/**
+ * Send the recorded schedule changes (runs once, after the page or API has answered). A week that is still a draft
+ * sends nothing: the employee hears about it once when the manager publishes it (app/Support/hr3_roster.php).
+ */
 function hr3_flush_schedule_changes(): void
 {
     $changes = $GLOBALS['hr3_schedule_changes'] ?? [];
     $GLOBALS['hr3_schedule_changes'] = [];
     foreach ($changes as [$employeeId, $monday, $actor]) {
-        hr3_notify_schedule_week($employeeId, $monday, $actor);
+        if (hr3n_week_published($employeeId, $monday)) {
+            hr3_notify_schedule_week($employeeId, $monday, $actor);
+        }
+    }
+}
+
+/**
+ * Is this employee's week published? Weeks before erp_settings roster_publish_from always are (they were made before
+ * publishing existed), and so is everyone's week when they have no department. True when publishing is not installed.
+ */
+function hr3n_week_published(string $employeeId, string $monday): bool
+{
+    try {
+        $row = hr3n_rows(hr3n_db('main'), "SELECT (? < COALESCE((SELECT value FROM erp_settings WHERE setting_key = 'roster_publish_from'), '9999-12-31'))
+                    OR EXISTS (SELECT 1 FROM employees e JOIN schedule_publications p ON p.department_id = e.department_id WHERE e.employee_id = ? AND p.week_start = ?)
+                    OR EXISTS (SELECT 1 FROM employees e WHERE e.employee_id = ? AND (e.department_id IS NULL OR e.department_id = '')) AS published",
+            [$monday, $employeeId, $monday, $employeeId])[0] ?? null;
+        return !$row || (int) $row['published'] === 1;
+    } catch (Throwable $error) {
+        return true;
     }
 }
 
@@ -230,11 +258,12 @@ function hr3n_week_summary(string $monday, array $byDate): string
 }
 
 /**
- * "Your schedule for Nov 24 – 30 changed" with the whole week, e.g. "Mon–Fri: Morning (8:00 AM – 5:00 PM).
+ * "Your schedule for Nov 24 – 30 changed" (or "is out" when the manager publishes the week, $published) with the
+ * whole week, e.g. "Mon–Fri: Morning (8:00 AM – 5:00 PM).
  * Sat–Sun: off." If the employee already has an unread message for that week from the last 30 minutes that
  * no email or Discord job has sent yet, it is updated instead of adding another one.
  */
-function hr3_notify_schedule_week(string $employeeId, string $monday, ?string $actor = null): bool
+function hr3_notify_schedule_week(string $employeeId, string $monday, ?string $actor = null, bool $published = false): bool
 {
     try {
         $info = hr3_employee_info($employeeId);
@@ -253,7 +282,7 @@ function hr3_notify_schedule_week(string $employeeId, string $monday, ?string $a
         }
         $message = hr3n_week_summary($monday, $byDate);
         $range = date('M j', strtotime($monday)) . ' – ' . (date('M', strtotime($monday)) === date('M', strtotime($sunday)) ? date('j', strtotime($sunday)) : date('M j', strtotime($sunday)));
-        $title = "Your schedule for $range changed";
+        $title = $published ? "Your schedule for $range is out" : "Your schedule for $range changed";
         $sourceId = "week:$employeeId:$monday";
 
         $db = hr3n_db('main');
@@ -708,57 +737,62 @@ function hr3_notify_timesheets_decided(array $ids, ?string $actor = null, ?strin
     }
 }
 
-/** "Thu, Nov 27 (short shift, missing break)" */
+/** "Tue, Dec 2 (left at 4:10 PM, 50 min before the end of Morning 7:00 AM–3:00 PM)" */
 function hr3n_attendance_issue(array $row): string
 {
-    $names = json_decode((string) $row['anomalies'], true);
-    $names = is_array($names) ? $names : [(string) $row['anomalies']];
-    return hr3n_day($row['work_date']) . ' (' . strtolower(implode(', ', $names)) . ')';
+    return hr3n_day($row['work_date']) . ' (' . lcfirst((string) ($row['summary'] ?? '')) . ')';
 }
 
 /**
- * New attendance issues from the anomaly check. Each employee gets one message listing theirs (with alerts
- * only when one is serious, score 30 or more; otherwise bell only). Serious issues also go, one message per
- * department, to users with attendance.view for that department or for everyone.
+ * New attendance exceptions (app/Support/hr3_exceptions.php). Each employee gets one message listing theirs, with
+ * alerts when they must act (a missing clock-out) or one is serious; otherwise bell only. Work for approvers goes
+ * one message per department: manager items (not "info") to attendance.correction.approve for the department or
+ * everyone; HR items to the company-wide approvers only.
  */
-function hr3_notify_attendance_issues(array $ids, ?string $actor = null): int
+function hr3_notify_attendance_exceptions(array $ids, ?string $actor = null): int
 {
     try {
-        $ids = hr3n_ids($ids);
+        $ids = array_values(array_filter(array_map('strval', $ids), static fn (string $id): bool => (bool) preg_match('/^[0-9a-f-]{36}$/i', $id)));
         if (!$ids) {
             return 0;
         }
-        $rows = hr3n_rows(hr3n_db('main'), 'SELECT id, employee_id, work_date, anomaly_score, anomalies FROM attendance_anomalies
-                                              WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY work_date DESC, id', $ids);
+        $rows = hr3n_rows(hr3n_db('main'), 'SELECT exception_id, employee_id, work_date, type, severity, owner, summary FROM attendance_exceptions
+                                              WHERE exception_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY work_date DESC', $ids);
         $actor = $actor ?? hr3_actor();
         $byEmployee = [];
         foreach ($rows as $row) {
             $byEmployee[(string) $row['employee_id']][] = $row;
         }
         $sent = 0;
-        $byDepartment = [];
+        $work = [];
         foreach ($byEmployee as $employeeId => $issues) {
             $count = count($issues);
-            $serious = array_values(array_filter($issues, static fn (array $issue): bool => (int) $issue['anomaly_score'] >= 30));
-            $sent += hr3_notify_employee((string) $employeeId, 'attendance_anomalies', (string) $issues[0]['id'],
-                $count === 1 ? 'Attendance issue found' : "$count attendance issues found",
-                'Your attendance shows ' . ($count === 1 ? 'an issue on ' : 'issues on ') . hr3n_list(array_map('hr3n_attendance_issue', $issues), 5, '; ')
-                    . '. If this is wrong, request an attendance correction.',
-                ['actor' => $actor, 'alerts' => $serious !== []]) ? 1 : 0;
+            $mustAct = array_filter($issues, static fn (array $issue): bool => $issue['owner'] === 'employee');
+            $serious = array_filter($issues, static fn (array $issue): bool => $issue['severity'] === 'serious');
+            $sent += hr3_notify_employee((string) $employeeId, 'attendance_exceptions', (string) $issues[0]['exception_id'],
+                $mustAct ? 'Please fix your attendance' : ($count === 1 ? 'Attendance issue found' : "$count attendance issues found"),
+                'Your attendance shows: ' . hr3n_list(array_map('hr3n_attendance_issue', $issues), 3, '; ') . '. '
+                    . ($mustAct ? 'File a correction in Time & Attendance → Corrections.' : 'You can explain it in Time & Attendance → Exceptions.'),
+                ['actor' => $actor, 'alerts' => $mustAct !== [] || $serious !== []]) ? 1 : 0;
 
             $info = hr3_employee_info((string) $employeeId);
-            if ($serious && $info) {
-                $department = (string) $info[1];
-                $byDepartment[$department]['first'] ??= (string) $serious[0]['id'];
-                $byDepartment[$department]['people'][] = $info[2] . ' – ' . (count($serious) === 1
-                    ? hr3n_attendance_issue($serious[0]) : count($serious) . ' issues, latest ' . hr3n_attendance_issue($serious[0]));
+            foreach ($issues as $issue) {
+                if ($issue['owner'] === 'employee' || $issue['severity'] === 'info' || !$info) {
+                    continue;
+                }
+                $group = $issue['owner'] . '|' . (string) $info[1];
+                $work[$group]['first'] ??= (string) $issue['exception_id'];
+                $work[$group]['people'][$info[2]] = $info[2];
             }
         }
-        foreach ($byDepartment as $departmentId => $found) {
+        foreach ($work as $group => $found) {
+            [$owner, $departmentId] = explode('|', $group, 2);
             $department = hr3n_department_name($departmentId ?: null);
-            hr3_notify_approvers('attendance.view', $departmentId ?: null, 'attendance_anomalies', $found['first'],
-                'Attendance issues to review', 'The attendance check found issues to review' . ($department !== '' ? " in $department" : '') . ': '
-                    . hr3n_list($found['people'], 4, '; ') . '.', ['actor' => $actor]);
+            hr3_notify_approvers('attendance.correction.approve', $departmentId ?: null, 'attendance_exceptions', $found['first'],
+                $owner === 'hr' ? 'Attendance exceptions for HR' : 'Attendance exceptions to review',
+                'The attendance check found exceptions to decide' . ($department !== '' ? " in $department" : '') . ': '
+                    . hr3n_list(array_values($found['people']), 4) . '. Open Time & Attendance → Exceptions.',
+                ['actor' => $actor] + ($owner === 'hr' ? ['scope' => 'all'] : []));
         }
         return $sent;
     } catch (Throwable $error) {
@@ -826,10 +860,10 @@ function hr3_timesheets_decided(array $timesheetIds, ?string $actor = null, ?str
     }
 }
 
-/** The anomaly check saved new attendance issues (their attendance_anomalies IDs). */
-function hr3_attendance_issues_found(array $anomalyIds, ?string $actor = null): void
+/** The attendance check saved new exceptions (their attendance_exceptions IDs). */
+function hr3_attendance_exceptions_found(array $exceptionIds, ?string $actor = null): void
 {
-    if ($anomalyIds) {
-        hr3_later('hr3_notify_attendance_issues', [array_values($anomalyIds), $actor ?? hr3_actor()]);
+    if ($exceptionIds) {
+        hr3_later('hr3_notify_attendance_exceptions', [array_values($exceptionIds), $actor ?? hr3_actor()]);
     }
 }

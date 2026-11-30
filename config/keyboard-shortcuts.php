@@ -222,15 +222,15 @@ $KEYBOARD_SHORTCUTS = [
     ],
     [
         "category" => "Time & Attendance",
-        "title" => "Attendance Anomaly",
-        "description" => "View attendance anomalies",
+        "title" => "Attendance Exceptions",
+        "description" => "Attendance exceptions to fix or decide",
         "keys" => [
             "mac" => ["⌘", "⇧", "A"],
             "windows" => ["Ctrl", "Shift", "A"]
         ],
-        "url" => hr3_url('/timeAndattendance/timeAnomaly.php'),
+        "url" => hr3_url('/timeAndattendance/exceptions.php'),
         "context" => "attendance",
-        "roles" => ["Admin", "Manager"] // Only admins/managers can view anomalies
+        "roles" => ["Admin", "Manager", "Employee"] // everyone sees their own scope
     ],
     [
         "category" => "Time & Attendance",

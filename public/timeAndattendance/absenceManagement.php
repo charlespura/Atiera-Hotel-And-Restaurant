@@ -184,50 +184,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['action_update']) || 
     exit('You do not have permission to change absences.');
 }
 
-/* Decide an absence (app/Support/hr3_time.php, app/Support/hr3_leave.php):
-     unexcused  deducted in the next payroll (one day's pay, half for a half day)
-     excused    no deduction (typhoon, company-approved), with a reason
-     leave      covered by leave: a leave request is filed and approved, so the balance is used
-   Absences already deducted in a payroll, or on dates whose payroll is approved, are final. The amount is worked
-   out by payroll, not typed here. */
-require_once __DIR__ . '/../../app/Support/hr3_leave.php';
+/* Decide an absence: one rule for this page and Attendance → Exceptions (hr3_absence_decide() in
+   app/Support/hr3_exceptions.php): unexcused (deducted in the next payroll), excused (no deduction, with a reason)
+   or covered by leave (a leave request is filed and approved, so the balance is used). Absences already deducted,
+   or on dates whose cut-off or payroll is closed, are final. The amount is worked out by payroll. */
+require_once __DIR__ . '/../../app/Support/hr3_exceptions.php';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_update'])) {
-    $absence = hr_one('SELECT a.*, e.department_id FROM absences a JOIN employees e ON e.employee_id = a.employee_id WHERE a.absence_id = ?', [(string) ($_POST['absence_id'] ?? '')]);
-    $decision = (string) ($_POST['decision'] ?? '');
-    $reason = trim((string) ($_POST['reason'] ?? ''));
-    if (!$absence) {
-        $_SESSION['flash_message'] = "❌ Absence not found";
-    } elseif ($absence['payroll_period_id'] || hr3_locked($absence['absence_date'])) {
-        $_SESSION['flash_message'] = "❌ This absence is already in an approved payroll and can no longer change";
-    } elseif ($decision === 'unexcused') {
-        hr_exec("UPDATE absences SET status = 'Recorded', absence_type = 'Unexcused', reason = COALESCE(NULLIF(?, ''), reason), reviewed_by = ?, reviewed_at = NOW() WHERE absence_id = ?",
-            [$reason, $_SESSION['user_id'] ?? null, $absence['absence_id']]);
-        $_SESSION['flash_message'] = "✅ Marked unexcused: it is deducted in the next payroll";
-    } elseif ($decision === 'excused') {
-        if ($reason === '') {
-            $_SESSION['flash_message'] = "❌ Give the reason the absence is excused";
-        } else {
-            hr_exec("UPDATE absences SET status = 'Excused', absence_type = 'Excused', reason = ?, reviewed_by = ?, reviewed_at = NOW() WHERE absence_id = ?",
-                [$reason, $_SESSION['user_id'] ?? null, $absence['absence_id']]);
-            $_SESSION['flash_message'] = "✅ Excused: no deduction";
-        }
-    } elseif ($decision === 'leave') {
-        $result = hr3_leave_file(['employee_id' => $absence['employee_id'], 'leave_type_id' => (int) ($_POST['leave_type_id'] ?? 0),
-            'start_date' => $absence['absence_date'], 'end_date' => $absence['absence_date'], 'half_day' => (float) $absence['days'] === 0.5 ? 'AM' : null,
-            'reason' => $reason !== '' ? $reason : 'Filed for an absence'], null, true);
-        if (!$result['ok']) {
-            $_SESSION['flash_message'] = '❌ ' . implode(' ', $result['errors']);
-        } elseif ($result['status'] !== 'Approved') {
-            $_SESSION['flash_message'] = '✅ Leave filed; it covers the absence once the employee\'s approver approves it.';
-        } else {
-            $_SESSION['flash_message'] = '✅ Covered by leave (' . hr3_num((float) $result['days']) . ' day from the balance)';
-        }
-    } else {
-        $_SESSION['flash_message'] = "❌ Choose what to do with the absence";
-    }
-    if (!empty($absence) && in_array($decision, ['unexcused', 'excused'], true)) {
-        hr_audit('attendance.absence.' . $decision, ['description' => ucfirst($decision) . ' absence on ' . $absence['absence_date'], 'details' => ['absence_id' => $absence['absence_id'], 'employee_id' => $absence['employee_id'], 'reason' => $reason]]);
-    }
+    $result = hr3_absence_decide((string) ($_POST['absence_id'] ?? ''), (string) ($_POST['decision'] ?? ''), (string) ($_POST['reason'] ?? ''), (int) ($_POST['leave_type_id'] ?? 0));
+    $_SESSION['flash_message'] = ($result['ok'] ? '✅ ' : '❌ ') . $result['message'];
     header("Location: absenceManagement.php?" . http_build_query($_GET));
     exit;
 }

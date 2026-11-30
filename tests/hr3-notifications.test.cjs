@@ -28,7 +28,7 @@ test('the helper is self-contained and a failing notification never breaks the a
         'nobody is told about their own action');
     for (const fn of ['hr3_notify', 'hr3_notify_approvers', 'hr3_notify_schedule_week', 'hr3_notify_shift_request_submitted', 'hr3_notify_shift_request_decided',
         'hr3_notify_leave_requested', 'hr3_notify_leave_decided', 'hr3_notify_leave_balance', 'hr3_notify_claim_submitted', 'hr3_notify_claim_decided',
-        'hr3_notify_timesheets_waiting', 'hr3_notify_timesheets_decided', 'hr3_notify_attendance_issues']) {
+        'hr3_notify_timesheets_waiting', 'hr3_notify_timesheets_decided', 'hr3_notify_attendance_exceptions']) {
         const body = helper.slice(helper.indexOf(`function ${fn}(`), helper.indexOf('\n}\n', helper.indexOf(`function ${fn}(`)));
         assert.match(body, /catch \(Throwable \$error\)/, `${fn} logs failures instead of throwing`);
     }
@@ -207,11 +207,11 @@ test('timesheet and attendance messages read naturally', (t) => {
         echo json_encode([
             hr3n_list(['A']), hr3n_list(['A', 'B', 'C']), hr3n_list(['A', 'B', 'C', 'D', 'E', 'F'], 4),
             hr3n_hours('8.50'), hr3n_hours(1), hr3n_dates('2027-03-01', '2027-03-03'), hr3n_dates('2027-03-30', '2027-04-02'),
-            hr3n_attendance_issue(['work_date' => '2027-03-02', 'anomalies' => '["Short Shift","Missing Break"]']),
+            hr3n_attendance_issue(['work_date' => '2027-03-02', 'summary' => 'Left at 4:10 PM, 50 min before the end of Morning 7:00 AM–3:00 PM']),
         ]);`);
     if (!out) return;
     assert.deepEqual(out, ['A', 'A, B and C', 'A, B, C, D and 2 more', '8.5 hours', '1 hour', 'Mar 1–3', 'Mar 30 – Apr 2',
-        'Tue, Mar 2 (short shift, missing break)']);
+        'Tue, Mar 2 (left at 4:10 PM, 50 min before the end of Morning 7:00 AM–3:00 PM)']);
 });
 
 test('timesheets: new ones go to timesheet approvers once a day, decisions to the employee, from every channel', () => {
@@ -240,15 +240,17 @@ test('timesheets: new ones go to timesheet approvers once a day, decisions to th
     assert.match(helper, /if \(!empty\(\$options\['once'\]\) && hr3n_rows\(/, "'once' skips a notification the person already has");
 });
 
-test('attendance issues: one message per employee per check, serious ones to attendance reviewers', () => {
-    const checker = read('public/timeAndattendance/anomaly_checker.php');
-    assert.match(checker, /\$foundIssueIds\[\] = \$stmt->insert_id;/);
-    assert.equal((checker.match(/hr3_attendance_issues_found\(\$foundIssueIds\);/g) || []).length, 1, 'one call after the whole check');
-    assert.match(helper, /'alerts' => \$serious !== \[\]/, 'small issues stay in the bell');
-    assert.match(helper, /\(int\) \$issue\['anomaly_score'\] >= 30/);
-    assert.match(helper, /hr3_notify_approvers\('attendance\.view', \$departmentId \?: null, 'attendance_anomalies'/);
-    assert.match(read('app/Support/notification_scope.php'), /'attendance_anomalies' => \['\/timeAndattendance\/timeAnomaly\.php', '\/timeAndattendance\/time\.php'\]/,
-        'reviewers open the anomaly report; others their own attendance');
+test('attendance exceptions: one message per employee per check, work to the right approvers, only fresh news', () => {
+    const rules = read('app/Support/hr3_exceptions.php');
+    assert.equal((rules.match(/hr3_attendance_exceptions_found\(\$tell\);/g) || []).length, 1, 'one call after the whole check');
+    assert.match(rules, /\$date >= date\('Y-m-d', \$now - 3 \* 86400\)/, 'only the last 3 days are news: the first check after installing stays quiet');
+    assert.match(helper, /'alerts' => \$mustAct !== \[\] \|\| \$serious !== \[\]/, 'small issues stay in the bell');
+    assert.match(helper, /if \(\$issue\['owner'\] === 'employee' \|\| \$issue\['severity'\] === 'info'/, 'approvers are not told about info items or what the employee fixes');
+    assert.match(helper, /hr3_notify_approvers\('attendance\.correction\.approve', \$departmentId \?: null, 'attendance_exceptions'[\s\S]*?\$owner === 'hr' \? \['scope' => 'all'\]/,
+        'HR items go to company-wide approvers only');
+    assert.match(read('app/Support/notification_scope.php'), /'attendance_exceptions' => \['\/timeAndattendance\/exceptions\.php', '\/timeAndattendance\/time\.php'\]/,
+        'everyone opens the Exceptions page (their own scope)');
+    assert.match(read('public/timeAndattendance/anomaly_checker.php'), /exceptions\.php/, 'the old checker address only redirects');
 });
 
 test('the migrations remove only the triggers the code replaces, and an imported migration is never edited', () => {

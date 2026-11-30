@@ -359,7 +359,7 @@ $weightUsed = $appraisal ? array_sum(array_column($appraisal['goals'], 'weight')
   <div class="hr-card-title">HR3 attendance in the period <?= $attendance ? '' : '(saved when the manager submits)' ?></div>
   <?php $attendance ??= hr1_attendance_summary($employee, $appraisal['period_start']); ?>
   <dl class="hr-kv">
-    <?php foreach (['scheduled_days' => 'Scheduled days', 'days_present' => 'Days present', 'late_minutes' => 'Late minutes', 'undertime_hours' => 'Undertime hours', 'absences' => 'Absences', 'leave_days' => 'Approved leave days', 'anomalies' => 'Anomalies'] as $key => $label): ?>
+    <?php foreach (['scheduled_days' => 'Scheduled days', 'days_present' => 'Days present', 'late_minutes' => 'Late minutes', 'undertime_hours' => 'Undertime hours', 'absences' => 'Absences', 'leave_days' => 'Approved leave days', 'anomalies' => 'Attendance exceptions'] as $key => $label): ?>
       <dt><?= $label ?></dt><dd><?= hr_e($attendance[$key] ?? 0) ?></dd>
     <?php endforeach; ?>
   </dl>

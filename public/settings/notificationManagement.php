@@ -25,6 +25,7 @@ if (strtolower((string) ($_SESSION['roles'] ?? '')) !== 'admin') {
 const NOTIFICATION_TYPES = [
     'employee_schedules' => 'Schedule', 'employee_shift_requests' => 'Shift request', 'leave_requests' => 'Leave request',
     'employee_leave_balance' => 'Leave balance', 'timesheet' => 'Timesheet', 'attendance_anomalies' => 'Attendance issue',
+    'attendance_exceptions' => 'Attendance exception', 'attendance_corrections' => 'Attendance correction', 'timesheet_cutoffs' => 'Timesheet cut-off',
     'claims' => 'Claim', 'overtime_requests' => 'Overtime', 'ob_requests' => 'Official business', 'employees' => 'Employee record',
     'rest_table_bookings' => 'Table booking', 'hotel_reservations' => 'Room reservation', 'hotel_hk_tasks' => 'Housekeeping task',
     'hotel_feedback' => 'Guest feedback', 'facility_reservations' => 'Facility booking', 'purchase_requests' => 'Purchase request',

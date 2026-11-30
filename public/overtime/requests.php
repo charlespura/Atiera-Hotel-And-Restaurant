@@ -137,6 +137,7 @@ if (hr_can('overtime.approve')) {
     // What the approver needs to decide: the scheduled shift and the actual clock-in/out that day.
     foreach ($queue as &$row) {
         $row['context'] = hr3_day_context($row['employee_id'], $row['user_id'], $row['work_date']);
+        $row['clocked_ot'] = hr3_clocked_overtime($row['user_id'], $row['work_date']); // compare with the hours asked for
     }
     unset($row);
     $decided = hr_all("SELECT o.*, CONCAT(e.first_name, ' ', e.last_name) AS name
@@ -159,12 +160,16 @@ $approvalNeeded = hr_setting('overtime_requires_approval', 0) >= 1;
     <?php if (hr_can('overtime.approve')): ?>
     <section class="hr-card">
       <div class="hr-card-title">Waiting for your approval <small><?= count($queue) ?> request(s)</small></div>
-      <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Employee</th><th>Overtime</th><th>Scheduled · clocked</th><th>Reason</th><th>Decision</th></tr></thead><tbody>
+      <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Employee</th><th>Overtime asked</th><th>Clocked overtime</th><th>Scheduled · clocked</th><th>Reason</th><th>Decision</th></tr></thead><tbody>
       <?php foreach ($queue as $r): ?>
         <tr>
           <td data-label="Employee"><strong><?= hr_e($r['name']) ?></strong><br><small class="hr-muted"><?= hr_e($r['department_name'] ?? '') ?></small></td>
           <td data-label="Overtime"><?= hr_date($r['work_date']) ?> · <strong><?= overtime_hours((float) $r['hours']) ?></strong><br><small class="hr-muted"><?= hr_e(overtime_span($r)) ?></small>
             <?= $r['filed_late'] ? '<br>' . hr_badge('Filed late') : '' ?></td>
+          <td data-label="Clocked overtime"><?php if ($r['clocked_ot'] === null): ?><small class="hr-muted"><?= $r['work_date'] > date('Y-m-d') ? 'Not worked yet' : 'No timesheet yet' ?></small>
+            <?php else: ?><strong><?= overtime_hours($r['clocked_ot']) ?></strong>
+              <?php if ($r['clocked_ot'] + 0.01 < (float) $r['hours']): ?><br><?= hr_badge('Conflict') ?> <small>Asks more than the clock shows</small><?php endif; ?>
+            <?php endif; ?></td>
           <td data-label="Scheduled · clocked"><small><?= $r['context'] ?></small></td>
           <td data-label="Reason"><?= hr_e($r['reason']) ?></td>
           <td data-label="Decision">
@@ -176,7 +181,7 @@ $approvalNeeded = hr_setting('overtime_requires_approval', 0) >= 1;
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$queue) echo hr_empty(5, 'Nothing waiting for you.'); ?>
+      <?php if (!$queue) echo hr_empty(6, 'Nothing waiting for you.'); ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>
@@ -220,7 +225,7 @@ $approvalNeeded = hr_setting('overtime_requires_approval', 0) >= 1;
   <aside class="hr-card">
     <div class="hr-card-title">File overtime</div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="request">
-      <label class="hr-field"><span>Date</span><input type="date" name="work_date" required value="<?= date('Y-m-d') ?>"
+      <label class="hr-field"><span>Date</span><input type="date" name="work_date" required value="<?= hr_e(hr_date_in('work_date') ?? date('Y-m-d')) ?>"
         min="<?= date('Y-m-d', strtotime('-' . OT_MAX_DAYS_BACK . ' days')) ?>" max="<?= date('Y-m-d', strtotime('+' . OT_MAX_DAYS_AHEAD . ' days')) ?>"></label>
       <label class="hr-field"><span>From</span><input type="time" name="start_time" required></label>
       <label class="hr-field"><span>To</span><input type="time" name="end_time" required><small class="hr-muted">An end time earlier than the start means the next day.</small></label>

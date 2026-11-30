@@ -375,6 +375,10 @@ class HrDataTools
                 break;
             case 'get_schedules':
                 $from = 'FROM employee_schedules r JOIN ' . $employee . ' ON e.employee_id = r.employee_id LEFT JOIN shifts s ON s.shift_id = r.shift_id';
+                if ($this->scope === 'self') {
+                    require_once dirname(__DIR__, 2) . '/Support/hr3_roster_sql.php';
+                    $conditions[] = hr3_roster_published_sql('r'); // staff see a week once the manager publishes it
+                }
                 $fields .= 'r.work_date, r.status, s.shift_code, s.name AS shift_name, s.start_time, s.end_time';
                 $order = 'r.work_date DESC, e.first_name, e.last_name, r.schedule_id';
                 $dateStart = $dateEnd = 'r.work_date';
@@ -413,10 +417,12 @@ class HrDataTools
                 $dateStart = 'r.period_start'; $dateEnd = 'r.period_end'; $statusColumn = 'r.status';
                 break;
             case 'get_attendance_anomalies':
-                $from = 'FROM attendance_anomalies r JOIN ' . $employee . ' ON e.employee_id = r.employee_id';
-                $fields .= 'r.work_date, r.anomalies';
-                $order = 'r.work_date DESC, r.id';
+                // Attendance exceptions (app/Support/hr3_exceptions.php); employee notes and decision notes stay private.
+                $from = 'FROM attendance_exceptions r JOIN ' . $employee . ' ON e.employee_id = r.employee_id';
+                $fields .= 'r.work_date, r.type, r.summary AS anomalies, r.status';
+                $order = 'r.work_date DESC, r.exception_id';
                 $dateStart = $dateEnd = 'r.work_date';
+                $statusColumn = 'r.status';
                 break;
             case 'get_absences':
                 $from = 'FROM employee_schedules r JOIN ' . $employee . ' ON e.employee_id = r.employee_id LEFT JOIN shifts s ON s.shift_id = r.shift_id';

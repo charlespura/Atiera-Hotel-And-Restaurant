@@ -56,9 +56,10 @@ function request(t, { method = 'POST', query = '', body = '', env = {} } = {}) {
 }
 
 test('Face Recognition is the Python kiosk; the Face++ kiosk is retired', () => {
-    const nav = read('public/timeAndattendance/timenavbar.php');
-    assert.match(nav, /\/timeCheck\/clockinPython\.php"\s+target="_blank"[\s\S]{0,300}<span>Face Recognition<\/span>/);
-    assert.doesNotMatch(nav, /\/timeCheck\/clockin\.php"/);
+    // The kiosk runs on the registered kiosk device; admins open it from Time & Attendance → Configure (a new tab).
+    const tabs = read('app/Support/hr.php');
+    assert.match(tabs, /\['\/timeCheck\/clockinPython\.php', 'Open the clock-in kiosk', 'scan-face', \['user\.manage'\], true, \['scope' => 'all', 'configure' => true\]\]/);
+    assert.doesNotMatch(tabs, /\/timeCheck\/clockin\.php'/);
     // No face photo goes to Face++: verify.php is gone, the old addresses only redirect to the Python kiosk.
     assert.ok(!fs.existsSync(path.join(root, 'public/timeCheck/verify.php')), 'verify.php (Face++ compare) is removed');
     for (const file of ['public/timeCheck/clockin.php', 'public/timeCheck/clock.php']) {

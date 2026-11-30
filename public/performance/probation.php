@@ -99,7 +99,7 @@ $summary = $review ? (json_decode((string) $review['attendance_summary'], true) 
   </dl>
   <h3 class="hr-section-title">HR3 attendance since hire <?= $review['attendance_summary'] ? '(saved when submitted)' : '(live)' ?></h3>
   <div class="hr-grid hr-grid-4">
-    <?php foreach (['scheduled_days' => 'Scheduled days', 'days_present' => 'Days present', 'late_minutes' => 'Late minutes', 'undertime_hours' => 'Undertime hours', 'anomalies' => 'Attendance anomalies', 'absences' => 'Absences', 'leave_days' => 'Approved leave days'] as $key => $label): ?>
+    <?php foreach (['scheduled_days' => 'Scheduled days', 'days_present' => 'Days present', 'late_minutes' => 'Late minutes', 'undertime_hours' => 'Undertime hours', 'anomalies' => 'Attendance exceptions', 'absences' => 'Absences', 'leave_days' => 'Approved leave days'] as $key => $label): ?>
       <div class="hr-stat"><div class="hr-stat-label"><?= $label ?></div><div class="hr-stat-value"><?= hr_e($summary[$key] ?? 0) ?></div></div>
     <?php endforeach; ?>
   </div>

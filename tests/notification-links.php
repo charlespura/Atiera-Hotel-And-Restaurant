@@ -26,7 +26,12 @@ $_SESSION = ['user_id' => 'me', 'rbac_loaded' => true, 'role_list' => ['Employee
 ]];
 $check($link('employee_leave_balance', true) === '/leave/leaveBalance.php', 'An employee\'s leave balance notification opens their own balance page.');
 $check($link('employee_leave_balance', false) === '/leave/leaveBalance.php', 'Without department scope the leave balance link falls back to the own page.');
-$check($link('attendance_anomalies', true) === '/timeAndattendance/time.php', 'An employee\'s anomaly opens their own attendance, not the all-employees anomaly page.');
+$check($link('attendance_exceptions', true) === '/timeAndattendance/exceptions.php' && $link('attendance_anomalies', true) === '/timeAndattendance/exceptions.php',
+    'An employee\'s attendance exception (and an old anomaly message) opens Exceptions, which shows only their own.');
+$check($link('attendance_corrections', true) === null, 'Without the correction permission there is no corrections link.');
+$_SESSION['permissions'] += ['attendance.correction.request' => 'own'];
+$check($link('attendance_corrections', true) === '/timeAndattendance/corrections.php', 'A decided correction opens Corrections.');
+$check($link('timesheet_cutoffs', true) === null, 'Employees get no cut-off link.');
 $check($link('payslips', true) === '/ess/payslips.php', 'A payslip notification opens My payslips.');
 $check($link('benefit_enrollments', true) === '/benefits/myBenefits.php', 'Employees without benefits.manage land on My benefits.');
 $check($link('separations', true) === '/ess/resign.php', 'Employees without clearance rights land on their resignation page.');
@@ -46,7 +51,7 @@ $_SESSION = ['user_id' => 'me', 'rbac_loaded' => true, 'role_list' => ['Admin', 
 ]];
 $check($link('employee_leave_balance', false) === '/leave/employeeLeaveBalance.php', 'Leave balance work for HR opens the management page.');
 $check($link('employee_leave_balance', true) === '/leave/leaveBalance.php', 'An HR user\'s own balance notification still opens their own page.');
-$check($link('attendance_anomalies', false) === '/timeAndattendance/timeAnomaly.php', 'HR opens the anomaly report.');
+$check($link('attendance_exceptions', false) === '/timeAndattendance/exceptions.php', 'HR opens the Exceptions inbox.');
 $check($link('benefit_enrollments', true) === '/benefits/plans.php', 'Benefit administrators land on the plans page to approve.');
 $check($link('overtime_requests', true) === '/overtime/requests.php', 'Overtime notifications open the Overtime page.');
 $_SESSION['permissions'] += ['facility.manage' => 'all', 'visitor.manage' => 'all'];

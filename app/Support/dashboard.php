@@ -13,6 +13,7 @@
  */
 require_once __DIR__ . '/hr.php';
 require_once __DIR__ . '/notification_scope.php'; // hr_notification_page_allowed()
+require_once __DIR__ . '/hr3_roster_sql.php'; // staff see only published weeks
 
 const DASH_LATE_GRACE_MINUTES = 15;
 const DASH_PERIODS = [7, 30, 90];
@@ -544,7 +545,7 @@ function dash_my_day(): ?array
         dash_skip('holidays', $error);
     }
     $next = hr_one('SELECT es.work_date, s.start_time FROM employee_schedules es LEFT JOIN shifts s ON s.shift_id = es.shift_id
-                     WHERE es.employee_id = ? AND es.work_date > ? ORDER BY es.work_date LIMIT 1', [$empId, $today]);
+                     WHERE es.employee_id = ? AND es.work_date > ? AND ' . hr3_roster_published_sql('es') . ' ORDER BY es.work_date LIMIT 1', [$empId, $today]);
 
     // footer: today's shift, or the next one when there is none today.
     $nextText = $next ? 'Next shift ' . hr_date($next['work_date'], 'D, M j') . ($next['start_time'] ? ' · ' . dash_time($next['work_date'] . ' ' . $next['start_time']) : '') : 'No upcoming shift scheduled';
@@ -708,8 +709,13 @@ function dash_workforce(string $scope, string $department, int $days, bool $with
     $openClaims = hr_one("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN c.currency_code = 'PHP' OR c.currency_code IS NULL THEN c.total_amount END), 0) amount,
                                  COALESCE(SUM(c.currency_code IS NOT NULL AND c.currency_code <> 'PHP'), 0) foreign_n
                             FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status IN ('Initiated', 'Submitted', 'Endorsed') AND $w", $p);
-    $anomalies = hr_one("SELECT COUNT(*) n, COALESCE(SUM(aa.anomaly_score >= 70), 0) critical FROM attendance_anomalies aa JOIN employees e ON e.employee_id = aa.employee_id
-                          WHERE aa.work_date >= ? AND $w", [$from, ...$p]);
+    // Open attendance exceptions (app/Support/hr3_exceptions.php): not "info"; serious = weak face match, absence pattern.
+    try {
+        $anomalies = hr_one("SELECT COUNT(*) n, COALESCE(SUM(x.severity = 'serious'), 0) critical FROM attendance_exceptions x JOIN employees e ON e.employee_id = x.employee_id
+                              WHERE x.work_date >= ? AND x.status IN ('Open', 'Explained') AND x.severity <> 'info' AND $w", [$from, ...$p]);
+    } catch (Throwable $error) {
+        $anomalies = ['n' => 0, 'critical' => 0]; // exceptions not installed yet
+    }
 
     // Headcount: by department for the whole company, by position inside one department.
     if ($scope === 'all' && $department === '') {
@@ -858,7 +864,8 @@ function dash_personal(): array
     $balances = hr_all('SELECT lt.leave_name, b.total_days, b.used_days FROM employee_leave_balance b JOIN leave_types lt ON lt.leave_type_id = b.leave_type_id
                          WHERE b.employee_id = ? AND b.year = YEAR(CURDATE()) AND b.total_days > 0 ORDER BY lt.leave_type_id', [$empId]);
     $shifts = hr_all("SELECT es.work_date, COALESCE(s.name, 'Shift') name, s.start_time, s.end_time FROM employee_schedules es LEFT JOIN shifts s ON s.shift_id = es.shift_id
-                       WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ? ORDER BY es.work_date LIMIT 7", [$empId, $today, date('Y-m-d', strtotime('+6 days', $now))]);
+                       WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ? AND " . hr3_roster_published_sql('es') . " ORDER BY es.work_date LIMIT 7",
+        [$empId, $today, date('Y-m-d', strtotime('+6 days', $now))]);
 
     $requests = [];
     foreach (hr_all('SELECT lr.created_at at, lt.leave_name, lr.start_date, lr.end_date, lr.total_days, lr.status FROM leave_requests lr
@@ -878,6 +885,18 @@ function dash_personal(): array
         }
     } catch (Throwable $error) {
         dash_skip('overtime', $error);
+    }
+    // Attendance corrections, and open attendance exceptions the employee should fix or explain (app/Support/hr3_exceptions.php).
+    $attendanceTodo = [];
+    try {
+        foreach (hr_all('SELECT created_at at, work_date, clock_in, clock_out, status FROM attendance_corrections WHERE employee_id = ? ORDER BY created_at DESC LIMIT 5', [$empId]) as $row) {
+            $requests[] = ['type' => 'correction', 'at' => $row['at'], 'title' => 'Attendance correction', 'status' => $row['status'], 'href' => '/timeAndattendance/corrections.php',
+                'detail' => hr_date($row['work_date'], 'M j')];
+        }
+        $attendanceTodo = hr_all("SELECT work_date, type, summary FROM attendance_exceptions WHERE employee_id = ? AND status = 'Open' AND severity <> 'info'
+                                   ORDER BY owner = 'employee' DESC, work_date DESC LIMIT 3", [$empId]);
+    } catch (Throwable $error) {
+        dash_skip('attendance exceptions', $error);
     }
     usort($requests, static fn ($a, $b) => strcmp((string) $b['at'], (string) $a['at']));
     $pending = count(array_filter($requests, static fn ($r) => in_array($r['status'], ['Pending', 'Initiated', 'Submitted'], true)));
@@ -911,5 +930,6 @@ function dash_personal(): array
         'requests' => array_slice($requests, 0, 8),
         'pending' => $pending,
         'payslip' => $payslip,
+        'attendance_todo' => $attendanceTodo,
     ];
 }
