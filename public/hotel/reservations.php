@@ -47,13 +47,14 @@ if (hr_is_post()) {
             if (!$quote['fits']) {
                 throw new RuntimeException($type['name'] . ' sleeps up to ' . (int) $type['max_guests'] . ' guests.');
             }
-            if (hotel_available($type['type_id'], $arrival, $departure) < 1) {
-                throw new RuntimeException('No ' . $type['name'] . ' is free for every night of that stay. Check the Availability tab.');
-            }
             $rate = erp_number(hr_in('rate')) ?: $quote['rate'];
             $customer = hr_in('customer_id') !== '' ? hr_one('SELECT customer_id FROM fin_customers WHERE customer_id = ? AND is_active = 1', [hr_in('customer_id')]) : null;
             $id = hr_uuid();
             $no = erp_tx(static function () use ($id, $first, $last, $type, $arrival, $departure, $adults, $children, $rate, $quote, $source, $customer, $me) {
+                hotel_lock_type($type['type_id']); // first statement: see the overbooking guard in core1.php
+                if (hotel_available($type['type_id'], $arrival, $departure) < 1) {
+                    throw new RuntimeException('No ' . $type['name'] . ' is free for every night of that stay. Check the Availability tab.');
+                }
                 $guestId = hotel_guest_upsert($first, $last, hr_in('email') ?: null, hr_in('phone') ?: null);
                 if (hr_val('SELECT blacklisted FROM hotel_guests WHERE guest_id = ?', [$guestId])) {
                     throw new RuntimeException('This guest is on the blacklist. Check the guest profile before booking.');
@@ -77,14 +78,18 @@ if (hr_is_post()) {
             $note = mb_substr(hr_in('note'), 0, 255);
             switch ($action) {
                 case 'confirm':
-                    if ($res['status'] !== 'Request') {
-                        throw new RuntimeException('This is not a booking request.');
-                    }
-                    if (hotel_available($res['type_id'], $res['arrival'], $res['departure']) < 1) {
-                        throw new RuntimeException('The room type is now full for those dates. Offer another type, or decline the request.');
-                    }
-                    hr_exec("UPDATE hotel_reservations SET status = 'Confirmed', confirmed_by = ?, deposit_required = ? WHERE reservation_id = ?",
-                        [$me['user_id'], fin_round((float) $res['rate'] * max(0, (int) erp_setting('hotel_deposit_nights', '1'))), $res['reservation_id']]);
+                    erp_tx(static function () use ($res, $me) {
+                        hotel_lock_type($res['type_id']); // first statement: see the overbooking guard in core1.php
+                        $now = hotel_reservation_locked($res['reservation_id']);
+                        if ($now['status'] !== 'Request') {
+                            throw new RuntimeException('This is not a booking request (it may have just been confirmed or declined).');
+                        }
+                        if (hotel_available($now['type_id'], $now['arrival'], $now['departure']) < 1) {
+                            throw new RuntimeException('The room type is now full for those dates. Offer another type, or decline the request.');
+                        }
+                        hr_exec("UPDATE hotel_reservations SET status = 'Confirmed', confirmed_by = ?, deposit_required = ? WHERE reservation_id = ?",
+                            [$me['user_id'], fin_round((float) $now['rate'] * max(0, (int) erp_setting('hotel_deposit_nights', '1'))), $now['reservation_id']]);
+                    });
                     if ($res['guest_email'] && !hr_is_local()) {
                         hr_send_mail($res['guest_email'], 'Your ATIERA booking ' . $res['res_no'] . ' is confirmed',
                             '<p>Dear ' . hr_e($res['guest_name']) . ',</p><p>Your ' . hr_e($res['type_name']) . ' from ' . hr_date($res['arrival']) . ' to ' . hr_date($res['departure'])
@@ -109,10 +114,17 @@ if (hr_is_post()) {
                     if (!in_array($res['status'], ['Confirmed', 'Checked in'], true) || !$room) {
                         throw new RuntimeException('Choose a ' . $res['type_name'] . ' room that is not out of order.');
                     }
-                    if (!hotel_room_free($room['room_id'], max($res['arrival'], $res['status'] === 'Checked in' ? $today : $res['arrival']), $res['departure'], $res['reservation_id'])) {
-                        throw new RuntimeException('Room ' . $room['room_no'] . ' is taken for part of this stay.');
-                    }
-                    hr_exec('UPDATE hotel_reservations SET room_id = ? WHERE reservation_id = ?', [$room['room_id'], $res['reservation_id']]);
+                    erp_tx(static function () use ($res, $room, $today) {
+                        hotel_lock_room($room['room_id']); // first statement: see the overbooking guard in core1.php
+                        $now = hotel_reservation_locked($res['reservation_id']);
+                        if (!in_array($now['status'], ['Confirmed', 'Checked in'], true)) {
+                            throw new RuntimeException('This reservation is no longer confirmed or in house.');
+                        }
+                        if (!hotel_room_free($room['room_id'], max($now['arrival'], $now['status'] === 'Checked in' ? $today : $now['arrival']), $now['departure'], $now['reservation_id'])) {
+                            throw new RuntimeException('Room ' . $room['room_no'] . ' is taken for part of this stay.');
+                        }
+                        hr_exec('UPDATE hotel_reservations SET room_id = ? WHERE reservation_id = ?', [$room['room_id'], $now['reservation_id']]);
+                    });
                     hr_flash('success', 'Room ' . $room['room_no'] . ' assigned.');
                     break;
                 case 'modify':
@@ -122,17 +134,31 @@ if (hr_is_post()) {
                     if (!in_array($res['status'], ['Request', 'Confirmed'], true) || !$arrival || !$departure || $departure <= $arrival || $arrival < $today) {
                         throw new RuntimeException('Only a future reservation can be changed, with an arrival before the departure.');
                     }
-                    if ($res['status'] === 'Confirmed' && hotel_available($res['type_id'], $arrival, $departure, $res['reservation_id']) < 1) {
-                        throw new RuntimeException('No ' . $res['type_name'] . ' is free for the new dates.');
-                    }
-                    if ($res['room_id'] && !hotel_room_free($res['room_id'], $arrival, $departure, $res['reservation_id'])) {
-                        hr_exec('UPDATE hotel_reservations SET room_id = NULL WHERE reservation_id = ?', [$res['reservation_id']]);
-                        hr_flash('warning', 'Room ' . $res['room_no'] . ' is not free on the new dates, so it was unassigned.');
-                    }
                     $quote = hotel_quote($res['type_id'], $arrival, $departure, $adults + (int) $res['children']);
                     $rate = erp_number(hr_in('rate')) ?: $quote['rate'];
-                    hr_exec('UPDATE hotel_reservations SET arrival = ?, departure = ?, adults = ?, rate = ?, stay_total = ? WHERE reservation_id = ?',
-                        [$arrival, $departure, $adults, fin_round($rate), fin_round($rate * $quote['nights']), $res['reservation_id']]);
+                    $unassigned = erp_tx(static function () use ($res, $arrival, $departure, $adults, $rate, $quote) {
+                        hotel_lock_type($res['type_id']); // first statement: see the overbooking guard in core1.php
+                        if ($res['room_id']) {
+                            hotel_lock_room($res['room_id']);
+                        }
+                        $now = hotel_reservation_locked($res['reservation_id']);
+                        if (!in_array($now['status'], ['Request', 'Confirmed'], true)) {
+                            throw new RuntimeException('Only a future reservation can be changed (this one changed status meanwhile).');
+                        }
+                        if ($now['room_id'] !== $res['room_id']) { // the room locked above is no longer the assigned one
+                            throw new RuntimeException('Someone changed the room on this reservation just now. Open it again and repeat the change.');
+                        }
+                        if ($now['status'] === 'Confirmed' && hotel_available($now['type_id'], $arrival, $departure, $now['reservation_id']) < 1) {
+                            throw new RuntimeException('No ' . $res['type_name'] . ' is free for the new dates.');
+                        }
+                        $unassigned = $now['room_id'] && !hotel_room_free($now['room_id'], $arrival, $departure, $now['reservation_id']);
+                        hr_exec('UPDATE hotel_reservations SET arrival = ?, departure = ?, adults = ?, rate = ?, stay_total = ?, room_id = ' . ($unassigned ? 'NULL' : 'room_id') . ' WHERE reservation_id = ?',
+                            [$arrival, $departure, $adults, fin_round($rate), fin_round($rate * $quote['nights']), $now['reservation_id']]);
+                        return $unassigned;
+                    });
+                    if ($unassigned) {
+                        hr_flash('warning', 'Room ' . $res['room_no'] . ' is not free on the new dates, so it was unassigned.');
+                    }
                     hr_audit('core1.reservation.modify', ['res_no' => $res['res_no'], 'arrival' => $arrival, 'departure' => $departure]);
                     hr_flash('success', 'Stay changed: ' . $quote['nights'] . ' night(s), ' . hr_money($rate * $quote['nights']) . '.');
                     break;
