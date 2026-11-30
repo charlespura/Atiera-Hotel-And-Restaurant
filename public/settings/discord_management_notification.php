@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 // discord_management_notification.php - Discord Notification Management Console
 if(session_status() == PHP_SESSION_NONE) session_start();
@@ -485,9 +486,7 @@ function formatNotificationMessage($notification) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Settings | Discord Notification</title>
-    <link rel="icon" type="image/png" href="../picture/logo2.png" />
+<?php hr_head('Settings | Discord Notification'); ?>
     <style>
         .status-badge {
             padding: 4px 12px;
@@ -520,60 +519,52 @@ function formatNotificationMessage($notification) {
             box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
         }
     </style>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 </head>
-<body class="h-screen overflow-hidden bg-gray-50">
-    <div class="flex h-full">
-        <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-        <div class="flex-1 flex flex-col overflow-y-auto">
-            <main class="p-6 space-y-6">
-                <div class="flex items-center justify-between border-b">
-                    <h2 class="text-xl font-semibold text-gray-800">Settings | Discord Notification</h2>
-                    <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-                </div>
-     <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Settings | Discord Notification', 'settings'); ?>
+
 
                 <!-- Action Messages -->
                 <?php if ($actionMessage): ?>
-                <div class="rounded-lg p-4 <?= $actionType === 'success' ? 'bg-green-100 border-green-400 text-green-700' : 'bg-red-100 border-red-400 text-red-700' ?> border">
+                <div class="hr-alert <?= $actionType === 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
                     <?= htmlspecialchars($actionMessage) ?>
                 </div>
                 <?php endif; ?>
 <!-- Statistics Cards -->
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
     <!-- Card: Connected Employees -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm">Connected Employees</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $discordUsers->num_rows ?></p>
+            <h3 class="hr-stat-label">Connected Employees</h3>
+            <p class="hr-stat-value"><?= $discordUsers->num_rows ?></p>
         </div>
         <i data-lucide="users" class="w-8 h-8 text-blue-500"></i>
     </div>
 
     <!-- Card: Pending Notifications -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm">Pending Notifications</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $pendingCount ?></p>
+            <h3 class="hr-stat-label">Pending Notifications</h3>
+            <p class="hr-stat-value"><?= $pendingCount ?></p>
         </div>
         <i data-lucide="bell" class="w-8 h-8 text-yellow-500"></i>
     </div>
 
     <!-- Card: Sent Today -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm">Sent Today</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $todayCount ?></p>
+            <h3 class="hr-stat-label">Sent Today</h3>
+            <p class="hr-stat-value"><?= $todayCount ?></p>
         </div>
         <i data-lucide="clock" class="w-8 h-8 text-green-500"></i>
     </div>
 
     <!-- Card: Total Sent -->
-    <div class="bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+    <div class="hr-stat flex items-center justify-between">
         <div>
-            <h3 class="text-gray-500 text-sm">Total Sent</h3>
-            <p class="text-2xl font-bold text-gray-800"><?= $totalCount ?></p>
+            <h3 class="hr-stat-label">Total Sent</h3>
+            <p class="hr-stat-value"><?= $totalCount ?></p>
         </div>
         <i data-lucide="check-circle" class="w-8 h-8 text-purple-500"></i>
     </div>
@@ -591,7 +582,7 @@ function formatNotificationMessage($notification) {
                             <?php endif; ?>
                         </div>
                         <form method="POST" class="ml-4">
-                            <button type="submit" name="send_all_pending" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700" <?= (!$bot_token || $pendingCount === 0) ? 'disabled' : '' ?>>
+                            <button type="submit" name="send_all_pending" class="ui-button ui-button-primary" <?= (!$bot_token || $pendingCount === 0) ? 'disabled' : '' ?>>
                                 Send All Notifications
                             </button>
                         </form>
@@ -599,12 +590,12 @@ function formatNotificationMessage($notification) {
                 </div>
 
                 <!-- Test Message Form -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h3 class="text-lg font-semibold mb-4">Send Test Message</h3>
+                <div class="hr-card">
+                    <h3 class="hr-card-title">Send Test Message</h3>
                     <form method="POST" class="space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Select Employee</label>
-                            <select name="test_employee_id" required class="w-full border rounded-lg px-3 py-2">
+                            <label class="hr-label">Select Employee</label>
+                            <select name="test_employee_id" required class="hr-input">
                                 <option value="">Choose employee...</option>
                                 <?php
                                 if ($discordUsers && $discordUsers->num_rows > 0) {
@@ -622,10 +613,10 @@ function formatNotificationMessage($notification) {
                             </select>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Test Message</label>
-                            <textarea name="test_message" rows="3" required class="w-full border rounded-lg px-3 py-2">This is a test notification from the management console.</textarea>
+                            <label class="hr-label">Test Message</label>
+                            <textarea name="test_message" rows="3" required class="hr-input">This is a test notification from the management console.</textarea>
                         </div>
-                        <button type="submit" name="send_test" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <button type="submit" name="send_test" class="ui-button ui-button-primary">
                             Send Test Message
                         </button>
                     </form>
@@ -634,38 +625,38 @@ function formatNotificationMessage($notification) {
                 <!-- Connected Employees List -->
                 <div class="bg-white rounded-lg shadow overflow-hidden">
                     <div class="px-6 py-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b">
-                        <h3 class="text-lg font-semibold">Connected Employees (<?= $discordUsers ? $discordUsers->num_rows : 0 ?>)</h3>
+                        <h3 class="hr-card-title">Connected Employees (<?= $discordUsers ? $discordUsers->num_rows : 0 ?>)</h3>
                     </div>
-                    <div class="overflow-x-auto">
-                        <table class="ui-table min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
+                    <div class="ui-table-scroll">
+                        <table class="ui-table">
+                            <thead>
                                 <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Discord Username</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Connected Since</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Notifications</th>
+                                    <th>Employee</th>
+                                    <th>Discord Username</th>
+                                    <th>Connected Since</th>
+                                    <th>Notifications</th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
+                            <tbody>
                                 <?php
                                 if ($discordUsers && $discordUsers->num_rows > 0) {
                                     $discordUsers->data_seek(0);
                                     while ($user = $discordUsers->fetch_assoc()):
                                 ?>
-                                <tr class="hover:bg-gray-50">
-                                    <td class="px-6 py-4">
+                                <tr>
+                                    <td>
                                         <div class="font-medium"><?= htmlspecialchars($user['first_name'] . ' ' . $user['last_name']) ?></div>
                                         <div class="text-sm text-gray-500"><?= htmlspecialchars($user['personal_email'] ?? '') ?></div>
                                     </td>
-                                    <td class="px-6 py-4">
+                                    <td>
                                         <div class="flex items-center">
                                             <span class="font-medium"><?= htmlspecialchars($user['discord_username']) ?></span>
                                         </div>
                                     </td>
-                                    <td class="px-6 py-4 text-sm text-gray-500">
+                                    <td>
                                         <?= date('Y-m-d H:i', strtotime($user['discord_connected_at'])) ?>
                                     </td>
-                                    <td class="px-6 py-4">
+                                    <td>
                                         <span class="status-badge <?= $user['discord_notifications_enabled'] ? 'status-enabled' : 'status-disabled' ?>">
                                             <?= $user['discord_notifications_enabled'] ? 'Enabled' : 'Disabled' ?>
                                         </span>
@@ -676,7 +667,7 @@ function formatNotificationMessage($notification) {
                                 } else {
                                 ?>
                                 <tr>
-                                    <td colspan="4" class="px-6 py-4 text-center text-gray-500">No employees connected to Discord</td>
+                                    <td colspan="4" class="text-center">No employees connected to Discord</td>
                                 </tr>
                                 <?php } ?>
                             </tbody>
@@ -687,9 +678,9 @@ function formatNotificationMessage($notification) {
                 <!-- Pending Notifications -->
                 <div class="bg-white rounded-lg shadow overflow-hidden">
                     <div class="px-6 py-4 bg-gradient-to-r from-yellow-50 to-orange-50 border-b flex justify-between items-center">
-                        <h3 class="text-lg font-semibold">Pending Notifications (<?= $pendingCount ?>)</h3>
+                        <h3 class="hr-card-title">Pending Notifications (<?= $pendingCount ?>)</h3>
                         <form method="POST" class="inline">
-                            <button type="submit" name="send_all_pending" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700" <?= $pendingCount === 0 ? 'disabled' : '' ?>>
+                            <button type="submit" name="send_all_pending" class="ui-button ui-button-primary" <?= $pendingCount === 0 ? 'disabled' : '' ?>>
                                 Send All Notifications
                             </button>
                         </form>
@@ -698,7 +689,7 @@ function formatNotificationMessage($notification) {
                     <?php if ($pendingCount > 0): ?>
                     <form method="POST" id="notificationForm">
                         <div class="p-4 bg-gray-50 border-b flex items-center">
-                            <button type="submit" name="send_selected" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            <button type="submit" name="send_selected" class="ui-button ui-button-primary">
                                 Send Selected
                             </button>
                         </div>
@@ -744,7 +735,7 @@ function formatNotificationMessage($notification) {
                 <!-- Sent History -->
                 <div class="bg-white rounded-lg shadow overflow-hidden">
                     <div class="px-6 py-4 bg-gradient-to-r from-green-50 to-emerald-50 border-b">
-                        <h3 class="text-lg font-semibold">Recently Sent (<?= $sentHistory->num_rows ?>)</h3>
+                        <h3 class="hr-card-title">Recently Sent (<?= $sentHistory->num_rows ?>)</h3>
                     </div>
                     <div class="divide-y divide-gray-200 max-h-96 overflow-y-auto">
                         <?php if ($sentHistory && $sentHistory->num_rows > 0): ?>
@@ -779,8 +770,7 @@ function formatNotificationMessage($notification) {
                         <li>Set up a cron job to automatically send pending notifications every minute</li>
                     </ul>
                 </div>
-            </main>
-        </div>
+            <?php hr_shell_close(); ?>
     </div>
 </body>
 </html>

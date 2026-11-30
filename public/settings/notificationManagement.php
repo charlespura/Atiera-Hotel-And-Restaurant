@@ -195,11 +195,7 @@ foreach ($typeCounts as $row) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Settings | Notification Management</title>
-<link rel="icon" type="image/png" href="../picture/logo2.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
+<?php hr_head('Settings | Notification Management'); ?>
 <link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/hr-modules.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
 <style>
@@ -217,17 +213,10 @@ foreach ($typeCounts as $row) {
   @media (max-width: 900px) { .notif-groups { grid-template-columns: 1fr; } }
 </style>
 </head>
-<body class="h-screen overflow-hidden bg-gray-50">
+<body class="h-screen overflow-hidden">
 <div class="flex h-full">
-  <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-  <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-6">
-      <div class="flex items-center justify-between border-b">
-        <h2 class="text-xl font-semibold text-gray-800 mt-4">Settings | Notification Management</h2>
-        <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-      </div>
+<?php hr_shell_open('Settings | Notification Management', 'settings'); ?>
 
-      <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
 
       <div class="hr-page" style="max-width:none;margin-top:24px">
         <?php if (!empty($_SESSION['hr_flash'])): ?><div class="notif-flashes"><?php hr_render_flashes(); ?></div><?php endif; ?>
@@ -306,8 +295,7 @@ foreach ($typeCounts as $row) {
           </div>
         </section>
       </div>
-    </main>
-  </div>
+    <?php hr_shell_close(); ?>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>

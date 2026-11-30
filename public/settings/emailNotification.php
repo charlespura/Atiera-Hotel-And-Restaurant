@@ -2,6 +2,7 @@
 // tools/cron/email_notifications.php includes this file on the command line: no login or page there.
 if (PHP_SAPI !== 'cli') {
     require_once __DIR__ . '/../../bootstrap/app.php';
+require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
     // Email logs show recipient addresses and "send" emails everyone: HR administrators only.
     $emailPageAllowed = hr_can('user.manage');
     if (!$emailPageAllowed) {
@@ -972,34 +973,21 @@ if (PHP_SAPI === 'cli') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Settings | Email Notification</title>
+<?php hr_head('Settings | Email Notification'); ?>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-<link rel="icon" type="image/png" href="../picture/logo2.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
 <link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/hr-modules.css">
 <style>@media (max-width: 1100px) { .email-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 640px) { .email-tiles { grid-template-columns: 1fr; } }</style>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-  <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-  <div class="flex-1 flex flex-col overflow-y-auto">
-    <main class="p-6 space-y-4">
-      <div class="flex items-center justify-between border-b">
-        <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">Settings | Email Notification</h2>
-        <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-      </div>
-      <?php include __DIR__ . '/../user/settingNavbar.php'; ?>
-    </main>
+<?php hr_shell_open('Settings | Email Notification', 'settings'); ?>
 
-    <div class="page-panel bg-white shadow-md rounded-2xl p-6 w-full mx-auto">
+    <div class="space-y-6 page-panel">
       <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <h3 class="text-lg font-semibold text-gray-800">Email notification system</h3>
+          <h3 class="hr-card-title">Email notification system</h3>
           <p class="text-sm text-gray-500 mt-1">Sends in-app notifications by email and keeps a delivery log.</p>
         </div>
         <?php if (isset($_GET['view'])): ?>
@@ -1013,7 +1001,7 @@ if (PHP_SAPI === 'cli') {
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
           <?php foreach ([['Total (30 days)', $stats['total'], 'text-gray-800', 'mail'], ['Sent', $stats['sent'], 'text-green-600', 'check-circle'],
                           ['Failed', $stats['failed'], 'text-red-600', 'x-circle'], ['Pending', $stats['pending'], 'text-yellow-600', 'clock']] as [$label, $value, $tone, $icon]): ?>
-            <div class="stat-card bg-white shadow-lg rounded-2xl p-6 flex items-center justify-between">
+            <div class="hr-card stat-card flex items-center justify-between">
               <div>
                 <h3 class="text-gray-500 text-xs uppercase tracking-wider"><?= $label ?></h3>
                 <p class="text-2xl font-bold <?= $tone ?> mt-1"><?= (int) $value ?></p>
@@ -1040,7 +1028,7 @@ if (PHP_SAPI === 'cli') {
                 <td><?= htmlspecialchars($log['recipient_email'] ?? 'N/A') ?></td>
                 <td><?= htmlspecialchars($log['recipient_role'] ?? 'N/A') ?></td>
                 <td>
-                  <span class="px-2 py-1 text-xs rounded-full <?= ['sent' => 'bg-green-100 text-green-800', 'failed' => 'bg-red-100 text-red-800', 'pending' => 'bg-yellow-100 text-yellow-800'][$log['status']] ?? 'bg-gray-100 text-gray-800' ?>">
+                  <span class="hr-badge <?= ['sent' => 'hr-badge-success', 'failed' => 'hr-badge-danger', 'pending' => 'hr-badge-warning'][$log['status']] ?? 'hr-badge-neutral' ?>">
                     <?= htmlspecialchars($log['status']) ?>
                   </span>
                 </td>
@@ -1112,7 +1100,7 @@ if (PHP_SAPI === 'cli') {
         </div>
       <?php endif; ?>
     </div>
-  </div>
+  <?php hr_shell_close(); ?>
 </div>
 <script>if (window.lucide) { lucide.createIcons(); }</script>
 </body>
