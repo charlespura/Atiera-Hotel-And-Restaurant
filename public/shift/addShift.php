@@ -26,8 +26,6 @@ error_reporting(E_ALL);
     <h2 class="hr-card-title">Manage Shifts</h2>
 
 <?php
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
 
 // --- HANDLE ADD/EDIT/DELETE ---
 // Shifts are company-wide: only HR (schedule.manage for all departments) changes them; managers see the list.
@@ -48,14 +46,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $is_overnight  = isset($_POST['is_overnight']) ? 1 : 0;
 
         if ($shift_code && $name && $start_time && $end_time) {
-            $stmt = $shiftConn->prepare("INSERT INTO shifts 
+            try {
+                hr_exec("INSERT INTO shifts 
                 (shift_id, shift_code, name, start_time, end_time, break_minutes, is_overnight) 
-                VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param("ssssssi", $shift_id, $shift_code, $name, $start_time, $end_time, $break_minutes, $is_overnight);
-            if ($stmt->execute()) {
+                VALUES (?, ?, ?, ?, ?, ?, ?)", [$shift_id, (string) $shift_code, (string) $name, (string) $start_time, (string) $end_time, (string) $break_minutes, $is_overnight]);
                 echo '<div class="bg-green-100 text-green-700 p-3 mb-4 rounded">Shift added successfully!</div>';
-            } else {
-                echo '<div class="bg-red-100 text-red-700 p-3 mb-4 rounded"> Error: ' . htmlspecialchars($stmt->error) . '</div>';
+            } catch (mysqli_sql_exception $e) {
+                echo '<div class="bg-red-100 text-red-700 p-3 mb-4 rounded"> Error: ' . htmlspecialchars($e->getMessage()) . '</div>';
             }
         } else {
             echo '<div class="bg-red-100 text-red-700 p-3 mb-4 rounded"> Please fill in all required fields.</div>';
@@ -84,12 +81,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo '<div class="bg-yellow-100 text-yellow-700 p-3 mb-4 rounded">This shift was already worked, so its times cannot change (past late and overtime used them). '
                 . 'Create a new shift with the new times and assign it from now on; switch this one off below.</div>';
         } elseif ($shift_id && $shift_code && $name && $start_time && $end_time) {
-            $stmt = $shiftConn->prepare("UPDATE shifts SET shift_code=?, name=?, start_time=?, end_time=?, break_minutes=?, is_overnight=? WHERE shift_id=?");
-            $stmt->bind_param("ssssiis", $shift_code, $name, $start_time, $end_time, $break_minutes, $is_overnight, $shift_id);
-            if ($stmt->execute()) {
+            try {
+                hr_exec("UPDATE shifts SET shift_code=?, name=?, start_time=?, end_time=?, break_minutes=?, is_overnight=? WHERE shift_id=?",
+                    [(string) $shift_code, (string) $name, (string) $start_time, (string) $end_time, (int) $break_minutes, $is_overnight, (string) $shift_id]);
                 echo '<div class="bg-green-100 text-green-700 p-3 mb-4 rounded">Shift updated successfully!</div>';
-            } else {
-                echo '<div class="bg-red-100 text-red-700 p-3 mb-4 rounded"> Error: ' . htmlspecialchars($stmt->error) . '</div>';
+            } catch (mysqli_sql_exception $e) {
+                echo '<div class="bg-red-100 text-red-700 p-3 mb-4 rounded"> Error: ' . htmlspecialchars($e->getMessage()) . '</div>';
             }
         }
     }
@@ -108,14 +105,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'delete') {
     if ($shift_id) {
 
         // 1. Check if shift is used in employee_schedules
-        $checkStmt = $shiftConn->prepare(
-            "SELECT COUNT(*) FROM employee_schedules WHERE shift_id = ?"
-        );
-        $checkStmt->bind_param("s", $shift_id);
-        $checkStmt->execute();
-        $checkStmt->bind_result($count);
-        $checkStmt->fetch();
-        $checkStmt->close();
+        $count = (int) hr_val("SELECT COUNT(*) FROM employee_schedules WHERE shift_id = ?", [(string) $shift_id]);
 
         // 2. If shift is in use, block deletion
         if ($count > 0) {
@@ -125,26 +115,22 @@ if (isset($_POST['action']) && $_POST['action'] === 'delete') {
         } else {
 
             // 3. Safe to delete
-            $stmt = $shiftConn->prepare("DELETE FROM shifts WHERE shift_id = ?");
-            $stmt->bind_param("s", $shift_id);
-
-            if ($stmt->execute()) {
+            try {
+                hr_exec("DELETE FROM shifts WHERE shift_id = ?", [(string) $shift_id]);
                 echo '<div class="bg-green-100 text-green-700 p-3 mb-4 rounded">
                         Shift deleted successfully!
                       </div>';
-            } else {
+            } catch (mysqli_sql_exception $e) {
                 echo '<div class="bg-red-100 text-red-700 p-3 mb-4 rounded">
-                        Error: ' . htmlspecialchars($stmt->error) . '
+                        Error: ' . htmlspecialchars($e->getMessage()) . '
                       </div>';
             }
-
-            $stmt->close();
         }
     }
 }
 }
 // FETCH ALL SHIFTS
-$shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
+$shifts = hr_all("SELECT * FROM shifts ORDER BY start_time");
 ?>
 
 <!-- ADD SHIFT FORM -->
@@ -201,7 +187,7 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
             </thead>
 
             <tbody>
-                <?php while($s = $shifts->fetch_assoc()): ?>
+                <?php foreach($shifts as $s): ?>
                     <tr>
                         <td><?= htmlspecialchars($s['shift_code']) ?></td>
                         <td><?= htmlspecialchars($s['name']) ?></td>
@@ -252,7 +238,7 @@ $shifts = $shiftConn->query("SELECT * FROM shifts ORDER BY start_time");
                             </div>
                         </td>
                     </tr>
-                <?php endwhile; ?>
+                <?php endforeach; ?>
             </tbody>
         </table>
     </div>

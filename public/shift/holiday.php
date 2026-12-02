@@ -11,10 +11,6 @@ if (session_status() === PHP_SESSION_NONE) {
 
 date_default_timezone_set('Asia/Manila');
 
-// DB CONNECTIONS
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
-
 // Helper: set flash message
 function set_flash_message(string $type, string $message) {
     $_SESSION['flash_message'] = [
@@ -39,21 +35,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (isset($_POST['copy_recurring'])) {
         $fromYear = (int) $_POST['copy_recurring'];
         $copied = 0;
-        $rows = $mainConn->query("SELECT holiday_type_id, holiday_name, holiday_date, description FROM holidays
-                                   WHERE is_recurring_yearly = 1 AND status = 'Active' AND YEAR(holiday_date) = $fromYear")->fetch_all(MYSQLI_ASSOC);
+        $rows = hr_all("SELECT holiday_type_id, holiday_name, holiday_date, description FROM holidays
+                         WHERE is_recurring_yearly = 1 AND status = 'Active' AND YEAR(holiday_date) = ?", [$fromYear]);
         foreach ($rows as $h) {
             $next = ($fromYear + 1) . substr($h['holiday_date'], 4);
             if (!checkdate((int) substr($next, 5, 2), (int) substr($next, 8, 2), $fromYear + 1)) {
                 continue; // February 29
             }
-            $stmt = $mainConn->prepare("INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by)
-                                        SELECT UUID(), ?, ?, ?, ?, 1, 'Active', ? FROM DUAL
-                                         WHERE NOT EXISTS (SELECT 1 FROM holidays WHERE holiday_name = ? AND YEAR(holiday_date) = ?)");
             $nextYear = $fromYear + 1;
-            $stmt->bind_param("ssssssi", $h['holiday_type_id'], $h['holiday_name'], $next, $h['description'], $_SESSION['user_id'], $h['holiday_name'], $nextYear);
-            $stmt->execute();
-            $copied += $stmt->affected_rows;
-            $stmt->close();
+            $copied += hr_exec("INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by)
+                                        SELECT UUID(), ?, ?, ?, ?, 1, 'Active', ? FROM DUAL
+                                         WHERE NOT EXISTS (SELECT 1 FROM holidays WHERE holiday_name = ? AND YEAR(holiday_date) = ?)",
+                [$h['holiday_type_id'], $h['holiday_name'], $next, $h['description'], (string) $_SESSION['user_id'], $h['holiday_name'], $nextYear]);
         }
         set_flash_message('success', "$copied holiday(s) copied to " . ($fromYear + 1) . ". Add the holidays that move every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) from the proclamation.");
     }
@@ -72,24 +65,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             // Insert new holiday
             $sql = "INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by) 
                     VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)";
-            $stmt = $mainConn->prepare($sql);
-            $stmt->bind_param("ssssiss", $holiday_type_id, $holiday_name, $holiday_date, $description, $is_recurring_yearly, $status, $_SESSION['user_id']);
-            
-            if ($stmt->execute()) {
+            try {
+                hr_exec($sql, [$holiday_type_id, $holiday_name, $holiday_date, $description, $is_recurring_yearly, $status, $_SESSION['user_id']]);
                 set_flash_message('success', 'Holiday added successfully');
-            } else {
-                set_flash_message('error', 'Error adding holiday: ' . $stmt->error);
+            } catch (mysqli_sql_exception $e) {
+                set_flash_message('error', 'Error adding holiday: ' . $e->getMessage());
             }
         } else {
             // Update existing holiday
             $sql = "UPDATE holidays SET holiday_type_id=?, holiday_name=?, holiday_date=?, description=?, is_recurring_yearly=?, status=? WHERE holiday_id=?";
-            $stmt = $mainConn->prepare($sql);
-            $stmt->bind_param("ssssiss", $holiday_type_id, $holiday_name, $holiday_date, $description, $is_recurring_yearly, $status, $holiday_id);
-            
-            if ($stmt->execute()) {
+            try {
+                hr_exec($sql, [$holiday_type_id, $holiday_name, $holiday_date, $description, $is_recurring_yearly, $status, $holiday_id]);
                 set_flash_message('success', 'Holiday updated successfully');
-            } else {
-                set_flash_message('error', 'Error updating holiday: ' . $stmt->error);
+            } catch (mysqli_sql_exception $e) {
+                set_flash_message('error', 'Error updating holiday: ' . $e->getMessage());
             }
         }
     }
@@ -98,13 +87,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (isset($_POST['delete_holiday'])) {
         $holiday_id = $_POST['holiday_id'];
         $sql = "DELETE FROM holidays WHERE holiday_id = ?";
-        $stmt = $mainConn->prepare($sql);
-        $stmt->bind_param("s", $holiday_id);
-        
-        if ($stmt->execute()) {
+        try {
+            hr_exec($sql, [$holiday_id]);
             set_flash_message('success', 'Holiday deleted successfully');
-        } else {
-            set_flash_message('error', 'Error deleting holiday: ' . $stmt->error);
+        } catch (mysqli_sql_exception $e) {
+            set_flash_message('error', 'Error deleting holiday: ' . $e->getMessage());
         }
     }
     
@@ -120,23 +107,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         
         if (empty($type_id)) {
             $sql = "INSERT INTO holiday_types (holiday_type_id, type_name, description, color_code, is_paid, pay_rule) VALUES (UUID(), ?, ?, ?, ?, ?)";
-            $stmt = $mainConn->prepare($sql);
-            $stmt->bind_param("sssis", $type_name, $description, $color_code, $is_paid, $pay_rule);
-            
-            if ($stmt->execute()) {
+            try {
+                hr_exec($sql, [$type_name, $description, $color_code, $is_paid, $pay_rule]);
                 set_flash_message('success', 'Holiday type added successfully');
-            } else {
-                set_flash_message('error', 'Error adding holiday type: ' . $stmt->error);
+            } catch (mysqli_sql_exception $e) {
+                set_flash_message('error', 'Error adding holiday type: ' . $e->getMessage());
             }
         } else {
             $sql = "UPDATE holiday_types SET type_name=?, description=?, color_code=?, is_paid=?, pay_rule=? WHERE holiday_type_id=?";
-            $stmt = $mainConn->prepare($sql);
-            $stmt->bind_param("sssiss", $type_name, $description, $color_code, $is_paid, $pay_rule, $type_id);
-            
-            if ($stmt->execute()) {
+            try {
+                hr_exec($sql, [$type_name, $description, $color_code, $is_paid, $pay_rule, $type_id]);
                 set_flash_message('success', 'Holiday type updated successfully');
-            } else {
-                set_flash_message('error', 'Error updating holiday type: ' . $stmt->error);
+            } catch (mysqli_sql_exception $e) {
+                set_flash_message('error', 'Error updating holiday type: ' . $e->getMessage());
             }
         }
     }
@@ -145,13 +128,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (isset($_POST['delete_holiday_type'])) {
         $type_id = $_POST['type_id'];
         $sql = "DELETE FROM holiday_types WHERE holiday_type_id = ?";
-        $stmt = $mainConn->prepare($sql);
-        $stmt->bind_param("s", $type_id);
-        
-        if ($stmt->execute()) {
+        try {
+            hr_exec($sql, [$type_id]);
             set_flash_message('success', 'Holiday type deleted successfully');
-        } else {
-            set_flash_message('error', 'Error deleting holiday type: ' . $stmt->error);
+        } catch (mysqli_sql_exception $e) {
+            set_flash_message('error', 'Error deleting holiday type: ' . $e->getMessage());
         }
     }
     
@@ -179,11 +160,11 @@ $sql = "SELECT h.*, ht.type_name, ht.color_code, ht.is_paid as type_is_paid,
         JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
         $filter_sql
         ORDER BY h.holiday_date ASC";
-$holidays_result = $mainConn->query($sql);
+$holidays = hr_all($sql);
 
 // Fetch all holiday types for dropdown
 $types_sql = "SELECT * FROM holiday_types ORDER BY type_name";
-$types_result = $mainConn->query($types_sql);
+$types = hr_all($types_sql);
 
 // Get holiday statistics
 $stats_sql = "SELECT 
@@ -193,8 +174,7 @@ $stats_sql = "SELECT
               FROM holidays h
               JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
               WHERE YEAR(holiday_date) = YEAR(CURDATE())";
-$stats_result = $mainConn->query($stats_sql);
-$stats = $stats_result->fetch_assoc();
+$stats = hr_one($stats_sql);
 
 // Get upcoming holidays
 $upcoming_sql = "SELECT h.*, ht.type_name, ht.color_code,
@@ -205,7 +185,7 @@ $upcoming_sql = "SELECT h.*, ht.type_name, ht.color_code,
                 AND h.status = 'Active'
                 ORDER BY h.holiday_date ASC
                 LIMIT 5";
-$upcoming_result = $mainConn->query($upcoming_sql);
+$upcoming_holidays = hr_all($upcoming_sql);
 ?>
 
 
@@ -317,7 +297,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                     <div class="hr-stat flex items-center justify-between">
                         <div>
                             <h3 class="hr-stat-label">Holiday Types</h3>
-                            <p class="hr-stat-value"><?= $types_result->num_rows ?></p>
+                            <p class="hr-stat-value"><?= count($types) ?></p>
                             <p class="text-xs text-gray-500">categories</p>
                         </div>
                         <i data-lucide="tag" class="w-10 h-10 text-orange-500"></i>
@@ -325,14 +305,14 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                 </div>
 
                 <!-- Upcoming Holidays Preview -->
-                <?php if ($upcoming_result && $upcoming_result->num_rows > 0): ?>
+                <?php if ($upcoming_holidays): ?>
                 <div class="hr-card">
                     <h3 class="hr-card-title flex items-center">
                         <i data-lucide="gift" class="w-5 h-5 mr-2 text-red-500"></i>
                         Upcoming Holidays
                     </h3>
                     <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-                        <?php while($upcoming = $upcoming_result->fetch_assoc()): ?>
+                        <?php foreach($upcoming_holidays as $upcoming): ?>
                         <div class="border rounded-lg p-4" style="border-left: 4px solid <?= $upcoming['color_code'] ?>">
                             <div class="text-sm font-semibold"><?= htmlspecialchars($upcoming['holiday_name']) ?></div>
                             <div class="text-xs text-gray-500"><?= date('M d, Y', strtotime($upcoming['holiday_date'])) ?></div>
@@ -345,7 +325,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                 <?= $upcoming['days_until'] ?> days left
                             </div>
                         </div>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     </div>
                 </div>
                 <?php endif; ?>
@@ -408,8 +388,8 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                 </tr>
                             </thead>
                             <tbody class="bg-white">
-                                <?php if ($holidays_result && $holidays_result->num_rows > 0): ?>
-                                    <?php while($holiday = $holidays_result->fetch_assoc()): ?>
+                                <?php if ($holidays): ?>
+                                    <?php foreach($holidays as $holiday): ?>
                                     <tr>
                                         <td>
                                             <div class="font-medium text-gray-900"><?= htmlspecialchars($holiday['holiday_name']) ?></div>
@@ -469,7 +449,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                             </div>
                                         </td>
                                     </tr>
-                                    <?php endwhile; ?>
+                                    <?php endforeach; ?>
                                 <?php else: ?>
                                     <!-- <tr>
                                         <td colspan="8" class="text-center">
@@ -487,8 +467,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                     <h3 class="hr-card-title">Holiday Types</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <?php 
-                        $types_result->data_seek(0); // Reset pointer
-                        while($type = $types_result->fetch_assoc()): 
+                        foreach($types as $type): 
                         ?>
                         <div class="border rounded-lg p-4 flex items-start justify-between hover:shadow-md transition-all duration-300">
                             <div class="flex items-start space-x-3">
@@ -518,7 +497,7 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                                 </button>
                             </div>
                         </div>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     </div>
                 </div>
             <?php hr_shell_close(); ?>
@@ -546,13 +525,12 @@ $upcoming_result = $mainConn->query($upcoming_sql);
                         <select name="holiday_type_id" id="holiday_type_id" required class="hr-input">
                             <option value="">Select Type</option>
                             <?php 
-                            $types_result->data_seek(0);
-                            while($type = $types_result->fetch_assoc()): 
+                            foreach($types as $type): 
                             ?>
                             <option value="<?= $type['holiday_type_id'] ?>" style="color: <?= $type['color_code'] ?>">
                                 <?= htmlspecialchars($type['type_name']) ?>
                             </option>
-                            <?php endwhile; ?>
+                            <?php endforeach; ?>
                         </select>
                     </div>
                     

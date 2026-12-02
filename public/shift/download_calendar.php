@@ -21,11 +21,6 @@ if (!$calendarOwner || ($employee_id !== (string) $_SESSION['employee_id']
 $month = max(1, min(12, (int) ($_GET['month'] ?? date('m'))));
 $year = max(2000, min(2100, (int) ($_GET['year'] ?? date('Y'))));
 
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
-
 // Get month start and end
 $month_start = date('Y-m-01', strtotime("$year-$month-01"));
 $month_end = date('Y-m-t', strtotime($month_start));
@@ -35,8 +30,7 @@ $employee = hr_one("SELECT CONCAT(first_name,' ',last_name) AS fullname FROM emp
 
 // Get shifts
 $shiftsArray = [];
-$shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_time FROM shifts");
-while ($row = $shiftsResult->fetch_assoc()) {
+foreach (hr_all("SELECT shift_id, shift_code, start_time, end_time FROM shifts") as $row) {
     $shiftsArray[$row['shift_id']] = $row;
 }
 
@@ -61,14 +55,13 @@ foreach (hr_all("SELECT start_date, end_date FROM leave_requests WHERE employee_
 
 // Get holidays
 $holidays = [];
-$holidaysRes = $shiftConn->query("
+foreach (hr_all("
     SELECT h.*, ht.type_name, ht.is_paid
     FROM holidays h
     JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
-    WHERE h.holiday_date BETWEEN '$month_start' AND '$month_end'
+    WHERE h.holiday_date BETWEEN ? AND ?
     AND h.status = 'Active'
-");
-while ($row = $holidaysRes->fetch_assoc()) {
+", [$month_start, $month_end]) as $row) {
     $holidays[$row['holiday_date']] = $row;
 }
 

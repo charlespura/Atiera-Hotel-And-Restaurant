@@ -6,11 +6,6 @@ error_reporting(E_ALL);
 ?>
 
 <?php
-// Include DB connections
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn; // Employee DB
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn; // Shift DB
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -23,31 +18,18 @@ $employeeId  = $_SESSION['employee_id'] ?? null;
 // Get manager department
 $userDeptId = null;
 if ($accessScope === 'department' && $employeeId) {
-    $stmt = $empConn->prepare("
-        SELECT department_id 
-        FROM employees 
-        WHERE employee_id = ?
-        LIMIT 1
-    ");
-    $stmt->bind_param("s", $employeeId);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    if ($row = $res->fetch_assoc()) {
-        $userDeptId = $row['department_id'];
-    }
-    $stmt->close();
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employeeId]);
 }
 $deptFilter = "";
+$deptParams = [];
 if ($accessScope === 'department' && $userDeptId) {
-    $deptFilter = " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' ";
+    $deptFilter = " AND e.department_id = ? ";
+    $deptParams = [(string) $userDeptId];
 }
 
-$selfFilter = "";
-if ($accessScope === 'own' && $employeeId) {
-    $selfFilter = " AND r.employee_id = '".$shiftConn->real_escape_string($employeeId)."' ";
-}
-$requestedId = isset($_GET['id']) ? $shiftConn->real_escape_string($_GET['id']) : '';
-$requestFilter = $requestedId !== '' ? " AND r.request_id = '".$requestedId."' " : "";
+$requestedId = isset($_GET['id']) ? (string) $_GET['id'] : '';
+$requestFilter = $requestedId !== '' ? " AND r.request_id = ? " : "";
+$requestParams = $requestedId !== '' ? [$requestedId] : [];
 
 // Shift request rules: app/Support/hr3_shift_requests.php (swap needs the co-worker first, change of rest day,
 // extra shift; approve only pending requests of your department, never your own; cancel instead of delete).
@@ -89,24 +71,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Approved requests are applied when they are approved (reqshift_apply_to_schedule()), not on every page load.
-// 2️⃣ Then fetch schedules to display
-$schedulesResult = $shiftConn->query("
-    SELECT * 
-    FROM employee_schedules
-    ORDER BY work_date, employee_id
-");
-
 // Build employee lookup from employee DB
 $employeeLookup = [];
-$empResult = $empConn->query("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS fullname FROM employees");
-while ($emp = $empResult->fetch_assoc()) {
+foreach (hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS fullname FROM employees") as $emp) {
     $employeeLookup[$emp['employee_id']] = $emp['fullname'];
 }
 
 // Fetch requests based on role
 if ($accessScope === 'own') {
     // For employees: only show their own requests
-    $requests = $shiftConn->query("
+    $requestRows = hr_all("
         SELECT 
             r.request_id,
             r.employee_id,
@@ -128,13 +102,13 @@ if ($accessScope === 'own') {
         LEFT JOIN shifts s ON r.shift_id = s.shift_id
         LEFT JOIN request_types rt ON r.request_type_id = rt.type_id
         LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
-        WHERE r.employee_id = '" . $shiftConn->real_escape_string($employeeId) . "'
-           OR r.swap_employee_id = '" . $shiftConn->real_escape_string($employeeId) . "'
+        WHERE r.employee_id = ?
+           OR r.swap_employee_id = ?
         ORDER BY r.created_at DESC
-    ");
+    ", [(string) $employeeId, (string) $employeeId]);
 } else {
     // For Admin/Manager: show filtered requests
-    $requests = $shiftConn->query("
+    $requestRows = hr_all("
         SELECT 
             r.request_id,
             r.employee_id,
@@ -161,7 +135,7 @@ if ($accessScope === 'own') {
             $deptFilter
             $requestFilter
         ORDER BY r.created_at DESC
-    ");
+    ", array_merge($deptParams, $requestParams));
 }
 
 // Fetch employees for dropdown (Admin/Manager only)
@@ -171,56 +145,43 @@ if ($accessScope !== 'own') {
         FROM employees
         WHERE 1=1
     ";
-    
+    $empParams = [];
     if ($accessScope === 'department' && $userDeptId) {
-        $empSql .= " AND department_id = '".$empConn->real_escape_string($userDeptId)."'";
+        $empSql .= " AND department_id = ?";
+        $empParams[] = (string) $userDeptId;
     }
     
     $empSql .= " ORDER BY first_name, last_name";
-    $employees = $empConn->query($empSql);
+    $employees = hr_all($empSql, $empParams);
 }
-
-// Fetch shifts for dropdown
-$shifts = $shiftConn->query("
-    SELECT shift_id, shift_code, name, start_time, end_time 
-    FROM shifts 
-    WHERE is_active = 1
-    ORDER BY start_time
-");
-
-// Fetch request types
-$requestTypes = $shiftConn->query("SELECT type_name FROM request_types WHERE is_active = 1 ORDER BY type_name");
 
 // Request Stats for Admin/Manager
 if ($accessScope !== 'own') {
     // Approved
-    $approvedRes = $shiftConn->query("
+    $approvedCount = hr_val("
         SELECT COUNT(*) AS total 
         FROM employee_shift_requests r
         LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
         WHERE rs.status_name = 'approved'
-    ");
-    $approvedCount = $approvedRes->fetch_assoc()['total'] ?? 0;
+    ") ?? 0;
 
     // Rejected
-    $rejectedRes = $shiftConn->query("
+    $rejectedCount = hr_val("
         SELECT COUNT(*) AS total 
         FROM employee_shift_requests r
         LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
         WHERE rs.status_name = 'rejected'
-    ");
-    $rejectedCount = $rejectedRes->fetch_assoc()['total'] ?? 0;
+    ") ?? 0;
 
     // Pending
-    $pendingRes = $shiftConn->query("
+    $pendingCount = hr_val("
         SELECT COUNT(*) AS total
         FROM employee_shift_requests r
         JOIN request_statuses rs ON r.status_id = rs.status_id
         JOIN employees e ON e.employee_id = r.employee_id
         WHERE rs.status_name = 'pending'
             $deptFilter
-    ");
-    $pendingCount = $pendingRes->fetch_assoc()['total'] ?? 0;
+    ", $deptParams) ?? 0;
 }
 ?>
 
@@ -261,12 +222,11 @@ $typeLabels = ['day_off' => 'Change of rest day', 'swap' => 'Swap with a co-work
 $typeLabel = static fn ($t): string => $typeLabels[$t] ?? ucwords(str_replace('_', ' ', (string) $t));
 $statusTone = ['pending' => ['Pending', 'hr-badge-warning'], 'approved' => ['Approved', 'hr-badge-success'],
                'rejected' => ['Rejected', 'hr-badge-danger'], 'cancelled' => ['Cancelled', 'hr-badge-neutral']];
-$requestTypeRows = $shiftConn->query("SELECT type_name FROM request_types WHERE is_active = 1 ORDER BY type_name")->fetch_all(MYSQLI_ASSOC);
-$shiftRows = $shiftConn->query("SELECT shift_id, shift_code, name, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time")->fetch_all(MYSQLI_ASSOC);
+$requestTypeRows = hr_all("SELECT type_name FROM request_types WHERE is_active = 1 ORDER BY type_name");
+$shiftRows = hr_all("SELECT shift_id, shift_code, name, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time");
 $coworkers = hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees
                      WHERE status IN (1, 2) AND department_id = (SELECT department_id FROM employees WHERE employee_id = ?) AND employee_id <> ?
                      ORDER BY first_name", [(string) $employeeId, (string) $employeeId]);
-$requestRows = $requests ? $requests->fetch_all(MYSQLI_ASSOC) : [];
 if (!$isApprover) {
     $pendingCount = $approvedCount = $rejectedCount = 0;
     foreach ($requestRows as $r) {
@@ -300,9 +260,9 @@ unset($_SESSION['flash_message']);
                 <label class="hr-field"><span>Employee</span>
                   <select name="employee_id" required>
                     <option value="">Select employee</option>
-                    <?php while ($e = $employees->fetch_assoc()): ?>
+                    <?php foreach ($employees as $e): ?>
                       <option value="<?= htmlspecialchars($e['employee_id']) ?>"><?= htmlspecialchars($e['fullname']) ?></option>
-                    <?php endwhile; ?>
+                    <?php endforeach; ?>
                   </select>
                 </label>
               <?php else: ?>
