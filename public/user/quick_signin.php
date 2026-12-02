@@ -11,8 +11,8 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php';
 require_once HR3_ROOT . '/app/Support/login_security.php';
 
-include HR3_ROOT . '/config/database/main.php'; // sign-in tables live in the main database
-$db = $conn;
+require_once HR3_ROOT . '/app/Support/db.php';
+$db = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 $me = (string) $_SESSION['user_id'];
 $myName = (string) ($_SESSION['username'] ?? 'your account');
 

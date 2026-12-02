@@ -107,7 +107,7 @@ test('the morning job deletes read notifications after 180 days and unread after
     for (const table of ['email_log', 'discord_notification_log', 'discord_log']) assert.ok(cleanup.includes(`'${table}' =>`), `${table} rows follow their notification`);
     const job = read('tools/cron/notification_reminders.php');
     assert.match(job, /if \(\$today !== null\) \{[\s\S]*?Cleanup skipped/, '--date never deletes real data');
-    assert.match(job, /\$cleaned = app_notification_cleanup\(\$conn\);/);
+    assert.match(job, /\$cleaned = app_notification_cleanup\(hr_db\(\)\);/);
 });
 
 test('preferences: everything plus a grid per department, saved with the form token', () => {

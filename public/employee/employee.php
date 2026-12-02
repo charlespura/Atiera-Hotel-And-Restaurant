@@ -39,29 +39,12 @@ if (session_status() === PHP_SESSION_NONE) {
         $employeeId = $_SESSION['employee_id'] ?? null;
 
         // ==========================
-        // DB CONNECTION
-        // ==========================
-        include __DIR__ . '/../../config/database/employee.php';
-
-        // ==========================
         // GET MANAGER DEPARTMENT
         // ==========================
         $userDeptId = null;
 
         if ($accessScope === 'department' && !empty($employeeId)) {
-            $stmt = $conn->prepare(
-                "SELECT department_id
-                 FROM employees
-                 WHERE employee_id = ?
-                 LIMIT 1"
-            );
-            $stmt->bind_param("s", $employeeId);
-            $stmt->execute();
-            $res = $stmt->get_result();
-            if ($row = $res->fetch_assoc()) {
-                $userDeptId = $row['department_id'];
-            }
-            $stmt->close();
+            $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employeeId]);
         }
 
         // ==========================
@@ -69,7 +52,6 @@ if (session_status() === PHP_SESSION_NONE) {
         // ==========================
         $where  = [];
         $params = [];
-        $types  = "";
 
         // ---- ROLE-BASED ACCESS ----
         if ($accessScope === 'department') {
@@ -78,8 +60,7 @@ if (session_status() === PHP_SESSION_NONE) {
                 $where[] = "1=0";
             } else {
                 $where[] = "e.department_id = ?";
-                $params[] = $userDeptId;
-                $types .= "s";
+                $params[] = (string) $userDeptId;
             }
         }
         // Admin → no restriction
@@ -91,21 +72,18 @@ if (session_status() === PHP_SESSION_NONE) {
             $params[] = $search;
             $params[] = $search;
             $params[] = $search;
-            $types .= "sss";
         }
 
         // ---- DEPARTMENT FILTER (ADMIN ONLY) ----
         if ($accessScope === 'all' && !empty($_GET['department_id'])) {
             $where[] = "e.department_id = ?";
-            $params[] = $_GET['department_id'];
-            $types .= "s";
+            $params[] = (string) $_GET['department_id'];
         }
 
         // ---- POSITION FILTER ----
         if (!empty($_GET['position_id'])) {
             $where[] = "e.position_id = ?";
-            $params[] = $_GET['position_id'];
-            $types .= "s";
+            $params[] = (string) $_GET['position_id'];
         }
 
         // ==========================
@@ -133,12 +111,7 @@ if (session_status() === PHP_SESSION_NONE) {
         // ==========================
         // EXECUTE MAIN QUERY
         // ==========================
-        $stmt = $conn->prepare($sql);
-        if (!empty($params)) {
-            $stmt->bind_param($types, ...$params);
-        }
-        $stmt->execute();
-        $result = $stmt->get_result();
+        $employees = hr_all($sql, $params);
 
         // Get message from session or URL parameter
         $message = '';
@@ -194,13 +167,12 @@ if (session_status() === PHP_SESSION_NONE) {
                     <select name="department_id" class="hr-input border rounded">
                         <option value="">-- All Departments --</option>
                         <?php
-                        $departments = $conn->query("SELECT department_id, name FROM departments ORDER BY name");
-                        while ($d = $departments->fetch_assoc()): ?>
+                        foreach (hr_all("SELECT department_id, name FROM departments ORDER BY name") as $d): ?>
                             <option value="<?php echo $d['department_id']; ?>"
                                 <?php if(($_GET['department_id'] ?? '') == $d['department_id']) echo 'selected'; ?>>
                                 <?php echo htmlspecialchars($d['name'] ?? ''); ?>
                             </option>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     </select>
                 </div>
                 <div>
@@ -208,13 +180,12 @@ if (session_status() === PHP_SESSION_NONE) {
                     <select name="position_id" class="hr-input border rounded">
                         <option value="">-- All Positions --</option>
                         <?php
-                        $positions = $conn->query("SELECT position_id, title FROM positions ORDER BY title");
-                        while ($p = $positions->fetch_assoc()): ?>
+                        foreach (hr_all("SELECT position_id, title FROM positions ORDER BY title") as $p): ?>
                             <option value="<?php echo $p['position_id']; ?>"
                                 <?php if(($_GET['position_id'] ?? '') == $p['position_id']) echo 'selected'; ?>>
                                 <?php echo htmlspecialchars($p['title'] ?? ''); ?>
                             </option>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="flex items-end">
@@ -256,8 +227,8 @@ if (session_status() === PHP_SESSION_NONE) {
                     </tr>
                 </thead>
                 <tbody>
-                    <?php if ($result && $result->num_rows > 0): ?>
-                        <?php while($row = $result->fetch_assoc()): ?>
+                    <?php if ($employees): ?>
+                        <?php foreach($employees as $row): ?>
                             <tr class="hover:bg-gray-100">
                                 <td class="border text-center">
                                     <input type="checkbox" class="rowCheckbox" value="<?php echo htmlspecialchars($row['employee_id']); ?>">
@@ -283,7 +254,7 @@ if (session_status() === PHP_SESSION_NONE) {
                                     </div>
                                 </td>
                             </tr>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     <?php else: ?>
                         <!-- <tr>
                             <td colspan="6" class="border text-center">
@@ -294,11 +265,6 @@ if (session_status() === PHP_SESSION_NONE) {
                 </tbody>
             </table>
         </div>
-
-        <?php
-        $stmt->close();
-        $conn->close();
-        ?>
 
         <!-- Delete Confirmation Modal -->
         <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">

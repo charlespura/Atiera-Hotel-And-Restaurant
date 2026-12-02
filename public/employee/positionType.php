@@ -3,8 +3,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
 
 // --- Add Position ---
 if(isset($_POST['add_position'])){
@@ -16,10 +14,7 @@ if(isset($_POST['add_position'])){
     // Generate UUID for position_id
     $position_id = uniqid('', true);
 
-    $stmt = $empConn->prepare("INSERT INTO positions (position_id, code, title, grade, default_hours_per_week, created_at) VALUES (?, ?, ?, ?, ?, NOW())");
-    $stmt->bind_param("ssssd", $position_id, $code, $title, $grade, $hours);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("INSERT INTO positions (position_id, code, title, grade, default_hours_per_week, created_at) VALUES (?, ?, ?, ?, ?, NOW())", [$position_id, (string) $code, (string) $title, (string) $grade, (float) $hours]);
 
     header("Location: positionType.php");
     exit;
@@ -33,10 +28,7 @@ if(isset($_POST['edit_position'])){
     $grade = $_POST['grade'];
     $hours = $_POST['default_hours_per_week'];
 
-    $stmt = $empConn->prepare("UPDATE positions SET code=?, title=?, grade=?, default_hours_per_week=? WHERE position_id=?");
-    $stmt->bind_param("sssds", $code, $title, $grade, $hours, $id);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("UPDATE positions SET code=?, title=?, grade=?, default_hours_per_week=? WHERE position_id=?", [(string) $code, (string) $title, (string) $grade, (float) $hours, (string) $id]);
 
     header("Location: positionType.php");
     exit;
@@ -46,10 +38,7 @@ if(isset($_POST['edit_position'])){
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
 if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
     $id = $_POST['delete'];
-    $stmt = $empConn->prepare("DELETE FROM positions WHERE position_id=?");
-    $stmt->bind_param("s", $id);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("DELETE FROM positions WHERE position_id=?", [(string) $id]);
 
     header("Location: positionType.php");
     exit;
@@ -130,10 +119,10 @@ function closeDeleteModal(){
         <tbody>
             <?php
             $sql = "SELECT * FROM positions ORDER BY created_at DESC";
-            $result = $empConn->query($sql);
+            $rows = hr_all($sql);
 
-            if($result->num_rows > 0){
-                while($row = $result->fetch_assoc()){
+            if($rows){
+                foreach($rows as $row){
                     $id = $row['position_id'];
                     $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
                     $title = htmlspecialchars($row['title'] ?? '', ENT_QUOTES);

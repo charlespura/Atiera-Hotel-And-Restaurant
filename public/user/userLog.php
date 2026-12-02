@@ -12,8 +12,6 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
 
 /* Rows for the sign-in table: server-side DataTables (app/Support/datatables.php), one page at a time. */
 require_once HR3_ROOT . '/app/Support/datatables.php';
@@ -82,18 +80,12 @@ $query = "
     WHERE login_time >= CURDATE() - INTERVAL ? DAY
     GROUP BY login_date
 ";
-if ($stmt = $mainConn->prepare($query)) {
-    $stmt->bind_param("i", $days);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    while ($row = $result->fetch_assoc()) {
-        $diff = (int) ((strtotime(date('Y-m-d')) - strtotime($row['login_date'])) / 86400);
-        if ($diff < $days) {
-            $loginCounts[$diff] = $row['success_count'];
-            $failedCounts[$diff] = $row['failed_count'];
-        }
+foreach (hr_all($query, [(int) $days]) as $row) {
+    $diff = (int) ((strtotime(date('Y-m-d')) - strtotime($row['login_date'])) / 86400);
+    if ($diff < $days) {
+        $loginCounts[$diff] = $row['success_count'];
+        $failedCounts[$diff] = $row['failed_count'];
     }
-    $stmt->close();
 }
 
 $maxLogins = max($loginCounts);

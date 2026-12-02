@@ -4,8 +4,6 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 
 error_reporting(E_ALL);
 
-// Include the database connection file
-include __DIR__ . '/../../config/database/employee.php';
 
 function safe($value) {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
@@ -52,10 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $hire_date = empty($hire_date) ? null : $hire_date;
 
     // Audit trail: the record as it was before this change.
-    $auditBefore = $conn->prepare("SELECT * FROM employees WHERE employee_id = ?");
-    $auditBefore->bind_param("s", $employee_id);
-    $auditBefore->execute();
-    $auditBefore = $auditBefore->get_result()->fetch_assoc() ?: [];
+    $auditBefore = hr_one("SELECT * FROM employees WHERE employee_id = ?", [(string) $employee_id]) ?: [];
 
     $sql = "UPDATE employees SET
                 employee_code = ?,
@@ -77,30 +72,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 salary_amount = ?
             WHERE employee_id = ?";
 
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param(
-        "ssssssssssssssisds",
-        $employee_code,
-        $first_name,
-        $middle_name,
-        $last_name,
-        $preferred_name,
-        $dob,
-        $gender,
-        $personal_email,
-        $phone,
-        $hire_date,
-        $end_date,
-        $department_id,
-        $position_id,
-        $contract_type_id,
-        $status,
-        $salary_currency,
-        $salary_amount,
-        $employee_id
-    );
-
-    if ($stmt->execute()) {
+    try {
+        hr_exec($sql, [
+            $employee_code,
+            $first_name,
+            $middle_name,
+            $last_name,
+            $preferred_name,
+            $dob,
+            $gender,
+            $personal_email,
+            $phone,
+            $hire_date,
+            $end_date,
+            $department_id,
+            $position_id,
+            $contract_type_id,
+            $status === null ? null : (int) $status,
+            $salary_currency,
+            $salary_amount === null ? null : (float) $salary_amount,
+            $employee_id,
+        ]);
         $message = "Employee updated successfully!";
         $messageType = "success";
         $auditAfter = compact('employee_code', 'first_name', 'middle_name', 'last_name', 'preferred_name', 'dob', 'gender', 'personal_email',
@@ -112,8 +104,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'before' => array_intersect_key($auditBefore, $auditAfter),
             'after' => $auditAfter,
         ]);
-    } else {
-        $message = "Error: " . $stmt->error;
+    } catch (mysqli_sql_exception $e) {
+        $message = "Error: " . $e->getMessage();
         $messageType = "error";
     }
 }
@@ -126,11 +118,7 @@ if (empty($employee_id)) {
     die("Invalid Employee ID");
 }
 
-$stmt = $conn->prepare("SELECT * FROM employees WHERE employee_id = ?");
-$stmt->bind_param("s", $employee_id);
-$stmt->execute();
-$result = $stmt->get_result();
-$employee = $result->fetch_assoc();
+$employee = hr_one("SELECT * FROM employees WHERE employee_id = ?", [(string) $employee_id]);
 
 if (!$employee) {
     die("Employee not found.");
@@ -142,10 +130,10 @@ if (!empty($_SESSION['rbac_loaded']) && !hr_can('employee.view', ['employee_id' 
 }
 
 // Fetch dropdown data
-$departments = $conn->query("SELECT department_id, name FROM departments ORDER BY name");
-$positions   = $conn->query("SELECT position_id, title FROM positions ORDER BY title");
-$contracts   = $conn->query("SELECT contract_type_id, name FROM contract_types ORDER BY name");
-$statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY status_id");
+$departments = hr_all("SELECT department_id, name FROM departments ORDER BY name");
+$positions   = hr_all("SELECT position_id, title FROM positions ORDER BY title");
+$contracts   = hr_all("SELECT contract_type_id, name FROM contract_types ORDER BY name");
+$statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY status_id");
 ?>
 
 <?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
@@ -331,11 +319,11 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="building" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_department_id" name="department_id" class="hr-input ui-input" required>
-                      <?php while($d = $departments->fetch_assoc()): ?>
+                      <?php foreach($departments as $d): ?>
                         <option value="<?php echo $d['department_id']; ?>" <?php if($employee['department_id'] == $d['department_id']) echo 'selected'; ?>>
                           <?php echo safe($d['name']); ?>
                         </option>
-                      <?php endwhile; ?>
+                      <?php endforeach; ?>
                     </select>
                   </div>
                 </div>
@@ -344,11 +332,11 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="badge" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_position_id" name="position_id" class="hr-input ui-input" required>
-                      <?php while($p = $positions->fetch_assoc()): ?>
+                      <?php foreach($positions as $p): ?>
                         <option value="<?php echo $p['position_id']; ?>" <?php if($employee['position_id'] == $p['position_id']) echo 'selected'; ?>>
                           <?php echo safe($p['title']); ?>
                         </option>
-                      <?php endwhile; ?>
+                      <?php endforeach; ?>
                     </select>
                   </div>
                 </div>
@@ -357,11 +345,11 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="file-text" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_contract_type_id" name="contract_type_id" class="hr-input ui-input">
-                      <?php while($c = $contracts->fetch_assoc()): ?>
+                      <?php foreach($contracts as $c): ?>
                         <option value="<?php echo $c['contract_type_id']; ?>" <?php if($employee['contract_type_id'] == $c['contract_type_id']) echo 'selected'; ?>>
                           <?php echo safe($c['name']); ?>
                         </option>
-                      <?php endwhile; ?>
+                      <?php endforeach; ?>
                     </select>
                   </div>
                 </div>
@@ -370,11 +358,11 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="activity" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_status" name="status" class="hr-input ui-input" required>
-                      <?php while($s = $statuses->fetch_assoc()): ?>
+                      <?php foreach($statuses as $s): ?>
                         <option value="<?php echo $s['status_id']; ?>" <?php if($employee['status'] == $s['status_id']) echo 'selected'; ?>>
                           <?php echo safe($s['name']); ?>
                         </option>
-                      <?php endwhile; ?>
+                      <?php endforeach; ?>
                     </select>
                   </div>
                 </div>
@@ -429,4 +417,3 @@ $statuses    = $conn->query("SELECT status_id, name FROM employee_statuses ORDER
 </div>
 </body>
 </html>
-<?php $conn->close(); ?>

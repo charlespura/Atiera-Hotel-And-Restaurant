@@ -31,13 +31,6 @@ function ta_is_late(array $record): bool
 
 date_default_timezone_set('Asia/Manila');
 
-// DB CONNECTIONS
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
-
 // Helper: set flash message
 function set_flash_message(string $type, string $message) {
     $_SESSION['flash_message'] = [
@@ -47,7 +40,7 @@ function set_flash_message(string $type, string $message) {
 }
 
 // Get schedule
-function get_schedule(mysqli $db, string $employee_id, string $work_date): ?array {
+function get_schedule(string $employee_id, string $work_date): ?array {
     $sql = "
         SELECT es.schedule_id, es.work_date, s.shift_id, s.name AS shift_name,
                s.start_time, s.end_time, s.is_overnight
@@ -56,23 +49,12 @@ function get_schedule(mysqli $db, string $employee_id, string $work_date): ?arra
         WHERE es.employee_id = ? AND es.work_date = ?
         LIMIT 1
     ";
-    $stmt = $db->prepare($sql);
-    $stmt->bind_param('ss', $employee_id, $work_date);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    if ($res && $res->num_rows > 0) return $res->fetch_assoc();
-    return null;
+    return hr_one($sql, [$employee_id, $work_date]);
 }
 
 // Fetch attendance
-function get_attendance(mysqli $db, string $schedule_id, string $user_id): ?array {
-    $sql = "SELECT * FROM attendance WHERE schedule_id = ? AND user_id = ? LIMIT 1";
-    $stmt = $db->prepare($sql);
-    $stmt->bind_param('ss', $schedule_id, $user_id);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    if (!$res || $res->num_rows === 0) return null;
-    return $res->fetch_assoc();
+function get_attendance(string $schedule_id, string $user_id): ?array {
+    return hr_one("SELECT * FROM attendance WHERE schedule_id = ? AND user_id = ? LIMIT 1", [$schedule_id, $user_id]);
 }
 
 // Format hours worked
@@ -105,7 +87,7 @@ function attendance_insights_cached(string $kind, array $args, callable $make)
     return $data;
 }
 
-function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $department_id = null) {
+function getAIAttendanceInsights($employee_id = null, $department_id = null) {
     $insights = [];
     
     // Get attendance patterns for the last 60 days for better analysis
@@ -134,20 +116,22 @@ function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $depa
         WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 60 DAY)
     ";
     
+    $params = [];
     if ($employee_id) {
-        $sql .= " AND e.employee_id = '" . $mainConn->real_escape_string($employee_id) . "'";
+        $sql .= " AND e.employee_id = ?";
+        $params[] = (string) $employee_id;
     }
     if ($department_id) {
-        $sql .= " AND e.department_id = '" . $empConn->real_escape_string($department_id) . "'";
+        $sql .= " AND e.department_id = ?";
+        $params[] = (string) $department_id;
     }
     
     $sql .= " ORDER BY s.work_date DESC";
     
-    $result = $mainConn->query($sql);
     $attendance_data = [];
     $employee_patterns = [];
     
-    while ($row = $result->fetch_assoc()) {
+    foreach (hr_all($sql, $params) as $row) {
         $attendance_data[] = $row;
         $emp = $row['employee_name'];
         
@@ -390,7 +374,7 @@ function getAIAttendanceInsights($mainConn, $empConn, $employee_id = null, $depa
     return $insights;
 }
 
-function getAIPredictions($mainConn, $empConn, $employee_id = null) {
+function getAIPredictions($employee_id = null) {
     $predictions = [];
     
     // Get detailed historical data for ML-like predictions
@@ -417,18 +401,18 @@ function getAIPredictions($mainConn, $empConn, $employee_id = null) {
         WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
     ";
     
+    $params = [];
     if ($employee_id) {
-        $sql .= " AND e.employee_id = '" . $mainConn->real_escape_string($employee_id) . "'";
+        $sql .= " AND e.employee_id = ?";
+        $params[] = (string) $employee_id;
     }
     
     $sql .= " ORDER BY s.work_date";
     
-    $result = $mainConn->query($sql);
-    
     $employee_history = [];
     $department_stats = [];
     
-    while ($row = $result->fetch_assoc()) {
+    foreach (hr_all($sql, $params) as $row) {
         $emp_key = $row['employee_id'];
         
         if (!isset($employee_history[$emp_key])) {
@@ -576,7 +560,7 @@ function getAIPredictions($mainConn, $empConn, $employee_id = null) {
     }
     
     // Add peak hour predictions
-    $peak_predictions = getPeakHourPredictions($mainConn);
+    $peak_predictions = getPeakHourPredictions();
     foreach ($peak_predictions as $peak) {
         $predictions[] = $peak;
     }
@@ -700,7 +684,7 @@ function getDepartmentTrend($employee_history, $department) {
     return $trend;
 }
 
-function getPeakHourPredictions($mainConn) {
+function getPeakHourPredictions() {
     $predictions = [];
     
     // Get peak attendance times
@@ -717,12 +701,7 @@ function getPeakHourPredictions($mainConn) {
         LIMIT 5
     ";
     
-    $result = $mainConn->query($sql);
-    $peak_hours = [];
-    
-    while ($row = $result->fetch_assoc()) {
-        $peak_hours[] = $row;
-    }
+    $peak_hours = hr_all($sql);
     
     if (!empty($peak_hours)) {
         $peak = $peak_hours[0];
@@ -740,7 +719,7 @@ function getPeakHourPredictions($mainConn) {
     return $predictions;
 }
 
-function getRealTimeHeatmap($mainConn, $empConn) {
+function getRealTimeHeatmap() {
     $current_time = date('H:i:s');
     $current_hour = date('H');
     
@@ -768,15 +747,10 @@ function getRealTimeHeatmap($mainConn, $empConn) {
         GROUP BY d.department_id
     ";
     
-    $stmt = $mainConn->prepare($sql);
-    $stmt->bind_param('s', $current_time);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    
     $heatmap = [];
     $max_presence = 0;
     
-    while ($row = $result->fetch_assoc()) {
+    foreach (hr_all($sql, [$current_time]) as $row) {
         $presence = $row['currently_clocked_in'] ?? 0;
         $heatmap[] = [
             'department' => $row['department'],
@@ -796,11 +770,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
     $employee_id = $_POST['employee_id'];
     // Manual clock times change someone's attendance: only who approves attendance
     // corrections for that employee (RBAC attendance.correction.approve: department or all).
-    $targetStmt = $empConn->prepare("SELECT employee_id, department_id FROM employees WHERE employee_id = ? LIMIT 1");
-    $targetStmt->bind_param('s', $employee_id);
-    $targetStmt->execute();
-    $target = $targetStmt->get_result()->fetch_assoc();
-    $targetStmt->close();
+    $target = hr_one("SELECT employee_id, department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employee_id]);
     $canEnter = $target && hr_scope('attendance.correction.approve') !== null && hr_scope('attendance.correction.approve') !== 'own'
         && hr_can('attendance.correction.approve', ['employee_id' => $target['employee_id'], 'department_id' => $target['department_id']]);
     if (!$canEnter) {
@@ -813,22 +783,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
     $remarks     = !empty($_POST['remarks']) ? $_POST['remarks'] : "Manual Entry";
 
     // Step 1: Find schedule
-    $sched = get_schedule($mainConn, $employee_id, $work_date);
+    $sched = get_schedule((string) $employee_id, (string) $work_date);
     if (!$sched) {
         set_flash_message('error', "No schedule found for employee on {$work_date}");
     } else {
         $schedule_id = $sched['schedule_id'];
 
         // Step 2: Find employee user_id
-        $empStmt = $empConn->prepare("SELECT user_id FROM employees WHERE employee_id = ? LIMIT 1");
-        $empStmt->bind_param('s', $employee_id);
-        $empStmt->execute();
-        $empRes = $empStmt->get_result();
+        $row = hr_one("SELECT user_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employee_id]);
 
-        if (!$empRes || $empRes->num_rows == 0) {
+        if (!$row) {
             set_flash_message('error', "No employee record found for employee_id {$employee_id}");
         } else {
-            $row = $empRes->fetch_assoc();
             $user_id = $row['user_id'];
 
             if (empty($user_id)) {
@@ -852,7 +818,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                     $clockOutDT = $outDT->format('Y-m-d H:i:s'); // saved with the right date, not the work date
                     $seconds = $outDT->getTimestamp() - $inDT->getTimestamp();
                     $workedHours = max(0, $seconds / 3600);
-                } elseif ($clockOutDT && ($recorded = get_attendance($mainConn, $schedule_id, $user_id)) && !empty($recorded['clock_in'])
+                } elseif ($clockOutDT && ($recorded = get_attendance((string) $schedule_id, (string) $user_id)) && !empty($recorded['clock_in'])
                           && strtotime($clockOutDT) <= strtotime($recorded['clock_in'])) {
                     $clockOutDT = date('Y-m-d H:i:s', strtotime("$clockOutDT +1 day")); // only a clock-out, after midnight
                 }
@@ -1081,22 +1047,15 @@ if (hr_dt_requested()) {
           // Get manager department if applicable
           $userDeptId = null;
           if ($accessScope === 'department' && !empty($employeeId)) {
-              $stmt = $empConn->prepare("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1");
-              $stmt->bind_param("s", $employeeId);
-              $stmt->execute();
-              $res = $stmt->get_result();
-              if ($row = $res->fetch_assoc()) {
-                  $userDeptId = $row['department_id'];
-              }
-              $stmt->close();
+              $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employeeId]);
           }
           
           // Get real-time heatmap data
-          $heatmap_data = getRealTimeHeatmap($mainConn, $empConn);
+          $heatmap_data = getRealTimeHeatmap();
           
           // Get insights and predictions
-          $insights = attendance_insights_cached('insights', [null, $userDeptId], fn () => getAIAttendanceInsights($mainConn, $empConn, null, $userDeptId));
-          $predictions = attendance_insights_cached('predictions', [], fn () => getAIPredictions($mainConn, $empConn));
+          $insights = attendance_insights_cached('insights', [null, $userDeptId], fn () => getAIAttendanceInsights(null, $userDeptId));
+          $predictions = attendance_insights_cached('predictions', [], fn () => getAIPredictions());
         ?>
 
         <!-- AI Insights Section with Enhanced UI -->
@@ -1233,58 +1192,41 @@ if (hr_dt_requested()) {
         <div class="attendance-stat-grid grid gap-4 mt-6">
           <?php
           // Department filter for metrics
-          $deptFilter = ($accessScope === 'department' && !empty($userDeptId)) 
-              ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
-              : "";
+          $inDept = $accessScope === 'department' && !empty($userDeptId);
+          $deptFilter = $inDept ? " AND e.department_id = ? " : "";
+          $deptParams = $inDept ? [(string) $userDeptId] : [];
 
           // Total employees
-          $empCountRes = $empConn->query("
-              SELECT COUNT(*) AS total 
-              FROM employees e
-              " . ($accessScope === 'department' && !empty($userDeptId) ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
-          );
-          $empCount = $empCountRes->fetch_assoc()['total'] ?? 0;
+          $empCount = hr_val("SELECT COUNT(*) FROM employees e WHERE 1=1 $deptFilter", $deptParams) ?? 0;
 
           // Today's metrics
           $today = date("Y-m-d");
           
           // Scheduled today
-          $schedRes = $mainConn->prepare("
+          $totalSched = hr_val("
               SELECT COUNT(*) AS total_sched
               FROM employee_schedules es
               JOIN employees e ON e.employee_id = es.employee_id
               WHERE es.work_date = ? $deptFilter
-          ");
-          $schedRes->bind_param("s", $today);
-          $schedRes->execute();
-          $schedData = $schedRes->get_result()->fetch_assoc();
-          $totalSched = $schedData['total_sched'] ?? 0;
+          ", array_merge([$today], $deptParams)) ?? 0;
 
           // Attendance today
-          $attRes = $mainConn->prepare("
+          $totalAtt = hr_val("
               SELECT COUNT(*) AS total_att
               FROM attendance a
               JOIN employee_schedules es ON a.schedule_id = es.schedule_id
               JOIN employees e ON e.employee_id = es.employee_id
               WHERE es.work_date = ? $deptFilter
-          ");
-          $attRes->bind_param("s", $today);
-          $attRes->execute();
-          $attData = $attRes->get_result()->fetch_assoc();
-          $totalAtt = $attData['total_att'] ?? 0;
+          ", array_merge([$today], $deptParams)) ?? 0;
 
           // Hours worked today
-          $hoursRes = $mainConn->prepare("
+          $totalHours = round((float) (hr_val("
               SELECT SUM(a.hours_worked) AS total_hours
               FROM attendance a
               JOIN employee_schedules es ON a.schedule_id = es.schedule_id
               JOIN employees e ON e.employee_id = es.employee_id
               WHERE es.work_date = ? $deptFilter
-          ");
-          $hoursRes->bind_param("s", $today);
-          $hoursRes->execute();
-          $hoursData = $hoursRes->get_result()->fetch_assoc();
-          $totalHours = round($hoursData['total_hours'] ?? 0, 2);
+          ", array_merge([$today], $deptParams)) ?? 0), 2);
           ?>
 
           <!-- Card 1: Employees -->
@@ -1344,12 +1286,13 @@ if (hr_dt_requested()) {
                 <option value="">Select Employee</option>
                 <?php
                 $empSql = "SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM employees WHERE 1=1";
+                $empParams = [];
                 if ($accessScope === 'department' && $userDeptId) {
-                    $empSql .= " AND department_id = '" . $empConn->real_escape_string($userDeptId) . "'";
+                    $empSql .= " AND department_id = ?";
+                    $empParams[] = (string) $userDeptId;
                 }
                 $empSql .= " ORDER BY name";
-                $empRes = $empConn->query($empSql);
-                while ($emp = $empRes->fetch_assoc()) {
+                foreach (hr_all($empSql, $empParams) as $emp) {
                     echo "<option value='{$emp['employee_id']}'>" . htmlspecialchars($emp['name']) . "</option>";
                 }
                 ?>
@@ -1450,8 +1393,8 @@ if (hr_dt_requested()) {
           $loggedInEmployeeId = $_SESSION['employee_id'];
 
           // Get employee-specific AI insights
-          $personalInsights = attendance_insights_cached('insights', [$loggedInEmployeeId], fn () => getAIAttendanceInsights($mainConn, $empConn, $loggedInEmployeeId));
-          $personalPredictions = attendance_insights_cached('predictions', [$loggedInEmployeeId], fn () => getAIPredictions($mainConn, $empConn, $loggedInEmployeeId));
+          $personalInsights = attendance_insights_cached('insights', [$loggedInEmployeeId], fn () => getAIAttendanceInsights($loggedInEmployeeId));
+          $personalPredictions = attendance_insights_cached('predictions', [$loggedInEmployeeId], fn () => getAIPredictions($loggedInEmployeeId));
 
           // Handle Break In/Out
           if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
@@ -1466,11 +1409,7 @@ if (hr_dt_requested()) {
                   ORDER BY a.clock_in DESC
                   LIMIT 1
               ";
-              $stmtCheck = $mainConn->prepare($sqlCheck);
-              $stmtCheck->bind_param("s", $loggedInEmployeeId);
-              $stmtCheck->execute();
-              $resultCheck = $stmtCheck->get_result();
-              $attendance = $resultCheck->fetch_assoc();
+              $attendance = hr_one($sqlCheck, [(string) $loggedInEmployeeId]);
 
               if ($attendance) {
                   $clockInDate = date('Y-m-d', strtotime($attendance['clock_in']));
@@ -1493,10 +1432,7 @@ if (hr_dt_requested()) {
                               echo "<div class='text-red-500'>This shift does not allow a break.</div>";
                           } else {
                               $now = date('Y-m-d H:i:s');
-                              $sqlUpdate = "UPDATE attendance SET break_in=? WHERE attendance_id=? LIMIT 1";
-                              $stmtUpdate = $mainConn->prepare($sqlUpdate);
-                              $stmtUpdate->bind_param("ss", $now, $attendance['attendance_id']);
-                              $stmtUpdate->execute();
+                              hr_exec("UPDATE attendance SET break_in=? WHERE attendance_id=? LIMIT 1", [$now, $attendance['attendance_id']]);
                           }
                       } elseif ($_POST['action'] === 'break_out' && $attendance['break_in'] && !$attendance['break_out']) {
                           if ($breakAllowed === 0) {
@@ -1519,9 +1455,7 @@ if (hr_dt_requested()) {
                                   SET break_out=?, break_violation=?, break_over_minutes=?
                                   WHERE attendance_id=? LIMIT 1
                               ";
-                              $stmtUpdate = $mainConn->prepare($sqlUpdate);
-                              $stmtUpdate->bind_param("siis", $now, $breakViolation, $overMinutes, $attendance['attendance_id']);
-                              $stmtUpdate->execute();
+                              hr_exec($sqlUpdate, [$now, $breakViolation, (float) $overMinutes, $attendance['attendance_id']]);
 
                               if ($breakViolation) {
                                   echo "<div class='text-red-500'>Break exceeded allowed {$breakAllowed} minutes by {$overMinutes} minutes.</div>";
@@ -1563,10 +1497,7 @@ if (hr_dt_requested()) {
           WHERE e.employee_id = ?
           ORDER BY s.work_date DESC, a.clock_in DESC
           ";
-          $stmt = $mainConn->prepare($sql);
-          $stmt->bind_param("s", $loggedInEmployeeId);
-          $stmt->execute();
-          $result = $stmt->get_result();
+          $myAttendance = hr_all($sql, [(string) $loggedInEmployeeId]);
 
           // Fetch latest attendance for live display
           $sqlToday = "
@@ -1578,11 +1509,7 @@ if (hr_dt_requested()) {
           ORDER BY a.clock_in DESC
           LIMIT 1
           ";
-          $stmtToday = $mainConn->prepare($sqlToday);
-          $stmtToday->bind_param("s", $loggedInEmployeeId);
-          $stmtToday->execute();
-          $resultToday = $stmtToday->get_result();
-          $latest = $resultToday->fetch_assoc() ?? [];
+          $latest = hr_one($sqlToday, [(string) $loggedInEmployeeId]) ?? [];
           $clockInTime = $latest['clock_in'] ?? null;
           $clockOutTime = $latest['clock_out'] ?? null;
           $breakInTime = $latest['break_in'] ?? null;
@@ -1696,8 +1623,8 @@ if (hr_dt_requested()) {
                     </tr>
                   </thead>
                   <tbody>
-                    <?php if ($result->num_rows > 0): ?>
-                      <?php while ($row = $result->fetch_assoc()): ?>
+                    <?php if ($myAttendance): ?>
+                      <?php foreach ($myAttendance as $row): ?>
                         <tr>
                           <td class="whitespace-nowrap"><?= htmlspecialchars($row['work_date'] ?? '') ?></td>
                           <td class="whitespace-nowrap"><?= htmlspecialchars($row['clock_in'] ?? '') ?></td>
@@ -1716,7 +1643,7 @@ if (hr_dt_requested()) {
                           <td class="whitespace-nowrap"><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
                           <td><?= htmlspecialchars($row['remarks'] ?? '') ?></td>
                         </tr>
-                      <?php endwhile; ?>
+                      <?php endforeach; ?>
                     <?php else: ?>
                       <tr><td colspan="8" class="text-center">No attendance records found.</td></tr>
                     <?php endif; ?>

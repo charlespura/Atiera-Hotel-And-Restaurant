@@ -35,9 +35,8 @@ if (!$hasKey) {
 hr_crypto_key(); // fails early if the key is unusable
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-require HR3_ROOT . '/config/database/employee.php';
-$db = $conn;
-$db->set_charset('utf8mb4');
+require_once HR3_ROOT . '/app/Support/db.php';
+$db = hr_db();
 
 $targets = [
     ['employee_government_ids', 'employee_id', ['sss_no', 'philhealth_no', 'pagibig_no', 'tin']],

@@ -40,7 +40,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     exit;
 }
 
-include HR3_ROOT . '/config/database/main.php';
+require_once HR3_ROOT . '/app/Support/db.php';
+$conn = hr_db();
 
 // Audit trail: written while the session still says who is signing out.
 if ($userId !== '') {

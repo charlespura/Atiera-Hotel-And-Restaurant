@@ -31,10 +31,8 @@ try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     ob_start();
     try {
-        require $root . '/config/database/main.php';
-        $main = $conn;
-        require $root . '/config/database/employee.php';
-        $emp = $conn;
+        require_once $root . '/app/Support/db.php';
+        $main = $emp = hr_db(); // one shared connection for every department
     } finally {
         ob_end_clean();
         ini_set('display_errors', '0');
@@ -288,7 +286,6 @@ try {
     $check('module dataset argument required to be text', $tools->execute(HrModuleDataTools::NAME, ['dataset' => ['x']])['success'] === false);
 
     $main->close();
-    $emp->close();
 } catch (Throwable $error) {
     // Avoid exposing SQL, credentials, or private data even on test failures.
     echo 'FAIL database checks could not complete (' . get_class($error) . ").\n";

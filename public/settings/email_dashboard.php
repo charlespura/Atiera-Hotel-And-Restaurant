@@ -9,8 +9,6 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 
 error_reporting(E_ALL);
 
-include __DIR__ . '/../../config/database/main.php';
-$Main = $conn;
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -37,8 +35,7 @@ $sql = "SELECT
         SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed
         FROM email_log
         WHERE DATE(created_at) = CURDATE()";
-$result = $Main->query($sql);
-$stats['today'] = $result->fetch_assoc();
+$stats['today'] = hr_one($sql);
 
 // Week stats
 $sql = "SELECT
@@ -47,8 +44,7 @@ $sql = "SELECT
         SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed
         FROM email_log
         WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
-$result = $Main->query($sql);
-$stats['week'] = $result->fetch_assoc();
+$stats['week'] = hr_one($sql);
 
 // Latest 50 logs
 $sql = "SELECT el.*, n.title as notification_title, n.source_table
@@ -56,8 +52,7 @@ $sql = "SELECT el.*, n.title as notification_title, n.source_table
         LEFT JOIN notifications n ON el.notification_id = n.notification_id
         ORDER BY el.created_at DESC
         LIMIT 50";
-$result = $Main->query($sql);
-$stats['latest'] = $result->fetch_all(MYSQLI_ASSOC);
+$stats['latest'] = hr_all($sql);
 
 // Get pending notifications count
 $sql = "SELECT COUNT(*) as pending
@@ -66,8 +61,7 @@ $sql = "SELECT COUNT(*) as pending
         WHERE n.is_enabled = 1
         AND el.log_id IS NULL
         AND n.created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)"; // same window as the email job
-$result = $Main->query($sql);
-$pendingCount = $result->fetch_assoc()['pending'];
+$pendingCount = hr_val($sql);
 ?>
 
 

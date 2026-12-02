@@ -9,7 +9,8 @@ require_once __DIR__ . '/../../app/Support/login_security.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/db.php';
+$conn = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 
 $token = (string) ($_GET['token'] ?? '');
 $used = preg_match('/^[a-f0-9]{32,64}$/', $token) === 1 && hr3_auth_exec($conn,

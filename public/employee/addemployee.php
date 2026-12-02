@@ -9,12 +9,6 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Include the database connection file
-include __DIR__ . '/../../config/database/employee.php';
-
-if ($conn->connect_error) {
-    die("Database connection failed: " . $conn->connect_error);
-}
 
 // Initialize variables
 $errors = [];
@@ -23,7 +17,7 @@ $message = '';
 $messageType = '';
 
 // Validation functions
-function validateEmployeeCode($code, $conn) {
+function validateEmployeeCode($code) {
     $errors = [];
     if (empty($code)) {
         $errors[] = "Employee code is required.";
@@ -31,14 +25,9 @@ function validateEmployeeCode($code, $conn) {
         $errors[] = "Employee code can only contain letters, numbers, hyphens, and underscores.";
     } else {
         // Check if employee code already exists
-        $stmt = $conn->prepare("SELECT employee_id FROM employees WHERE employee_code = ?");
-        $stmt->bind_param("s", $code);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        if ($result->num_rows > 0) {
+        if (hr_one("SELECT employee_id FROM employees WHERE employee_code = ?", [(string) $code])) {
             $errors[] = "Employee code already exists. Please use a unique code.";
         }
-        $stmt->close();
     }
     return $errors;
 }
@@ -156,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Validate each field
 
     // Employee Code
-    $codeErrors = validateEmployeeCode($formData['employee_code'], $conn);
+    $codeErrors = validateEmployeeCode($formData['employee_code']);
     $errors = array_merge($errors, $codeErrors);
 
     // Names
@@ -231,13 +220,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $hire_date = empty($formData['hire_date']) ? null : $formData['hire_date'];
         $end_date = !empty($formData['end_date']) ? $formData['end_date'] : null;
 
-        $stmt = $conn->prepare("
+        try {
+            hr_exec("
             INSERT INTO employees
             (employee_id, employee_code, first_name, middle_name, last_name, preferred_name, dob, gender, personal_email, phone, hire_date, end_date, department_id, position_id, contract_type_id, status, salary_currency, salary_amount)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ");
-
-        $stmt->bind_param("sssssssssssssssssd",
+        ", [
             $id,
             $formData['employee_code'],
             $formData['first_name'],
@@ -255,10 +243,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $formData['contract_type_id'],
             $formData['status'],
             $formData['salary_currency'],
-            $formData['salary_amount']
-        );
-
-        if ($stmt->execute()) {
+            (float) $formData['salary_amount'],
+        ]);
             $message = "Employee added successfully!";
             $messageType = "success";
             hr3_audit('employee.employee.create', [
@@ -268,11 +254,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
             // Clear form data on success
             $formData = [];
-        } else {
-            $message = "Error: " . $stmt->error;
+        } catch (mysqli_sql_exception $e) {
+            $message = "Error: " . $e->getMessage();
             $messageType = "error";
         }
-        $stmt->close();
     } else {
         $message = "Please correct the errors below.";
         $messageType = "error";
@@ -280,12 +265,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Fetch dropdown data AFTER form processing but BEFORE HTML output
-$departments = $conn->query("SELECT department_id, name FROM departments ORDER BY name");
-$positions = $conn->query("SELECT position_id, title FROM positions ORDER BY title");
-$contracts = $conn->query("SELECT contract_type_id, name FROM contract_types ORDER BY name");
-$statuses = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY status_id");
-
-// Don't close connection yet - we need it for the dropdowns in HTML
+$departments = hr_all("SELECT department_id, name FROM departments ORDER BY name");
+$positions = hr_all("SELECT position_id, title FROM positions ORDER BY title");
+$contracts = hr_all("SELECT contract_type_id, name FROM contract_types ORDER BY name");
+$statuses = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY status_id");
 ?>
 
 <!DOCTYPE html>
@@ -758,13 +741,12 @@ $statuses = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY
                     <select name="department_id" id="department_id" class="hr-input ui-input" required>
                         <option value="">Select Department</option>
                         <?php
-                        $departments->data_seek(0);
-                        while($d = $departments->fetch_assoc()): ?>
+                        foreach($departments as $d): ?>
                             <option value="<?php echo $d['department_id']; ?>"
                                 <?= (isset($formData['department_id']) && $formData['department_id'] == $d['department_id']) ? 'selected' : '' ?>>
                                 <?php echo htmlspecialchars($d['name']); ?>
                             </option>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     </select>
                 </div>
             </div>
@@ -775,13 +757,12 @@ $statuses = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY
                     <select name="position_id" id="position_id" class="hr-input ui-input" required>
                         <option value="">Select Position</option>
                         <?php
-                        $positions->data_seek(0);
-                        while($p = $positions->fetch_assoc()): ?>
+                        foreach($positions as $p): ?>
                             <option value="<?php echo $p['position_id']; ?>"
                                 <?= (isset($formData['position_id']) && $formData['position_id'] == $p['position_id']) ? 'selected' : '' ?>>
                                 <?php echo htmlspecialchars($p['title']); ?>
                             </option>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     </select>
                 </div>
             </div>
@@ -792,13 +773,12 @@ $statuses = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY
                     <select name="contract_type_id" id="contract_type_id" class="hr-input ui-input">
                         <option value="">Select Contract Type</option>
                         <?php
-                        $contracts->data_seek(0);
-                        while($c = $contracts->fetch_assoc()): ?>
+                        foreach($contracts as $c): ?>
                             <option value="<?php echo $c['contract_type_id']; ?>"
                                 <?= (isset($formData['contract_type_id']) && $formData['contract_type_id'] == $c['contract_type_id']) ? 'selected' : '' ?>>
                                 <?php echo htmlspecialchars($c['name']); ?>
                             </option>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     </select>
                 </div>
             </div>
@@ -809,13 +789,12 @@ $statuses = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY
                     <select name="status" id="status" class="hr-input ui-input" required>
                         <option value="">Select Status</option>
                         <?php
-                        $statuses->data_seek(0);
-                        while($s = $statuses->fetch_assoc()): ?>
+                        foreach($statuses as $s): ?>
                             <option value="<?php echo $s['status_id']; ?>"
                                 <?= (isset($formData['status']) && $formData['status'] == $s['status_id']) ? 'selected' : '' ?>>
                                 <?php echo htmlspecialchars($s['name']); ?>
                             </option>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     </select>
                 </div>
             </div>
@@ -866,7 +845,6 @@ $statuses = $conn->query("SELECT status_id, name FROM employee_statuses ORDER BY
     </div>
 </form>
 
-          <?php $conn->close(); ?>
         </div>
 <?php hr_shell_close(); ?>
 </div>

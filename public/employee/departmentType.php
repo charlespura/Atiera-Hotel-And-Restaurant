@@ -3,8 +3,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
 
 // --- Add Department ---
 if(isset($_POST['add_department'])){
@@ -15,10 +13,7 @@ if(isset($_POST['add_department'])){
     $name = $_POST['name'];
     $description = $_POST['description'];
 
-    $stmt = $empConn->prepare("INSERT INTO departments (department_id, code, name, description, created_at) VALUES (?, ?, ?, ?, NOW())");
-    $stmt->bind_param("ssss", $id, $code, $name, $description);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("INSERT INTO departments (department_id, code, name, description, created_at) VALUES (?, ?, ?, ?, NOW())", [$id, (string) $code, (string) $name, (string) $description]);
 
     header("Location: departmentType.php");
     exit;
@@ -31,10 +26,7 @@ if(isset($_POST['edit_department'])){
     $name = $_POST['name'];
     $description = $_POST['description'];
 
-    $stmt = $empConn->prepare("UPDATE departments SET code=?, name=?, description=? WHERE department_id=?");
-    $stmt->bind_param("ssss", $code, $name, $description, $id);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("UPDATE departments SET code=?, name=?, description=? WHERE department_id=?", [(string) $code, (string) $name, (string) $description, (string) $id]);
 
     header("Location: departmentType.php");
     exit;
@@ -44,10 +36,7 @@ if(isset($_POST['edit_department'])){
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
 if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
     $id = $_POST['delete'];
-    $stmt = $empConn->prepare("DELETE FROM departments WHERE department_id=?");
-    $stmt->bind_param("s", $id);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("DELETE FROM departments WHERE department_id=?", [(string) $id]);
 
     header("Location: departmentType.php");
     exit;
@@ -106,10 +95,10 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
     <tbody>
       <?php
       $sql = "SELECT * FROM `departments` ORDER BY `created_at` DESC";
-      $result = $empConn->query($sql);
+      $rows = hr_all($sql);
 
-      if($result->num_rows > 0){
-          while($row = $result->fetch_assoc()){
+      if($rows){
+          foreach($rows as $row){
               $id = $row['department_id'];
               $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
               $name = htmlspecialchars($row['name'] ?? '', ENT_QUOTES);

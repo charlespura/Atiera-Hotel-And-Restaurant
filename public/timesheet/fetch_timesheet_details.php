@@ -12,10 +12,7 @@ if (!isset($_SESSION['user_id'])) {
   exit;
 }
 
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
+require_once __DIR__ . '/../../app/Support/db.php';
 
 $viewStart = $_GET['view_period_start'] ?? '';
 $viewEnd = $_GET['view_period_end'] ?? '';
@@ -31,7 +28,7 @@ require_once __DIR__ . '/../../app/Support/rbac.php'; // hr_view_scope(): access
 $accessScope = hr_view_scope('timesheet.approve'); // from permissions: 'all', 'department' or 'own'
 // Employees see their own row, department approvers their department (and themselves), HR everyone.
 $employeeScope = $accessScope === 'own' ? ' AND t.user_id = ?' : ($accessScope === 'department' ? ' AND (e.department_id = ? OR t.user_id = ?)' : '');
-$detailsQuery = $mainConn->prepare("
+$detailsSql = "
     SELECT 
         COALESCE(NULLIF(TRIM(CONCAT_WS(' ', NULLIF(e.first_name, ''), NULLIF(e.last_name, ''))), ''), 'N/A') AS employee_name,
         d.name AS department_name,
@@ -52,20 +49,18 @@ $detailsQuery = $mainConn->prepare("
     WHERE DATE(t.period_start) BETWEEN ? AND ?$employeeScope
     GROUP BY t.user_id, e.first_name, e.last_name, d.name, p.title
     ORDER BY e.last_name ASC
-");
-  $userId = $_SESSION['user_id'];
-  if ($accessScope === 'own') {
-    $detailsQuery->bind_param('sss', $viewStart, $viewEnd, $userId);
-  } elseif ($accessScope === 'department') {
-    $myDepartment = (string) ($_SESSION['department_id'] ?? '');
-    $detailsQuery->bind_param('ssss', $viewStart, $viewEnd, $myDepartment, $userId);
-  } else {
-    $detailsQuery->bind_param('ss', $viewStart, $viewEnd);
-  }
-$detailsQuery->execute();
-$details = $detailsQuery->get_result();
+";
+$userId = (string) $_SESSION['user_id'];
+if ($accessScope === 'own') {
+  $detailsParams = [$viewStart, $viewEnd, $userId];
+} elseif ($accessScope === 'department') {
+  $detailsParams = [$viewStart, $viewEnd, (string) ($_SESSION['department_id'] ?? ''), $userId];
+} else {
+  $detailsParams = [$viewStart, $viewEnd];
+}
+$details = hr_all($detailsSql, $detailsParams);
 
-if ($details->num_rows === 0) {
+if (!$details) {
     echo "<p class='text-center text-gray-500 py-4'>No employee records found for this period.</p>";
     exit;
 }
@@ -87,7 +82,7 @@ if ($details->num_rows === 0) {
     </tr>
   </thead>
   <tbody>
-    <?php while ($emp = $details->fetch_assoc()): ?>
+    <?php foreach ($details as $emp): ?>
       <tr class="border-b hover:bg-gray-50">
         <td class="px-4 py-3"><?= htmlspecialchars((string) ($emp['employee_name'] ?? 'N/A'), ENT_QUOTES, 'UTF-8') ?></td>
         <td class="px-4 py-3"><?= htmlspecialchars($emp['department_name'] ?? 'N/A') ?></td>
@@ -98,7 +93,7 @@ if ($details->num_rows === 0) {
         <td class="px-4 py-3 text-red-600 timesheet-details-number"><?= number_format($emp['undertime'], 2) ?> hrs</td>
         <td class="px-4 py-3"><span class="timesheet-period-status" data-status="<?= htmlspecialchars($emp['status']) ?>"><?= htmlspecialchars($emp['status']) ?></span></td>
       </tr>
-    <?php endwhile; ?>
+    <?php endforeach; ?>
   </tbody>
 </table>
 </div>

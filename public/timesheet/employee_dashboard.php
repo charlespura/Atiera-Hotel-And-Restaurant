@@ -18,15 +18,8 @@ if (!isset($_SESSION['employee_id'])) {
 
 $employeeId = $_SESSION['employee_id'];
 
-// ✅ Connect to both databases
-include __DIR__ . '/../../config/database/employee.php'; // employees DB
-$empConn = $conn;
-
-include __DIR__ . '/../../config/database/main.php'; // attendance, claims, leave
-$shiftConn = $conn;
-
 // ================== FETCH EMPLOYEE INFO ================== //
-$empQuery = $empConn->query("
+$employee = hr_one("
     SELECT 
         e.*, 
         d.name AS department_name, 
@@ -36,10 +29,8 @@ $empQuery = $empConn->query("
     LEFT JOIN departments d ON e.department_id = d.department_id
     LEFT JOIN positions p ON e.position_id = p.position_id
     LEFT JOIN contract_types c ON e.contract_type_id = c.contract_type_id
-    WHERE e.employee_id = '$employeeId'
-");
-
-$employee = $empQuery->fetch_assoc();
+    WHERE e.employee_id = ?
+", [(string) $employeeId]);
 
 if (!$employee) {
     die('Employee record not found.');
@@ -48,79 +39,75 @@ if (!$employee) {
 $userId = $employee['user_id']; // ✅ from employees table
 
 // ================== PERSONAL CLAIMS ================== //
-$totalClaims = $shiftConn->query("
-    SELECT COUNT(*) AS c FROM claims WHERE employee_id = '$employeeId'
-")->fetch_assoc()['c'];
+$totalClaims = hr_val("
+    SELECT COUNT(*) AS c FROM claims WHERE employee_id = ?
+", [(string) $employeeId]);
 
-$pendingClaims = $shiftConn->query("
+$pendingClaims = hr_val("
     SELECT COUNT(*) AS c FROM claims 
-    WHERE employee_id = '$employeeId' AND status IN ('Initiated','Submitted')
-")->fetch_assoc()['c'];
+    WHERE employee_id = ? AND status IN ('Initiated','Submitted')
+", [(string) $employeeId]);
 
-$approvedClaims = $shiftConn->query("
+$approvedClaims = hr_val("
     SELECT COUNT(*) AS c FROM claims 
-    WHERE employee_id = '$employeeId' AND status = 'Approved'
-")->fetch_assoc()['c'];
+    WHERE employee_id = ? AND status = 'Approved'
+", [(string) $employeeId]);
 
-$rejectedClaims = $shiftConn->query("
+$rejectedClaims = hr_val("
     SELECT COUNT(*) AS c FROM claims 
-    WHERE employee_id = '$employeeId' AND status = 'Rejected'
-")->fetch_assoc()['c'];
+    WHERE employee_id = ? AND status = 'Rejected'
+", [(string) $employeeId]);
 
-$totalClaimAmount = $shiftConn->query("
+$totalClaimAmount = hr_val("
     SELECT IFNULL(SUM(total_amount),0) AS total 
-    FROM claims WHERE employee_id = '$employeeId'
-")->fetch_assoc()['total'];
+    FROM claims WHERE employee_id = ?
+", [(string) $employeeId]);
 
 // ================== PERSONAL LEAVE ================== //
-$totalLeave = $shiftConn->query("
-    SELECT COUNT(*) AS c FROM leave_requests WHERE employee_id = '$employeeId'
-")->fetch_assoc()['c'];
+$totalLeave = hr_val("
+    SELECT COUNT(*) AS c FROM leave_requests WHERE employee_id = ?
+", [(string) $employeeId]);
 
-$pendingLeave = $shiftConn->query("
+$pendingLeave = hr_val("
     SELECT COUNT(*) AS c FROM leave_requests 
-    WHERE employee_id = '$employeeId' AND status = 'Pending'
-")->fetch_assoc()['c'];
+    WHERE employee_id = ? AND status = 'Pending'
+", [(string) $employeeId]);
 
-$approvedLeave = $shiftConn->query("
+$approvedLeave = hr_val("
     SELECT COUNT(*) AS c FROM leave_requests 
-    WHERE employee_id = '$employeeId' AND status = 'Approved'
-")->fetch_assoc()['c'];
+    WHERE employee_id = ? AND status = 'Approved'
+", [(string) $employeeId]);
 
-$rejectedLeave = $shiftConn->query("
+$rejectedLeave = hr_val("
     SELECT COUNT(*) AS c FROM leave_requests 
-    WHERE employee_id = '$employeeId' AND status = 'Rejected'
-")->fetch_assoc()['c'];
+    WHERE employee_id = ? AND status = 'Rejected'
+", [(string) $employeeId]);
 
 // ================== ATTENDANCE ================== //
-$totalAttendance = $shiftConn->query("
-    SELECT COUNT(*) AS c FROM attendance WHERE user_id = '$userId'
-")->fetch_assoc()['c'];
+$totalAttendance = hr_val("
+    SELECT COUNT(*) AS c FROM attendance WHERE user_id = ?
+", [(string) $userId]);
 
-$presentThisMonth = $shiftConn->query("
+$presentThisMonth = hr_val("
     SELECT COUNT(*) AS c 
     FROM attendance 
-    WHERE user_id = '$userId'
+    WHERE user_id = ?
     AND MONTH(clock_in) = MONTH(CURDATE())
     AND YEAR(clock_in) = YEAR(CURDATE())
-")->fetch_assoc()['c'];
+", [(string) $userId]);
 
 $absentDays = date('t') - $presentThisMonth;
 
 // ================== ATTENDANCE TREND ================== //
 $chartData = [];
-$res = $shiftConn->query("
+$chartData = hr_all("
     SELECT DATE(clock_in) AS d, COUNT(*) AS c
     FROM attendance
-    WHERE user_id = '$userId'
+    WHERE user_id = ?
     GROUP BY DATE(clock_in)
     ORDER BY d DESC
     LIMIT 7
-");
-
-while ($row = $res->fetch_assoc()) {
-    $chartData[] = $row;
-}
+", [(string) $userId]);
 $chartData = array_reverse($chartData);
 $chartLabels = array_column($chartData, 'd');
 $chartCounts = array_column($chartData, 'c');

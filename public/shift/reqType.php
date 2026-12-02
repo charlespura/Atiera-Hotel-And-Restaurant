@@ -8,8 +8,6 @@ error_reporting(E_ALL);
 <?php
 error_reporting(E_ALL);
 
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
 
 $message = ""; // message container
 
@@ -23,29 +21,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         if ($action === 'add' && $type_name) {
-            $stmt = $shiftConn->prepare("INSERT INTO request_types (type_id, type_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())");
-            $stmt->bind_param("ssi", $type_name, $description, $is_active);
-            if ($stmt->execute()) {
-                $message = "Request type $type_name added successfully.";
-                $messageType = "success";
-            }
+            hr_exec("INSERT INTO request_types (type_id, type_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())", [$type_name, (string) $description, $is_active]);
+            $message = "Request type $type_name added successfully.";
+            $messageType = "success";
         }
 
         if ($action === 'edit' && $type_id) {
-            $stmt = $shiftConn->prepare("UPDATE request_types SET type_name=?, description=?, is_active=?, updated_at=NOW() WHERE type_id=?");
-            $stmt->bind_param("ssis", $type_name, $description, $is_active, $type_id);
-            if ($stmt->execute()) {
-                $message = "Request type updated successfully.";
-                $messageType = "success";
-            }
+            hr_exec("UPDATE request_types SET type_name=?, description=?, is_active=?, updated_at=NOW() WHERE type_id=?", [$type_name, (string) $description, $is_active, (string) $type_id]);
+            $message = "Request type updated successfully.";
+            $messageType = "success";
         }
 
         if ($action === 'delete' && $type_id) {
-            $stmt = $shiftConn->prepare("DELETE FROM request_types WHERE type_id=?");
-            $stmt->bind_param("s", $type_id);
-            if ($stmt->execute()) {
-                $message = " Request type deleted.";
-            }
+            hr_exec("DELETE FROM request_types WHERE type_id=?", [(string) $type_id]);
+            $message = " Request type deleted.";
         }
     } catch (mysqli_sql_exception $e) {
         if ($e->getCode() == 1062) { // duplicate entry
@@ -57,12 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Fetch all request types
-$result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DESC");
+$requestTypes = hr_all("SELECT * FROM request_types ORDER BY created_at DESC");
 ?>
 <?php
-if (!$result) {
-    echo " Query error: " . $shiftConn->error;
-} elseif ($result->num_rows === 0) {
+if (!$requestTypes) {
     echo " No request types found in the database.";
 }
 ?>
@@ -116,9 +103,6 @@ if (!$result) {
         </div>
     </form>
 
-    <?php
-$result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DESC");
-?>
 
 <div class="relative -mx-4 sm:-mx-0">
     <!-- Mobile scroll hint -->
@@ -139,8 +123,8 @@ $result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DES
             </thead>
 
             <tbody>
-                <?php if ($result && $result->num_rows > 0): ?>
-                    <?php while ($row = $result->fetch_assoc()): ?>
+                <?php if ($requestTypes): ?>
+                    <?php foreach ($requestTypes as $row): ?>
                         <tr>
                             <td><?= htmlspecialchars($row['type_id']) ?></td>
                             <td><?= htmlspecialchars($row['type_name']) ?></td>
@@ -188,7 +172,7 @@ $result = $shiftConn->query("SELECT * FROM request_types ORDER BY created_at DES
                                 </div>
                             </td>
                         </tr>
-                    <?php endwhile; ?>
+                    <?php endforeach; ?>
                 <?php else: ?>
                     <tr>
                         <td colspan="7" class="text-yellow-600 text-center">

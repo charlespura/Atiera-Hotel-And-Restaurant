@@ -28,12 +28,7 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 
 date_default_timezone_set('Asia/Manila');
 
-// DB connections
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
-$mainConn = $conn;
 
 // Timesheets come from the shared HR3 rules (app/Support/hr3_time.php); only Pending ones are recalculated.
 require_once __DIR__ . '/../../app/Support/hr3_time.php';
@@ -47,37 +42,43 @@ hr3_timesheets_waiting($timesheetsSince); // approvers hear about new timesheets
 
 // --- FILTERS ---
 $filters = [];
+$params = [];
 $where = "";
 
 // Employee filter
 $employeeSearch = $_GET['employee_name'] ?? '';
 if ($accessScope === 'own') {
-    $filters[] = "t.user_id = '".$mainConn->real_escape_string($userId)."'";
+    $filters[] = "t.user_id = ?";
+    $params[] = (string) $userId;
 } elseif ($employeeSearch) {
-    $filters[] = "CONCAT(e.first_name,' ',e.last_name) LIKE '%".$mainConn->real_escape_string($employeeSearch)."%'";
+    $filters[] = "CONCAT(e.first_name,' ',e.last_name) LIKE ?";
+    $params[] = '%' . $employeeSearch . '%';
 }
 
 // Department filter
 $selectedDept = $_GET['department'] ?? '';
-if ($selectedDept) $filters[] = "e.department_id = '".$mainConn->real_escape_string($selectedDept)."'";
+if ($selectedDept) { $filters[] = "e.department_id = ?"; $params[] = (string) $selectedDept; }
 
 // Position filter
 $selectedPos = $_GET['position'] ?? '';
-if ($selectedPos) $filters[] = "e.position_id = '".$mainConn->real_escape_string($selectedPos)."'";
+if ($selectedPos) { $filters[] = "e.position_id = ?"; $params[] = (string) $selectedPos; }
 
 // Status filter
 $selectedStatus = $_GET['status'] ?? '';
-if ($selectedStatus) $filters[] = "t.status = '".$mainConn->real_escape_string($selectedStatus)."'";
+if ($selectedStatus) { $filters[] = "t.status = ?"; $params[] = (string) $selectedStatus; }
 
 // Date range filter
 $startDate = $_GET['start_date'] ?? '';
 $endDate = $_GET['end_date'] ?? '';
 if ($startDate && $endDate) {
-    $filters[] = "t.period_start BETWEEN '".$mainConn->real_escape_string($startDate)."' AND '".$mainConn->real_escape_string($endDate)."'";
+    $filters[] = "t.period_start BETWEEN ? AND ?";
+    array_push($params, (string) $startDate, (string) $endDate);
 } elseif ($startDate) {
-    $filters[] = "t.period_start >= '".$mainConn->real_escape_string($startDate)."'";
+    $filters[] = "t.period_start >= ?";
+    $params[] = (string) $startDate;
 } elseif ($endDate) {
-    $filters[] = "t.period_start <= '".$mainConn->real_escape_string($endDate)."'";
+    $filters[] = "t.period_start <= ?";
+    $params[] = (string) $endDate;
 }
 
 if (!empty($filters)) {
@@ -122,13 +123,10 @@ ORDER BY
     period_start_15 DESC
 ";
 
-$res = $mainConn->query($sql);
+$timesheetRows = hr_all($sql, $params);
 
-// Fetch all departments and positions
-$deptRes = $mainConn->query("SELECT department_id, name FROM departments");
-$posRes = $mainConn->query("SELECT position_id, title FROM positions");
 // Function to generate PDF HTML
-function generateTimesheetHTML($res) {
+function generateTimesheetHTML(array $rows) {
     $totalWorkedHours = 0; // Initialize cumulative total
     $html = '
     <div style="text-align:center; margin-bottom:20px;">
@@ -145,8 +143,8 @@ function generateTimesheetHTML($res) {
         </thead>
         <tbody>';
 
-    if ($res && $res->num_rows > 0) {
-        while($row = $res->fetch_assoc()) {
+    if ($rows) {
+        foreach ($rows as $row) {
             $totalHours = floatval($row['total_hours']);
             $totalWorkedHours += $totalHours; // accumulate total
 
@@ -184,7 +182,7 @@ function generateTimesheetHTML($res) {
 
 // --- HANDLE PDF VIEW ---
 if(isset($_GET['view_pdf'])){
-    $html = generateTimesheetHTML($res);
+    $html = generateTimesheetHTML($timesheetRows);
     // Add buttons inside the PDF view (optional)
     $html .= '
     <div style="margin-top:20px; text-align:center;">
@@ -202,7 +200,7 @@ if(isset($_GET['view_pdf'])){
 
 // --- HANDLE PDF DOWNLOAD ---
 if(isset($_GET['download_pdf'])){
-    $html = generateTimesheetHTML($res); // <-- generate HTML again for download
+    $html = generateTimesheetHTML($timesheetRows); // <-- generate HTML again for download
 
     $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>hr3_mpdf_temp_dir()]);
     require_once HR3_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
@@ -227,11 +225,6 @@ $canEdit = ($accessScope === 'all' || false); // Adjust roles that can approve/r
 
 date_default_timezone_set('Asia/Manila');
 
-// DB connections
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
 
 // === GROUP APPROVE/REJECT HANDLER ===
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) {
@@ -291,7 +284,7 @@ $periodSql = "
     GROUP BY period_start_15, period_end_15
     ORDER BY period_start_15 DESC
 ";
-$periodsQuery = hr_q($periodSql, $periodScopeArgs)->get_result();
+$periods = hr_all($periodSql, $periodScopeArgs);
 ?>
 
 <!DOCTYPE html>
@@ -321,7 +314,7 @@ $periodsQuery = hr_q($periodSql, $periodScopeArgs)->get_result();
                 <section class="timesheet-periods-panel" aria-labelledby="periodsTableHeading">
                     <div class="timesheet-periods-panel-heading">
                         <h2 id="periodsTableHeading">Pay periods</h2>
-                        <span class="timesheet-periods-count"><?php $periodCount = $periodsQuery ? $periodsQuery->num_rows : 0; ?><?= $periodCount ?> <?= $periodCount === 1 ? 'period' : 'periods' ?></span>
+                        <span class="timesheet-periods-count"><?php $periodCount = count($periods); ?><?= $periodCount ?> <?= $periodCount === 1 ? 'period' : 'periods' ?></span>
                     </div>
                     <div class="ui-table-scroll timesheet-periods-scroll" role="region" aria-labelledby="periodsTableHeading" tabindex="0">
                         <table class="ui-table timesheet-periods-table" id="periodsTable" aria-labelledby="periodsTableHeading">
@@ -334,7 +327,7 @@ $periodsQuery = hr_q($periodSql, $periodScopeArgs)->get_result();
                             </thead>
                             <tbody>
                             <?php if ($periodCount > 0): ?>
-                                <?php while ($period = $periodsQuery->fetch_assoc()): ?>
+                                <?php foreach ($periods as $period): ?>
                                     <?php
                                     $uniqueStatuses = array_unique(array_map('trim', explode(',', $period['statuses'])));
                                     $statusLabel = count($uniqueStatuses) === 1 ? reset($uniqueStatuses) : 'Mixed';
@@ -386,7 +379,7 @@ $periodsQuery = hr_q($periodSql, $periodScopeArgs)->get_result();
                                             </div>
                                         </td>
                                     </tr>
-                                <?php endwhile; ?>
+                                <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
                                     <td colspan="3" class="timesheet-periods-empty">

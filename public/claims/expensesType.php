@@ -12,9 +12,6 @@ if (!isset($_SESSION['user_id'])) {
   exit;
 }
 
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
-
 $message = '';
 $messageType = '';
 
@@ -29,15 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$canEditExpenseTypes) {
 elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $deleteId = (string) $_POST['delete'];
     // Used in claims: keep it for the record and switch it off instead.
-    $used = $shiftConn->prepare("SELECT COUNT(*) FROM claim_expenses WHERE expense_type_id = ?");
-    $used->bind_param("s", $deleteId);
-    $used->execute();
-    $inUse = (int) $used->get_result()->fetch_row()[0];
-    $used->close();
-    $stmt = $shiftConn->prepare($inUse ? "UPDATE claim_expense_types SET is_active = 0 WHERE expense_type_id = ?" : "DELETE FROM claim_expense_types WHERE expense_type_id = ?");
-    $stmt->bind_param("s", $deleteId);
-    $stmt->execute();
-    $stmt->close();
+    $inUse = (int) hr_val("SELECT COUNT(*) FROM claim_expenses WHERE expense_type_id = ?", [$deleteId]);
+    hr_exec($inUse ? "UPDATE claim_expense_types SET is_active = 0 WHERE expense_type_id = ?" : "DELETE FROM claim_expense_types WHERE expense_type_id = ?", [$deleteId]);
     $message = $inUse ? 'This expense type is used in claims, so it was switched off instead of deleted.' : 'Expense Type deleted.';
     $messageType = 'success';
 }
@@ -52,25 +42,22 @@ elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($expenseId) {
         // Update existing expense
-        $stmt = $shiftConn->prepare("UPDATE claim_expense_types SET expense_name=?, description=?, is_active=?, max_amount=?, receipt_required=? WHERE expense_type_id=?");
-        $stmt->bind_param("ssidis", $expenseName, $description, $isActive, $maxAmount, $receiptRequired, $expenseId);
-        $stmt->execute();
+        hr_exec("UPDATE claim_expense_types SET expense_name=?, description=?, is_active=?, max_amount=?, receipt_required=? WHERE expense_type_id=?",
+            [$expenseName, $description, $isActive, $maxAmount, $receiptRequired, (string) $expenseId]);
         $message = 'Expense Type updated successfully.';
         $messageType = 'success';
     } else {
         // Add new expense
         $newId = uniqid();
-        $stmt = $shiftConn->prepare("INSERT INTO claim_expense_types (expense_type_id, expense_name, description, is_active, max_amount, receipt_required, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())");
-        $stmt->bind_param("sssidi", $newId, $expenseName, $description, $isActive, $maxAmount, $receiptRequired);
-        $stmt->execute();
+        hr_exec("INSERT INTO claim_expense_types (expense_type_id, expense_name, description, is_active, max_amount, receipt_required, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())",
+            [$newId, $expenseName, $description, $isActive, $maxAmount, $receiptRequired]);
         $message = 'New Expense Type added successfully.';
         $messageType = 'success';
     }
-    $stmt->close();
 }
 
 // ===== FETCH ALL EXPENSES =====
-$expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY created_at DESC");
+$expenses = hr_all("SELECT * FROM claim_expense_types ORDER BY created_at DESC");
 ?>
 
 
@@ -140,7 +127,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
         </tr>
       </thead>
       <tbody>
-        <?php while($r = $expenses->fetch_assoc()): ?>
+        <?php foreach ($expenses as $r): ?>
           <tr>
             <td><?= htmlspecialchars($r['expense_name']) ?></td>
             <td><?= htmlspecialchars($r['description']) ?></td>
@@ -177,7 +164,7 @@ $expenses = $shiftConn->query("SELECT * FROM claim_expense_types ORDER BY create
               </div>
             </td>
           </tr>
-        <?php endwhile; ?>
+        <?php endforeach; ?>
       </tbody>
     </table>
   </div>

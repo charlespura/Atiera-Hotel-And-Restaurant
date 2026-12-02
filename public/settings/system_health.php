@@ -97,12 +97,12 @@ function getMemoryPercent() {
     return round((memory_get_usage(true) / memoryLimitBytes()) * 100, 2);
 }
 
-// DB credentials come from config/database/main.php and employee.php — change them there.
+// DB credentials come from .env through config/database/connection.php (hr_db_config()). The checks below open
+// their own connection on purpose: they test that the database answers right now.
+// 'main' and 'employee' are the same database (atiera_db); both names are kept for the status page.
 function getDBCredentials($dbType) {
-    $files = ['main' => 'main.php', 'employee' => 'employee.php'];
-    if (!isset($files[$dbType])) return null;
-    $hr3DbConfigOnly = true;
-    return require hr3_path('config/database/' . $files[$dbType]);
+    if (!in_array($dbType, ['main', 'employee'], true)) return null;
+    return hr_db_config();
 }
 
 // Database connection check

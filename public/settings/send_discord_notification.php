@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 error_reporting(E_ALL);
 
-require_once __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/db.php';
 
 require_once __DIR__ . '/../../app/Support/env.php';
 // Discord settings from the project's .env through hr3_env() (the old copy-pasted loader read a .env outside the project).
@@ -62,7 +62,7 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
 /**
  * Check if employee has Discord connected and notification enabled
  */
-function checkEmployeeDiscordPreference($conn, $employee_id) {
+function checkEmployeeDiscordPreference($unused, $employee_id) { // first argument kept for older callers
     $sql = "
         SELECT 
             ed.discord_id,
@@ -73,13 +73,6 @@ function checkEmployeeDiscordPreference($conn, $employee_id) {
         WHERE ed.employee_id = ?
     ";
     
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("s", $employee_id);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $data = $result->fetch_assoc();
-    $stmt->close();
-    
-    return $data;
+    return hr_one($sql, [(string) $employee_id]);
 }
 ?>

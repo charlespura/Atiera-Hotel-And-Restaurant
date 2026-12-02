@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
+require_once __DIR__ . '/../../app/Support/db.php';
 error_reporting(E_ALL);
 
 if (!isset($_SESSION['user_id'])) {
@@ -12,29 +13,13 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 require_once __DIR__ . '/../../app/Support/rbac.php'; // hr_view_scope(): access from permissions
 $accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
 
-// Include database connections properly
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;  // Save employee DB connection
-
-include __DIR__ . '/../../config/database/main.php';
-$claimConn = $conn;  // Save main DB connection
-
 
 $amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true;
 
 // Get manager department if needed
 $userDeptId = null;
 if ($accessScope === 'department' && !empty($employeeId)) {
-    $stmt = $empConn->prepare("SELECT department_id FROM employees WHERE employee_id = ?");
-    if ($stmt) {
-        $stmt->bind_param("s", $employeeId);
-        $stmt->execute();
-        $res = $stmt->get_result();
-        if ($row = $res->fetch_assoc()) {
-            $userDeptId = $row['department_id'];
-        }
-        $stmt->close();
-    }
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ?", [(string) $employeeId]);
 }
 
 // Get all filters from POST
@@ -75,7 +60,6 @@ $query = "
 ";
 
 $params = [];
-$types  = "";
 
 // Role-based restrictions
 if ($accessScope === 'department') {
@@ -83,62 +67,52 @@ if ($accessScope === 'department') {
         $query .= " AND 1=0 ";
     } else {
         $query .= " AND e.department_id = ?";
-        $params[] = $userDeptId;
-        $types .= "i";
+        $params[] = (string) $userDeptId; // department IDs are text
     }
 } elseif ($accessScope === 'own') {
     $query .= " AND c.employee_id = ?";
-    $params[] = $employeeId;
-    $types .= "s";
+    $params[] = (string) $employeeId;
 }
 
 // Apply filters
 if (!empty($filters['employee_name'])) {
     $query .= " AND CONCAT(e.first_name, ' ', e.last_name) LIKE ?";
     $params[] = "%" . $filters['employee_name'] . "%";
-    $types .= "s";
 }
 
 if (!empty($filters['reference_id'])) {
     $query .= " AND c.reference_id LIKE ?";
     $params[] = "%" . $filters['reference_id'] . "%";
-    $types .= "s";
 }
 
 if (!empty($filters['department_id'])) {
     $query .= " AND e.department_id = ?";
-    $params[] = $filters['department_id'];
-    $types .= "i";
+    $params[] = (string) $filters['department_id'];
 }
 
 if (!empty($filters['event_type'])) {
     $query .= " AND c.event_type_id IN (SELECT event_type_id FROM claim_event_types WHERE event_name = ?)";
     $params[] = $filters['event_type'];
-    $types .= "s";
 }
 
 if (!empty($filters['status'])) {
     $query .= " AND c.status = ?";
     $params[] = $filters['status'];
-    $types .= "s";
 }
 
 if (!empty($filters['from_date'])) {
     $query .= " AND DATE(c.created_at) >= ?";
     $params[] = $filters['from_date'];
-    $types .= "s";
 }
 
 if (!empty($filters['to_date'])) {
     $query .= " AND DATE(c.created_at) <= ?";
     $params[] = $filters['to_date'];
-    $types .= "s";
 }
 
 if (!empty($filters['currency'])) {
     $query .= " AND c.currency_code = ?";
     $params[] = $filters['currency'];
-    $types .= "s";
 }
 
 // Handle amount range filter
@@ -195,21 +169,11 @@ if ($filters['current_only']) {
 $query .= " GROUP BY c.employee_id ORDER BY employee_name";
 
 // Prepare and execute the query
-$stmt = $claimConn->prepare($query);
-if (!$stmt) {
-    echo '<tr><td colspan="11" class="px-3 py-4 text-center text-red-600">Database error: ' . htmlspecialchars($claimConn->error) . '</td></tr>';
-    exit;
-}
-
-if (!empty($params)) {
-    $stmt->bind_param($types, ...$params);
-}
-$stmt->execute();
-$result = $stmt->get_result();
+$employeeRows = hr_all($query, $params);
 
   {
     // We have results - loop through them
-    while ($emp = $result->fetch_assoc()):
+    foreach ($employeeRows as $emp):
         // Ensure all numeric fields have default values
         $emp['total_claims'] = $emp['total_claims'] ?? 0;
         $emp['initiated_claims'] = $emp['initiated_claims'] ?? 0;
@@ -251,10 +215,6 @@ $result = $stmt->get_result();
     </td>
 </tr>
 <?php 
-    endwhile;
+    endforeach;
 }
-
-$stmt->close();
-$claimConn->close();
-$empConn->close();
 ?>

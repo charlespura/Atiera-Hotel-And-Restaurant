@@ -5,12 +5,7 @@ use Mpdf\Mpdf;
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-/* ---------------- DB CONNECTIONS ---------------- */
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
+require_once HR3_ROOT . '/app/Support/db.php';
 
 /* ---------------- HELPER FUNCTIONS ---------------- */
 function formatHoursWorked($decimalHours) {
@@ -72,13 +67,7 @@ if ($endDate !== '') {
 
 $sql .= " ORDER BY e.employee_id ASC, s.work_date DESC";
 
-$stmt = $mainConn->prepare($sql);
-if ($params) {
-    $types = str_repeat('s', count($params));
-    $stmt->bind_param($types, ...$params);
-}
-$stmt->execute();
-$result = $stmt->get_result();
+$rows = hr_all($sql, $params);
 
 /* ---------------- BUILD HTML ---------------- */
 date_default_timezone_set('Asia/Manila');
@@ -114,8 +103,8 @@ th { background: #f0f0f0; font-size: 9px; }
 <tbody>
 ';
 
-if ($result->num_rows > 0) {
-    while ($row = $result->fetch_assoc()) {
+if (count($rows) > 0) {
+    foreach ($rows as $row) {
         $employeeInfo = '<strong>'.htmlspecialchars($row['employee_name']).'</strong><br>
                          <span class="small">'.htmlspecialchars($row['position']).' • '.htmlspecialchars($row['department_name']).'<br>
                          ID: '.htmlspecialchars($row['employee_id']).'</span>';
@@ -151,5 +140,5 @@ $hrExport = hr_export_begin('attendance_report', 'pdf', 'Employee attendance rep
 hr_export_protect_mpdf($mpdf, $hrExport);
 
 $mpdf->WriteHTML($html);
-hr_export_finish_mpdf($mpdf, $hrExport, 'Employee_Attendance_Report.pdf', ['rows' => $result->num_rows]);
+hr_export_finish_mpdf($mpdf, $hrExport, 'Employee_Attendance_Report.pdf', ['rows' => count($rows)]);
 ?>

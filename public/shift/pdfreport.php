@@ -43,11 +43,6 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 
 
 <?php
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
-
 $selected_department = (string) ($_GET['department'] ?? '');
 $selected_role = (string) ($_GET['role'] ?? '');
 $week_start_input = (string) ($_GET['week_start'] ?? date('Y-m-d', strtotime('monday this week')));
@@ -64,33 +59,26 @@ if (hr_scope('schedule.manage') !== 'all' && hr_scope('schedule.view') !== 'all'
 // Fetch department name
 $department_name = '';
 if ($selected_department) {
-    $deptRes = hr_q("SELECT name FROM departments WHERE department_id = ? LIMIT 1", [$selected_department])->get_result();
-    if ($deptRes && $deptRes->num_rows > 0) {
-        $department_name = $deptRes->fetch_assoc()['name'];
-    }
+    $department_name = (string) (hr_val("SELECT name FROM departments WHERE department_id = ? LIMIT 1", [$selected_department]) ?? '');
 }
 
 // Fetch role title
 $role_name = '';
 if ($selected_role) {
-    $roleRes = hr_q("SELECT title FROM positions WHERE position_id = ? LIMIT 1", [$selected_role])->get_result();
-    if ($roleRes && $roleRes->num_rows > 0) {
-        $role_name = $roleRes->fetch_assoc()['title'];
-    }
+    $role_name = (string) (hr_val("SELECT title FROM positions WHERE position_id = ? LIMIT 1", [$selected_role]) ?? '');
 }
 
 // Get employees for role
 $employees = [];
 if ($selected_role) {
-    $employees = hr_q("SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname FROM employees
+    $employees = hr_all("SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname FROM employees
                         WHERE position_id = ? AND (? = '' OR department_id = ?) ORDER BY first_name",
-        [$selected_role, $selected_department, $selected_department])->get_result();
+        [$selected_role, $selected_department, $selected_department]);
 }
 
 // Get shifts
 $shiftsArray = [];
-$shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time");
-while($row = $shiftsResult->fetch_assoc()){
+foreach(hr_all("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time") as $row){
     $shiftsArray[$row['shift_id']] = $row;
 }
 
@@ -106,8 +94,7 @@ $notes = [];
 if ($selected_role) {
     $dayStart = $days[0];
     $dayEnd = end($days);
-    $res = hr_q("SELECT employee_id, shift_id, work_date, notes FROM employee_schedules WHERE work_date BETWEEN ? AND ?", [$dayStart, $dayEnd])->get_result();
-    while($row = $res->fetch_assoc()){
+    foreach(hr_all("SELECT employee_id, shift_id, work_date, notes FROM employee_schedules WHERE work_date BETWEEN ? AND ?", [$dayStart, $dayEnd]) as $row){
         $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
         $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
     }
@@ -150,8 +137,8 @@ if ($selected_role) {
 </thead>
 
         <tbody>
-            <?php if($employees->num_rows > 0): ?>
-                <?php while($emp=$employees->fetch_assoc()): ?>
+            <?php if($employees): ?>
+                <?php foreach($employees as $emp): ?>
                     <tr class="bg-white">
                         <td class="border border-gray-300 px-4 py-2 sticky left-0 bg-white font-medium z-10 w-40">
                             <?= htmlspecialchars($emp['fullname']) ?>
@@ -177,7 +164,7 @@ if ($selected_role) {
                             </td>
                         <?php endforeach; ?>
                     </tr>
-                <?php endwhile; ?>
+                <?php endforeach; ?>
             <?php else: ?>
                 <tr>
                     <td colspan="<?= count($days)+1 ?>" class="text-center px-4 py-2">No employees found for this role.</td>

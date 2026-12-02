@@ -13,10 +13,6 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../../config/heartbeat.php';
 updateModuleHeartbeat('User Management');
 
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
 
 if (!function_exists('formatDateDisplay')) {
     function formatDateDisplay($value) {
@@ -51,7 +47,7 @@ $profile = [
 ];
 
 if ($userId) {
-    $stmt = $mainConn->prepare(
+    $row = hr_one(
         "SELECT u.username, u.email, u.reference_image, u.is_verified, u.created_at,
                 r.name AS role_name,
                 p.first_name, p.last_name, p.phone, p.address, p.timezone, p.locale
@@ -60,12 +56,10 @@ if ($userId) {
          LEFT JOIN roles r ON ur.role_id = r.role_id
          LEFT JOIN user_profiles p ON u.user_id = p.user_id
          WHERE u.user_id = ?
-         LIMIT 1"
+         LIMIT 1",
+        [(string) $userId]
     );
-    $stmt->bind_param('s', $userId);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    if ($result && $row = $result->fetch_assoc()) {
+    if ($row) {
         $profile = array_merge($profile, [
             'first_name' => $row['first_name'] ?? '',
             'last_name' => $row['last_name'] ?? '',
@@ -81,23 +75,19 @@ if ($userId) {
             'created_at' => $row['created_at'] ?? null,
         ]);
     }
-    $stmt->close();
 
     if (!empty($employeeId)) {
-        $deptStmt = $empConn->prepare(
+        $deptRow = hr_one(
             "SELECT d.name AS department_name
              FROM employees e
              LEFT JOIN departments d ON e.department_id = d.department_id
              WHERE e.employee_id = ?
-             LIMIT 1"
+             LIMIT 1",
+            [(string) $employeeId]
         );
-        $deptStmt->bind_param('s', $employeeId);
-        $deptStmt->execute();
-        $deptResult = $deptStmt->get_result();
-        if ($deptRow = $deptResult->fetch_assoc()) {
+        if ($deptRow) {
             $profile['department'] = $deptRow['department_name'] ?? $profile['department'];
         }
-        $deptStmt->close();
     }
 }
 
@@ -122,7 +112,7 @@ $employeeDetails = [
 ];
 
 if (!empty($employeeId)) {
-    $detailsStmt = $empConn->prepare(
+    $detailsRow = hr_one(
         "SELECT e.employee_code, e.first_name, e.middle_name, e.last_name, e.preferred_name,
                 e.dob, e.gender, e.personal_email, e.phone, e.hire_date, e.end_date,
                 e.salary_currency, e.salary_amount,
@@ -136,12 +126,10 @@ if (!empty($employeeId)) {
          LEFT JOIN employee_statuses es ON e.status = es.status_id
          LEFT JOIN departments d ON e.department_id = d.department_id
          WHERE e.employee_id = ?
-         LIMIT 1"
+         LIMIT 1",
+        [(string) $employeeId]
     );
-    $detailsStmt->bind_param('s', $employeeId);
-    $detailsStmt->execute();
-    $detailsResult = $detailsStmt->get_result();
-    if ($detailsResult && $detailsRow = $detailsResult->fetch_assoc()) {
+    if ($detailsRow) {
         $employeeDetails = array_merge($employeeDetails, [
             'employee_code' => $detailsRow['employee_code'] ?? $employeeDetails['employee_code'],
             'first_name' => $detailsRow['first_name'] ?: $employeeDetails['first_name'],
@@ -163,7 +151,6 @@ if (!empty($employeeId)) {
         ]);
         $profile['department'] = $detailsRow['department_name'] ?? $profile['department'];
     }
-    $detailsStmt->close();
 }
 
 $formattedSalaryAmount = $employeeDetails['salary_amount'];

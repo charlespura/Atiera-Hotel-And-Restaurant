@@ -371,8 +371,8 @@ function hr3_audit_db(): ?mysqli
     }
     $db = null;
     try {
-        $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/main.php';
+        require_once HR3_ROOT . '/app/Support/db.php';
+        $config = hr_db_config(); // its own connection on purpose: audit rows survive a page's rolled-back transaction
         $connection = @new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
         if ($connection->connect_errno) {
             error_log('Audit log connection failed: ' . $connection->connect_error);

@@ -1,36 +1,32 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
 require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-include __DIR__ . '/../../config/database/main.php';
 
 /* ======================
    HANDLE ADD / UPDATE
 ====================== */
 if (isset($_POST['save'])) {
     $id = $_POST['id'] ?? '';
-    $office_name = $_POST['office_name'];
-    $latitude = $_POST['latitude'];
-    $longitude = $_POST['longitude'];
-    $allowed_radius = $_POST['allowed_radius'];
+    $office_name = (string) $_POST['office_name'];
+    $latitude = (float) $_POST['latitude'];
+    $longitude = (float) $_POST['longitude'];
+    $allowed_radius = (int) $_POST['allowed_radius'];
 
     if ($id) {
         // UPDATE
-        $stmt = $conn->prepare("
+        hr_exec("
             UPDATE office_locations 
             SET office_name=?, latitude=?, longitude=?, allowed_radius=? 
             WHERE id=?
-        ");
-        $stmt->bind_param("sddii", $office_name, $latitude, $longitude, $allowed_radius, $id);
+        ", [$office_name, $latitude, $longitude, $allowed_radius, (int) $id]);
     } else {
         // INSERT
-        $stmt = $conn->prepare("
+        hr_exec("
             INSERT INTO office_locations (office_name, latitude, longitude, allowed_radius) 
             VALUES (?, ?, ?, ?)
-        ");
-        $stmt->bind_param("sddi", $office_name, $latitude, $longitude, $allowed_radius);
+        ", [$office_name, $latitude, $longitude, $allowed_radius]);
     }
 
-    $stmt->execute();
     header("Location: manageAllowedLocation.php");
     exit;
 }
@@ -41,9 +37,7 @@ if (isset($_POST['save'])) {
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $id = $_POST['delete'];
-    $stmt = $conn->prepare("DELETE FROM office_locations WHERE id=?");
-    $stmt->bind_param("i", $id);
-    $stmt->execute();
+    hr_exec("DELETE FROM office_locations WHERE id=?", [(int) $id]);
     header("Location: manageAllowedLocation.php");
     exit;
 }
@@ -54,16 +48,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
 $editData = null;
 if (isset($_GET['edit'])) {
     $id = $_GET['edit'];
-    $stmt = $conn->prepare("SELECT * FROM office_locations WHERE id=?");
-    $stmt->bind_param("i", $id);
-    $stmt->execute();
-    $editData = $stmt->get_result()->fetch_assoc();
+    $editData = hr_one("SELECT * FROM office_locations WHERE id=?", [(int) $id]);
 }
 
 /* ======================
    FETCH ALL RECORDS
 ====================== */
-$result = $conn->query("SELECT * FROM office_locations ORDER BY id DESC");
+$locations = hr_all("SELECT * FROM office_locations ORDER BY id DESC");
 ?>
 
 <!DOCTYPE html>
@@ -133,7 +124,7 @@ $result = $conn->query("SELECT * FROM office_locations ORDER BY id DESC");
     </tr>
     </thead>
     <tbody>
-    <?php while ($row = $result->fetch_assoc()): ?>
+    <?php foreach ($locations as $row): ?>
     <tr>
         <td><?= (int) $row['id'] ?></td>
         <td><?= htmlspecialchars($row['office_name']) ?></td>
@@ -148,7 +139,7 @@ $result = $conn->query("SELECT * FROM office_locations ORDER BY id DESC");
             </div>
         </td>
     </tr>
-    <?php endwhile; ?>
+    <?php endforeach; ?>
     </tbody>
 </table>
 </div>
