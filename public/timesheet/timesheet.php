@@ -44,12 +44,7 @@ $canEdit = $accessScope !== 'own';
 
 date_default_timezone_set('Asia/Manila');
 
-// DB connections
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
-$mainConn = $conn;
 
 // Timesheets are made from attendance and approved leave by the shared HR3 rules (app/Support/hr3_time.php):
 // late, undertime and overtime against the shift, and only Pending timesheets are ever recalculated.
@@ -79,31 +74,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['timesheet_action'], 
 
 // --- FILTERS ---
 $filters = [];
+$params = [];
 
 // Employees: only their own
 if ($accessScope === 'own') {
-    $filters[] = "t.user_id = '" . $mainConn->real_escape_string($userId) . "'";
+    $filters[] = "t.user_id = ?";
+    $params[] = (string) $userId;
 }
 
 // Managers: only employees in their department
 elseif ($accessScope === 'department' && $userDepartmentId) {
-    $filters[] = "e.department_id = '" . $mainConn->real_escape_string($userDepartmentId) . "'";
+    $filters[] = "e.department_id = ?";
+    $params[] = (string) $userDepartmentId;
 }
 
 // Admin: no restriction
 
 // Additional GET filters
 if (!empty($_GET['employee_name'])) {
-    $filters[] = "CONCAT(e.first_name,' ',e.last_name) LIKE '%".$mainConn->real_escape_string($_GET['employee_name'])."%'";
+    $filters[] = "CONCAT(e.first_name,' ',e.last_name) LIKE ?";
+    $params[] = '%' . $_GET['employee_name'] . '%';
 }
 if (!empty($_GET['department'])) {
-    $filters[] = "e.department_id = '".$mainConn->real_escape_string($_GET['department'])."'";
+    $filters[] = "e.department_id = ?";
+    $params[] = (string) $_GET['department'];
 }
 if (!empty($_GET['position'])) {
-    $filters[] = "e.position_id = '".$mainConn->real_escape_string($_GET['position'])."'";
+    $filters[] = "e.position_id = ?";
+    $params[] = (string) $_GET['position'];
 }
 if (!empty($_GET['status'])) {
-    $filters[] = "t.status = '".$mainConn->real_escape_string($_GET['status'])."'";
+    $filters[] = "t.status = ?";
+    $params[] = (string) $_GET['status'];
 }
 // Without dates the page shows the last 31 days, not every timesheet ever (the page grew to megabytes and slowed
 // down every month). Pick older dates in the filter to see them.
@@ -121,11 +123,13 @@ if (!empty($_GET['start_date']) && empty($_GET['end_date'])) {
     $_GET['end_date'] = date('Y-m-d');
 }
 if (!empty($_GET['start_date']) && !empty($_GET['end_date'])) {
-    $filters[] = "t.period_start BETWEEN '".$mainConn->real_escape_string($_GET['start_date'])."' AND '".$mainConn->real_escape_string($_GET['end_date'])."'";
+    $filters[] = "t.period_start BETWEEN ? AND ?";
+    array_push($params, $_GET['start_date'], $_GET['end_date']);
 }
 if (!empty($_GET['id'])) {
-    $requestedId = $mainConn->real_escape_string($_GET['id']);
-    $filters[] = "(t.timesheet_id = '".$requestedId."' OR t.schedule_id = '".$requestedId."')";
+    $requestedId = (string) $_GET['id'];
+    $filters[] = "(t.timesheet_id = ? OR t.schedule_id = ?)";
+    array_push($params, $requestedId, $requestedId);
 } else {
     $requestedId = '';
 }
@@ -147,14 +151,13 @@ $where
 ORDER BY t.period_start DESC
 ";
 
-$res = $mainConn->query($sql);
+$rows = hr_all($sql, $params);
 
-// Fetch all departments and positions
-$deptRes = $mainConn->query("SELECT department_id, name FROM departments");
-$posRes = $mainConn->query("SELECT position_id, title FROM positions");
+// Fetch all departments
+$departments = hr_all("SELECT department_id, name FROM departments");
 
 // Function to generate PDF HTML
-function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') {
+function generateTimesheetHTML(array $rows, $filters = [], $role = '', $userName = '') {
     $totalWorkedHours = 0;
     $totalOvertime = 0;
     $totalUndertime = 0;
@@ -164,9 +167,8 @@ function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') 
     $rejectedCount = 0;
     
     // Calculate totals and counts
-    if ($res && $res->num_rows > 0) {
-        $res->data_seek(0);
-        while ($row = $res->fetch_assoc()) {
+    if ($rows) {
+        foreach ($rows as $row) {
             $totalWorkedHours += floatval($row['total_hours']);
             $totalOvertime += floatval($row['overtime_hours']);
             $totalUndertime += floatval($row['undertime_hours']);
@@ -178,7 +180,6 @@ function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') 
                 case 'Rejected': $rejectedCount++; break;
             }
         }
-        $res->data_seek(0);
     }
     
     // Format filter information
@@ -506,7 +507,7 @@ function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') 
         <div class="summary-box">
             <div class="summary-item">
                 <div class="summary-label">Total Entries</div>
-                <div class="summary-value">' . ($res ? $res->num_rows : 0) . '</div>
+                <div class="summary-value">' . count($rows) . '</div>
                 <div class="summary-sub">Records</div>
             </div>
             <div class="summary-item">
@@ -516,7 +517,7 @@ function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') 
             </div>
             <div class="summary-item">
                 <div class="summary-label">Daily Avg</div>
-                <div class="summary-value">' . number_format($totalWorkedHours / max(1, ($res ? $res->num_rows : 1)), 1) . '</div>
+                <div class="summary-value">' . number_format($totalWorkedHours / max(1, count($rows)), 1) . '</div>
                 <div class="summary-sub">Hrs/Entry</div>
             </div>
             <div class="summary-item">
@@ -531,17 +532,17 @@ function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') 
             <div class="stat-card green">
                 <div class="stat-title">✓ APPROVED</div>
                 <div class="stat-number">' . $approvedCount . '</div>
-                <div style="font-size: 7pt; margin-top: 3px; color: #28a745;">' . number_format($approvedCount / max(1, $res->num_rows) * 100, 1) . '%</div>
+                <div style="font-size: 7pt; margin-top: 3px; color: #28a745;">' . number_format($approvedCount / max(1, count($rows)) * 100, 1) . '%</div>
             </div>
             <div class="stat-card yellow">
                 <div class="stat-title">⏳ PENDING</div>
                 <div class="stat-number">' . $pendingCount . '</div>
-                <div style="font-size: 7pt; margin-top: 3px; color: #856404;">' . number_format($pendingCount / max(1, $res->num_rows) * 100, 1) . '%</div>
+                <div style="font-size: 7pt; margin-top: 3px; color: #856404;">' . number_format($pendingCount / max(1, count($rows)) * 100, 1) . '%</div>
             </div>
             <div class="stat-card red">
                 <div class="stat-title">✗ REJECTED</div>
                 <div class="stat-number">' . $rejectedCount . '</div>
-                <div style="font-size: 7pt; margin-top: 3px; color: #dc3545;">' . number_format($rejectedCount / max(1, $res->num_rows) * 100, 1) . '%</div>
+                <div style="font-size: 7pt; margin-top: 3px; color: #dc3545;">' . number_format($rejectedCount / max(1, count($rows)) * 100, 1) . '%</div>
             </div>
             <div class="stat-card blue">
                 <div class="stat-title">⚡ OVERTIME</div>
@@ -572,8 +573,8 @@ function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') 
             </thead>
             <tbody>';
 
-    if ($res && $res->num_rows > 0) {
-        while ($row = $res->fetch_assoc()) {
+    if ($rows) {
+        foreach ($rows as $row) {
             $totalHours = floatval($row['total_hours']);
             $hours = floor($totalHours);
             $minutes = round(($totalHours - $hours) * 60);
@@ -676,15 +677,15 @@ function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') 
                             <table style="width: 100%; border: none; font-size: 7.5pt; margin: 0;">
                                 <tr>
                                     <td style="border: none; padding: 2px 0;">Approved:</td>
-                                    <td style="border: none; text-align: right; font-weight: bold;">' . $approvedCount . ' (' . number_format($approvedCount / max(1, $res->num_rows) * 100, 1) . '%)</td>
+                                    <td style="border: none; text-align: right; font-weight: bold;">' . $approvedCount . ' (' . number_format($approvedCount / max(1, count($rows)) * 100, 1) . '%)</td>
                                 </tr>
                                 <tr>
                                     <td style="border: none; padding: 2px 0;">Pending:</td>
-                                    <td style="border: none; text-align: right; font-weight: bold;">' . $pendingCount . ' (' . number_format($pendingCount / max(1, $res->num_rows) * 100, 1) . '%)</td>
+                                    <td style="border: none; text-align: right; font-weight: bold;">' . $pendingCount . ' (' . number_format($pendingCount / max(1, count($rows)) * 100, 1) . '%)</td>
                                 </tr>
                                 <tr>
                                     <td style="border: none; padding: 2px 0;">Rejected:</td>
-                                    <td style="border: none; text-align: right; font-weight: bold;">' . $rejectedCount . ' (' . number_format($rejectedCount / max(1, $res->num_rows) * 100, 1) . '%)</td>
+                                    <td style="border: none; text-align: right; font-weight: bold;">' . $rejectedCount . ' (' . number_format($rejectedCount / max(1, count($rows)) * 100, 1) . '%)</td>
                                 </tr>
                                 <tr>
                                     <td style="border: none; padding: 2px 0;">Overtime Rate:</td>
@@ -747,7 +748,7 @@ function generateTimesheetHTML($res, $filters = [], $role = '', $userName = '') 
 }
 
 // Function to generate Excel file
-function generateTimesheetExcel($res, $filters = [], $userName = '') {
+function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
     $spreadsheet = new Spreadsheet();
     $sheet = $spreadsheet->getActiveSheet();
     
@@ -792,9 +793,8 @@ function generateTimesheetExcel($res, $filters = [], $userName = '') {
     $approvedCount = 0;
     $rejectedCount = 0;
     
-    if ($res && $res->num_rows > 0) {
-        $res->data_seek(0);
-        while ($dataRow = $res->fetch_assoc()) {
+    if ($rows) {
+        foreach ($rows as $dataRow) {
             $totalWorkedHours += floatval($dataRow['total_hours']);
             $totalOvertime += floatval($dataRow['overtime_hours']);
             $totalUndertime += floatval($dataRow['undertime_hours']);
@@ -806,14 +806,13 @@ function generateTimesheetExcel($res, $filters = [], $userName = '') {
                 case 'Rejected': $rejectedCount++; break;
             }
         }
-        $res->data_seek(0);
     }
     
     // Add summary section
     $sheet->setCellValue('A' . $row, 'SUMMARY STATISTICS');
     $row++;
     $sheet->setCellValue('A' . $row, 'Total Entries:');
-    $sheet->setCellValue('B' . $row, $res->num_rows);
+    $sheet->setCellValue('B' . $row, count($rows));
     $row++;
     $sheet->setCellValue('A' . $row, 'Total Hours Worked:');
     $sheet->setCellValue('B' . $row, number_format($totalWorkedHours, 2) . ' hrs');
@@ -832,13 +831,13 @@ function generateTimesheetExcel($res, $filters = [], $userName = '') {
     $sheet->setCellValue('A' . $row, 'STATUS DISTRIBUTION');
     $row++;
     $sheet->setCellValue('A' . $row, 'Approved:');
-    $sheet->setCellValue('B' . $row, $approvedCount . ' (' . number_format($approvedCount / max(1, $res->num_rows) * 100, 1) . '%)');
+    $sheet->setCellValue('B' . $row, $approvedCount . ' (' . number_format($approvedCount / max(1, count($rows)) * 100, 1) . '%)');
     $row++;
     $sheet->setCellValue('A' . $row, 'Pending:');
-    $sheet->setCellValue('B' . $row, $pendingCount . ' (' . number_format($pendingCount / max(1, $res->num_rows) * 100, 1) . '%)');
+    $sheet->setCellValue('B' . $row, $pendingCount . ' (' . number_format($pendingCount / max(1, count($rows)) * 100, 1) . '%)');
     $row++;
     $sheet->setCellValue('A' . $row, 'Rejected:');
-    $sheet->setCellValue('B' . $row, $rejectedCount . ' (' . number_format($rejectedCount / max(1, $res->num_rows) * 100, 1) . '%)');
+    $sheet->setCellValue('B' . $row, $rejectedCount . ' (' . number_format($rejectedCount / max(1, count($rows)) * 100, 1) . '%)');
     $row += 2;
     
     // Table headers
@@ -874,9 +873,8 @@ function generateTimesheetExcel($res, $filters = [], $userName = '') {
     
     // Data rows
     $dataRow = $row + 1;
-    if ($res && $res->num_rows > 0) {
-        $res->data_seek(0);
-        while ($data = $res->fetch_assoc()) {
+    if ($rows) {
+        foreach ($rows as $data) {
             $totalHours = floatval($data['total_hours']);
             $hours = floor($totalHours);
             $minutes = round(($totalHours - $hours) * 60);
@@ -962,7 +960,7 @@ if(isset($_GET['export'])) {
     ORDER BY t.period_start DESC
     ";
     
-    $exportRes = $mainConn->query($exportSql);
+    $exportRows = hr_all($exportSql, $params);
     
     // Collect active filters for display
     $activeFilters = [
@@ -977,11 +975,11 @@ if(isset($_GET['export'])) {
     // One-time password, watermark and export register (Settings > Export protection).
     require_once HR3_ROOT . '/app/Support/export.php';
     $hrExport = hr_export_begin('timesheet_report', $exportType === 'excel' ? 'xlsx' : (string) $exportType, 'Timesheet report');
-    $hrMeta = ['rows' => $exportRes ? $exportRes->num_rows : 0, 'filters' => array_filter($activeFilters)];
+    $hrMeta = ['rows' => count($exportRows), 'filters' => array_filter($activeFilters)];
 
     if ($exportType == 'pdf') {
         // Generate PDF
-        $html = generateTimesheetHTML($exportRes, $activeFilters, $accessScope, $userName);
+        $html = generateTimesheetHTML($exportRows, $activeFilters, $accessScope, $userName);
 
         // Generate PDF with LONG BOND PAPER - PORTRAIT settings
         $mpdf = new Mpdf([
@@ -1005,7 +1003,7 @@ if(isset($_GET['export'])) {
         hr_export_finish_mpdf($mpdf, $hrExport, 'Timesheet_Report_' . date('Y-m-d') . '.pdf', $hrMeta);
 
     } elseif ($exportType == 'excel') {
-        $spreadsheet = generateTimesheetExcel($exportRes, $activeFilters, $userName);
+        $spreadsheet = generateTimesheetExcel($exportRows, $activeFilters, $userName);
         hr_export_mark_spreadsheet($spreadsheet, $hrExport);
         $tmpXlsx = hr_export_temp_file();
         (new Xlsx($spreadsheet))->save($tmpXlsx);
@@ -1023,9 +1021,8 @@ if(isset($_GET['export'])) {
         fputcsv($output, ['Employee', 'Department', 'Position', 'Work Date', 'Total Hours', 'Overtime', 'Undertime', 'Break Hours', 'Status', 'Remarks']);
 
         // Add data
-        if ($exportRes && $exportRes->num_rows > 0) {
-            $exportRes->data_seek(0);
-            while ($row = $exportRes->fetch_assoc()) {
+        if ($exportRows) {
+            foreach ($exportRows as $row) {
                 $totalHours = floatval($row['total_hours']);
                 $hours = floor($totalHours);
                 $minutes = round(($totalHours - $hours) * 60);
@@ -1087,33 +1084,26 @@ $endDate        = $_GET['end_date'] ?? '';
 
 // Admin sees every position; a manager only the positions in their department.
 if ($accessScope === 'all') {
-    $posStmt = $empConn->prepare("SELECT position_id, title FROM positions ORDER BY title");
+    $positions = hr_all("SELECT position_id, title FROM positions ORDER BY title");
 } else {
-    $posStmt = $empConn->prepare("
+    $positions = hr_all("
         SELECT DISTINCT p.position_id, p.title
         FROM positions p
         JOIN employees e ON e.position_id = p.position_id
         WHERE e.department_id = ?
         ORDER BY p.title
-    ");
-    $posStmt->bind_param("s", $userDeptId);
+    ", [(string) $userDeptId]);
 }
-$posStmt->execute();
-$posRes = $posStmt->get_result();
 
 // Totals for the cards, from the filtered rows
-$totalEntries = $res ? $res->num_rows : 0;
+$totalEntries = count($rows);
 $totalHoursSum = 0;
 $pendingCount = 0;
 $totalOvertime = 0;
-if ($res && $totalEntries > 0) {
-    $res->data_seek(0);
-    while ($row = $res->fetch_assoc()) {
-        $totalHoursSum += floatval($row['total_hours']);
-        if ($row['status'] == 'Pending') $pendingCount++;
-        $totalOvertime += floatval($row['overtime_hours']);
-    }
-    $res->data_seek(0);
+foreach ($rows as $row) {
+    $totalHoursSum += floatval($row['total_hours']);
+    if ($row['status'] == 'Pending') $pendingCount++;
+    $totalOvertime += floatval($row['overtime_hours']);
 }
 
 $statusBadge = static fn ($status) => $status === 'Approved' ? 'bg-green-100 text-green-700'
@@ -1179,12 +1169,10 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                         <label for="filterDepartment">Department</label>
                         <select id="filterDepartment" name="department" class="hr-input" onchange="this.form.submit()" <?= $accessScope === 'department' ? 'disabled' : '' ?>>
                             <option value="">All</option>
-                            <?php if ($deptRes) {
-                                $deptRes->data_seek(0);
-                                while ($dept = $deptRes->fetch_assoc()):
+                            <?php foreach ($departments as $dept):
                                     if ($accessScope === 'department' && $dept['department_id'] != $userDeptId) continue; ?>
                                 <option value="<?= htmlspecialchars($dept['department_id']) ?>" <?= $selectedDept == $dept['department_id'] ? 'selected' : '' ?>><?= htmlspecialchars($dept['name']) ?></option>
-                            <?php endwhile; } ?>
+                            <?php endforeach; ?>
                         </select>
                         <?php if ($accessScope === 'department'): ?>
                             <input type="hidden" name="department" value="<?= htmlspecialchars($userDeptId) ?>">
@@ -1195,9 +1183,9 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                         <label for="filterPosition">Position</label>
                         <select id="filterPosition" name="position" class="hr-input" onchange="this.form.submit()">
                             <option value="">All</option>
-                            <?php while ($pos = $posRes->fetch_assoc()): ?>
+                            <?php foreach ($positions as $pos): ?>
                                 <option value="<?= htmlspecialchars($pos['position_id']) ?>" <?= $selectedPos == $pos['position_id'] ? 'selected' : '' ?>><?= htmlspecialchars($pos['title']) ?></option>
-                            <?php endwhile; ?>
+                            <?php endforeach; ?>
                         </select>
                     </div>
 
@@ -1278,8 +1266,8 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                             </tr>
                         </thead>
                         <tbody>
-                        <?php if ($res && $res->num_rows > 0): ?>
-                            <?php while ($row = $res->fetch_assoc()):
+                        <?php if ($rows): ?>
+                            <?php foreach ($rows as $row):
                                 $isHighlighted = $requestedId && ($row['timesheet_id'] === $requestedId || $row['schedule_id'] === $requestedId);
                                 $isFinal = in_array($row['status'], ['Approved', 'Rejected']);
                                 $ot = floatval($row['overtime_hours'] ?? 0);
@@ -1334,7 +1322,7 @@ $thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 upp
                                     <?php endif; ?>
                                 </td>
                             </tr>
-                            <?php endwhile; ?>
+                            <?php endforeach; ?>
                         <?php endif; ?>
                         </tbody>
                     </table>
