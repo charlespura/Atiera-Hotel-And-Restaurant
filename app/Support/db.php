@@ -3,6 +3,7 @@
  * The database for every department (atiera_db). Settings come from config/database/connection.php, which reads .env.
  *
  *   hr_db()                     the one shared mysqli connection of this request (opened on first use)
+ *   hr_db_config()              the settings only (host, user, pass, db), for a separate connection on purpose
  *   hr_all($sql, [$a, $b])      every row, as associative arrays
  *   hr_one($sql, [...])         the first row, or null
  *   hr_val($sql, [...])         the first column of the first row, or null
@@ -20,14 +21,20 @@
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 require_once HR3_ROOT . '/app/Support/env.php';
 
+/** The database settings from .env (config/database/connection.php): ['host', 'user', 'pass', 'db']. */
+function hr_db_config(): array
+{
+    $hr3DbConfigOnly = true;
+    return require HR3_ROOT . '/config/database/connection.php';
+}
+
 function hr_db(): mysqli
 {
     static $db = null;
     if ($db instanceof mysqli) {
         return $db;
     }
-    $hr3DbConfigOnly = true;
-    $config = require HR3_ROOT . '/config/database/connection.php';
+    $config = hr_db_config();
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     try {
         $connection = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);

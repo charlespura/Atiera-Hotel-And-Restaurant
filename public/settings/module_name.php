@@ -11,8 +11,7 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 require_once HR3_ROOT . '/app/Support/system_status.php';
 require_once HR3_ROOT . '/app/Support/backup.php';
 
-include HR3_ROOT . '/config/database/main.php';
-$Main = $conn;
+$Main = hr_db();
 
 $departments = hr3_system_department_status($Main);
 $email = hr3_system_email_status($Main);
