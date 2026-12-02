@@ -64,100 +64,44 @@ if (!isset($_SESSION['user_id'])) {
 
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
-// DB Connections
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 require_once __DIR__ . '/../../app/Support/form_token.php'; // approve, reject and delete are forms with this token
-$shiftConn = $conn;
 
 // ==========================
 // GET MANAGER DEPARTMENT
 // ==========================
 $userDeptId = null;
 if ($accessScope === 'department' && !empty($loggedInUserId)) {
-    $stmt = $empConn->prepare("
-        SELECT department_id 
-        FROM employees 
-        WHERE employee_id = ? 
-        LIMIT 1
-    ");
-    $stmt->bind_param("s", $loggedInUserId);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    if ($row = $res->fetch_assoc()) {
-        $userDeptId = $row['department_id'];
-    }
-    $stmt->close();
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $loggedInUserId]);
 }
 
 // Department filter for queries
-$deptFilter = ($accessScope === 'department' && !empty($userDeptId)) 
-    ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
-    : "";
+$inDept = $accessScope === 'department' && !empty($userDeptId);
+$deptFilter = $inDept ? " AND e.department_id = ? " : "";
+$deptParams = $inDept ? [(string) $userDeptId] : [];
 
 // ==========================
 // DASHBOARD METRICS
 // ==========================
 
 // Total employees
-$empCountRes = $empConn->query("
-    SELECT COUNT(*) AS total 
-    FROM employees e
-    " . ($accessScope === 'department' && !empty($userDeptId) ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
-);
-$totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
+$totalEmployees = hr_val("SELECT COUNT(*) FROM employees e WHERE 1=1 $deptFilter", $deptParams) ?? 0;
 
-// Total leave requests
-$totalLeavesRes = $shiftConn->query("
-    SELECT COUNT(*) AS total 
+// Leave requests: total, pending, approved, rejected
+$leaveCount = static fn (string $where, array $params = []) => hr_val("
+    SELECT COUNT(*)
     FROM leave_requests lr
     JOIN employees e ON e.employee_id = lr.employee_id
-    WHERE 1=1 $deptFilter
-");
-$totalLeaves = $totalLeavesRes->fetch_assoc()['total'] ?? 0;
-
-// Pending leave requests
-$pendingLeavesRes = $shiftConn->query("
-    SELECT COUNT(*) AS total 
-    FROM leave_requests lr
-    JOIN employees e ON e.employee_id = lr.employee_id
-    WHERE lr.status='Pending' $deptFilter
-");
-$pendingLeaves = $pendingLeavesRes->fetch_assoc()['total'] ?? 0;
-
-// Approved leave requests
-$approvedLeavesRes = $shiftConn->query("
-    SELECT COUNT(*) AS total 
-    FROM leave_requests lr
-    JOIN employees e ON e.employee_id = lr.employee_id
-    WHERE lr.status='Approved' $deptFilter
-");
-$approvedLeaves = $approvedLeavesRes->fetch_assoc()['total'] ?? 0;
-
-// Rejected leave requests
-$rejectedLeavesRes = $shiftConn->query("
-    SELECT COUNT(*) AS total 
-    FROM leave_requests lr
-    JOIN employees e ON e.employee_id = lr.employee_id
-    WHERE lr.status='Rejected' $deptFilter
-");
-$rejectedLeaves = $rejectedLeavesRes->fetch_assoc()['total'] ?? 0;
+    WHERE $where $deptFilter
+", array_merge($params, $deptParams)) ?? 0;
+$totalLeaves = $leaveCount('1=1');
+$pendingLeaves = $leaveCount("lr.status='Pending'");
+$approvedLeaves = $leaveCount("lr.status='Approved'");
+$rejectedLeaves = $leaveCount("lr.status='Rejected'");
 
 // Upcoming leaves (from today)
 $today = date("Y-m-d");
-$upcomingLeavesRes = $shiftConn->prepare("
-    SELECT COUNT(*) AS total 
-    FROM leave_requests lr
-    JOIN employees e ON e.employee_id = lr.employee_id
-    WHERE lr.start_date >= ? AND lr.status='Approved' $deptFilter
-");
-$upcomingLeavesRes->bind_param("s", $today);
-$upcomingLeavesRes->execute();
-$upcomingLeavesData = $upcomingLeavesRes->get_result()->fetch_assoc();
-$upcomingLeaves = $upcomingLeavesData['total'] ?? 0;
-$upcomingLeavesRes->close();
+$upcomingLeaves = $leaveCount("lr.start_date >= ? AND lr.status='Approved'", [$today]);
 ?>
 
 <!-- Dashboard Cards -->
@@ -244,12 +188,6 @@ $loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
 $approver = $loggedInUserId; // keep for consistency
 
 error_reporting(E_ALL);
-
-// DB Connections
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
 
 // ==========================
 // MESSAGE FEEDBACK
@@ -353,23 +291,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
 
 
 // Employees (include gender)
-$employees = $shiftConn->query("
+$employees = hr_all("
     SELECT employee_id, first_name, last_name, gender 
     FROM employees 
     ORDER BY first_name
-")->fetch_all(MYSQLI_ASSOC);
+");
 
 // Leave Types (include gender)
-$leaveTypes = $shiftConn->query("
+$leaveTypes = hr_all("
     SELECT leave_type_id, leave_name, description, max_days_per_year, gender
     FROM leave_types 
     ORDER BY leave_name
-")->fetch_all(MYSQLI_ASSOC);
+");
 
 // ==========================
 // FETCH LEAVE REQUESTS WITH APPROVER NAMES
 // ==========================
-$requests = $shiftConn->query("
+$requests = hr_all("
     SELECT lr.*, lt.leave_name, 
            e.first_name AS emp_first, e.last_name AS emp_last,
            a.first_name AS approver_first, a.last_name AS approver_last
@@ -378,13 +316,10 @@ $requests = $shiftConn->query("
     JOIN employees e ON lr.employee_id=e.employee_id
     LEFT JOIN employees a ON lr.approved_by=a.employee_id
     ORDER BY lr.created_at DESC
-")->fetch_all(MYSQLI_ASSOC);
+");
 
 ?>
 <?php
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
-
 $userId    = $_SESSION['user_id'] ?? null;
 
 $requestedId = isset($_GET['id']) ? intval($_GET['id']) : null;
@@ -392,14 +327,7 @@ $requestedId = isset($_GET['id']) ? intval($_GET['id']) : null;
 $userDeptId = null;
 if($accessScope === 'department'){
     // Get manager's department
-    $stmtDept = $mainConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
-    $stmtDept->bind_param("s", $userId);
-    $stmtDept->execute();
-    $resDept = $stmtDept->get_result();
-    if($rowDept = $resDept->fetch_assoc()){
-        $userDeptId = $rowDept['department_id'];
-    }
-    $stmtDept->close();
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE user_id=? LIMIT 1", [(string) $userId]);
 }
 
 // Build SQL based on role and optional request filter
@@ -418,48 +346,26 @@ JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
 // Build optional filters
 $filters = [];
 $params = [];
-$types = '';
 
 if ($accessScope === 'department' && $userDeptId) {
     $filters[] = "e.department_id = ?";
-    $params[] = $userDeptId;
-    $types .= 's';
+    $params[] = (string) $userDeptId;
 }
 
 if ($requestedId) {
     $filters[] = "lr.leave_request_id = ?";
     $params[] = $requestedId;
-    $types .= 'i';
 }
 
 if (!empty($filters)) {
     $sql .= " WHERE " . implode(" AND ", $filters);
-    $stmt = $mainConn->prepare($sql);
-    if ($stmt) {
-        $stmt->bind_param($types, ...$params);
-        $stmt->execute();
-        $res = $stmt->get_result();
-    } else {
-        $res = false;
-    }
-} else {
-    // Admin or other roles without filters
-    $res = $mainConn->query($sql);
 }
 
 // Fetch results
-$requests = [];
-if($res && $res->num_rows>0){
-    while($row = $res->fetch_assoc()){
-        $requests[] = $row;
-    }
-}
+$requests = hr_all($sql, $params);
 ?>
 
 <?php
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
-
 $employees = [];
 $userId    = $_SESSION['user_id'] ?? null;
 
@@ -467,19 +373,12 @@ $userId    = $_SESSION['user_id'] ?? null;
 // Get department ID if manager
 $userDeptId = null;
 if($accessScope === 'department'){
-    $stmtDept = $mainConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
-    $stmtDept->bind_param("s", $userId);
-    $stmtDept->execute();
-    $resDept = $stmtDept->get_result();
-    if($rowDept = $resDept->fetch_assoc()){
-        $userDeptId = $rowDept['department_id'];
-    }
-    $stmtDept->close();
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE user_id=? LIMIT 1", [(string) $userId]);
 }
 
 // Fetch employees per role
 if($accessScope === 'all'){
-   $empRes = $mainConn->query("
+   $employees = hr_all("
     SELECT 
         e.employee_id,
         e.first_name,
@@ -491,7 +390,7 @@ if($accessScope === 'all'){
 ");
 
 } elseif($accessScope === 'department' && $userDeptId){
-   $stmt = $mainConn->prepare("
+   $employees = hr_all("
     SELECT 
         e.employee_id,
         e.first_name,
@@ -501,17 +400,7 @@ if($accessScope === 'all'){
     WHERE e.department_id = ?
       AND e.status IN (1, 2) -- every active employee, not only regular contracts
     ORDER BY e.first_name
-");
-$stmt->bind_param("s", $userDeptId);
-$stmt->execute();
-$empRes = $stmt->get_result();
-
-}
-
-if(isset($empRes)){
-    while($emp = $empRes->fetch_assoc()){
-        $employees[] = $emp;
-    }
+", [(string) $userDeptId]);
 }
 ?>
 
@@ -1019,10 +908,6 @@ if (!isset($_SESSION['user_id'])) {
 // Employee info
 
 $employeeId = $_SESSION['employee_id'] ?? null;
-
-// DB Connections
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
 
 // Message feedback
 $message = '';
