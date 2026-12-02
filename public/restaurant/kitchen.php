@@ -51,7 +51,7 @@ foreach ($lines as $l) {
       <ul style="list-style:none;padding:0;margin:8px 0">
       <?php foreach ($ticket['lines'] as $l): ?>
         <li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)">
-          <span><strong><?= (int) $l['qty'] ?>×</strong> <?= hr_e($l['name']) ?><?= $l['notes'] ? '<br><small style="color:var(--danger, #b42318)">' . hr_e($l['notes']) . '</small>' : '' ?></span>
+          <span><strong><?= (int) $l['qty'] ?>×</strong> <?= hr_e($l['name']) ?><?= $l['qr_order_id'] ? ' <small class="hr-muted">QR</small>' : '' ?><?= $l['notes'] ? '<br><small style="color:var(--danger, #b42318)">' . hr_e($l['notes']) . '</small>' : '' ?></span>
           <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="outlet" value="<?= hr_e($outletId) ?>"><input type="hidden" name="line_id" value="<?= hr_e($l['line_id']) ?>">
             <?php if ($l['kitchen_status'] === 'New'): ?><button class="ui-action" name="action" value="preparing">Start</button>
             <?php elseif ($l['kitchen_status'] === 'Preparing'): ?><button class="ui-action ui-action-approve" name="action" value="ready">Ready</button>

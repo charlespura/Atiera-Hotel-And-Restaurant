@@ -81,6 +81,7 @@ function hr_module_pages(): array
         // CORE2: Restaurant
         'pos' => ['Restaurant POS', ['pos', 'order', 'bill', 'table order', 'room service', 'charge to room'], '/restaurant/pos.php', 'pos.use'],
         'kitchen' => ['Kitchen display', ['kitchen', 'kds', 'orders to cook'], '/restaurant/kitchen.php', 'kitchen.view'],
+        'qr_orders' => ['QR orders: digital room service and QR table ordering', ['qr', 'qr code', 'qr order', 'scan to order', 'digital menu', 'room service order', 'table ordering'], '/restaurant/qr.php', 'pos.use'],
         'tables' => ['Restaurant tables and bookings', ['table booking', 'table reservation', 'tables'], '/restaurant/tables.php', 'table.manage'],
         'menu' => ['Menu and recipes', ['menu', 'recipe', 'food cost', 'price', 'dish'], '/restaurant/menu.php', 'menu.manage'],
         'banquets' => ['Banquets and events', ['banquet', 'event', 'wedding', 'debut', 'catering', 'function'], '/restaurant/banquets.php', 'banquet.manage'],
