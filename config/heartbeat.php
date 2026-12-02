@@ -4,11 +4,7 @@ error_reporting(E_ALL);
 // --------------------------
 // 1. Environment-aware DB
 // --------------------------
-// Credentials live in config/database/connection.php — change them there, not here.
-function getDBCredentials($dbType = 'main') {
-    $hr3DbConfigOnly = true;
-    return require __DIR__ . '/database/connection.php';
-}
+// The database connection comes from config/database/connection.php (one shared connection per request).
 
 // --------------------------
 // 2. Heartbeat Function
@@ -22,9 +18,13 @@ function updateModuleHeartbeat($moduleName){
     }
     $done[$moduleName] = true;
     @touch($cacheFile);
-    $creds = getDBCredentials('main'); // main DB by default
-    $conn = new mysqli($creds['host'], $creds['user'], $creds['pass'], $creds['db']);
-    if($conn->connect_error) return; // fail silently
+    try {
+        $hr3DbConfigOnly = true;
+        require_once __DIR__ . '/database/connection.php';
+        $conn = hr3_db();
+    } catch (Throwable $error) {
+        return; // fail silently
+    }
 
     $stmt = $conn->prepare("
         INSERT INTO module_heartbeat (module_name, last_heartbeat)
@@ -34,7 +34,6 @@ function updateModuleHeartbeat($moduleName){
     $stmt->bind_param("s", $moduleName);
     $stmt->execute();
     $stmt->close();
-    $conn->close();
 }
 
 // --------------------------

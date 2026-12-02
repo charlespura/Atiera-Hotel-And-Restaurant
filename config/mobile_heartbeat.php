@@ -1,11 +1,7 @@
 <?php
 error_reporting(E_ALL);
 
-// Credentials live in config/database/connection.php — change them there, not here.
-function getDBCredentials($dbType = 'main') {
-    $hr3DbConfigOnly = true;
-    return require __DIR__ . '/database/connection.php';
-}
+// The database connection comes from config/database/connection.php (one shared connection per request).
 /**
  * Update mobile API heartbeat
  * @param string $apiName - Name of the mobile API endpoint
@@ -15,11 +11,12 @@ function getDBCredentials($dbType = 'main') {
  * @return bool - Returns true on success, false on failure
  */
 function updateMobileApiHeartbeat($apiName, $status = 'success', $customMethod = null, $phpFile = null) {
-    $creds = getDBCredentials('main');
-    $conn = new mysqli($creds['host'], $creds['user'], $creds['pass'], $creds['db']);
-
-    if ($conn->connect_error) {
-        error_log("Mobile API Heartbeat DB Connection failed: " . $conn->connect_error);
+    try {
+        $hr3DbConfigOnly = true;
+        require_once __DIR__ . '/database/connection.php';
+        $conn = hr3_db();
+    } catch (Throwable $error) {
+        error_log("Mobile API Heartbeat DB Connection failed: " . $error->getMessage());
         return false;
     }
 
@@ -79,7 +76,6 @@ function updateMobileApiHeartbeat($apiName, $status = 'success', $customMethod =
 
     if ($stmt === false) {
         error_log("Prepare failed for mobile API heartbeat: " . $conn->error);
-        $conn->close();
         return false;
     }
 
@@ -90,7 +86,6 @@ function updateMobileApiHeartbeat($apiName, $status = 'success', $customMethod =
     }
     
     $stmt->close();
-    $conn->close();
     
     return $result;
 }
@@ -100,11 +95,12 @@ function updateMobileApiHeartbeat($apiName, $status = 'success', $customMethod =
  * @return array - Array of heartbeat records
  */
 function getMobileApiHeartbeats($limit = 50) {
-    $creds = getDBCredentials('main');
-    $conn = new mysqli($creds['host'], $creds['user'], $creds['pass'], $creds['db']);
-
-    if ($conn->connect_error) {
-        error_log("DB Connection failed: " . $conn->connect_error);
+    try {
+        $hr3DbConfigOnly = true;
+        require_once __DIR__ . '/database/connection.php';
+        $conn = hr3_db();
+    } catch (Throwable $error) {
+        error_log("DB Connection failed: " . $error->getMessage());
         return [];
     }
 
@@ -139,7 +135,6 @@ function getMobileApiHeartbeats($limit = 50) {
     }
     
     $stmt->close();
-    $conn->close();
     
     return $heartbeats;
 }
@@ -148,11 +143,12 @@ function getMobileApiHeartbeats($limit = 50) {
  * @return int - Number of rows deleted
  */
 function cleanOldMobileHeartbeats() {
-    $creds = getDBCredentials('main');
-    $conn = new mysqli($creds['host'], $creds['user'], $creds['pass'], $creds['db']);
-
-    if ($conn->connect_error) {
-        error_log("DB Connection failed: " . $conn->connect_error);
+    try {
+        $hr3DbConfigOnly = true;
+        require_once __DIR__ . '/database/connection.php';
+        $conn = hr3_db();
+    } catch (Throwable $error) {
+        error_log("DB Connection failed: " . $error->getMessage());
         return 0;
     }
 
@@ -168,7 +164,6 @@ function cleanOldMobileHeartbeats() {
     $result = $conn->query($query);
     $affectedRows = $conn->affected_rows;
     
-    $conn->close();
     
     return $affectedRows;
 }

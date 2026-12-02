@@ -1,17 +1,14 @@
 <?php
 error_reporting(E_ALL);
 
-// Credentials live in config/database/connection.php — change them there, not here.
-function getDBCredentials($dbType = 'main') {
-    $hr3DbConfigOnly = true;
-    return require __DIR__ . '/database/connection.php';
-}
+// The database connection comes from config/database/connection.php (one shared connection per request).
 function updateApiHeartbeat($apiName, $status = 'success') {
-    $creds = getDBCredentials('main');
-    $conn = new mysqli($creds['host'], $creds['user'], $creds['pass'], $creds['db']);
-
-    if ($conn->connect_error) {
-        die("DB Connection failed: " . $conn->connect_error);
+    try {
+        $hr3DbConfigOnly = true;
+        require_once __DIR__ . '/database/connection.php';
+        $conn = hr3_db();
+    } catch (Throwable $error) {
+        die("DB Connection failed: " . $error->getMessage());
     }
 
     $ipAddress = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
@@ -34,7 +31,6 @@ function updateApiHeartbeat($apiName, $status = 'success') {
     $stmt->bind_param("ssss", $apiName, $status, $ipAddress, $method);
     $stmt->execute();
     $stmt->close();
-    $conn->close();
 }
 
 

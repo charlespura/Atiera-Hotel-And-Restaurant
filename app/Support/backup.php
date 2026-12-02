@@ -58,10 +58,11 @@ function backup_config(): array
 /** A connection with the session settings every dump and restore uses. $database '' = no default database. */
 function backup_connect(?string $database = null): mysqli
 {
-    $config = backup_config();
+    // A separate connection on purpose (config/database/connection.php): dumps stream long unbuffered reads
+    // and restores may target another database, which must not disturb the page's shared connection.
+    backup_config(); // loads config/database/connection.php
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    $db = new mysqli($config['host'], $config['user'], $config['pass'], $database ?? $config['db']);
-    $db->set_charset('utf8mb4');
+    $db = hr3_db_open($database);
     // TIMESTAMP values are read and written in UTC, so a restore on a server in another time zone keeps them.
     $db->query("SET time_zone = '+00:00'");
     return $db;

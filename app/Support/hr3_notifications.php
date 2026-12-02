@@ -19,18 +19,12 @@
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 require_once __DIR__ . '/notification_writer.php';
 
-/** A connection to the database (atiera_db). 'main' and 'employee' are the same database since the merge; each keeps its own connection. */
+/** The one shared connection (config/database/connection.php). $which ('main'/'employee') is kept for older callers; both are the same database. */
 function hr3n_db(string $which = 'main'): mysqli
 {
-    static $connections = [];
-    if (!isset($connections[$which])) {
-        $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/connection.php';
-        $connections[$which] = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
-        $connections[$which]->set_charset('utf8mb4');
-        $connections[$which]->query("SET time_zone = '+08:00'"); // Philippine time on any server
-    }
-    return $connections[$which];
+    $hr3DbConfigOnly = true;
+    require_once HR3_ROOT . '/config/database/connection.php';
+    return hr3_db();
 }
 
 /** Rows of a prepared query on a connection (all parameters as strings). */

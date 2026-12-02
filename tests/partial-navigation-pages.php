@@ -49,10 +49,9 @@ function hr3_partial_review_actual_template($relative, array $values = []) {
         "<?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>",
         "<?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>",
         "include __DIR__ . '/../../config/database/connection.php';",
-        "include __DIR__ . '/../../config/database/connection.php';",
     ], [
         '<?php hr3_partial_review_sidebar(); ?>', '<?php hr3_partial_review_header(); ?>',
-        '$conn = new Hr3PartialReviewConnection();', '$conn = new Hr3PartialReviewConnection();',
+        '$conn = new Hr3PartialReviewConnection();',
     ], $template);
     $template = str_replace('__DIR__', var_export(dirname(HR3_PUBLIC_ROOT . '/' . $relative), true), $template);
     $template = hr3_partial_review_sanitize($template);

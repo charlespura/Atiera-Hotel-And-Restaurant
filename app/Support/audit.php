@@ -372,15 +372,8 @@ function hr3_audit_db(): ?mysqli
     $db = null;
     try {
         $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/connection.php';
-        $connection = @new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
-        if ($connection->connect_errno) {
-            error_log('Audit log connection failed: ' . $connection->connect_error);
-            return null;
-        }
-        $connection->set_charset('utf8mb4');
-        @$connection->query("SET time_zone = '+08:00'");
-        $db = $connection;
+        require_once HR3_ROOT . '/config/database/connection.php';
+        $db = hr3_db_open(); // separate on purpose: audit rows must survive a page's rollback
     } catch (Throwable $error) {
         error_log('Audit log connection failed: ' . $error->getMessage());
     }

@@ -97,39 +97,46 @@ function getMemoryPercent() {
     return round((memory_get_usage(true) / memoryLimitBytes()) * 100, 2);
 }
 
-// DB credentials come from config/database/connection.php — change them there.
+// DB settings and connections come from config/database/connection.php — change them there.
 function getDBCredentials($dbType = 'main') {
     $hr3DbConfigOnly = true;
     return require hr3_path('config/database/connection.php');
 }
 
+/** The shared connection (config/database/connection.php), or null when the database cannot be reached. */
+function systemHealthDb(): ?mysqli {
+    try {
+        getDBCredentials(); // loads config/database/connection.php
+        return hr3_db();
+    } catch (Throwable $error) {
+        return null;
+    }
+}
+
 // Database connection check
 function checkDatabase($dbType) {
-    $creds = getDBCredentials($dbType);
-    $conn = @new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
-    if($conn->connect_error){
-        return "Connection Failed ({$dbType} DB): ".$conn->connect_error;
+    // A fresh connection on purpose: this is the test that connecting still works.
+    try {
+        getDBCredentials(); // loads config/database/connection.php
+        hr3_db_open()->close();
+    } catch (Throwable $error) {
+        return "Connection Failed ({$dbType} DB): ".$error->getMessage();
     }
-    $conn->close();
     return "Connection Successful ({$dbType} DB)";
 }
 
 // Departments: installed or not, and last change (Settings → System status has the details).
 // This replaced the old heartbeat list, which called a module "Offline" when nobody had opened its page for an hour.
 function getDepartmentStatus() {
-    $creds = getDBCredentials('main');
-    $conn = @new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
-    if($conn->connect_error) return [];
-    $departments = hr3_system_department_status($conn);
-    $conn->close();
-    return $departments;
+    $conn = systemHealthDb();
+    if(!$conn) return [];
+    return hr3_system_department_status($conn);
 }
 
 function getApiModuleStatus() {
-    $creds = getDBCredentials('main');
-    $conn = new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
+    $conn = systemHealthDb();
     $statuses = [];
-    if($conn->connect_error) return $statuses;
+    if(!$conn) return $statuses;
 
     // MySQL works out the age: PHP and MySQL may use different time zones.
     $res = $conn->query("SELECT api_name, last_called, TIMESTAMPDIFF(SECOND, last_called, NOW()) AS age FROM api_heartbeat");
@@ -151,15 +158,13 @@ function getApiModuleStatus() {
         }
     }
 
-    $conn->close();
     return $statuses;
 }
 
 function getMobileApiStatus() {
-    $creds = getDBCredentials('main');
-    $conn = new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
+    $conn = systemHealthDb();
     $statuses = [];
-    if($conn->connect_error) return $statuses;
+    if(!$conn) return $statuses;
 
     // Updated query to include php_file column
     $res = $conn->query("SELECT api_name, last_called, status, php_file, TIMESTAMPDIFF(SECOND, last_called, NOW()) AS age FROM mobile_api_heartbeat");
@@ -185,7 +190,6 @@ function getMobileApiStatus() {
         ];
     }
 
-    $conn->close();
     return $statuses;
 }
 

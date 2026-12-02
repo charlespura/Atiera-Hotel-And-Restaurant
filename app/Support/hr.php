@@ -22,17 +22,11 @@ date_default_timezone_set('Asia/Manila');
 
 function hr_db(): mysqli
 {
-    static $db = null;
-    if ($db instanceof mysqli) {
-        return $db;
-    }
+    // The one shared connection (config/database/connection.php).
     $hr3DbConfigOnly = true;
-    $config = require HR3_ROOT . '/config/database/connection.php';
+    require_once HR3_ROOT . '/config/database/connection.php';
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    $db = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
-    $db->set_charset('utf8mb4');
-    $db->query("SET time_zone = '+08:00'"); // Philippine time, like PHP (Asia/Manila), on any server
-    return $db;
+    return hr3_db();
 }
 
 function hr_q(string $sql, array $params = []): mysqli_stmt

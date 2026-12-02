@@ -132,22 +132,10 @@ function hr_export_report_for_page(string $page): ?array
 
 function hr_export_db(): mysqli
 {
-    static $db = null;
-    if ($db instanceof mysqli) {
-        return $db;
-    }
+    // The one shared connection (config/database/connection.php).
     $hr3DbConfigOnly = true;
-    $config = require HR3_ROOT . '/config/database/connection.php';
-    $mode = (new mysqli_driver())->report_mode;
-    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    try {
-        $db = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
-        $db->set_charset('utf8mb4');
-        $db->query("SET time_zone = '+08:00'");
-    } finally {
-        mysqli_report($mode);
-    }
-    return $db;
+    require_once HR3_ROOT . '/config/database/connection.php';
+    return hr3_db();
 }
 
 /** Run a prepared statement; throws on errors. Returns rows for SELECT, affected rows otherwise. */

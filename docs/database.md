@@ -27,7 +27,11 @@ PROD_DB_NAME=atiera_db
 
 `LOCAL_*` applies when `APP_ENV=local`, `PROD_*` otherwise. The old `LOCAL_MAIN_DB_*`, `LOCAL_EMP_DB_*`, `PROD_MAIN_DB_*` and `PROD_EMP_DB_*` keys are no longer read.
 
-[config/database/connection.php](../config/database/connection.php) is the only database file: every page and helper includes it directly (the old `main.php` and `employee.php` wrappers are gone). No code names a database: every query uses plain table names (`users`, `employees`, `diag_requests`…), so the database can be called anything, for example a hosting panel's `u123_atiera`.
+[config/database/connection.php](../config/database/connection.php) is the only database file: every page and helper includes it directly (the old `main.php` and `employee.php` wrappers are gone).
+
+**One connection per request.** `hr3_db()` (in `connection.php`) connects the first time it is called and returns that same connection to every later caller. Pages get it as `$conn` by including the file (including it again is cheap); helpers such as `hr_db()`, `hr3n_db()`, `hr_export_db()`, `hr3_main_db_connect()`, the session and permission checks and the heartbeat files all return or use `hr3_db()`. `$conn->close()` does nothing on the shared connection, so one page or helper cannot close it for everyone else.
+
+`hr3_db_open()` opens a separate connection with the same settings. It is used only where sharing would be wrong: the audit log (its rows must survive a page's rollback), backups and restores (long unbuffered reads, other database names) and the System Health connection test. No code names a database: every query uses plain table names (`users`, `employees`, `diag_requests`…), so the database can be called anything, for example a hosting panel's `u123_atiera`.
 
 ## New installation
 

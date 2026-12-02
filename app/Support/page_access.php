@@ -141,11 +141,8 @@ function hr_enforce_page_access(?string $script = null): void
         // Endpoints can be called before any page has loaded this session's permissions.
         try {
             $hr3DbConfigOnly = true;
-            $config = require HR3_ROOT . '/config/database/connection.php';
-            $mainDb = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
-            $mainDb->query("SET time_zone = '+08:00'");
-            hr_refresh_session_access($mainDb);
-            $mainDb->close();
+            require_once HR3_ROOT . '/config/database/connection.php';
+            hr_refresh_session_access(hr3_db());
         } catch (Throwable $error) {
             error_log('RBAC load in page gate failed: ' . $error->getMessage());
         }

@@ -1328,5 +1328,5 @@ window.addEventListener('beforeunload', function() {
 
 <?php
 // Close connection
-mysqli_close($conn);
+$conn->close(); // shared connection: close() is a no-op (config/database/connection.php)
 ?>
