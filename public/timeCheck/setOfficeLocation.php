@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
-include __DIR__ . '/../../config/database/main.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -10,29 +9,25 @@ if (session_status() === PHP_SESSION_NONE) {
 // Handle Add / Edit
 if (isset($_POST['save'])) {
     $id = $_POST['id'] ?? null;
-    $office_name = $_POST['office_name'];
-    $latitude = $_POST['latitude'];
-    $longitude = $_POST['longitude'];
-    $allowed_radius = $_POST['allowed_radius'];
+    $office_name = (string) $_POST['office_name'];
+    $latitude = (float) $_POST['latitude'];
+    $longitude = (float) $_POST['longitude'];
+    $allowed_radius = (int) $_POST['allowed_radius'];
 
     if ($id) {
         // EDIT
-        $stmt = $conn->prepare("
+        hr_exec("
             UPDATE office_locations 
             SET office_name=?, latitude=?, longitude=?, allowed_radius=?
             WHERE id=?
-        ");
-        $stmt->bind_param("sddii", $office_name, $latitude, $longitude, $allowed_radius, $id);
-        $stmt->execute();
+        ", [$office_name, $latitude, $longitude, $allowed_radius, (int) $id]);
         $_SESSION['flash_message'] = "✅ Office location updated successfully!";
     } else {
         // ADD NEW
-        $stmt = $conn->prepare("
+        hr_exec("
             INSERT INTO office_locations (office_name, latitude, longitude, allowed_radius)
             VALUES (?, ?, ?, ?)
-        ");
-        $stmt->bind_param("sddi", $office_name, $latitude, $longitude, $allowed_radius);
-        $stmt->execute();
+        ", [$office_name, $latitude, $longitude, $allowed_radius]);
         $_SESSION['flash_message'] = "✅ Office location added successfully!";
     }
 
@@ -44,9 +39,7 @@ if (isset($_POST['save'])) {
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $id = $_POST['delete'];
-    $stmt = $conn->prepare("DELETE FROM office_locations WHERE id=?");
-    $stmt->bind_param("i", $id);
-    $stmt->execute();
+    hr_exec("DELETE FROM office_locations WHERE id=?", [(int) $id]);
     $_SESSION['flash_message'] = "✅ Office location deleted successfully!";
     header("Location: " . $_SERVER['PHP_SELF']);
     exit;
@@ -75,7 +68,7 @@ $kioskDevices = hr_all('SELECT k.*, o.office_name FROM kiosk_devices k LEFT JOIN
 $thisKiosk = kiosk_current();
 
 // Fetch all locations for table
-$locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DESC");
+$locations = hr_all("SELECT * FROM office_locations ORDER BY created_at DESC");
 ?>
 
 
@@ -281,8 +274,8 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
         </tr>
       </thead>
       <tbody>
-        <?php if ($locations->num_rows > 0): ?>
-          <?php while ($row = $locations->fetch_assoc()): ?>
+        <?php if ($locations): ?>
+          <?php foreach ($locations as $row): ?>
           <tr>
             <td class="font-medium">
               <?= htmlspecialchars($row['office_name']) ?>
@@ -323,7 +316,7 @@ $locations = $conn->query("SELECT * FROM office_locations ORDER BY created_at DE
 
 
           </tr>
-          <?php endwhile; ?>
+          <?php endforeach; ?>
         <?php else: ?>
           <tr>
             <td colspan="5" class="text-center">

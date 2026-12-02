@@ -1,11 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
-include __DIR__ . '/../../config/database/main.php';
-
-if (!isset($conn)) {
-    die("Database connection not found.");
-}
+require_once __DIR__ . '/../../app/Support/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("HTTP/1.1 405 Method Not Allowed");
@@ -35,33 +31,16 @@ if ($latitude == 0 || $longitude == 0) {
     exit;
 }
 
-$stmt = mysqli_prepare(
-    $conn,
-    "INSERT INTO office_locations (office_name, latitude, longitude, allowed_radius)
-     VALUES (?, ?, ?, ?)"
-);
-
-if (!$stmt) {
-    die("Prepare failed: " . mysqli_error($conn));
-}
-
-mysqli_stmt_bind_param(
-    $stmt,
-    "sddi",
-    $officeName,
-    $latitude,
-    $longitude,
-    $radius
-);
-
-if (mysqli_stmt_execute($stmt)) {
+try {
+    hr_exec("INSERT INTO office_locations (office_name, latitude, longitude, allowed_radius) VALUES (?, ?, ?, ?)",
+        [$officeName, $latitude, $longitude, $radius]);
     $_SESSION['flash_message'] = "✅ Office location saved successfully.";
     $_SESSION['flash_type'] = "success";
-} else {
+} catch (mysqli_sql_exception $e) {
+    error_log('Office location save failed: ' . $e->getMessage());
     $_SESSION['flash_message'] = "❌ Failed to save location.";
     $_SESSION['flash_type'] = "error";
 }
 
-mysqli_stmt_close($stmt);
 header("Location: setOfficeLocation.php");
 exit;
