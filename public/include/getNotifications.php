@@ -17,8 +17,8 @@ if (empty($_SESSION['user_id'])) {
     exit;
 }
 
-include __DIR__ . '/../../config/database/main.php';
-$Main = $conn;
+require_once __DIR__ . '/../../app/Support/db.php';
+$Main = hr_db(); // the shared connection: the notification scope helpers take a mysqli
 
 /** Run a prepared query with string/int parameters and return its rows. */
 function notifications_rows(mysqli $db, string $sql, string $types, array $params): array

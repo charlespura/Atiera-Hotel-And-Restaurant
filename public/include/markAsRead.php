@@ -18,8 +18,8 @@ if (!$notifId) {
     exit;
 }
 
-include __DIR__ . '/../../config/database/main.php';
-$Main = $conn;
+require_once __DIR__ . '/../../app/Support/db.php';
+$Main = hr_db(); // the shared connection: the notification scope helpers take a mysqli
 try {
     [$where, $types, $params] = hr_notification_scope($Main);
     $stmt = $Main->prepare("UPDATE notifications SET is_read = 1 WHERE notification_id = ? AND $where");

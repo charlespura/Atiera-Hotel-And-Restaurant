@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
 session_start();
-include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/db.php';
 
 // Must be logged in first
 if (!isset($_SESSION['user_id'])) {
@@ -17,9 +17,7 @@ unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
 // Generate one-time token per tap
 $token = bin2hex(random_bytes(16));
 
-$stmt = $conn->prepare("INSERT INTO nfc_tokens (token, user_id, used) VALUES (?, ?, 0)");
-$stmt->bind_param("ss", $token, $_SESSION['user_id']);
-$stmt->execute();
+hr_exec("INSERT INTO nfc_tokens (token, user_id, used) VALUES (?, ?, 0)", [$token, (string) $_SESSION['user_id']]);
 
 // Store session flags
 $_SESSION['nfc_token'] = $token;

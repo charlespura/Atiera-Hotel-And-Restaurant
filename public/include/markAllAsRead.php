@@ -13,8 +13,8 @@ if (empty($_SESSION['user_id'])) {
     exit;
 }
 
-include __DIR__ . '/../../config/database/main.php';
-$Main = $conn;
+require_once __DIR__ . '/../../app/Support/db.php';
+$Main = hr_db(); // the shared connection: the notification scope helpers take a mysqli
 try {
     [$where, $types, $params] = hr_notification_scope($Main);
     [$bell, $bellTypes, $bellParams] = hr_notification_bell_filter($Main);
