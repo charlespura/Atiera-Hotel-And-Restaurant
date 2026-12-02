@@ -313,4 +313,39 @@ html[data-theme="dark"] .site-theme-sun { display: block; }
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
+/* QR ordering (/booking/order.php): menu with a quantity stepper, a sticky cart bar and the order progress. */
+.site-qr { max-width: 760px; margin: 32px auto 0; padding-bottom: 110px; }
+.site-qr-head h1 { margin: 0 0 4px; font-size: clamp(1.9rem, 5vw, 2.6rem); }
+.site-qr-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 0; }
+.site-qr-mine a { text-decoration: none; }
+.site-qr-cats { position: sticky; top: 70px; z-index: 5; display: flex; gap: 6px; overflow-x: auto; margin: 22px -4px 0; padding: 10px 4px; background: var(--bg); scrollbar-width: none; }
+.site-qr-cats a { flex: none; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink-2); font-size: 0.85rem; font-weight: 700; text-decoration: none; }
+.site-qr-cats a:hover { border-color: var(--gold); color: var(--gold-ink); }
+.site-qr-cat { margin: 26px 0 10px; font-size: 1.4rem; font-style: italic; color: var(--gold-ink); scroll-margin-top: 134px; }
+.site-qr-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.site-qr-item { display: flex; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.site-qr-item.is-picked { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+.site-qr-item-text { display: grid; gap: 3px; min-width: 0; }
+.site-qr-price { font-weight: 700; color: var(--gold-ink); }
+.site-qr-note summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); }
+.site-qr-note input { width: 100%; margin-top: 6px; min-height: 40px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); font: 500 0.95rem var(--sans); }
+.site-qty { display: flex; align-items: center; gap: 4px; align-self: center; }
+.site-qty button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font: 700 1.2rem/1 var(--sans); cursor: pointer; }
+.site-qty button:hover { border-color: var(--gold); color: var(--gold-ink); }
+.site-qty input { width: 44px; min-height: 38px; text-align: center; border: 0; background: transparent; color: var(--ink); font: 700 1.05rem var(--sans); -moz-appearance: textfield; }
+.site-qty input::-webkit-outer-spin-button, .site-qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.site-qr-details { display: grid; gap: 14px; margin-top: 26px; box-shadow: none; }
+.site-qr-bar { position: fixed; left: 50%; bottom: 14px; z-index: 20; transform: translateX(-50%); width: min(720px, calc(100% - 24px)); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 20px; border: 1px solid var(--gold); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); }
+.site-qr-bar .site-btn[disabled] { opacity: 0.5; cursor: not-allowed; transform: none; }
+.site-qr-progress { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 18px 0; padding: 0; }
+.site-qr-progress li { padding-top: 12px; border-top: 4px solid var(--line); font-size: 0.8rem; font-weight: 700; color: var(--muted); text-align: center; }
+.site-qr-progress li.is-done { border-color: var(--gold); color: var(--ink-2); }
+.site-qr-progress li.is-now { border-color: var(--gold); color: var(--gold-ink); }
+.site-qr-lines { list-style: none; margin: 18px 0; padding: 0; }
+.site-qr-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.site-qr-lines li.is-void > span:first-child { text-decoration: line-through; opacity: 0.6; }
+.site-qr-reason { padding: 12px 16px; border-radius: 14px; background: var(--gold-soft); }
+.site-qr-status .site-actions { align-items: center; }
+.site-qr-status .site-actions form { margin: 0; }
+
 /* Staff photo manager (CORE1 Rooms and Website, CORE2 outlets) uses the staff styles; see hr-modules.css. */
