@@ -6,39 +6,30 @@ require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 use Mpdf\Mpdf;
 
 require_once __DIR__ . '/../../vendor/autoload.php';
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
+require_once HR3_ROOT . '/app/Support/db.php';
 
 /* --------- FILTERS --------- */
 $where = [];
 $params = [];
-$types = "";
 
 if (!empty($_POST['employee_id'])) {
     $where[] = "e.employee_id = ?";
     $params[] = $_POST['employee_id'];
-    $types .= "s";
 }
 
 if (!empty($_POST['username'])) {
     $where[] = "u.username LIKE ?";
     $params[] = "%" . $_POST['username'] . "%";
-    $types .= "s";
 }
 
 if (!empty($_POST['date_from'])) {
     $where[] = "s.work_date >= ?";
     $params[] = $_POST['date_from'];
-    $types .= "s";
 }
 
 if (!empty($_POST['date_to'])) {
     $where[] = "s.work_date <= ?";
     $params[] = $_POST['date_to'];
-    $types .= "s";
 }
 
 /* --------- QUERY --------- */
@@ -70,12 +61,7 @@ if ($where) {
 
 $sql .= " ORDER BY e.employee_id, s.work_date DESC";
 
-$stmt = $mainConn->prepare($sql);
-if ($params) {
-    $stmt->bind_param($types, ...$params);
-}
-$stmt->execute();
-$result = $stmt->get_result();
+$rows = hr_all($sql, $params);
 
 /* --------- PDF --------- */
 $mpdf = new Mpdf([
@@ -104,7 +90,7 @@ $html = "
 </tr>
 ";
 
-while ($row = $result->fetch_assoc()) {
+foreach ($rows as $row) {
     $violation = $row['break_violation']
         ? "Exceeded {$row['break_over_minutes']} min"
         : "-";
@@ -125,4 +111,4 @@ while ($row = $result->fetch_assoc()) {
 $html .= "</table>";
 
 $mpdf->WriteHTML($html);
-hr_export_finish_mpdf($mpdf, $hrExport, 'Attendance_Report.pdf', ['rows' => $result->num_rows]);
+hr_export_finish_mpdf($mpdf, $hrExport, 'Attendance_Report.pdf', ['rows' => count($rows)]);

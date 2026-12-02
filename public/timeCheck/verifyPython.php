@@ -13,6 +13,7 @@
  */
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail and form token check
 session_start();
+require_once __DIR__ . '/../../app/Support/db.php';
 require_once __DIR__ . '/../../app/Support/face_service.php';
 require_once __DIR__ . '/../../app/Support/face_attendance.php';
 
@@ -31,16 +32,8 @@ function fp_reply(array $body, int $status = 200): void
     exit;
 }
 
-function fp_db(): mysqli
-{
-    include __DIR__ . '/../../config/database/main.php';
-    /** @var mysqli $conn */
-    $conn->query("SET time_zone = '+08:00'");
-    return $conn;
-}
-
 /** user_id => username, for naming photos the service could not use. */
-function fp_usernames(mysqli $db, array $faces): array
+function fp_usernames(array $faces): array
 {
     $names = [];
     foreach ((array) ($faces['problems'] ?? []) as $problem) {
@@ -48,27 +41,20 @@ function fp_usernames(mysqli $db, array $faces): array
         if ($id === '' || isset($names[$id])) {
             continue;
         }
-        $stmt = $db->prepare('SELECT username FROM users WHERE user_id = ? LIMIT 1');
-        $stmt->bind_param('s', $id);
-        $stmt->execute();
-        $names[$id] = (string) ($stmt->get_result()->fetch_assoc()['username'] ?? $id);
-        $stmt->close();
+        $names[$id] = (string) (hr_val('SELECT username FROM users WHERE user_id = ? LIMIT 1', [$id]) ?? $id);
     }
     return $names;
 }
 
 /** The matched account's employee record and the name to greet them with. */
-function fp_person(mysqli $db, string $userId): ?array
+function fp_person(string $userId): ?array
 {
-    $stmt = $db->prepare(
+    $row = hr_one(
         "SELECT u.user_id, u.username, e.employee_id, e.first_name, e.last_name, e.preferred_name
            FROM users u LEFT JOIN employees e ON e.user_id = u.user_id
-          WHERE u.user_id = ? LIMIT 1"
+          WHERE u.user_id = ? LIMIT 1",
+        [$userId]
     );
-    $stmt->bind_param('s', $userId);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
     if (!$row) {
         return null;
     }
@@ -101,10 +87,8 @@ if ($action === 'status') {
     if ($problem !== '') {
         fp_reply(['ok' => true, 'service' => 'not_set_up', 'message' => $problem]);
     }
-    $db = null;
     if ($geoAllowed) {
-        $db = fp_db();
-        $call = hr3_face_service_call('POST', '/faces/sync', ['users' => hr3_face_reference_users($db)], 10);
+        $call = hr3_face_service_call('POST', '/faces/sync', ['users' => hr3_face_reference_users(hr_db())], 10);
     } else {
         $call = hr3_face_service_call('GET', '/health', null, 5);
     }
@@ -112,7 +96,7 @@ if ($action === 'status') {
         fp_reply(['ok' => true, 'service' => 'off', 'message' => $call['error']]);
     }
     $faces = (array) ($call['data']['faces'] ?? []);
-    fp_reply(['ok' => true, 'service' => 'on', 'faces' => hr3_face_service_summary($faces, $db ? fp_usernames($db, $faces) : [])]);
+    fp_reply(['ok' => true, 'service' => 'on', 'faces' => hr3_face_service_summary($faces, $geoAllowed ? fp_usernames($faces) : [])]);
 }
 
 if ($action !== 'verify') {
@@ -154,8 +138,7 @@ if ($jpeg === false || strlen($jpeg) < 1000) {
     fp_reply(['ok' => false, 'type' => 'error', 'code' => 'bad_frame', 'message' => 'No image data received from webcam.'], 400);
 }
 
-$db = fp_db();
-$call = hr3_face_service_call('POST', '/verify', ['frames' => $frames, 'users' => hr3_face_reference_users($db)], 45);
+$call = hr3_face_service_call('POST', '/verify', ['frames' => $frames, 'users' => hr3_face_reference_users(hr_db())], 45);
 if (!$call['ok']) {
     fp_reply(['ok' => false, 'type' => 'error', 'code' => 'service_off', 'message' => $call['error']], 503);
 }
@@ -173,7 +156,7 @@ if (empty($check['ok'])) {
         'message' => (string) ($check['message'] ?? 'Face not recognized! Please try again.')]);
 }
 
-$person = fp_person($db, (string) $check['user_id']);
+$person = fp_person((string) $check['user_id']);
 if (!$person) {
     fp_reply(['ok' => false, 'type' => 'error', 'code' => 'not_recognized', 'message' => 'Face not recognized! Please try again.']);
 }
@@ -181,7 +164,7 @@ if ($person['employee_id'] === '') {
     fp_reply(['ok' => false, 'type' => 'error', 'code' => 'no_employee', 'message' => "No employee record found for {$person['username']}."]);
 }
 
-$result = fa_record($db, $person, $jpeg, new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')), FP_PHOTO_DIR,
+$result = fa_record(hr_db(), $person, $jpeg, new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')), FP_PHOTO_DIR,
     isset($check['confidence']) && is_numeric($check['confidence']) ? (float) $check['confidence'] : null);
 hr3_audit('timeCheck.face_python.' . ($result['ok'] ? $result['action'] : 'reject'), [
     'module' => 'timeCheck',
