@@ -4,11 +4,8 @@ require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
 session_start();
 header("Content-Type: application/json");
 
-include HR3_ROOT . '/config/database/employee.php';
-$empConn = $conn;
-
-include HR3_ROOT . '/config/database/main.php';
-$shiftConn = $conn;
+require_once HR3_ROOT . '/app/Support/db.php';
+$empConn = $shiftConn = hr_db();
 
 $employeeId = $_SESSION['employee_id'] ?? null;
 if (!$employeeId) {

@@ -1,10 +1,11 @@
 <?php
 error_reporting(E_ALL);
 
-// Credentials live in config/database/main.php — change them there, not here.
+// The settings of app/Support/db.php (.env through config/database/connection.php). A heartbeat keeps its own
+// short connection, closed right after, so it can fail silently without touching the page's hr_db().
+require_once dirname(__DIR__) . '/app/Support/db.php';
 function getDBCredentials($dbType = 'main') {
-    $hr3DbConfigOnly = true;
-    return require __DIR__ . '/database/main.php';
+    return hr_db_config();
 }
 function updateApiHeartbeat($apiName, $status = 'success') {
     $creds = getDBCredentials('main');

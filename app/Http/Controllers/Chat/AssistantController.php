@@ -123,10 +123,8 @@ try {
     }
     $model = trim((string) ($_ENV['GROQ_CHATBOT_MODEL'] ?? getenv('GROQ_CHATBOT_MODEL') ?: 'openai/gpt-oss-120b'));
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    include HR3_ROOT . '/config/database/main.php';
-    $mainConn = $conn;
-    include HR3_ROOT . '/config/database/employee.php';
-    $empConn = $conn;
+    require_once HR3_ROOT . '/app/Support/db.php';
+    $mainConn = $empConn = hr_db();
     ini_set('display_errors', '0');
 
     $stmt = $mainConn->prepare('SELECT is_active FROM users WHERE user_id = ? LIMIT 1');

@@ -42,8 +42,8 @@ function hr3_idle_setting(?mysqli $db = null, bool $fresh = false): int
             $db = ($GLOBALS['conn'] ?? null) instanceof mysqli ? $GLOBALS['conn'] : null;
         }
         if (!$db) {
-            include HR3_ROOT . '/config/database/main.php'; // sets $conn in this function only
-            $db = $conn ?? null;
+            require_once HR3_ROOT . '/app/Support/db.php';
+            $db = hr_db_try(); // the default timeout applies while the database is down
         }
         if ($db instanceof mysqli) {
             $stmt = $db->prepare('SELECT setting_value FROM system_settings WHERE setting_key = ?');

@@ -1,19 +1,17 @@
 <?php
 /**
  * THE DATABASE (atiera_db): every department's tables live in this one database.
- * This file is the ONLY place that decides the database connection. Pages load it through
- * config/database/main.php or config/database/employee.php (older pages; both now mean the same
- * database). Always loaded with plain require, so it runs every time it is included.
+ * This file is the ONLY place that decides the database settings. Code reaches it through app/Support/db.php
+ * (hr_db() for the shared connection, hr_db_config() for the settings only); see docs/database.md.
+ * Always loaded with plain require, so it runs every time it is included.
  * The host, user, password and name live in .env, never here:
  *   APP_ENV=local  -> LOCAL_DB_HOST / _USER / _PASS / _NAME
  *   anything else  -> PROD_DB_HOST  / _USER / _PASS / _NAME
  *
- * Usage (through main.php or employee.php):
- *   include 'config/database/main.php';   // connects and sets $conn
- *
- *   // Settings only, no connection (call from inside a function):
- *   $hr3DbConfigOnly = true;
- *   $config = require 'config/database/main.php';  // ['host' => ..., 'user' => ..., 'pass' => ..., 'db' => ...]
+ * Usage:
+ *   require_once HR3_ROOT . '/app/Support/db.php';
+ *   hr_db();          // the shared connection
+ *   hr_db_config();   // ['host' => ..., 'user' => ..., 'pass' => ..., 'db' => ...]
  */
 require_once dirname(__DIR__, 2) . '/app/Support/env.php';
 
