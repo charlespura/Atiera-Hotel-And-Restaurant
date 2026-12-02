@@ -109,7 +109,9 @@ One per person and work date, from attendance (paid time inside the shift):
 
 `timeAndattendance/cronjobAbsence.php` (cron from the command line, or the button for attendance approvers):
 a scheduled shift that has **ended** with no clock-in. Whole-day leave or official business covers it; a holiday is
-recorded but excused; half-day leave leaves half a day. Leave approved later (sick leave on return) excuses it.
+recorded but excused; half-day leave leaves half a day. Leave approved later (sick leave on return) excuses it, and so
+does official business approved later (filed on return, or approved after the shift ended): whole-day OB excuses the
+day, part-day OB takes off half a day for each half working day it covers.
 HR decides each absence: **unexcused** (deducted in payroll: one day's pay, half for a half day), **excused** (with
 a reason) or **cover with leave** (files and approves leave, so the balance is used).
 
