@@ -8,14 +8,6 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 error_reporting(E_ALL);
 
-// Include main DB connection (for absences, attendance, schedules, leave_requests)
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
-
-// Include employee DB connection (for employees, departments, positions)
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-
 // Get user role and department from session
 $accessScope = hr_view_scope('attendance.view'); // from permissions: 'all', 'department' or 'own'
 $user_department_id = $_SESSION['department_id'] ?? '';
@@ -23,55 +15,47 @@ $user_department_id = $_SESSION['department_id'] ?? '';
 /* ---------------- FILTER LOGIC ---------------- */
 $where = [];
 $params = [];
-$types = "";
 
 /* Employee filter (Name OR ID) */
 if (!empty($_GET['employee_id'])) {
     $where[] = "(a.employee_id LIKE ? OR CONCAT(e.first_name, ' ', e.last_name) LIKE ?)";
     $params[] = "%" . $_GET['employee_id'] . "%";
     $params[] = "%" . $_GET['employee_id'] . "%";
-    $types .= "ss";
 }
 
 /* Date filters */
 if (!empty($_GET['date_from'])) {
     $where[] = "a.absence_date >= ?";
     $params[] = $_GET['date_from'];
-    $types .= "s";
 }
 
 if (!empty($_GET['date_to'])) {
     $where[] = "a.absence_date <= ?";
     $params[] = $_GET['date_to'];
-    $types .= "s";
 }
 
 /* Status filter */
 if (!empty($_GET['status'])) {
     $where[] = "a.status = ?";
     $params[] = $_GET['status'];
-    $types .= "s";
 }
 
 /* Absence type filter */
 if (!empty($_GET['absence_type'])) {
     $where[] = "a.absence_type = ?";
     $params[] = $_GET['absence_type'];
-    $types .= "s";
 }
 
 /* Auto-detected filter */
 if (isset($_GET['auto_detected']) && $_GET['auto_detected'] !== '') {
     $where[] = "a.auto_detected = ?";
-    $params[] = $_GET['auto_detected'];
-    $types .= "i";
+    $params[] = (int) $_GET['auto_detected'];
 }
 
 /* Role-based filter */
 if ($accessScope === 'department' && $user_department_id) {
     $where[] = "e.department_id = ?";
     $params[] = $user_department_id;
-    $types .= "s";
 }
 
 /* ---------------- MAIN QUERY ---------------- */
@@ -108,19 +92,7 @@ if ($where) {
 
 $sql .= " ORDER BY a.absence_date DESC, a.created_at DESC";
 
-/* Execute query using main connection */
-$stmt = $mainConn->prepare($sql);
-if ($params) {
-    $stmt->bind_param($types, ...$params);
-}
-$stmt->execute();
-$result = $stmt->get_result();
-
-/* Fetch results */
-$absences = [];
-while ($row = $result->fetch_assoc()) {
-    $absences[] = $row;
-}
+$absences = hr_all($sql, $params);
 
 /* Get statistics from main database */
 $statsQuery = "
@@ -138,8 +110,7 @@ $statsQuery = "
         AND YEAR(absence_date) = YEAR(CURRENT_DATE())
 ";
 
-$statsResult = $mainConn->query($statsQuery);
-$statistics = $statsResult->fetch_assoc();
+$statistics = hr_one($statsQuery);
 
 /* Dashboard summary */
 $employeeCount = 0;
@@ -148,28 +119,10 @@ $attendanceToday = 0;
 $hoursWorkedToday = 0.0;
 $todayDate = date('Y-m-d');
 
-$employeeCountResult = $empConn->query("SELECT COUNT(*) AS total FROM employees WHERE status = 1");
-if ($employeeCountResult) {
-    $employeeCount = (int) ($employeeCountResult->fetch_assoc()['total'] ?? 0);
-}
-
-$scheduledStmt = $mainConn->prepare("SELECT COUNT(*) AS total FROM employee_schedules WHERE work_date = ? AND status = 'scheduled'");
-$scheduledStmt->bind_param("s", $todayDate);
-$scheduledStmt->execute();
-$scheduledToday = (int) ($scheduledStmt->get_result()->fetch_assoc()['total'] ?? 0);
-$scheduledStmt->close();
-
-$attendanceStmt = $mainConn->prepare("SELECT COUNT(*) AS total FROM attendance WHERE DATE(clock_in) = ?");
-$attendanceStmt->bind_param("s", $todayDate);
-$attendanceStmt->execute();
-$attendanceToday = (int) ($attendanceStmt->get_result()->fetch_assoc()['total'] ?? 0);
-$attendanceStmt->close();
-
-$hoursStmt = $mainConn->prepare("SELECT SUM(TIMESTAMPDIFF(MINUTE, clock_in, clock_out)) AS minutes FROM attendance WHERE DATE(clock_in) = ? AND clock_out IS NOT NULL");
-$hoursStmt->bind_param("s", $todayDate);
-$hoursStmt->execute();
-$hoursMinutes = (int) ($hoursStmt->get_result()->fetch_assoc()['minutes'] ?? 0);
-$hoursStmt->close();
+$employeeCount = (int) hr_val("SELECT COUNT(*) FROM employees WHERE status = 1");
+$scheduledToday = (int) hr_val("SELECT COUNT(*) FROM employee_schedules WHERE work_date = ? AND status = 'scheduled'", [$todayDate]);
+$attendanceToday = (int) hr_val("SELECT COUNT(*) FROM attendance WHERE DATE(clock_in) = ?", [$todayDate]);
+$hoursMinutes = (int) hr_val("SELECT SUM(TIMESTAMPDIFF(MINUTE, clock_in, clock_out)) FROM attendance WHERE DATE(clock_in) = ? AND clock_out IS NOT NULL", [$todayDate]);
 $hoursWorkedToday = $hoursMinutes > 0 ? ($hoursMinutes / 60) : 0;
 
 $inlineFlash = '';
@@ -223,11 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_create'])) {
 /* Get employees for dropdown from employee database */
 $empQuery = "SELECT employee_id, CONCAT(first_name, ' ', last_name) as full_name, employee_code 
              FROM employees WHERE status = 1 ORDER BY first_name";
-$empResult = $empConn->query($empQuery);
-$employees = [];
-while ($empRow = $empResult->fetch_assoc()) {
-    $employees[] = $empRow;
-}
+$employees = hr_all($empQuery);
 ?>
 
 

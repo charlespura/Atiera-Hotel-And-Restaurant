@@ -10,7 +10,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('only schedule managers can load a roster, and department managers only their own department', () => {
     const page = read('public/shift/assignShift.php');
-    const endpoint = page.slice(page.indexOf("if (isset($_GET['ajax_filter']))"), page.indexOf("include __DIR__ . '/../../config/database/employee.php'"));
+    const endpoint = page.slice(page.indexOf("if (isset($_GET['ajax_filter']))"), page.indexOf('// Handle AJAX request for dashboard stats'));
     assert.ok(page.indexOf("$accessScope = hr_view_scope('schedule.manage');") < page.indexOf("if (isset($_GET['ajax_filter']))"),
         'access comes from the schedule.manage permission, set for the whole page before the endpoint');
     assert.match(endpoint, /if \(\$accessScope === 'own'\) \{\s*http_response_code\(403\);/,

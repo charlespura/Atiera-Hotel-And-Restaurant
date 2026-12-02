@@ -56,7 +56,7 @@ The `public/.htaccess` rules disable directory listings, reject hidden files and
 
 ## Paths, jobs and uploads
 
-- `hr3_path('config/database/main.php')` resolves a private project file.
+- `hr3_path('config/database/connection.php')` resolves a private project file.
 - `hr3_public_path('assets/css/app.css')` resolves a browser file on disk.
 - `hr3_storage_path('reports/report.csv')` resolves a private runtime artifact.
 - `hr3_url('user/profile.php')` creates a browser URL using the installation's current prefix.

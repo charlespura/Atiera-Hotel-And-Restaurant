@@ -58,9 +58,9 @@ if (getenv('HR3_RBAC_DB_TEST') === '1') {
     $_SERVER['SERVER_NAME'] = $_SERVER['HTTP_HOST'] = 'localhost';
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     ob_start();
-    require HR3_ROOT . '/config/database/main.php';
+    require_once HR3_ROOT . '/app/Support/db.php';
+    $main = hr_db();
     ob_end_clean();
-    $main = $conn;
     // What each page area showed before, per seeded role (the old 'Admin' / 'Manager' / 'Employee' word).
     $areas = [
         'leave' => static fn() => hr_view_scope('leave.approve'), 'shift' => static fn() => hr_view_scope('schedule.manage'),

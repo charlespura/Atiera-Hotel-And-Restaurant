@@ -1,0 +1,23 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+test('claims JSON endpoints refuse signed-out callers and check permissions before any query', () => {
+    const rules = read('app/Support/page_access.php');
+    assert.match(rules, /'claims\/search_employee\.php' => \['claims\.approve', 'all'\]/);
+    assert.match(rules, /'claims\/claimsSummary\.php' => \['claims\.approve', 'department'\]/);
+    for (const file of ['public/claims/search_employee.php', 'public/claims/claimsSummary.php']) {
+        const page = read(file);
+        const firstQuery = page.search(/hr_(all|one|val|exec)\(/);
+        for (const guard of ['hr_enforce_page_access();', "if (empty($_SESSION['user_id'])) {", 'http_response_code(401);']) {
+            assert.ok(page.indexOf(guard) > 0 && page.indexOf(guard) < firstQuery, `${file}: ${guard} before the first query`);
+        }
+    }
+    const summary = read('public/claims/claimsSummary.php');
+    assert.match(summary, /\$_SERVER\['REQUEST_METHOD'\] !== 'GET' && hr_scope\('claims\.approve'\) !== 'all'/,
+        'only company-wide claim approvers may change budgets');
+});

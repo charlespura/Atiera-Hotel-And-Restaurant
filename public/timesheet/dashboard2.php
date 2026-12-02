@@ -10,37 +10,25 @@ error_reporting(E_ALL);
 
 
 <?php
-include __DIR__ . '/../../config/database/main.php';
-
 // Get today's date
 $today = date("Y-m-d");
 
 // Count employees with shifts today (exclude "off" status)
-$stmt = $conn->prepare("SELECT COUNT(DISTINCT employee_id) AS total 
+$todayEmployees = hr_val("SELECT COUNT(DISTINCT employee_id) AS total 
                         FROM employee_schedules 
                         WHERE work_date = ? 
-                        AND status = 'scheduled'");
-$stmt->bind_param("s", $today);
-$stmt->execute();
-$result = $stmt->get_result()->fetch_assoc();
-$todayEmployees = $result['total'] ?? 0;
+                        AND status = 'scheduled'", [$today]) ?? 0;
 ?>
 
 <?php
-include __DIR__ . '/../../config/database/main.php';
-
 $today = date("Y-m-d");
 
 // Count employees who clocked in today
-$stmt = $conn->prepare("
+$todayAttendance = hr_val("
     SELECT COUNT(DISTINCT user_id) AS total 
     FROM attendance 
     WHERE DATE(clock_in) = ?
-");
-$stmt->bind_param("s", $today);
-$stmt->execute();
-$result = $stmt->get_result()->fetch_assoc();
-$todayAttendance = $result['total'] ?? 0;
+", [$today]) ?? 0;
 ?>
 
 
@@ -79,19 +67,12 @@ if (!isset($_SESSION['user_id'])) {
 $accessScope = hr_view_scope('attendance.view'); // from permissions: 'all', 'department' or 'own'
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
-// DB Connections
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
-
 // ==========================
 // DASHBOARD METRICS
 // ==========================
 
 // Total employees
-$empCountRes = $empConn->query("SELECT COUNT(*) AS total FROM employees");
-$totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
+$totalEmployees = hr_val("SELECT COUNT(*) AS total FROM employees") ?? 0;
 
 
 
@@ -119,18 +100,11 @@ $totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
 </div>
 
 <?php
-// Assume database connections are already established
-// include __DIR__ . '/../../config/database/employee.php';
-// $empConn = $conn;
-// include __DIR__ . '/../../config/database/main.php';
-// $shiftConn = $conn;
-
 // ==========================
 // DASHBOARD METRICS for Discord
 // ==========================
 
-$discordEmpCountRes = $shiftConn->query("SELECT COUNT(*) AS total FROM employee_discord");
-$totalDiscordEmployees = $discordEmpCountRes->fetch_assoc()['total'] ?? 0;
+$totalDiscordEmployees = hr_val("SELECT COUNT(*) AS total FROM employee_discord") ?? 0;
 ?>
 
 <!-- Card for Total Discord Employees -->
@@ -200,7 +174,6 @@ if ($accessScope !== 'own'):
 </div>
  
 <?php
-include __DIR__ . '/../../config/database/main.php'; // shift/leave DB
 $today = date("Y-m-d");
 
 // query employees who are on leave today (and leave is approved)
@@ -210,11 +183,11 @@ $sql = "
     JOIN employees e ON lr.employee_id = e.employee_id
     LEFT JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
     WHERE lr.status = 'Approved'
-      AND '$today' BETWEEN lr.start_date AND lr.end_date
+      AND ? BETWEEN lr.start_date AND lr.end_date
     ORDER BY e.first_name, e.last_name
 ";
 
-$result = $conn->query($sql);
+$onLeaveToday = hr_all($sql, [$today]);
 ?>
 
 <!-- Card 4 -->
@@ -236,9 +209,9 @@ $result = $conn->query($sql);
   <hr class="my-4">
 
   <div class="flex-1 overflow-y-auto">
-    <?php if ($result && $result->num_rows > 0): ?>
+    <?php if ($onLeaveToday): ?>
       <ul class="space-y-2 text-gray-700">
-        <?php while ($row = $result->fetch_assoc()): ?>
+        <?php foreach ($onLeaveToday as $row): ?>
           <li class="p-2 bg-gray-50 rounded hover:bg-gray-100">
             <span class="font-medium"><?= htmlspecialchars($row['first_name'] . " " . $row['last_name']); ?></span>
             <span class="text-sm text-gray-500">
@@ -246,7 +219,7 @@ $result = $conn->query($sql);
               <?= htmlspecialchars($row['start_date']); ?> → <?= htmlspecialchars($row['end_date']); ?>)
             </span>
           </li>
-        <?php endwhile; ?>
+        <?php endforeach; ?>
       </ul>
     <?php else: ?>
       <p class="text-gray-400 text-center">No employees on leave today</p>

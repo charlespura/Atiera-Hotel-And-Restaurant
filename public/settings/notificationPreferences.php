@@ -13,10 +13,7 @@ require_once HR3_ROOT . '/app/Support/notification_preferences.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 
-include __DIR__ . '/../../config/database/main.php';
-$Main = $conn;
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
+$Main = hr_db(); // the shared database connection (app/Support/db.php)
 
 if (!isset($_SESSION['user_id'])) {
     die('Access denied - Please login');
@@ -24,25 +21,13 @@ if (!isset($_SESSION['user_id'])) {
 
 $userId = (string) $_SESSION['user_id'];
 $employeeId = null;
-$stmt = $empConn->prepare('SELECT employee_id FROM employees WHERE user_id = ?');
-if ($stmt) {
-    $stmt->bind_param('s', $userId);
-    $stmt->execute();
-    $employeeId = $stmt->get_result()->fetch_column() ?: null;
-    $stmt->close();
-}
+$employeeId = hr_val('SELECT employee_id FROM employees WHERE user_id = ?', [$userId]) ?: null;
 
 $discordConnected = false;
 $discordUsername = '';
-$stmt = $Main->prepare('SELECT discord_id, username FROM employee_discord WHERE employee_id = ?');
-if ($stmt) {
-    $stmt->bind_param('s', $employeeId);
-    $stmt->execute();
-    if ($row = $stmt->get_result()->fetch_assoc()) {
-        $discordConnected = !empty($row['discord_id']);
-        $discordUsername = (string) ($row['username'] ?? '');
-    }
-    $stmt->close();
+if ($row = hr_one('SELECT discord_id, username FROM employee_discord WHERE employee_id = ?', [$employeeId])) {
+    $discordConnected = !empty($row['discord_id']);
+    $discordUsername = (string) ($row['username'] ?? '');
 }
 
 $departments = hr_notification_departments();
@@ -61,13 +46,11 @@ if (hr_is_post() && isset($_POST['update_preferences'])) {
     $bell = $checked($all, 'bell');
     $email = $checked($all, 'email');
     $discord = $discordFrom($all, $prefs['discord']);
-    $stmt = $Main->prepare('INSERT INTO notification_preferences (user_id, employee_id, is_email_enabled, is_in_app_enabled, is_discord_enabled)
+    hr_exec('INSERT INTO notification_preferences (user_id, employee_id, is_email_enabled, is_in_app_enabled, is_discord_enabled)
                             VALUES (?, ?, ?, ?, ?)
                             ON DUPLICATE KEY UPDATE employee_id = VALUES(employee_id), is_email_enabled = VALUES(is_email_enabled),
-                                                    is_in_app_enabled = VALUES(is_in_app_enabled), is_discord_enabled = VALUES(is_discord_enabled)');
-    $stmt->bind_param('ssiii', $userId, $employeeId, $email, $bell, $discord);
-    $stmt->execute();
-    $stmt->close();
+                                                    is_in_app_enabled = VALUES(is_in_app_enabled), is_discord_enabled = VALUES(is_discord_enabled)',
+        [$userId, $employeeId, $email, $bell, $discord]);
 
     try {
         $stmt = $Main->prepare('INSERT INTO notification_department_preferences (user_id, department, is_in_app_enabled, is_email_enabled, is_discord_enabled)

@@ -88,6 +88,8 @@ function hr_page_access_rules(): array
         'claims/claimsView.php' => ['claims.approve', 'department'],
         'claims/eventType.php' => ['claims.approve', 'department'],
         'claims/expensesType.php' => ['claims.approve', 'department'],
+        'claims/search_employee.php' => ['claims.approve', 'all'], // employee picker on the company-wide claim form
+        'claims/claimsSummary.php' => ['claims.approve', 'department'], // budgets as in claimsView; changes need 'all' (in the file)
 
         // Timesheet
         'timesheet/timesheet.php' => ['timesheet.view', 'own'],
@@ -140,12 +142,11 @@ function hr_enforce_page_access(?string $script = null): void
     if (empty($_SESSION['rbac_loaded'])) {
         // Endpoints can be called before any page has loaded this session's permissions.
         try {
-            $hr3DbConfigOnly = true;
-            $config = require HR3_ROOT . '/config/database/main.php';
-            $mainDb = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
-            $mainDb->query("SET time_zone = '+08:00'");
-            hr_refresh_session_access($mainDb);
-            $mainDb->close();
+            require_once HR3_ROOT . '/app/Support/db.php';
+            $mainDb = hr_db_try();
+            if ($mainDb) {
+                hr_refresh_session_access($mainDb);
+            }
         } catch (Throwable $error) {
             error_log('RBAC load in page gate failed: ' . $error->getMessage());
         }

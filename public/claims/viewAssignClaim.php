@@ -7,7 +7,6 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 error_reporting(E_ALL);
@@ -30,12 +29,7 @@ $verification_method = $_SESSION['verification_method'] ?? null;
 if (isset($_SESSION['nfc_token']) && isset($_SESSION['nfc_verified_at'])) {
     if (time() - $_SESSION['nfc_verified_at'] <= 300) {
         // Valid NFC session exists
-        $stmt = $conn->prepare("SELECT used FROM nfc_tokens WHERE token = ? AND user_id = ?");
-        $stmt->bind_param("ss", $_SESSION['nfc_token'], $_SESSION['user_id']);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        $stmt->close();
+        $row = hr_one("SELECT used FROM nfc_tokens WHERE token = ? AND user_id = ?", [(string) $_SESSION['nfc_token'], (string) $_SESSION['user_id']]);
         
         if ($row) {
             $show_content = true;
@@ -77,12 +71,7 @@ if (!$show_content) {
             $show_password_modal = true;
         } else {
             // Verify password from main users table
-            $stmt = $conn->prepare("SELECT password_hash FROM users WHERE user_id = ?");
-            $stmt->bind_param("s", $user_id);
-            $stmt->execute();
-            $result = $stmt->get_result();
-            $user = $result->fetch_assoc();
-            $stmt->close();
+            $user = hr_one("SELECT password_hash FROM users WHERE user_id = ?", [(string) $user_id]);
             
             if ($user && password_verify($entered_password, $user['password_hash'])) {
                 // Password verified successfully
@@ -110,12 +99,7 @@ if (!$show_content) {
         $token = $_GET['token'];
         
         // First check if token exists and is unused in database
-        $stmt = $conn->prepare("SELECT used, user_id FROM nfc_tokens WHERE token = ?");
-        $stmt->bind_param("s", $token);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        $stmt->close();
+        $row = hr_one("SELECT used, user_id FROM nfc_tokens WHERE token = ?", [(string) $token]);
         
         if (!$row) {
             // Token not in database
@@ -161,10 +145,7 @@ if (!$show_content) {
                 $show_password_modal = false;
                 
                 // Mark token as used so it can't be reused by others
-                $stmt = $conn->prepare("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?");
-                $stmt->bind_param("s", $token);
-                $stmt->execute();
-                $stmt->close();
+                hr_exec("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?", [(string) $token]);
                 
                 // Store in session that NFC was verified for this page load
                 $_SESSION['nfc_verified_page'] = true;
@@ -196,101 +177,65 @@ $accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'dep
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 $showDashboardCards = $accessScope !== 'own';
 
-// DB Connections
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$claimConn = $conn;
-
 // GET MANAGER DEPARTMENT
 $userDeptId = null;
 if ($accessScope === 'department' && !empty($loggedInUserId)) {
-    $stmt = $empConn->prepare("
-        SELECT department_id 
-        FROM employees 
-        WHERE employee_id = ? 
-        LIMIT 1
-    ");
-    $stmt->bind_param("s", $loggedInUserId);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    if ($row = $res->fetch_assoc()) {
-        $userDeptId = $row['department_id'];
-    }
-    $stmt->close();
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $loggedInUserId]);
 }
 
-$deptFilter = ($accessScope === 'department' && !empty($userDeptId)) 
-    ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
-    : "";
+$deptFilter = ($accessScope === 'department' && !empty($userDeptId)) ? " AND e.department_id = ? " : "";
+$deptParams = $deptFilter !== '' ? [(string) $userDeptId] : [];
 
 // DASHBOARD METRICS
-$totalClaimsRes = $claimConn->query("
+$totalClaims = hr_val("
     SELECT COUNT(*) AS total
     FROM claims c
     JOIN employees e ON e.employee_id = c.employee_id
     WHERE 1=1 $deptFilter
-");
-$totalClaims = $totalClaimsRes->fetch_assoc()['total'] ?? 0;
+", $deptParams) ?? 0;
 
-$pendingClaimsRes = $claimConn->query("
+$pendingClaims = hr_val("
     SELECT COUNT(*) AS total
     FROM claims c
     JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.status IN ('Submitted', 'Endorsed') $deptFilter
-");
-$pendingClaims = $pendingClaimsRes->fetch_assoc()['total'] ?? 0;
+", $deptParams) ?? 0;
 
-$approvedClaimsRes = $claimConn->query("
+$approvedClaims = hr_val("
     SELECT COUNT(*) AS total
     FROM claims c
     JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.status='Approved' $deptFilter
-");
-$approvedClaims = $approvedClaimsRes->fetch_assoc()['total'] ?? 0;
+", $deptParams) ?? 0;
 
-$paidClaimsRes = $claimConn->query("
+$paidClaims = hr_val("
     SELECT COUNT(*) AS total
     FROM claims c
     JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.status='Paid' $deptFilter
-");
-$paidClaims = $paidClaimsRes->fetch_assoc()['total'] ?? 0;
+", $deptParams) ?? 0;
 
-$cancelledClaimsRes = $claimConn->query("
+$cancelledClaims = hr_val("
     SELECT COUNT(*) AS total
     FROM claims c
     JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.status='Cancelled' $deptFilter
-");
-$cancelledClaims = $cancelledClaimsRes->fetch_assoc()['total'] ?? 0;
+", $deptParams) ?? 0;
 
-$totalAmountRes = $claimConn->query("
+$totalAmount = hr_val("
     SELECT IFNULL(SUM(c.total_amount),0) AS total
     FROM claims c
     JOIN employees e ON e.employee_id = c.employee_id
     WHERE 1=1 $deptFilter
-");
-$totalAmount = $totalAmountRes->fetch_assoc()['total'] ?? 0;
+", $deptParams) ?? 0;
 
 $today = date("Y-m-d");
-$upcomingClaimsRes = $claimConn->prepare("
+$upcomingClaims = hr_val("
     SELECT COUNT(*) AS total
     FROM claims c
     JOIN employees e ON e.employee_id = c.employee_id
     WHERE c.created_at >= ? AND c.status IN ('Submitted','Approved') $deptFilter
-");
-$upcomingClaimsRes->bind_param("s", $today);
-$upcomingClaimsRes->execute();
-$upcomingClaimsData = $upcomingClaimsRes->get_result()->fetch_assoc();
-$upcomingClaims = $upcomingClaimsData['total'] ?? 0;
-$upcomingClaimsRes->close();
-
-
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
+", array_merge([$today], $deptParams)) ?? 0;
 
 $message = '';
 $messageType = '';
@@ -317,9 +262,9 @@ $claimId = $_SESSION['created_claim_id'] ?? ($_POST['claim_id'] ?? null);
 // Receipts are added by hr3c_handle_post() above (hr3c_add_attachment(): drafts only, private storage).
 
 // ======================== DROPDOWN DATA ========================
-$events = $shiftConn->query("SELECT event_type_id, event_name FROM claim_event_types WHERE is_active=1");
-$currencies = $shiftConn->query("SELECT currency_code, currency_name FROM currencies WHERE is_active=1");
-$expenses = $shiftConn->query("SELECT expense_type_id, expense_name FROM claim_expense_types WHERE is_active=1");
+$events = hr_all("SELECT event_type_id, event_name FROM claim_event_types WHERE is_active=1");
+$currencies = hr_all("SELECT currency_code, currency_name FROM currencies WHERE is_active=1");
+$expenses = hr_all("SELECT expense_type_id, expense_name FROM claim_expense_types WHERE is_active=1");
 
 // ======================== DETERMINE WHICH EMPLOYEE TO SHOW ========================
 
@@ -338,30 +283,14 @@ if ($accessScope !== 'own') {
 // Fetch employee details for display
 $employee = null;
 if (!empty($displayEmployeeId)) {
-    $stmt = $empConn->prepare("SELECT CONCAT(first_name, ' ', last_name) AS fullname FROM employees WHERE employee_id = ?");
-    $stmt->bind_param("s", $displayEmployeeId);
-    $stmt->execute();
-    $employee = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    $employee = hr_one("SELECT CONCAT(first_name, ' ', last_name) AS fullname FROM employees WHERE employee_id = ?", [(string) $displayEmployeeId]);
 }
 
 // ======================== GET MANAGER DEPARTMENT FOR DASHBOARD ========================
 $userDeptId = null;
 
 if ($accessScope === 'department' && !empty($employeeId)) {
-    $stmt = $empConn->prepare(
-        "SELECT department_id 
-         FROM employees 
-         WHERE employee_id = ? 
-         LIMIT 1"
-    );
-    $stmt->bind_param("s", $employeeId);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    if ($row = $res->fetch_assoc()) {
-        $userDeptId = $row['department_id'];
-    }
-    $stmt->close();
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employeeId]);
 }
 
 // ======================== FETCH EMPLOYEE SUMMARY DATA (GROUPED BY EMPLOYEE) ========================
@@ -384,8 +313,7 @@ $filters = [
 // ==========================
 // EVENT TYPES CHECK
 // ==========================
-$eventTypesCheck = $shiftConn->query("SHOW TABLES LIKE 'claim_event_types'");
-$hasEventTypes = $eventTypesCheck && $eventTypesCheck->num_rows > 0;
+$hasEventTypes = hr_one("SHOW TABLES LIKE 'claim_event_types'") !== null;
 
 // ==========================
 // BASE QUERY - GROUPED BY EMPLOYEE
@@ -417,7 +345,6 @@ $sql = "
 ";
 
 $params = [];
-$types  = "";
 
 // ==========================
 // ROLE-BASED VISIBILITY
@@ -427,13 +354,11 @@ if ($accessScope === 'department') {
         $sql .= " AND 1=0 ";
     } else {
         $sql .= " AND e.department_id = ?";
-        $params[] = $userDeptId;
-        $types .= "i";
+        $params[] = (string) $userDeptId; // department ids are text
     }
 } elseif ($accessScope === 'own') {
     $sql .= " AND c.employee_id = ?";
-    $params[] = $employeeId;
-    $types .= "s";
+    $params[] = (string) $employeeId;
 }
 
 // ==========================
@@ -442,19 +367,16 @@ if ($accessScope === 'department') {
 if ($filters['employee_name'] !== '') {
     $sql .= " AND CONCAT(e.first_name, ' ', e.last_name) LIKE ?";
     $params[] = '%' . $filters['employee_name'] . '%';
-    $types .= "s";
 }
 
 if ($filters['from_date'] !== '') {
     $sql .= " AND DATE(c.created_at) >= ?";
     $params[] = $filters['from_date'];
-    $types .= "s";
 }
 
 if ($filters['to_date'] !== '') {
     $sql .= " AND DATE(c.created_at) <= ?";
     $params[] = $filters['to_date'];
-    $types .= "s";
 }
 
 if ($filters['current_only']) {
@@ -466,14 +388,7 @@ if ($filters['current_only']) {
 // ==========================
 $sql .= " GROUP BY c.employee_id ORDER BY employee_name";
 
-$stmt = $shiftConn->prepare($sql);
-if (!empty($params)) {
-    $stmt->bind_param($types, ...$params);
-}
-$stmt->execute();
-$result = $stmt->get_result();
-$employees = $result->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$employees = hr_all($sql, $params);
 
 // ==========================
 // GET TOTAL AMOUNT FOR DASHBOARD
@@ -486,10 +401,7 @@ foreach ($employees as $emp) {
 // ==========================
 // EVENT TYPES (FILTER DROPDOWN)
 // ==========================
-$eventTypesRes = $shiftConn->query(
-    "SELECT event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name ASC"
-);
-$eventTypes = $eventTypesRes->fetch_all(MYSQLI_ASSOC);
+$eventTypes = hr_all("SELECT event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name ASC");
 ?>
 
 
@@ -1364,12 +1276,11 @@ function goBack() {
                 <?php
                 // Fetch departments from database
                 $deptQuery = "SELECT department_id, name FROM departments ORDER BY name";
-                $deptResult = $empConn->query($deptQuery);
-                while ($dept = $deptResult->fetch_assoc()):
+                foreach (hr_all($deptQuery) as $dept):
                     $selected = ($filters['department_id'] == $dept['department_id']) ? 'selected' : '';
                 ?>
                     <option value="<?= $dept['department_id'] ?>" <?= $selected ?>><?= htmlspecialchars($dept['name']) ?></option>
-                <?php endwhile; ?>
+                <?php endforeach; ?>
             </select>
         </div>
         
@@ -1382,14 +1293,13 @@ function goBack() {
                 <option value="">All Event Types</option>
                 <?php 
                 $eventQuery = "SELECT event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name";
-                $eventResult = $shiftConn->query($eventQuery);
-                while ($event = $eventResult->fetch_assoc()):
+                foreach (hr_all($eventQuery) as $event):
                     $selected = ($filters['event_type'] == $event['event_name']) ? 'selected' : '';
                 ?>
                     <option value="<?= htmlspecialchars($event['event_name']) ?>" <?= $selected ?>>
                         <?= htmlspecialchars($event['event_name']) ?>
                     </option>
-                <?php endwhile; ?>
+                <?php endforeach; ?>
             </select>
         </div>
     </div>
@@ -1488,14 +1398,13 @@ function goBack() {
                 <option value="">All Currencies</option>
                 <?php
                 $currencyQuery = "SELECT currency_code, currency_name FROM currencies WHERE is_active=1 ORDER BY currency_name";
-                $currencyResult = $shiftConn->query($currencyQuery);
-                while ($currency = $currencyResult->fetch_assoc()):
+                foreach (hr_all($currencyQuery) as $currency):
                     $selected = ($filters['currency'] == $currency['currency_code']) ? 'selected' : '';
                 ?>
                     <option value="<?= $currency['currency_code'] ?>" <?= $selected ?>>
                         <?= htmlspecialchars($currency['currency_name']) ?>
                     </option>
-                <?php endwhile; ?>
+                <?php endforeach; ?>
             </select>
         </div>
         

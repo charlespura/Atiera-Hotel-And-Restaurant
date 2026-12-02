@@ -1,8 +1,7 @@
 <?php
 // Sign-in check, active-account check, RBAC page gate and audit trail, before any change is saved.
 require_once __DIR__ . '/../../bootstrap/app.php';
-// Include the database connection file
-include __DIR__ . '/../../config/database/employee.php';
+require_once __DIR__ . '/../../app/Support/db.php';
 
 // Handle form submission (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -31,10 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $hire_date = empty($hire_date) ? null : $hire_date;
 
     // Audit trail: the record as it was before this change.
-    $auditBefore = $conn->prepare("SELECT * FROM employees WHERE employee_id = ?");
-    $auditBefore->bind_param("s", $employee_id);
-    $auditBefore->execute();
-    $auditBefore = $auditBefore->get_result()->fetch_assoc() ?: [];
+    $auditBefore = hr_one("SELECT * FROM employees WHERE employee_id = ?", [(string) $employee_id]) ?: [];
 
     $sql = "UPDATE employees SET 
                 employee_code = ?, 
@@ -56,31 +52,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 salary_amount = ?
             WHERE employee_id = ?";
 
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param(
-        // IDs are text (char(36)); status is a number; salary is a decimal.
-        "ssssssssssssssisds",
-        $employee_code,
-        $first_name,
-        $middle_name,
-        $last_name,
-        $preferred_name,
-        $dob,
-        $gender,
-        $personal_email,
-        $phone,
-        $hire_date,
-        $end_date,
-        $department_id,
-        $position_id,
-        $contract_type_id,
-        $status,
-        $salary_currency,
-        $salary_amount,
-        $employee_id
-    );
-
-    if ($stmt->execute()) {
+    try {
+        hr_exec($sql, [
+            $employee_code,
+            $first_name,
+            $middle_name,
+            $last_name,
+            $preferred_name,
+            $dob,
+            $gender,
+            $personal_email,
+            $phone,
+            $hire_date,
+            $end_date,
+            $department_id,
+            $position_id,
+            $contract_type_id,
+            $status === null ? null : (int) $status,
+            $salary_currency,
+            $salary_amount === null ? null : (float) $salary_amount,
+            $employee_id,
+        ]);
         $auditAfter = compact('employee_code', 'first_name', 'middle_name', 'last_name', 'preferred_name', 'dob', 'gender', 'personal_email',
             'phone', 'hire_date', 'end_date', 'department_id', 'position_id', 'contract_type_id', 'status', 'salary_currency', 'salary_amount');
         hr3_audit('employee.employee.update', [
@@ -92,8 +84,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         header("Location: viewPersonalDetails.php?id=" . rawurlencode($employee_id));
         exit;
-    } else {
-        echo "Error updating employee: " . htmlspecialchars($stmt->error, ENT_QUOTES, 'UTF-8');
+    } catch (mysqli_sql_exception $e) {
+        echo "Error updating employee: " . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
     }
 }
 

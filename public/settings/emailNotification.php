@@ -29,12 +29,10 @@ use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 use Dotenv\Dotenv;
 
-// Database connections
-include __DIR__ . '/../../config/database/main.php';
-$Main = $conn;  // Database connection (atiera_db)
-
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;  // Same database (atiera_db), second connection
+// The shared database connection (app/Support/db.php); $Main and $empConn are the same connection.
+require_once __DIR__ . '/../../app/Support/db.php';
+$Main = hr_db();
+$empConn = $Main;
 
 // Load environment variables
 $possiblePaths = [

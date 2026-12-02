@@ -18,11 +18,10 @@ require_once __DIR__ . '/../../app/Support/notification_preferences.php';
 error_reporting(E_ALL);
 ini_set('max_execution_time', 300); // 5 minutes max
 
-require_once __DIR__ . '/../../config/database/main.php';
-$Main = $conn;
-
-require_once __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
+// The shared database connection (app/Support/db.php); $Main and $empConn are the same connection.
+require_once __DIR__ . '/../../app/Support/db.php';
+$Main = hr_db();
+$empConn = $Main;
 
 // Build a fully-qualified employees table reference for cross-DB joins.
 
@@ -219,5 +218,4 @@ function formatNotificationMessage($notification) {
     }
 }
 
-$Main->close();
 ?>

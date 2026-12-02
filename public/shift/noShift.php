@@ -10,12 +10,6 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     }
 }
 
-include __DIR__ . '/../../config/database/employee.php'; // employee DB
-$empConn = $conn;
-
-include __DIR__ . '/../../config/database/main.php'; // shift DB
-$shiftConn = $conn;
-
 // Capture filters from AJAX or GET
 $start_date   = $_REQUEST['start_date'] ?? '';
 $end_date     = $_REQUEST['end_date'] ?? '';
@@ -34,32 +28,24 @@ $isAjax = (isset($_SERVER['HTTP_X_REQUESTED_WITH']) &&
 // --- Fetch employees list for autocomplete (from employee DB) ---
 $employees = [];
 $empSql = "SELECT employee_id, first_name, last_name, department_id FROM employees WHERE 1=1";
+$empParams = [];
 
 // Managers see only their department
 if ($accessScope === 'department' && $user_department_id) {
-    $empSql .= " AND department_id = '" . $empConn->real_escape_string($user_department_id) . "'";
+    $empSql .= " AND department_id = ?";
+    $empParams[] = (string) $user_department_id;
 }
 
 $empSql .= " ORDER BY first_name, last_name";
-$empResult = $empConn->query($empSql);
-if ($empResult && $empResult->num_rows > 0) {
-    while ($row = $empResult->fetch_assoc()) {
-        $employees[] = $row;
-    }
-}
+$employees = hr_all($empSql, $empParams);
 
 // --- Fetch departments list (from employee DB, NOT main DB) ---
 $departments = [];
 $deptSql = "SELECT department_id, name FROM departments ORDER BY name";
-$deptResult = $empConn->query($deptSql);
-if ($deptResult && $deptResult->num_rows > 0) {
-    while ($row = $deptResult->fetch_assoc()) {
-        $departments[] = $row;
-    }
-}
+$departments = hr_all($deptSql);
 
 // --- Function to get employees missing shifts by date ---
-function getNoShiftEmployees($empConn, $shiftConn, $start_date, $end_date, $employee_id, $department_id, $accessScope, $user_department_id) {
+function getNoShiftEmployees($start_date, $end_date, $employee_id, $department_id, $accessScope, $user_department_id) {
     $noShiftEmployees = [];
     $missingByDate = [];
 
@@ -90,53 +76,47 @@ function getNoShiftEmployees($empConn, $shiftConn, $start_date, $end_date, $empl
             LEFT JOIN positions p ON e.position_id = p.position_id
             WHERE 1=1
         ";
+        $empParams = [];
 
         // Managers only: filter by department
         if ($accessScope === 'department' && $user_department_id) {
-            $empSql .= " AND e.department_id = '" . $empConn->real_escape_string($user_department_id) . "'";
+            $empSql .= " AND e.department_id = ?";
+            $empParams[] = (string) $user_department_id;
         }
 
         // Filter by department if provided
         if ($department_id) {
-            $empSql .= " AND e.department_id = '" . $empConn->real_escape_string($department_id) . "'";
+            $empSql .= " AND e.department_id = ?";
+            $empParams[] = (string) $department_id;
         }
 
         // Filter by specific employee if provided
         if ($employee_id) {
-            $empSql .= " AND e.employee_id = '" . $empConn->real_escape_string($employee_id) . "'";
+            $empSql .= " AND e.employee_id = ?";
+            $empParams[] = (string) $employee_id;
         }
 
         $empSql .= " ORDER BY d.name, e.first_name, e.last_name";
 
-        $empResult = $empConn->query($empSql);
         $employeeMap = [];
-        if ($empResult && $empResult->num_rows > 0) {
-            while ($row = $empResult->fetch_assoc()) {
-                $employeeMap[$row['employee_id']] = $row;
-            }
+        foreach (hr_all($empSql, $empParams) as $row) {
+            $employeeMap[$row['employee_id']] = $row;
         }
 
         if (!empty($employeeMap)) {
             // Fetch schedules from main DB for the filtered employees
-            $employeeIds = array_keys($employeeMap);
-            $escapedIds = array_map(function ($id) use ($shiftConn) {
-                return "'" . $shiftConn->real_escape_string($id) . "'";
-            }, $employeeIds);
+            $employeeIds = array_map('strval', array_keys($employeeMap)); // numeric-looking ids become int keys
 
             $scheduleSql = "
                 SELECT employee_id, work_date
                 FROM employee_schedules
-                WHERE work_date BETWEEN '" . $shiftConn->real_escape_string($start_date) . "'
-                                  AND '" . $shiftConn->real_escape_string($end_date) . "'
-                  AND employee_id IN (" . implode(',', $escapedIds) . ")
+                WHERE work_date BETWEEN ? AND ?
+                  AND employee_id IN (" . implode(',', array_fill(0, count($employeeIds), '?')) . ")
             ";
 
-            $scheduleResult = $shiftConn->query($scheduleSql);
             $scheduledMap = [];
-            if ($scheduleResult && $scheduleResult->num_rows > 0) {
-                while ($row = $scheduleResult->fetch_assoc()) {
-                    $scheduledMap[$row['employee_id']][$row['work_date']] = true;
-                }
+            foreach (hr_all($scheduleSql, array_merge([(string) $start_date, (string) $end_date], $employeeIds)) as $row) {
+                $scheduledMap[$row['employee_id']][$row['work_date']] = true;
             }
 
             foreach ($employeeMap as $empId => $row) {
@@ -187,7 +167,7 @@ function getNoShiftEmployees($empConn, $shiftConn, $start_date, $end_date, $empl
 
 // Get employees missing shifts by date
 $missingData = getNoShiftEmployees(
-    $empConn, $shiftConn, $start_date, $end_date,
+    $start_date, $end_date,
     $employee_id, $department_id, $accessScope, $user_department_id
 );
 $noShiftEmployees = $missingData['employees'];

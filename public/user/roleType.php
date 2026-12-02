@@ -4,14 +4,9 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 
 error_reporting(E_ALL);
 
-// DB connection
-include __DIR__ . '/../../config/database/main.php';
 
 $message = "";
 $messageType = "";
-
-// Enable exceptions for mysqli
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 // Function to generate UUID (v4)
 function generate_uuid() {
@@ -32,9 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_role'])) {
     $description = $_POST['description'];
 
     try {
-        $stmt = $conn->prepare("INSERT INTO roles (role_id, name, description, created_at) VALUES (?, ?, ?, NOW())");
-        $stmt->bind_param("sss", $role_id, $name, $description);
-        $stmt->execute();
+        hr_exec("INSERT INTO roles (role_id, name, description, created_at) VALUES (?, ?, ?, NOW())", [$role_id, (string) $name, (string) $description]);
 
         $message = "Role added successfully!";
         $messageType = "success";
@@ -56,9 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_role'])) {
     $description = $_POST['description'];
 
     try {
-        $stmt = $conn->prepare("UPDATE roles SET name=?, description=? WHERE role_id=?");
-        $stmt->bind_param("sss", $name, $description, $role_id);
-        $stmt->execute();
+        hr_exec("UPDATE roles SET name=?, description=? WHERE role_id=?", [(string) $name, (string) $description, (string) $role_id]);
 
         $message = "Role updated successfully!";
         $messageType = "success";
@@ -75,20 +66,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
 
     try {
         // Check if role is assigned to users
-        $stmt = $conn->prepare("SELECT COUNT(*) FROM user_roles WHERE role_id = ?");
-        $stmt->bind_param("s", $deleteId);
-        $stmt->execute();
-        $stmt->bind_result($count);
-        $stmt->fetch();
-        $stmt->close();
+        $count = (int) hr_val("SELECT COUNT(*) FROM user_roles WHERE role_id = ?", [(string) $deleteId]);
 
         if ($count > 0) {
             $message = "Cannot delete role. It is assigned to $count user(s).";
             $messageType = "error";
         } else {
-            $stmt = $conn->prepare("DELETE FROM roles WHERE role_id=?");
-            $stmt->bind_param("s", $deleteId);
-            $stmt->execute();
+            hr_exec("DELETE FROM roles WHERE role_id=?", [(string) $deleteId]);
 
             $message = "Role deleted successfully!";
             $messageType = "success";
@@ -100,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
 }
 
 // Fetch roles
-$res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
+$roles = hr_all("SELECT * FROM roles ORDER BY created_at DESC");
 ?>
 
 <?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
@@ -162,7 +146,7 @@ $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
       </thead>
 
       <tbody>
-        <?php while ($row = $res->fetch_assoc()): ?>
+        <?php foreach ($roles as $row): ?>
           <tr>
             <td><?= htmlspecialchars($row['role_id']) ?></td>
             <td><?= htmlspecialchars($row['name']) ?></td>
@@ -187,7 +171,7 @@ $res = $conn->query("SELECT * FROM roles ORDER BY created_at DESC");
 
             </div></td>
           </tr>
-        <?php endwhile; ?>
+        <?php endforeach; ?>
       </tbody>
 
     </table>

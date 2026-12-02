@@ -7,7 +7,6 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 error_reporting(E_ALL);
@@ -30,12 +29,7 @@ $verification_method = $_SESSION['verification_method'] ?? null;
 if (isset($_SESSION['nfc_token']) && isset($_SESSION['nfc_verified_at'])) {
     if (time() - $_SESSION['nfc_verified_at'] <= 300) {
         // Valid NFC session exists
-        $stmt = $conn->prepare("SELECT used FROM nfc_tokens WHERE token = ? AND user_id = ?");
-        $stmt->bind_param("ss", $_SESSION['nfc_token'], $_SESSION['user_id']);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        $stmt->close();
+        $row = hr_one("SELECT used FROM nfc_tokens WHERE token = ? AND user_id = ?", [(string) $_SESSION['nfc_token'], (string) $_SESSION['user_id']]);
         
         if ($row) {
             $show_content = true;
@@ -77,12 +71,7 @@ if (!$show_content) {
             $show_password_modal = true;
         } else {
             // Verify password from main users table
-            $stmt = $conn->prepare("SELECT password_hash FROM users WHERE user_id = ?");
-            $stmt->bind_param("s", $user_id);
-            $stmt->execute();
-            $result = $stmt->get_result();
-            $user = $result->fetch_assoc();
-            $stmt->close();
+            $user = hr_one("SELECT password_hash FROM users WHERE user_id = ?", [(string) $user_id]);
             
             if ($user && password_verify($entered_password, $user['password_hash'])) {
                 // Password verified successfully
@@ -110,12 +99,7 @@ if (!$show_content) {
         $token = $_GET['token'];
         
         // First check if token exists and is unused in database
-        $stmt = $conn->prepare("SELECT used, user_id FROM nfc_tokens WHERE token = ?");
-        $stmt->bind_param("s", $token);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        $stmt->close();
+        $row = hr_one("SELECT used, user_id FROM nfc_tokens WHERE token = ?", [(string) $token]);
         
         if (!$row) {
             // Token not in database
@@ -161,10 +145,7 @@ if (!$show_content) {
                 $show_password_modal = false;
                 
                 // Mark token as used so it can't be reused by others
-                $stmt = $conn->prepare("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?");
-                $stmt->bind_param("s", $token);
-                $stmt->execute();
-                $stmt->close();
+                hr_exec("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?", [(string) $token]);
                 
                 // Store in session that NFC was verified for this page load
                 $_SESSION['nfc_verified_page'] = true;
@@ -191,11 +172,6 @@ if (isset($_GET['reset']) && $_GET['reset'] == 1) {
 
 $employeeId = $_SESSION['employee_id'] ?? null;
 $accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
-
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
 
 $message = '';
 $messageType = '';
@@ -224,12 +200,9 @@ $claimEmployeeId = null;
 $claimStatus = null;
 $claim = null;
 if ($claimId) {
-    $stmt = $shiftConn->prepare("SELECT employee_id, status FROM claims WHERE claim_id = ?");
-    $stmt->bind_param("s", $claimId);
-    $stmt->execute();
-    $stmt->bind_result($claimEmployeeId, $claimStatus);
-    $stmt->fetch();
-    $stmt->close();
+    $claimRow = hr_one("SELECT employee_id, status FROM claims WHERE claim_id = ?", [(string) $claimId]);
+    $claimEmployeeId = $claimRow['employee_id'] ?? null;
+    $claimStatus = $claimRow['status'] ?? null;
 
     // store for display logic
     if ($claimEmployeeId) {
@@ -238,11 +211,7 @@ if ($claimId) {
     
     // Fetch full claim details
     // Prepared: the claim id comes from the address or the form, so it is never part of the SQL text.
-    $claimQuery = $shiftConn->prepare("SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id=e.event_type_id WHERE c.claim_id = ?");
-    $claimQuery->bind_param("s", $claimId);
-    $claimQuery->execute();
-    $claim = $claimQuery->get_result()->fetch_assoc();
-    $claimQuery->close();
+    $claim = hr_one("SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id=e.event_type_id WHERE c.claim_id = ?", [(string) $claimId]);
 }
 
 // ✅ Check if claim is editable (can add expenses/attachments)
@@ -262,22 +231,11 @@ if ($claimId && $claimStatus) {
 
 // ✅ Optional safety: verify claim exists before showing assign view
 if ($claimId) {
-    $checkClaim = $shiftConn->prepare("SELECT claim_id FROM claims WHERE claim_id = ?");
-    $checkClaim->bind_param("s", $claimId);
-    $checkClaim->execute();
-    $checkClaim->store_result();
-
-    if ($checkClaim->num_rows === 0) {
+    if (!hr_val("SELECT claim_id FROM claims WHERE claim_id = ?", [(string) $claimId])) {
         unset($_SESSION['created_claim_id']);
         $claimId = null;
     }
-    $checkClaim->close();
 }
-
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
 
 $message = '';
 $messageType = '';
@@ -317,9 +275,9 @@ $isEditable = $claimEditable;
 // Receipts are added by hr3c_handle_post() above (hr3c_add_attachment(): drafts only, private storage).
 
 // ======================== DROPDOWN DATA ========================
-$events = $shiftConn->query("SELECT event_type_id, event_name FROM claim_event_types WHERE is_active=1");
-$currencies = $shiftConn->query("SELECT currency_code, currency_name FROM currencies WHERE is_active=1");
-$expenses = $shiftConn->query("SELECT expense_type_id, expense_name FROM claim_expense_types WHERE is_active=1");
+$events = hr_all("SELECT event_type_id, event_name FROM claim_event_types WHERE is_active=1");
+$currencies = hr_all("SELECT currency_code, currency_name FROM currencies WHERE is_active=1");
+$expenses = hr_all("SELECT expense_type_id, expense_name FROM claim_expense_types WHERE is_active=1");
 
 // ======================== DETERMINE WHICH EMPLOYEE TO SHOW ========================
 
@@ -338,11 +296,7 @@ if ($accessScope !== 'own') {
 // Fetch employee details for display
 $employee = null;
 if (!empty($displayEmployeeId)) {
-    $stmt = $empConn->prepare("SELECT CONCAT(first_name, ' ', last_name) AS fullname FROM employees WHERE employee_id = ?");
-    $stmt->bind_param("s", $displayEmployeeId);
-    $stmt->execute();
-    $employee = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    $employee = hr_one("SELECT CONCAT(first_name, ' ', last_name) AS fullname FROM employees WHERE employee_id = ?", [(string) $displayEmployeeId]);
 }
 
 ?>
@@ -1105,9 +1059,9 @@ function goBack() {
           <label class="hr-label">Event</label>
           <select name="event_type_id" required class="hr-input">
             <option value="">-- Select --</option>
-            <?php while($r=$events->fetch_assoc()): ?>
+            <?php foreach ($events as $r): ?>
               <option value="<?= $r['event_type_id'] ?>"><?= htmlspecialchars($r['event_name']) ?></option>
-            <?php endwhile; ?>
+            <?php endforeach; ?>
           </select>
         </div>
 
@@ -1115,9 +1069,9 @@ function goBack() {
           <label class="hr-label">Currency</label>
           <select name="currency_code" required class="hr-input">
             <option value="">-- Select --</option>
-            <?php while($r=$currencies->fetch_assoc()): ?>
+            <?php foreach ($currencies as $r): ?>
               <option value="<?= $r['currency_code'] ?>"><?= htmlspecialchars($r['currency_name']) ?></option>
-            <?php endwhile; ?>
+            <?php endforeach; ?>
           </select>
         </div>
 
@@ -1136,8 +1090,8 @@ function goBack() {
               <?php
               $claimId = $_SESSION['created_claim_id'];
               $claim = hr_one("SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id=e.event_type_id WHERE c.claim_id = ?", [(string) $claimId]);
-              $expRows = hr_q("SELECT ex.*, t.expense_name FROM claim_expenses ex LEFT JOIN claim_expense_types t ON ex.expense_type_id=t.expense_type_id WHERE ex.claim_id = ?", [(string) $claimId])->get_result();
-              $attRows = hr_q("SELECT * FROM claim_attachments WHERE claim_id = ?", [(string) $claimId])->get_result();
+              $expRows = hr_all("SELECT ex.*, t.expense_name FROM claim_expenses ex LEFT JOIN claim_expense_types t ON ex.expense_type_id=t.expense_type_id WHERE ex.claim_id = ?", [(string) $claimId]);
+              $attRows = hr_all("SELECT * FROM claim_attachments WHERE claim_id = ?", [(string) $claimId]);
               $total = 0;
               ?>
               <h3 class="hr-card-title">Assign Claim</h3>
@@ -1161,12 +1115,9 @@ function goBack() {
                 <div class="grid grid-cols-5 gap-2 mb-3">
                   <select name="expense_type_id" required class="hr-input">
                     <option value="">Expense Type</option>
-                    <?php 
-                    $expenses = $shiftConn->query("SELECT expense_type_id, expense_name FROM claim_expense_types WHERE is_active=1");
-                    while($r=$expenses->fetch_assoc()): 
-                    ?>
+                    <?php foreach ($expenses as $r): ?>
                       <option value="<?= $r['expense_type_id'] ?>"><?= htmlspecialchars($r['expense_name']) ?></option>
-                    <?php endwhile; ?>
+                    <?php endforeach; ?>
                   </select>
                   <input type="date" name="expense_date" required class="hr-input" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d', strtotime('-' . (int) hr_setting('claim_filing_days', 60) . ' days')) ?>">
                   <input type="text" name="note" placeholder="Note" class="hr-input">
@@ -1187,7 +1138,7 @@ function goBack() {
                   <tr><th>Type</th><th>Date</th><th>Note</th><th>Amount</th></tr>
                 </thead>
                 <tbody>
-                  <?php while($r=$expRows->fetch_assoc()): $total+=$r['amount']; ?>
+                  <?php foreach ($expRows as $r): $total+=$r['amount']; ?>
                     <tr>
                       <td><?= htmlspecialchars($r['expense_name']) ?></td>
                       <td><?= $r['expense_date'] ?></td>
@@ -1208,7 +1159,7 @@ function goBack() {
                         </div>
                       </td>
                     </tr>
-                  <?php endwhile; ?>
+                  <?php endforeach; ?>
                 </tbody>
               </table>
 </div>
@@ -1259,8 +1210,8 @@ function goBack() {
                   </tr>
                 </thead>
                 <tbody>
-                  <?php if($attRows->num_rows > 0): ?>
-                    <?php while($r = $attRows->fetch_assoc()): ?>
+                  <?php if ($attRows): ?>
+                    <?php foreach ($attRows as $r): ?>
                     <tr>
                       <td class="break-words">
                         <div class="sm:block">
@@ -1292,7 +1243,7 @@ function goBack() {
                         <?php endif; ?>
                       </td>
                     </tr>
-                    <?php endwhile; ?>
+                    <?php endforeach; ?>
                   <?php else: ?>
                     <tr>
                       <td colspan="5" class="text-center italic">

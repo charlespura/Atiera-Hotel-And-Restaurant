@@ -7,10 +7,6 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn; // the queries below use $empConn; it was never assigned
-include __DIR__ . '/../../config/database/main.php';
-
 $userId = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
 $accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
@@ -35,41 +31,26 @@ $query = "
 ";
 
 $params = [];
-$types = "";
 
 // Role-based restrictions
 if ($accessScope === 'department') {
     // Get manager's department
-    $deptStmt = $empConn->prepare("SELECT department_id FROM employees WHERE employee_id = ?");
-    $deptStmt->bind_param("s", $employeeId);
-    $deptStmt->execute();
-    $deptResult = $deptStmt->get_result();
-    $deptRow = $deptResult->fetch_assoc();
-    $deptStmt->close();
+    $deptRow = hr_one("SELECT department_id FROM employees WHERE employee_id = ?", [(string) $employeeId]);
     
     if ($deptRow) {
         $query .= " AND e.department_id = ?";
-        $params[] = $deptRow['department_id'];
-        $types .= "s"; // department IDs are text
+        $params[] = (string) $deptRow['department_id']; // department IDs are text
     } else {
         $query .= " AND 1=0";
     }
 } elseif ($accessScope === 'own') {
     $query .= " AND e.employee_id = ?";
-    $params[] = $employeeId;
-    $types .= "s";
+    $params[] = (string) $employeeId;
 }
 
 $query .= " GROUP BY e.employee_id ORDER BY employee_name";
 
-$stmt = $empConn->prepare($query);
-if (!empty($params)) {
-    $stmt->bind_param($types, ...$params);
-}
-$stmt->execute();
-$result = $stmt->get_result();
-$employees = $result->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$employees = hr_all($query, $params);
 ?>
 
 

@@ -7,9 +7,6 @@ error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-// DB connections
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
 use Mpdf\Mpdf;
 require_once __DIR__ . '/../../vendor/autoload.php';
 
@@ -26,14 +23,7 @@ $accessScope = hr_view_scope('timesheet.approve'); // from permissions: 'all', '
 // For Manager, get department ID
 $userDeptId = null;
 if($accessScope === 'department'){
-    $stmtDept = $mainConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
-    $stmtDept->bind_param("s", $userId);
-    $stmtDept->execute();
-    $resDept = $stmtDept->get_result();
-    if($rowDept = $resDept->fetch_assoc()){
-        $userDeptId = $rowDept['department_id'];
-    }
-    $stmtDept->close();
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE user_id=? LIMIT 1", [(string) $userId]);
 }
 
 date_default_timezone_set('Asia/Manila');
@@ -41,18 +31,9 @@ date_default_timezone_set('Asia/Manila');
 // Fetch employees for autocomplete
 $employeeList = [];
 if($accessScope === 'all'){
-    $empRes = $mainConn->query("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM employees ORDER BY first_name");
+    $employeeList = hr_all("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM employees ORDER BY first_name");
 } elseif($accessScope === 'department' && $userDeptId){
-    $stmt = $mainConn->prepare("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM employees WHERE department_id=? ORDER BY first_name");
-    $stmt->bind_param("s", $userDeptId);
-    $stmt->execute();
-    $empRes = $stmt->get_result();
-}
-
-if(isset($empRes)){
-    while($emp = $empRes->fetch_assoc()){
-        $employeeList[] = $emp;
-    }
+    $employeeList = hr_all("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM employees WHERE department_id=? ORDER BY first_name", [(string) $userDeptId]);
 }
 
 // Handle search filters
@@ -60,21 +41,27 @@ $selectedUserId = $_GET['employee_id'] ?? '';
 $startDate = $_GET['start_date'] ?? '';
 $endDate = $_GET['end_date'] ?? '';
 $where = [];
+$params = [];
 
 if($accessScope === 'department' && $userDeptId){
-    $where[] = "e.department_id='".$mainConn->real_escape_string($userDeptId)."'";
+    $where[] = "e.department_id=?";
+    $params[] = (string) $userDeptId;
 }
 
 if($selectedUserId){
-    $where[] = "t.user_id='".$mainConn->real_escape_string($selectedUserId)."'";
+    $where[] = "t.user_id=?";
+    $params[] = (string) $selectedUserId;
 }
 
 if($startDate && $endDate){
-    $where[] = "t.period_start BETWEEN '".$mainConn->real_escape_string($startDate)."' AND '".$mainConn->real_escape_string($endDate)."'";
+    $where[] = "t.period_start BETWEEN ? AND ?";
+    array_push($params, (string) $startDate, (string) $endDate);
 } elseif($startDate){
-    $where[] = "t.period_start >= '".$mainConn->real_escape_string($startDate)."'";
+    $where[] = "t.period_start >= ?";
+    $params[] = (string) $startDate;
 } elseif($endDate){
-    $where[] = "t.period_start <= '".$mainConn->real_escape_string($endDate)."'";
+    $where[] = "t.period_start <= ?";
+    $params[] = (string) $endDate;
 }
 
 $whereSQL = '';
@@ -88,16 +75,12 @@ INNER JOIN employees e ON t.user_id = e.user_id
 $whereSQL
 ORDER BY t.period_start DESC
 ";
-$res = $mainConn->query($sql);
+$rows = hr_all($sql, $params);
 
 // Calculate total hours
 $totalHours = 0;
-$rows = [];
-if($res && $res->num_rows>0){
-    while($row=$res->fetch_assoc()){
-        $totalHours += floatval($row['total_hours']);
-        $rows[] = $row;
-    }
+foreach ($rows as $row) {
+    $totalHours += floatval($row['total_hours']);
 }
 
 // Generate PDF HTML

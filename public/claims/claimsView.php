@@ -7,7 +7,6 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include __DIR__ . '/../../config/database/main.php';
 
 error_reporting(E_ALL);
 
@@ -29,12 +28,7 @@ $verification_method = $_SESSION['verification_method'] ?? null;
 if (isset($_SESSION['nfc_token']) && isset($_SESSION['nfc_verified_at'])) {
     if (time() - $_SESSION['nfc_verified_at'] <= 300) {
         // Valid NFC session exists
-        $stmt = $conn->prepare("SELECT used FROM nfc_tokens WHERE token = ? AND user_id = ?");
-        $stmt->bind_param("ss", $_SESSION['nfc_token'], $_SESSION['user_id']);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        $stmt->close();
+        $row = hr_one("SELECT used FROM nfc_tokens WHERE token = ? AND user_id = ?", [(string) $_SESSION['nfc_token'], (string) $_SESSION['user_id']]);
         
         if ($row) {
             $show_content = true;
@@ -76,12 +70,7 @@ if (!$show_content) {
             $show_password_modal = true;
         } else {
             // Verify password from main users table
-            $stmt = $conn->prepare("SELECT password_hash FROM users WHERE user_id = ?");
-            $stmt->bind_param("s", $user_id);
-            $stmt->execute();
-            $result = $stmt->get_result();
-            $user = $result->fetch_assoc();
-            $stmt->close();
+            $user = hr_one("SELECT password_hash FROM users WHERE user_id = ?", [(string) $user_id]);
             
             if ($user && password_verify($entered_password, $user['password_hash'])) {
                 // Password verified successfully
@@ -109,12 +98,7 @@ if (!$show_content) {
         $token = $_GET['token'];
         
         // First check if token exists and is unused in database
-        $stmt = $conn->prepare("SELECT used, user_id FROM nfc_tokens WHERE token = ?");
-        $stmt->bind_param("s", $token);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        $stmt->close();
+        $row = hr_one("SELECT used, user_id FROM nfc_tokens WHERE token = ?", [(string) $token]);
         
         if (!$row) {
             // Token not in database
@@ -160,10 +144,7 @@ if (!$show_content) {
                 $show_password_modal = false;
                 
                 // Mark token as used so it can't be reused by others
-                $stmt = $conn->prepare("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?");
-                $stmt->bind_param("s", $token);
-                $stmt->execute();
-                $stmt->close();
+                hr_exec("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?", [(string) $token]);
                 
                 // Store in session that NFC was verified for this page load
                 $_SESSION['nfc_verified_page'] = true;
@@ -183,24 +164,10 @@ $amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_r
 
 // Fetch all rows from department_budget_summary
 $sql = "SELECT id, department_code, period, currency, total_budget, allocated, spent, updated_at FROM department_budget_summary";
-$result = mysqli_query($conn, $sql);
-
-// Check if query was successful
-if (!$result) {
-    die("Query failed: " . mysqli_error($conn));
-}
-
-// Store all rows in an array
-$budget_rows = [];
-while ($row = mysqli_fetch_assoc($result)) {
-    $budget_rows[] = $row;
-}
+$budget_rows = hr_all($sql);
 
 // Get the number of rows
 $num_rows = count($budget_rows);
-
-// Free result set
-mysqli_free_result($result);
 ?>
 
 
@@ -1325,8 +1292,3 @@ window.addEventListener('beforeunload', function() {
 
 </body>
 </html>
-
-<?php
-// Close connection
-mysqli_close($conn);
-?>

@@ -3,37 +3,25 @@ $accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'de
 $user_department_id = (string) ($_SESSION['department_id'] ?? '');
 $user_department_name = (string) ($_SESSION['department_name'] ?? '');
 
-$departmentResult = $empConn->query('SELECT department_id, name FROM departments ORDER BY name');
-$departmentRows = $departmentResult ? $departmentResult->fetch_all(MYSQLI_ASSOC) : [];
+$departmentRows = hr_all('SELECT department_id, name FROM departments ORDER BY name');
 $validDepartmentIds = array_map(static fn($row) => (string) $row['department_id'], $departmentRows);
 
 $notificationFilters = [];
 $notificationId = trim((string) ($_GET['id'] ?? ''));
 if ($notificationId !== '') {
-    $notificationStmt = $shiftConn->prepare(
-        'SELECT employee_id, work_date FROM employee_schedules WHERE schedule_id = ? OR employee_id = ? ORDER BY (schedule_id = ?) DESC, work_date DESC LIMIT 1'
+    $notificationRow = hr_one(
+        'SELECT employee_id, work_date FROM employee_schedules WHERE schedule_id = ? OR employee_id = ? ORDER BY (schedule_id = ?) DESC, work_date DESC LIMIT 1',
+        [$notificationId, $notificationId, $notificationId]
     );
-    if ($notificationStmt) {
-        $notificationStmt->bind_param('sss', $notificationId, $notificationId, $notificationId);
-        $notificationStmt->execute();
-        $notificationRow = $notificationStmt->get_result()->fetch_assoc();
-        $notificationStmt->close();
-        if ($notificationRow) {
-            $notificationEmployeeStmt = $empConn->prepare('SELECT department_id, position_id FROM employees WHERE employee_id = ? LIMIT 1');
-            if ($notificationEmployeeStmt) {
-                $notificationEmployeeStmt->bind_param('s', $notificationRow['employee_id']);
-                $notificationEmployeeStmt->execute();
-                $notificationEmployee = $notificationEmployeeStmt->get_result()->fetch_assoc();
-                $notificationEmployeeStmt->close();
-                if ($notificationEmployee) {
-                    $notificationFilters = [
-                        'department' => (string) $notificationEmployee['department_id'],
-                        'role' => (string) $notificationEmployee['position_id'],
-                        'week_start' => date('Y-m-d', strtotime('monday this week', strtotime($notificationRow['work_date']))),
-                    ];
-                }
-            }
-        }
+    $notificationEmployee = $notificationRow
+        ? hr_one('SELECT department_id, position_id FROM employees WHERE employee_id = ? LIMIT 1', [(string) $notificationRow['employee_id']])
+        : null;
+    if ($notificationEmployee) {
+        $notificationFilters = [
+            'department' => (string) $notificationEmployee['department_id'],
+            'role' => (string) $notificationEmployee['position_id'],
+            'week_start' => date('Y-m-d', strtotime('monday this week', strtotime($notificationRow['work_date']))),
+        ];
     }
 }
 

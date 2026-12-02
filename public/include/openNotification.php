@@ -13,8 +13,8 @@ $target = '/settings/viewNotification.php';
 $notificationId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
 if ($notificationId) {
-    include HR3_ROOT . '/config/database/main.php';
-    $Main = $conn;
+    require_once HR3_ROOT . '/app/Support/db.php';
+    $Main = hr_db(); // the shared connection: the notification scope helpers take a mysqli
     try {
         if (empty($_SESSION['rbac_loaded'])) {
             hr_refresh_session_access($Main); // links depend on the viewer's permissions
