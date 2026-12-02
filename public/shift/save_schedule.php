@@ -5,7 +5,7 @@ hr_enforce_page_access();
 error_reporting(E_ALL);
 ?>
 <?php
-include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/db.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 header('Content-Type: application/json');
 
@@ -35,18 +35,7 @@ if (!$employee_id || !$work_date) {
 
 // A department-scoped manager may only change schedules for employees in their department.
 if (($_SESSION['permissions']['schedule.manage'] ?? null) === 'department') {
-    $mainConn = $conn;
-    include __DIR__ . '/../../config/database/employee.php';
-    $employeeConn = $conn;
-    $employeeDepartment = null;
-    $employeeStmt = $employeeConn->prepare('SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1');
-    if ($employeeStmt) {
-        $employeeStmt->bind_param('s', $employee_id);
-        $employeeStmt->execute();
-        $employeeDepartment = $employeeStmt->get_result()->fetch_assoc()['department_id'] ?? null;
-        $employeeStmt->close();
-    }
-    $conn = $mainConn;
+    $employeeDepartment = hr_val('SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1', [(string) $employee_id]);
     if ($employeeDepartment === null || (string) $employeeDepartment !== (string) ($_SESSION['department_id'] ?? '')) {
         http_response_code(403);
         echo json_encode(["status"=>"error","message"=>"You can only assign shifts to employees in your department."]);

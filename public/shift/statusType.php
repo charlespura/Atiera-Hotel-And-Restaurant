@@ -6,8 +6,6 @@ error_reporting(E_ALL);
 ?>
 
 <?php
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -18,17 +16,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $is_active = isset($_POST['is_active']) ? 1 : 0;
 
     if ($action === 'add') {
-        $stmt = $shiftConn->prepare("INSERT INTO request_statuses (status_id, status_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())");
-        $stmt->bind_param("ssi", $status_name, $description, $is_active);
-        $stmt->execute();
+        hr_exec("INSERT INTO request_statuses (status_id, status_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())", [(string) $status_name, (string) $description, $is_active]);
     } elseif ($action === 'edit' && $status_id) {
-        $stmt = $shiftConn->prepare("UPDATE request_statuses SET status_name=?, description=?, is_active=?, updated_at=NOW() WHERE status_id=?");
-        $stmt->bind_param("ssis", $status_name, $description, $is_active, $status_id);
-        $stmt->execute();
+        hr_exec("UPDATE request_statuses SET status_name=?, description=?, is_active=?, updated_at=NOW() WHERE status_id=?", [(string) $status_name, (string) $description, $is_active, (string) $status_id]);
     } elseif ($action === 'delete' && $status_id) {
-        $stmt = $shiftConn->prepare("DELETE FROM request_statuses WHERE status_id=?");
-        $stmt->bind_param("s", $status_id);
-        $stmt->execute();
+        hr_exec("DELETE FROM request_statuses WHERE status_id=?", [(string) $status_id]);
     }
 
     header("Location: " . $_SERVER['PHP_SELF']);
@@ -54,8 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <?php
 // Fetch all request statuses
-$result = $shiftConn->query("SELECT * FROM request_statuses ORDER BY created_at DESC
-");
+$statuses = hr_all("SELECT * FROM request_statuses ORDER BY created_at DESC");
 ?>
 
 <div class="container mx-auto p-6">
@@ -95,7 +86,7 @@ $result = $shiftConn->query("SELECT * FROM request_statuses ORDER BY created_at 
                 </tr>
             </thead>
             <tbody>
-                <?php while ($row = $result->fetch_assoc()): ?>
+                <?php foreach ($statuses as $row): ?>
                 <tr>
                     <td><?= htmlspecialchars($row['status_name']) ?></td>
                     <td><?= htmlspecialchars($row['description']) ?></td>
@@ -134,7 +125,7 @@ $result = $shiftConn->query("SELECT * FROM request_statuses ORDER BY created_at 
 </td>
 
                 </tr>
-                <?php endwhile; ?>
+                <?php endforeach; ?>
             </tbody>
         </table>
     </div>

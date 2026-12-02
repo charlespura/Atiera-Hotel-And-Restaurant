@@ -6,8 +6,7 @@ error_reporting(E_ALL);
 use Mpdf\Mpdf;
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
+require_once __DIR__ . '/../../app/Support/db.php';
 
 // Capture filters
 $filter_date    = $_GET['filter_date']    ?? '';
@@ -26,16 +25,15 @@ $sql = "
     JOIN shifts s ON es.shift_id = s.shift_id
     WHERE 1=1
 ";
-if ($filter_date)   $sql .= " AND es.work_date = '" . $shiftConn->real_escape_string($filter_date) . "'";
-if ($filter_emp)    $sql .= " AND (e.first_name LIKE '%" . $shiftConn->real_escape_string($filter_emp) . "%' 
-                              OR e.last_name LIKE '%" . $shiftConn->real_escape_string($filter_emp) . "%')";
-if ($filter_shift)  $sql .= " AND (s.shift_code LIKE '%" . $shiftConn->real_escape_string($filter_shift) . "%' 
-                              OR s.name LIKE '%" . $shiftConn->real_escape_string($filter_shift) . "%')";
-if ($filter_status) $sql .= " AND es.status LIKE '%" . $shiftConn->real_escape_string($filter_status) . "%'";
-if ($filter_notes)  $sql .= " AND es.notes LIKE '%" . $shiftConn->real_escape_string($filter_notes) . "%'";
+$params = [];
+if ($filter_date)   { $sql .= " AND es.work_date = ?"; $params[] = (string) $filter_date; }
+if ($filter_emp)    { $sql .= " AND (e.first_name LIKE ? OR e.last_name LIKE ?)"; array_push($params, "%$filter_emp%", "%$filter_emp%"); }
+if ($filter_shift)  { $sql .= " AND (s.shift_code LIKE ? OR s.name LIKE ?)"; array_push($params, "%$filter_shift%", "%$filter_shift%"); }
+if ($filter_status) { $sql .= " AND es.status LIKE ?"; $params[] = "%$filter_status%"; }
+if ($filter_notes)  { $sql .= " AND es.notes LIKE ?"; $params[] = "%$filter_notes%"; }
 
 $sql .= " ORDER BY es.work_date DESC, e.first_name";
-$result = $shiftConn->query($sql);
+$rows = hr_all($sql, $params);
 // Set timezone to Manila
 date_default_timezone_set('Asia/Manila');
 
@@ -66,8 +64,8 @@ $html .= '<table border="1" cellpadding="5" cellspacing="0" width="100%" style="
 </thead>
 <tbody>';
 
-if($result && $result->num_rows > 0){
-    while($row = $result->fetch_assoc()){
+if($rows){
+    foreach($rows as $row){
         $html .= '<tr>
 <td>'.htmlspecialchars($row['work_date']).'</td>
 <td>'.htmlspecialchars($row['first_name'].' '.$row['last_name']).'</td>
@@ -98,5 +96,5 @@ require_once HR3_ROOT . '/app/Support/export.php';
 $hrExport = hr_export_begin('shift_report', 'pdf', 'Shift and schedule report');
 hr_export_protect_mpdf($mpdf, $hrExport);
 $mpdf->WriteHTML($html);
-hr_export_finish_mpdf($mpdf, $hrExport, 'shift_schedule_' . date('Ymd_His') . '.pdf', ['rows' => $result ? $result->num_rows : null]);
+hr_export_finish_mpdf($mpdf, $hrExport, 'shift_schedule_' . date('Ymd_His') . '.pdf', ['rows' => count($rows)]);
 ?>

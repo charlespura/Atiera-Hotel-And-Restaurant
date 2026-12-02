@@ -51,10 +51,6 @@ if (isset($_GET['ajax_filter'])) {
         $selected_department = $user_department_id;
     }
     
-    include __DIR__ . '/../../config/database/employee.php';
-    $empConn = $conn;
-    include __DIR__ . '/../../config/database/main.php';
-    $shiftConn = $conn;
     
     // Prepare response
     $response = [
@@ -79,39 +75,34 @@ if (isset($_GET['ajax_filter'])) {
     
     // Get positions based on department
     if ($selected_department) {
-        $rolesResult = $empConn->query("
+        $response['roles'] = hr_all("
             SELECT DISTINCT p.position_id, p.title
             FROM positions p
             INNER JOIN employees e ON e.position_id = p.position_id
-            WHERE e.department_id = '".$empConn->real_escape_string($selected_department)."'
+            WHERE e.department_id = ?
             ORDER BY p.title
-        ");
-        
-        while ($row = $rolesResult->fetch_assoc()) {
-            $response['roles'][] = $row;
-        }
+        ", [(string) $selected_department]);
     }
     
     // Get shifts
-    $shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time");
-    while ($row = $shiftsResult->fetch_assoc()) {
+    foreach (hr_all("SELECT shift_id, shift_code, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time") as $row) {
         $response['shifts'][$row['shift_id']] = $row;
     }
     
     // Get employees if position is selected
     if ($selected_role) {
-        $employeesResult = $empConn->query("
+        $employeesRows = hr_all("
             SELECT employee_id, employee_code, 
                    CONCAT(first_name, ' ', last_name) AS fullname,
                    department_id, position_id
             FROM employees
-            WHERE department_id = '".$empConn->real_escape_string($selected_department)."' 
-            AND position_id = '".$empConn->real_escape_string($selected_role)."'
+            WHERE department_id = ? 
+            AND position_id = ?
             ORDER BY first_name
-        ");
+        ", [(string) $selected_department, (string) $selected_role]);
         
         $employee_ids = [];
-        while ($row = $employeesResult->fetch_assoc()) {
+        foreach ($employeesRows as $row) {
             $response['employees'][] = $row;
             $employee_ids[] = $row['employee_id'];
         }
@@ -120,20 +111,22 @@ if (isset($_GET['ajax_filter'])) {
             $response['has_employees'] = true;
             
             // Get schedules for selected week and employees
-            $employee_ids_str = "'" . implode("','", array_map([$shiftConn, 'real_escape_string'], $employee_ids)) . "'";
+            $employee_ids = array_map('strval', $employee_ids);
+            $employee_ids_str = implode(',', array_fill(0, count($employee_ids), '?'));
             $day_start = $days[0];
             $day_end = end($days);
+            $idsAndWeek = array_merge($employee_ids, [$day_start, $day_end]);
             
             // Schedules
-            $scheduleRes = $shiftConn->query("
+            $scheduleResRows = hr_all("
                 SELECT employee_id, work_date, shift_id, status, rest_day_work
                 FROM employee_schedules
                 WHERE employee_id IN ($employee_ids_str)
-                AND work_date BETWEEN '$day_start' AND '$day_end'
-            ");
+                AND work_date BETWEEN ? AND ?
+            ", $idsAndWeek);
             
             // A shift id, 'rest' for a rest day, or nothing. Rest-day work is marked so the grid can show it.
-            while ($row = $scheduleRes->fetch_assoc()) {
+            foreach ($scheduleResRows as $row) {
                 $value = $row['status'] === 'rest_day' ? 'rest' : ($row['status'] === 'scheduled' ? $row['shift_id'] : null);
                 if ($value !== null) {
                     $response['schedules'][$row['employee_id']][$row['work_date']] = $value;
@@ -144,31 +137,31 @@ if (isset($_GET['ajax_filter'])) {
             }
             
             // Notes
-            $notesRes = $shiftConn->query("
+            $notesResRows = hr_all("
                 SELECT employee_id, work_date, notes
                 FROM employee_schedules
                 WHERE employee_id IN ($employee_ids_str)
-                AND work_date BETWEEN '$day_start' AND '$day_end'
-            ");
+                AND work_date BETWEEN ? AND ?
+            ", $idsAndWeek);
             
-            while ($row = $notesRes->fetch_assoc()) {
+            foreach ($notesResRows as $row) {
                 $response['notes'][$row['employee_id']][$row['work_date']] = $row['notes'];
             }
             
             // Leaves
-            $leavesRes = $shiftConn->query("
+            $leavesRows = hr_all("
                 SELECT employee_id, start_date, end_date, status 
                 FROM leave_requests 
                 WHERE status = 'Approved' AND half_day IS NULL
                 AND employee_id IN ($employee_ids_str)
                 AND (
-                    (start_date BETWEEN '$day_start' AND '$day_end') 
-                    OR (end_date BETWEEN '$day_start' AND '$day_end') 
-                    OR ('$day_start' BETWEEN start_date AND end_date)
+                    (start_date BETWEEN ? AND ?) 
+                    OR (end_date BETWEEN ? AND ?) 
+                    OR (? BETWEEN start_date AND end_date)
                 )
-            ");
+            ", array_merge($employee_ids, [$day_start, $day_end, $day_start, $day_end, $day_start]));
             
-            while ($row = $leavesRes->fetch_assoc()) {
+            foreach ($leavesRows as $row) {
                 $empId = $row['employee_id'];
                 $start = strtotime($row['start_date']);
                 $end   = strtotime($row['end_date']);
@@ -179,16 +172,16 @@ if (isset($_GET['ajax_filter'])) {
             }
             
             // Get holidays for the week
-            $holidaysRes = $shiftConn->query("
+            $holidaysRows = hr_all("
                 SELECT h.*, ht.type_name, ht.color_code, ht.is_paid
                 FROM holidays h
                 JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
-                WHERE h.holiday_date BETWEEN '$day_start' AND '$day_end'
+                WHERE h.holiday_date BETWEEN ? AND ?
                 AND h.status = 'Active'
                 ORDER BY h.holiday_date ASC
-            ");
+            ", [$day_start, $day_end]);
             
-            while ($row = $holidaysRes->fetch_assoc()) {
+            foreach ($holidaysRows as $row) {
                 $response['holidays'][$row['holiday_date']] = $row;
             }
         }
@@ -208,10 +201,6 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     
     $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
-    include __DIR__ . '/../../config/database/employee.php';
-    $empConn = $conn;
-    include __DIR__ . '/../../config/database/main.php';
-    $shiftConn = $conn;
 
     $today = date("Y-m-d");
 
@@ -220,49 +209,32 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     // ==========================
     $userDeptId = null;
     if ($accessScope === 'department' && !empty($loggedInUserId)) {
-        $stmt = $empConn->prepare("
-            SELECT department_id 
-            FROM employees 
-            WHERE employee_id = ? 
-            LIMIT 1
-        ");
-        $stmt->bind_param("s", $loggedInUserId);
-        $stmt->execute();
-        $res = $stmt->get_result();
-        if ($row = $res->fetch_assoc()) {
-            $userDeptId = $row['department_id'];
-        }
-        $stmt->close();
+        $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $loggedInUserId]);
     }
 
     // Department filter
-    $deptFilter = ($accessScope === 'department' && !empty($userDeptId)) 
-        ? " AND e.department_id = '".$empConn->real_escape_string($userDeptId)."' "
-        : "";
+    $deptFilter = ($accessScope === 'department' && !empty($userDeptId)) ? " AND e.department_id = ? " : "";
+    $deptParams = $deptFilter !== '' ? [(string) $userDeptId] : [];
 
     // ==========================
     // Total employees
     // ==========================
-    $empCountRes = $empConn->query("
+    $empCount = hr_val("
         SELECT COUNT(*) AS total 
         FROM employees e
-        " . ($accessScope === 'department' && $userDeptId ? "WHERE e.department_id = '".$empConn->real_escape_string($userDeptId)."'" : "")
-    );
-    $empCount = $empCountRes->fetch_assoc()['total'] ?? 0;
+        " . ($accessScope === 'department' && $userDeptId ? "WHERE e.department_id = ?" : ""),
+        $accessScope === 'department' && $userDeptId ? [(string) $userDeptId] : []
+    ) ?? 0;
 
     // ==========================
     // Employees scheduled today
     // ==========================
-    $schedRes = $shiftConn->prepare("
+    $totalSchedToday = hr_val("
         SELECT COUNT(DISTINCT es.employee_id) AS total_sched
         FROM employee_schedules es
         JOIN employees e ON e.employee_id = es.employee_id
         WHERE es.work_date = ? $deptFilter
-    ");
-    $schedRes->bind_param("s", $today);
-    $schedRes->execute();
-    $schedData = $schedRes->get_result()->fetch_assoc();
-    $totalSchedToday = $schedData['total_sched'] ?? 0;
+    ", array_merge([$today], $deptParams)) ?? 0;
 
     // Employees with no shift today
     $noShiftToday = max(0, $empCount - $totalSchedToday);
@@ -277,15 +249,15 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     $week_start = date('Y-m-d', strtotime('monday this week'));
     $week_end = date('Y-m-d', strtotime("$week_start +6 days"));
     
-    $weekRes = $shiftConn->query("
+    $weekRows = hr_all("
         SELECT DISTINCT es.employee_id
         FROM employee_schedules es
         JOIN employees e ON e.employee_id = es.employee_id
-        WHERE es.work_date BETWEEN '$week_start' AND '$week_end' $deptFilter
-    ");
+        WHERE es.work_date BETWEEN ? AND ? $deptFilter
+    ", array_merge([$week_start, $week_end], $deptParams));
 
     $scheduledEmployeesWeek = [];
-    while ($row = $weekRes->fetch_assoc()) {
+    foreach ($weekRows as $row) {
         $scheduledEmployeesWeek[] = $row['employee_id'];
     }
 
@@ -472,15 +444,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               die("Error: employee_id not found in session.");
           }
 
-          include __DIR__ . '/../../config/database/main.php';
-
           // Check if employee is already connected to Discord
-          $stmt = $conn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id=?");
-          $stmt->bind_param("s", $employee_id);
-          $stmt->execute();
-          $result = $stmt->get_result();
-          $discord_data = $result->fetch_assoc();
-          $stmt->close();
+          $discord_data = hr_one("SELECT discord_id FROM employee_discord WHERE employee_id=?", [(string) $employee_id]);
 
           $connected = !empty($discord_data['discord_id']); // true if linked
 
@@ -532,23 +497,14 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             // --- INITIAL DASHBOARD METRICS (for first page load) ---
             $today = date("Y-m-d");
 
-            include __DIR__ . '/../../config/database/employee.php';
-            $empConn = $conn;
-            include __DIR__ . '/../../config/database/main.php';
-            $shiftConn = $conn;
 
-            $empCountRes = $empConn->query("SELECT COUNT(*) AS total FROM employees");
-            $empCount = $empCountRes->fetch_assoc()['total'] ?? 0;
+            $empCount = hr_val("SELECT COUNT(*) AS total FROM employees") ?? 0;
 
-            $schedRes = $shiftConn->prepare("
+            $totalSchedToday = hr_val("
               SELECT COUNT(DISTINCT employee_id) AS total_sched
               FROM employee_schedules
               WHERE work_date = ?
-            ");
-            $schedRes->bind_param("s", $today);
-            $schedRes->execute();
-            $schedData = $schedRes->get_result()->fetch_assoc();
-            $totalSchedToday = $schedData['total_sched'] ?? 0;
+            ", [$today]) ?? 0;
 
             $noShiftToday = max(0, $empCount - $totalSchedToday);
           ?>
@@ -614,19 +570,14 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               $prevMonth = date('Y-m', strtotime("$month_start -1 month"));
               $nextMonth = date('Y-m', strtotime("$month_start +1 month"));
 
-              // DB connections
-              include __DIR__ . '/../../config/database/employee.php';
-              $empConn = $conn;
-              include __DIR__ . '/../../config/database/main.php';
-              $shiftConn = $conn;
 
               // Fetch shifts
               $shiftsArray = [];
-              $shiftsResult = $shiftConn->query("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time");
+              $shiftsRows = hr_all("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time");
               $shiftColors = ['Off'=>'red-400'];
               $colorPool = ['blue-400','green-400','orange-400','violet-400','pink-400','indigo-400','yellow-400'];
 
-              while($row = $shiftsResult->fetch_assoc()){
+              foreach($shiftsRows as $row){
                   $shiftsArray[$row['shift_id']] = $row;
                   $code = strtoupper($row['shift_code']);
                   if(!isset($shiftColors[$code])) {
@@ -649,18 +600,18 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               // Staff see only published weeks (app/Support/hr3_roster.php); a draft week shows a note instead.
               require_once __DIR__ . '/../../app/Support/hr3_roster.php';
               $draftWeeks = hr3_roster_draft_weeks((string) $loggedInUserId, $month_start, $month_end);
-              $res = hr_q("SELECT es.employee_id, es.shift_id, es.work_date, es.notes FROM employee_schedules es WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ? AND "
-                  . hr3_roster_published_sql('es'), [(string) $loggedInUserId, $month_start, $month_end])->get_result();
-              while($row = $res->fetch_assoc()){
+              $scheduleRows = hr_all("SELECT es.employee_id, es.shift_id, es.work_date, es.notes FROM employee_schedules es WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ? AND "
+                  . hr3_roster_published_sql('es'), [(string) $loggedInUserId, $month_start, $month_end]);
+              foreach($scheduleRows as $row){
                   $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
                   $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
               }
 
               // Fetch approved leaves
               $leaves = [];
-              $resLeaves = hr_q("SELECT employee_id, start_date, end_date FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date <= ? AND end_date >= ?",
-                  [(string) $loggedInUserId, $month_end, $month_start])->get_result();
-              while($row = $resLeaves->fetch_assoc()){
+              $leaveRows = hr_all("SELECT employee_id, start_date, end_date FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date <= ? AND end_date >= ?",
+                  [(string) $loggedInUserId, $month_end, $month_start]);
+              foreach($leaveRows as $row){
                   $start = strtotime($row['start_date']);
                   $end = strtotime($row['end_date']);
                   while($start <= $end){
@@ -671,16 +622,16 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               
               // Fetch holidays for the month
               $holidays_by_date = [];
-              $holidaysRes = $shiftConn->query("
+              $holidayRows = hr_all("
                   SELECT h.*, ht.type_name, ht.color_code, ht.is_paid
                   FROM holidays h
                   JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
-                  WHERE h.holiday_date BETWEEN '$month_start' AND '$month_end'
+                  WHERE h.holiday_date BETWEEN ? AND ?
                   AND h.status = 'Active'
                   ORDER BY h.holiday_date ASC
-              ");
+              ", [$month_start, $month_end]);
               
-              while ($row = $holidaysRes->fetch_assoc()) {
+              foreach ($holidayRows as $row) {
                   $holidays_by_date[$row['holiday_date']] = $row;
               }
           ?>

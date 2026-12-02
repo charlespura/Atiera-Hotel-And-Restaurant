@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 error_reporting(E_ALL);
 
 session_start();
-include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/db.php';
 
 /**
  * Load .env file manually
@@ -93,18 +93,17 @@ if (!$discord_id) {
 }
 
 // 4️⃣ Save to database
-$stmt = $conn->prepare("
+try {
+    hr_exec("
     INSERT INTO employee_discord (employee_id, discord_id, username)
     VALUES (?, ?, ?)
     ON DUPLICATE KEY UPDATE
         username = VALUES(username),
         updated_at = NOW()
-");
-$stmt->bind_param("sss", $employee_id, $discord_id, $full_username);
-if (!$stmt->execute()) {
-    die("DB Error: " . $stmt->error);
+", [(string) $employee_id, (string) $discord_id, (string) $full_username]);
+} catch (mysqli_sql_exception $e) {
+    die("DB Error: " . $e->getMessage());
 }
-$stmt->close();
 
 // 5️⃣ Send welcome message via your bot
 $welcome_message = "👋 Hello **$full_username**!\n\nYour Discord account has been successfully linked to your Atiera HR profile.\nWelcome aboard! 🎉";

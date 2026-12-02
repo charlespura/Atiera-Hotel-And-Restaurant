@@ -7,12 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// --- Database Connections ---
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
-$shiftConn = $conn;
 
 // --- Session info ---
 $accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
@@ -118,14 +113,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // --- Fetch departments and positions ---
 if ($accessScope === 'department') {
     // Managers see only their department
-    $departments = $empConn->query("
-        SELECT * FROM departments WHERE department_id='" . $empConn->real_escape_string($user_department_id) . "'
-    ")->fetch_all(MYSQLI_ASSOC);
+    $departments = hr_all("SELECT * FROM departments WHERE department_id = ?", [(string) $user_department_id]);
 } else {
     // Admin sees all departments
-    $departments = $empConn->query("SELECT * FROM departments")->fetch_all(MYSQLI_ASSOC);
+    $departments = hr_all("SELECT * FROM departments");
 }
-$positions = $empConn->query("SELECT * FROM positions")->fetch_all(MYSQLI_ASSOC);
+$positions = hr_all("SELECT * FROM positions");
 ?>
 
 
@@ -179,21 +172,17 @@ if ($accessScope === 'department') {
 
 // Fetch positions for the selected department only
 if ($selected_department) {
-    $stmt = $empConn->prepare("
+    $positions = hr_all("
         SELECT DISTINCT p.position_id, p.title
         FROM positions p
         INNER JOIN employees e ON e.position_id = p.position_id
         WHERE e.department_id = ?
         ORDER BY p.title
-    ");
-    $stmt->bind_param("s", $selected_department);
-    $stmt->execute();
-    $positions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
+    ", [(string) $selected_department]);
 } else {
     // No department selected, show empty list or all positions if Admin
     if ($accessScope === 'all') {
-        $positions = $empConn->query("SELECT * FROM positions ORDER BY title")->fetch_all(MYSQLI_ASSOC);
+        $positions = hr_all("SELECT * FROM positions ORDER BY title");
     } else {
         $positions = [];
     }
@@ -233,17 +222,13 @@ if ($selected_department) {
         $positions = [];
         
         if ($selected_department) {
-            $stmt = $empConn->prepare("
+            $positions = hr_all("
                 SELECT DISTINCT p.position_id, p.title
                 FROM positions p
                 INNER JOIN employees e ON e.position_id = p.position_id
                 WHERE e.department_id = ?
                 ORDER BY p.title
-            ");
-            $stmt->bind_param("s", $selected_department);
-            $stmt->execute();
-            $positions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-            $stmt->close();
+            ", [(string) $selected_department]);
             
             foreach($positions as $pos): 
                 $selected = ($pos['position_id'] == ($_POST['position_id'] ?? ''));
@@ -264,16 +249,12 @@ if ($selected_department) {
         <?php
         // Load employees if both department and position are selected
         if (!empty($_POST['department_id']) && !empty($_POST['position_id'])) {
-            $empStmt = $empConn->prepare("
+            $employeesList = hr_all("
                 SELECT employee_id, first_name, last_name 
                 FROM employees 
                 WHERE department_id=? AND position_id=? AND status=1
                 ORDER BY first_name
-            ");
-            $empStmt->bind_param("ss", $_POST['department_id'], $_POST['position_id']);
-            $empStmt->execute();
-            $employeesList = $empStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-            $empStmt->close();
+            ", [(string) $_POST['department_id'], (string) $_POST['position_id']]);
             
             if (empty($employeesList)) {
                 echo '<li class="text-gray-500">No employees found</li>';
