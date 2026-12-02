@@ -9,7 +9,6 @@ error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include __DIR__ . '/../../config/database/main.php';
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../index.php");
@@ -37,10 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user_id = $_SESSION['user_id'];
 
         // Fetch current password
-        $stmt = $conn->prepare("SELECT password_hash, email FROM users WHERE user_id = ?");
-        $stmt->bind_param("s", $user_id);
-        $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
+        $row = hr_one("SELECT password_hash, email FROM users WHERE user_id = ?", [(string) $user_id]);
 
         if (!$row || !password_verify($currentPassword, $row['password_hash'])) {
             $message = " Current password is incorrect";
@@ -48,13 +44,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             // Update password in MySQL
             $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
-            $updateStmt = $conn->prepare("UPDATE users SET password_hash = ? WHERE user_id = ?");
-            $updateStmt->bind_param("ss", $newHash, $user_id);
-
-            if ($updateStmt->execute()) {
+            try {
+                hr_exec("UPDATE users SET password_hash = ? WHERE user_id = ?", [$newHash, (string) $user_id]);
                 // Every other browser is signed out and "Remember me" stops everywhere (app/Support/login_security.php).
                 require_once HR3_ROOT . '/app/Support/login_security.php';
-                hr3_auth_after_password_change($conn, $user_id, true);
+                hr3_auth_after_password_change(hr_db(), $user_id, true);
                 $message = "Password changed successfully. Your other sessions were signed out. You will be logged out in 5 seconds.";
                 $messageType = "success";
 
@@ -66,13 +60,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         else window.location.href = {$logoutRedirect};
                     }, 5000);
                 </script>";
-            } else {
+            } catch (mysqli_sql_exception $e) {
                 $message = " Failed to update password. Please try again.";
                 $messageType = "error";
             }
-            $updateStmt->close();
         }
-        $stmt->close();
     }
 }
 ?>

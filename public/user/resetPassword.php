@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 require_once __DIR__ . '/../../app/Support/navigation.php';
 session_start();
-include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/db.php';
 
 /*
  * Set or reset a staff password from a one-time link.
@@ -16,11 +16,7 @@ $done = false;
 $user_id = null;
 
 if ($token !== '') {
-    $stmt = $conn->prepare("SELECT user_id, expires_at FROM password_resets WHERE token=?");
-    $stmt->bind_param("s", $token);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    $row = hr_one("SELECT user_id, expires_at FROM password_resets WHERE token=?", [(string) $token]);
     if ($row && strtotime($row['expires_at']) >= time()) {
         $linkValid = true;
         $user_id = $row['user_id'];
@@ -43,20 +39,14 @@ if ($linkValid && $_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $hash = password_hash($newPassword, PASSWORD_BCRYPT);
 
-        $stmt = $conn->prepare("UPDATE users SET password_hash=? WHERE user_id=?");
-        $stmt->bind_param("ss", $hash, $user_id);
-        $stmt->execute();
-        $stmt->close();
+        hr_exec("UPDATE users SET password_hash=? WHERE user_id=?", [$hash, (string) $user_id]);
 
         // Whoever knew the old password is signed out everywhere, and "Remember me" stops (app/Support/login_security.php).
         require_once __DIR__ . '/../../app/Support/login_security.php';
-        hr3_auth_after_password_change($conn, $user_id, false);
+        hr3_auth_after_password_change(hr_db(), $user_id, false);
 
         // The link works once.
-        $stmt = $conn->prepare("DELETE FROM password_resets WHERE token=?");
-        $stmt->bind_param("s", $token);
-        $stmt->execute();
-        $stmt->close();
+        hr_exec("DELETE FROM password_resets WHERE token=?", [(string) $token]);
 
         $message = "Your password has been saved. You can now sign in.";
         $messageType = "success";

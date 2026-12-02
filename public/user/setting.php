@@ -10,7 +10,6 @@ require_once __DIR__ . '/../../config/heartbeat.php';
 // Update heartbeat for Time & Attendance module
 updateModuleHeartbeat('Settings');
 
-include __DIR__ . '/../../config/database/main.php';
 // ---------------- SESSION & USER VALIDATION ----------------
 if (!isset($_SESSION['user_id']) || empty($_SESSION['user_id'])) {
     header("Location: ../index.php");
@@ -20,10 +19,7 @@ if (!isset($_SESSION['user_id']) || empty($_SESSION['user_id'])) {
 $user_id = $_SESSION['user_id'];
 
 // Two-factor authentication, passkeys and signed-in devices moved to Sign-in & security (user/security.php).
-$stmt = $conn->prepare("SELECT two_factor_enabled FROM users WHERE user_id = ?");
-$stmt->bind_param("s", $user_id);
-$stmt->execute();
-$enabled = (int) (($stmt->get_result()->fetch_assoc())['two_factor_enabled'] ?? 0);
+$enabled = (int) (hr_val("SELECT two_factor_enabled FROM users WHERE user_id = ?", [(string) $user_id]) ?? 0);
 
 
 // The inactivity sign-out is done by bootstrap/app.php (Settings → Session Timeout).
@@ -41,15 +37,11 @@ if (!$loggedInUserId) {
         if (session_status() === PHP_SESSION_NONE) session_start();
         $employee_id = $_SESSION['employee_id'] ?? null;
         if (!$employee_id) die("Error: employee_id not found in session.");
-        include __DIR__ . '/../../config/database/main.php';
 
         // Handle disconnect action
         // A POST with the form token (app/Support/csrf_guard.php): a link can no longer disconnect.
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['disconnect']) && $_POST['disconnect'] == $employee_id) {
-            $delStmt = $conn->prepare("DELETE FROM employee_discord WHERE employee_id=?");
-            $delStmt->bind_param("s", $employee_id);
-            $delStmt->execute();
-            $delStmt->close();
+            hr_exec("DELETE FROM employee_discord WHERE employee_id=?", [(string) $employee_id]);
 
             // Add a flag so we can trigger toast after reload
             $_SESSION['toast'] = "Discord account disconnected successfully.";
@@ -58,12 +50,7 @@ if (!$loggedInUserId) {
         }
 
         // Check if employee is connected
-        $stmt = $conn->prepare("SELECT discord_id, username FROM employee_discord WHERE employee_id=?");
-        $stmt->bind_param("s", $employee_id);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $discord_data = $result->fetch_assoc();
-        $stmt->close();
+        $discord_data = hr_one("SELECT discord_id, username FROM employee_discord WHERE employee_id=?", [(string) $employee_id]);
 
         $connected = !empty($discord_data['discord_id']);
         $discord_username = $discord_data['username'] ?? '';

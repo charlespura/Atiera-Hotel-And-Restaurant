@@ -8,7 +8,8 @@ error_reporting(E_ALL);
 date_default_timezone_set('Asia/Manila');
 
 session_start();
-include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/db.php';
+$conn = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 
 // Load PHPMailer
 require __DIR__ . '/../../vendor/autoload.php';

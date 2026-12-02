@@ -30,8 +30,8 @@ if (!is_string($token) || $token === '' || !hash_equals(hr3_form_token(), $token
 $input = json_decode((string) file_get_contents('php://input'), true);
 $input = is_array($input) ? $input : [];
 
-include HR3_ROOT . '/config/database/main.php';
-$db = $conn;
+require_once HR3_ROOT . '/app/Support/db.php';
+$db = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 $userId = (string) $_SESSION['user_id'];
 if (!hr3_auth_ready($db)) {
     passkey_register_fail('Passkeys are not set up on this server yet.', 503);

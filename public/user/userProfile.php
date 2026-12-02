@@ -13,12 +13,6 @@ updateModuleHeartbeat('User Management');
 ?>
 
 <?php
-// ================== DB Connections ==================
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
-
 // Deleting or editing user accounts needs the RBAC permission user.manage (all scope).
 // Others who may open this page (department managers) can only view it.
 $canManageUsers = hr_scope('user.manage') === 'all';
@@ -33,28 +27,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $deleteId = $_POST['delete'];
 
     // 1. Unlink employee
-    $stmt = $empConn->prepare("UPDATE employees SET user_id = NULL WHERE user_id = ?");
-    $stmt->bind_param("s", $deleteId);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("UPDATE employees SET user_id = NULL WHERE user_id = ?", [(string) $deleteId]);
 
     // 2. Delete user roles
-    $stmt = $shiftConn->prepare("DELETE FROM user_roles WHERE user_id = ?");
-    $stmt->bind_param("s", $deleteId);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("DELETE FROM user_roles WHERE user_id = ?", [(string) $deleteId]);
 
     // 3. Delete user profile
-    $stmt = $shiftConn->prepare("DELETE FROM user_profiles WHERE user_id = ?");
-    $stmt->bind_param("s", $deleteId);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("DELETE FROM user_profiles WHERE user_id = ?", [(string) $deleteId]);
 
     // 4. Delete user
-    $stmt = $shiftConn->prepare("DELETE FROM users WHERE user_id = ?");
-    $stmt->bind_param("s", $deleteId);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("DELETE FROM users WHERE user_id = ?", [(string) $deleteId]);
 
     header("Location: " . $_SERVER['PHP_SELF']);
     exit;
@@ -78,15 +60,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
         require_once __DIR__ . '/../../app/Support/hr3_files.php';
         try {
             $reference_image = hr3_store_face($_FILES['reference_image']);
-            $old = $shiftConn->prepare("SELECT reference_image FROM users WHERE user_id = ?");
-            $old->bind_param("s", $user_id);
-            $old->execute();
-            $previous = $old->get_result()->fetch_assoc()['reference_image'] ?? null;
-            $old->close();
-            $stmt = $shiftConn->prepare("UPDATE users SET reference_image=? WHERE user_id=?");
-            $stmt->bind_param("ss", $reference_image, $user_id);
-            $stmt->execute();
-            $stmt->close();
+            $previous = hr_val("SELECT reference_image FROM users WHERE user_id = ?", [(string) $user_id]);
+            hr_exec("UPDATE users SET reference_image=? WHERE user_id=?", [$reference_image, (string) $user_id]);
             hr3_delete_stored($previous, 'faces');
         } catch (Throwable $error) {
             $imageUploadError = $error->getMessage();
@@ -94,14 +69,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
     }
 
     // Update user profile details
-    $stmt = $shiftConn->prepare("
+    hr_exec("
         UPDATE user_profiles
         SET first_name=?, last_name=?, phone=?, address=?, timezone=?, locale=?
         WHERE user_id=?
-    ");
-    $stmt->bind_param("sssssss", $first_name, $last_name, $phone, $address, $timezone, $locale, $user_id);
-    $stmt->execute();
-    $stmt->close();
+    ", [$first_name, $last_name, $phone, $address, $timezone, $locale, $user_id]);
 
     // Redirect back to the same page
     header("Location: " . $_SERVER['PHP_SELF']);
@@ -109,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
 }
 
 // ================== Fetch Records ==================
-$res = $shiftConn->query("
+$users = hr_all("
     SELECT u.user_id, u.reference_image, u.username, u.email, u.is_verified,
            p.first_name, p.last_name, p.phone, p.address, p.timezone, p.locale
     FROM users u
@@ -136,46 +108,40 @@ $res = $shiftConn->query("
       // ================== DASHBOARD METRICS ==================
 
       // 1. Total Employees
-      $totalEmployeesRes = $empConn->query("SELECT COUNT(*) AS total FROM employees");
-      $totalEmployees = $totalEmployeesRes->fetch_assoc()['total'] ?? 0;
+      $totalEmployees = hr_val("SELECT COUNT(*) AS total FROM employees") ?? 0;
 
       // 2. Total Users
-      $totalUsersRes = $shiftConn->query("SELECT COUNT(*) AS total FROM users");
-      $totalUsers = $totalUsersRes->fetch_assoc()['total'] ?? 0;
+      $totalUsers = hr_val("SELECT COUNT(*) AS total FROM users") ?? 0;
 
       // 3. Recently Added Users (last 30 days)
-      $recentUsersRes = $shiftConn->query("
+      $recentUsers = hr_val("
           SELECT COUNT(*) AS total
           FROM users
           WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-      ");
-      $recentUsers = $recentUsersRes->fetch_assoc()['total'] ?? 0;
+      ") ?? 0;
 
       // 4. Total Active Users (last login in past 30 days)
-      $activeUsersRes = $shiftConn->query("
+      $activeUsers = hr_val("
           SELECT COUNT(*) AS total
           FROM users
           WHERE last_login >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-      ");
-      $activeUsers = $activeUsersRes->fetch_assoc()['total'] ?? 0;
+      ") ?? 0;
 
       // 5. Email Verified Users
-      $verifiedUsersRes = $shiftConn->query("
+      $verifiedUsers = hr_val("
           SELECT COUNT(*) AS total
           FROM users
           WHERE is_verified = 1
-      ");
-      $verifiedUsers = $verifiedUsersRes->fetch_assoc()['total'] ?? 0;
+      ") ?? 0;
 
       // 6. Pending Email Verification Users
-      $pendingVerificationRes = $shiftConn->query("
+      $pendingVerification = hr_val("
           SELECT COUNT(*) AS total
           FROM users
           WHERE is_verified = 0
           AND verification_token IS NOT NULL
           AND verification_expires > NOW()
-      ");
-      $pendingVerification = $pendingVerificationRes->fetch_assoc()['total'] ?? 0;
+      ") ?? 0;
 
       $inactiveUsers = $totalUsers - $activeUsers;
       $unverifiedUsers = $totalUsers - $verifiedUsers;
@@ -291,7 +257,7 @@ $res = $shiftConn->query("
                   </tr>
               </thead>
               <tbody>
-                  <?php while ($row = $res->fetch_assoc()): ?>
+                  <?php foreach ($users as $row): ?>
                   <tr>
                       <td class="whitespace-nowrap"><?= htmlspecialchars($row['user_id']) ?></td>
                       <td class="whitespace-nowrap"><?= htmlspecialchars($row['username']) ?></td>
@@ -345,7 +311,7 @@ $res = $shiftConn->query("
                           <?php endif; ?>
                       </div></td>
                   </tr>
-                  <?php endwhile; ?>
+                  <?php endforeach; ?>
               </tbody>
           </table>
       </div>
