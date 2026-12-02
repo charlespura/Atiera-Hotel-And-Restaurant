@@ -312,6 +312,7 @@ function hr3_timesheet_sync(array $filter = []): array
     $leave = hr3_leave_timesheet_sync($filter);
     try {
         $leave['absences_covered'] = hr3_absences_cover_all();
+        $leave['absences_covered'] += hr3_absences_cover_ob();
     } catch (Throwable $error) {
         error_log('Absence cover failed: ' . $error->getMessage());
     }
@@ -568,6 +569,7 @@ function hr3_detect_absences(string $from, string $to, ?int $now = null): int
                              VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)', [$row['schedule_id'], $row['employee_id'], $date, $type, $days, $leaveId, $reason, $status]);
     }
     hr3_absences_cover_all(); // leave approved after the absence was recorded (sick leave filed on return)
+    hr3_absences_cover_ob(); // official business approved after the absence was recorded (filed on return)
     return $written;
 }
 
@@ -604,6 +606,58 @@ function hr3_absences_cover_all(): int
                       WHERE lr.status = 'Approved' AND ab.status = 'Recorded' AND ab.payroll_period_id IS NULL
                         AND (ab.leave_request_id IS NULL OR (lr.half_day IS NULL AND ab.days > 0))") as $row) {
         $changed += hr3_absences_cover((int) $row['leave_request_id']);
+    }
+    return $changed;
+}
+
+/**
+ * Official business approved after the absence was recorded (filed on return, or approved after the shift ended):
+ * the unexcused absences on its date become excused, or smaller. Whole-day OB excuses the day; part-day OB takes
+ * off half a day for each half working day (hours_per_day / 2) it covers. Absences already in a payroll, decided
+ * by HR, or on a closed cut-off are final and stay. $requestId: one request; null: every approved OB with a
+ * matching absence (cheap: only OB with a Recorded absence on its date is read). Returns absences changed.
+ */
+function hr3_absences_cover_ob(?string $requestId = null): int
+{
+    $halfDay = max(0.5, hr3_rules()['hours_per_day'] / 2);
+    try {
+        $rows = hr_all("SELECT ab.absence_id, ab.absence_date, ab.days, ab.leave_request_id,
+                               MAX(o.whole_day) AS whole_day, SUM(o.hours) AS hours, MIN(o.destination) AS destination
+                          FROM absences ab
+                          JOIN ob_requests o ON o.employee_id = ab.employee_id AND o.work_date = ab.absence_date AND o.status = 'Approved'
+                         WHERE ab.status = 'Recorded' AND ab.absence_type = 'Unexcused' AND ab.reviewed_at IS NULL AND ab.payroll_period_id IS NULL
+                           AND ab.days > 0" . ($requestId !== null ? ' AND ab.employee_id = (SELECT employee_id FROM ob_requests WHERE request_id = ?)
+                           AND ab.absence_date = (SELECT work_date FROM ob_requests WHERE request_id = ?)' : '') . '
+                         GROUP BY ab.absence_id, ab.absence_date, ab.days, ab.leave_request_id', $requestId !== null ? [$requestId, $requestId] : []);
+    } catch (Throwable $error) {
+        return 0; // official business not installed
+    }
+    $changed = 0;
+    foreach ($rows as $row) {
+        if (hr3_locked($row['absence_date'])) {
+            continue;
+        }
+        $covered = (int) $row['whole_day'] === 1 ? 99.0 : floor(round((float) $row['hours'] / $halfDay, 2)) * 0.5;
+        // From the day as detected (half a day when a half-day leave covers the rest), so covering again changes nothing.
+        $left = max(0.0, ($row['leave_request_id'] !== null ? 0.5 : 1.0) - $covered);
+        if ($left <= 0) {
+            $changed += hr_exec("UPDATE absences SET absence_type = 'Official Business', status = 'Excused', reason = ?
+                                  WHERE absence_id = ? AND status = 'Recorded'",
+                [mb_substr('Covered by approved official business: ' . $row['destination'], 0, 500), $row['absence_id']]);
+        } elseif ($left < (float) $row['days']) {
+            $changed += hr_exec("UPDATE absences SET days = ?, reason = ? WHERE absence_id = ? AND status = 'Recorded'",
+                [$left, 'Half a day not covered by the approved official business (' . rtrim(rtrim(number_format((float) $row['hours'], 2), '0'), '.') . ' h)', $row['absence_id']]);
+        }
+    }
+    if ($changed > 0) {
+        try {
+            // The "Absent" exceptions of those days close (or shrink) at the next check; close the excused ones now.
+            hr_exec("UPDATE attendance_exceptions x JOIN absences ab ON ab.schedule_id = x.schedule_id
+                        SET x.status = 'Resolved', x.resolution = 'excused', x.resolution_note = 'Covered by approved official business', x.resolved_at = NOW()
+                      WHERE x.type = 'absent' AND x.status IN ('Open', 'Explained') AND ab.status = 'Excused' AND ab.absence_type = 'Official Business'");
+        } catch (Throwable $error) {
+            error_log('OB exception close failed: ' . $error->getMessage());
+        }
     }
     return $changed;
 }
