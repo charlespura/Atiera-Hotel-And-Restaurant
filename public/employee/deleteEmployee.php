@@ -23,10 +23,7 @@ if (!$canDelete) {
     exit;
 }
 
-// ==========================
-// DB CONNECTION
-// ==========================
-include __DIR__ . '/../../config/database/employee.php';
+require_once __DIR__ . '/../../app/Support/db.php';
 
 // Check if it's AJAX request
 $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && 
@@ -54,40 +51,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['confirm'] ?? '') === 'yes'
         } else {
             // Prepare placeholders
             $placeholders = implode(',', array_fill(0, count($idArray), '?'));
-            $types = str_repeat('s', count($idArray));
+            $idArray = array_values(array_map('strval', $idArray));
             
             // Audit trail: keep the names, because the rows are about to be removed.
-            $auditStmt = $conn->prepare("SELECT employee_id, employee_code, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id IN ($placeholders)");
-            $auditStmt->bind_param($types, ...$idArray);
-            $auditStmt->execute();
-            $auditDeleted = $auditStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-            $auditStmt->close();
+            $auditDeleted = hr_all("SELECT employee_id, employee_code, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id IN ($placeholders)", $idArray);
 
             // Delete from employees table
             $sql = "DELETE FROM employees WHERE employee_id IN ($placeholders)";
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param($types, ...$idArray);
-            
-            if ($stmt->execute()) {
-                $deletedCount = $stmt->affected_rows;
+            try {
+                $deletedCount = hr_exec($sql, $idArray);
                 $message = $deletedCount . ' employee(s) deleted successfully';
                 $messageType = 'success';
                 hr3_audit('employee.employee.delete', [
                     'description' => 'Deleted ' . $deletedCount . ' employee(s): ' . implode(', ', array_column($auditDeleted, 'name')),
                     'details' => ['employees' => $auditDeleted],
                 ]);
-            } else {
-                $message = 'Error deleting employees: ' . $conn->error;
+            } catch (mysqli_sql_exception $e) {
+                $message = 'Error deleting employees: ' . $e->getMessage();
                 $messageType = 'error';
             }
-            $stmt->close();
         }
     } else {
         $message = 'No employee ID provided';
         $messageType = 'error';
     }
-    
-    $conn->close();
     
     // Handle response based on request type
     if ($isAjax) {
