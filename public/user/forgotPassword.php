@@ -8,7 +8,7 @@ error_reporting(E_ALL);
 date_default_timezone_set('Asia/Manila');
 
 session_start();
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 // Load PHPMailer
 require __DIR__ . '/../../vendor/autoload.php';

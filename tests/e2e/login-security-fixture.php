@@ -6,9 +6,9 @@ putenv('HR3_AUDIT_DISABLED=1');
 require dirname(__DIR__, 2) . '/bootstrap/paths.php';
 require_once HR3_ROOT . '/app/Support/env.php';
 if (!hr3_is_local_env()) { fwrite(STDERR, "refusing: not local\n"); exit(1); }
-include HR3_ROOT . '/config/database/main.php';
+include HR3_ROOT . '/config/database/connection.php';
 $main = $conn;
-include HR3_ROOT . '/config/database/employee.php';
+include HR3_ROOT . '/config/database/connection.php';
 $emp = $conn;
 $cmd = $argv[1] ?? '';
 

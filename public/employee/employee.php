@@ -41,7 +41,7 @@ if (session_status() === PHP_SESSION_NONE) {
         // ==========================
         // DB CONNECTION
         // ==========================
-        include __DIR__ . '/../../config/database/employee.php';
+        include __DIR__ . '/../../config/database/connection.php';
 
         // ==========================
         // GET MANAGER DEPARTMENT

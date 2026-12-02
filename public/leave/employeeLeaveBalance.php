@@ -18,9 +18,9 @@ $userId = $_SESSION['user_id'] ?? null;    // Logged-in user ID
 $message = '';
 $messageType = '';
 
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $shiftConn = $conn;
 

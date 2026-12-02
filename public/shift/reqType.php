@@ -8,7 +8,7 @@ error_reporting(E_ALL);
 <?php
 error_reporting(E_ALL);
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $shiftConn = $conn;
 
 $message = ""; // message container

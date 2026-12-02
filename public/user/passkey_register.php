@@ -30,7 +30,7 @@ if (!is_string($token) || $token === '' || !hash_equals(hr3_form_token(), $token
 $input = json_decode((string) file_get_contents('php://input'), true);
 $input = is_array($input) ? $input : [];
 
-include HR3_ROOT . '/config/database/main.php';
+include HR3_ROOT . '/config/database/connection.php';
 $db = $conn;
 $userId = (string) $_SESSION['user_id'];
 if (!hr3_auth_ready($db)) {

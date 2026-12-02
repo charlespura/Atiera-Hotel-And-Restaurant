@@ -137,7 +137,7 @@ function hr_export_db(): mysqli
         return $db;
     }
     $hr3DbConfigOnly = true;
-    $config = require HR3_ROOT . '/config/database/main.php';
+    $config = require HR3_ROOT . '/config/database/connection.php';
     $mode = (new mysqli_driver())->report_mode;
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     try {

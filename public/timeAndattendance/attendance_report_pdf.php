@@ -6,10 +6,10 @@ require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 use Mpdf\Mpdf;
 
 require_once __DIR__ . '/../../vendor/autoload.php';
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 /* --------- FILTERS --------- */

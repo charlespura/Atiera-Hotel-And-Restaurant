@@ -12,7 +12,7 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 /* Rows for the sign-in table: server-side DataTables (app/Support/datatables.php), one page at a time. */

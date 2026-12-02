@@ -7,7 +7,7 @@ require_once dirname(__DIR__) . '/../bootstrap/paths.php';
  */
 
 session_start();
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 // Must be logged in and verified
 if (!isset($_SESSION['user_id'])) {

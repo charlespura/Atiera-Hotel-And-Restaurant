@@ -31,9 +31,9 @@ try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     ob_start();
     try {
-        require $root . '/config/database/main.php';
+        require $root . '/config/database/connection.php';
         $main = $conn;
-        require $root . '/config/database/employee.php';
+        require $root . '/config/database/connection.php';
         $emp = $conn;
     } finally {
         ob_end_clean();

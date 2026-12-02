@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 error_reporting(E_ALL);
 
 session_start();
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 /**
  * Load .env file manually

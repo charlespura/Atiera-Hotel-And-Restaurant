@@ -34,9 +34,7 @@ function renderProfile(prefix = '/AtieraHotelAndRestaurant') {
         }; }
       }; }
     };`;
-    for (const file of ['main.php', 'employee.php']) {
-      fs.writeFileSync(path.join(fixture, 'config/database', file), database);
-    }
+    fs.writeFileSync(path.join(fixture, 'config/database/connection.php'), database);
     for (const file of ['assets.php', 'google-translate.php']) {
       fs.writeFileSync(path.join(fixture, 'resources/views/partials', file), '<?php');
     }

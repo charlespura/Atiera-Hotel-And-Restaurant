@@ -13,9 +13,9 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../../config/heartbeat.php';
 updateModuleHeartbeat('User Management');
 
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 if (!function_exists('formatDateDisplay')) {

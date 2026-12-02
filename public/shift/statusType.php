@@ -6,7 +6,7 @@ error_reporting(E_ALL);
 ?>
 
 <?php
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $shiftConn = $conn;
 
 // Handle form submission

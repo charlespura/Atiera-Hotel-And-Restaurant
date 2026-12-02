@@ -7,7 +7,7 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 error_reporting(E_ALL);
@@ -197,9 +197,9 @@ $loggedInUserId = $_SESSION['employee_id'] ?? null;
 $showDashboardCards = $accessScope !== 'own';
 
 // DB Connections
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $claimConn = $conn;
 
 // GET MANAGER DEPARTMENT
@@ -287,9 +287,9 @@ $upcomingClaims = $upcomingClaimsData['total'] ?? 0;
 $upcomingClaimsRes->close();
 
 
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $shiftConn = $conn;
 
 $message = '';

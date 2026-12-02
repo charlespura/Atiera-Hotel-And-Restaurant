@@ -15,7 +15,7 @@ if (session_status() === PHP_SESSION_NONE) {
 hr3_auth_security_headers();
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
-include HR3_ROOT . '/config/database/main.php';
+include HR3_ROOT . '/config/database/connection.php';
 
 $alertId = (string) ($_POST['alert'] ?? $_GET['alert'] ?? '');
 $key = (string) ($_POST['key'] ?? $_GET['key'] ?? '');

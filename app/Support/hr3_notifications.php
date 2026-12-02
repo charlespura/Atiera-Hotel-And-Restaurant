@@ -25,7 +25,7 @@ function hr3n_db(string $which = 'main'): mysqli
     static $connections = [];
     if (!isset($connections[$which])) {
         $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/' . ($which === 'employee' ? 'employee' : 'main') . '.php';
+        $config = require HR3_ROOT . '/config/database/connection.php';
         $connections[$which] = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
         $connections[$which]->set_charset('utf8mb4');
         $connections[$which]->query("SET time_zone = '+08:00'"); // Philippine time on any server

@@ -29,9 +29,9 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 date_default_timezone_set('Asia/Manila');
 
 // DB connections
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 $mainConn = $conn;
 
@@ -228,9 +228,9 @@ $canEdit = ($accessScope === 'all' || false); // Adjust roles that can approve/r
 date_default_timezone_set('Asia/Manila');
 
 // DB connections
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 // === GROUP APPROVE/REJECT HANDLER ===

@@ -7,10 +7,10 @@ header("Content-Type: application/json");
 /* ---------------------------------------
    DB CONNECTIONS
 ---------------------------------------- */
-include HR3_ROOT . '/config/database/employee.php';
+include HR3_ROOT . '/config/database/connection.php';
 $empConn = $conn;
 
-include HR3_ROOT . '/config/database/main.php';
+include HR3_ROOT . '/config/database/connection.php';
 $shiftConn = $conn; // Chat history DB
 
 $employeeId = $_SESSION['employee_id'] ?? null;

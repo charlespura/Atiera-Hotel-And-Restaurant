@@ -5,7 +5,7 @@ error_reporting(E_ALL);
 
 // Include your database connection
 require_once dirname(__DIR__, 2) . '/app/Support/navigation.php';
-include dirname(__DIR__, 2) . '/config/database/main.php';
+include dirname(__DIR__, 2) . '/config/database/connection.php';
 
 
 // Check if user is logged in

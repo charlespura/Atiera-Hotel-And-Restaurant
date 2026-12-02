@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 require_once __DIR__ . '/../../app/Support/page_access.php';
 hr_enforce_page_access();
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 header('Content-Type: application/json');
 
 if (empty($_SESSION['user_id'])) {
@@ -30,7 +30,7 @@ if (!$parsedWorkDate || $parsedWorkDate->format('Y-m-d') !== $work_date) {
 // Managers with department scope can only write notes for employees in their department.
 if (($_SESSION['permissions']['schedule.manage'] ?? null) === 'department') {
     $mainConn = $conn;
-    include __DIR__ . '/../../config/database/employee.php';
+    include __DIR__ . '/../../config/database/connection.php';
     $employeeConn = $conn;
     $employeeDepartment = null;
     $employeeStmt = $employeeConn->prepare('SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1');

@@ -7,7 +7,7 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 error_reporting(E_ALL);
 

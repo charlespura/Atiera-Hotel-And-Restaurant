@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 if (!isset($conn)) {
     die("Database connection not found.");

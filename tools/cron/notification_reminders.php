@@ -38,7 +38,7 @@ if ($today !== null) {
     // A test run "as if it were" another day must never delete real notifications.
     echo '[' . date('Y-m-d H:i:s') . "] Cleanup skipped (--date is for testing reminders).\n";
 } else {
-    include dirname(__DIR__, 2) . '/config/database/main.php';
+    include dirname(__DIR__, 2) . '/config/database/connection.php';
     $cleaned = app_notification_cleanup($conn);
     echo '[' . date('Y-m-d H:i:s') . "] Cleanup: {$cleaned['read']} read and {$cleaned['unread']} unread old notifications deleted, {$cleaned['logs']} log rows.\n";
 }

@@ -9,7 +9,7 @@ error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../index.php");

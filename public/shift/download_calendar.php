@@ -21,9 +21,9 @@ if (!$calendarOwner || ($employee_id !== (string) $_SESSION['employee_id']
 $month = max(1, min(12, (int) ($_GET['month'] ?? date('m'))));
 $year = max(2000, min(2100, (int) ($_GET['year'] ?? date('Y'))));
 
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $shiftConn = $conn;
 
 // Get month start and end

@@ -5,7 +5,7 @@ hr_enforce_page_access();
 error_reporting(E_ALL);
 ?>
 <?php
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 header('Content-Type: application/json');
 
@@ -36,7 +36,7 @@ if (!$employee_id || !$work_date) {
 // A department-scoped manager may only change schedules for employees in their department.
 if (($_SESSION['permissions']['schedule.manage'] ?? null) === 'department') {
     $mainConn = $conn;
-    include __DIR__ . '/../../config/database/employee.php';
+    include __DIR__ . '/../../config/database/connection.php';
     $employeeConn = $conn;
     $employeeDepartment = null;
     $employeeStmt = $employeeConn->prepare('SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1');

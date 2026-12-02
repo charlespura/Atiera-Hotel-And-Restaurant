@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 require_once __DIR__ . '/../../app/Support/navigation.php';
 session_start();
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 /*
  * Set or reset a staff password from a one-time link.

@@ -7,7 +7,7 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 
 error_reporting(E_ALL);
@@ -192,9 +192,9 @@ if (isset($_GET['reset']) && $_GET['reset'] == 1) {
 $employeeId = $_SESSION['employee_id'] ?? null;
 $accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
 
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $shiftConn = $conn;
 
 $message = '';
@@ -274,9 +274,9 @@ if ($claimId) {
     $checkClaim->close();
 }
 
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $shiftConn = $conn;
 
 $message = '';

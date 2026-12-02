@@ -2,7 +2,7 @@
 // Sign-in check, active-account check, RBAC page gate and audit trail, before any change is saved.
 require_once __DIR__ . '/../../bootstrap/app.php';
 // Include the database connection file
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 // Handle form submission (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

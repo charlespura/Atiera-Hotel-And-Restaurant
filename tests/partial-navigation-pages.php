@@ -48,8 +48,8 @@ function hr3_partial_review_actual_template($relative, array $values = []) {
     $template = str_replace([
         "<?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>",
         "<?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>",
-        "include __DIR__ . '/../../config/database/employee.php';",
-        "include __DIR__ . '/../../config/database/main.php';",
+        "include __DIR__ . '/../../config/database/connection.php';",
+        "include __DIR__ . '/../../config/database/connection.php';",
     ], [
         '<?php hr3_partial_review_sidebar(); ?>', '<?php hr3_partial_review_header(); ?>',
         '$conn = new Hr3PartialReviewConnection();', '$conn = new Hr3PartialReviewConnection();',

@@ -5,7 +5,7 @@ require __DIR__ . '/../app/Services/Chatbot/HrActionTools.php';
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 date_default_timezone_set('Asia/Manila');
 $_SERVER['SERVER_NAME'] = $_SERVER['HTTP_HOST'] = 'localhost';
-require __DIR__ . '/../config/database/main.php';
+require __DIR__ . '/../config/database/connection.php';
 $main=$conn; $store=new MysqlHrActionStore($main,$main); $checks=0;
 $check=static function(bool $yes,string $message) use (&$checks): void { $checks++; if(!$yes) throw new LogicException($message); };
 $reject=static function(callable $call,string $part='') use ($check): void { try {$call();} catch(InvalidArgumentException $e) { $check($part===''||str_contains($e->getMessage(),$part),'Wrong validation: '.$e->getMessage()); return; } throw new LogicException('Unauthorized or invalid workflow accepted.'); };

@@ -32,10 +32,10 @@ function ta_is_late(array $record): bool
 date_default_timezone_set('Asia/Manila');
 
 // DB CONNECTIONS
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 // Helper: set flash message

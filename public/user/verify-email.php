@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
-require_once __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../config/database/connection.php';
 
 $message = '';
 $messageType = '';

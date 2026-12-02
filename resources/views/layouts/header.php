@@ -6,10 +6,10 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-include HR3_ROOT . '/config/database/employee.php'; // Employee DB
+include HR3_ROOT . '/config/database/connection.php'; // Employee DB
 $empConn = $conn;
 
-include HR3_ROOT . '/config/database/main.php'; // Main DB
+include HR3_ROOT . '/config/database/connection.php'; // Main DB
 $mainConn = $conn;
 
 $fullName = "Guest";

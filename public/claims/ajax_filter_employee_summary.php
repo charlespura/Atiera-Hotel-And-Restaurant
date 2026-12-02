@@ -13,10 +13,10 @@ require_once __DIR__ . '/../../app/Support/rbac.php'; // hr_view_scope(): access
 $accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
 
 // Include database connections properly
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;  // Save employee DB connection
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $claimConn = $conn;  // Save main DB connection
 
 

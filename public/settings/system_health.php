@@ -97,12 +97,10 @@ function getMemoryPercent() {
     return round((memory_get_usage(true) / memoryLimitBytes()) * 100, 2);
 }
 
-// DB credentials come from config/database/main.php and employee.php — change them there.
-function getDBCredentials($dbType) {
-    $files = ['main' => 'main.php', 'employee' => 'employee.php'];
-    if (!isset($files[$dbType])) return null;
+// DB credentials come from config/database/connection.php — change them there.
+function getDBCredentials($dbType = 'main') {
     $hr3DbConfigOnly = true;
-    return require hr3_path('config/database/' . $files[$dbType]);
+    return require hr3_path('config/database/connection.php');
 }
 
 // Database connection check

@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // /api/budget/summaryClaims.php
 header('Content-Type: application/json');
 
-include __DIR__ . '/../../config/database/main.php'; // must define $conn (mysqli)
+include __DIR__ . '/../../config/database/connection.php'; // must define $conn (mysqli)
 
 $method = $_SERVER['REQUEST_METHOD'];
 

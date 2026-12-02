@@ -33,7 +33,7 @@ function fp_reply(array $body, int $status = 200): void
 
 function fp_db(): mysqli
 {
-    include __DIR__ . '/../../config/database/main.php';
+    include __DIR__ . '/../../config/database/connection.php';
     /** @var mysqli $conn */
     $conn->query("SET time_zone = '+08:00'");
     return $conn;

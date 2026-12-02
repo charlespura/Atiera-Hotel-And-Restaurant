@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
 header('Content-Type: application/json');
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['valid' => false, 'error' => 'Not logged in']);

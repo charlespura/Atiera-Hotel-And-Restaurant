@@ -30,10 +30,10 @@ use PHPMailer\PHPMailer\Exception;
 use Dotenv\Dotenv;
 
 // Database connections
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $Main = $conn;  // Database connection (atiera_db)
 
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;  // Same database (atiera_db), second connection
 
 // Load environment variables

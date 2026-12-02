@@ -27,7 +27,7 @@ hr3_auth_security_headers();
 header('Cache-Control: no-store');
 
 $isLocal = hr3_is_local_env();
-include HR3_ROOT . '/config/database/main.php';
+include HR3_ROOT . '/config/database/connection.php';
 $mainConn = $conn;
 
 $errors = [];          // shown on the sign-in form

@@ -12,9 +12,9 @@ if (!isset($_SESSION['user_id'])) {
   exit;
 }
 
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 $viewStart = $_GET['view_period_start'] ?? '';

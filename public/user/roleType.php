@@ -5,7 +5,7 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 error_reporting(E_ALL);
 
 // DB connection
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 $message = "";
 $messageType = "";

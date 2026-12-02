@@ -123,9 +123,9 @@ try {
     }
     $model = trim((string) ($_ENV['GROQ_CHATBOT_MODEL'] ?? getenv('GROQ_CHATBOT_MODEL') ?: 'openai/gpt-oss-120b'));
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    include HR3_ROOT . '/config/database/main.php';
+    include HR3_ROOT . '/config/database/connection.php';
     $mainConn = $conn;
-    include HR3_ROOT . '/config/database/employee.php';
+    include HR3_ROOT . '/config/database/connection.php';
     $empConn = $conn;
     ini_set('display_errors', '0');
 

@@ -9,7 +9,7 @@ require_once __DIR__ . '/../../app/Support/login_security.php';
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 $id = (string) ($_GET['id'] ?? '');
 if (!preg_match('/^[a-f0-9]{32}$/', $id)) {

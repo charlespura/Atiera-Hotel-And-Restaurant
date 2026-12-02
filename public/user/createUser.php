@@ -13,10 +13,10 @@ if (session_status() === PHP_SESSION_NONE) {
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 // Include DB connections
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 // Include the email verification function
@@ -845,13 +845,13 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
         <!-- EMPLOYEE AREA -->
         <?php
         // Assume session stores the logged-in user's ID and role
-        include __DIR__ . '/../../config/database/main.php'; // atiera_db
+        include __DIR__ . '/../../config/database/connection.php'; // atiera_db
         $mainConn = $conn;
 
         $user_id = $_SESSION['user_id'];
 
         // Connect to mainDB
-        include __DIR__ . '/../../config/database/main.php';
+        include __DIR__ . '/../../config/database/connection.php';
 
         // Only allow employees to view this page
         if ($accessScope !== 'own') {

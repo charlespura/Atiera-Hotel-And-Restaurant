@@ -18,10 +18,10 @@ require_once __DIR__ . '/../../app/Support/notification_preferences.php';
 error_reporting(E_ALL);
 ini_set('max_execution_time', 300); // 5 minutes max
 
-require_once __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../config/database/connection.php';
 $Main = $conn;
 
-require_once __DIR__ . '/../../config/database/employee.php';
+require_once __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
 
 // Build a fully-qualified employees table reference for cross-DB joins.

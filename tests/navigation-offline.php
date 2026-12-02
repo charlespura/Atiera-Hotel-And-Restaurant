@@ -52,7 +52,7 @@ foreach (['', '/AtieraHotelAndRestaurant', '/hr/project'] as $base) {
         '/employee/missing.php', '/wrong-module/employee.php', '/employee/employee.php/extra',
         '/employee/employee.php.jpg', '/picture/logo2.png', '/.env', '/config/config.php',
         '/dbconnection/mainDb.php', '/api/employeesApi.php', '/employee/syncEmployee.php',
-        '/config/database/main.php', '/config/database/employee.php', '/app/Support/navigation.php',
+        '/config/database/connection.php', '/config/database/connection.php', '/app/Support/navigation.php',
         '/bootstrap/app.php', '/app/Http/Controllers/Auth/LoginController.php',
         '/employee/employeeNewhired.php', '/claims/claimsSummary.php', '/timeAndattendance/employeeAttendanceReport.php',
         '/employee/deleteEmployee.php', '/employee/updateEmployee.php', '/shift/save_schedule.php',

@@ -10,7 +10,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // Include the database connection file
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 if ($conn->connect_error) {
     die("Database connection failed: " . $conn->connect_error);

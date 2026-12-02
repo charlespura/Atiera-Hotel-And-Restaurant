@@ -10,10 +10,10 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     }
 }
 
-include __DIR__ . '/../../config/database/employee.php'; // employee DB
+include __DIR__ . '/../../config/database/connection.php'; // employee DB
 $empConn = $conn;
 
-include __DIR__ . '/../../config/database/main.php'; // shift DB
+include __DIR__ . '/../../config/database/connection.php'; // shift DB
 $shiftConn = $conn;
 
 // Capture filters from AJAX or GET

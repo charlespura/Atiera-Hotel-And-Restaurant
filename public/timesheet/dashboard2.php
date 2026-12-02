@@ -10,7 +10,7 @@ error_reporting(E_ALL);
 
 
 <?php
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 // Get today's date
 $today = date("Y-m-d");
@@ -27,7 +27,7 @@ $todayEmployees = $result['total'] ?? 0;
 ?>
 
 <?php
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 $today = date("Y-m-d");
 
@@ -80,9 +80,9 @@ $accessScope = hr_view_scope('attendance.view'); // from permissions: 'all', 'de
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
 // DB Connections
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $shiftConn = $conn;
 
 // ==========================
@@ -120,9 +120,9 @@ $totalEmployees = $empCountRes->fetch_assoc()['total'] ?? 0;
 
 <?php
 // Assume database connections are already established
-// include __DIR__ . '/../../config/database/employee.php';
+// include __DIR__ . '/../../config/database/connection.php';
 // $empConn = $conn;
-// include __DIR__ . '/../../config/database/main.php';
+// include __DIR__ . '/../../config/database/connection.php';
 // $shiftConn = $conn;
 
 // ==========================
@@ -200,7 +200,7 @@ if ($accessScope !== 'own'):
 </div>
  
 <?php
-include __DIR__ . '/../../config/database/main.php'; // shift/leave DB
+include __DIR__ . '/../../config/database/connection.php'; // shift/leave DB
 $today = date("Y-m-d");
 
 // query employees who are on leave today (and leave is approved)

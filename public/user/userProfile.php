@@ -14,9 +14,9 @@ updateModuleHeartbeat('User Management');
 
 <?php
 // ================== DB Connections ==================
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $shiftConn = $conn;
 
 // Deleting or editing user accounts needs the RBAC permission user.manage (all scope).

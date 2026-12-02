@@ -141,7 +141,7 @@ function hr_enforce_page_access(?string $script = null): void
         // Endpoints can be called before any page has loaded this session's permissions.
         try {
             $hr3DbConfigOnly = true;
-            $config = require HR3_ROOT . '/config/database/main.php';
+            $config = require HR3_ROOT . '/config/database/connection.php';
             $mainDb = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
             $mainDb->query("SET time_zone = '+08:00'");
             hr_refresh_session_access($mainDb);

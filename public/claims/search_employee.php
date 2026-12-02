@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 header('Content-Type: application/json');
-require_once __DIR__ . '/../../config/database/employee.php'; // atiera_db connection
+require_once __DIR__ . '/../../config/database/connection.php'; // atiera_db connection
 
 $term = isset($_GET['q']) ? trim($_GET['q']) : '';
 $results = [];

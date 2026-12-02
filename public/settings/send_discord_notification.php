@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 error_reporting(E_ALL);
 
-require_once __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../config/database/connection.php';
 
 require_once __DIR__ . '/../../app/Support/env.php';
 // Discord settings from the project's .env through hr3_env() (the old copy-pasted loader read a .env outside the project).

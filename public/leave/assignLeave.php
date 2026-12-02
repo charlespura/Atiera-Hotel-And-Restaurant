@@ -65,9 +65,9 @@ if (!isset($_SESSION['user_id'])) {
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
 // DB Connections
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
 require_once __DIR__ . '/../../app/Support/form_token.php'; // approve, reject and delete are forms with this token
 $shiftConn = $conn;
@@ -246,9 +246,9 @@ $approver = $loggedInUserId; // keep for consistency
 error_reporting(E_ALL);
 
 // DB Connections
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $shiftConn = $conn;
 
 // ==========================
@@ -382,7 +382,7 @@ $requests = $shiftConn->query("
 
 ?>
 <?php
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 $userId    = $_SESSION['user_id'] ?? null;
@@ -457,7 +457,7 @@ if($res && $res->num_rows>0){
 ?>
 
 <?php
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 $employees = [];
@@ -1021,7 +1021,7 @@ if (!isset($_SESSION['user_id'])) {
 $employeeId = $_SESSION['employee_id'] ?? null;
 
 // DB Connections
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $shiftConn = $conn;
 
 // Message feedback

@@ -18,7 +18,7 @@ if (!$notifId) {
     exit;
 }
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $Main = $conn;
 try {
     [$where, $types, $params] = hr_notification_scope($Main);

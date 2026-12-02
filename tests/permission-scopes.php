@@ -58,7 +58,7 @@ if (getenv('HR3_RBAC_DB_TEST') === '1') {
     $_SERVER['SERVER_NAME'] = $_SERVER['HTTP_HOST'] = 'localhost';
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     ob_start();
-    require HR3_ROOT . '/config/database/main.php';
+    require HR3_ROOT . '/config/database/connection.php';
     ob_end_clean();
     $main = $conn;
     // What each page area showed before, per seeded role (the old 'Admin' / 'Manager' / 'Employee' word).

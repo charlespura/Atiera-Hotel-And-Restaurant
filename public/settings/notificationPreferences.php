@@ -13,9 +13,9 @@ require_once HR3_ROOT . '/app/Support/notification_preferences.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $Main = $conn;
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
 
 if (!isset($_SESSION['user_id'])) {

@@ -1,10 +1,10 @@
 <?php
 error_reporting(E_ALL);
 
-// Credentials live in config/database/main.php — change them there, not here.
+// Credentials live in config/database/connection.php — change them there, not here.
 function getDBCredentials($dbType = 'main') {
     $hr3DbConfigOnly = true;
-    return require __DIR__ . '/database/main.php';
+    return require __DIR__ . '/database/connection.php';
 }
 /**
  * Update mobile API heartbeat

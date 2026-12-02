@@ -14,9 +14,9 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // form token and flash messages
 require_once HR3_ROOT . '/app/Support/notification_preferences.php'; // departments and their alert switches
 require_once HR3_ROOT . '/app/Support/datatables.php'; // the notifications table loads one page at a time
 
-include HR3_ROOT . '/config/database/main.php';
+include HR3_ROOT . '/config/database/connection.php';
 $Main = $conn;
-include HR3_ROOT . '/config/database/employee.php';
+include HR3_ROOT . '/config/database/connection.php';
 $empConn = $conn;
 
 if (!hr_scope_at_least('user.manage', 'all')) {

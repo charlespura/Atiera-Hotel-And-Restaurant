@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
 require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 /* ======================
    HANDLE ADD / UPDATE

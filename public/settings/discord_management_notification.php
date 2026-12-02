@@ -5,10 +5,10 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 // discord_management_notification.php - Discord Notification Management Console
 if(session_status() == PHP_SESSION_NONE) session_start();
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $Main = $conn;
 
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
 
 // Build a fully-qualified employees table reference for cross-DB joins.

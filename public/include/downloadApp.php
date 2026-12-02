@@ -12,7 +12,7 @@ $isLocal = in_array($host, ['localhost', '127.0.0.1', '::1']) ||
            strpos($host, '192.168.') !== false;
 
 require __DIR__ . '/../../lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 $ga = new PHPGangsta_GoogleAuthenticator();

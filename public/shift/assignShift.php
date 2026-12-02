@@ -51,9 +51,9 @@ if (isset($_GET['ajax_filter'])) {
         $selected_department = $user_department_id;
     }
     
-    include __DIR__ . '/../../config/database/employee.php';
+    include __DIR__ . '/../../config/database/connection.php';
     $empConn = $conn;
-    include __DIR__ . '/../../config/database/main.php';
+    include __DIR__ . '/../../config/database/connection.php';
     $shiftConn = $conn;
     
     // Prepare response
@@ -208,9 +208,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
     
     $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
-    include __DIR__ . '/../../config/database/employee.php';
+    include __DIR__ . '/../../config/database/connection.php';
     $empConn = $conn;
-    include __DIR__ . '/../../config/database/main.php';
+    include __DIR__ . '/../../config/database/connection.php';
     $shiftConn = $conn;
 
     $today = date("Y-m-d");
@@ -472,7 +472,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               die("Error: employee_id not found in session.");
           }
 
-          include __DIR__ . '/../../config/database/main.php';
+          include __DIR__ . '/../../config/database/connection.php';
 
           // Check if employee is already connected to Discord
           $stmt = $conn->prepare("SELECT discord_id FROM employee_discord WHERE employee_id=?");
@@ -532,9 +532,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
             // --- INITIAL DASHBOARD METRICS (for first page load) ---
             $today = date("Y-m-d");
 
-            include __DIR__ . '/../../config/database/employee.php';
+            include __DIR__ . '/../../config/database/connection.php';
             $empConn = $conn;
-            include __DIR__ . '/../../config/database/main.php';
+            include __DIR__ . '/../../config/database/connection.php';
             $shiftConn = $conn;
 
             $empCountRes = $empConn->query("SELECT COUNT(*) AS total FROM employees");
@@ -615,9 +615,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               $nextMonth = date('Y-m', strtotime("$month_start +1 month"));
 
               // DB connections
-              include __DIR__ . '/../../config/database/employee.php';
+              include __DIR__ . '/../../config/database/connection.php';
               $empConn = $conn;
-              include __DIR__ . '/../../config/database/main.php';
+              include __DIR__ . '/../../config/database/connection.php';
               $shiftConn = $conn;
 
               // Fetch shifts

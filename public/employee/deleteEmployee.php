@@ -26,7 +26,7 @@ if (!$canDelete) {
 // ==========================
 // DB CONNECTION
 // ==========================
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 
 // Check if it's AJAX request
 $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && 

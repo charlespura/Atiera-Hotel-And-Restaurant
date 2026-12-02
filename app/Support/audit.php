@@ -372,7 +372,7 @@ function hr3_audit_db(): ?mysqli
     $db = null;
     try {
         $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/main.php';
+        $config = require HR3_ROOT . '/config/database/connection.php';
         $connection = @new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
         if ($connection->connect_errno) {
             error_log('Audit log connection failed: ' . $connection->connect_error);

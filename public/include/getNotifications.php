@@ -17,7 +17,7 @@ if (empty($_SESSION['user_id'])) {
     exit;
 }
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $Main = $conn;
 
 /** Run a prepared query with string/int parameters and return its rows. */

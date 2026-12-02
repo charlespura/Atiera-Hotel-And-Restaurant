@@ -21,10 +21,10 @@ $amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_r
 // ==========================
 // DB CONNECTIONS
 // ==========================
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $claimConn = $conn;
 
 

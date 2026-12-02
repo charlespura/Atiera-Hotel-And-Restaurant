@@ -10,7 +10,7 @@ require_once __DIR__ . '/../../config/heartbeat.php';
 // Update heartbeat for Time & Attendance module
 updateModuleHeartbeat('Settings');
 
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 // ---------------- SESSION & USER VALIDATION ----------------
 if (!isset($_SESSION['user_id']) || empty($_SESSION['user_id'])) {
     header("Location: ../index.php");
@@ -41,7 +41,7 @@ if (!$loggedInUserId) {
         if (session_status() === PHP_SESSION_NONE) session_start();
         $employee_id = $_SESSION['employee_id'] ?? null;
         if (!$employee_id) die("Error: employee_id not found in session.");
-        include __DIR__ . '/../../config/database/main.php';
+        include __DIR__ . '/../../config/database/connection.php';
 
         // Handle disconnect action
         // A POST with the form token (app/Support/csrf_guard.php): a link can no longer disconnect.

@@ -19,10 +19,10 @@ if (!isset($_SESSION['employee_id'])) {
 $employeeId = $_SESSION['employee_id'];
 
 // ✅ Connect to both databases
-include __DIR__ . '/../../config/database/employee.php'; // employees DB
+include __DIR__ . '/../../config/database/connection.php'; // employees DB
 $empConn = $conn;
 
-include __DIR__ . '/../../config/database/main.php'; // attendance, claims, leave
+include __DIR__ . '/../../config/database/connection.php'; // attendance, claims, leave
 $shiftConn = $conn;
 
 // ================== FETCH EMPLOYEE INFO ================== //

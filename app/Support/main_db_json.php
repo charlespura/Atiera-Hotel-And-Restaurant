@@ -10,9 +10,9 @@ ini_set('display_errors', 0);
 
 function hr3_main_db_connect(): mysqli
 {
-    // Credentials live in config/database/main.php — change them there, not here.
+    // Credentials live in config/database/connection.php — change them there, not here.
     $hr3DbConfigOnly = true;
-    $config = require dirname(__DIR__, 2) . '/config/database/main.php';
+    $config = require dirname(__DIR__, 2) . '/config/database/connection.php';
 
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $conn = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);

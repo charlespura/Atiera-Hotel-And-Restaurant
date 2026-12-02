@@ -13,7 +13,7 @@ $target = '/settings/viewNotification.php';
 $notificationId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
 if ($notificationId) {
-    include HR3_ROOT . '/config/database/main.php';
+    include HR3_ROOT . '/config/database/connection.php';
     $Main = $conn;
     try {
         if (empty($_SESSION['rbac_loaded'])) {

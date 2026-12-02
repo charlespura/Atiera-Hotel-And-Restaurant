@@ -9,11 +9,11 @@ if (session_status() === PHP_SESSION_NONE) {
 error_reporting(E_ALL);
 
 // Include main DB connection (for absences, attendance, schedules, leave_requests)
-include __DIR__ . '/../../config/database/main.php';
+include __DIR__ . '/../../config/database/connection.php';
 $mainConn = $conn;
 
 // Include employee DB connection (for employees, departments, positions)
-include __DIR__ . '/../../config/database/employee.php';
+include __DIR__ . '/../../config/database/connection.php';
 $empConn = $conn;
 
 // Get user role and department from session
