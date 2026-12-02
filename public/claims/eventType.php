@@ -12,9 +12,6 @@ if (!isset($_SESSION['user_id'])) {
   exit;
 }
 
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
-
 $message = '';
 $messageType = '';
 
@@ -22,10 +19,7 @@ $messageType = '';
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $deleteId = (string) $_POST['delete'];
-    $stmt = $shiftConn->prepare("DELETE FROM claim_event_types WHERE event_type_id = ?");
-    $stmt->bind_param("s", $deleteId);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec("DELETE FROM claim_event_types WHERE event_type_id = ?", [$deleteId]);
     $message = 'Event Type deleted.';
     $messageType = 'success';
 }
@@ -38,25 +32,20 @@ elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($eventId) {
         // Update existing event
-        $stmt = $shiftConn->prepare("UPDATE claim_event_types SET event_name=?, description=?, is_active=? WHERE event_type_id=?");
-        $stmt->bind_param("ssis", $eventName, $description, $isActive, $eventId);
-        $stmt->execute();
+        hr_exec("UPDATE claim_event_types SET event_name=?, description=?, is_active=? WHERE event_type_id=?", [$eventName, $description, $isActive, (string) $eventId]);
         $message = 'Event Type updated successfully.';
         $messageType = 'success';
     } else {
         // Add new event
         $newId = uniqid();
-        $stmt = $shiftConn->prepare("INSERT INTO claim_event_types (event_type_id, event_name, description, is_active, created_at) VALUES (?, ?, ?, ?, NOW())");
-        $stmt->bind_param("sssi", $newId, $eventName, $description, $isActive);
-        $stmt->execute();
+        hr_exec("INSERT INTO claim_event_types (event_type_id, event_name, description, is_active, created_at) VALUES (?, ?, ?, ?, NOW())", [$newId, $eventName, $description, $isActive]);
         $message = 'New Event Type added successfully.';
         $messageType = 'success';
     }
-    $stmt->close();
 }
 
 // ===== FETCH ALL EVENTS =====
-$events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at DESC");
+$events = hr_all("SELECT * FROM claim_event_types ORDER BY created_at DESC");
 ?>
 
 
@@ -120,7 +109,7 @@ $events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at
     </thead>
     <tbody>
       <!-- ... your rows ... -->
-          <?php while($r = $events->fetch_assoc()): ?>
+          <?php foreach ($events as $r): ?>
           <tr>
             <!-- max-w-xs and truncate work best if the container has space -->
             <td class="max-w-[200px] truncate" title="<?= htmlspecialchars($r['event_name']) ?>">
@@ -151,7 +140,7 @@ $events = $shiftConn->query("SELECT * FROM claim_event_types ORDER BY created_at
               </div>
             </td>
           </tr>
-        <?php endwhile; ?>
+        <?php endforeach; ?>
     </tbody>
   </table>
 </div>

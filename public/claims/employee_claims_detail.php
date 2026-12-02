@@ -7,7 +7,6 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-include __DIR__ . '/../../config/database/main.php';
 
 error_reporting(E_ALL);
 
@@ -28,12 +27,7 @@ $verification_method = $_SESSION['verification_method'] ?? null;
 // === CHECK FOR EXISTING VALID NFC SESSION FIRST ===
 if (isset($_SESSION['nfc_token']) && isset($_SESSION['nfc_verified_at'])) {
     if (time() - $_SESSION['nfc_verified_at'] <= 300) {
-        $stmt = $conn->prepare("SELECT used FROM nfc_tokens WHERE token = ? AND user_id = ?");
-        $stmt->bind_param("ss", $_SESSION['nfc_token'], $_SESSION['user_id']);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        $stmt->close();
+        $row = hr_one("SELECT used FROM nfc_tokens WHERE token = ? AND user_id = ?", [(string) $_SESSION['nfc_token'], (string) $_SESSION['user_id']]);
         
         if ($row) {
             $show_content = true;
@@ -71,12 +65,7 @@ if (!$show_content) {
             $password_error = "Please enter your password.";
             $show_password_modal = true;
         } else {
-            $stmt = $conn->prepare("SELECT password_hash FROM users WHERE user_id = ?");
-            $stmt->bind_param("s", $user_id);
-            $stmt->execute();
-            $result = $stmt->get_result();
-            $user = $result->fetch_assoc();
-            $stmt->close();
+            $user = hr_one("SELECT password_hash FROM users WHERE user_id = ?", [(string) $user_id]);
             
             if ($user && password_verify($entered_password, $user['password_hash'])) {
                 $_SESSION['password_verified_at'] = time();
@@ -100,12 +89,7 @@ if (!$show_content) {
     if ($has_nfc_token && !$show_content) {
         $token = $_GET['token'];
         
-        $stmt = $conn->prepare("SELECT used, user_id FROM nfc_tokens WHERE token = ?");
-        $stmt->bind_param("s", $token);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        $stmt->close();
+        $row = hr_one("SELECT used, user_id FROM nfc_tokens WHERE token = ?", [(string) $token]);
         
         if (!$row) {
             $nfc_error = "Invalid NFC token. Please tap your NFC tag again or use password.";
@@ -140,10 +124,7 @@ if (!$show_content) {
                 $show_content = true;
                 $show_password_modal = false;
                 
-                $stmt = $conn->prepare("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?");
-                $stmt->bind_param("s", $token);
-                $stmt->execute();
-                $stmt->close();
+                hr_exec("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?", [(string) $token]);
                 
                 $_SESSION['nfc_verified_page'] = true;
                 $_SESSION['verification_method'] = 'nfc';
@@ -171,13 +152,8 @@ $userId = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
 $accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
 
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
-$shiftConn = $conn;
-
 // Get employee details
-$empStmt = $empConn->prepare("
+$employee = hr_one("
     SELECT 
         e.*,
         d.name AS department_name,
@@ -186,11 +162,7 @@ $empStmt = $empConn->prepare("
     LEFT JOIN departments d ON e.department_id = d.department_id
     LEFT JOIN positions p ON e.position_id = p.position_id
     WHERE e.employee_id = ?
-");
-$empStmt->bind_param("s", $employee_id);
-$empStmt->execute();
-$employee = $empStmt->get_result()->fetch_assoc();
-$empStmt->close();
+", [(string) $employee_id]);
 
 if (!$employee) {
     header("Location: claims.php");
@@ -224,11 +196,7 @@ $claimsQuery = "
     ORDER BY c.created_at DESC
 ";
 
-$claimsStmt = $shiftConn->prepare($claimsQuery);
-$claimsStmt->bind_param("s", $employee_id);
-$claimsStmt->execute();
-$claims = $claimsStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$claimsStmt->close();
+$claims = hr_all($claimsQuery, [(string) $employee_id]);
 
 // Calculate totals
 $total_claims = count($claims);
