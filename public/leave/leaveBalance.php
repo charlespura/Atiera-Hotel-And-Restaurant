@@ -19,14 +19,7 @@ $accessScope = hr_view_scope('leave.approve'); // from permissions: 'all', 'depa
 $message = '';
 $messageType = '';
 
-// ==========================
-// DB Connections
-// ==========================
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
-$shiftConn = $conn;
 
 // ==========================
 // Leave balances are given by HR (leave.balance.manage), one per employee, leave type and YEAR
@@ -99,25 +92,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && 
         $messageType = 'error';
     } else {
         // Fetch employee gender for server-side validation
-        $stmtEmp = $empConn->prepare("SELECT gender, first_name, last_name FROM employees WHERE employee_id = ? LIMIT 1");
-        if ($stmtEmp) {
-            $stmtEmp->bind_param('s', $emp_id);
-            $stmtEmp->execute();
-            $resEmp = $stmtEmp->get_result();
-            $stmtEmp->close();
-
-            if ($resEmp && $resEmp->num_rows > 0) {
-                $empRow = $resEmp->fetch_assoc();
-                $empGender = $empRow['gender'] ?? null;
-            } else {
-                $message = "Selected employee not found.";
-                $messageType = 'error';
-                $empGender = null;
-            }
-        } else {
-            $message = "Unable to validate employee (DB error).";
+        $empRow = hr_one("SELECT gender, first_name, last_name FROM employees WHERE employee_id = ? LIMIT 1", [(string) $emp_id]);
+        $empGender = $empRow['gender'] ?? null;
+        if (!$empRow) {
+            $message = "Selected employee not found.";
             $messageType = 'error';
-            $empGender = null;
         }
 
         // If employee exists, validate leave types against gender
@@ -129,22 +108,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && 
                 // skip invalid ids
                 if ($ltid <= 0) continue;
 
-                $stmtLT = $shiftConn->prepare("SELECT leave_name, gender FROM leave_types WHERE leave_type_id = ? LIMIT 1");
-                if (!$stmtLT) {
-                    continue; // leave it; we'll try other ids
-                }
-                $stmtLT->bind_param('i', $ltid);
-                $stmtLT->execute();
-                $resLT = $stmtLT->get_result();
-                $stmtLT->close();
-
-                if (!$resLT || $resLT->num_rows === 0) {
+                $ltRow = hr_one("SELECT leave_name, gender FROM leave_types WHERE leave_type_id = ? LIMIT 1", [$ltid]);
+                if (!$ltRow) {
                     // unknown leave type id — skip
                     $skippedLeaveNames[] = "ID {$ltid} (unknown)";
                     continue;
                 }
 
-                $ltRow = $resLT->fetch_assoc();
                 $ltGender = $ltRow['gender'] ?? null;
                 $ltName = $ltRow['leave_name'] ?? ("Leave #{$ltid}");
 
@@ -172,43 +142,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && 
                 $processed = [];
                 foreach ($validLeaveTypeIds as $leave_type_id) {
                     // Check if balance exists
-                    $stmt = $shiftConn->prepare("SELECT * FROM employee_leave_balance WHERE employee_id=? AND leave_type_id=? AND year=?");
-                    if (!$stmt) {
-                        continue; // skip on prepare error
-                    }
-                    $stmt->bind_param("sii", $emp_id, $leave_type_id, $balanceYear);
-                    $stmt->execute();
-                    $result = $stmt->get_result();
+                    $existing = hr_one("SELECT * FROM employee_leave_balance WHERE employee_id=? AND leave_type_id=? AND year=?",
+                        [(string) $emp_id, $leave_type_id, $balanceYear]);
 
-                    if ($result && $result->num_rows > 0) {
+                    if ($existing) {
                         // Update existing balance
-                        $existing = $result->fetch_assoc();
                         if ($existing['closed_at'] !== null || $total_days < (float) $existing['used_days']) {
                             $skippedLeaveNames[] = $existing['closed_at'] !== null ? "leave type $leave_type_id (year closed)" : "leave type $leave_type_id (below the " . (float) $existing['used_days'] . ' day(s) already used)';
-                            $stmt->close();
                             continue;
                         }
-                        $stmtUpdate = $shiftConn->prepare("UPDATE employee_leave_balance SET total_days=? WHERE employee_id=? AND leave_type_id=? AND year=?");
-                        if ($stmtUpdate) {
-                            $stmtUpdate->bind_param("dsii", $total_days, $emp_id, $leave_type_id, $balanceYear);
-                            if ($stmtUpdate->execute()) {
-                                hr3_notify_leave_balance($emp_id, $leave_type_id, $existing['total_days'], $total_days); // bell only
-                            }
-                            $stmtUpdate->close();
-                        }
+                        hr_exec("UPDATE employee_leave_balance SET total_days=? WHERE employee_id=? AND leave_type_id=? AND year=?",
+                            [(float) $total_days, (string) $emp_id, $leave_type_id, $balanceYear]);
+                        hr3_notify_leave_balance($emp_id, $leave_type_id, $existing['total_days'], $total_days); // bell only
                     } else {
                         // Insert new balance
-                        $stmtInsert = $shiftConn->prepare("INSERT INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days) VALUES (?, ?, ?, ?, 0)");
-                        if ($stmtInsert) {
-                            $stmtInsert->bind_param("siid", $emp_id, $leave_type_id, $balanceYear, $total_days);
-                            if ($stmtInsert->execute()) {
-                                hr3_notify_leave_balance($emp_id, $leave_type_id, null, $total_days); // bell only
-                            }
-                            $stmtInsert->close();
-                        }
+                        hr_exec("INSERT INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days) VALUES (?, ?, ?, ?, 0)",
+                            [(string) $emp_id, $leave_type_id, $balanceYear, (float) $total_days]);
+                        hr3_notify_leave_balance($emp_id, $leave_type_id, null, $total_days); // bell only
                     }
 
-                    $stmt->close();
                     $processed[] = $leave_type_id;
                 }
 
@@ -240,20 +192,13 @@ $userId = $_SESSION['user_id'] ?? null;
 // Determine manager department
 $userDeptId = null;
 if ($accessScope === 'department') {
-    $stmtDept = $empConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
-    $stmtDept->bind_param("s", $userId);
-    $stmtDept->execute();
-    $resDept = $stmtDept->get_result();
-    if ($rowDept = $resDept->fetch_assoc()) {
-        $userDeptId = $rowDept['department_id'];
-    }
-    $stmtDept->close();
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE user_id=? LIMIT 1", [(string) $userId]);
 }
 
 // Fetch employees based on role (for Admin/Manager only)
 if ($accessScope !== 'own') {
     if ($accessScope === 'all') {
-        $employees = $empConn->query("
+        $employees = hr_all("
             SELECT 
                 e.employee_id,
                 e.first_name,
@@ -262,9 +207,9 @@ if ($accessScope !== 'own') {
             FROM employees e
             WHERE e.status IN (1, 2) -- every active employee, not only regular contracts
             ORDER BY e.first_name
-        ")->fetch_all(MYSQLI_ASSOC);
+        ");
     } elseif ($accessScope === 'department' && $userDeptId) {
-        $stmt = $empConn->prepare("
+        $employees = hr_all("
             SELECT 
                 e.employee_id,
                 e.first_name,
@@ -274,36 +219,30 @@ if ($accessScope !== 'own') {
             WHERE e.department_id = ?
               AND e.status IN (1, 2) -- every active employee, not only regular contracts
             ORDER BY e.first_name
-        ");
-        $stmt->bind_param("s", $userDeptId);
-        $stmt->execute();
-        $employees = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-        $stmt->close();
+        ", [(string) $userDeptId]);
     }
 }
 
-$leaveTypes = $shiftConn->query("SELECT leave_type_id, leave_name, gender FROM leave_types ORDER BY leave_name")
-    ->fetch_all(MYSQLI_ASSOC);
+$leaveTypes = hr_all("SELECT leave_type_id, leave_name, gender FROM leave_types ORDER BY leave_name");
 
 // ==========================
 // Fetch Employee Leave Balance (for logged-in user)
 // ==========================
-$balances = $shiftConn->query(
+$balances = hr_all(
     "SELECT lt.leave_name, elb.total_days, elb.used_days, (elb.total_days - elb.used_days) AS remaining_days
     FROM employee_leave_balance elb
     JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
-    WHERE elb.year = " . (int) date('Y') . " AND elb.employee_id = '" . $shiftConn->real_escape_string($employeeId) . "'"
-)->fetch_all(MYSQLI_ASSOC);
+    WHERE elb.year = ? AND elb.employee_id = ?", [(int) date('Y'), (string) $employeeId]);
 
 // Fetch all balances for the employee lookup (for Admin/Manager only)
 $allBalances = [];
 if ($accessScope !== 'own') {
-    $result = $shiftConn->query("SELECT elb.employee_id, lt.leave_name
+    $rows = hr_all("SELECT elb.employee_id, lt.leave_name
         FROM employee_leave_balance elb
         JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
-        WHERE elb.year = " . (int) date('Y'));
+        WHERE elb.year = ?", [(int) date('Y')]);
 
-    while ($row = $result->fetch_assoc()) {
+    foreach ($rows as $row) {
         $empId = $row['employee_id'];
         if (!isset($allBalances[$empId])) {
             $allBalances[$empId] = [];

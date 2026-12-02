@@ -11,92 +11,12 @@ require_once HR3_ROOT . '/app/Support/navigation.php';
 require_once HR3_ROOT . '/app/Support/rbac.php';
 require_once HR3_ROOT . '/app/Support/crypto.php';
 require_once HR3_ROOT . '/app/Support/env.php';
+require_once HR3_ROOT . '/app/Support/db.php';
 require_once HR3_ROOT . '/app/Support/notification_writer.php';
 
 date_default_timezone_set('Asia/Manila');
 
-/* ======================================================================
- * Database: every department's tables live in one database (atiera_db,
- * config/database/connection.php), so queries use plain table names.
- * ==================================================================== */
-
-function hr_db(): mysqli
-{
-    static $db = null;
-    if ($db instanceof mysqli) {
-        return $db;
-    }
-    $hr3DbConfigOnly = true;
-    $config = require HR3_ROOT . '/config/database/employee.php';
-    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    $db = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
-    $db->set_charset('utf8mb4');
-    $db->query("SET time_zone = '+08:00'"); // Philippine time, like PHP (Asia/Manila), on any server
-    return $db;
-}
-
-function hr_q(string $sql, array $params = []): mysqli_stmt
-{
-    $stmt = hr_db()->prepare($sql);
-    if ($params) {
-        $types = '';
-        $values = [];
-        foreach ($params as $value) {
-            if (is_bool($value)) {
-                $value = (int) $value;
-            }
-            $types .= is_int($value) ? 'i' : (is_float($value) ? 'd' : 's');
-            $values[] = $value;
-        }
-        $stmt->bind_param($types, ...$values);
-    }
-    $stmt->execute();
-    return $stmt;
-}
-
-function hr_all(string $sql, array $params = []): array
-{
-    $stmt = hr_q($sql, $params);
-    $result = $stmt->get_result();
-    $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
-    $stmt->close();
-    return $rows;
-}
-
-function hr_one(string $sql, array $params = []): ?array
-{
-    $rows = hr_all($sql, $params);
-    return $rows[0] ?? null;
-}
-
-function hr_val(string $sql, array $params = [])
-{
-    $row = hr_one($sql, $params);
-    return $row ? reset($row) : null;
-}
-
-function hr_exec(string $sql, array $params = []): int
-{
-    $stmt = hr_q($sql, $params);
-    $affected = $stmt->affected_rows;
-    $stmt->close();
-    return $affected;
-}
-
-/** Run $fn inside one transaction; roll back and rethrow on any error. */
-function hr_tx(callable $fn)
-{
-    $db = hr_db();
-    $db->begin_transaction();
-    try {
-        $result = $fn($db);
-        $db->commit();
-        return $result;
-    } catch (Throwable $error) {
-        $db->rollback();
-        throw $error;
-    }
-}
+/* Database: hr_db(), hr_q(), hr_all(), hr_one(), hr_val(), hr_exec() and hr_tx() live in app/Support/db.php. */
 
 function hr_uuid(): string
 {

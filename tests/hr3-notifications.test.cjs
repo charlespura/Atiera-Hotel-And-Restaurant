@@ -237,7 +237,7 @@ test('timesheets: new ones go to timesheet approvers once a day, decisions to th
         assert.ok(!fs.existsSync(path.join(root, file)), `${file} is removed`);
     }
     assert.match(helper, /hr3_notify_approvers\('timesheet\.approve', \$departmentId \?: null, 'timesheet', 'waiting:'[\s\S]*?'once' => true/, 'at most once a day per department');
-    assert.match(helper, /if \(!empty\(\$options\['once'\]\) && hr3n_rows\(/, "'once' skips a notification the person already has");
+    assert.match(helper, /if \(!empty\(\$options\['once'\]\) && hr_all\(/, "'once' skips a notification the person already has");
 });
 
 test('attendance exceptions: one message per employee per check, work to the right approvers, only fresh news', () => {

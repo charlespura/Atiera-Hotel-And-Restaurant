@@ -18,11 +18,7 @@ $userId = $_SESSION['user_id'] ?? null;    // Logged-in user ID
 $message = '';
 $messageType = '';
 
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-include __DIR__ . '/../../config/database/main.php';
 require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
-$shiftConn = $conn;
 
 // ==========================
 // Handle Edit / Update / Delete
@@ -32,7 +28,7 @@ $canManageBalance = in_array(hr_scope('leave.balance.manage'), ['department', 'a
 $balanceInScope = static function (?array $row): bool {
     return $row !== null && hr_can('leave.balance.manage', ['employee_id' => $row['employee_id'], 'department_id' => $row['department_id']]);
 };
-$balanceRow = static fn (int $id): ?array => hr3n_rows(hr3n_db('main'), 'SELECT b.employee_id, b.leave_type_id, b.year, b.total_days, b.used_days, b.closed_at, e.department_id
+$balanceRow = static fn (int $id): ?array => hr_all('SELECT b.employee_id, b.leave_type_id, b.year, b.total_days, b.used_days, b.closed_at, e.department_id
     FROM employee_leave_balance b JOIN employees e ON e.employee_id = b.employee_id WHERE b.id = ?', [$id])[0] ?? null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_balance']) && $canManageBalance) {
@@ -50,18 +46,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_balance']) && 
         $message = "The total cannot be less than the " . (float) $before['used_days'] . " day(s) already used.";
         $messageType = "error";
     } else {
-        $stmt = $shiftConn->prepare("UPDATE employee_leave_balance SET total_days=? WHERE id=?");
-        $stmt->bind_param("di", $total_days, $balance_id);
-        if ($stmt->execute()) {
+        try {
+            hr_exec("UPDATE employee_leave_balance SET total_days=? WHERE id=?", [(float) $total_days, $balance_id]);
             hr3_notify_leave_balance($before['employee_id'], $before['leave_type_id'], $before['total_days'], $total_days); // bell only
             hr3_audit('leave.balance.update', ['description' => 'Changed a leave balance from ' . (float) $before['total_days'] . ' to ' . $total_days . ' day(s)', 'details' => ['balance_id' => $balance_id, 'year' => $before['year']]]);
             $message = "Leave balance updated successfully!";
             $messageType = "success";
-        } else {
-            $message = "Error updating balance: " . $shiftConn->error;
+        } catch (mysqli_sql_exception $e) {
+            $message = "Error updating balance: " . $e->getMessage();
             $messageType = "error";
         }
-        $stmt->close();
     }
 }
 
@@ -70,43 +64,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id']) && $canM
     $delete_id = intval($_POST['delete_id']);
     $row = $balanceRow($delete_id);
     // A balance that days were taken from is history: set it to what was used instead of deleting it.
-    $stmt = $shiftConn->prepare("DELETE FROM employee_leave_balance WHERE id=? AND used_days = 0 AND closed_at IS NULL");
-    $stmt->bind_param("i", $delete_id);
     if (!$balanceInScope($row)) {
         $message = "Leave balance not found.";
         $messageType = "error";
     } elseif ((float) $row['used_days'] > 0 || $row['closed_at'] !== null) {
         $message = "This balance was already used (or its year is closed), so it is kept. Lower the total to the days used instead.";
         $messageType = "error";
-    } elseif ($stmt->execute()) {
-        $message = "Leave balance deleted!";
-        $messageType = "success";
     } else {
-        $message = "Error deleting balance: " . $shiftConn->error;
-        $messageType = "error";
+        try {
+            hr_exec("DELETE FROM employee_leave_balance WHERE id=? AND used_days = 0 AND closed_at IS NULL", [$delete_id]);
+            $message = "Leave balance deleted!";
+            $messageType = "success";
+        } catch (mysqli_sql_exception $e) {
+            $message = "Error deleting balance: " . $e->getMessage();
+            $messageType = "error";
+        }
     }
-    $stmt->close();
 }
 
 // ==========================
 // Fetch Employees & Leave Types
 // ==========================
-$employees = $empConn->query("SELECT employee_id, first_name, last_name FROM employees ORDER BY first_name")->fetch_all(MYSQLI_ASSOC);
-$leaveTypes = $shiftConn->query("SELECT leave_type_id, leave_name FROM leave_types ORDER BY leave_name")->fetch_all(MYSQLI_ASSOC);
+$employees = hr_all("SELECT employee_id, first_name, last_name FROM employees ORDER BY first_name");
+$leaveTypes = hr_all("SELECT leave_type_id, leave_name FROM leave_types ORDER BY leave_name");
 
 // ==========================
 // Determine Manager Department
 // ==========================
 $userDeptId = null;
 if ($accessScope === 'department') {
-    $stmtDept = $shiftConn->prepare("SELECT department_id FROM employees WHERE user_id=? LIMIT 1");
-    $stmtDept->bind_param("s", $userId);
-    $stmtDept->execute();
-    $resDept = $stmtDept->get_result();
-    if ($rowDept = $resDept->fetch_assoc()) {
-        $userDeptId = $rowDept['department_id'];
-    }
-    $stmtDept->close();
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE user_id=? LIMIT 1", [(string) $userId]);
 }
 
 // ==========================
@@ -118,18 +105,20 @@ $sql = "
     FROM employee_leave_balance elb
     JOIN employees e ON elb.employee_id = e.employee_id
     JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
-    WHERE elb.year = " . (int) ($_GET['year'] ?? date('Y')) . "
+    WHERE elb.year = ?
 ";
+$params = [(int) ($_GET['year'] ?? date('Y'))];
 
 // Apply department filter if Manager (department IDs are text, e.g. "demo-dept-kitchen":
 // the old intval() turned them into 0 and showed the wrong rows).
 if ($accessScope === 'department' && $userDeptId) {
-    $sql .= " AND e.department_id = '" . $shiftConn->real_escape_string((string) $userDeptId) . "'";
+    $sql .= " AND e.department_id = ?";
+    $params[] = (string) $userDeptId;
 }
 
 $sql .= " ORDER BY e.first_name, lt.leave_name";
 
-$balances = $shiftConn->query($sql)->fetch_all(MYSQLI_ASSOC);
+$balances = hr_all($sql, $params);
 ?>
 
 

@@ -18,10 +18,6 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 <?php
 error_reporting(E_ALL);
 
-// DB Connection
-include __DIR__ . '/../../config/database/main.php';
-$conn = $conn;
-
 $message = '';
 $messageType = '';
 
@@ -45,14 +41,12 @@ function leave_type_rules_from_post(): array
         'notice_days' => (int) ($num('notice_days') ?? 0),
     ];
 }
-function leave_type_save_rules(mysqli $conn, int $id, array $r): void
+function leave_type_save_rules(int $id, array $r): void
 {
-    $stmt = $conn->prepare('UPDATE leave_types SET balance_rule = ?, count_rule = ?, min_service_months = ?, max_events = ?, carry_over_max = ?,
-                                   convertible = ?, attachment_after_days = ?, notice_days = ? WHERE leave_type_id = ?');
-    $stmt->bind_param('ssiididii', $r['balance_rule'], $r['count_rule'], $r['min_service_months'], $r['max_events'], $r['carry_over_max'],
-        $r['convertible'], $r['attachment_after_days'], $r['notice_days'], $id);
-    $stmt->execute();
-    $stmt->close();
+    hr_exec('UPDATE leave_types SET balance_rule = ?, count_rule = ?, min_service_months = ?, max_events = ?, carry_over_max = ?,
+                    convertible = ?, attachment_after_days = ?, notice_days = ? WHERE leave_type_id = ?',
+        [$r['balance_rule'], $r['count_rule'], $r['min_service_months'], $r['max_events'], (float) $r['carry_over_max'],
+         $r['convertible'], $r['attachment_after_days'] === null ? null : (float) $r['attachment_after_days'], $r['notice_days'], $id]);
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['add_leave']) || isset($_POST['update_leave']) || isset($_POST['delete_id'])) && !$canEditTypes) {
     $message = 'Only HR can change leave types.';
@@ -71,14 +65,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave'])) {
     $is_paid = isset($_POST['is_paid']) ? intval($_POST['is_paid']) : 1; // ✅ added
 
     if ($name !== '') {
-        $stmt = $conn->prepare("INSERT INTO leave_types (leave_name, description, max_days_per_year, gender, is_paid) VALUES (?, ?, ?, ?, ?)");
-        $stmt->bind_param("ssisi", $name, $description, $max_days, $gender, $is_paid);
-        if ($stmt->execute()) {
-            leave_type_save_rules($conn, (int) $conn->insert_id, leave_type_rules_from_post());
+        try {
+            hr_exec("INSERT INTO leave_types (leave_name, description, max_days_per_year, gender, is_paid) VALUES (?, ?, ?, ?, ?)",
+                [$name, $description, $max_days, $gender, $is_paid]);
+            leave_type_save_rules((int) hr_db()->insert_id, leave_type_rules_from_post());
             $message = "Leave type added successfully!";
             $messageType = "success";
-        } else {
-            $message = "Error: " . $stmt->error;
+        } catch (mysqli_sql_exception $e) {
+            $message = "Error: " . $e->getMessage();
             $messageType = "error";
         }
     } else {
@@ -98,16 +92,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_leave'])) {
     $gender = $_POST['gender'] ?? 'Both';
     $is_paid = isset($_POST['is_paid']) ? intval($_POST['is_paid']) : 1; // ✅ added
 
-    $stmt = $conn->prepare("UPDATE leave_types 
-        SET leave_name=?, description=?, max_days_per_year=?, gender=?, is_paid=? 
-        WHERE leave_type_id=?");
-    $stmt->bind_param("ssisii", $name, $description, $max_days, $gender, $is_paid, $id);
-    if ($stmt->execute()) {
-        leave_type_save_rules($conn, $id, leave_type_rules_from_post());
+    try {
+        hr_exec("UPDATE leave_types SET leave_name=?, description=?, max_days_per_year=?, gender=?, is_paid=? WHERE leave_type_id=?",
+            [$name, $description, $max_days, $gender, $is_paid, $id]);
+        leave_type_save_rules($id, leave_type_rules_from_post());
         $message = "Leave type updated successfully!";
         $messageType = "success";
-    } else {
-        $message = "Error: " . $stmt->error;
+    } catch (mysqli_sql_exception $e) {
+        $message = "Error: " . $e->getMessage();
         $messageType = "error";
     }
 }
@@ -118,18 +110,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_leave'])) {
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
     $id = intval($_POST['delete_id']);
-    $inUse = (int) $conn->query("SELECT (SELECT COUNT(*) FROM leave_requests WHERE leave_type_id = $id) + (SELECT COUNT(*) FROM employee_leave_balance WHERE leave_type_id = $id AND used_days > 0)")->fetch_row()[0];
-    $stmt = $conn->prepare("DELETE FROM leave_types WHERE leave_type_id=?");
-    $stmt->bind_param("i", $id);
+    $inUse = (int) hr_val("SELECT (SELECT COUNT(*) FROM leave_requests WHERE leave_type_id = ?) + (SELECT COUNT(*) FROM employee_leave_balance WHERE leave_type_id = ? AND used_days > 0)", [$id, $id]);
     if ($inUse > 0) {
         $message = "This leave type has leave requests or used balances, so it is kept for the record.";
         $messageType = "error";
-    } elseif ($stmt->execute()) {
-        $message = "Leave type deleted successfully!";
-        $messageType = "success";
     } else {
-        $message = "Error: " . $stmt->error;
-        $messageType = "error";
+        try {
+            hr_exec("DELETE FROM leave_types WHERE leave_type_id=?", [$id]);
+            $message = "Leave type deleted successfully!";
+            $messageType = "success";
+        } catch (mysqli_sql_exception $e) {
+            $message = "Error: " . $e->getMessage();
+            $messageType = "error";
+        }
     }
 }
 
@@ -137,20 +130,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
    FETCH Leave Types
 ======================== */
 $leaveTypes = [];
-$result = $conn->query("SELECT * FROM leave_types ORDER BY leave_type_id ASC");
-
-if ($result && $result->num_rows > 0) {
-    while ($row = $result->fetch_assoc()) {
-        $leaveTypes[] = [
-            'leave_type_id'     => (int)$row['leave_type_id'],
-            'leave_name'        => $row['leave_name'] ?? '',
-            'description'       => $row['description'],
-            'max_days_per_year' => $row['max_days_per_year'],
-            'gender'            => $row['gender'] ?? 'Both',
-            'is_paid'           => (int)$row['is_paid'], // ✅ added
-            'rules'             => array_intersect_key($row, array_flip(['balance_rule', 'count_rule', 'min_service_months', 'max_events', 'carry_over_max', 'convertible', 'attachment_after_days', 'notice_days'])),
-        ];
-    }
+foreach (hr_all("SELECT * FROM leave_types ORDER BY leave_type_id ASC") as $row) {
+    $leaveTypes[] = [
+        'leave_type_id'     => (int)$row['leave_type_id'],
+        'leave_name'        => $row['leave_name'] ?? '',
+        'description'       => $row['description'],
+        'max_days_per_year' => $row['max_days_per_year'],
+        'gender'            => $row['gender'] ?? 'Both',
+        'is_paid'           => (int)$row['is_paid'], // ✅ added
+        'rules'             => array_intersect_key($row, array_flip(['balance_rule', 'count_rule', 'min_service_months', 'max_events', 'carry_over_max', 'convertible', 'attachment_after_days', 'notice_days'])),
+    ];
 }
 ?>
 

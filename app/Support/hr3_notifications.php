@@ -12,40 +12,13 @@
  *   - One message per action. Schedule changes are merged into one message per employee per week.
  *   - 'alerts' => false keeps a notification in the bell only (no email, Discord or pop-up alert).
  *
- * Self-contained on purpose: old HR3 pages, mobile APIs and the Discord bot include it, so it opens its own
- * database connections and does not load hr.php (which would change their time zone and helpers).
+ * Light on purpose: old HR3 pages, mobile APIs and the Discord bot include it, so it uses the shared connection
+ * of app/Support/db.php (hr_db(), hr_all()) and does not load hr.php (which would change their time zone and helpers).
  * A failing notification is logged and never breaks the action that caused it.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/notification_writer.php';
-
-/** A connection to the database (atiera_db). 'main' and 'employee' are the same database since the merge; each keeps its own connection. */
-function hr3n_db(string $which = 'main'): mysqli
-{
-    static $connections = [];
-    if (!isset($connections[$which])) {
-        $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/' . ($which === 'employee' ? 'employee' : 'main') . '.php';
-        $connections[$which] = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
-        $connections[$which]->set_charset('utf8mb4');
-        $connections[$which]->query("SET time_zone = '+08:00'"); // Philippine time on any server
-    }
-    return $connections[$which];
-}
-
-/** Rows of a prepared query on a connection (all parameters as strings). */
-function hr3n_rows(mysqli $db, string $sql, array $params = []): array
-{
-    $stmt = $db->prepare($sql);
-    if ($params) {
-        $stmt->bind_param(str_repeat('s', count($params)), ...array_map(static fn ($p) => $p === null ? null : (string) $p, $params));
-    }
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
-    $stmt->close();
-    return $rows;
-}
 
 /** The signed-in web user, if any. Mobile APIs and the Discord bot pass their user explicitly. */
 function hr3_actor(): ?string
@@ -61,7 +34,7 @@ function hr3_employee_info(?string $employeeId): ?array
     }
     static $cache = [];
     if (!array_key_exists($employeeId, $cache)) {
-        $row = hr3n_rows(hr3n_db('employee'), "SELECT user_id, department_id, TRIM(CONCAT_WS(' ', first_name, last_name)) AS name
+        $row = hr_all("SELECT user_id, department_id, TRIM(CONCAT_WS(' ', first_name, last_name)) AS name
                                                  FROM employees WHERE employee_id = ? LIMIT 1", [$employeeId])[0] ?? null;
         $cache[$employeeId] = $row ? [$row['user_id'] ?: null, $row['department_id'] ?: null, $row['name'] ?: 'An employee'] : null;
     }
@@ -79,12 +52,12 @@ function hr3_notify(?string $userId, string $source, string $sourceId, string $t
     }
     try {
         // 'once': this person already has this notification (same type and ID), e.g. today's "timesheets to approve".
-        if (!empty($options['once']) && hr3n_rows(hr3n_db('main'), 'SELECT 1 FROM notifications WHERE recipient_id = ? AND source_table = ? AND source_id = ? LIMIT 1',
+        if (!empty($options['once']) && hr_all('SELECT 1 FROM notifications WHERE recipient_id = ? AND source_table = ? AND source_id = ? LIMIT 1',
                 [$userId, substr($source, 0, 50), substr($sourceId, 0, 100)])) {
             return false;
         }
         return app_notification_write(
-            hr3n_db('main'),
+            hr_db(),
             'employee',
             $userId,
             $options['department'] ?? null,
@@ -122,7 +95,7 @@ function hr3_notify_employee(?string $employeeId, string $source, string $source
 function hr3_notify_approvers(string $permission, ?string $departmentId, string $source, string $sourceId, string $title, string $message, array $options = []): int
 {
     try {
-        $rows = hr3n_rows(hr3n_db('main'), 'SELECT ur.user_id, rp.scope, e.department_id
+        $rows = hr_all('SELECT ur.user_id, rp.scope, e.department_id
               FROM user_roles ur
               JOIN role_permissions rp ON rp.role_id = ur.role_id
               JOIN permissions p ON p.permission_id = rp.permission_id AND p.name = ?
@@ -224,7 +197,7 @@ function hr3_flush_schedule_changes(): void
 function hr3n_week_published(string $employeeId, string $monday): bool
 {
     try {
-        $row = hr3n_rows(hr3n_db('main'), "SELECT (? < COALESCE((SELECT value FROM erp_settings WHERE setting_key = 'roster_publish_from'), '9999-12-31'))
+        $row = hr_all("SELECT (? < COALESCE((SELECT value FROM erp_settings WHERE setting_key = 'roster_publish_from'), '9999-12-31'))
                     OR EXISTS (SELECT 1 FROM employees e JOIN schedule_publications p ON p.department_id = e.department_id WHERE e.employee_id = ? AND p.week_start = ?)
                     OR EXISTS (SELECT 1 FROM employees e WHERE e.employee_id = ? AND (e.department_id IS NULL OR e.department_id = '')) AS published",
             [$monday, $employeeId, $monday, $employeeId])[0] ?? null;
@@ -272,7 +245,7 @@ function hr3_notify_schedule_week(string $employeeId, string $monday, ?string $a
         }
         $sunday = date('Y-m-d', strtotime($monday . ' +6 days'));
         $byDate = [];
-        foreach (hr3n_rows(hr3n_db('main'), 'SELECT es.work_date, es.status, s.name, s.start_time, s.end_time
+        foreach (hr_all('SELECT es.work_date, es.status, s.name, s.start_time, s.end_time
                                                  FROM employee_schedules es LEFT JOIN shifts s ON s.shift_id = es.shift_id
                                                 WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ?', [$employeeId, $monday, $sunday]) as $row) {
             if ($row['name'] !== null) {
@@ -285,19 +258,15 @@ function hr3_notify_schedule_week(string $employeeId, string $monday, ?string $a
         $title = $published ? "Your schedule for $range is out" : "Your schedule for $range changed";
         $sourceId = "week:$employeeId:$monday";
 
-        $db = hr3n_db('main');
-        $open = hr3n_rows($db, "SELECT n.notification_id FROM notifications n
+        $open = hr_all("SELECT n.notification_id FROM notifications n
             WHERE n.recipient_role = 'employee' AND n.recipient_id = ? AND n.source_table = 'employee_schedules' AND n.source_id = ?
               AND n.is_read = 0 AND n.created_at >= NOW() - INTERVAL 30 MINUTE
               AND NOT EXISTS (SELECT 1 FROM email_log el WHERE el.notification_id = n.notification_id)
               AND NOT EXISTS (SELECT 1 FROM discord_notification_log dl WHERE dl.notification_id = n.notification_id)
             ORDER BY n.notification_id DESC LIMIT 1", [$info[0], $sourceId])[0] ?? null;
         if ($open) {
-            $stmt = $db->prepare('UPDATE notifications SET title = ?, message = ?, created_at = NOW() WHERE notification_id = ?');
-            $id = (int) $open['notification_id'];
-            $stmt->bind_param('ssi', $title, $message, $id);
-            $stmt->execute();
-            $stmt->close();
+            hr_exec('UPDATE notifications SET title = ?, message = ?, created_at = NOW() WHERE notification_id = ?',
+                [$title, $message, (int) $open['notification_id']]);
             return true;
         }
         return hr3_notify($info[0], 'employee_schedules', $sourceId, $title, $message, ['actor' => $actor, 'department' => $info[1]]);
@@ -310,7 +279,7 @@ function hr3_notify_schedule_week(string $employeeId, string $monday, ?string $a
 /** A shift request with its employee, type, status and shift, or null. */
 function hr3_shift_request(string $requestId): ?array
 {
-    return hr3n_rows(hr3n_db('main'), 'SELECT r.request_id, r.employee_id, r.request_date, r.notes, rt.type_name, rs.status_name,
+    return hr_all('SELECT r.request_id, r.employee_id, r.request_date, r.notes, rt.type_name, rs.status_name,
                                               s.name AS shift_name, s.start_time, s.end_time
                                          FROM employee_shift_requests r
                                          LEFT JOIN request_types rt ON rt.type_id = r.request_type_id
@@ -374,7 +343,7 @@ function hr3_notify_shift_request_decided(?string $requestId, bool $approved, ?s
 /** A leave request with its type name and the days left in that balance, or null. */
 function hr3_leave_request($leaveRequestId): ?array
 {
-    return hr3n_rows(hr3n_db('main'), 'SELECT lr.leave_request_id, lr.employee_id, lr.leave_type_id, lr.start_date, lr.end_date, lr.total_days,
+    return hr_all('SELECT lr.leave_request_id, lr.employee_id, lr.leave_type_id, lr.start_date, lr.end_date, lr.total_days,
                                               lr.status, lr.reason, lt.leave_name,
                                               (SELECT b.total_days - b.used_days FROM employee_leave_balance b
                                                 WHERE b.employee_id = lr.employee_id AND b.leave_type_id = lr.leave_type_id
@@ -492,7 +461,7 @@ function hr3_notify_leave_balance(?string $employeeId, $leaveTypeId, $oldTotal, 
         if ($oldTotal !== null && (float) $oldTotal == (float) $newTotal) {
             return false;
         }
-        $type = hr3n_leave_type(hr3n_rows(hr3n_db('main'), 'SELECT leave_name FROM leave_types WHERE leave_type_id = ?', [(string) $leaveTypeId])[0]['leave_name'] ?? null);
+        $type = hr3n_leave_type(hr_all('SELECT leave_name FROM leave_types WHERE leave_type_id = ?', [(string) $leaveTypeId])[0]['leave_name'] ?? null);
         [$title, $message] = $oldTotal === null
             ? ['Leave balance added', 'You have ' . hr3n_days($newTotal) . " of $type."]
             : ['Leave balance changed', "Your $type balance was changed from " . hr3n_days($oldTotal) . ' to ' . hr3n_days($newTotal) . '.'];
@@ -511,7 +480,7 @@ function hr3_notify_leave_balance(?string $employeeId, $leaveTypeId, $oldTotal, 
 /** A claim with its event type name, or null. */
 function hr3_claim(?string $claimId): ?array
 {
-    return hr3n_rows(hr3n_db('main'), 'SELECT c.claim_id, c.employee_id, c.reference_id, c.status, c.currency_code, c.total_amount, c.remarks,
+    return hr_all('SELECT c.claim_id, c.employee_id, c.reference_id, c.status, c.currency_code, c.total_amount, c.remarks,
                                               c.cancelled_reason, t.event_name
                                          FROM claims c LEFT JOIN claim_event_types t ON t.event_type_id = c.event_type_id
                                         WHERE c.claim_id = ? LIMIT 1', [(string) $claimId])[0] ?? null;
@@ -615,7 +584,7 @@ function hr3n_department_name(?string $departmentId): string
         return '';
     }
     if (!array_key_exists($departmentId, $names)) {
-        $names[$departmentId] = (string) (hr3n_rows(hr3n_db('employee'), 'SELECT name FROM departments WHERE department_id = ? LIMIT 1', [$departmentId])[0]['name'] ?? '');
+        $names[$departmentId] = (string) (hr_all('SELECT name FROM departments WHERE department_id = ? LIMIT 1', [$departmentId])[0]['name'] ?? '');
     }
     return $names[$departmentId];
 }
@@ -656,7 +625,7 @@ function hr3_notify_timesheets_waiting(?string $since, ?string $actor = null): i
         if (!$since) {
             return 0;
         }
-        $rows = hr3n_rows(hr3n_db('main'), "SELECT MIN(t.period_start) AS first_day, MAX(t.period_end) AS last_day, e.department_id,
+        $rows = hr_all("SELECT MIN(t.period_start) AS first_day, MAX(t.period_end) AS last_day, e.department_id,
                                                    TRIM(CONCAT_WS(' ', e.first_name, e.last_name)) AS name
                                               FROM timesheet t JOIN employees e ON e.user_id = t.user_id
                                              WHERE t.created_at >= ? AND t.status = 'Pending'
@@ -690,7 +659,7 @@ function hr3_timesheets_changing(array $ids, string $status, bool $onlyPending =
         return [];
     }
     try {
-        return array_column(hr3n_rows(hr3n_db('main'), 'SELECT timesheet_id FROM timesheet WHERE timesheet_id IN ('
+        return array_column(hr_all('SELECT timesheet_id FROM timesheet WHERE timesheet_id IN ('
             . implode(',', array_fill(0, count($ids), '?')) . ') AND status <> ?' . ($onlyPending ? " AND status = 'Pending'" : ''), [...$ids, $status]), 'timesheet_id');
     } catch (Throwable $error) {
         error_log('HR3 timesheet lookup failed: ' . $error->getMessage());
@@ -709,7 +678,7 @@ function hr3_notify_timesheets_decided(array $ids, ?string $actor = null, ?strin
         if (!$ids) {
             return 0;
         }
-        $rows = hr3n_rows(hr3n_db('main'), 'SELECT timesheet_id, user_id, period_start, period_end, total_hours, overtime_hours, status
+        $rows = hr_all('SELECT timesheet_id, user_id, period_start, period_end, total_hours, overtime_hours, status
                                                FROM timesheet WHERE timesheet_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ")
                                                 AND status IN ('Approved', 'Rejected') ORDER BY period_start", $ids);
         $groups = [];
@@ -756,7 +725,7 @@ function hr3_notify_attendance_exceptions(array $ids, ?string $actor = null): in
         if (!$ids) {
             return 0;
         }
-        $rows = hr3n_rows(hr3n_db('main'), 'SELECT exception_id, employee_id, work_date, type, severity, owner, summary FROM attendance_exceptions
+        $rows = hr_all('SELECT exception_id, employee_id, work_date, type, severity, owner, summary FROM attendance_exceptions
                                               WHERE exception_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY work_date DESC', $ids);
         $actor = $actor ?? hr3_actor();
         $byEmployee = [];
