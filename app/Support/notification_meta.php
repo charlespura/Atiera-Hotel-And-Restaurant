@@ -88,6 +88,7 @@ function hr_notification_meta_map(): array
         'hotel_feedback' => ['CORE1 · Guests', 'star', 'warning'],
         'rest_orders' => ['CORE2 · Restaurant', 'utensils', 'warning'],
         'rest_table_bookings' => ['CORE2 · Restaurant', 'calendar-check', 'info'],
+        'rest_qr_orders' => ['CORE2 · Restaurant', 'qr-code', 'warning'],
         'fleet_trips' => ['LOG2 · Fleet', 'car', 'accent'],
         // Sign-in & security (app/Support/login_security.php): new sign-ins, 2FA and passkey changes
         'account_security' => ['ATIERA · Security', 'shield-alert', 'danger'],
