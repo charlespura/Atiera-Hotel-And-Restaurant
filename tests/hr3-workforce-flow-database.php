@@ -44,7 +44,7 @@ $saved = array_column(hr_all('SELECT setting_key, value FROM payroll_settings'),
 $cleanup = static function () use ($saved, $settings) {
     foreach ([
         "DELETE FROM attendance_exceptions WHERE employee_id LIKE 'hr3w-%'", "DELETE FROM attendance_corrections WHERE employee_id LIKE 'hr3w-%'",
-        "DELETE FROM overtime_requests WHERE employee_id LIKE 'hr3w-%'", "DELETE FROM absences WHERE employee_id LIKE 'hr3w-%'",
+        "DELETE FROM overtime_requests WHERE employee_id LIKE 'hr3w-%'", "DELETE FROM ob_requests WHERE employee_id LIKE 'hr3w-%'", "DELETE FROM absences WHERE employee_id LIKE 'hr3w-%'",
         "DELETE FROM timesheet WHERE user_id LIKE 'hr3w-%'", "DELETE FROM attendance WHERE user_id LIKE 'hr3w-%'",
         "DELETE FROM employee_schedules WHERE employee_id LIKE 'hr3w-%'", "DELETE FROM leave_requests WHERE employee_id LIKE 'hr3w-%'",
         "DELETE FROM employee_leave_balance WHERE employee_id LIKE 'hr3w-%'", "DELETE FROM leave_types WHERE leave_name LIKE 'HR3W %'",
@@ -161,6 +161,31 @@ try {
     $check(hr3_cutoff_reopen('2025-02-01', '2025-02-15', 'Late medical certificate')['ok'] && !hr3_locked('2025-02-11'), 'HR reopens it with a reason');
     $check(hr3_attendance_set($emp, '2025-02-03', null, '2025-02-03 17:05:00', 'HR entered the clock-out')['ok']
         && $x('missing_clock_out')['status'] === 'Resolved' && $x('missing_clock_out')['resolution'] === 'fixed', 'entering the clock-out closes the missing clock-out by itself');
+
+    // ---- Official business filed after the absence (filed on return, or approved after the shift ended) ----
+    $ob = static function (string $date, int $wholeDay, string $from, string $to, float $hours, string $status) use ($emp): string {
+        $id = 'hr3w-ob-' . $date;
+        hr_exec('INSERT INTO ob_requests (request_id, employee_id, work_date, whole_day, start_at, end_at, hours, destination, purpose, filed_late, requested_by, status)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)', [$id, $emp, $date, $wholeDay, "$date $from", "$date $to", $hours, 'BIR office', 'Filing', $emp, $status]);
+        return $id;
+    };
+    $absence = static fn (string $date): ?array => hr_one('SELECT * FROM absences WHERE employee_id = ? AND absence_date = ?', ['hr3w-emp', $date]);
+    hr3_schedule_save($emp, '2025-02-13', 'hr3w-day', true);
+    hr3_schedule_save($emp, '2025-02-14', 'hr3w-day', true);
+    hr3_detect_absences('2025-02-13', '2025-02-13', strtotime('2025-02-13 18:00:00')); // Feb 13 ended with no clock-in
+    hr3_exceptions_scan('2025-02-13', '2025-02-13', $emp, strtotime('2025-02-14 08:00:00'));
+    $check(($absence('2025-02-13')['status'] ?? '') === 'Recorded' && $absence('2025-02-13')['absence_type'] === 'Unexcused', 'no clock-in on Feb 13: an unexcused absence');
+    $filedLate = $ob('2025-02-13', 1, '08:00:00', '17:00:00', 8, 'Pending'); // filed the next day, then approved
+    hr_exec("UPDATE ob_requests SET status = 'Approved', reviewed_by = ?, reviewed_at = NOW() WHERE request_id = ?", [$mgr, $filedLate]);
+    $check(hr3_absences_cover_ob($filedLate) === 1 && $absence('2025-02-13')['status'] === 'Excused' && $absence('2025-02-13')['absence_type'] === 'Official Business',
+        'whole-day official business approved afterwards excuses the absence: no deduction');
+    $check(hr_val("SELECT status FROM attendance_exceptions WHERE employee_id = ? AND work_date = '2025-02-13' AND type = 'absent'", [$emp]) === 'Resolved',
+        'its absent exception is closed');
+    $ob('2025-02-14', 0, '08:00:00', '12:00:00', 4, 'Approved'); // half a day of official business, no clock-in at all
+    hr3_detect_absences('2025-02-14', '2025-02-14', strtotime('2025-02-14 18:00:00'));
+    $check(($absence('2025-02-14')['status'] ?? '') === 'Recorded' && (float) $absence('2025-02-14')['days'] === 0.5,
+        'half a day of official business leaves half a day absent: ' . json_encode($absence('2025-02-14')));
+    $check(hr3_absences_cover_ob() === 0, 'covering again changes nothing');
 
     // ---- Correction: the employee files, the manager approves, the timesheet follows ----
     // The latest past day whose payroll is still open (the demo payrolls can cover the previous cut-off).
