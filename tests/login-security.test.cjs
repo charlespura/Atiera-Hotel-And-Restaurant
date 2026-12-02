@@ -115,8 +115,8 @@ test('signed-in pages end sessions signed out elsewhere and hold 2FA roles on th
     for (const setting of ['use_strict_mode', 'cookie_httponly', 'cookie_samesite', 'use_only_cookies']) {
         assert.match(settings, new RegExp(`session\\.${setting}`));
     }
-    assert.match(read('public/user/changePassword.php'), /hr3_auth_after_password_change\(\$conn, \$user_id, true\)/);
-    assert.match(read('public/user/resetPassword.php'), /hr3_auth_after_password_change\(\$conn, \$user_id, false\)/);
+    assert.match(read('public/user/changePassword.php'), /hr3_auth_after_password_change\(hr_db\(\), \$user_id, true\)/);
+    assert.match(read('public/user/resetPassword.php'), /hr3_auth_after_password_change\(hr_db\(\), \$user_id, false\)/);
 });
 
 test('the retired mobile app API is gone', () => {

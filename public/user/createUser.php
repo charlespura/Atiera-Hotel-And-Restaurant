@@ -12,13 +12,6 @@ if (session_status() === PHP_SESSION_NONE) {
 // Enable MySQLi exceptions instead of fatal errors
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-// Include DB connections
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-
-include __DIR__ . '/../../config/database/main.php';
-$mainConn = $conn;
-
 // Include the email verification function
 require_once __DIR__ . '/../../app/Services/Mail/account-verification.php';
 
@@ -47,13 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password_hash = password_hash($password, PASSWORD_BCRYPT);
 
     // Fetch employee email
-    $stmt = $empConn->prepare("SELECT personal_email FROM employees WHERE employee_id = ?");
-    $stmt->bind_param("s", $employee_id);
-    $stmt->execute();
-    $stmt->bind_result($employee_email);
-    $stmt->fetch();
-    $stmt->close();
-    $email = $employee_email ?: '';
+    $email = (string) (hr_val("SELECT personal_email FROM employees WHERE employee_id = ?", [(string) $employee_id]) ?? '');
 
     // Initialize
     $reference_image = null;
@@ -83,39 +70,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Insert into DB
 // Insert into DB
 try {
-    $stmt = $mainConn->prepare("
+    hr_exec("
         INSERT INTO users (user_id, username, email, password_hash, reference_image, face_token, is_active, is_verified, verification_token, verification_expires)
         VALUES (?, ?, ?, ?, ?, ?, 1, 0, ?, ?)
-    ");
-    // Correct parameter count: we have 8 placeholders (6 variables + 1 + 0 + 2 more variables = 8 parameters)
-    // But actually looking at the VALUES: ?, ?, ?, ?, ?, ?, 1, 0, ?, ?
-    // That's 8 question marks total, but we're passing 8 variables
-    $stmt->bind_param("ssssssss", $user_id, $username, $email, $password_hash, $reference_image, $faceToken, $verification_token, $verification_expires);
-    $stmt->execute();
-    if ($reference_image && ($faceProblem = hr3_face_photo_problem($mainConn, $user_id)) !== null) {
+    ", [$user_id, (string) $username, $email, $password_hash, $reference_image, $faceToken, $verification_token, $verification_expires]);
+    if ($reference_image && ($faceProblem = hr3_face_photo_problem(hr_db(), $user_id)) !== null) {
         $messageType = 'warning';
         $message .= ' ⚠️ The face service cannot use the photo (' . $faceProblem . '). Upload a clearer, front-facing photo in User Profile.';
     }
-        $stmt = $mainConn->prepare("
+        hr_exec("
             INSERT INTO user_profiles (user_id, first_name, last_name)
             SELECT ?, first_name, last_name FROM employees WHERE employee_id = ?
-        ");
-        $stmt->bind_param("ss", $user_id, $employee_id);
-        $stmt->execute();
+        ", [$user_id, (string) $employee_id]);
 
         $assigned_by = null;
-        $stmt = $mainConn->prepare("
+        hr_exec("
             INSERT INTO user_roles (user_id, role_id, assigned_by)
             VALUES (?, ?, ?)
-        ");
-        $stmt->bind_param("sss", $user_id, $role_id, $assigned_by);
-        $stmt->execute();
+        ", [$user_id, (string) $role_id, $assigned_by]);
 
-        $stmt = $empConn->prepare("
+        hr_exec("
             UPDATE employees SET user_id = ? WHERE employee_id = ?
-        ");
-        $stmt->bind_param("ss", $user_id, $employee_id);
-        $stmt->execute();
+        ", [$user_id, (string) $employee_id]);
 
         // Send email verification
         if ($email) {
@@ -352,8 +328,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                     <select id="role_id" name="role_id" required
                       class="hr-input ui-input">
                       <?php
-                      $rolesRes = $mainConn->query("SELECT role_id, name FROM roles");
-                      while($role = $rolesRes->fetch_assoc()) {
+                      foreach (hr_all("SELECT role_id, name FROM roles") as $role) {
                           echo "<option value='{$role['role_id']}'>{$role['name']}</option>";
                       }
                       ?>
@@ -550,10 +525,9 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
         <script>
         const employees = [
           <?php
-          $res = $empConn->query("SELECT employee_id, first_name, last_name, employee_code, personal_email
-                                  FROM employees WHERE user_id IS NULL");
           $empData = [];
-          while($row = $res->fetch_assoc()) {
+          foreach (hr_all("SELECT employee_id, first_name, last_name, employee_code, personal_email
+                           FROM employees WHERE user_id IS NULL") as $row) {
               $empData[] = [
                   'id' => $row['employee_id'],
                   'name' => $row['first_name'] . ' ' . $row['last_name'],
@@ -845,13 +819,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
         <!-- EMPLOYEE AREA -->
         <?php
         // Assume session stores the logged-in user's ID and role
-        include __DIR__ . '/../../config/database/main.php'; // atiera_db
-        $mainConn = $conn;
-
         $user_id = $_SESSION['user_id'];
-
-        // Connect to mainDB
-        include __DIR__ . '/../../config/database/main.php';
 
         // Only allow employees to view this page
         if ($accessScope !== 'own') {
@@ -859,16 +827,12 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
         }
 
         // Fetch employee profile using their user_id
-        $stmt = $mainConn->prepare("
+        $employee = hr_one("
             SELECT u.username, u.email, up.first_name, up.last_name
             FROM users u
             JOIN user_profiles up ON u.user_id = up.user_id
             WHERE u.user_id = ?
-        ");
-        $stmt->bind_param("s", $user_id);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $employee = $result->fetch_assoc();
+        ", [(string) $user_id]);
         ?>
 
         <div class="hr-card">

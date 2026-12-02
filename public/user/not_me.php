@@ -15,7 +15,8 @@ if (session_status() === PHP_SESSION_NONE) {
 hr3_auth_security_headers();
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
-include HR3_ROOT . '/config/database/main.php';
+require_once HR3_ROOT . '/app/Support/db.php';
+$conn = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 
 $alertId = (string) ($_POST['alert'] ?? $_GET['alert'] ?? '');
 $key = (string) ($_POST['key'] ?? $_GET['key'] ?? '');

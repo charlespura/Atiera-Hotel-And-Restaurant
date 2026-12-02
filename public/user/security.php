@@ -16,8 +16,8 @@ require_once HR3_ROOT . '/app/Support/hr.php';
 require_once HR3_ROOT . '/app/Support/login_security.php';
 require_once HR3_ROOT . '/app/Support/passkeys.php';
 
-include HR3_ROOT . '/config/database/main.php'; // sign-in tables live in the main database
-$db = $conn;
+require_once HR3_ROOT . '/app/Support/db.php';
+$db = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 $me = (string) $_SESSION['user_id'];
 $ready = hr3_auth_ready($db);
 $requiredRoles = $ready ? hr3_auth_2fa_required_roles($db, $me) : [];

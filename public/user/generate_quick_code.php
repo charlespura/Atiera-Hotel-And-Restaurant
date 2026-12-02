@@ -17,7 +17,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     exit;
 }
 
-include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/db.php';
+$conn = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 
 try {
     $ip = hr3_auth_ip();

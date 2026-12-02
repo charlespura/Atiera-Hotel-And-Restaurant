@@ -9,7 +9,8 @@ require_once __DIR__ . '/../../app/Support/login_security.php';
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
-include __DIR__ . '/../../config/database/main.php';
+require_once __DIR__ . '/../../app/Support/db.php';
+$conn = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 
 $id = (string) ($_GET['id'] ?? '');
 if (!preg_match('/^[a-f0-9]{32}$/', $id)) {
