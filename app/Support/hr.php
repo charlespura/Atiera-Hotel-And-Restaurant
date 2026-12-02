@@ -775,6 +775,7 @@ function hr_module_tabs_config(): array
         'restaurant' => ['Restaurant', [
             ['/restaurant/pos.php', 'POS', 'monitor', ['pos.use', 'pos.supervise']],
             ['/restaurant/kitchen.php', 'Kitchen display', 'chef-hat', ['kitchen.view']],
+            ['/restaurant/qr.php', 'QR orders', 'qr-code', ['pos.use', 'table.manage', 'pos.supervise']],
             ['/restaurant/tables.php', 'Tables', 'armchair', ['table.manage']],
             ['/restaurant/menu.php', 'Menu and recipes', 'utensils', ['menu.manage']],
             ['/restaurant/banquets.php', 'Banquets and events', 'party-popper', ['banquet.manage']],

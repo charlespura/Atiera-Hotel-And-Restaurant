@@ -10,7 +10,7 @@ const xampp = '/Applications/XAMPP/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
 const pages = [
     ...['rooms', 'reservations', 'frontdesk', 'housekeeping', 'guests'].map(name => `hotel/${name}.php`),
-    ...['pos', 'kitchen', 'tables', 'menu', 'banquets'].map(name => `restaurant/${name}.php`),
+    ...['pos', 'kitchen', 'qr', 'tables', 'menu', 'banquets'].map(name => `restaurant/${name}.php`),
     ...['trips', 'vehicles', 'costs'].map(name => `fleet/${name}.php`),
 ];
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -39,7 +39,7 @@ test('every CORE1, CORE2 and LOG2 staff page signs the user in, checks a permiss
 });
 
 test('the public booking pages need no login but check the form token, rate-limit and catch bots', () => {
-    for (const page of ['booking/index.php', 'booking/feedback.php']) {
+    for (const page of ['booking/index.php', 'booking/feedback.php', 'booking/order.php']) {
         const source = read(`public/${page}`);
         assert.doesNotMatch(source, /bootstrap\/app\.php/, `${page} must not require a staff login`);
         assert.match(source, /app\/Support\/audit_request\.php/, `${page} is in the audit trail`);
@@ -57,7 +57,7 @@ test('every permission used by CORE1, CORE2 and LOG2 exists in a migration', () 
     const migrations = fs.readdirSync(path.join(root, 'database/migrations')).map(f => read(`database/migrations/${f}`)).join('\n');
     const used = new Set();
     const sources = [...pages.map(p => `public/${p}`), 'app/Support/core1.php', 'app/Support/core2.php', 'app/Support/log2.php', 'public/booking/index.php',
-        'public/booking/feedback.php', 'resources/views/layouts/navigation.php', 'app/Support/hr.php', 'resources/views/partials/hr-overview.php', 'app/Support/dashboard.php'];
+        'public/booking/feedback.php', 'public/booking/order.php', 'app/Support/qr_ordering.php', 'resources/views/layouts/navigation.php', 'app/Support/hr.php', 'resources/views/partials/hr-overview.php', 'app/Support/dashboard.php'];
     for (const file of sources) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission|erp_department_for|erp_scope_where)\(([^)]*)\)/g)) {
             for (const name of match[1].matchAll(/'([a-z]+(?:\.[a-z]+)+)'/g)) used.add(name[1]);

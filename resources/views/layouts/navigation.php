@@ -68,6 +68,7 @@ $sidebarIcon = static function ($name) {
         'pos' => '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4M7 9h4"/>',
         'chef' => '<path d="M6 13.9A4 4 0 0 1 7 6a5 5 0 0 1 10 0 4 4 0 0 1 1 7.9V20H6Z"/><path d="M6 17h12"/>',
         'table' => '<path d="M3 8h18M5 8v12M19 8v12M8 8V5h8v3"/>',
+        'qr' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
         'car' => '<path d="M5 17h14M3 13l2-6h14l2 6v4h-2a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H3Z"/>',
         'route' => '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>',
         'fuel' => '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 7h4"/>',
@@ -157,6 +158,7 @@ $sidebarSections = [
     'CORE2 · Restaurant' => [
         ['POS', '/restaurant/pos.php', 'pos', '/restaurant/pos.php', $canSee('pos.use', 'pos.supervise')],
         ['Kitchen Display', '/restaurant/kitchen.php', 'chef', '/restaurant/kitchen.php', $canSee('kitchen.view')],
+        ['QR Orders', '/restaurant/qr.php', 'qr', '/restaurant/qr.php', $canSee('pos.use', 'table.manage', 'pos.supervise')],
         ['Tables', '/restaurant/tables.php', 'table', '/restaurant/tables.php', $canSee('table.manage')],
         ['Menu & Recipes', '/restaurant/menu.php', 'utensils', '/restaurant/menu.php', $canSee('menu.manage')],
         ['Banquets & Events', '/restaurant/banquets.php', 'calendar', '/restaurant/banquets.php', $canSee('banquet.manage')],

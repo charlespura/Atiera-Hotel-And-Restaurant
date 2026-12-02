@@ -101,7 +101,7 @@ function hr3_navigation_pages(): array
         'financials' => ['payables', 'receivables', 'ledger', 'budgets', 'reports'],
         // CORE1 Hotel, CORE2 Restaurant, LOG2 Fleet (the public booking/ pages are intentionally not listed)
         'hotel' => ['rooms', 'reservations', 'frontdesk', 'housekeeping', 'guests', 'website'],
-        'restaurant' => ['pos', 'kitchen', 'tables', 'menu', 'banquets'],
+        'restaurant' => ['pos', 'kitchen', 'qr', 'tables', 'menu', 'banquets'],
         'fleet' => ['trips', 'vehicles', 'costs'],
         'staffing' => ['planner'],
         'timeCheck' => ['clockinPython', 'setOfficeLocation'], // clockin.php and clock.php only redirect to clockinPython.php
