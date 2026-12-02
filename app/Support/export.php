@@ -136,8 +136,8 @@ function hr_export_db(): mysqli
     if ($db instanceof mysqli) {
         return $db;
     }
-    $hr3DbConfigOnly = true;
-    $config = require HR3_ROOT . '/config/database/main.php';
+    require_once HR3_ROOT . '/app/Support/db.php';
+    $config = hr_db_config(); // its own connection, so an export never disturbs the page's hr_db()
     $mode = (new mysqli_driver())->report_mode;
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     try {

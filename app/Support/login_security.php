@@ -689,8 +689,8 @@ function hr3_auth_session_still_valid(): bool
         return true;
     }
     try {
-        $hr3DbConfigOnly = true;
-        $config = require HR3_ROOT . '/config/database/main.php';
+        require_once HR3_ROOT . '/app/Support/db.php';
+        $config = hr_db_config(); // its own connection, closed below, so a failure here never touches hr_db()
         $db = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
         $db->query("SET time_zone = '+08:00'");
         $ended = hr3_auth_ready($db) && hr3_auth_one($db, 'SELECT 1 AS x FROM user_sessions WHERE session_hash = ? AND (ended_at IS NOT NULL OR user_id <> ?)',

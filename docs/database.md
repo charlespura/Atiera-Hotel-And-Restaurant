@@ -27,7 +27,30 @@ PROD_DB_NAME=atiera_db
 
 `LOCAL_*` applies when `APP_ENV=local`, `PROD_*` otherwise. The old `LOCAL_MAIN_DB_*`, `LOCAL_EMP_DB_*`, `PROD_MAIN_DB_*` and `PROD_EMP_DB_*` keys are no longer read.
 
-[config/database/connection.php](../config/database/connection.php) is the only place that connects. `config/database/main.php` and `config/database/employee.php` still exist because many older pages include them, but both lead to the same connection. No code names a database: every query uses plain table names (`users`, `employees`, `diag_requests`…), so the database can be called anything, for example a hosting panel's `u123_atiera`.
+[config/database/connection.php](../config/database/connection.php) is the only place that reads these settings. No code names a database: every query uses plain table names (`users`, `employees`, `diag_requests`…), so the database can be called anything, for example a hosting panel's `u123_atiera`.
+
+## How code reaches the database
+
+Every department uses [app/Support/db.php](../app/Support/db.php): one shared connection per request, opened on first use, and prepared statements for every value.
+
+```php
+require_once HR3_ROOT . '/app/Support/db.php';   // pages that load bootstrap/app.php or app/Support/hr.php already have it
+
+$rows  = hr_all('SELECT * FROM leave_requests WHERE employee_id = ? AND status = ?', [$employeeId, 'Pending']);
+$row   = hr_one('SELECT * FROM employees WHERE employee_id = ?', [$employeeId]);          // or null
+$count = hr_val('SELECT COUNT(*) FROM shifts WHERE department_id = ?', [$departmentId]); // or null
+$saved = hr_exec('UPDATE holidays SET name = ? WHERE id = ?', [$name, $id]);             // affected rows
+$newId = hr_db()->insert_id;
+hr_tx(function (mysqli $db) { /* several writes: all saved, or none */ });
+```
+
+- A failed query throws `mysqli_sql_exception`; it never returns `false`.
+- Values bind by PHP type: `int` as a number, `float` as a decimal, `bool` as 0/1, everything else as text. Cast first (`(int) $id`) when a column is a number. Employee and user ids are text.
+- Numbers come back as PHP numbers (`29`, not `"29"`), so JSON shows `29`. DECIMAL columns stay text (`"8.50"`).
+- Never close `hr_db()`: every part of the request shares it. Large older files keep their `mysqli` code on it (`$conn = hr_db();`).
+- `hr_db_config()` returns only the settings, for code that needs its own short connection on purpose: the audit trail (survives a page's rolled-back transaction), exports, the sign-in session check, System Health's live check and the heartbeats (fail silently).
+
+The old `config/database/main.php` and `config/database/employee.php` were removed on 2026-12-02. Code that still has `include '.../config/database/main.php'` must change to `require_once HR3_ROOT . '/app/Support/db.php'` and `hr_db()`.
 
 ## New installation
 
