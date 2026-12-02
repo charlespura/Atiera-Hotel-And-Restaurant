@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // /api/budget/summaryClaims.php
 header('Content-Type: application/json');
 
-include __DIR__ . '/../../config/database/main.php'; // must define $conn (mysqli)
+require_once __DIR__ . '/../../app/Support/db.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -31,12 +31,7 @@ try {
             ORDER BY FIELD(period,'monthly','quarterly','semi-annually','annually','yearly')
         ";
 
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param('s', $departmentCode);
-        $stmt->execute();
-
-        $result = $stmt->get_result();
-        $rows = $result->fetch_all(MYSQLI_ASSOC);
+        $rows = hr_all($sql, [(string) $departmentCode]);
 
         if (!$rows) {
             echo json_encode([
@@ -108,17 +103,7 @@ try {
                 spent = VALUES(spent)
         ";
 
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param(
-            'sssddd',
-            $departmentCode,
-            $period,
-            $currency,
-            $total,
-            $allocated,
-            $spent
-        );
-        $stmt->execute();
+        hr_exec($sql, [(string) $departmentCode, (string) $period, (string) $currency, (float) $total, (float) $allocated, (float) $spent]);
 
         echo json_encode(['success' => true, 'action' => 'created_or_updated']);
         exit;
@@ -145,13 +130,11 @@ try {
 
         $fields = [];
         $params = [];
-        $types = '';
 
         foreach (['total_budget','allocated','spent'] as $field) {
             if (isset($data[$field])) {
                 $fields[] = "$field = ?";
-                $params[] = $data[$field];
-                $types .= 'd';
+                $params[] = (float) $data[$field];
             }
         }
 
@@ -167,13 +150,10 @@ try {
             WHERE department_code = ? AND period = ?
         ";
 
-        $types .= 'ss';
-        $params[] = $departmentCode;
-        $params[] = $period;
+        $params[] = (string) $departmentCode;
+        $params[] = (string) $period;
 
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param($types, ...$params);
-        $stmt->execute();
+        hr_exec($sql, $params);
 
         echo json_encode(['success' => true, 'action' => 'updated']);
         exit;
@@ -203,9 +183,7 @@ try {
             WHERE department_code = ? AND period = ?
         ";
 
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param('ss', $departmentCode, $period);
-        $stmt->execute();
+        hr_exec($sql, [(string) $departmentCode, (string) $period]);
 
         echo json_encode(['success' => true, 'action' => 'deleted']);
         exit;

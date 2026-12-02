@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
+require_once __DIR__ . '/../../app/Support/db.php';
 error_reporting(E_ALL);
 
 // ==========================
@@ -18,15 +19,6 @@ $accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'dep
 // Check if amounts are revealed globally
 $amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true;
 
-// ==========================
-// DB CONNECTIONS
-// ==========================
-include __DIR__ . '/../../config/database/employee.php';
-$empConn = $conn;
-
-include __DIR__ . '/../../config/database/main.php';
-$claimConn = $conn;
-
 
 // ==========================
 // GET MANAGER DEPARTMENT
@@ -34,19 +26,7 @@ $claimConn = $conn;
 $userDeptId = null;
 
 if ($accessScope === 'department' && !empty($employeeId)) {
-    $stmt = $empConn->prepare(
-        "SELECT department_id 
-         FROM employees 
-         WHERE employee_id = ? 
-         LIMIT 1"
-    );
-    $stmt->bind_param("s", $employeeId);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    if ($row = $res->fetch_assoc()) {
-        $userDeptId = $row['department_id'];
-    }
-    $stmt->close();
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employeeId]);
 }
 
 // ==========================
@@ -64,8 +44,7 @@ $filters = [
 // ==========================
 // EVENT TYPES CHECK
 // ==========================
-$eventTypesCheck = $claimConn->query("SHOW TABLES LIKE 'claim_event_types'");
-$hasEventTypes = $eventTypesCheck && $eventTypesCheck->num_rows > 0;
+$hasEventTypes = (bool) hr_all("SHOW TABLES LIKE 'claim_event_types'");
 
 $eventSelect = $hasEventTypes ? "et.event_name AS event_name" : "'General' AS event_name";
 $eventColumn = $hasEventTypes ? "et.event_name" : "c.event_type_id";
@@ -94,7 +73,6 @@ $query = "
 ";
 
 $params = [];
-$types  = "";
 
 // ==========================
 // ROLE-BASED ACCESS CONTROL
@@ -104,13 +82,11 @@ if ($accessScope === 'department') {
         $query .= " AND 1=0 ";
     } else {
         $query .= " AND e.department_id = ?";
-        $params[] = $userDeptId;
-        $types .= "i";
+        $params[] = (string) $userDeptId; // department IDs are text
     }
 } elseif ($accessScope === 'own') {
     $query .= " AND c.employee_id = ?";
-    $params[] = $employeeId;
-    $types .= "s";
+    $params[] = (string) $employeeId;
 }
 // Admin → no restriction
 
@@ -120,37 +96,31 @@ if ($accessScope === 'department') {
 if (!empty($filters['employee_name'])) {
     $query .= " AND CONCAT(e.first_name, ' ', e.last_name) LIKE ?";
     $params[] = "%" . $filters['employee_name'] . "%";
-    $types .= "s";
 }
 
 if (!empty($filters['reference_id'])) {
     $query .= " AND c.reference_id LIKE ?";
     $params[] = "%" . $filters['reference_id'] . "%";
-    $types .= "s";
 }
 
 if (!empty($filters['event_type'])) {
     $query .= " AND $eventColumn = ?";
     $params[] = $filters['event_type'];
-    $types .= "s";
 }
 
 if (!empty($filters['status'])) {
     $query .= " AND c.status = ?";
     $params[] = $filters['status'];
-    $types .= "s";
 }
 
 if (!empty($filters['from_date'])) {
     $query .= " AND DATE(c.created_at) >= ?";
     $params[] = $filters['from_date'];
-    $types .= "s";
 }
 
 if (!empty($filters['to_date'])) {
     $query .= " AND DATE(c.created_at) <= ?";
     $params[] = $filters['to_date'];
-    $types .= "s";
 }
 
 $query .= " ORDER BY c.created_at DESC";
@@ -158,12 +128,7 @@ $query .= " ORDER BY c.created_at DESC";
 // ==========================
 // EXECUTE
 // ==========================
-$stmt = $claimConn->prepare($query);
-if (!empty($params)) {
-    $stmt->bind_param($types, ...$params);
-}
-$stmt->execute();
-$result = $stmt->get_result();
+$claimRows = hr_all($query, $params);
 
 // ==========================
 // OUTPUT HTML ROWS WITH MASKING
@@ -172,7 +137,7 @@ $result = $stmt->get_result();
 //     echo '<tr><td colspan="8" class="px-3 py-4 text-center text-gray-500">No claims found.</td></tr>';
 // }
 
-while ($row = $result->fetch_assoc()):
+foreach ($claimRows as $row):
     $status = htmlspecialchars($row['status'] ?? '');
     $statusClass = match(strtolower($status)) {
         'approved'  => 'bg-green-100 text-green-700',
@@ -221,10 +186,5 @@ while ($row = $result->fetch_assoc()):
     </td>
 </tr>
 <?php 
-endwhile; 
-
-// Close connections
-$stmt->close();
-$claimConn->close();
-$empConn->close();
+endforeach;
 ?>
