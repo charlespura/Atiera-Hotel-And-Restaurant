@@ -3,7 +3,8 @@
  * HR3 Official business (OB): work done outside the workplace (supplier visit, government office,
  * off-site event). Employees file it, their manager (or HR3 Admin) approves it.
  * Approved OB excuses the time: whole-day OB is not recorded as an absence
- * (timeAndattendance/cronjobAbsence.php), and payroll does not deduct late or undertime covered by
+ * (timeAndattendance/cronjobAbsence.php), an absence already recorded that day (OB filed on return, or approved
+ * after the shift ended) is excused or made smaller (hr3_absences_cover_ob()), and payroll does not deduct late or undertime covered by
  * OB on that date (hr4_excused_hours()). Attendance records stay exactly as clocked.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
@@ -99,6 +100,10 @@ if (hr_is_post()) {
                 $status = $action === 'approve' ? 'Approved' : 'Rejected';
                 hr_exec("UPDATE ob_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE request_id = ? AND status = 'Pending'",
                     [$status, $me['user_id'], $note ?: null, $request['request_id']]);
+                if ($action === 'approve') {
+                    require_once HR3_ROOT . '/app/Support/hr3_time.php';
+                    hr3_absences_cover_ob($request['request_id']); // an absence already recorded that day is excused
+                }
                 hr_audit('hr3.ob.' . $action, ['request_id' => $request['request_id'], 'employee_id' => $request['employee_id'],
                     'work_date' => $request['work_date'], 'hours' => (float) $request['hours']], $request['user_id']);
                 if ($request['user_id']) {

@@ -46,7 +46,7 @@ The Self-Service home collects an employee's own information and shortcuts. To c
 
 ## Official business (HR3) / OB, field work
 
-File official business when you work outside the workplace, for example a supplier visit or a government office. Open HR3 Operations → Overtime & OB → Official business, or Official business on the Self-Service home. Enter the date, tick Whole day (it uses your scheduled shift) or enter the start and end time, where you are going and why. Your manager or HR3 Admin approves it. Approved official business is not counted as absent, late or undertime, and payroll does not deduct it. Your attendance record stays as clocked. File before you go; in an emergency, file within 7 days.
+File official business when you work outside the workplace, for example a supplier visit or a government office. Open HR3 Operations → Overtime & OB → Official business, or Official business on the Self-Service home. Enter the date, tick Whole day (it uses your scheduled shift) or enter the start and end time, where you are going and why. Your manager or HR3 Admin approves it. Approved official business is not counted as absent, late or undertime, and payroll does not deduct it. Your attendance record stays as clocked. File before you go; in an emergency, file within 7 days. If you were already marked absent that day, the absence is excused once the official business is approved.
 
 ## Half-day leave / kalahating araw
 
