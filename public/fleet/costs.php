@@ -8,7 +8,7 @@
  *                  per trip type, and guest transfer revenue charged to CORE1 folios.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/log2.php';
+require_once APP_ROOT . '/app/Support/log2.php';
 hr_require_any('fuel.manage', 'fleet.reports');
 
 $from = hr_date_in('from') ?: date('Y-m-01');

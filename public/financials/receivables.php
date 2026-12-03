@@ -8,7 +8,7 @@
  * Core 1 (front office folios) and Core 2 (banquets) will post their charges here when they are built.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/fin.php';
+require_once APP_ROOT . '/app/Support/fin.php';
 hr_require('receivables.manage');
 
 const FIN_CUSTOMER_TYPES = ['Corporate', 'Travel agency', 'Government', 'Individual', 'Other'];

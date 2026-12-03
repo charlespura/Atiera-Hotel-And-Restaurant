@@ -1,13 +1,13 @@
 <?php
 /**
- * HR3 Attendance corrections (app/Support/hr3_exceptions.php): the employee files the right clock-in and/or
+ * HR3 Attendance corrections (app/Support/hr3/exceptions.php): the employee files the right clock-in and/or
  * clock-out of a scheduled work day (a missed clock-out, the kiosk was down, a wrong time), up to
  * attendance_correction_days after the day. The manager approves (attendance.correction.approve for the
  * department, or HR for everyone; never their own). Approving changes the attendance, sends the timesheet back
  * to Pending to be recalculated, removes an absence not yet deducted and checks the day's exceptions again.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr3_exceptions.php';
+require_once APP_ROOT . '/app/Support/hr3/exceptions.php';
 hr_require_any('attendance.correction.request', 'attendance.correction.approve');
 
 $me = hr_me();

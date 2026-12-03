@@ -6,7 +6,7 @@
  * payslips only. The HR head keeps the employer's registration numbers here.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/remittances.php';
+require_once APP_ROOT . '/app/Support/remittances.php';
 hr_require_any('payroll.run', 'payroll.approve', 'fin.reports.view');
 $canEdit = hr_can('payroll.approve');
 

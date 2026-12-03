@@ -11,8 +11,8 @@
  *     Personal view, for own scope: my month, the last 14 days, leave balances, shifts and requests.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/dashboard.php';
-require_once HR3_ROOT . '/config/heartbeat.php';
+require_once APP_ROOT . '/app/Support/dashboard.php';
+require_once APP_ROOT . '/config/heartbeat.php';
 updateModuleHeartbeat('HR3 Dashboard');
 
 $me = hr_me();
@@ -43,7 +43,7 @@ $scopeLabel = match ($scope) {
     default => 'Your own records',
 };
 $query = array_filter(['dept' => $department, 'days' => $days !== 30 ? $days : null]);
-$selfUrl = hr3_url('/timesheet/dashboard.php') . ($query ? '?' . http_build_query($query) : '');
+$selfUrl = app_url('/timesheet/dashboard.php') . ($query ? '?' . http_build_query($query) : '');
 $inboxUrl = dash_link('/approvals/inbox.php');
 $plural = static fn (int $n, string $word): string => $n . ' ' . $word . ($n === 1 ? '' : 's');
 $num = static fn (float $v): string => rtrim(rtrim(number_format($v, 1), '0'), '.');
@@ -76,7 +76,7 @@ if ($workforce) {
 <html lang="en">
 <head>
 <?php hr_head('Dashboard'); ?>
-<link rel="stylesheet" href="<?= hr_e(hr3_url('/assets/css/dashboard.css')) ?>?v=<?= (int) @filemtime(HR3_PUBLIC_ROOT . '/assets/css/dashboard.css') ?>">
+<link rel="stylesheet" href="<?= hr_e(app_url('/assets/css/dashboard.css')) ?>?v=<?= (int) @filemtime(APP_PUBLIC_ROOT . '/assets/css/dashboard.css') ?>">
 <?php if ($workforce): ?><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script><?php endif; ?>
 </head>
 <body class="h-screen overflow-hidden">
@@ -152,7 +152,7 @@ if ($workforce) {
   </section>
 
   <!-- 3. Department snapshot -->
-  <?php $dashCards = $overview['cards']; include HR3_ROOT . '/resources/views/partials/hr-overview.php'; ?>
+  <?php $dashCards = $overview['cards']; include APP_ROOT . '/resources/views/partials/hr-overview.php'; ?>
 
 <?php if ($workforce):
     $w = $workforce;
@@ -396,7 +396,7 @@ if ($workforce) {
       <div class="hr-card-title"><span id="dash-hired-title">Recently hired</span><?php if ($employeesUrl): ?><a href="<?= hr_e($employeesUrl) ?>">All employees</a><?php endif; ?></div>
       <?php if ($w['hired']): ?>
         <ul class="dash-list">
-          <?php foreach ($w['hired'] as $row): $detail = $detailsAllowed ? hr3_url('/employee/viewPersonalDetails.php?id=' . rawurlencode($row['employee_id'])) : null; ?>
+          <?php foreach ($w['hired'] as $row): $detail = $detailsAllowed ? app_url('/employee/viewPersonalDetails.php?id=' . rawurlencode($row['employee_id'])) : null; ?>
             <li>
               <span class="dash-avatar" aria-hidden="true"><?= hr_e(dash_initials($row['name'])) ?></span>
               <div class="dash-list-main">

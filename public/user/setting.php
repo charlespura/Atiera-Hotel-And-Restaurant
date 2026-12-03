@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -50,7 +50,7 @@ if (!$loggedInUserId) {
         }
 
         // ATIERAbot answers this person shared for review (app/Services/Chatbot/ChatbotReview.php): see and delete them.
-        require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotReview.php';
+        require_once APP_ROOT . '/app/Services/Chatbot/ChatbotReview.php';
         $chatbotReviewStore = new ChatbotReviewStore();
         $chatbotReviewReady = $chatbotReviewStore->ready();
         if ($chatbotReviewReady && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_chatbot_shared') {
@@ -107,7 +107,7 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
     <h2 class="hr-card-title">Sign-in &amp; security</h2>
     <p class="text-gray-600">Two-factor authentication (<?= $enabled ? '<span class="text-green-700 font-semibold">on</span>' : '<span class="text-red-600 font-semibold">off</span>' ?>),
        passkeys, the browsers where you are signed in and your trusted browsers are on one page.</p>
-    <a href="<?= hr3_url() ?>/user/security.php" class="ui-button ui-button-primary">
+    <a href="<?= app_url() ?>/user/security.php" class="ui-button ui-button-primary">
         <i data-lucide="shield-check" class="w-4 h-4"></i> Open Sign-in &amp; security
     </a>
 </div>

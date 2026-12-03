@@ -1,12 +1,12 @@
 <?php
 /**
- * HR3 → HR4 hand-off: the cut-off checklist and closing (app/Support/hr3_cutoff.php).
+ * HR3 → HR4 hand-off: the cut-off checklist and closing (app/Support/hr3/cutoff.php).
  *   Managers (timesheet.approve, department) see their department's open items so they can clear them.
  *   HR (timesheet.approve, everyone) closes the period once it has ended; its HR3 records are then final and
  *   payroll is told. Payroll officers (payroll.run) see the status.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr3_cutoff.php';
+require_once APP_ROOT . '/app/Support/hr3/cutoff.php';
 if (!hr_scope_at_least('timesheet.approve', 'department') && !hr_can('payroll.run')) {
     hr_forbidden();
 }
@@ -97,7 +97,7 @@ $payrollFinal = $payroll && in_array($payroll['status'], ['Approved', 'Released'
       <td data-label="Item"><strong><?= hr_e($item['label']) ?></strong><?= $item['hint'] !== '' ? '<br><small class="hr-muted">' . hr_e($item['hint']) . '</small>' : '' ?></td>
       <td data-label="Count" class="hr-num"><?= $item['count'] === 0 ? '<span class="hr-badge hr-badge-success">0</span>' : '<span class="hr-badge hr-badge-' . ($item['blocking'] ? 'warning' : 'neutral') . '">' . $item['count'] . '</span>' ?></td>
       <td data-label="Stops the cut-off?"><?= $item['blocking'] ? ($item['count'] ? 'Yes' : 'Clear') : 'No, a warning' ?></td>
-      <td data-label=""><?php if ($item['count'] > 0): ?><a class="hr-link" href="<?= hr_e(hr3_url($item['link'] . ($item['link'] === '/timeAndattendance/exceptions.php' ? '?' . http_build_query(['from' => $start, 'to' => $end]) : ''))) ?>">Open</a><?php endif; ?></td>
+      <td data-label=""><?php if ($item['count'] > 0): ?><a class="hr-link" href="<?= hr_e(app_url($item['link'] . ($item['link'] === '/timeAndattendance/exceptions.php' ? '?' . http_build_query(['from' => $start, 'to' => $end]) : ''))) ?>">Open</a><?php endif; ?></td>
     </tr>
   <?php endforeach; ?>
   </tbody></table></div>

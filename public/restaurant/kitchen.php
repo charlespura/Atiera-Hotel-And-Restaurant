@@ -5,7 +5,7 @@
  * The page refreshes itself every 20 seconds.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/core2.php';
+require_once APP_ROOT . '/app/Support/core2.php';
 hr_require('kitchen.view');
 
 $outletId = hr_in('outlet');

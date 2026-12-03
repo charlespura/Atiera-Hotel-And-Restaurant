@@ -114,8 +114,8 @@ test('the new migrations are safe to import more than once', () => {
 
 test('loan installments repay the amount in the number of payrolls chosen', (t) => {
     const result = spawnSync(php, ['-r', `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/app/Support/loans.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/app/Support/loans.php';
         $out = [];
         foreach ([[6000, 4], [5000, 3], [1000, 7], [16500, 12]] as [$amount, $n]) {
             $i = loan_installment($amount, $n);

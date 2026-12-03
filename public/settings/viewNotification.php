@@ -1,8 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/navigation.php';
-
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -186,7 +184,7 @@ if (session_status() === PHP_SESSION_NONE) {
           // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
           // so a click never leads to a page their role cannot open.
           if (!notif.link) return;
-          const redirectUrl = `<?= hr3_url() ?>${notif.link}`;
+          const redirectUrl = `<?= app_url() ?>${notif.link}`;
           if (window.HRNavigation) window.HRNavigation.navigate(redirectUrl);
           else window.location.href = redirectUrl;
         });
@@ -229,7 +227,7 @@ if (session_status() === PHP_SESSION_NONE) {
         if (unreadOnly) params.set('unread', '1');
         if (!reset && items.length) params.set('before', String(items[items.length - 1].notification_id));
         try {
-          const res = await fetch(`<?= hr3_url() ?>/include/getNotifications.php?${params}`);
+          const res = await fetch(`<?= app_url() ?>/include/getNotifications.php?${params}`);
           const data = await res.json();
           if (!data || !Array.isArray(data.items)) return; // server error: keep the current list
           const seen = new Set(reset ? [] : items.map(notif => notif.notification_id));
@@ -250,7 +248,7 @@ if (session_status() === PHP_SESSION_NONE) {
         if (notif.is_read != 0) return;
         try {
           // keepalive: the click also opens the notification's page; the request still finishes.
-          const res = await fetch('<?= hr3_url() ?>/include/markAsRead.php', {
+          const res = await fetch('<?= app_url() ?>/include/markAsRead.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: `id=${encodeURIComponent(notif.notification_id)}`,
@@ -273,7 +271,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
       async function markAllAsRead() {
         try {
-          const res = await fetch('<?= hr3_url() ?>/include/markAllAsRead.php', {
+          const res = await fetch('<?= app_url() ?>/include/markAllAsRead.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
           });

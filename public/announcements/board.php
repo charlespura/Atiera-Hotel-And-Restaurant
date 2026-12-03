@@ -6,7 +6,7 @@
  *   scope) post to their own department. Posters see who has and has not acknowledged.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 
 const ANNOUNCEMENT_CATEGORIES = ['Announcement' => 'Announcement', 'Policy' => 'Policy', 'Memo' => 'Memo'];
 $me = hr_me();

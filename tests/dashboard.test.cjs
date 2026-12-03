@@ -25,9 +25,9 @@ function runPhp(t, code) {
     return JSON.parse(result.stdout);
 }
 const boot = `
-    define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-    require HR3_ROOT . '/bootstrap/paths.php';
-    require HR3_ROOT . '/app/Support/dashboard.php';
+    define('APP_ROOT', getenv('HR_TEST_ROOT'));
+    require APP_ROOT . '/bootstrap/paths.php';
+    require APP_ROOT . '/app/Support/dashboard.php';
 `;
 
 test('the dashboard signs the user in and never puts request values into SQL', () => {

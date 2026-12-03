@@ -62,11 +62,11 @@ function careers_require_login(): array
 {
     $applicant = careers_applicant();
     if (!$applicant) {
-        hr_redirect(hr3_url('/careers/account.php?next=' . rawurlencode($_SERVER['REQUEST_URI'] ?? '')));
+        hr_redirect(app_url('/careers/account.php?next=' . rawurlencode($_SERVER['REQUEST_URI'] ?? '')));
     }
     if (!$applicant['email_verified_at']) {
         hr_flash('warning', 'Please verify your email address first.');
-        hr_redirect(hr3_url('/careers/account.php?action=verify-pending'));
+        hr_redirect(app_url('/careers/account.php?action=verify-pending'));
     }
     return $applicant;
 }
@@ -306,27 +306,27 @@ function careers_head(string $title): void
 {
     echo '<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">';
     echo '<title>' . hr_e($title) . ' | ATIERA Careers</title>';
-    echo '<link rel="icon" type="image/png" href="' . hr_e(hr3_url('/picture/logo2.png')) . '">';
-    include HR3_ROOT . '/resources/views/partials/assets.php';
+    echo '<link rel="icon" type="image/png" href="' . hr_e(app_url('/picture/logo2.png')) . '">';
+    include APP_ROOT . '/resources/views/partials/assets.php';
     echo '<script src="https://unpkg.com/lucide@latest"></script>';
-    $css = HR3_PUBLIC_ROOT . '/assets/css/hr-modules.css';
-    echo '<link rel="stylesheet" href="' . hr_e(hr3_url('/assets/css/hr-modules.css')) . '?v=' . (is_file($css) ? filemtime($css) : 1) . '">';
+    $css = APP_PUBLIC_ROOT . '/assets/css/hr-modules.css';
+    echo '<link rel="stylesheet" href="' . hr_e(app_url('/assets/css/hr-modules.css')) . '?v=' . (is_file($css) ? filemtime($css) : 1) . '">';
 }
 
 function careers_open(): void
 {
     $applicant = careers_applicant();
-    echo '<header class="careers-header"><a class="careers-brand" href="' . hr_e(hr3_url('/careers/index.php')) . '">'
-        . '<img src="' . hr_e(hr3_url('/picture/logo2.png')) . '" alt="">ATIERA <span>Hotel &amp; Restaurant Careers</span></a>'
+    echo '<header class="careers-header"><a class="careers-brand" href="' . hr_e(app_url('/careers/index.php')) . '">'
+        . '<img src="' . hr_e(app_url('/picture/logo2.png')) . '" alt="">ATIERA <span>Hotel &amp; Restaurant Careers</span></a>'
         . '<nav class="careers-nav" aria-label="Careers">'
-        . '<a class="ui-action" href="' . hr_e(hr3_url('/careers/index.php')) . '">Jobs</a>';
+        . '<a class="ui-action" href="' . hr_e(app_url('/careers/index.php')) . '">Jobs</a>';
     if ($applicant) {
-        echo '<a class="ui-action" href="' . hr_e(hr3_url('/careers/my-applications.php')) . '">My applications</a>'
-            . '<a class="ui-action" href="' . hr_e(hr3_url('/careers/profile.php')) . '">My profile</a>'
-            . '<form method="post" action="' . hr_e(hr3_url('/careers/account.php')) . '" class="hr-inline-form" data-careers-logout>' . hr_csrf_field()
+        echo '<a class="ui-action" href="' . hr_e(app_url('/careers/my-applications.php')) . '">My applications</a>'
+            . '<a class="ui-action" href="' . hr_e(app_url('/careers/profile.php')) . '">My profile</a>'
+            . '<form method="post" action="' . hr_e(app_url('/careers/account.php')) . '" class="hr-inline-form" data-careers-logout>' . hr_csrf_field()
             . '<input type="hidden" name="action" value="logout"><button class="ui-action" type="submit">Sign out</button></form>';
     } else {
-        echo '<a class="ui-action ui-action-edit" href="' . hr_e(hr3_url('/careers/account.php')) . '">Sign in / Register</a>';
+        echo '<a class="ui-action ui-action-edit" href="' . hr_e(app_url('/careers/account.php')) . '">Sign in / Register</a>';
     }
     echo '<button type="button" class="ui-action" data-theme-toggle aria-pressed="false"><span data-theme-label>Dark mode</span></button>';
     echo '</nav></header><main class="careers-main" id="main">';
@@ -351,7 +351,7 @@ function careers_idle_timer(): void
     $config = json_encode([
         'idle' => CAREERS_IDLE_SECONDS * 1000,
         'warn' => CAREERS_IDLE_WARNING_SECONDS * 1000,
-        'ping' => hr3_url('/careers/account.php?action=keepalive'),
+        'ping' => app_url('/careers/account.php?action=keepalive'),
     ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
     ?>
 <div id="careers-idle" class="ui-modal ui-modal-confirm hidden" data-ui-modal data-ui-modal-static aria-labelledby="careers-idle-title" aria-describedby="careers-idle-text">

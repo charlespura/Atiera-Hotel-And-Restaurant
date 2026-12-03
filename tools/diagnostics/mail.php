@@ -1,7 +1,7 @@
 <?php
 
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require hr3_path('vendor/autoload.php');
+require app_path('vendor/autoload.php');
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
@@ -9,9 +9,9 @@ use Dotenv\Dotenv;
 
 // Possible locations for .env (local + shared hosting)
 $possiblePaths = [
-    HR3_ROOT,                   // project root
-    dirname(HR3_ROOT),          // shared-host parent directory
-    dirname(HR3_ROOT, 2),       // second parent fallback
+    APP_ROOT,                   // project root
+    dirname(APP_ROOT),          // shared-host parent directory
+    dirname(APP_ROOT, 2),       // second parent fallback
 ];
 
 $envPath = null;

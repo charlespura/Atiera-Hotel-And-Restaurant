@@ -6,7 +6,7 @@
 
 // Include the shortcuts definition
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/config/keyboard-shortcuts.php';
+require_once APP_ROOT . '/config/keyboard-shortcuts.php';
 
 // Get current user role (you need to implement this based on your auth system)
 
@@ -15,7 +15,7 @@ function renderShortcutsModal() {
     global $KEYBOARD_SHORTCUTS;
     
     // Only shortcuts to pages this person may open (the page's access rule, app/Support/page_access.php)
-    require_once HR3_ROOT . '/app/Support/page_access.php';
+    require_once APP_ROOT . '/app/Support/page_access.php';
     $filteredShortcuts = array_filter($KEYBOARD_SHORTCUTS, static fn ($shortcut) => empty($shortcut['url']) || hr_url_allowed((string) $shortcut['url']));
     
     // Detect platform (simplified - you might want better detection)

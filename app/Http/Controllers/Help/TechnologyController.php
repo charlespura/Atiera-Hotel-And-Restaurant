@@ -106,4 +106,4 @@ $stack = [
 ];
 ?>
 <?php
-require HR3_ROOT . '/resources/views/help/technology.php';
+require APP_ROOT . '/resources/views/help/technology.php';

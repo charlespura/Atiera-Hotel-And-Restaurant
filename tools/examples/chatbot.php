@@ -11,7 +11,7 @@ function loadEnv($path) {
         putenv(trim($name) . "=" . trim($value));
     }
 }
-loadEnv(HR3_ROOT . '/.env');
+loadEnv(APP_ROOT . '/.env');
 
 $apiKey = getenv('GEMINI_API_KEY');
 
@@ -112,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
         .message { margin: 5px 0; }
     </style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<?php include HR3_ROOT . '/resources/views/partials/assets.php'; ?>
+<?php include APP_ROOT . '/resources/views/partials/assets.php'; ?>
 </head>
 <body>
 <h1>Gemini Chatbot</h1>

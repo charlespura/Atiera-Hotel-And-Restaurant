@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require_any('role.assign', 'rbac.manage');
 
 const RBAC_BUILT_IN = ['Super Admin', 'Admin', 'Manager', 'Employee', 'Recruiter', 'Interviewer', 'Training Officer', 'HR3 Admin', 'Payroll Officer', 'Finance'];
@@ -21,7 +21,7 @@ if (hr_is_post()) {
             hr_audit('rbac.role.create', ['name' => $name]);
             // A new role starts with no permissions: open it in the matrix to give it some.
             hr_flash('success', "Role \"$name\" created with no permissions. Choose what it can do below.");
-            hr_redirect(hr3_url('/rbac/matrix.php?role=' . rawurlencode($newId)));
+            hr_redirect(app_url('/rbac/matrix.php?role=' . rawurlencode($newId)));
         }
         if ($action === 'describe') {
             $role = hr_one("SELECT name FROM roles WHERE role_id = ?", [hr_in('role_id')]);
@@ -73,8 +73,8 @@ $roles = hr_all("SELECT r.*, (SELECT COUNT(*) FROM user_roles ur WHERE ur.role_i
         <td data-label="Role"><strong><?= hr_e($r['name']) ?></strong><?= in_array($r['name'], RBAC_BUILT_IN, true) ? ' <small class="hr-muted">built-in</small>' : '' ?></td>
         <td data-label="Description"><?php if ($canManage): ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="describe"><input type="hidden" name="role_id" value="<?= hr_e($r['role_id']) ?>">
             <input class="hr-input" name="description" value="<?= hr_e($r['description']) ?>" style="width:280px"><button class="ui-action">Save</button></form><?php else: ?><?= hr_e($r['description']) ?><?php endif; ?></td>
-        <td data-label="Users"><a class="hr-link" href="<?= hr_e(hr3_url('/rbac/assignments.php?role=' . rawurlencode($r['role_id']))) ?>"><?= (int) $r['users'] ?></a></td>
-        <td data-label="Permissions"><a class="hr-link" href="<?= hr_e(hr3_url('/rbac/matrix.php')) ?>"><?= (int) $r['perms'] ?></a></td>
+        <td data-label="Users"><a class="hr-link" href="<?= hr_e(app_url('/rbac/assignments.php?role=' . rawurlencode($r['role_id']))) ?>"><?= (int) $r['users'] ?></a></td>
+        <td data-label="Permissions"><a class="hr-link" href="<?= hr_e(app_url('/rbac/matrix.php')) ?>"><?= (int) $r['perms'] ?></a></td>
         <td data-label=""><?php if ($canManage && !in_array($r['name'], RBAC_BUILT_IN, true)): ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="role_id" value="<?= hr_e($r['role_id']) ?>"><button data-ui-confirm="Delete this role?" data-ui-confirm-message="The role and its permissions are removed. Roles that still have users cannot be deleted." data-ui-confirm-accept="Delete" class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" aria-label="Delete" title="Delete" name="action" value="delete">Delete</button></form><?php endif; ?></td>
       </tr>
     <?php endforeach; ?>

@@ -34,7 +34,7 @@ function approval_sources(): array
         'ob' => ['Official business', 'ob.approve', 'ob_requests',
             "SELECT o.request_id AS id, $emp, CONCAT(DATE_FORMAT(o.work_date, '%b %e'), ' · ', o.destination) AS what, NULL AS amount, o.created_at AS since
                FROM ob_requests o JOIN employees e ON e.employee_id = o.employee_id WHERE o.status = 'Pending'"],
-        // Claims (app/Support/hr3_claims.php): the department manager endorses, then Finance / Admin approves.
+        // Claims (app/Support/hr3/claims.php): the department manager endorses, then Finance / Admin approves.
         'claims' => ['Claims to endorse', 'claims.approve', 'claims',
             "SELECT c.claim_id AS id, $emp, CONCAT('Claim ', c.reference_id) AS what, c.total_amount AS amount, COALESCE(c.submitted_at, c.created_at) AS since
                FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status = 'Submitted'"],
@@ -45,7 +45,7 @@ function approval_sources(): array
         'timesheets' => ['Timesheets', 'timesheet.approve', 'timesheet',
             "SELECT t.timesheet_id AS id, $emp, CONCAT('Timesheet ', DATE_FORMAT(t.period_start, '%b %e'), ' · ', ROUND(t.total_hours, 1), ' h') AS what, NULL AS amount, t.created_at AS since
                FROM timesheet t JOIN employees e ON e.user_id = t.user_id WHERE t.status = 'Pending'"],
-        // Attendance (app/Support/hr3_exceptions.php): corrections, and exceptions waiting for the manager (their own
+        // Attendance (app/Support/hr3/exceptions.php): corrections, and exceptions waiting for the manager (their own
         // items, and an employee's item once they explained it) or for HR (company-wide approvers only).
         'attendance_corrections' => ['Attendance corrections', 'attendance.correction.approve', 'attendance_corrections',
             "SELECT c.correction_id AS id, $emp, CONCAT(DATE_FORMAT(c.work_date, '%b %e'), ' · ', LEFT(c.reason, 80)) AS what, NULL AS amount, c.created_at AS since
@@ -206,10 +206,10 @@ function approvals_link(string $source): ?string
     // Where the decision buttons are, when that differs from where the bell opens (leave.php is only the menu).
     $decide = ['leave_requests' => '/leave/assignLeave.php'][$source] ?? null;
     if ($decide && hr_notification_page_allowed($decide)) {
-        return hr3_url($decide);
+        return app_url($decide);
     }
     $path = hr_notification_link(['source_table' => $source, 'recipient_role' => 'employee', 'recipient_id' => $_SESSION['user_id'] ?? '', 'needs_action' => 1]);
-    return $path ? hr3_url($path) : null;
+    return $path ? app_url($path) : null;
 }
 
 /** Whole days an item has waited. */

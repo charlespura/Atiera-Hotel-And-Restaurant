@@ -5,7 +5,7 @@
  * With ?id= it edits the employee's own Returned request and resubmits it for approval.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/diagnostics.php';
+require_once APP_ROOT . '/app/Support/diagnostics.php';
 hr_require('diagnostic.request');
 
 $me = hr_me();
@@ -15,7 +15,7 @@ if (hr_in('id') !== '') {
     $editing = diag_request(hr_in('id'));
     if (!$editing || !diag_is_mine($editing) || $editing['status'] !== DIAG_RETURNED) {
         hr_flash('warning', 'Only your own returned request can be edited.');
-        hr_redirect(hr3_url('/diagnostics/requests.php'));
+        hr_redirect(app_url('/diagnostics/requests.php'));
     }
 }
 $open = $profile && !$editing
@@ -93,7 +93,7 @@ if (hr_is_post()) {
         hr_audit($editing ? 'diagnostics.request.resubmit' : 'diagnostics.request.submit',
             ['ref_no' => $ref, 'branch' => $branch['name'], 'schedule_date' => $date]);
         hr_flash('success', ($editing ? 'Request resubmitted' : 'Request submitted') . ': ' . $ref . '. HR will review it; you will be notified.');
-        hr_redirect(hr3_url('/diagnostics/requests.php') . '?id=' . rawurlencode($id));
+        hr_redirect(app_url('/diagnostics/requests.php') . '?id=' . rawurlencode($id));
     } catch (RuntimeException $error) {
         hr_flash('danger', $error->getMessage());
         $_SESSION['diag_form'] = ['branch' => hr_in('branch'), 'schedule_date' => hr_in('schedule_date'), 'mobile' => hr_in('mobile'), 'email' => hr_in('email')];
@@ -124,14 +124,14 @@ $blocked = !$profile || $profile['missing'] || $open || !$branches;
 <section class="hr-card">
   <div class="dg-head">
     <div class="hr-card-title" style="margin:0"><?= $editing ? 'Edit and resubmit ' . hr_e($editing['ref_no']) : 'New digital diagnostic scheduling request' ?></div>
-    <a class="ui-button ui-button-secondary" href="<?= hr_e(hr3_url('/diagnostics/requests.php') . ($editing ? '?id=' . rawurlencode($editing['request_id']) : '')) ?>"><i data-lucide="arrow-left" class="w-4 h-4"></i> Back to list</a>
+    <a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/diagnostics/requests.php') . ($editing ? '?id=' . rawurlencode($editing['request_id']) : '')) ?>"><i data-lucide="arrow-left" class="w-4 h-4"></i> Back to list</a>
   </div>
 
   <?php if (!$profile): ?>
     <div class="hr-alert hr-alert-warning">Your account is not linked to an employee record, so the form cannot fill in your details. Please contact HR.</div>
   <?php elseif ($open): ?>
     <div class="hr-alert hr-alert-info">You already have a check-up request in progress:
-      <a class="hr-link" href="<?= hr_e(hr3_url('/diagnostics/requests.php') . '?id=' . rawurlencode($open['request_id'])) ?>"><?= hr_e($open['ref_no']) ?></a> (<?= hr_e($open['status']) ?>).
+      <a class="hr-link" href="<?= hr_e(app_url('/diagnostics/requests.php') . '?id=' . rawurlencode($open['request_id'])) ?>"><?= hr_e($open['ref_no']) ?></a> (<?= hr_e($open['status']) ?>).
       You can file a new one once it is completed or cancelled.</div>
   <?php elseif ($profile['missing']): ?>
     <div class="hr-alert hr-alert-warning">Your employee profile is missing: <strong><?= hr_e(implode(', ', $profile['missing'])) ?></strong>.
@@ -203,7 +203,7 @@ $blocked = !$profile || $profile['missing'] || $open || !$branches;
     input.value = '';
     form.querySelector('[name="schedule_date"]').value = '';
     showBranch();
-    window.location.href = <?= json_encode(hr3_url('/diagnostics/requests.php')) ?>;
+    window.location.href = <?= json_encode(app_url('/diagnostics/requests.php')) ?>;
   });
 })();
 </script>

@@ -6,7 +6,7 @@
  * The process and its rules: app/Support/diagnostics.php and docs/diagnostic-scheduling.md.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/diagnostics.php';
+require_once APP_ROOT . '/app/Support/diagnostics.php';
 hr_require_any('diagnostic.request', 'diagnostic.approve', 'diagnostic.bill');
 
 $me = hr_me();
@@ -416,7 +416,7 @@ $canRequest = hr_can('diagnostic.request');
   <p><?= $view['proposed_date'] ? 'The clinic proposed a new date: <strong>' . hr_e(hr_date($view['proposed_date'])) . '</strong>. Open the form to confirm it (or choose another date) and resubmit.'
       : 'HR sent this request back. Read the remarks above, fix the form and resubmit, or cancel the request.' ?></p>
   <div class="hr-actions">
-    <a class="ui-button ui-button-primary" href="<?= hr_e(hr3_url('/diagnostics/new.php') . '?id=' . rawurlencode($view['request_id'])) ?>"><i data-lucide="pencil" class="w-4 h-4"></i> Edit scheduling form</a>
+    <a class="ui-button ui-button-primary" href="<?= hr_e(app_url('/diagnostics/new.php') . '?id=' . rawurlencode($view['request_id'])) ?>"><i data-lucide="pencil" class="w-4 h-4"></i> Edit scheduling form</a>
     <form method="post" class="hr-inline-form" onsubmit="return confirm('Cancel this request? You can file a new one later.')"><?= hr_csrf_field() ?>
       <input type="hidden" name="request_id" value="<?= hr_e($view['request_id']) ?>"><button class="ui-button ui-button-danger" name="action" value="cancel">Cancel request</button></form>
   </div>
@@ -539,7 +539,7 @@ $canRequest = hr_can('diagnostic.request');
       <?php foreach (DIAG_STATUSES as $option): ?><option value="<?= hr_e($option) ?>"<?= $status === $option ? ' selected' : '' ?>><?= hr_e($option) ?> (<?= (int) ($counts[$option] ?? 0) ?>)</option><?php endforeach; ?>
     </select></label>
     <button class="ui-button ui-button-secondary" type="submit">Search</button>
-    <?php if ($canRequest): ?><a class="ui-button ui-button-primary dg-create" href="<?= hr_e(hr3_url('/diagnostics/new.php')) ?>"><i data-lucide="plus" class="w-4 h-4"></i> Create schedule request</a><?php endif; ?>
+    <?php if ($canRequest): ?><a class="ui-button ui-button-primary dg-create" href="<?= hr_e(app_url('/diagnostics/new.php')) ?>"><i data-lucide="plus" class="w-4 h-4"></i> Create schedule request</a><?php endif; ?>
   </form>
   <?php if ($status !== ''): ?><p class="hr-muted" style="margin:8px 0 0"><?= hr_e(diag_status_help($status)) ?></p><?php endif; ?>
 </section>

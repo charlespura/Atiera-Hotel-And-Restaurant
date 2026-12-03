@@ -4,7 +4,7 @@
  * email the referral slip goes to), check-up packages, and the referral slip signatories and email copies.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/diagnostics.php';
+require_once APP_ROOT . '/app/Support/diagnostics.php';
 hr_require('diagnostic.setup');
 
 $tabs = ['branches' => 'Branch / location setup', 'packages' => 'Packages', 'signatories' => 'Signatories & email'];
@@ -234,7 +234,7 @@ $tierHelp = ['Manager' => 'Managers and up (salary grade SG-4+, or a Manager / H
       <div class="hr-card-title">Referral slip signatory <small>Signs every referral slip (normally the HR Manager)</small></div>
       <label class="hr-field"><span>Signatory</span><select name="signatory_employee"><?= hr_employee_options(null, $settings['signatory_employee']) ?></select></label>
       <label class="hr-field"><span>E-signature (PNG or JPG, transparent PNG looks best)</span><input type="file" name="signature" accept=".png,.jpg,.jpeg"></label>
-      <?php if (diag_signature_path($settings['signatory_signature'])): ?><img class="dg-signature" src="<?= hr_e(hr3_url('/diagnostics/file.php') . '?sig=main') ?>" alt="Current signature"><?php else: ?><p class="hr-muted">No signature uploaded yet: slips show a blank signature line.</p><?php endif; ?>
+      <?php if (diag_signature_path($settings['signatory_signature'])): ?><img class="dg-signature" src="<?= hr_e(app_url('/diagnostics/file.php') . '?sig=main') ?>" alt="Current signature"><?php else: ?><p class="hr-muted">No signature uploaded yet: slips show a blank signature line.</p><?php endif; ?>
     </section>
     <section class="hr-card">
       <div class="hr-card-title">Alternate signatory <small>Signs instead when the signatory is the patient (a higher-ranking official)</small></div>
@@ -243,7 +243,7 @@ $tierHelp = ['Manager' => 'Managers and up (salary grade SG-4+, or a Manager / H
         <label class="hr-field"><span>Title</span><input name="alt_signatory_title" maxlength="160" value="<?= hr_e($settings['alt_signatory_title']) ?>"></label>
       </div>
       <label class="hr-field"><span>E-signature (PNG or JPG)</span><input type="file" name="alt_signature" accept=".png,.jpg,.jpeg"></label>
-      <?php if (diag_signature_path($settings['alt_signature'])): ?><img class="dg-signature" src="<?= hr_e(hr3_url('/diagnostics/file.php') . '?sig=alt') ?>" alt="Current alternate signature"><?php endif; ?>
+      <?php if (diag_signature_path($settings['alt_signature'])): ?><img class="dg-signature" src="<?= hr_e(app_url('/diagnostics/file.php') . '?sig=alt') ?>" alt="Current alternate signature"><?php endif; ?>
     </section>
     <section class="hr-card">
       <div class="hr-card-title">Referral email <small>The clinic branch email always receives it; the employee is always copied</small></div>

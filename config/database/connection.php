@@ -9,17 +9,17 @@
  *   anything else  -> PROD_DB_HOST  / _USER / _PASS / _NAME
  *
  * Usage:
- *   require_once HR3_ROOT . '/app/Support/db.php';
+ *   require_once APP_ROOT . '/app/Support/db.php';
  *   hr_db();          // the shared connection
  *   hr_db_config();   // ['host' => ..., 'user' => ..., 'pass' => ..., 'db' => ...]
  */
 require_once dirname(__DIR__, 2) . '/app/Support/env.php';
 
-$hr3DbPrefix = hr3_is_local_env() ? 'LOCAL_DB_' : 'PROD_DB_';
-$host = hr3_env($hr3DbPrefix . 'HOST', 'localhost');
-$user = hr3_env($hr3DbPrefix . 'USER', '');
-$pass = hr3_env($hr3DbPrefix . 'PASS', '');
-$db   = hr3_env($hr3DbPrefix . 'NAME', 'atiera_db');
+$hr3DbPrefix = app_is_local_env() ? 'LOCAL_DB_' : 'PROD_DB_';
+$host = app_env($hr3DbPrefix . 'HOST', 'localhost');
+$user = app_env($hr3DbPrefix . 'USER', '');
+$pass = app_env($hr3DbPrefix . 'PASS', '');
+$db   = app_env($hr3DbPrefix . 'NAME', 'atiera_db');
 unset($hr3DbPrefix);
 
 if (!empty($hr3DbConfigOnly)) {
@@ -35,7 +35,7 @@ $conn = new mysqli($host, $user, $pass, $db);
 if ($conn->connect_error) {
     error_log('Database connection failed (' . basename(__FILE__) . '): ' . $conn->connect_error);
     http_response_code(503);
-    die(hr3_is_debug() ? 'Database connection failed: ' . $conn->connect_error : 'The system is temporarily unavailable. Please try again later.');
+    die(app_is_debug() ? 'Database connection failed: ' . $conn->connect_error : 'The system is temporarily unavailable. Please try again later.');
 }
 
 // Charset

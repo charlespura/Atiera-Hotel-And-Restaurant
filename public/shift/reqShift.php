@@ -1,12 +1,12 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 ?>
 
 <?php
-require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -31,14 +31,14 @@ $requestedId = isset($_GET['id']) ? (string) $_GET['id'] : '';
 $requestFilter = $requestedId !== '' ? " AND r.request_id = ? " : "";
 $requestParams = $requestedId !== '' ? [$requestedId] : [];
 
-// Shift request rules: app/Support/hr3_shift_requests.php (swap needs the co-worker first, change of rest day,
+// Shift request rules: app/Support/hr3/shift_requests.php (swap needs the co-worker first, change of rest day,
 // extra shift; approve only pending requests of your department, never your own; cancel instead of delete).
-require_once __DIR__ . '/../../app/Support/hr3_shift_requests.php';
+require_once __DIR__ . '/../../app/Support/hr3/shift_requests.php';
 require_once __DIR__ . '/../../app/Support/form_token.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $result = null;
-    if (!hr3_form_token_valid()) {
+    if (!app_form_token_valid()) {
         $result = ['ok' => false, 'message' => 'This form expired. Refresh the page and try again.'];
     } elseif (isset($_POST['submit_request'])) {
         $result = hr3sr_file([
@@ -254,7 +254,7 @@ unset($_SESSION['flash_message']);
             <small>Swaps need the co-worker's OK first, then the manager's</small>
           </h3>
           <form method="post" class="hr-form">
-            <?= hr3_form_token_field() ?>
+            <?= app_form_token_field() ?>
             <div class="hr-form-row">
               <?php if ($isApprover): ?>
                 <label class="hr-field"><span>Employee</span>
@@ -373,7 +373,7 @@ unset($_SESSION['flash_message']);
                     <div class="ui-actions hr-actions">
                       <?php if ($row['status'] === 'pending' && $isPeer && $row['peer_status'] === 'Pending'): ?>
                         <form method="POST" class="hr-inline-form">
-                          <?= hr3_form_token_field() ?>
+                          <?= app_form_token_field() ?>
                           <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
                           <button type="submit" name="peer_accept" class="ui-action ui-action-approve">Accept swap</button>
                           <button type="submit" name="peer_decline" class="ui-action ui-action-reject">Decline</button>
@@ -384,7 +384,7 @@ unset($_SESSION['flash_message']);
                           <span class="hr-badge hr-badge-info">Waiting for co-worker</span>
                         <?php else: ?>
                           <form method="POST" class="hr-inline-form">
-                            <?= hr3_form_token_field() ?>
+                            <?= app_form_token_field() ?>
                             <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
                             <input type="text" name="review_note" maxlength="500" placeholder="Note (optional)" aria-label="Note for this decision" class="hr-input request-note-input">
                             <button type="submit" name="approve_request" class="ui-action ui-action-approve" title="Approve shift request"><i data-lucide="check" aria-hidden="true"></i> Approve</button>
@@ -394,7 +394,7 @@ unset($_SESSION['flash_message']);
                       <?php endif; ?>
                       <?php if ($canCancel): ?>
                         <form method="POST" class="hr-inline-form">
-                          <?= hr3_form_token_field() ?>
+                          <?= app_form_token_field() ?>
                           <input type="hidden" name="request_id[]" value="<?= htmlspecialchars($row['request_id']) ?>">
                           <button type="submit" name="cancel_request" class="ui-action ui-action-delete" title="Cancel shift request"
                                   data-ui-confirm="Cancel this request?" data-ui-confirm-message="The pending request of <?= htmlspecialchars($name) ?> for <?= date('M j, Y', strtotime($row['request_date'])) ?> will be cancelled." data-ui-confirm-accept="Cancel request">Cancel</button>
@@ -421,7 +421,7 @@ unset($_SESSION['flash_message']);
     <h2 class="ui-modal-title text-xl font-bold text-center mb-2" id="reqShift-deleteModal-title">Cancel requests?</h2>
     <p id="deleteMessage" class="text-center text-gray-600 mb-6"></p>
     <form method="POST" id="bulkDeleteForm" class="flex justify-center space-x-3">
-      <?= hr3_form_token_field() ?>
+      <?= app_form_token_field() ?>
       <div id="bulkInputs"></div>
       <button type="button" onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-6 py-2" data-ui-modal-close="" aria-label="Keep them">Keep them</button>
       <button type="submit" name="cancel_request" class="ui-button ui-button-danger px-6 py-2">Yes, cancel</button>

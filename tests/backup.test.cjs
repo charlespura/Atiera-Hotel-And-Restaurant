@@ -17,8 +17,8 @@ function runPhp(t, code, env = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atiera-backup-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const result = spawnSync(php, ['-r', `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/app/Support/backup.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/app/Support/backup.php';
         $dir = getenv('HR_TEST_DIR');
         ${code}
     `], { encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root, HR_TEST_DIR: dir, BACKUP_KEY: 'base64:' + Buffer.alloc(32, 7).toString('base64'), ...env } });
@@ -152,7 +152,7 @@ test('retention keeps the newest 14 daily and 8 weekly copies and one weekly cop
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atiera-backup-root-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const result = spawnSync(php, ['-r', `
-        define('HR3_ROOT', getenv('HR_FAKE_ROOT')); // storage/backups inside a temporary folder
+        define('APP_ROOT', getenv('HR_FAKE_ROOT')); // storage/backups inside a temporary folder
         require getenv('HR_TEST_ROOT') . '/app/Support/backup.php';
         backup_prepare_folders();
         for ($d = 1; $d <= 20; $d++) { touch(backup_dir(sprintf('daily/atiera_db-2026-11-%02d_020000.sql.gz.enc', $d))); }
@@ -216,7 +216,7 @@ test('backups are kept out of git and the web, and the jobs only run from the co
     assert.match(read('storage/.gitignore'), /^backups\/\*$/m);
     assert.match(read('.htaccess'), /storage/);
     for (const file of ['tools/cron/backup_database.php', 'tools/backup_restore.php']) {
-        assert.match(read(file), /if \(PHP_SAPI !== 'cli'(?: && !defined\('HR3_CRON_WEB_RUN'\))?\) \{\s*http_response_code\(404\);\s*exit;/, `${file} refuses web requests`);
+        assert.match(read(file), /if \(PHP_SAPI !== 'cli'(?: && !defined\('APP_CRON_WEB_RUN'\))?\) \{\s*http_response_code\(404\);\s*exit;/, `${file} refuses web requests`);
     }
     const lib = read('app/Support/backup.php');
     assert.ok(lib.includes('Refusing to empty the live database'), 'the restore test can never empty atiera_db');

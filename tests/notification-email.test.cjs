@@ -16,8 +16,8 @@ test('notification emails only link to pages that exist, built from BASE_URL', (
     assert.doesNotMatch(source, /APP_URL|leaveManagement\.php|shiftManagement\.php|employeeManagement\.php|scheduleManagement\.php|['"\/]notifications\.php/,
         'the old links pointed to pages that never existed');
     assert.doesNotMatch(source, /HTTP_HOST/, 'email links never use the request host');
-    assert.match(source, /return hr3_app_origin\(\) \. hr3_url\('\/include\/openNotification\.php\?id=' \. \(int\) \$notificationId\);/);
-    assert.match(source, /\$allUrl = hr3_app_origin\(\) \. hr3_url\('\/settings\/viewNotification\.php'\);/);
+    assert.match(source, /return app_app_origin\(\) \. app_url\('\/include\/openNotification\.php\?id=' \. \(int\) \$notificationId\);/);
+    assert.match(source, /\$allUrl = app_app_origin\(\) \. app_url\('\/settings\/viewNotification\.php'\);/);
     assert.match(source, /href="' \. htmlspecialchars\(\$openUrl\) \. '"/);
     assert.match(source, /href="' \. htmlspecialchars\(\$allUrl\) \. '"/);
     for (const page of ['public/include/openNotification.php', 'public/settings/viewNotification.php']) {
@@ -51,5 +51,5 @@ test('opening a notification from an email follows the bell: sign-in, visibility
     assert.match(page, /WHERE notification_id = \? AND \$where LIMIT 1/);
     assert.match(page, /\$target = hr_notification_link\(\$notification\) \?\? \$target;/, 'the same page the bell would open');
     assert.match(page, /\$target = '\/settings\/viewNotification\.php';/, 'anything else opens the notification list');
-    assert.match(page, /header\('Location: ' \. hr3_url\(\$target\), true, 302\);/, 'always a page inside this app');
+    assert.match(page, /header\('Location: ' \. app_url\(\$target\), true, 302\);/, 'always a page inside this app');
 });

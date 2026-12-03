@@ -4,7 +4,7 @@
  * Each item opens the page where it is decided. Also: my backup approver, and (HR3 Admin) everyone's backups.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/approvals.php';
+require_once APP_ROOT . '/app/Support/approvals.php';
 
 $me = hr_me();
 $canManage = hr_can('approval.delegate.manage');

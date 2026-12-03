@@ -7,12 +7,12 @@
  * Careers pages:    require app/Support/careers.php (it loads this file).
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/navigation.php';
-require_once HR3_ROOT . '/app/Support/rbac.php';
-require_once HR3_ROOT . '/app/Support/crypto.php';
-require_once HR3_ROOT . '/app/Support/env.php';
-require_once HR3_ROOT . '/app/Support/db.php';
-require_once HR3_ROOT . '/app/Support/notification_writer.php';
+require_once APP_ROOT . '/app/Support/navigation.php';
+require_once APP_ROOT . '/app/Support/rbac.php';
+require_once APP_ROOT . '/app/Support/crypto.php';
+require_once APP_ROOT . '/app/Support/env.php';
+require_once APP_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/notification_writer.php';
 
 date_default_timezone_set('Asia/Manila');
 
@@ -139,13 +139,13 @@ function hr_self(array $query = []): string
 /** Local development mode, from APP_ENV in .env (never from the Host header). */
 function hr_is_local(): bool
 {
-    return hr3_is_local_env();
+    return app_is_local_env();
 }
 
-/** Absolute URL for links sent by email: BASE_URL from .env, never the request's Host header (see hr3_app_origin()). */
+/** Absolute URL for links sent by email: BASE_URL from .env, never the request's Host header (see app_app_origin()). */
 function hr_absolute_url(string $path): string
 {
-    return hr3_app_origin() . hr3_url($path);
+    return app_app_origin() . app_url($path);
 }
 
 /* ======================================================================
@@ -328,12 +328,12 @@ function hr_contract_type_id(string $name): ?string
 
 /**
  * Named audit entry for the HR1/HR2/HR4 pages (see app/Support/audit.php).
- * $options: description, before, after, status (see hr3_audit()).
+ * $options: description, before, after, status (see app_audit()).
  */
 function hr_audit(string $action, array $details = [], ?string $targetUserId = null, array $options = []): void
 {
-    require_once HR3_ROOT . '/app/Support/audit.php';
-    hr3_audit($action, ['details' => $details, 'target_user_id' => $targetUserId] + $options);
+    require_once APP_ROOT . '/app/Support/audit.php';
+    app_audit($action, ['details' => $details, 'target_user_id' => $targetUserId] + $options);
 }
 
 /**
@@ -437,9 +437,9 @@ function hr_send_mail(string $to, string $subject, string $html): bool
 function hr_send_mail_to(array $to, array $cc, string $subject, string $html, array $attachments = []): bool
 {
     try {
-        require_once HR3_ROOT . '/vendor/autoload.php';
+        require_once APP_ROOT . '/vendor/autoload.php';
         if (class_exists('Dotenv\\Dotenv')) {
-            Dotenv\Dotenv::createImmutable(HR3_ROOT)->safeLoad();
+            Dotenv\Dotenv::createImmutable(APP_ROOT)->safeLoad();
         }
         $host = $_ENV['MAIL_HOST'] ?? getenv('MAIL_HOST');
         $user = $_ENV['MAIL_USERNAME'] ?? getenv('MAIL_USERNAME');
@@ -493,7 +493,7 @@ const HR_UPLOAD_TYPES = [
 
 function hr_private_path(string $relative = ''): string
 {
-    return HR3_ROOT . '/storage/private/hr' . ($relative === '' ? '' : '/' . ltrim($relative, '/'));
+    return APP_ROOT . '/storage/private/hr' . ($relative === '' ? '' : '/' . ltrim($relative, '/'));
 }
 
 /** Validate and store one uploaded file. Returns its relative path. Throws RuntimeException with a user-facing message. */
@@ -794,10 +794,10 @@ function hr_module_tabs(string $module): void
         [$path, $label, $icon, $permissions] = $tab;
         $external = $tab[4] ?? false;
         $options = $tab[5] ?? [];
-        if (!hr_module_tab_visible($permissions, $options) || !is_file(hr3_public_path((string) parse_url($path, PHP_URL_PATH)))) {
+        if (!hr_module_tab_visible($permissions, $options) || !is_file(app_public_path((string) parse_url($path, PHP_URL_PATH)))) {
             continue;
         }
-        $link = '<a href="' . hr_e(hr3_url($path)) . '" class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group"'
+        $link = '<a href="' . hr_e(app_url($path)) . '" class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group"'
             . ($external ? ' target="_blank" rel="noopener"' : '') . '>'
             . '<i data-lucide="' . hr_e($icon) . '" class="w-4 h-4"></i><span>' . hr_e($label) . '</span></a>';
         if (!empty($options['configure'])) {
@@ -843,7 +843,7 @@ function hr_module_landing(string $path): string
         }
         foreach ($tabs as $tab) {
             if (empty($tab[4]) && empty(($tab[5] ?? [])['configure']) && hr_module_tab_visible($tab[3], $tab[5] ?? [])
-                && is_file(hr3_public_path((string) parse_url($tab[0], PHP_URL_PATH)))) {
+                && is_file(app_public_path((string) parse_url($tab[0], PHP_URL_PATH)))) {
                 return $tab[0];
             }
         }
@@ -878,11 +878,11 @@ function hr_head(string $title): void
     echo '<meta charset="UTF-8">' . "\n";
     echo '<meta name="viewport" content="width=device-width, initial-scale=1.0">' . "\n";
     echo '<title>' . hr_e($title) . ' | ATIERA</title>' . "\n";
-    echo '<link rel="icon" type="image/png" href="' . hr_e(hr3_url('/picture/logo2.png')) . '">' . "\n";
+    echo '<link rel="icon" type="image/png" href="' . hr_e(app_url('/picture/logo2.png')) . '">' . "\n";
     echo '<script src="https://unpkg.com/lucide@latest"></script>' . "\n";
-    include HR3_ROOT . '/resources/views/partials/assets.php';
-    $css = HR3_PUBLIC_ROOT . '/assets/css/hr-modules.css';
-    echo '<link rel="stylesheet" href="' . hr_e(hr3_url('/assets/css/hr-modules.css')) . '?v=' . (is_file($css) ? filemtime($css) : 1) . '">' . "\n";
+    include APP_ROOT . '/resources/views/partials/assets.php';
+    $css = APP_PUBLIC_ROOT . '/assets/css/hr-modules.css';
+    echo '<link rel="stylesheet" href="' . hr_e(app_url('/assets/css/hr-modules.css')) . '?v=' . (is_file($css) ? filemtime($css) : 1) . '">' . "\n";
 }
 
 /** Sidebar, page heading, account header, module tabs and messages. */
@@ -891,17 +891,17 @@ function hr_shell_open(string $heading, ?string $module = null): void
     // The shared header's shortcut helpers read $KEYBOARD_SHORTCUTS with `global`. Loading the
     // config here (inside a function) would hide it, so publish it to the global scope first.
     if (!isset($GLOBALS['KEYBOARD_SHORTCUTS'])) {
-        require_once HR3_ROOT . '/config/keyboard-shortcuts.php';
+        require_once APP_ROOT . '/config/keyboard-shortcuts.php';
         if (isset($KEYBOARD_SHORTCUTS)) {
             $GLOBALS['KEYBOARD_SHORTCUTS'] = $KEYBOARD_SHORTCUTS;
         }
     }
-    include HR3_ROOT . '/resources/views/layouts/sidebar.php';
+    include APP_ROOT . '/resources/views/layouts/sidebar.php';
     echo '<div class="flex-1 flex flex-col overflow-y-auto">';
     echo '<main class="p-6 space-y-4 hr-page">';
     echo '<div class="flex items-center justify-between border-b">';
     echo '<h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">' . hr_e($heading) . '</h2>';
-    include HR3_ROOT . '/resources/views/layouts/header.php';
+    include APP_ROOT . '/resources/views/layouts/header.php';
     echo '</div>';
     if ($module) {
         hr_module_tabs($module);

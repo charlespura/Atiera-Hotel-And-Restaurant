@@ -1,8 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/navigation.php';
-
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 
 error_reporting(E_ALL);
@@ -18,9 +16,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Clock-in / clock-out photos are private files (app/Support/hr3_files.php), shown through include/hr3File.php.
-require_once __DIR__ . '/../../app/Support/hr3_files.php';
-require_once __DIR__ . '/../../app/Support/hr3_time.php';
+// Clock-in / clock-out photos are private files (app/Support/hr3/files.php), shown through include/hr3File.php.
+require_once __DIR__ . '/../../app/Support/hr3/files.php';
+require_once __DIR__ . '/../../app/Support/hr3/time.php';
 
 /** Late = clocked in more than the grace minutes after the shift start: the same setting as face clock-in
  *  (attendance_grace_minutes on Attendance Rules, hr3_rules()), not a fixed 15 minutes. */
@@ -822,15 +820,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
                           && strtotime($clockOutDT) <= strtotime($recorded['clock_in'])) {
                     $clockOutDT = date('Y-m-d H:i:s', strtotime("$clockOutDT +1 day")); // only a clock-out, after midnight
                 }
-                // One rule for every way attendance is changed (app/Support/hr3_time.php hr3_attendance_set()): the
+                // One rule for every way attendance is changed (app/Support/hr3/time.php hr3_attendance_set()): the
                 // timesheet is recalculated, an absence not yet deducted goes away and the day's exceptions are checked.
-                require_once __DIR__ . '/../../app/Support/hr3_time.php';
+                require_once __DIR__ . '/../../app/Support/hr3/time.php';
                 $set = hr3_attendance_set((string) $employee_id, (string) $work_date, $clockInDT, $clockOutDT, (string) $remarks);
                 if (!$set['ok']) {
                     set_flash_message('error', $set['error']);
                 } else {
                     $added = empty($set['before']['clock_in']);
-                    hr3_audit($added ? 'attendance.manual.add' : 'attendance.manual.update', ['description' => ($added ? 'Added' : 'Corrected') . " attendance for {$work_date}",
+                    app_audit($added ? 'attendance.manual.add' : 'attendance.manual.update', ['description' => ($added ? 'Added' : 'Corrected') . " attendance for {$work_date}",
                         'details' => ['employee_id' => $employee_id, 'work_date' => $work_date, 'clock_in' => $set['after']['clock_in'], 'clock_out' => $set['after']['clock_out'], 'remarks' => $remarks],
                         'before' => $set['before']]);
                     set_flash_message('success', ($added ? 'Attendance added' : 'Attendance updated') . " for {$work_date}");
@@ -842,7 +840,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
 
 /* Rows for the attendance records table: server-side DataTables (app/Support/datatables.php), one page at a time
    within the chosen dates. Same scope as the table: everyone, or the manager's own department. */
-require_once HR3_ROOT . '/app/Support/datatables.php';
+require_once APP_ROOT . '/app/Support/datatables.php';
 if (hr_dt_requested()) {
     $dtScope = hr_view_scope('attendance.view');
     if ($dtScope === 'own') {

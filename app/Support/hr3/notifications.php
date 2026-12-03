@@ -16,9 +16,9 @@
  * of app/Support/db.php (hr_db(), hr_all()) and does not load hr.php (which would change their time zone and helpers).
  * A failing notification is logged and never breaks the action that caused it.
  */
-require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once __DIR__ . '/db.php';
-require_once __DIR__ . '/notification_writer.php';
+require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
+require_once dirname(__DIR__) . '/db.php';
+require_once dirname(__DIR__) . '/notification_writer.php';
 
 /** The signed-in web user, if any. Mobile APIs and the Discord bot pass their user explicitly. */
 function hr3_actor(): ?string
@@ -177,7 +177,7 @@ function hr3_schedule_changed(?string $employeeId, ?string $workDate, ?string $a
 
 /**
  * Send the recorded schedule changes (runs once, after the page or API has answered). A week that is still a draft
- * sends nothing: the employee hears about it once when the manager publishes it (app/Support/hr3_roster.php).
+ * sends nothing: the employee hears about it once when the manager publishes it (app/Support/hr3/roster.php).
  */
 function hr3_flush_schedule_changes(): void
 {
@@ -713,7 +713,7 @@ function hr3n_attendance_issue(array $row): string
 }
 
 /**
- * New attendance exceptions (app/Support/hr3_exceptions.php). Each employee gets one message listing theirs, with
+ * New attendance exceptions (app/Support/hr3/exceptions.php). Each employee gets one message listing theirs, with
  * alerts when they must act (a missing clock-out) or one is serious; otherwise bell only. Work for approvers goes
  * one message per department: manager items (not "info") to attendance.correction.approve for the department or
  * everyone; HR items to the company-wide approvers only.

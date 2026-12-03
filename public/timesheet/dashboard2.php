@@ -1,8 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/navigation.php';
-
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 ?>
@@ -310,7 +308,7 @@ endif;
   ?>
 
     <!-- Create User -->
-    <a href="<?= hr3_url() ?>/user/createUser.php" class="flex flex-col items-center hover:text-blue-500 transition">
+    <a href="<?= app_url() ?>/user/createUser.php" class="flex flex-col items-center hover:text-blue-500 transition">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14c-4 0-8 2-8 6h16c0-4-4-6-8-6z" />
       </svg>
@@ -318,7 +316,7 @@ endif;
     </a>
 
     <!-- Assign Shift -->
-    <a href="<?= hr3_url() ?>/shift/assignShift.php" class="flex flex-col items-center hover:text-green-500 transition">
+    <a href="<?= app_url() ?>/shift/assignShift.php" class="flex flex-col items-center hover:text-green-500 transition">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M4 15h16M4 19h16" />
       </svg>
@@ -326,7 +324,7 @@ endif;
     </a>
 
     <!-- Employees -->
-    <a href="<?= hr3_url() ?>/employee/employee.php" class="flex flex-col items-center hover:text-purple-500 transition">
+    <a href="<?= app_url() ?>/employee/employee.php" class="flex flex-col items-center hover:text-purple-500 transition">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87M16 7a4 4 0 11-8 0 4 4 0 018 0z" />
       </svg>
@@ -334,7 +332,7 @@ endif;
     </a>
 
     <!-- Attendance Logs -->
-    <a href="<?= hr3_url() ?>/timeAndattendance/time.php" class="flex flex-col items-center hover:text-purple-500 transition">
+    <a href="<?= app_url() ?>/timeAndattendance/time.php" class="flex flex-col items-center hover:text-purple-500 transition">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" 
               d="M12 11c0-1.105-.895-2-2-2s-2 .895-2 2 .895 2 2 2 2-.895 2-2zm6 4h-2v-1a6 6 0 10-12 0v1H2v2h20v-2z"/>
@@ -351,7 +349,7 @@ if ($accessScope === 'own'):
 ?>
 
    <!-- Create User -->
-<a href="<?= hr3_url() ?>/user/createUser.php" class="flex flex-col items-center hover:text-blue-500 transition">
+<a href="<?= app_url() ?>/user/createUser.php" class="flex flex-col items-center hover:text-blue-500 transition">
   <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
     <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14c-4 0-8 2-8 6h16c0-4-4-6-8-6z" />
   </svg>
@@ -359,7 +357,7 @@ if ($accessScope === 'own'):
 </a>
 
 <!-- Assign Shift -->
-<a href="<?= hr3_url() ?>/shift/assignShift.php" class="flex flex-col items-center hover:text-green-500 transition">
+<a href="<?= app_url() ?>/shift/assignShift.php" class="flex flex-col items-center hover:text-green-500 transition">
   <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M4 15h16M4 19h16" />
   </svg>
@@ -367,7 +365,7 @@ if ($accessScope === 'own'):
 </a>
 
 <!-- Assign Leave -->
-<a href="<?= hr3_url() ?>/leave/assignLeave.php" class="flex flex-col items-center hover:text-red-500 transition">
+<a href="<?= app_url() ?>/leave/assignLeave.php" class="flex flex-col items-center hover:text-red-500 transition">
   <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12A9 9 0 113 12a9 9 0 0118 0z" />
   </svg>
@@ -387,7 +385,7 @@ endif;
 </a>
 
 <!-- Claims -->
-<a href="<?= hr3_url() ?>/claims/claims.php" class="flex flex-col items-center hover:text-purple-500 transition">
+<a href="<?= app_url() ?>/claims/claims.php" class="flex flex-col items-center hover:text-purple-500 transition">
   <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.105 0-2 .672-2 1.5S10.895 11 12 11s2 .672 2 1.5S13.105 14 12 14m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
   </svg>

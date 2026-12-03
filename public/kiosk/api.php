@@ -136,10 +136,10 @@ function guest_kiosk_ai_answer(array $kiosk, string $type): never
         guest_kiosk_json(['ok' => false, 'error' => 'The AI helper is busy. Please use the buttons, or try again shortly.', 'retry_after' => $_SESSION['kiosk_ai_retry_at'] - time()], 429);
     }
     $message = hr_in('message');
-    require_once HR3_ROOT . '/vendor/autoload.php';
-    require_once HR3_ROOT . '/app/Services/Chatbot/GroqClient.php';
-    require_once HR3_ROOT . '/app/Services/Kiosk/KioskAssistant.php';
-    Dotenv\Dotenv::createImmutable(HR3_ROOT)->safeLoad();
+    require_once APP_ROOT . '/vendor/autoload.php';
+    require_once APP_ROOT . '/app/Services/Chatbot/GroqClient.php';
+    require_once APP_ROOT . '/app/Services/Kiosk/KioskAssistant.php';
+    Dotenv\Dotenv::createImmutable(APP_ROOT)->safeLoad();
     $apiKey = trim((string) ($_ENV['GROQ_API_CHATBOT'] ?? getenv('GROQ_API_CHATBOT') ?: ''));
     if ($apiKey === '') {
         guest_kiosk_json(['ok' => false, 'error' => 'The AI helper is not set up yet. You can still order with the buttons.'], 503);

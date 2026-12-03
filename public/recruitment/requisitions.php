@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/fin.php'; // FIN budget check on approval (5100 Salaries and wages)
+require_once APP_ROOT . '/app/Support/fin.php'; // FIN budget check on approval (5100 Salaries and wages)
 hr_require_any('recruitment.requisition.create', 'recruitment.requisition.approve');
 
 $me = hr_me();
@@ -152,7 +152,7 @@ $myDepartment = $me['department_id'] ? hr_val('SELECT name FROM departments WHER
               <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="id" value="<?= hr_e($r['requisition_id']) ?>">
                 <button class="ui-action" name="action" value="cancel">Cancel</button></form>
             <?php elseif ($r['status'] === 'Approved' && hr_can('recruitment.job.manage')): ?>
-              <a class="ui-action ui-action-edit" href="<?= hr_e(hr3_url('/recruitment/postings.php?requisition=' . rawurlencode($r['requisition_id']))) ?>"><?= $r['posting_count'] ? 'View posting' : 'Create job posting' ?></a>
+              <a class="ui-action ui-action-edit" href="<?= hr_e(app_url('/recruitment/postings.php?requisition=' . rawurlencode($r['requisition_id']))) ?>"><?= $r['posting_count'] ? 'View posting' : 'Create job posting' ?></a>
             <?php else: ?>—<?php endif; ?>
             </div>
           </td>

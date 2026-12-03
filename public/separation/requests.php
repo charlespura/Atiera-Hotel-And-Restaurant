@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr4.php';
-require_once HR3_ROOT . '/app/Support/log1.php'; // Logistics clearance (issued assets) and FIN final pay
+require_once APP_ROOT . '/app/Support/hr4.php';
+require_once APP_ROOT . '/app/Support/log1.php'; // Logistics clearance (issued assets) and FIN final pay
 hr_require_any('separation.clearance.sign', 'separation.approve');
 
 const SEPARATION_TYPES = ['Resignation', 'Termination', 'End of Contract', 'Retirement'];
@@ -168,7 +168,7 @@ $list = hr_all(
 <?php if ($coe): ?>
   <p class="hr-no-print"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $separation['separation_id']])) ?>">← Back</a> · <button class="ui-action" type="button" onclick="window.print()">Print</button></p>
   <div class="hr-doc" style="line-height:1.7">
-    <p style="text-align:center"><img src="<?= hr_e(hr3_url('/picture/logo2.png')) ?>" alt="" width="56" height="56"><br><strong>ATIERA Hotel &amp; Restaurant</strong></p>
+    <p style="text-align:center"><img src="<?= hr_e(app_url('/picture/logo2.png')) ?>" alt="" width="56" height="56"><br><strong>ATIERA Hotel &amp; Restaurant</strong></p>
     <h2 style="text-align:center;letter-spacing:.1em">CERTIFICATE OF EMPLOYMENT</h2>
     <p>This is to certify that <strong><?= hr_e($employee['full_name']) ?></strong> was employed by ATIERA Hotel &amp; Restaurant as
       <strong><?= hr_e($employee['position_title']) ?></strong> in the <?= hr_e($employee['department_name']) ?> department

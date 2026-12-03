@@ -14,7 +14,7 @@ Local mode (`APP_ENV=local`) skips reCAPTCHA, email codes, the authenticator ste
 | Quick sign-in | A 6-character code, approved from a device where you are signed in | "Quick sign in" on the sign-in page, then **Approve a sign-in** |
 | QR sign-in | A QR code scanned by your signed-in phone, then approved | "QR sign in", then **Approve a sign-in → Scan QR code** |
 
-All of them finish in one function, `hr3_auth_complete_login()` in `app/Support/login_security.php`. It does five things:
+All of them finish in one function, `app_auth_complete_login()` in `app/Support/login_security.php`. It does five things:
 
 - Gives the browser a new session ID and drops anything stored before sign-in. This stops session fixation.
 - Records the session, so it appears under **Where you're signed in**.
@@ -106,7 +106,7 @@ Adding a passkey, turning 2FA on or off, and a blocked copied cookie also notify
 
 | File | Role |
 |---|---|
-| `app/Support/login_security.php` | Locks, codes, trusted browsers, Remember me, sessions, alerts, `hr3_auth_complete_login()` |
+| `app/Support/login_security.php` | Locks, codes, trusted browsers, Remember me, sessions, alerts, `app_auth_complete_login()` |
 | `app/Support/passkeys.php` | Passkey registration and sign-in |
 | `app/Support/session_security.php` | Session cookie settings, loaded by `bootstrap/paths.php` |
 | `app/Http/Controllers/Auth/LoginController.php` | The sign-in page's steps |

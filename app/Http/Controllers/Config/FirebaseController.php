@@ -20,7 +20,7 @@ function loadEnv($path) {
         }
     }
 }
-loadEnv(HR3_ROOT . '/../.env');
+loadEnv(APP_ROOT . '/../.env');
 
 // Send safe config to frontend
 header("Content-Type: application/json");

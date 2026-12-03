@@ -9,7 +9,7 @@
  *   php tools/cron/approval_escalations.php
  *   php tools/cron/approval_escalations.php --dry-run    only list what would be escalated
  */
-if (PHP_SAPI !== 'cli' && !defined('HR3_CRON_WEB_RUN')) {
+if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }

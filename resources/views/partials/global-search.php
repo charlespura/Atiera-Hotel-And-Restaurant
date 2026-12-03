@@ -376,7 +376,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             const res = await fetch(
-                `<?= hr3_url() ?>/include/search.php?q=${encodeURIComponent(query)}`,
+                `<?= app_url() ?>/include/search.php?q=${encodeURIComponent(query)}`,
                 { signal: controller.signal }
             );
 

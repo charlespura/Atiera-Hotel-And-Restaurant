@@ -5,7 +5,7 @@
  * many of the department are off, so an approver sees coverage before deciding.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr3_leave.php';
+require_once APP_ROOT . '/app/Support/hr3/leave.php';
 if (!hr_scope_at_least('leave.view', 'department') && !hr_scope_at_least('leave.approve', 'department')) {
     hr_forbidden();
 }

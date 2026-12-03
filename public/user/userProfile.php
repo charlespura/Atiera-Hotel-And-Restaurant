@@ -1,8 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/navigation.php';
-
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 require_once __DIR__ . '/../../config/heartbeat.php';
@@ -55,9 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
     $locale     = $_POST['locale'];
 
     // Face reference photo for the clock-in kiosk: stored privately in the Python face service's folder
-    // (storage/private/hr/faces, app/Support/hr3_files.php); the old photo is removed.
+    // (storage/private/hr/faces, app/Support/hr3/files.php); the old photo is removed.
     if (isset($_FILES['reference_image']) && $_FILES['reference_image']['error'] !== UPLOAD_ERR_NO_FILE) {
-        require_once __DIR__ . '/../../app/Support/hr3_files.php';
+        require_once __DIR__ . '/../../app/Support/hr3/files.php';
         try {
             $reference_image = hr3_store_face($_FILES['reference_image']);
             $previous = hr_val("SELECT reference_image FROM users WHERE user_id = ?", [(string) $user_id]);
@@ -277,10 +275,10 @@ $users = hr_all("
                       <td class="whitespace-nowrap"><?= htmlspecialchars((string) ($row['last_name'] ?? '')) ?></td>
                       <td>
                           <?php if (!empty($row['reference_image'])): ?>
-                          <img src="<?= htmlspecialchars(hr3_url('/include/hr3File.php?kind=face&id=' . rawurlencode((string) $row['user_id']))) ?>" loading="lazy"
+                          <img src="<?= htmlspecialchars(app_url('/include/hr3File.php?kind=face&id=' . rawurlencode((string) $row['user_id']))) ?>" loading="lazy"
                                alt="Profile Image"
                                class="w-12 h-12 rounded-full object-cover cursor-pointer preview-img"
-                               data-src="<?= htmlspecialchars(hr3_url('/include/hr3File.php?kind=face&id=' . rawurlencode((string) $row['user_id']))) ?>" />
+                               data-src="<?= htmlspecialchars(app_url('/include/hr3File.php?kind=face&id=' . rawurlencode((string) $row['user_id']))) ?>" />
                           <?php else: ?>
                           <span class="text-gray-400">No image</span>
                           <?php endif; ?>
@@ -402,7 +400,7 @@ $(document).ready(function() {
 
         <div>
           <label class="hr-label">Profile Image</label>
-          <img id="edit_reference_image_preview" src="<?= hr3_url() ?>/picture/placeholder.jpg" class="w-24 h-24 rounded-full mb-2 object-cover" alt="Profile Image Preview">
+          <img id="edit_reference_image_preview" src="<?= app_url() ?>/picture/placeholder.jpg" class="w-24 h-24 rounded-full mb-2 object-cover" alt="Profile Image Preview">
           <input type="file" name="reference_image" id="edit_reference_image" accept="image/jpeg,image/png,image/webp" class="hr-input">
         </div>
 
@@ -488,9 +486,9 @@ $(document).ready(function() {
 
       const preview = document.getElementById("edit_reference_image_preview");
       if (data.reference_image) {
-          preview.src = "<?= hr3_url('/include/hr3File.php?kind=face&id=') ?>" + encodeURIComponent(data.user_id || "");
+          preview.src = "<?= app_url('/include/hr3File.php?kind=face&id=') ?>" + encodeURIComponent(data.user_id || "");
       } else {
-          preview.src = "<?= hr3_url() ?>/picture/placeholder.jpg";
+          preview.src = "<?= app_url() ?>/picture/placeholder.jpg";
       }
 
       const fileInput = document.getElementById("edit_reference_image");

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -19,13 +19,13 @@ $accessScope = hr_view_scope('leave.approve'); // from permissions: 'all', 'depa
 $message = '';
 $messageType = '';
 
-require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 
 // ==========================
 // Leave balances are given by HR (leave.balance.manage), one per employee, leave type and YEAR
-// (app/Support/hr3_leave.php). Approving leave is a separate permission.
+// (app/Support/hr3/leave.php). Approving leave is a separate permission.
 // ==========================
-require_once __DIR__ . '/../../app/Support/hr3_leave.php';
+require_once __DIR__ . '/../../app/Support/hr3/leave.php';
 require_once __DIR__ . '/../../app/Support/form_token.php';
 $balanceScope = hr_scope('leave.balance.manage');
 $canManageBalance = in_array($balanceScope, ['department', 'all'], true);
@@ -34,7 +34,7 @@ $balanceYear = (int) date('Y');
 // Start next leave year (credits) / close a leave year (carry-over and SIL cash conversion): HR for all departments.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['start_leave_year']) || isset($_POST['close_leave_year']))) {
     $year = (int) ($_POST['start_leave_year'] ?? $_POST['close_leave_year']);
-    if (!hr3_form_token_valid() || $balanceScope !== 'all') {
+    if (!app_form_token_valid() || $balanceScope !== 'all') {
         $message = 'Only HR (leave balances for all departments) can start or close a leave year.';
         $messageType = 'error';
     } elseif ($year < 2020 || $year > (int) date('Y') + 1) {
@@ -285,11 +285,11 @@ if ($accessScope !== 'own') {
                     Close a year from January 1: unused days carry over up to each type's limit, and unused Service Incentive Leave is paid in cash in the next payroll.</p>
                 <div class="flex flex-wrap gap-2">
                     <form method="POST" onsubmit="return confirm('Give every employee the <?= (int) date('Y') + 1 ?> leave credits?');">
-                        <?= hr3_form_token_field() ?>
+                        <?= app_form_token_field() ?>
                         <button type="submit" name="start_leave_year" value="<?= (int) date('Y') + 1 ?>" class="ui-button ui-button-primary">Start leave year <?= (int) date('Y') + 1 ?></button>
                     </form>
                     <form method="POST" onsubmit="return confirm('Close leave year <?= (int) date('Y') - 1 ?>? Carry-over and SIL conversion cannot be undone.');">
-                        <?= hr3_form_token_field() ?>
+                        <?= app_form_token_field() ?>
                         <button type="submit" name="close_leave_year" value="<?= (int) date('Y') - 1 ?>" class="border border-gray-800 px-4 py-2 rounded">Close leave year <?= (int) date('Y') - 1 ?></button>
                     </form>
                 </div>

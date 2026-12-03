@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
  if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -22,7 +22,7 @@ $message = '';
 $messageType = '';
 
 /* ========================
-   Leave type rules (app/Support/hr3_leave.php): how days are counted and whether a balance is needed.
+   Leave type rules (app/Support/hr3/leave.php): how days are counted and whether a balance is needed.
    Only HR (leave balances for all departments) changes leave types.
 ======================== */
 $canEditTypes = hr_scope('leave.balance.manage') === 'all';

@@ -6,7 +6,7 @@ error_reporting(E_ALL);
 ?>
 <?php
 require_once __DIR__ . '/../../app/Support/db.php';
-require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 header('Content-Type: application/json');
 
 
@@ -48,10 +48,10 @@ if ($shift_id === "" || strtolower((string)$shift_id) === "null") {
     $shift_id = null;
 }
 
-// The HR3 schedule rules (app/Support/hr3_time.php): no shift on approved leave, none on a day with a clock-in or an
+// The HR3 schedule rules (app/Support/hr3/time.php): no shift on approved leave, none on a day with a clock-in or an
 // approved payroll, at least min_rest_hours between shifts, past days only by HR; a shift on a rest day or a 7th day
 // in a row is rest-day work (premium in payroll).
-require_once __DIR__ . '/../../app/Support/hr3_time.php';
+require_once __DIR__ . '/../../app/Support/hr3/time.php';
 if (!in_array(hr_scope('schedule.manage'), ['department', 'all'], true)) {
     http_response_code(403);
     echo json_encode(["status"=>"error","message"=>"You do not manage schedules."]);
@@ -64,7 +64,7 @@ if (!$saved['saved']) {
     exit;
 }
 hr3_schedule_changed($employee_id, $work_date); // one message per employee and week, sent at the end
-hr3_audit('shift.schedule.save', ['description' => 'Schedule of ' . $work_date . ': ' . ($shift_id === null ? 'removed' : ($shift_id === 'rest' ? 'rest day' : 'shift')),
+app_audit('shift.schedule.save', ['description' => 'Schedule of ' . $work_date . ': ' . ($shift_id === null ? 'removed' : ($shift_id === 'rest' ? 'rest day' : 'shift')),
     'details' => ['employee_id' => $employee_id, 'work_date' => $work_date, 'shift_id' => $shift_id, 'rest_day_work' => $saved['rest_day_work'], 'warnings' => $saved['warnings']]]);
 
 

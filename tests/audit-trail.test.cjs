@@ -21,7 +21,7 @@ function runAudit(t, code) {
 }
 
 test('secrets are never stored and ID numbers keep only the last 4 characters', (t) => {
-    const clean = runAudit(t, `echo json_encode(hr3_audit_clean([
+    const clean = runAudit(t, `echo json_encode(app_audit_clean([
         'password' => 'hunter2', 'new_password' => 'x', 'confirm_password' => 'y', 'csrf_token' => 'abc',
         'verification_code' => '123456', 'code' => '999999', '2fa_code' => '111', 'g-recaptcha-response' => 'r',
         'money_password' => 'm', 'remember_token' => 't', 'pin' => '1234',
@@ -47,24 +47,24 @@ test('secrets are never stored and ID numbers keep only the last 4 characters', 
 
 test('every request that changes something is logged, reads and polling are not', (t) => {
     const cases = runAudit(t, `echo json_encode([
-        hr3_audit_request_verb('POST', 'leave/leaveType.php', [], ['update_leave' => '1', 'leave_type_id' => '3']),
-        hr3_audit_request_verb('GET', 'leave/assignLeave.php', ['action' => 'Approved', 'id' => '5'], []),
-        hr3_audit_request_verb('GET', 'employee/deleteEmployee.php', ['confirm' => 'yes', 'id' => '7'], []),
-        hr3_audit_request_verb('POST', 'api/chatbotApi.php', [], ['action' => 'approve_request']),
-        hr3_audit_request_verb('POST', 'mobileAppApi/mobile_leaveApi.php', [], ['action' => 'cancel_request']),
-        hr3_audit_request_verb('POST', 'user/changePassword.php', [], ['current' => 'a', 'new' => 'b']),
-        hr3_audit_request_verb('POST', 'learning/courses.php', [], ['action' => 'enroll']),
-        hr3_audit_request_verb('DELETE', 'api/scheduleApi.php', [], []),
-        hr3_audit_request_verb('GET', 'leave/leaveType.php', [], []),
-        hr3_audit_request_verb('GET', 'api/leaveApi.php', ['action' => 'view_balance'], []),
-        hr3_audit_request_verb('POST', 'api/leaveApi.php', [], ['action' => 'get_leave_types']),
-        hr3_audit_request_verb('POST', 'claims/ajax_filter_claims.php', [], ['status' => 'Approved']),
-        hr3_audit_request_verb('POST', 'config/heartbeat.php', [], []),
-        hr3_audit_request_verb('POST', 'api/chatbot.php', [], ['message' => 'hi']),
-        hr3_audit_request_verb('POST', 'include/markAsRead.php', [], ['id' => '1']),
-        hr3_audit_request_verb('POST', 'api/chatbotApi.php', [], ['action' => 'feedback']),
-        hr3_audit_request_verb('POST', 'applicants/interviews.php', [], ['action' => 'feedback']),
-        hr3_audit_request_verb('POST', 'user/changePassword.php', [], ['new_password' => 'b', 'new' => 'c']),
+        app_audit_request_verb('POST', 'leave/leaveType.php', [], ['update_leave' => '1', 'leave_type_id' => '3']),
+        app_audit_request_verb('GET', 'leave/assignLeave.php', ['action' => 'Approved', 'id' => '5'], []),
+        app_audit_request_verb('GET', 'employee/deleteEmployee.php', ['confirm' => 'yes', 'id' => '7'], []),
+        app_audit_request_verb('POST', 'api/chatbotApi.php', [], ['action' => 'approve_request']),
+        app_audit_request_verb('POST', 'mobileAppApi/mobile_leaveApi.php', [], ['action' => 'cancel_request']),
+        app_audit_request_verb('POST', 'user/changePassword.php', [], ['current' => 'a', 'new' => 'b']),
+        app_audit_request_verb('POST', 'learning/courses.php', [], ['action' => 'enroll']),
+        app_audit_request_verb('DELETE', 'api/scheduleApi.php', [], []),
+        app_audit_request_verb('GET', 'leave/leaveType.php', [], []),
+        app_audit_request_verb('GET', 'api/leaveApi.php', ['action' => 'view_balance'], []),
+        app_audit_request_verb('POST', 'api/leaveApi.php', [], ['action' => 'get_leave_types']),
+        app_audit_request_verb('POST', 'claims/ajax_filter_claims.php', [], ['status' => 'Approved']),
+        app_audit_request_verb('POST', 'config/heartbeat.php', [], []),
+        app_audit_request_verb('POST', 'api/chatbot.php', [], ['message' => 'hi']),
+        app_audit_request_verb('POST', 'include/markAsRead.php', [], ['id' => '1']),
+        app_audit_request_verb('POST', 'api/chatbotApi.php', [], ['action' => 'feedback']),
+        app_audit_request_verb('POST', 'applicants/interviews.php', [], ['action' => 'feedback']),
+        app_audit_request_verb('POST', 'user/changePassword.php', [], ['new_password' => 'b', 'new' => 'c']),
     ]);`);
     if (!cases) return;
     assert.deepEqual(cases, [
@@ -74,7 +74,7 @@ test('every request that changes something is logged, reads and polling are not'
 });
 
 test('actions are grouped for the audit trail filters', (t) => {
-    const groups = runAudit(t, `echo json_encode(array_map('hr3_audit_group', [
+    const groups = runAudit(t, `echo json_encode(array_map('app_audit_group', [
         'leave.request.approve', 'leave.assignLeave.approved', 'claims.claim.reject', 'mobileAppApi.mobile_leaveApi.cancel_request',
         'employee.employee.delete', 'employee.employee.create', 'employee.employee.update', 'auth.login', 'auth.login.failed',
         'auth.logout', 'auth.session_timeout', 'leave.leaveType.update_leave', 'rbac.role.create', 'learning.courses.enroll',
@@ -87,7 +87,7 @@ test('actions are grouped for the audit trail filters', (t) => {
 });
 
 test('API and mobile calls are filed under the module they change', (t) => {
-    const modules = runAudit(t, `echo json_encode(array_map('hr3_audit_page_module', [
+    const modules = runAudit(t, `echo json_encode(array_map('app_audit_page_module', [
         'mobileAppApi/mobile_leaveApi.php', 'api/claimsApi.php', 'api/core1ApiShift.php', 'mobileAppApi/mobile_timesheetApi.php',
         'mobileAppApi/mobile_auth.php', 'api/discord/process_shift_request.php', 'index.php', 'logout.php', 'include/nfc.php', 'leave/leaveType.php',
     ]));`);
@@ -96,7 +96,7 @@ test('API and mobile calls are filed under the module they change', (t) => {
 });
 
 test('before/after values keep only the fields that changed', (t) => {
-    const diff = runAudit(t, `echo json_encode(hr3_audit_diff(
+    const diff = runAudit(t, `echo json_encode(app_audit_diff(
         ['status' => 'Pending', 'salary_amount' => '20000.00', 'updated_at' => '2026-01-01', 'phone' => '0917'],
         ['status' => 'Approved', 'salary_amount' => '20000.00', 'updated_at' => '2026-02-02', 'phone' => '0918']
     ));`);

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr1.php';
+require_once APP_ROOT . '/app/Support/hr1.php';
 hr_require_any('recruitment.offer.create', 'recruitment.offer.approve');
 
 $me = hr_me();
@@ -52,7 +52,7 @@ $offers = hr_all(
       <td data-label="Prepared by"><?= hr_e($o['prepared_by']) ?><br><small class="hr-muted"><?= hr_date($o['created_at']) ?></small></td>
       <td data-label="Status"><?= hr_badge($o['status']) ?></td>
       <td data-label=""><a class="ui-action<?= $o['status'] === 'Pending Approval' && $o['created_by'] !== $me['user_id'] ? ' ui-action-edit' : '' ?>"
-             href="<?= hr_e(hr3_url('/applicants/application.php?id=' . rawurlencode($o['application_id']))) ?>"><?= $o['status'] === 'Pending Approval' && $o['created_by'] !== $me['user_id'] && hr_can('recruitment.offer.approve') ? 'Review' : 'Open' ?></a></td>
+             href="<?= hr_e(app_url('/applicants/application.php?id=' . rawurlencode($o['application_id']))) ?>"><?= $o['status'] === 'Pending Approval' && $o['created_by'] !== $me['user_id'] && hr_can('recruitment.offer.approve') ? 'Review' : 'Open' ?></a></td>
     </tr>
   <?php endforeach; ?>
   <?php if (!$offers) echo hr_empty(7, 'No offers.'); ?>

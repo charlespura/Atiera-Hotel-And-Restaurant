@@ -7,7 +7,7 @@
  * can no longer change once the payroll period for its date is approved or released.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr3_requests.php';
+require_once APP_ROOT . '/app/Support/hr3/requests.php';
 hr_require_any('overtime.request', 'overtime.approve');
 
 const OT_MAX_DAYS_BACK = HR3_REQUEST_MAX_DAYS_BACK;

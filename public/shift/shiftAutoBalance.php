@@ -1,13 +1,13 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 
 // --- Session info ---
 $accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
@@ -16,14 +16,14 @@ $user_department_id = $_SESSION['department_id'] ?? '';
 $message = '';
 $messageType = '';
 
-// --- Auto-balance: a real rotation, checked by the HR3 schedule rules (app/Support/hr3_time.php) ---
+// --- Auto-balance: a real rotation, checked by the HR3 schedule rules (app/Support/hr3/time.php) ---
 //   * every employee gets one rest day a week, staggered so each day keeps about the same number of people;
 //   * each week everyone moves forward one shift (morning -> afternoon -> night), so the chosen shifts get
 //     an even share of the people and nobody changes shift in the middle of a week;
 //   * a day that would leave less than min_rest_hours of rest becomes a rest day instead;
 //   * approved leave, days with a clock-in, approved payroll and (unless "replace" is ticked) days that are
 //     already scheduled are left as they are. Demo and inactive shifts are not offered.
-require_once __DIR__ . '/../../app/Support/hr3_time.php';
+require_once __DIR__ . '/../../app/Support/hr3/time.php';
 require_once __DIR__ . '/../../app/Support/form_token.php';
 $activeShifts = hr_all("SELECT * FROM shifts WHERE is_active = 1 AND shift_code NOT LIKE 'DEMO%' ORDER BY is_overnight, start_time");
 
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $department_id = $user_department_id; // Managers can only assign in their own department
     }
 
-    if (!hr3_form_token_valid()) {
+    if (!app_form_token_valid()) {
         $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
     } elseif (!in_array(hr_scope('schedule.manage'), ['department', 'all'], true)) {
@@ -101,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             // Employees hear about their new shifts through the schedule notifications (bell, email, Discord by the cron).
-            hr3_audit('shift.autobalance', ['description' => "Auto-balanced $duration_days day(s) from $start_date", 'details' => ['department_id' => $department_id, 'position_id' => $position_id] + $counts]);
+            app_audit('shift.autobalance', ['description' => "Auto-balanced $duration_days day(s) from $start_date", 'details' => ['department_id' => $department_id, 'position_id' => $position_id] + $counts]);
             $message = "Auto-balance done from $start_date for $duration_days days: {$counts['shift']} shift(s), {$counts['rest']} rest day(s)"
                 . ($counts['kept'] ? ", {$counts['kept']} day(s) already scheduled kept" : '')
                 . ($counts['skipped'] ? ", {$counts['skipped']} skipped (" . implode(' ', array_keys($reasons)) . ')' : '') . '.';
@@ -151,7 +151,7 @@ $positions = hr_all("SELECT * FROM positions");
                 <h2 class="hr-card-title">Shift Auto Balance</h2>
 
                 <form method="POST" class="space-y-4">
-                    <?= hr3_form_token_field() ?>
+                    <?= app_form_token_field() ?>
                 <?php
 // User info from session
 

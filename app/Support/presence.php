@@ -14,7 +14,7 @@
  * Times are UTC (UTC_TIMESTAMP()), so they compare the same on every connection whatever its time zone.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/audit.php';
+require_once APP_ROOT . '/app/Support/audit.php';
 
 /** Seconds before the same page is saved again; it keeps the person "seen" (the Live Office forgets people after 15 minutes). */
 const HR_PRESENCE_RESAVE = 300;
@@ -25,7 +25,7 @@ function hr_presence_touch(): void
     if (PHP_SAPI === 'cli' || session_status() !== PHP_SESSION_ACTIVE || empty($_SESSION['user_id'])) {
         return;
     }
-    $page = hr3_audit_page();
+    $page = app_audit_page();
     if (!preg_match('~^[A-Za-z0-9_./-]{1,190}$~', $page)) {
         return;
     }
@@ -35,9 +35,9 @@ function hr_presence_touch(): void
     }
     $_SESSION['hr_presence'] = ['page' => $page, 'at' => time()]; // also after a failure, so it is not retried on every page
     try {
-        $db = hr3_audit_db();
+        $db = app_audit_db();
         if ($db) {
-            hr_presence_save($db, (string) $_SESSION['user_id'], $page, hr3_audit_page_module($page));
+            hr_presence_save($db, (string) $_SESSION['user_id'], $page, app_audit_page_module($page));
         }
     } catch (Throwable $error) {
         error_log('Live Office presence was not saved: ' . $error->getMessage());
@@ -68,7 +68,7 @@ function hr_presence_forget(string $userId, ?mysqli $db = null): void
         return;
     }
     try {
-        $db = $db ?? hr3_audit_db();
+        $db = $db ?? app_audit_db();
         $stmt = $db ? $db->prepare('DELETE FROM user_presence WHERE user_id = ?') : null;
         if ($stmt) {
             $stmt->bind_param('s', $userId);

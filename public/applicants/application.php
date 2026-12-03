@@ -1,13 +1,13 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr1.php';
+require_once APP_ROOT . '/app/Support/hr1.php';
 hr_require('recruitment.application.view');
 
 $me = hr_me();
 $app = hr1_application(hr_in('id'));
 if (!$app) {
     hr_flash('warning', 'Application not found.');
-    hr_redirect(hr3_url('/applicants/pipeline.php'));
+    hr_redirect(app_url('/applicants/pipeline.php'));
 }
 $target = hr1_application_target($app);
 hr_require('recruitment.application.view', $target);
@@ -167,7 +167,7 @@ if (hr_is_post()) {
                 } else {
                     hr_flash('success', 'Hired! ' . $result['employee_code'] . ' now appears in HR3 (Employee list, shifts, leave) with onboarding tasks and probation reviews.');
                 }
-                hr_redirect(hr3_url('/onboarding/tasks.php?employee=' . rawurlencode($result['employee_id'])));
+                hr_redirect(app_url('/onboarding/tasks.php?employee=' . rawurlencode($result['employee_id'])));
         }
     } catch (RuntimeException $error) {
         hr_flash('danger', $error->getMessage());
@@ -209,14 +209,14 @@ $employeeName = $app['employee_id'] ? hr_val("SELECT CONCAT(first_name, ' ', las
 <div class="flex h-full">
 <?php hr_shell_open('Applicants', 'applicants'); ?>
 
-<p><a class="hr-link" href="<?= hr_e(hr3_url('/applicants/pipeline.php?posting=' . rawurlencode($app['posting_id']))) ?>">← Pipeline</a></p>
+<p><a class="hr-link" href="<?= hr_e(app_url('/applicants/pipeline.php?posting=' . rawurlencode($app['posting_id']))) ?>">← Pipeline</a></p>
 
 <div class="hr-split">
 <div>
   <section class="hr-card">
     <div class="hr-card-title"><span><?= hr_e($app['first_name'] . ' ' . ($app['middle_name'] ? $app['middle_name'] . ' ' : '') . $app['last_name']) ?> <?= hr_badge($app['stage']) ?></span>
-      <a class="ui-action" href="<?= hr_e(hr3_url('/applicants/file.php?application=' . rawurlencode($appId))) ?>" target="_blank" rel="noopener" data-native-navigation>Open resume</a><?php if (!empty($app['cover_letter_path'])): ?>
-      <a class="ui-action" href="<?= hr_e(hr3_url('/applicants/file.php?application=' . rawurlencode($appId) . '&file=cover')) ?>" target="_blank" rel="noopener" data-native-navigation>Open cover letter</a><?php endif; ?></div>
+      <a class="ui-action" href="<?= hr_e(app_url('/applicants/file.php?application=' . rawurlencode($appId))) ?>" target="_blank" rel="noopener" data-native-navigation>Open resume</a><?php if (!empty($app['cover_letter_path'])): ?>
+      <a class="ui-action" href="<?= hr_e(app_url('/applicants/file.php?application=' . rawurlencode($appId) . '&file=cover')) ?>" target="_blank" rel="noopener" data-native-navigation>Open cover letter</a><?php endif; ?></div>
     <dl class="hr-kv">
       <dt>Reference</dt><dd><?= hr_e($app['reference_no']) ?></dd>
       <dt>Job</dt><dd><?= hr_e($app['posting_title']) ?> · <?= hr_e($app['department_name']) ?></dd>
@@ -244,7 +244,7 @@ $employeeName = $app['employee_id'] ? hr_val("SELECT CONCAT(first_name, ' ', las
   </section>
 
   <section class="hr-card">
-    <div class="hr-card-title">Interviews <a class="hr-link" href="<?= hr_e(hr3_url('/applicants/interviews.php')) ?>" style="font-size:13px">Scorecards →</a></div>
+    <div class="hr-card-title">Interviews <a class="hr-link" href="<?= hr_e(app_url('/applicants/interviews.php')) ?>" style="font-size:13px">Scorecards →</a></div>
     <div class="ui-table-scroll"><table class="ui-table">
       <thead><tr><th>Round</th><th>When</th><th>Panel and scores</th><th>Status</th></tr></thead><tbody>
       <?php foreach ($interviews as $interview): ?>
@@ -333,7 +333,7 @@ $employeeName = $app['employee_id'] ? hr_val("SELECT CONCAT(first_name, ' ', las
       <tr>
         <td data-label="Requirement"><?= hr_e($label) ?></td>
         <td data-label="ID number"><?= hr_e(hr_decrypt($doc['id_number']) ?: '—') ?></td>
-        <td data-label="File"><?= $doc['file_path'] && hr_can('onboarding.document.verify') ? '<a class="hr-link" target="_blank" rel="noopener" data-native-navigation href="' . hr_e(hr3_url('/applicants/file.php?document=' . rawurlencode($doc['document_id']))) . '">Open</a>' : '—' ?></td>
+        <td data-label="File"><?= $doc['file_path'] && hr_can('onboarding.document.verify') ? '<a class="hr-link" target="_blank" rel="noopener" data-native-navigation href="' . hr_e(app_url('/applicants/file.php?document=' . rawurlencode($doc['document_id']))) . '">Open</a>' : '—' ?></td>
         <td data-label="Status"><?= hr_badge($doc['status']) ?><?= $doc['remarks'] ? '<br><small class="hr-muted">' . hr_e($doc['remarks']) . '</small>' : '' ?></td>
         <td data-label="Review">
           <?php if (hr_can('onboarding.document.verify') && $app['stage'] !== 'Hired' && !in_array($doc['status'], ['Verified', 'Waived'], true)): ?>

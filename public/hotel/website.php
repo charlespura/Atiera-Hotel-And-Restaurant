@@ -7,7 +7,7 @@
  * The details start as samples (site_info_is_sample = 1) until they are saved here.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/site.php';
+require_once APP_ROOT . '/app/Support/site.php';
 hr_require('room.manage');
 
 if (hr_is_post()) {
@@ -55,7 +55,7 @@ if (hr_is_post()) {
 }
 
 $info = site_info();
-$site = hr3_url('/booking/index.php');
+$site = app_url('/booking/index.php');
 $outlets = hr_all('SELECT name, show_online, takes_bookings, opens_at, closes_at FROM rest_outlets WHERE is_active = 1 ORDER BY name');
 $waiting = ['rooms' => (int) hr_val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Request'"), 'tables' => (int) hr_val("SELECT COUNT(*) FROM rest_table_bookings WHERE status = 'Requested'")];
 ?>
@@ -70,8 +70,8 @@ $waiting = ['rooms' => (int) hr_val("SELECT COUNT(*) FROM hotel_reservations WHE
 
 <div class="hr-grid" style="margin-bottom:16px">
   <a class="hr-tile" href="<?= hr_e($site) ?>" target="_blank" rel="noopener"><span class="hr-muted">Guest website</span><strong>Open /booking/</strong><small class="hr-muted">Opens in a new tab</small></a>
-  <a class="hr-tile" href="<?= hr_e(hr3_url('/hotel/reservations.php?tab=requests')) ?>"><span class="hr-muted">Room requests waiting</span><strong><?= $waiting['rooms'] ?></strong><small class="hr-muted">Reservations → Online requests</small></a>
-  <?php if (hr_can('table.manage')): ?><a class="hr-tile" href="<?= hr_e(hr3_url('/restaurant/tables.php?tab=requests')) ?>"><span class="hr-muted">Table requests waiting</span><strong><?= $waiting['tables'] ?></strong><small class="hr-muted">Restaurant → Tables</small></a><?php endif; ?>
+  <a class="hr-tile" href="<?= hr_e(app_url('/hotel/reservations.php?tab=requests')) ?>"><span class="hr-muted">Room requests waiting</span><strong><?= $waiting['rooms'] ?></strong><small class="hr-muted">Reservations → Online requests</small></a>
+  <?php if (hr_can('table.manage')): ?><a class="hr-tile" href="<?= hr_e(app_url('/restaurant/tables.php?tab=requests')) ?>"><span class="hr-muted">Table requests waiting</span><strong><?= $waiting['tables'] ?></strong><small class="hr-muted">Restaurant → Tables</small></a><?php endif; ?>
 </div>
 
 <div class="hr-split hr-split-form">
@@ -85,7 +85,7 @@ $waiting = ['rooms' => (int) hr_val("SELECT COUNT(*) FROM hotel_reservations WHE
       <?= site_photo_manager('site', 'events', ['slot' => 'events']) ?>
     </section>
     <section class="hr-card">
-      <div class="hr-card-title">Restaurants on the website <small>Edit them in <?= hr_can('menu.manage') ? '<a class="hr-link" href="' . hr_e(hr3_url('/restaurant/menu.php?tab=outlets')) . '">Menu → Outlets</a>' : 'CORE2 Menu → Outlets' ?></small></div>
+      <div class="hr-card-title">Restaurants on the website <small>Edit them in <?= hr_can('menu.manage') ? '<a class="hr-link" href="' . hr_e(app_url('/restaurant/menu.php?tab=outlets')) . '">Menu → Outlets</a>' : 'CORE2 Menu → Outlets' ?></small></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Outlet</th><th>On the website</th><th>Table requests</th><th>Hours</th></tr></thead><tbody>
       <?php foreach ($outlets as $o): ?><tr><td data-label="Outlet"><?= hr_e($o['name']) ?></td><td data-label="On the website"><?= hr_badge($o['show_online'] ? 'Yes' : 'No') ?></td>
         <td data-label="Table requests"><?= hr_badge($o['takes_bookings'] ? 'Yes' : 'No') ?></td><td data-label="Hours"><?= hr_e(site_hours($o) ?: '—') ?></td></tr><?php endforeach; ?>

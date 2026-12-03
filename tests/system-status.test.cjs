@@ -24,16 +24,16 @@ function runPhp(t, code) {
 test('every department check is a table or column that a SQL file in the repository creates', (t) => {
     const out = runPhp(t, `
         require getenv('HR_TEST_ROOT') . '/app/Support/system_status.php';
-        $files = hr3_system_install_files();
+        $files = app_system_install_files();
         $rows = [];
-        foreach (hr3_system_departments() as $code => [$name, $page, $checks, $modules]) {
+        foreach (app_system_departments() as $code => [$name, $page, $checks, $modules]) {
             foreach ($checks as $check) {
                 $key = preg_replace('/^main:/', '', $check);
                 $rows[] = [$code, $key, $files[$key] ?? null];
             }
-            $rows[] = [$code, $page, is_file(HR3_PUBLIC_ROOT . $page) ? 'page' : null];
+            $rows[] = [$code, $page, is_file(APP_PUBLIC_ROOT . $page) ? 'page' : null];
         }
-        echo json_encode(['rows' => $rows, 'codes' => array_keys(hr3_system_departments())]);`);
+        echo json_encode(['rows' => $rows, 'codes' => array_keys(app_system_departments())]);`);
     if (!out) return;
     assert.deepEqual(out.codes, ['HR1', 'HR2', 'HR3', 'HR4', 'ADM', 'CORE1', 'CORE2', 'LOG1', 'LOG2', 'FIN', 'WEB', 'AUTH'], 'all ten departments, the guest website and sign-in security');
     for (const [code, check, source] of out.rows) {
@@ -47,7 +47,7 @@ test('every department check is a table or column that a SQL file in the reposit
 test('ages read as plain words', (t) => {
     const out = runPhp(t, `
         require getenv('HR_TEST_ROOT') . '/app/Support/system_status.php';
-        echo json_encode(array_map('hr3_status_ago', [null, -40, 0, 59, 60, 119, 3600, 7200, 86400, 2592000 * 3, 31536000 * 2]));`);
+        echo json_encode(array_map('app_status_ago', [null, -40, 0, 59, 60, 119, 3600, 7200, 86400, 2592000 * 3, 31536000 * 2]));`);
     if (!out) return;
     assert.deepEqual(out, ['Never', 'Just now', 'Just now', 'Just now', '1 minute ago', '1 minute ago', '1 hour ago', '2 hours ago',
         '1 day ago', '3 months ago', '2 years ago']);
@@ -67,7 +67,7 @@ test('status ages come from MySQL, never from comparing a MySQL time with PHP ti
 test('the system status page has no delete action and the settings tabs match what each role can open', () => {
     const page = read('public/settings/module_name.php');
     assert.doesNotMatch(page, /DELETE FROM module_heartbeat|\$_GET\['delete'\]/, 'deleting a heartbeat row was unsafe (GET, no token) and pointless');
-    assert.match(page, /require_once HR3_ROOT \. '\/app\/Support\/system_status\.php';/);
+    assert.match(page, /require_once APP_ROOT \. '\/app\/Support\/system_status\.php';/);
     // The settings tabs are the shared module tabs (hr_module_tabs_config()['settings'] in app/Support/hr.php).
     assert.match(page, /hr_shell_open\('Settings \| System status', 'settings'\)/);
     const hr = read('app/Support/hr.php');

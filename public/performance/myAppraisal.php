@@ -1,7 +1,7 @@
 <?php
 /** Employee side of performance appraisals: self-review, then read and acknowledge the result. */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr1.php';
+require_once APP_ROOT . '/app/Support/hr1.php';
 hr_require('performance.self');
 
 $me = hr_me();

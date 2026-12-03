@@ -38,10 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-require_once HR3_ROOT . '/app/Support/navigation.php';
-require_once HR3_ROOT . '/app/Support/page_response.php';
+require_once APP_ROOT . '/app/Support/navigation.php';
+require_once APP_ROOT . '/app/Support/page_response.php';
 require_once __DIR__ . '/partial-navigation-pages.php';
-hr3_start_page_response();
+app_start_page_response();
 session_save_path(sys_get_temp_dir());
 session_start();
 $reviewRole = ($_GET['role'] ?? 'Admin') === 'Employee' ? 'Employee' : 'Admin';
@@ -52,17 +52,17 @@ function hr3_partial_review_sanitize($source) {
     return preg_replace('~<link[^>]+href="https?://[^"]+"[^>]*>~i', '', $source);
 }
 function hr3_partial_review_sidebar() {
-    $source = file_get_contents(HR3_ROOT . '/resources/views/layouts/navigation.php');
-    $source = str_replace("require_once HR3_ROOT . '/bootstrap/app.php';", '', $source);
-    $source = str_replace('__DIR__', var_export(HR3_ROOT . '/resources/views/layouts', true), $source);
+    $source = file_get_contents(APP_ROOT . '/resources/views/layouts/navigation.php');
+    $source = str_replace("require_once APP_ROOT . '/bootstrap/app.php';", '', $source);
+    $source = str_replace('__DIR__', var_export(APP_ROOT . '/resources/views/layouts', true), $source);
     (static function ($source) { eval('?>' . hr3_partial_review_sanitize($source)); })($source);
 }
 function hr3_partial_review_header() {
     global $KEYBOARD_SHORTCUTS;
-    require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
-    $source = file_get_contents(HR3_ROOT . '/resources/views/layouts/header.php');
+    require_once APP_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
+    $source = file_get_contents(APP_ROOT . '/resources/views/layouts/header.php');
     $source = substr($source, strpos($source, '<!-- Header Container -->'));
-    $source = str_replace("<?php include HR3_ROOT . '/resources/views/partials/google-translate.php'; ?>", '', $source);
+    $source = str_replace("<?php include APP_ROOT . '/resources/views/partials/google-translate.php'; ?>", '', $source);
     $fullName = 'Alexandra Rivera'; $roleName = $_SESSION['roles']; $departmentName = 'HR3'; $profileImage = 'picture/logo2.png';
     eval('?>' . hr3_partial_review_sanitize($source));
 }
@@ -78,7 +78,7 @@ if (basename($requestPath) === 'fetch_timesheet_details.php') {
     ];
     $details = new Hr3PartialReviewResult($detailsRows);
     // Evaluate only the response's real presentation section below its controller.
-    $source = file_get_contents(HR3_PUBLIC_ROOT . '/timesheet/fetch_timesheet_details.php');
+    $source = file_get_contents(APP_PUBLIC_ROOT . '/timesheet/fetch_timesheet_details.php');
     $templateStart = strpos($source, '<div class=');
     if ($templateStart === false) { http_response_code(500); echo 'Details presentation not found.'; exit; }
     $template = substr($source, $templateStart);
@@ -100,7 +100,7 @@ $periodsQuery = new Hr3PartialReviewResult($rows);
 // Legacy dormant filter markup still contains PHP; these values keep rendering inert.
 $deptRes = $posRes = new Hr3PartialReviewResult([]);
 $selectedDept = $selectedPos = $selectedStatus = $startDate = $endDate = '';
-$source = file_get_contents(HR3_PUBLIC_ROOT . '/timesheet/timesheet15day.php');
+$source = file_get_contents(APP_PUBLIC_ROOT . '/timesheet/timesheet15day.php');
 $template = substr($source, stripos($source, '<!doctype html>'));
 $template = str_replace([
     "<?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>",
@@ -108,7 +108,7 @@ $template = str_replace([
 ], [
     '<?php hr3_partial_review_sidebar(); ?>', '<?php hr3_partial_review_header(); ?>',
 ], $template);
-$template = str_replace('__DIR__', var_export(HR3_PUBLIC_ROOT . '/timesheet', true), $template);
+$template = str_replace('__DIR__', var_export(APP_PUBLIC_ROOT . '/timesheet', true), $template);
 $template = hr3_partial_review_sanitize($template);
 $template = str_replace('<head>', '<head><script src="/review-vendor/lucide.min.js"></script>', $template);
 eval('?>' . $template);

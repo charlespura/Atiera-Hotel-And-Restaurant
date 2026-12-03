@@ -6,9 +6,9 @@
  * Without a database: fixed permission sets. With HR3_RBAC_DB_TEST=1: the real roles seeded in the local database
  * (read only) must reach exactly what the old per-module role word gave them, so removing it changed nobody's access.
  */
-define('HR3_ROOT', dirname(__DIR__));
-require HR3_ROOT . '/app/Support/rbac.php';
-require HR3_ROOT . '/app/Support/page_access.php';
+define('APP_ROOT', dirname(__DIR__));
+require APP_ROOT . '/app/Support/rbac.php';
+require APP_ROOT . '/app/Support/page_access.php';
 
 $checks = 0;
 $check = static function (bool $pass, string $message) use (&$checks): void { $checks++; if (!$pass) throw new LogicException($message); };
@@ -58,7 +58,7 @@ if (getenv('HR3_RBAC_DB_TEST') === '1') {
     $_SERVER['SERVER_NAME'] = $_SERVER['HTTP_HOST'] = 'localhost';
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     ob_start();
-    require_once HR3_ROOT . '/app/Support/db.php';
+    require_once APP_ROOT . '/app/Support/db.php';
     $main = hr_db();
     ob_end_clean();
     // What each page area showed before, per seeded role (the old 'Admin' / 'Manager' / 'Employee' word).

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 $accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
 
 error_reporting(E_ALL);
@@ -597,8 +597,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
               // Fetch schedules & notes
               $schedules = [];
               $notes = [];
-              // Staff see only published weeks (app/Support/hr3_roster.php); a draft week shows a note instead.
-              require_once __DIR__ . '/../../app/Support/hr3_roster.php';
+              // Staff see only published weeks (app/Support/hr3/roster.php); a draft week shows a note instead.
+              require_once __DIR__ . '/../../app/Support/hr3/roster.php';
               $draftWeeks = hr3_roster_draft_weeks((string) $loggedInUserId, $month_start, $month_end);
               $scheduleRows = hr_all("SELECT es.employee_id, es.shift_id, es.work_date, es.notes FROM employee_schedules es WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ? AND "
                   . hr3_roster_published_sql('es'), [(string) $loggedInUserId, $month_start, $month_end]);

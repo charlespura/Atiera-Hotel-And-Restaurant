@@ -5,10 +5,10 @@
  * The rule for the clock-in kiosk (docs/hr3-processes.md); the old Face++ kiosk was retired:
  *   clock in   on a scheduled shift (today's, or last night's overnight shift), from attendance_early_minutes
  *              (30) before the start until the shift ends. Paid time still starts at the shift start; a clock-in
- *              later than attendance_grace_minutes (5) is late, counted from the start (app/Support/hr3_time.php).
+ *              later than attendance_grace_minutes (5) is late, counted from the start (app/Support/hr3/time.php).
  *   clock out  updates the same attendance row, also after the shift end (overtime) and the next morning for an
  *              overnight shift, until attendance_clock_out_hours (6) after the end. Then the timesheet is made and
- *              the day is checked for attendance exceptions (app/Support/hr3_exceptions.php).
+ *              the day is checked for attendance exceptions (app/Support/hr3/exceptions.php).
  *   face match the similarity % of each clock-in and clock-out is saved (attendance.clock_in_match / clock_out_match),
  *              so a weak match goes to HR as an exception.
  *   too late   a missed clock-out or a shift that ended without a clock-in is fixed with an attendance correction.
@@ -194,7 +194,7 @@ function fa_has_match_columns(mysqli $db): bool
  */
 function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $now, string $photoDir, ?float $match = null): array
 {
-    require_once __DIR__ . '/hr3_time.php';
+    require_once __DIR__ . '/hr3/time.php';
     $name = $person['name'];
     $decision = fa_decide(
         fa_open_attendance($db, $person['user_id'], $now),
@@ -208,9 +208,9 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
         return ['ok' => false, 'type' => $decision['type'], 'action' => 'refuse', 'message' => $decision['message'], 'speech' => $decision['message']];
     }
 
-    // The camera photo is private (storage/private/hr/attendance, app/Support/hr3_files.php): it opens only through
+    // The camera photo is private (storage/private/hr/attendance, app/Support/hr3/files.php): it opens only through
     // include/hr3File.php for the employee and attendance viewers. $photoDir is no longer used.
-    require_once __DIR__ . '/hr3_files.php';
+    require_once __DIR__ . '/hr3/files.php';
     try {
         $photo = hr3_store_photo($jpeg);
     } catch (Throwable $error) {
@@ -262,7 +262,7 @@ function fa_record(mysqli $db, array $person, string $jpeg, DateTimeImmutable $n
             error_log('Timesheet after clock-out failed: ' . $error->getMessage()); // the timesheet page makes it later
         }
         try {
-            require_once __DIR__ . '/hr3_exceptions.php';
+            require_once __DIR__ . '/hr3/exceptions.php';
             hr3_exceptions_scan((string) $open['work_date'], (string) $open['work_date'], (string) $person['employee_id']); // left early, overtime, weak match
         } catch (Throwable $error) {
             error_log('Attendance exception check after clock-out failed: ' . $error->getMessage()); // the night job checks it

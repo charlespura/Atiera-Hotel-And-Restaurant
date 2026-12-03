@@ -10,7 +10,7 @@
  *   php tools/cron/hr1_retention.php --local    (XAMPP localhost settings)
  *   add --dry-run to only print what would be deleted
  */
-if (PHP_SAPI !== 'cli' && !defined('HR3_CRON_WEB_RUN')) {
+if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }

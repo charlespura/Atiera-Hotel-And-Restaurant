@@ -20,10 +20,10 @@
  * See docs/report-exports.md.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/navigation.php';
-require_once HR3_ROOT . '/app/Support/env.php';
-require_once HR3_ROOT . '/app/Support/crypto.php';
-require_once HR3_ROOT . '/app/Support/audit.php';
+require_once APP_ROOT . '/app/Support/navigation.php';
+require_once APP_ROOT . '/app/Support/env.php';
+require_once APP_ROOT . '/app/Support/crypto.php';
+require_once APP_ROOT . '/app/Support/audit.php';
 
 date_default_timezone_set('Asia/Manila');
 
@@ -136,7 +136,7 @@ function hr_export_db(): mysqli
     if ($db instanceof mysqli) {
         return $db;
     }
-    require_once HR3_ROOT . '/app/Support/db.php';
+    require_once APP_ROOT . '/app/Support/db.php';
     $config = hr_db_config(); // its own connection, so an export never disturbs the page's hr_db()
     $mode = (new mysqli_driver())->report_mode;
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -224,7 +224,7 @@ function hr_export_begin(string $key, string $format, ?string $label = null): ar
     if ($level === 'confirm') {
         hr_export_require_identity($label ?? (hr_export_reports()[$key][0] ?? 'Report'));
     }
-    $actor = hr3_audit_actor();
+    $actor = app_audit_actor();
     return [
         'id' => 'EXP-' . date('ymd') . '-' . hr_export_random(4),
         'key' => $key,
@@ -271,12 +271,12 @@ function hr_export_require_identity(string $label): void
             if ($rows && password_verify((string) $_POST['_export_password'], (string) $rows[0]['password_hash'])) {
                 $_SESSION['hr_export_confirmed_at'] = time();
                 unset($_SESSION['hr_export_confirm_failures'], $_POST['_export_password']);
-                hr3_audit('export.identity.confirm', ['module' => 'export', 'description' => 'Confirmed identity to export ' . $label]);
+                app_audit('export.identity.confirm', ['module' => 'export', 'description' => 'Confirmed identity to export ' . $label]);
                 return;
             }
             $attempts[] = time();
             $_SESSION['hr_export_confirm_failures'] = array_values($attempts);
-            hr3_audit('export.identity.failed', ['module' => 'export', 'status' => 'failed', 'description' => 'Wrong password while confirming identity to export ' . $label]);
+            app_audit('export.identity.failed', ['module' => 'export', 'status' => 'failed', 'description' => 'Wrong password while confirming identity to export ' . $label]);
             $error = 'That password is not correct.';
         }
     }
@@ -317,11 +317,11 @@ function hr_export_require_identity(string $label): void
 /** A new mPDF document with the export watermark (and password, when the report has one). */
 function hr_export_mpdf(array $ctx, bool $landscape = false): \Mpdf\Mpdf
 {
-    require_once HR3_ROOT . '/vendor/autoload.php';
+    require_once APP_ROOT . '/vendor/autoload.php';
     $mpdf = new \Mpdf\Mpdf([
         'mode' => 'utf-8', 'format' => $landscape ? 'A4-L' : 'A4', 'default_font_size' => 9,
         'margin_left' => 10, 'margin_right' => 10, 'margin_top' => 12, 'margin_bottom' => 14,
-        'tempDir' => hr3_mpdf_temp_dir(),
+        'tempDir' => app_mpdf_temp_dir(),
     ]);
     hr_export_protect_mpdf($mpdf, $ctx);
     return $mpdf;
@@ -409,7 +409,7 @@ function hr_export_table(array $ctx, string $title, array $columns, array $rows,
         hr_export_finish_file($ctx, $temp, $fileBase . '.csv', $meta);
     }
 
-    require_once HR3_ROOT . '/vendor/autoload.php';
+    require_once APP_ROOT . '/vendor/autoload.php';
     $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
     $book->getProperties()->setCreator($ctx['by'])->setTitle($title)->setSubject('Confidential · ' . $ctx['id'])->setCompany('ATIERA');
     $sheet = $book->getActiveSheet();
@@ -545,7 +545,7 @@ function hr_export_file_name(string $name, string $extension): string
 /** A new empty temporary file inside storage/ (the web server's system temp folder may not be writable). */
 function hr_export_temp_file(): string
 {
-    foreach ([hr3_storage_path('private/exports/tmp'), sys_get_temp_dir()] as $directory) {
+    foreach ([app_storage_path('private/exports/tmp'), sys_get_temp_dir()] as $directory) {
         if ((is_dir($directory) || @mkdir($directory, 0770, true)) && is_writable($directory)) {
             $file = @tempnam($directory, 'hrx');
             if ($file) {
@@ -558,7 +558,7 @@ function hr_export_temp_file(): string
 
 function hr_export_storage_path(string $file): string
 {
-    $directory = hr3_storage_path('private/exports/' . date('Ym'));
+    $directory = app_storage_path('private/exports/' . date('Ym'));
     if (!is_dir($directory) && !@mkdir($directory, 0770, true) && !is_dir($directory)) {
         throw new RuntimeException('The export folder storage/private/exports is not writable.');
     }
@@ -588,7 +588,7 @@ function hr_export_send(string $path, string $downloadName): void
 /** Save the export register row and the audit trail entry. */
 function hr_export_record(array $ctx, string $fileName, ?string $path, ?string $sha256, array $meta): void
 {
-    $relative = $path ? ltrim(str_replace(hr3_storage_path(''), '', $path), '/\\') : null;
+    $relative = $path ? ltrim(str_replace(app_storage_path(''), '', $path), '/\\') : null;
     try {
         hr_export_sql('INSERT INTO report_exports (export_id, report_key, report_label, format, protection, password_encrypted, file_name, file_path,
                 file_sha256, row_count, filters, page, exported_by, exported_by_name, ip_address, created_at, expires_at)
@@ -596,7 +596,7 @@ function hr_export_record(array $ctx, string $fileName, ?string $path, ?string $
             $ctx['id'], $ctx['key'], mb_substr($ctx['label'], 0, 150), $ctx['format'], $ctx['level'],
             $ctx['password'] !== null ? hr_encrypt($ctx['password']) : null, $fileName, $relative, $sha256,
             $meta['rows'] ?? null, !empty($meta['filters']) ? json_encode($meta['filters'], JSON_UNESCAPED_UNICODE) : null,
-            $meta['page'] ?? hr3_audit_page(), $ctx['user_id'], mb_substr($ctx['by'], 0, 150), hr3_audit_ip(),
+            $meta['page'] ?? app_audit_page(), $ctx['user_id'], mb_substr($ctx['by'], 0, 150), app_audit_ip(),
         ]);
     } catch (Throwable $error) {
         if ($path) {
@@ -606,7 +606,7 @@ function hr_export_record(array $ctx, string $fileName, ?string $path, ?string $
         http_response_code(500);
         exit('The export could not be registered. Ask your administrator to import database/migrations/20261124_export_protection.sql.');
     }
-    hr3_audit('export.' . $ctx['key'] . '.' . $ctx['format'], [
+    app_audit('export.' . $ctx['key'] . '.' . $ctx['format'], [
         'module' => 'export',
         'description' => 'Exported ' . $ctx['label'] . ' (' . strtoupper($ctx['format']) . (isset($meta['rows']) ? ', ' . $meta['rows'] . ' rows' : '')
             . ', ' . strtolower(HR_EXPORT_LEVELS[$ctx['level']]) . ') · ' . $ctx['id'],
@@ -618,7 +618,7 @@ function hr_export_record(array $ctx, string $fileName, ?string $path, ?string $
 /** The "Export ready" page: the one-time password (shown once) and the download button. Never returns. */
 function hr_export_ready(array $ctx, string $fileName, ?string $innerFile = null): void
 {
-    $download = hr3_url('/include/exportDownload.php') . '?id=' . rawurlencode($ctx['id']);
+    $download = app_url('/include/exportDownload.php') . '?id=' . rawurlencode($ctx['id']);
     $zipHelp = $innerFile !== null
         ? '<p class="export-note">The ' . htmlspecialchars(strtoupper(pathinfo($innerFile, PATHINFO_EXTENSION))) . ' file is inside a ZIP locked with AES-256.
            Open it with <strong>7-Zip</strong> or <strong>WinRAR</strong> (Windows), or <strong>The Unarchiver</strong> or <strong>Keka</strong> (Mac).
@@ -658,10 +658,10 @@ function hr_export_page(string $title, string $body): void
     header('Content-Type: text/html; charset=UTF-8');
     header('Cache-Control: private, no-store');
     header('X-Frame-Options: DENY');
-    $css = hr3_url('/assets/css/hr-modules.css');
+    $css = app_url('/assets/css/hr-modules.css');
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">';
     echo '<title>' . htmlspecialchars($title) . ' | ATIERA</title>';
-    include HR3_ROOT . '/resources/views/partials/assets.php';
+    include APP_ROOT . '/resources/views/partials/assets.php';
     echo '<link rel="stylesheet" href="' . htmlspecialchars($css) . '">';
     echo '<style>body{background:var(--app-bg,#f3f6fa);color:var(--text);font-family:inherit;display:flex;justify-content:center;padding:48px 16px}
         .export-box{max-width:560px;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px}
@@ -680,14 +680,14 @@ function hr_export_cleanup(): void
 {
     try {
         foreach (hr_export_sql('SELECT export_id, file_path FROM report_exports WHERE file_path IS NOT NULL AND expires_at < NOW() LIMIT 200') as $row) {
-            $file = hr3_storage_path((string) $row['file_path']);
+            $file = app_storage_path((string) $row['file_path']);
             if (is_file($file)) {
                 @unlink($file);
             }
             hr_export_sql('UPDATE report_exports SET file_path = NULL WHERE export_id = ?', [$row['export_id']]);
         }
         // Stray files (left by an interrupted export) older than the download window.
-        foreach (glob(hr3_storage_path('private/exports/*/*')) ?: [] as $file) {
+        foreach (glob(app_storage_path('private/exports/*/*')) ?: [] as $file) {
             if (is_file($file) && filemtime($file) < time() - HR_EXPORT_HOURS * 3600) {
                 @unlink($file);
             }

@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 
 
@@ -28,10 +28,10 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 
 date_default_timezone_set('Asia/Manila');
 
-require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 
-// Timesheets come from the shared HR3 rules (app/Support/hr3_time.php); only Pending ones are recalculated.
-require_once __DIR__ . '/../../app/Support/hr3_time.php';
+// Timesheets come from the shared HR3 rules (app/Support/hr3/time.php); only Pending ones are recalculated.
+require_once __DIR__ . '/../../app/Support/hr3/time.php';
 $timesheetsSince = (string) hr_val('SELECT NOW()'); // database time on the connection that makes the timesheets (hr_db())
 try {
     hr3_timesheet_sync($accessScope === 'own' ? ['user_id' => (string) $userId] : []);
@@ -190,8 +190,8 @@ if(isset($_GET['view_pdf'])){
         <a href="timesheet15day.php?download_pdf=1" style="padding:8px 15px; background:#38c172; color:#fff; text-decoration:none; border-radius:4px;">Download PDF</a>
     </div>';
 
-    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>hr3_mpdf_temp_dir()]);
-    require_once HR3_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
+    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>app_mpdf_temp_dir()]);
+    require_once APP_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
     $hrExport = hr_export_begin('timesheet_report', 'pdf', '15-day timesheet report');
     hr_export_protect_mpdf($mpdf, $hrExport);
     $mpdf->WriteHTML($html);
@@ -202,8 +202,8 @@ if(isset($_GET['view_pdf'])){
 if(isset($_GET['download_pdf'])){
     $html = generateTimesheetHTML($timesheetRows); // <-- generate HTML again for download
 
-    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>hr3_mpdf_temp_dir()]);
-    require_once HR3_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
+    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>app_mpdf_temp_dir()]);
+    require_once APP_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
     $hrExport = hr_export_begin('timesheet_report', 'pdf', '15-day timesheet report');
     hr_export_protect_mpdf($mpdf, $hrExport);
     $mpdf->WriteHTML($html);
@@ -247,7 +247,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['timesheet_action'])) 
         $changing = hr3_timesheets_changing($ids, $action, true);
         $decided = hr3_timesheet_decide($ids, $action);
         hr3_timesheets_decided(array_values(array_intersect($changing, $decided['changed']))); // one message per employee
-        hr3_audit('timesheet.period.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], ['description' => $action . " pending timesheets from $periodStart to $periodEnd (" . count($decided['changed']) . ' changed)', 'details' => ['period_start' => $periodStart, 'period_end' => $periodEnd, 'status' => $action, 'changed' => $decided['changed'], 'skipped' => $decided['skipped']]]);
+        app_audit('timesheet.period.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], ['description' => $action . " pending timesheets from $periodStart to $periodEnd (" . count($decided['changed']) . ' changed)', 'details' => ['period_start' => $periodStart, 'period_end' => $periodEnd, 'status' => $action, 'changed' => $decided['changed'], 'skipped' => $decided['skipped']]]);
 
         $skippedCount = count($decided['skipped']);
         $_SESSION['message'] = $decided['changed']

@@ -23,7 +23,7 @@ header('Cache-Control: no-store');
 
 const FP_MAX_BODY = 4000000;        // three camera frames are about 0.3 MB
 const FP_ATTEMPTS_PER_MINUTE = 10;  // per browser session: stops someone trying photo after photo
-const FP_PHOTO_DIR = ''; // photos are private files now (app/Support/hr3_files.php); fa_record() ignores this
+const FP_PHOTO_DIR = ''; // photos are private files now (app/Support/hr3/files.php); fa_record() ignores this
 
 function fp_reply(array $body, int $status = 200): void
 {
@@ -146,7 +146,7 @@ $check = (array) $call['data'];
 
 if (empty($check['ok'])) {
     $code = (string) ($check['code'] ?? 'not_recognized');
-    hr3_audit('timeCheck.face_python.reject', [
+    app_audit('timeCheck.face_python.reject', [
         'module' => 'timeCheck',
         'status' => 'failed',
         'description' => 'Python face clock-in refused: ' . $code,
@@ -166,7 +166,7 @@ if ($person['employee_id'] === '') {
 
 $result = fa_record(hr_db(), $person, $jpeg, new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')), FP_PHOTO_DIR,
     isset($check['confidence']) && is_numeric($check['confidence']) ? (float) $check['confidence'] : null);
-hr3_audit('timeCheck.face_python.' . ($result['ok'] ? $result['action'] : 'reject'), [
+app_audit('timeCheck.face_python.' . ($result['ok'] ? $result['action'] : 'reject'), [
     'module' => 'timeCheck',
     'target_user_id' => $person['user_id'],
     'status' => $result['ok'] ? 'success' : 'failed',

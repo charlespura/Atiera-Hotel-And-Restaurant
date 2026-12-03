@@ -9,7 +9,7 @@
  *                        (FIN: Dr 5300 Repairs and maintenance, Cr inventory); preventive maintenance.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/workforce.php'; // LOG1 helpers + HR3 leave and shift check for technicians
+require_once APP_ROOT . '/app/Support/workforce.php'; // LOG1 helpers + HR3 leave and shift check for technicians
 hr_require_any('asset.view', 'asset.manage', 'maintenance.request', 'maintenance.manage');
 
 const ASSET_STATUSES = ['In use', 'In storage', 'Under repair', 'Disposed'];

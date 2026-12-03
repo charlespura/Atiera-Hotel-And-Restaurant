@@ -3,10 +3,10 @@
  * Audit trail: who did what, where and when, for every change a user makes.
  *
  * Two layers write to the main database table user_audit_logs:
- *  1. Named entries. Code calls hr3_audit('leave.request.approve', [...]) after a successful
+ *  1. Named entries. Code calls app_audit('leave.request.approve', [...]) after a successful
  *     action (hr_audit() in app/Support/hr.php forwards here). These carry a readable
  *     description and, where useful, before/after values.
- *  2. The request safety net. hr3_audit_watch_request() (loaded by bootstrap/app.php and by
+ *  2. The request safety net. app_audit_watch_request() (loaded by bootstrap/app.php and by
  *     app/Support/audit_request.php in endpoints without the bootstrap) records every form,
  *     AJAX or API call that changes something, even on pages without a named entry. It is
  *     skipped when the same request already wrote a named entry, so nothing is logged twice.
@@ -20,19 +20,19 @@
  * test runs never add entries to a real database.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/env.php';
+require_once APP_ROOT . '/app/Support/env.php';
 
 /** Field names whose values are never stored. */
-const HR3_AUDIT_SECRET_FIELDS = '~pass(word|wd|code|phrase)?($|_)|password|pwd|secret|token|otp|csrf|nonce|signature|api_?key|private_?key|credential|recaptcha|captcha|verification_code|recovery_code|auth_code|security_code|login_code|quick_code|two_factor|2fa|cvv|card_number|face_(token|image|descriptor)|remember|(^|_)pin($|_)|^code$~i';
+const APP_AUDIT_SECRET_FIELDS = '~pass(word|wd|code|phrase)?($|_)|password|pwd|secret|token|otp|csrf|nonce|signature|api_?key|private_?key|credential|recaptcha|captcha|verification_code|recovery_code|auth_code|security_code|login_code|quick_code|two_factor|2fa|cvv|card_number|face_(token|image|descriptor)|remember|(^|_)pin($|_)|^code$~i';
 
 /** Field names whose values keep only their last 4 characters. */
-const HR3_AUDIT_MASKED_FIELDS = '~(^|_)(sss|tin|philhealth|pagibig|pag_ibig|hdmf|gsis|umid)(_|$)|bank|account_n(o|umber)|passport~i';
+const APP_AUDIT_MASKED_FIELDS = '~(^|_)(sss|tin|philhealth|pagibig|pag_ibig|hdmf|gsis|umid)(_|$)|bank|account_n(o|umber)|passport~i';
 
 /**
  * Action groups for filters and badges. Each pattern is used by PHP and stored in
  * user_audit_logs.action_group, checked against the action's last part first.
  */
-function hr3_audit_groups(): array
+function app_audit_groups(): array
 {
     return [
         'login'   => ['Login', '(^|[._])(login|signin|sign_in|qr_login|quick_login|quick_signin)'],
@@ -45,12 +45,12 @@ function hr3_audit_groups(): array
     ];
 }
 
-function hr3_audit_group(string $action): string
+function app_audit_group(string $action): string
 {
     $parts = explode('.', $action);
     $last = (string) end($parts);
     foreach ([$last, $action] as $subject) {
-        foreach (hr3_audit_groups() as $key => [, $pattern]) {
+        foreach (app_audit_groups() as $key => [, $pattern]) {
             if (preg_match('~' . $pattern . '~i', $subject)) {
                 return $key;
             }
@@ -60,7 +60,7 @@ function hr3_audit_group(string $action): string
 }
 
 /** Readable module names for the audit page. Unknown modules show their folder name. */
-function hr3_audit_module_labels(): array
+function app_audit_module_labels(): array
 {
     return [
         'auth' => 'Login & account', 'security' => 'Security', 'user' => 'User management', 'rbac' => 'Roles & permissions',
@@ -79,14 +79,14 @@ function hr3_audit_module_labels(): array
     ];
 }
 
-function hr3_audit_module_label(?string $module): string
+function app_audit_module_label(?string $module): string
 {
     $module = (string) $module;
-    return hr3_audit_module_labels()[$module] ?? ($module === '' ? 'Other' : ucfirst($module));
+    return app_audit_module_labels()[$module] ?? ($module === '' ? 'Other' : ucfirst($module));
 }
 
 /** "leaveType" / "save_schedule" -> "Leave type" / "Save schedule". */
-function hr3_audit_humanize(string $value): string
+function app_audit_humanize(string $value): string
 {
     $value = preg_replace('/([a-z0-9])([A-Z])/', '$1 $2', $value);
     $value = trim(preg_replace('/[\s_.\-]+/', ' ', (string) $value));
@@ -98,14 +98,14 @@ function hr3_audit_humanize(string $value): string
  * ==================================================================== */
 
 /** The script path under public/, e.g. "leave/leaveType.php". */
-function hr3_audit_page(): string
+function app_audit_page(): string
 {
     static $page = null;
     if ($page !== null) {
         return $page;
     }
     $page = '';
-    $public = realpath(HR3_PUBLIC_ROOT);
+    $public = realpath(APP_PUBLIC_ROOT);
     $file = realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''));
     if ($public && $file && strpos($file, $public . DIRECTORY_SEPARATOR) === 0) {
         $page = str_replace(DIRECTORY_SEPARATOR, '/', substr($file, strlen($public) + 1));
@@ -115,7 +115,7 @@ function hr3_audit_page(): string
     return $page;
 }
 
-function hr3_audit_page_module(string $page): string
+function app_audit_page_module(string $page): string
 {
     if ($page === '' || strpos($page, 'cli/') === 0) {
         return 'system';
@@ -147,13 +147,13 @@ function hr3_audit_page_module(string $page): string
     return $module === 'include' || $module === 'config' ? 'system' : $module;
 }
 
-function hr3_audit_ip(): ?string
+function app_audit_ip(): ?string
 {
     $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
     return $ip === '' ? null : substr($ip, 0, 45);
 }
 
-function hr3_audit_request_id(): string
+function app_audit_request_id(): string
 {
     static $id = null;
     return $id ??= bin2hex(random_bytes(8));
@@ -164,21 +164,21 @@ function hr3_audit_request_id(): string
  * ==================================================================== */
 
 /** The signed-in person, or the mobile app / outside system / scheduled job making the call. */
-function hr3_audit_actor(?array $session = null): array
+function app_audit_actor(?array $session = null): array
 {
     $session = $session ?? (isset($_SESSION) && is_array($_SESSION) ? $_SESSION : []);
-    $page = hr3_audit_page();
+    $page = app_audit_page();
     if (!empty($session['user_id'])) {
         $role = $session['role_list'] ?? null;
         if (is_array($role) && $role) {
-            require_once HR3_ROOT . '/app/Support/rbac.php';
+            require_once APP_ROOT . '/app/Support/rbac.php';
             $role = hr_display_role($role);
         } else {
             $role = $session['roles'] ?? null;
         }
         $name = trim((string) ($session['user_name'] ?? ''));
         if ($name === '') {
-            $name = (string) (hr3_audit_user_lookup((string) $session['user_id'])['name'] ?? '');
+            $name = (string) (app_audit_user_lookup((string) $session['user_id'])['name'] ?? '');
         }
         return [
             'user_id' => (string) $session['user_id'],
@@ -195,9 +195,9 @@ function hr3_audit_actor(?array $session = null): array
     }
     if (strpos($page, 'mobileAppApi/') === 0) {
         // The mobile app sends the account's user_id with each call.
-        $claimed = $_POST['user_id'] ?? $_GET['user_id'] ?? (hr3_audit_json_body()['user_id'] ?? null);
+        $claimed = $_POST['user_id'] ?? $_GET['user_id'] ?? (app_audit_json_body()['user_id'] ?? null);
         if (is_string($claimed) && preg_match('/^[A-Za-z0-9-]{8,64}$/', $claimed)) {
-            $who = hr3_audit_user_lookup($claimed);
+            $who = app_audit_user_lookup($claimed);
             if ($who) {
                 return ['user_id' => $claimed, 'type' => 'mobile', 'name' => $who['name'], 'role' => null];
             }
@@ -212,14 +212,14 @@ function hr3_audit_actor(?array $session = null): array
 }
 
 /** ['name' => ...] for an existing account, or null. */
-function hr3_audit_user_lookup(string $userId): ?array
+function app_audit_user_lookup(string $userId): ?array
 {
     static $cache = [];
     if (array_key_exists($userId, $cache)) {
         return $cache[$userId];
     }
     $cache[$userId] = null;
-    $db = hr3_audit_db();
+    $db = app_audit_db();
     if (!$db) {
         return null;
     }
@@ -244,7 +244,7 @@ function hr3_audit_user_lookup(string $userId): ?array
 }
 
 /** "Juan Dela Cruz" for an employee ID (for readable descriptions), or the ID itself. */
-function hr3_audit_employee_name($employeeId): string
+function app_audit_employee_name($employeeId): string
 {
     static $cache = [];
     $employeeId = (string) $employeeId;
@@ -255,7 +255,7 @@ function hr3_audit_employee_name($employeeId): string
         return $cache[$employeeId];
     }
     $cache[$employeeId] = $employeeId;
-    $db = hr3_audit_db();
+    $db = app_audit_db();
     if ($db) {
         $mode = (new mysqli_driver())->report_mode;
         mysqli_report(MYSQLI_REPORT_OFF);
@@ -279,9 +279,9 @@ function hr3_audit_employee_name($employeeId): string
  * Cleaning request data before it is stored
  * ==================================================================== */
 
-function hr3_audit_clean($value, string $key = '', int $depth = 0)
+function app_audit_clean($value, string $key = '', int $depth = 0)
 {
-    if ($key !== '' && preg_match(HR3_AUDIT_SECRET_FIELDS, $key)) {
+    if ($key !== '' && preg_match(APP_AUDIT_SECRET_FIELDS, $key)) {
         return ($value === null || $value === '') ? $value : '[hidden]';
     }
     if (is_array($value)) {
@@ -295,18 +295,18 @@ function hr3_audit_clean($value, string $key = '', int $depth = 0)
                 $clean['…'] = (count($value) - 60) . ' more';
                 break;
             }
-            $clean[$childKey] = hr3_audit_clean($child, is_string($childKey) ? $childKey : $key, $depth + 1);
+            $clean[$childKey] = app_audit_clean($child, is_string($childKey) ? $childKey : $key, $depth + 1);
         }
         return $clean;
     }
     if (is_object($value)) {
-        return hr3_audit_clean((array) $value, $key, $depth);
+        return app_audit_clean((array) $value, $key, $depth);
     }
     if (is_string($value)) {
         if (preg_match('~^data:[a-z]+/[a-z0-9.+-]+;base64,~i', $value) || (strlen($value) > 2000 && preg_match('~^[A-Za-z0-9+/=\s]+$~', $value))) {
             return '[file data, ' . number_format(strlen($value)) . ' characters]';
         }
-        if ($key !== '' && preg_match(HR3_AUDIT_MASKED_FIELDS, $key) && $value !== '') {
+        if ($key !== '' && preg_match(APP_AUDIT_MASKED_FIELDS, $key) && $value !== '') {
             $plain = preg_replace('/[^A-Za-z0-9]/', '', $value);
             return strlen($plain) <= 4 ? '••••' : '••••' . substr($plain, -4);
         }
@@ -319,7 +319,7 @@ function hr3_audit_clean($value, string $key = '', int $depth = 0)
 }
 
 /** A JSON request body (APIs and AJAX calls that do not send form fields). */
-function hr3_audit_json_body(): array
+function app_audit_json_body(): array
 {
     static $body = null;
     if ($body !== null) {
@@ -341,7 +341,7 @@ function hr3_audit_json_body(): array
 }
 
 /** Changed fields between two records: ['field' => ['from' => ..., 'to' => ...]]. */
-function hr3_audit_diff(array $before, array $after): array
+function app_audit_diff(array $before, array $after): array
 {
     $changes = [];
     foreach (array_unique(array_merge(array_keys($before), array_keys($after))) as $field) {
@@ -353,7 +353,7 @@ function hr3_audit_diff(array $before, array $after): array
         if (preg_match('~(^|_)(updated_at|created_at|modified_at|last_activity|sync_status)$~', (string) $field)) {
             continue;
         }
-        $changes[$field] = ['from' => hr3_audit_clean($old, (string) $field), 'to' => hr3_audit_clean($new, (string) $field)];
+        $changes[$field] = ['from' => app_audit_clean($old, (string) $field), 'to' => app_audit_clean($new, (string) $field)];
     }
     return $changes;
 }
@@ -363,7 +363,7 @@ function hr3_audit_diff(array $before, array $after): array
  * ==================================================================== */
 
 /** A separate connection, so audit writes never disturb a page's own queries or transactions. */
-function hr3_audit_db(): ?mysqli
+function app_audit_db(): ?mysqli
 {
     static $db = false;
     if ($db !== false) {
@@ -371,7 +371,7 @@ function hr3_audit_db(): ?mysqli
     }
     $db = null;
     try {
-        require_once HR3_ROOT . '/app/Support/db.php';
+        require_once APP_ROOT . '/app/Support/db.php';
         $config = hr_db_config(); // its own connection on purpose: audit rows survive a page's rolled-back transaction
         $connection = @new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
         if ($connection->connect_errno) {
@@ -391,9 +391,9 @@ function hr3_audit_db(): ?mysqli
  * Record one action.
  *
  * $options: description, details (array), target_user_id, module, status ('success'|'failed'),
- *           before / after (arrays: only changed fields are stored), actor (array from hr3_audit_actor()).
+ *           before / after (arrays: only changed fields are stored), actor (array from app_audit_actor()).
  */
-function hr3_audit(string $action, array $options = []): bool
+function app_audit(string $action, array $options = []): bool
 {
     $GLOBALS['hr3_audit_named'] = ($GLOBALS['hr3_audit_named'] ?? 0) + 1;
     if (getenv('HR3_AUDIT_DISABLED') === '1') {
@@ -401,35 +401,35 @@ function hr3_audit(string $action, array $options = []): bool
     }
     try {
         $action = substr(preg_replace('/[^A-Za-z0-9_.\-]/', '_', $action), 0, 128);
-        $details = hr3_audit_clean($options['details'] ?? []);
+        $details = app_audit_clean($options['details'] ?? []);
         if (!is_array($details)) {
             $details = ['value' => $details];
         }
         if (isset($options['before']) || isset($options['after'])) {
-            $changes = hr3_audit_diff((array) ($options['before'] ?? []), (array) ($options['after'] ?? []));
+            $changes = app_audit_diff((array) ($options['before'] ?? []), (array) ($options['after'] ?? []));
             if ($changes) {
                 $details['changes'] = $changes;
             }
         }
-        $actor = $options['actor'] ?? hr3_audit_actor();
-        $page = hr3_audit_page();
+        $actor = $options['actor'] ?? app_audit_actor();
+        $page = app_audit_page();
         $module = $options['module'] ?? null;
         if (!$module) {
             $prefix = strstr($action, '.', true);
-            $module = $prefix !== false && $prefix !== '' ? $prefix : hr3_audit_page_module($page);
+            $module = $prefix !== false && $prefix !== '' ? $prefix : app_audit_page_module($page);
         }
         $status = ($options['status'] ?? 'success') === 'failed' ? 'failed' : 'success';
         $description = trim((string) ($options['description'] ?? ''));
         if ($description === '') {
-            $description = hr3_audit_describe($action, $details);
+            $description = app_audit_describe($action, $details);
         }
-        $details['request_id'] = hr3_audit_request_id();
-        return hr3_audit_insert([
-            'audit_id' => hr3_audit_uuid(),
+        $details['request_id'] = app_audit_request_id();
+        return app_audit_insert([
+            'audit_id' => app_audit_uuid(),
             'actor_user_id' => $actor['user_id'] ?? null,
             'target_user_id' => $options['target_user_id'] ?? null,
             'action' => $action,
-            'action_group' => hr3_audit_group($action),
+            'action_group' => app_audit_group($action),
             'module' => substr((string) $module, 0, 64),
             'description' => mb_substr($description, 0, 255),
             'status' => $status,
@@ -438,7 +438,7 @@ function hr3_audit(string $action, array $options = []): bool
             'actor_role' => isset($actor['role']) ? mb_substr((string) $actor['role'], 0, 100) : null,
             'method' => substr((string) ($_SERVER['REQUEST_METHOD'] ?? (PHP_SAPI === 'cli' ? 'CLI' : '')), 0, 8) ?: null,
             'page' => $page !== '' ? substr($page, 0, 255) : null,
-            'ip_address' => hr3_audit_ip(),
+            'ip_address' => app_audit_ip(),
             'user_agent' => isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr((string) $_SERVER['HTTP_USER_AGENT'], 0, 255) : null,
             'details' => $details,
         ]);
@@ -449,13 +449,13 @@ function hr3_audit(string $action, array $options = []): bool
 }
 
 /** A plain sentence when the caller did not give one: "Role create: name Cashier". */
-function hr3_audit_describe(string $action, array $details): string
+function app_audit_describe(string $action, array $details): string
 {
     $parts = explode('.', $action);
     if (count($parts) > 1) {
         array_shift($parts);
     }
-    $text = hr3_audit_humanize(implode(' ', $parts));
+    $text = app_audit_humanize(implode(' ', $parts));
     $facts = [];
     foreach (['name', 'title', 'employee', 'employee_name', 'status', 'from', 'to', 'type', 'amount', 'date', 'reference'] as $key) {
         if (isset($details[$key]) && is_scalar($details[$key]) && (string) $details[$key] !== '') {
@@ -468,7 +468,7 @@ function hr3_audit_describe(string $action, array $details): string
     return $text . ($facts ? ': ' . implode(', ', $facts) : '');
 }
 
-function hr3_audit_uuid(): string
+function app_audit_uuid(): string
 {
     $bytes = random_bytes(16);
     $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
@@ -476,10 +476,10 @@ function hr3_audit_uuid(): string
     return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
 }
 
-function hr3_audit_insert(array $row): bool
+function app_audit_insert(array $row): bool
 {
     static $extendedTable = true;
-    $db = hr3_audit_db();
+    $db = app_audit_db();
     if (!$db) {
         error_log('Audit entry not saved (no database): ' . $row['action']);
         return false;
@@ -519,7 +519,7 @@ function hr3_audit_insert(array $row): bool
             }
             if ($stmt->execute()) {
                 $stmt->close();
-                hr3_audit_prune($db);
+                app_audit_prune($db);
                 return true;
             }
             $errno = $stmt->errno;
@@ -542,9 +542,9 @@ function hr3_audit_insert(array $row): bool
 }
 
 /** Now and then, remove entries older than AUDIT_RETENTION_DAYS (default 365; 0 = keep forever). */
-function hr3_audit_prune(mysqli $db): void
+function app_audit_prune(mysqli $db): void
 {
-    $days = (int) hr3_env('AUDIT_RETENTION_DAYS', '365');
+    $days = (int) app_env('AUDIT_RETENTION_DAYS', '365');
     if ($days <= 0 || random_int(1, 500) !== 1) {
         return;
     }
@@ -557,16 +557,16 @@ function hr3_audit_prune(mysqli $db): void
  * ==================================================================== */
 
 /** Words in an action that mean "this changes something". */
-const HR3_AUDIT_WRITE_WORDS = '~(^|_)(approve|reject|decline|deny|cancel|submit|create|add|insert|new|update|edit|modify|delete|remove|assign|unassign|save|store|pay|bulk|upload|import|sync|reset|change|set|toggle|mark|clock|time_?in|time_?out|register|enroll|post|send|archive|restore|revoke|grant|confirm|verify|disconnect|trigger|release|lock|unlock|activate|deactivate|move|transfer|close|apply|request|acknowledge|accept|complete|sign|rate|review|comment|attach|book|reserve|file|generate|process|run|compute|finalize|return|hire|terminate|disburse|balance_update|resend)(d|ed|led)?(_|$)~i';
+const APP_AUDIT_WRITE_WORDS = '~(^|_)(approve|reject|decline|deny|cancel|submit|create|add|insert|new|update|edit|modify|delete|remove|assign|unassign|save|store|pay|bulk|upload|import|sync|reset|change|set|toggle|mark|clock|time_?in|time_?out|register|enroll|post|send|archive|restore|revoke|grant|confirm|verify|disconnect|trigger|release|lock|unlock|activate|deactivate|move|transfer|close|apply|request|acknowledge|accept|complete|sign|rate|review|comment|attach|book|reserve|file|generate|process|run|compute|finalize|return|hire|terminate|disburse|balance_update|resend)(d|ed|led)?(_|$)~i';
 
 /** Words in an action that mean "this only reads". */
-const HR3_AUDIT_READ_WORDS = '~^(get|view|fetch|list|search|check|download|load|count|show|preview|export|print|report|filter|find|lookup|read|stats|poll|ping|heartbeat|status|calendar|summary)(_|$)~i';
+const APP_AUDIT_READ_WORDS = '~^(get|view|fetch|list|search|check|download|load|count|show|preview|export|print|report|filter|find|lookup|read|stats|poll|ping|heartbeat|status|calendar|summary)(_|$)~i';
 
 /** Endpoints that only read or poll, or that keep their own log (chat messages). */
-const HR3_AUDIT_SKIP_PAGES = '~^(config/(heartbeat|heartbeatApi|mobile_heartbeat)\.php|api/chatbot\.php|chatbot\.php|save_chat_history\.php|get_chat_history\.php|include/(search|search_index|getNotifications|markAsRead|markAllAsRead|updateFullscreenPref|check_nfc_status)\.php|mobileAppApi/mobile_getServerTimeApi\.php|mobileAppApi/get_(departments|positions)\.php|user/check_(code|qr_login)_status\.php)$~';
+const APP_AUDIT_SKIP_PAGES = '~^(config/(heartbeat|heartbeatApi|mobile_heartbeat)\.php|api/chatbot\.php|chatbot\.php|save_chat_history\.php|get_chat_history\.php|include/(search|search_index|getNotifications|markAsRead|markAllAsRead|updateFullscreenPref|check_nfc_status)\.php|mobileAppApi/mobile_getServerTimeApi\.php|mobileAppApi/get_(departments|positions)\.php|user/check_(code|qr_login)_status\.php)$~';
 
 /** Start watching this request. Safe to call more than once. */
-function hr3_audit_watch_request(): void
+function app_audit_watch_request(): void
 {
     static $watching = false;
     if ($watching || PHP_SAPI === 'cli') {
@@ -574,13 +574,13 @@ function hr3_audit_watch_request(): void
     }
     $watching = true;
     $GLOBALS['hr3_audit_start_session'] = (session_status() === PHP_SESSION_ACTIVE && isset($_SESSION) && is_array($_SESSION)) ? $_SESSION : [];
-    register_shutdown_function('hr3_audit_finish_request');
+    register_shutdown_function('app_audit_finish_request');
 }
 
 /** The verb to log for this request, or null when it does not change anything. */
-function hr3_audit_request_verb(string $method, string $page, array $get, array $post): ?string
+function app_audit_request_verb(string $method, string $page, array $get, array $post): ?string
 {
-    if ($page === '' || preg_match(HR3_AUDIT_SKIP_PAGES, $page)) {
+    if ($page === '' || preg_match(APP_AUDIT_SKIP_PAGES, $page)) {
         return null;
     }
     $method = strtoupper($method);
@@ -598,10 +598,10 @@ function hr3_audit_request_verb(string $method, string $page, array $get, array 
         if (preg_match('~^api/chatbot(Api)?\.php$~', $page) && in_array($verb, ['chatbot', 'confirm_hr_action', 'feedback', 'feedback_detail'], true)) {
             return null;
         }
-        if ($verb === '' || preg_match(HR3_AUDIT_READ_WORDS, $verb)) {
+        if ($verb === '' || preg_match(APP_AUDIT_READ_WORDS, $verb)) {
             return null;
         }
-        if ($method === 'GET' && !preg_match(HR3_AUDIT_WRITE_WORDS, $verb)) {
+        if ($method === 'GET' && !preg_match(APP_AUDIT_WRITE_WORDS, $verb)) {
             return null;
         }
         return $verb;
@@ -610,13 +610,13 @@ function hr3_audit_request_verb(string $method, string $page, array $get, array 
     foreach ($keys as $key) {
         $verb = $normalize($key);
         // A submit button's name ("update_leave", "delete"), not a data field ("new", "file", "new_password").
-        if (preg_match(HR3_AUDIT_SECRET_FIELDS, (string) $key)
+        if (preg_match(APP_AUDIT_SECRET_FIELDS, (string) $key)
             || (strpos($verb, '_') === false && !preg_match('~^(approve|reject|cancel|delete|remove|update|save|submit|add|create|edit|assign|unassign|upload|confirm|archive|restore|toggle|sync|reset|import|enroll|register|verify|activate|deactivate|disconnect|trigger)(d|ed|led)?$~', $verb))) {
             continue;
         }
         if ($method === 'GET'
             ? preg_match('~^(delete|remove|approve|reject|cancel|confirm|reset|disconnect|trigger|archive|restore|toggle|mark|deactivate|activate)(d|ed|led)?(_|$)~', $verb)
-            : (preg_match(HR3_AUDIT_WRITE_WORDS, $verb) && !preg_match(HR3_AUDIT_READ_WORDS, $verb))) {
+            : (preg_match(APP_AUDIT_WRITE_WORDS, $verb) && !preg_match(APP_AUDIT_READ_WORDS, $verb))) {
             return $verb;
         }
     }
@@ -637,21 +637,21 @@ function hr3_audit_request_verb(string $method, string $page, array $get, array 
 }
 
 /** Shutdown handler: write one entry when the request changed something and nothing named was written. */
-function hr3_audit_finish_request(): void
+function app_audit_finish_request(): void
 {
     try {
         if (!empty($GLOBALS['hr3_audit_named'])) {
             return;
         }
-        $page = hr3_audit_page();
+        $page = app_audit_page();
         $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
-        $post = $_POST ?: hr3_audit_json_body();
-        $verb = hr3_audit_request_verb($method, $page, $_GET, is_array($post) ? $post : []);
+        $post = $_POST ?: app_audit_json_body();
+        $verb = app_audit_request_verb($method, $page, $_GET, is_array($post) ? $post : []);
         if ($verb === null) {
             return;
         }
         $session = (isset($_SESSION) && is_array($_SESSION) && !empty($_SESSION)) ? $_SESSION : ($GLOBALS['hr3_audit_start_session'] ?? []);
-        $actor = hr3_audit_actor($session);
+        $actor = app_audit_actor($session);
 
         $code = http_response_code();
         $fatal = error_get_last();
@@ -683,7 +683,7 @@ function hr3_audit_finish_request(): void
             $pageErrors = [$legacyMessage];
         }
 
-        $module = hr3_audit_page_module($page);
+        $module = app_audit_page_module($page);
         $file = $page === 'index.php' ? 'signInPage' : basename($page, '.php');
         $details = ['verb' => $verb];
         if ($_GET) {
@@ -693,7 +693,7 @@ function hr3_audit_finish_request(): void
             $details['fields'] = $post;
         }
         if (!empty($_FILES)) {
-            $details['files'] = hr3_audit_files_summary($_FILES);
+            $details['files'] = app_audit_files_summary($_FILES);
         }
         if ($code !== false) {
             $details['http_status'] = $code;
@@ -703,14 +703,14 @@ function hr3_audit_finish_request(): void
         } elseif ($failed && $fatal) {
             $details['error'] = mb_substr((string) $fatal['message'], 0, 300);
         }
-        $record = hr3_audit_record_hint(array_merge($_GET, is_array($post) ? $post : []));
-        $description = hr3_audit_humanize($verb) . ' · ' . hr3_audit_humanize($file) . ($record !== '' ? ' (' . $record . ')' : '');
+        $record = app_audit_record_hint(array_merge($_GET, is_array($post) ? $post : []));
+        $description = app_audit_humanize($verb) . ' · ' . app_audit_humanize($file) . ($record !== '' ? ' (' . $record . ')' : '');
         if ($failed) {
             $description .= $code === 403 ? ' — not allowed' : ' — failed' . ($pageErrors ? ': ' . $pageErrors[0] : '');
         } elseif ($flashMessage !== '') {
-            $description = hr3_audit_humanize($file) . ': ' . $flashMessage;
+            $description = app_audit_humanize($file) . ': ' . $flashMessage;
         }
-        hr3_audit($module . '.' . $file . '.' . $verb, [
+        app_audit($module . '.' . $file . '.' . $verb, [
             'module' => $module,
             'description' => $description,
             'details' => $details,
@@ -723,14 +723,14 @@ function hr3_audit_finish_request(): void
 }
 
 /** "claim 4f2a…, employee 7c1d…": the first record IDs in the submitted data. */
-function hr3_audit_record_hint(array $data): string
+function app_audit_record_hint(array $data): string
 {
     $hints = [];
     foreach ($data as $key => $value) {
         if (!is_string($key) || !is_scalar($value) || (string) $value === '' || $key === 'user_id') {
             continue;
         }
-        if (preg_match('~^(.*?)_?id$~i', $key, $match) && $match[1] !== '' && !preg_match(HR3_AUDIT_SECRET_FIELDS, $key)) {
+        if (preg_match('~^(.*?)_?id$~i', $key, $match) && $match[1] !== '' && !preg_match(APP_AUDIT_SECRET_FIELDS, $key)) {
             $value = (string) $value;
             $hints[] = str_replace('_', ' ', $match[1]) . ' ' . (strlen($value) > 10 ? substr($value, 0, 8) . '…' : $value);
         }
@@ -741,7 +741,7 @@ function hr3_audit_record_hint(array $data): string
     return implode(', ', $hints);
 }
 
-function hr3_audit_files_summary(array $files): array
+function app_audit_files_summary(array $files): array
 {
     $summary = [];
     foreach ($files as $field => $file) {
