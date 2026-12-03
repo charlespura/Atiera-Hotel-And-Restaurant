@@ -1,1187 +1,411 @@
 <?php
+/**
+ * HR3 Roster / My schedule (schedule.view, own scope).
+ *   schedule.manage (department or all): the week grid of one department and position. Each cell is a shift, a rest
+ *     day or nothing. Save writes only the changed cells, each through hr3_schedule_save() (app/Support/hr3/time.php:
+ *     no shift on approved leave, none on a day with a clock-in or approved payroll, rest between shifts, past days only
+ *     by HR, rest-day work marked for payroll), and tells the employee once per week (hr3_schedule_changed()).
+ *     Quick fill gives one value to the ticked employees on the ticked days; Copy previous week repeats last week.
+ *     Approved whole-day leave and unpaid holidays are locked. Department managers see their own department only.
+ *   Everyone else: their own month, published weeks only (app/Support/hr3/roster.php), with calendar export.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-$accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
-
-error_reporting(E_ALL);
-// Include heartbeat file
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/fin.php'; // erp_stat()
+require_once APP_ROOT . '/app/Support/hr3/time.php';
+require_once APP_ROOT . '/app/Support/hr3/notifications.php'; // schedule change messages
+require_once APP_ROOT . '/app/Support/hr3/roster.php';
 require_once __DIR__ . '/../../config/heartbeat.php';
-
-// Update heartbeat for Time & Attendance module
+hr_require_any('schedule.view', 'schedule.manage');
 updateModuleHeartbeat('Shift and Schedule');
 
-// ==========================
-// AJAX Filter Endpoint
-// ==========================
-if (isset($_GET['ajax_filter'])) {
-    header('Content-Type: application/json');
-    
-    if (session_status() === PHP_SESSION_NONE) session_start();
-    
-    // Get filter parameters
-    $selected_department = $_GET['department'] ?? '';
-    $selected_role = $_GET['role'] ?? '';
-    $requested_week_start = (string) ($_GET['week_start'] ?? date('Y-m-d', strtotime('monday this week')));
-    $parsed_week_start = DateTimeImmutable::createFromFormat('!Y-m-d', $requested_week_start);
-    if (!$parsed_week_start || $parsed_week_start->format('Y-m-d') !== $requested_week_start) {
-        $parsed_week_start = new DateTimeImmutable('monday this week');
-    }
-    $week_start = $parsed_week_start->format('Y-m-d');
-    $user_department_id = $_SESSION['department_id'] ?? '';
+$me = (string) ($_SESSION['employee_id'] ?? '');
+$isManager = hr_scope_at_least('schedule.manage', 'department');
+$ownDepartment = hr_scope('schedule.manage') === 'department';
+$userDepartment = (string) ($_SESSION['department_id'] ?? (hr_me()['department_id'] ?? ''));
 
-    // Only the Admin/Manager roster calls this endpoint; other roles must not read whole-department schedules.
-    if ($accessScope === 'own') {
-        http_response_code(403);
-        echo json_encode(['error' => 'You do not have permission to view team rosters.']);
-        exit;
-    }
-
-    // Managers can only load rosters from their own department, even if a request is edited.
-    if ($accessScope === 'department') {
-        if ($user_department_id === '') {
-            http_response_code(403);
-            echo json_encode(['error' => 'Your account is not linked to a department.']);
-            exit;
-        }
-        if ($selected_department !== '' && (string) $selected_department !== (string) $user_department_id) {
-            http_response_code(403);
-            echo json_encode(['error' => 'You can only view your own department.']);
-            exit;
-        }
-        $selected_department = $user_department_id;
-    }
-    
-    
-    // Prepare response
-    $response = [
-        'roles' => [],
-        'employees' => [],
-        'schedules' => [],
-        'notes' => [],
-        'leaves' => [],
-        'shifts' => [],
-        'week_days' => [],
-        'has_employees' => false,
-        'holidays' => [] // Add holidays array
-    ];
-    
-    // Get week days
-    $week_end = date('Y-m-d', strtotime("$week_start +6 days"));
-    $days = [];
-    for ($i = 0; $i < 7; $i++) {
-        $days[] = date('Y-m-d', strtotime("$week_start +$i days"));
-    }
-    $response['week_days'] = $days;
-    
-    // Get positions based on department
-    if ($selected_department) {
-        $response['roles'] = hr_all("
-            SELECT DISTINCT p.position_id, p.title
-            FROM positions p
-            INNER JOIN employees e ON e.position_id = p.position_id
-            WHERE e.department_id = ?
-            ORDER BY p.title
-        ", [(string) $selected_department]);
-    }
-    
-    // Get shifts
-    foreach (hr_all("SELECT shift_id, shift_code, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time") as $row) {
-        $response['shifts'][$row['shift_id']] = $row;
-    }
-    
-    // Get employees if position is selected
-    if ($selected_role) {
-        $employeesRows = hr_all("
-            SELECT employee_id, employee_code, 
-                   CONCAT(first_name, ' ', last_name) AS fullname,
-                   department_id, position_id
-            FROM employees
-            WHERE department_id = ? 
-            AND position_id = ?
-            ORDER BY first_name
-        ", [(string) $selected_department, (string) $selected_role]);
-        
-        $employee_ids = [];
-        foreach ($employeesRows as $row) {
-            $response['employees'][] = $row;
-            $employee_ids[] = $row['employee_id'];
-        }
-        
-        if (!empty($employee_ids)) {
-            $response['has_employees'] = true;
-            
-            // Get schedules for selected week and employees
-            $employee_ids = array_map('strval', $employee_ids);
-            $employee_ids_str = implode(',', array_fill(0, count($employee_ids), '?'));
-            $day_start = $days[0];
-            $day_end = end($days);
-            $idsAndWeek = array_merge($employee_ids, [$day_start, $day_end]);
-            
-            // Schedules
-            $scheduleResRows = hr_all("
-                SELECT employee_id, work_date, shift_id, status, rest_day_work
-                FROM employee_schedules
-                WHERE employee_id IN ($employee_ids_str)
-                AND work_date BETWEEN ? AND ?
-            ", $idsAndWeek);
-            
-            // A shift id, 'rest' for a rest day, or nothing. Rest-day work is marked so the grid can show it.
-            foreach ($scheduleResRows as $row) {
-                $value = $row['status'] === 'rest_day' ? 'rest' : ($row['status'] === 'scheduled' ? $row['shift_id'] : null);
-                if ($value !== null) {
-                    $response['schedules'][$row['employee_id']][$row['work_date']] = $value;
-                }
-                if ((int) $row['rest_day_work'] === 1) {
-                    $response['rest_day_work'][$row['employee_id']][$row['work_date']] = true;
-                }
-            }
-            
-            // Notes
-            $notesResRows = hr_all("
-                SELECT employee_id, work_date, notes
-                FROM employee_schedules
-                WHERE employee_id IN ($employee_ids_str)
-                AND work_date BETWEEN ? AND ?
-            ", $idsAndWeek);
-            
-            foreach ($notesResRows as $row) {
-                $response['notes'][$row['employee_id']][$row['work_date']] = $row['notes'];
-            }
-            
-            // Leaves
-            $leavesRows = hr_all("
-                SELECT employee_id, start_date, end_date, status 
-                FROM leave_requests 
-                WHERE status = 'Approved' AND half_day IS NULL
-                AND employee_id IN ($employee_ids_str)
-                AND (
-                    (start_date BETWEEN ? AND ?) 
-                    OR (end_date BETWEEN ? AND ?) 
-                    OR (? BETWEEN start_date AND end_date)
-                )
-            ", array_merge($employee_ids, [$day_start, $day_end, $day_start, $day_end, $day_start]));
-            
-            foreach ($leavesRows as $row) {
-                $empId = $row['employee_id'];
-                $start = strtotime($row['start_date']);
-                $end   = strtotime($row['end_date']);
-                while ($start <= $end) {
-                    $response['leaves'][$empId][date('Y-m-d', $start)] = true;
-                    $start = strtotime('+1 day', $start);
-                }
-            }
-            
-            // Get holidays for the week
-            $holidaysRows = hr_all("
-                SELECT h.*, ht.type_name, ht.color_code, ht.is_paid
-                FROM holidays h
-                JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
-                WHERE h.holiday_date BETWEEN ? AND ?
-                AND h.status = 'Active'
-                ORDER BY h.holiday_date ASC
-            ", [$day_start, $day_end]);
-            
-            foreach ($holidaysRows as $row) {
-                $response['holidays'][$row['holiday_date']] = $row;
-            }
-        }
-    }
-    
-    echo json_encode($response);
-    exit;
+/** Monday of the week of a Y-m-d date (today when not a date). */
+function roster_monday(string $date): string
+{
+    $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+    $day = $parsed && $parsed->format('Y-m-d') === $date ? $parsed : new DateTimeImmutable('today');
+    return $day->modify('monday this week')->format('Y-m-d');
 }
 
-// ==========================
-// Handle AJAX request for dashboard stats
-// ==========================
-if (isset($_GET['action']) && $_GET['action'] === 'get_stats') {
-    header('Content-Type: application/json');
+/** The week grid of one department and position: employees, cell values, notes, leave, holidays. */
+function roster_week(string $department, string $position, string $monday): array
+{
+    $days = array_map(static fn ($i) => date('Y-m-d', strtotime("$monday +$i days")), range(0, 6));
+    $out = ['days' => $days, 'employees' => [], 'cells' => [], 'notes' => [], 'restWork' => [], 'leave' => [], 'holidays' => []];
+    if ($department === '' || $position === '') {
+        return $out;
+    }
+    $out['employees'] = hr_all("SELECT employee_id, employee_code, department_id, CONCAT(first_name, ' ', last_name) AS fullname
+                                  FROM employees WHERE department_id = ? AND position_id = ? ORDER BY first_name", [$department, $position]);
+    $ids = array_map('strval', array_column($out['employees'], 'employee_id'));
+    if (!$ids) {
+        return $out;
+    }
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    foreach (hr_all("SELECT employee_id, work_date, shift_id, status, rest_day_work, notes FROM employee_schedules WHERE employee_id IN ($in) AND work_date BETWEEN ? AND ?",
+        array_merge($ids, [$days[0], $days[6]])) as $row) {
+        $value = $row['status'] === 'rest_day' ? 'rest' : ($row['status'] === 'scheduled' ? (string) $row['shift_id'] : '');
+        $out['cells'][$row['employee_id']][$row['work_date']] = $value;
+        $out['notes'][$row['employee_id']][$row['work_date']] = (string) $row['notes'];
+        if ((int) $row['rest_day_work'] === 1) {
+            $out['restWork'][$row['employee_id']][$row['work_date']] = true;
+        }
+    }
+    foreach (hr_all("SELECT employee_id, start_date, end_date FROM leave_requests WHERE status = 'Approved' AND half_day IS NULL AND employee_id IN ($in) AND start_date <= ? AND end_date >= ?",
+        array_merge($ids, [$days[6], $days[0]])) as $row) {
+        foreach ($days as $d) {
+            if ($d >= $row['start_date'] && $d <= $row['end_date']) {
+                $out['leave'][$row['employee_id']][$d] = true;
+            }
+        }
+    }
+    foreach (hr_all("SELECT h.holiday_date, h.holiday_name, t.color_code, t.is_paid FROM holidays h JOIN holiday_types t ON t.holiday_type_id = h.holiday_type_id
+                      WHERE h.holiday_date BETWEEN ? AND ? AND h.status = 'Active'", [$days[0], $days[6]]) as $row) {
+        $out['holidays'][$row['holiday_date']] = $row;
+    }
+    return $out;
+}
 
-    if (session_status() === PHP_SESSION_NONE) session_start();
-    
-    $loggedInUserId = $_SESSION['employee_id'] ?? null;
+/** Locked: approved whole-day leave or an unpaid holiday (nothing can be scheduled). */
+function roster_locked(array $week, string $employeeId, string $date): bool
+{
+    $holiday = $week['holidays'][$date] ?? null;
+    return !empty($week['leave'][$employeeId][$date]) || ($holiday && !(int) $holiday['is_paid']);
+}
 
+// ---------- Manager: filters (a notification link ?id= opens the week of that schedule) ----------
+$department = '';
+$position = '';
+$monday = roster_monday(hr_get('week_start', date('Y-m-d')));
+if ($isManager) {
+    $department = $ownDepartment ? $userDepartment : hr_get('department');
+    $position = hr_get('role');
+    if (hr_get('id') !== '') {
+        $hit = hr_one('SELECT es.employee_id, es.work_date, e.department_id, e.position_id FROM employee_schedules es JOIN employees e ON e.employee_id = es.employee_id
+                        WHERE es.schedule_id = ? OR es.employee_id = ? ORDER BY (es.schedule_id = ?) DESC, es.work_date DESC LIMIT 1', [hr_get('id'), hr_get('id'), hr_get('id')]);
+        if ($hit && (!$ownDepartment || (string) $hit['department_id'] === $userDepartment)) {
+            [$department, $position, $monday] = [(string) $hit['department_id'], (string) $hit['position_id'], roster_monday($hit['work_date'])];
+        }
+    }
+    if ($department !== '' && !hr_val('SELECT 1 FROM departments WHERE department_id = ?', [$department])) {
+        $department = '';
+    }
+}
 
-    $today = date("Y-m-d");
+// ---------- Manager: save the grid, quick fill, copy the previous week ----------
+if (hr_is_post()) {
+    hr_csrf_check();
+    if (!$isManager) {
+        hr_forbidden('You do not manage schedules.');
+    }
+    $department = $ownDepartment ? $userDepartment : hr_in('department');
+    $position = hr_in('role');
+    $monday = roster_monday(hr_in('week_start'));
+    $back = hr_self(['department' => $ownDepartment ? null : $department, 'role' => $position, 'week_start' => $monday]);
+    $week = roster_week($department, $position, $monday);
+    $people = array_column($week['employees'], null, 'employee_id');
+    $shiftIds = array_column(hr_all('SELECT shift_id FROM shifts WHERE is_active = 1'), 'shift_id');
+    $valid = static fn (string $v): bool => $v === '' || $v === 'rest' || in_array($v, $shiftIds, true);
+    $action = hr_in('action');
 
-    // ==========================
-    // GET MANAGER DEPARTMENT
-    // ==========================
-    $userDeptId = null;
-    if ($accessScope === 'department' && !empty($loggedInUserId)) {
-        $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $loggedInUserId]);
+    // The wanted value of each cell: [employee][date] => '' | 'rest' | shift id.
+    $wanted = [];
+    if ($action === 'save') {
+        foreach ((array) ($_POST['cell'] ?? []) as $employeeId => $dates) {
+            foreach ((array) $dates as $date => $value) {
+                $wanted[(string) $employeeId][(string) $date] = (string) $value;
+            }
+        }
+    } elseif ($action === 'fill') {
+        $value = hr_in('fill_value');
+        $dayIndexes = array_map('intval', (array) ($_POST['fill_days'] ?? []));
+        $ticked = array_map('strval', (array) ($_POST['employees'] ?? []));
+        if (!$ticked || !$dayIndexes) {
+            hr_flash('warning', 'Tick at least one employee and one day first.');
+            hr_redirect($back);
+        }
+        foreach ($ticked as $employeeId) {
+            foreach ($dayIndexes as $i) {
+                if (isset($week['days'][$i])) {
+                    $wanted[$employeeId][$week['days'][$i]] = $value;
+                }
+            }
+        }
+    } elseif ($action === 'copy') {
+        $previous = roster_week($department, $position, date('Y-m-d', strtotime("$monday -7 days")));
+        foreach ($week['employees'] as $e) {
+            foreach ($week['days'] as $i => $date) {
+                $wanted[(string) $e['employee_id']][$date] = (string) ($previous['cells'][$e['employee_id']][$previous['days'][$i]] ?? '');
+            }
+        }
     }
 
-    // Department filter
-    $deptFilter = ($accessScope === 'department' && !empty($userDeptId)) ? " AND e.department_id = ? " : "";
-    $deptParams = $deptFilter !== '' ? [(string) $userDeptId] : [];
-
-    // ==========================
-    // Total employees
-    // ==========================
-    $empCount = hr_val("
-        SELECT COUNT(*) AS total 
-        FROM employees e
-        " . ($accessScope === 'department' && $userDeptId ? "WHERE e.department_id = ?" : ""),
-        $accessScope === 'department' && $userDeptId ? [(string) $userDeptId] : []
-    ) ?? 0;
-
-    // ==========================
-    // Employees scheduled today
-    // ==========================
-    $totalSchedToday = hr_val("
-        SELECT COUNT(DISTINCT es.employee_id) AS total_sched
-        FROM employee_schedules es
-        JOIN employees e ON e.employee_id = es.employee_id
-        WHERE es.work_date = ? $deptFilter
-    ", array_merge([$today], $deptParams)) ?? 0;
-
-    // Employees with no shift today
-    $noShiftToday = max(0, $empCount - $totalSchedToday);
-
-    // ==========================
-    // Weekly stats
-    // ==========================
-    $withShiftThisWeek = 0;
-    $noShiftThisWeek   = 0;
-
-    // Get week days for stats (using current week)
-    $week_start = date('Y-m-d', strtotime('monday this week'));
-    $week_end = date('Y-m-d', strtotime("$week_start +6 days"));
-    
-    $weekRows = hr_all("
-        SELECT DISTINCT es.employee_id
-        FROM employee_schedules es
-        JOIN employees e ON e.employee_id = es.employee_id
-        WHERE es.work_date BETWEEN ? AND ? $deptFilter
-    ", array_merge([$week_start, $week_end], $deptParams));
-
-    $scheduledEmployeesWeek = [];
-    foreach ($weekRows as $row) {
-        $scheduledEmployeesWeek[] = $row['employee_id'];
+    $saved = 0;
+    $errors = [];
+    $warnings = [];
+    foreach ($wanted as $employeeId => $dates) {
+        $person = $people[$employeeId] ?? null;
+        if (!$person || !hr_can('schedule.manage', hr_target($person))) {
+            continue; // not in this roster, or not your department
+        }
+        foreach ($dates as $date => $value) {
+            if (!in_array($date, $week['days'], true) || !$valid($value) || roster_locked($week, $employeeId, $date)
+                || $value === (string) ($week['cells'][$employeeId][$date] ?? '')) {
+                continue; // unchanged, locked or not a real value
+            }
+            $result = hr3_schedule_save($employeeId, $date, $value === '' ? null : $value);
+            if (!$result['saved']) {
+                $errors[] = $person['fullname'] . ' ' . date('D M j', strtotime($date)) . ': ' . implode(' ', $result['errors']);
+                continue;
+            }
+            hr3_schedule_changed($employeeId, $date); // one message per employee and week, sent at the end
+            app_audit('shift.schedule.save', ['description' => 'Schedule of ' . $date . ': ' . ($value === '' ? 'removed' : ($value === 'rest' ? 'rest day' : 'shift')),
+                'details' => ['employee_id' => $employeeId, 'work_date' => $date, 'shift_id' => $value === '' ? null : $value, 'rest_day_work' => $result['rest_day_work'], 'warnings' => $result['warnings']]]);
+            foreach ($result['warnings'] as $w) {
+                $warnings[$w] = true;
+            }
+            $saved++;
+        }
     }
 
-    $withShiftThisWeek = count($scheduledEmployeesWeek);
-    $noShiftThisWeek   = max(0, $empCount - $withShiftThisWeek);
+    // Notes (Save only): a note alone is not a work day (status 'unassigned', so no absence either).
+    $notesSaved = 0;
+    if ($action === 'save') {
+        foreach ((array) ($_POST['note'] ?? []) as $employeeId => $dates) {
+            $person = $people[(string) $employeeId] ?? null;
+            if (!$person || !hr_can('schedule.manage', hr_target($person))) {
+                continue;
+            }
+            foreach ((array) $dates as $date => $note) {
+                $note = mb_substr(trim((string) $note), 0, 500);
+                if (!in_array((string) $date, $week['days'], true) || $note === (string) ($week['notes'][$employeeId][$date] ?? '')) {
+                    continue;
+                }
+                hr_exec("INSERT INTO employee_schedules (employee_id, work_date, notes, status, created_at, updated_at) VALUES (?, ?, ?, 'unassigned', NOW(), NOW())
+                         ON DUPLICATE KEY UPDATE notes = VALUES(notes), updated_at = NOW()", [(string) $employeeId, (string) $date, $note]);
+                $notesSaved++;
+            }
+        }
+    }
 
-    // ==========================
-    // Return JSON
-    // ==========================
-    echo json_encode([
-        "empCount"         => $empCount,
-        "totalSchedToday"  => $totalSchedToday,
-        "noShiftToday"     => $noShiftToday,
-        "withShiftThisWeek"=> $withShiftThisWeek,
-        "noShiftThisWeek"  => $noShiftThisWeek
-    ]);
-    exit;
+    if ($errors) {
+        hr_flash('danger', count($errors) . ' cell(s) not saved: ' . implode(' · ', array_slice($errors, 0, 6)) . (count($errors) > 6 ? ' …' : ''));
+    }
+    if ($warnings) {
+        hr_flash('warning', implode(' ', array_keys($warnings)));
+    }
+    hr_flash($saved || $notesSaved ? 'success' : 'info', $saved || $notesSaved
+        ? $saved . ' schedule cell(s)' . ($notesSaved ? " and $notesSaved note(s)" : '') . ' saved. The employees are told about their new schedule.'
+        : 'Nothing changed.');
+    hr_redirect($back);
+}
+
+// ---------- Page data ----------
+$discord = hr_one('SELECT discord_id FROM employee_discord WHERE employee_id = ?', [$me]);
+$discordLink = 'https://discord.com/oauth2/authorize?client_id=1418948681310404670'
+    . '&redirect_uri=' . urlencode('https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php')
+    . '&response_type=code&scope=identify%20bot%20applications.commands&permissions=2147592672&state=' . urlencode($me);
+$shifts = hr_all('SELECT shift_id, shift_code, name, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time');
+$shiftLabel = static fn (array $s): string => $s['shift_code'] . ' (' . date('g:i A', strtotime($s['start_time'])) . '–' . date('g:i A', strtotime($s['end_time'])) . ')';
+
+if ($isManager) {
+    $departments = $ownDepartment ? hr_all('SELECT department_id, name FROM departments WHERE department_id = ?', [$userDepartment]) : hr_all('SELECT department_id, name FROM departments ORDER BY name');
+    $positions = $department !== '' ? hr_all('SELECT DISTINCT p.position_id, p.title FROM positions p JOIN employees e ON e.position_id = p.position_id
+                                               WHERE e.department_id = ? ORDER BY p.title', [$department]) : [];
+    if (!in_array($position, array_column($positions, 'position_id'), true)) {
+        $position = '';
+    }
+    $week = roster_week($department, $position, $monday);
+    $published = $department !== '' && hr3_roster_is_published($department, $monday);
+    [$scopeSql, $scopeParams] = hr_scope_filter('schedule.manage', 'e');
+    $today = date('Y-m-d');
+    $sunday = date('Y-m-d', strtotime('sunday this week'));
+    $stats = hr_one("SELECT COUNT(*) AS employees,
+                            COALESCE(SUM(EXISTS (SELECT 1 FROM employee_schedules es WHERE es.employee_id = e.employee_id AND es.work_date = ?)), 0) AS today,
+                            COALESCE(SUM(EXISTS (SELECT 1 FROM employee_schedules es WHERE es.employee_id = e.employee_id AND es.work_date BETWEEN ? AND ?)), 0) AS week
+                       FROM employees e WHERE $scopeSql", array_merge([$today, date('Y-m-d', strtotime('monday this week')), $sunday], $scopeParams)) ?: [];
+    $keep = ['department' => $ownDepartment ? null : ($department ?: null), 'role' => $position ?: null];
+} else {
+    $year = max(2000, min(2100, (int) hr_get('year', date('Y'))));
+    $month = max(1, min(12, (int) hr_get('month', date('m'))));
+    $monthStart = sprintf('%04d-%02d-01', $year, $month);
+    $monthEnd = date('Y-m-t', strtotime($monthStart));
+    // Staff see only published weeks (app/Support/hr3/roster.php); a draft week shows a note instead.
+    $draftWeeks = hr3_roster_draft_weeks($me, $monthStart, $monthEnd);
+    $mine = [];
+    foreach (hr_all('SELECT es.work_date, es.shift_id, es.status, es.notes, es.rest_day_work FROM employee_schedules es WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ? AND '
+        . hr3_roster_published_sql('es'), [$me, $monthStart, $monthEnd]) as $row) {
+        $mine[$row['work_date']] = $row;
+    }
+    $myLeave = [];
+    foreach (hr_all("SELECT start_date, end_date FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date <= ? AND end_date >= ?", [$me, $monthEnd, $monthStart]) as $row) {
+        for ($d = max($row['start_date'], $monthStart); $d <= min($row['end_date'], $monthEnd); $d = date('Y-m-d', strtotime("$d +1 day"))) {
+            $myLeave[$d] = true;
+        }
+    }
+    $monthHolidays = array_column(hr_all("SELECT h.holiday_date, h.holiday_name, t.color_code, t.is_paid FROM holidays h JOIN holiday_types t ON t.holiday_type_id = h.holiday_type_id
+                                           WHERE h.holiday_date BETWEEN ? AND ? AND h.status = 'Active'", [$monthStart, $monthEnd]), null, 'holiday_date');
+    $allShifts = array_column(hr_all('SELECT shift_id, shift_code, name, start_time, end_time FROM shifts'), null, 'shift_id');
+    $icsUrl = app_url('/shift/download_calendar.php') . '?' . http_build_query(['employee_id' => $me, 'month' => $month, 'year' => $year]);
+    $absoluteIcs = (app_auth_https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $icsUrl;
+    $prev = date('Y-m', strtotime("$monthStart -1 month"));
+    $next = date('Y-m', strtotime("$monthStart +1 month"));
 }
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Shift and Schedule | Assign Shift'); ?>
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      lucide.createIcons();
-    });
-  </script>
-  <style>
-    table { border-collapse: collapse; width: 100%; }
-    th, td { border:1px solid #ddd; padding:8px; text-align:center; }
-    th { background:#f4f4f4; }
-    select { padding:5px; width:100%; }
-    .note-icon { cursor:pointer; color: #007bff; font-weight:bold; margin-left:5px; }
-    .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; transition: all 0.3s ease; }
-    .modal-content { background:#fff; padding:20px; border-radius:5px; width:300px; transform: translateY(-50px); transition: all 0.3s ease; }
-    .modal.show { display:flex; }
-    .modal.show .modal-content { transform: translateY(0); }
-
-    /* Holiday styles */
-    .holiday-badge {
-        transition: all 0.2s ease;
-    }
-    .holiday-badge:hover {
-        transform: scale(1.05);
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-    .holiday-cell {
-        transition: background-color 0.2s ease;
-    }
-    .holiday-cell:hover {
-        filter: brightness(0.95);
-    }
-    .schedule-highlight {
-        outline: 2px solid #f59e0b;
-        background-color: #fffbeb;
-    }
-    .shift-connection {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 16px;
-        border: 1px solid var(--success-border);
-        border-radius: 10px;
-        background: var(--success-bg);
-        color: var(--success-text);
-    }
-    .shift-connection > :is(i, svg) { flex-shrink: 0; width: 22px; height: 22px; }
-    .shift-connection p { margin: 2px 0 0; font-size: 13px; }
-    .shift-connect-action {
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-        padding: 11px 16px;
-        border: 1px solid #414cc2;
-        border-radius: 8px;
-        background: #4e5ad1;
-        color: #fff;
-        font-weight: 600;
-    }
-    .shift-connect-action:hover { background: #414cc2; }
-    .shift-connect-help { margin-top: 8px; color: var(--muted); font-size: 13px; }
-    .shift-holidays {
-        background: var(--warning-bg);
-        border: 1px solid var(--warning-border);
-        color: var(--text);
-    }
-    #filterFormContainer > div { min-width: 0; }
-    .schedule-table-scroll { width: 100%; max-width: 100%; min-width: 0; }
-    #scheduleTable { min-width: 1040px; }
-    #scheduleTable :is(th, td) { border-color: var(--border); }
-    #scheduleTable :is(th, td):first-child { text-align: left; }
-    #scheduleTable tbody td:first-child { white-space: normal; overflow-wrap: anywhere; }
-    #scheduleTable thead th { background: var(--surface-muted); color: var(--text); }
-    #scheduleTable thead th .text-gray-500 { color: var(--muted); }
-    #zoomModal > .schedule-zoom-panel {
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        max-height: 100%;
-        overflow: hidden;
-    }
-    #zoomModal .ui-modal-header { flex: 0 0 auto; margin-bottom: 0; }
-    #zoomContent { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; }
-    #zoomContent > .schedule-table-scroll { flex: 1 1 auto; overflow: auto !important; overscroll-behavior: contain; }
-
-        .shift-roster { max-width: 1600px; margin-inline: auto; }
-        .shift-roster .na-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-panel, 0 4px 18px rgb(15 23 42 / .05)); }
-        .shift-roster .na-filter { background: var(--surface-muted); border: 1px solid var(--border); border-radius: 14px; }
-        .shift-roster .na-field { display: grid; gap: 6px; min-width: 0; }
-        .shift-roster .na-field label { font-size: 13px; font-weight: 650; color: var(--text); }
-        .shift-roster .na-field select, .shift-roster .na-field input { min-height: 44px; width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 9px; color: var(--text); background: var(--surface); }
-        .shift-roster .na-field select:focus, .shift-roster .na-field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-        .shift-roster .na-stat { min-height: 104px; padding: 17px 19px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-        .shift-roster .na-stat-label { color: var(--muted); font-size: 12px; font-weight: 650; }
-        .shift-roster .na-stat-value { margin-top: 4px; color: var(--text); font-size: 27px; line-height: 1.2; font-weight: 750; font-variant-numeric: tabular-nums; }
-        .shift-roster .na-table-wrap { width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 12px; overscroll-behavior: contain; }
-        .shift-roster #assignScheduleTable { width: 100%; min-width: 1120px; border-collapse: separate; border-spacing: 0; color: var(--text); }
-        .shift-roster #assignScheduleTable th, .shift-roster #assignScheduleTable td { padding: 10px 8px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: center; vertical-align: middle; }
-        .shift-roster #assignScheduleTable th { position: sticky; top: 0; z-index: 2; background: var(--surface-muted); font-size: 13px; }
-        .shift-roster #assignScheduleTable tbody tr:last-child td { border-bottom: 0; }
-        .shift-roster #assignScheduleTable tr > :last-child { border-right: 0; }
-        .shift-roster #assignScheduleTable .na-employee-head, .shift-roster #assignScheduleTable .na-employee-cell { position: sticky; left: 0; z-index: 3; min-width: 220px; text-align: left; background: var(--surface); }
-        .shift-roster #assignScheduleTable .na-employee-head { z-index: 4; background: var(--surface-muted); }
-        .shift-roster #assignScheduleTable .na-day-head { min-width: 128px; }
-        .shift-roster .na-day-count { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; font-weight: 500; }
-        .shift-roster .na-employee-name { font-weight: 650; }
-        .shift-roster .na-employee-code { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
-        .shift-roster .na-shift-select { min-height: 40px; width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); background: var(--surface); font-size: 12px; }
-        .shift-roster .na-shift-select.is-assigned { border-color: var(--info-border); background: var(--info-bg); }
-        .shift-roster .na-shift-select:disabled { cursor: not-allowed; opacity: .75; }
-        .shift-roster .na-cell-status { min-height: 15px; display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
-        .shift-roster .na-cell-status.is-error { color: var(--danger-text); }
-        .shift-roster .na-cell-status.is-saved { color: var(--success-text); }
-        .shift-roster .na-note-button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; padding: 3px 7px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; font-size: 10px; cursor: pointer; }
-        .shift-roster .na-note-button:hover, .shift-roster .na-note-button.has-note { color: var(--accent); background: var(--accent-soft); }
-        .shift-roster .na-note-button svg { width: 13px; height: 13px; }
-        .shift-roster .na-table-wrap:fullscreen { padding: 18px; border: 0; border-radius: 0; background: var(--surface); }
-        .shift-roster .na-table-wrap:fullscreen #assignScheduleTable { min-width: 100%; }
-        .shift-roster .na-fullscreen-toolbar { display: none; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; color: var(--text); }
-        .shift-roster .na-table-wrap:fullscreen .na-fullscreen-toolbar { display: flex; }
-        .shift-roster .na-day-checks { display: flex; flex-wrap: wrap; gap: 7px; }
-        .shift-roster .na-day-check { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 68px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
-        .shift-roster .na-day-check:hover { border-color: var(--accent); background: var(--surface-muted); }
-        .shift-roster .na-day-check:focus-within { border-color: #64748b; box-shadow: 0 0 0 2px rgb(71 85 105 / .14); }
-        .shift-roster .na-day-check.is-selected { border-color: #64748b; background: color-mix(in srgb, #64748b 8%, var(--surface)); }
-        .shift-roster .na-day-check .na-checkbox { flex: 0 0 16px; width: 16px; height: 16px; margin: 0; accent-color: #475569; outline: none; outline-offset: 0; }
-        .shift-roster .na-day-check .na-checkbox:focus-visible { outline: none; }
-        .shift-roster .na-quick-actions { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(350px, 2fr) auto; gap: 14px; align-items: end; }
-        .shift-roster .na-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 650; cursor: pointer; }
-        .shift-roster .na-button:hover { background: var(--surface-muted); }
-        .shift-roster .na-button-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
-        .shift-roster .na-button-primary:hover { filter: brightness(.96); background: var(--accent); }
-        .shift-roster .na-button:disabled { opacity: .55; cursor: not-allowed; }
-        .na-roster-modal .na-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 650; cursor: pointer; }
-        .na-roster-modal .na-button-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
-        .na-roster-modal .na-button:disabled { opacity: .55; cursor: not-allowed; }
-        .shift-roster .na-empty { padding: 42px 18px; text-align: center; color: var(--muted); }
-        .shift-roster .na-empty strong { display: block; margin-bottom: 6px; color: var(--text); font-size: 17px; }
-        .shift-roster .na-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-        .shift-roster .na-week-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-        .shift-roster .na-checkbox { width: 17px; height: 17px; accent-color: var(--accent); }
-        @media (max-width: 900px) { .shift-roster .na-quick-actions { grid-template-columns: 1fr; } }
-        @media (max-width: 640px) { .shift-roster #assignScheduleTable { min-width: 1000px; } .shift-roster .na-card { border-radius: 14px; } }
-
-  </style>
-</head>
+<head><?php hr_head($isManager ? 'Roster' : 'My schedule'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Shift and Schedule | Assign Shift', 'shift'); ?>
+<?php hr_shell_open('Shift and schedule', 'shift'); ?>
 
+<?php if (!empty($discord['discord_id'])): ?>
+  <div class="hr-alert hr-alert-success">Discord connected: you receive automatic shift notifications.</div>
+<?php else: ?>
+  <div class="hr-alert hr-alert-info">Get automatic shift notifications through Discord.
+    <a class="hr-link" href="<?= hr_e($discordLink) ?>" target="_blank" rel="noopener noreferrer"><strong>Connect with Discord</strong></a></div>
+<?php endif; ?>
 
-        <div class="hr-card page-panel">
-          <?php
-          if (session_status() === PHP_SESSION_NONE) {
-              session_start();
-          }
+<?php if ($isManager): ?>
+<div class="hr-grid hr-grid-4">
+  <?= erp_stat('Employees', (string) (int) ($stats['employees'] ?? 0), $ownDepartment ? 'In your department' : 'All departments') ?>
+  <?= erp_stat('Scheduled today', (string) (int) ($stats['today'] ?? 0), 'No shift today: ' . max(0, (int) ($stats['employees'] ?? 0) - (int) ($stats['today'] ?? 0))) ?>
+  <?= erp_stat('Scheduled this week', (string) (int) ($stats['week'] ?? 0), 'No shift this week: ' . max(0, (int) ($stats['employees'] ?? 0) - (int) ($stats['week'] ?? 0))) ?>
+  <?= erp_stat('This roster', $department === '' ? '—' : ($published ? 'Published' : 'Draft'), $department === '' ? 'Choose a team' : 'Week of ' . hr_date($monday)) ?>
+</div>
 
-          $employee_id = $_SESSION['employee_id'] ?? null;
-          if (!$employee_id) {
-              die("Error: employee_id not found in session.");
-          }
-
-          // Check if employee is already connected to Discord
-          $discord_data = hr_one("SELECT discord_id FROM employee_discord WHERE employee_id=?", [(string) $employee_id]);
-
-          $connected = !empty($discord_data['discord_id']); // true if linked
-
-          // Bot / App Info
-          $client_id    = '1418948681310404670';
-          $redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php';
-          $permissions  = '2147592672'; // Send messages, embeds, manage messages, use slash commands
-          $scope        = 'identify%20bot%20applications.commands'; // Scopes: identify + bot + slash commands
-
-          // Employee Connect Link
-          $discord_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_id
-                        . '&redirect_uri=' . urlencode($redirect_uri)
-                        . '&response_type=code'
-                        . '&scope=' . $scope
-                        . '&permissions=' . $permissions
-                        . '&state=' . urlencode($employee_id);
-          ?>
-
-          <?php if ($connected): ?>
-            <div class="shift-connection" role="status">
-              <i data-lucide="check-circle" aria-hidden="true"></i>
-              <div>
-                <strong>Discord connected</strong>
-                <p>You will receive automatic shift notifications.</p>
-              </div>
-            </div>
-          <?php else: ?>
-            <!-- Connect with Discord -->
-            <a 
-              href="<?= htmlspecialchars($discord_link) ?>" 
-              target="_blank" rel="noopener noreferrer"
-              class="discord-btn shift-connect-action"
-            >
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
-              </svg>
-              Connect with Discord
-
-            </a>
-            <p class="shift-connect-help">Get automatic shift notifications through Discord.</p>
-          <?php endif; ?>
-
-          <?php
-          
-          if ($accessScope !== 'own'): 
-          ?>
-
-          <?php
-            // --- INITIAL DASHBOARD METRICS (for first page load) ---
-            $today = date("Y-m-d");
-
-
-            $empCount = hr_val("SELECT COUNT(*) AS total FROM employees") ?? 0;
-
-            $totalSchedToday = hr_val("
-              SELECT COUNT(DISTINCT employee_id) AS total_sched
-              FROM employee_schedules
-              WHERE work_date = ?
-            ", [$today]) ?? 0;
-
-            $noShiftToday = max(0, $empCount - $totalSchedToday);
-          ?>
-
-          <!-- Dashboard Cards -->
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-            
-            <!-- Card: Employees -->
-            <div class="hr-stat stat-card flex items-center justify-between">
-              <div>
-                <h3 class="hr-stat-label">Total Employees</h3>
-                <p id="empCount" class="hr-stat-value"><?= $empCount ?></p>
-              </div>
-              <i data-lucide="users" class="w-10 h-10 text-blue-500"></i>
-            </div>
-
-            <!-- Card: Scheduled Today -->
-            <div class="hr-stat stat-card flex items-center justify-between">
-              <div>
-                <h3 class="hr-stat-label">Scheduled Today</h3>
-                <p id="totalSchedToday" class="hr-stat-value"><?= $totalSchedToday ?></p>
-              </div>
-              <i data-lucide="calendar" class="w-10 h-10 text-green-500"></i>
-            </div>
-
-            <!-- Card: No Shift Today -->
-            <div class="hr-stat stat-card flex items-center justify-between">
-              <div>
-                <h3 class="hr-stat-label">No Shift Today</h3>
-                <p id="noShiftToday" class="hr-stat-value"><?= $noShiftToday ?></p>
-              </div>
-              <i data-lucide="ban" class="w-10 h-10 text-red-500"></i>
-            </div>
-          </div>
-
-          <?php include __DIR__ . '/../../resources/views/partials/shift-assignment-roster.php'; ?>
-
-          <?php 
-          else: 
-            // Employee view (unchanged)
-            if ($accessScope === 'own'):
-              error_reporting(E_ALL);
-
-              if (session_status() === PHP_SESSION_NONE) {
-                  session_start();
-              }
-
-              if (!isset($_SESSION['employee_id'])) {
-                  header("Location: ../index.php");
-                  exit;
-              }
-
-              $loggedInUserId = $_SESSION['employee_id'];
-              $loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
-
-              // Get current month/year from GET or default
-              $year  = $_GET['year'] ?? date('Y');
-              $month = $_GET['month'] ?? date('m');
-              $month_start = date('Y-m-01', strtotime("$year-$month-01"));
-              $month_end   = date('Y-m-t', strtotime($month_start));
-
-              // Previous & next month
-              $prevMonth = date('Y-m', strtotime("$month_start -1 month"));
-              $nextMonth = date('Y-m', strtotime("$month_start +1 month"));
-
-
-              // Fetch shifts
-              $shiftsArray = [];
-              $shiftsRows = hr_all("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time");
-              $shiftColors = ['Off'=>'red-400'];
-              $colorPool = ['blue-400','green-400','orange-400','violet-400','pink-400','indigo-400','yellow-400'];
-
-              foreach($shiftsRows as $row){
-                  $shiftsArray[$row['shift_id']] = $row;
-                  $code = strtoupper($row['shift_code']);
-                  if(!isset($shiftColors[$code])) {
-                      $shiftColors[$code] = array_shift($colorPool) ?? 'gray-400';
-                  }
-              }
-
-              // Generate all days in month
-              $period = new DatePeriod(new DateTime($month_start), new DateInterval('P1D'), (new DateTime($month_end))->modify('+1 day'));
-              $days = [];
-              foreach ($period as $dt) $days[] = $dt->format('Y-m-d');
-
-              // Fetch employee info
-              require_once __DIR__ . '/../../app/Support/hr.php'; // prepared queries (hr_one / hr_q)
-              $employee = hr_one("SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname FROM employees WHERE employee_id = ?", [(string) $loggedInUserId]);
-
-              // Fetch schedules & notes
-              $schedules = [];
-              $notes = [];
-              // Staff see only published weeks (app/Support/hr3/roster.php); a draft week shows a note instead.
-              require_once __DIR__ . '/../../app/Support/hr3/roster.php';
-              $draftWeeks = hr3_roster_draft_weeks((string) $loggedInUserId, $month_start, $month_end);
-              $scheduleRows = hr_all("SELECT es.employee_id, es.shift_id, es.work_date, es.notes FROM employee_schedules es WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ? AND "
-                  . hr3_roster_published_sql('es'), [(string) $loggedInUserId, $month_start, $month_end]);
-              foreach($scheduleRows as $row){
-                  $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
-                  $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
-              }
-
-              // Fetch approved leaves
-              $leaves = [];
-              $leaveRows = hr_all("SELECT employee_id, start_date, end_date FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date <= ? AND end_date >= ?",
-                  [(string) $loggedInUserId, $month_end, $month_start]);
-              foreach($leaveRows as $row){
-                  $start = strtotime($row['start_date']);
-                  $end = strtotime($row['end_date']);
-                  while($start <= $end){
-                      $leaves[$row['employee_id']][date('Y-m-d',$start)] = true;
-                      $start = strtotime('+1 day',$start);
-                  }
-              }
-              
-              // Fetch holidays for the month
-              $holidays_by_date = [];
-              $holidayRows = hr_all("
-                  SELECT h.*, ht.type_name, ht.color_code, ht.is_paid
-                  FROM holidays h
-                  JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
-                  WHERE h.holiday_date BETWEEN ? AND ?
-                  AND h.status = 'Active'
-                  ORDER BY h.holiday_date ASC
-              ", [$month_start, $month_end]);
-              
-              foreach ($holidayRows as $row) {
-                  $holidays_by_date[$row['holiday_date']] = $row;
-              }
-          ?>
-
-  <?php if($employee): ?>
-<div class="hr-card">
-    <?php if (!empty($draftWeeks)): ?>
-      <div class="hr-alert hr-alert-info" style="margin-bottom:12px">Not published yet: the week<?= count($draftWeeks) > 1 ? 's' : '' ?> of
-        <?= htmlspecialchars(implode(', ', array_map(static fn ($m) => date('M j', strtotime($m)), $draftWeeks))) ?>. Your manager sends your schedule when it is ready.</div>
-    <?php endif; ?>
-    <!-- Calendar Navigation with Google Calendar Buttons -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
-        <div class="flex items-center space-x-2">
-            <a href="?month=<?= date('m', strtotime($prevMonth)) ?>&year=<?= date('Y', strtotime($prevMonth)) ?>" 
-               class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 transition">&larr; Previous</a>
-            <h2 class="hr-card-title"><?= date('F Y', strtotime($month_start)) ?></h2>
-            <a href="?month=<?= date('m', strtotime($nextMonth)) ?>&year=<?= date('Y', strtotime($nextMonth)) ?>" 
-               class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 transition">Next &rarr;</a>
-        </div>
-        
-        <!-- Google Calendar Sync Buttons -->
-        <div class="flex flex-wrap gap-2">
-            <button onclick="exportToGoogleCalendar()" 
-                    class="flex items-center px-4 py-2 bg-[#4285F4] text-white rounded-lg hover:bg-[#3367D6] transition-all duration-300 transform hover:scale-105 shadow-md">
-                <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V9h14v10zM7 11h5v5H7v-5z"/>
-                </svg>
-                Add to Google Calendar
-            </button>
-            
-            <button onclick="downloadICS()" 
-                    class="flex items-center px-4 py-2 bg-[#34A853] text-white rounded-lg hover:bg-[#2E7D32] transition-all duration-300 transform hover:scale-105 shadow-md">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                </svg>
-                Download ICS File
-            </button>
-            
-            <button onclick="syncWithDeviceCalendar()" 
-                    class="flex items-center px-4 py-2 bg-[#EA4335] text-white rounded-lg hover:bg-[#C62828] transition-all duration-300 transform hover:scale-105 shadow-md">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                Sync to Device
-            </button>
-        </div>
+<section class="hr-card">
+  <div class="hr-card-title">Weekly team roster <small><?= hr_e(hr_date($monday)) ?> – <?= hr_e(hr_date(date('Y-m-d', strtotime("$monday +6 days")))) ?></small></div>
+  <form method="get" class="hr-filters">
+    <label class="hr-field"><span>Department</span><select name="department" onchange="this.form.submit()" <?= $ownDepartment ? 'disabled' : '' ?>>
+      <?= hr_options_map(array_column($departments, 'name', 'department_id'), $department, true, 'Select department…') ?></select></label>
+    <label class="hr-field"><span>Position</span><select name="role" onchange="this.form.submit()">
+      <?= hr_options_map(array_column($positions, 'title', 'position_id'), $position, true, $positions ? 'Select position…' : 'Choose a department first') ?></select></label>
+    <label class="hr-field"><span>Week of</span><input type="date" name="week_start" value="<?= hr_e($monday) ?>" onchange="this.form.submit()"></label>
+    <div class="hr-actions">
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self($keep + ['week_start' => date('Y-m-d', strtotime("$monday -7 days"))])) ?>" aria-label="Previous week">‹ Previous</a>
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self($keep)) ?>">This week</a>
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self($keep + ['week_start' => date('Y-m-d', strtotime("$monday +7 days"))])) ?>" aria-label="Next week">Next ›</a>
     </div>
-    
-    <!-- Holiday Banner for the Month -->
-    <?php if (!empty($holidays_by_date)): ?>
-    <div class="shift-holidays mb-4 p-3 rounded-lg">
-        <h3 class="text-sm font-semibold text-gray-700 flex items-center mb-2">
-            <i data-lucide="calendar-check" class="w-4 h-4 mr-1 text-red-500"></i>
-            Holidays This Month:
-        </h3>
-        <div class="flex flex-wrap gap-2">
-            <?php foreach ($holidays_by_date as $date => $holiday): ?>
-            <div class="holiday-badge flex items-center px-3 py-1.5 rounded-full text-xs font-medium text-white shadow-sm" 
-                 style="background-color: <?= $holiday['color_code'] ?>">
-                <span><?= date('M d', strtotime($date)) ?>: <?= htmlspecialchars($holiday['holiday_name']) ?></span>
-                <?php if ($holiday['is_paid']): ?>
-                    <span class="ml-2 px-1.5 py-0.5 bg-white/30 rounded-full text-[10px]">Paid</span>
-                <?php endif; ?>
-            </div>
-            <?php endforeach; ?>
-        </div>
-    </div>
-    <?php endif; ?>
+  </form>
+  <?php if ($department !== '' && !$published): ?>
+    <div class="hr-alert hr-alert-info">Draft: employees see this week once it is published. <a class="hr-link" href="<?= hr_e(app_url('/shift/publish.php')) ?>">Publish roster</a></div>
+  <?php endif; ?>
+</section>
 
-    <!-- Weekday headers -->
-    <div class="grid grid-cols-7 text-center font-semibold text-gray-700 border-b pb-2">
-        <?php foreach(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] as $wd): ?>
-            <div><?= $wd ?></div>
+<?php if ($week['employees']): ?>
+<div class="hr-split hr-split-form">
+  <section class="hr-card">
+    <div class="hr-card-title">Schedule <small>
+      <a class="hr-link" href="<?= hr_e(app_url('/shift/pdfreport.php') . '?' . http_build_query(['department' => $department, 'role' => $position, 'week_start' => $monday])) ?>" target="_blank" rel="noopener">PDF</a></small></div>
+    <form method="post" id="rosterForm"><?= hr_csrf_field() ?>
+      <input type="hidden" name="department" value="<?= hr_e($department) ?>"><input type="hidden" name="role" value="<?= hr_e($position) ?>"><input type="hidden" name="week_start" value="<?= hr_e($monday) ?>">
+      <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr>
+        <th style="min-width:180px">Employee</th>
+        <?php foreach ($week['days'] as $d): $h = $week['holidays'][$d] ?? null; ?>
+          <th style="min-width:150px<?= $h && preg_match('/^#[0-9a-fA-F]{6}$/', (string) $h['color_code']) ? ';border-top:3px solid ' . $h['color_code'] : '' ?>"><?= date('D', strtotime($d)) ?> <?= date('M j', strtotime($d)) ?>
+            <?= $h ? '<br><small class="hr-muted">' . hr_e($h['holiday_name']) . ((int) $h['is_paid'] ? '' : ' (unpaid)') . '</small>' : '' ?></th>
         <?php endforeach; ?>
+      </tr></thead><tbody>
+      <?php foreach ($week['employees'] as $e): $id = (string) $e['employee_id']; ?>
+        <tr>
+          <td data-label="Employee"><label class="hr-check"><input type="checkbox" name="employees[]" value="<?= hr_e($id) ?>">
+            <span><strong><?= hr_e($e['fullname']) ?></strong><?= $e['employee_code'] ? '<br><small class="hr-muted">' . hr_e($e['employee_code']) . '</small>' : '' ?></span></label></td>
+          <?php foreach ($week['days'] as $d):
+              $value = (string) ($week['cells'][$id][$d] ?? '');
+              $locked = roster_locked($week, $id, $d);
+              $h = $week['holidays'][$d] ?? null; ?>
+            <td data-label="<?= date('D M j', strtotime($d)) ?>">
+              <?php if ($locked): ?>
+                <span class="hr-badge hr-badge-neutral"><?= !empty($week['leave'][$id][$d]) ? 'On leave' : 'Unpaid holiday' ?></span>
+              <?php else: ?>
+                <select class="hr-input" name="cell[<?= hr_e($id) ?>][<?= $d ?>]" aria-label="<?= hr_e($e['fullname']) ?> · <?= date('l M j', strtotime($d)) ?>">
+                  <option value=""><?= $h ? 'Holiday · Off' : 'Off' ?></option>
+                  <option value="rest" <?= $value === 'rest' ? 'selected' : '' ?>>Rest day</option>
+                  <?php foreach ($shifts as $s): ?><option value="<?= hr_e($s['shift_id']) ?>" <?= $value === (string) $s['shift_id'] ? 'selected' : '' ?>><?= hr_e($shiftLabel($s)) ?></option><?php endforeach; ?>
+                </select>
+                <?= !empty($week['restWork'][$id][$d]) ? '<small class="hr-muted">Rest-day work</small>' : '' ?>
+              <?php endif; ?>
+              <input class="hr-input" name="note[<?= hr_e($id) ?>][<?= $d ?>]" maxlength="500" placeholder="Note" value="<?= hr_e($week['notes'][$id][$d] ?? '') ?>" aria-label="Note for <?= hr_e($e['fullname']) ?> on <?= date('M j', strtotime($d)) ?>" style="margin-top:4px;font-size:12px">
+            </td>
+          <?php endforeach; ?>
+        </tr>
+      <?php endforeach; ?>
+      </tbody></table></div>
+      <div class="hr-actions" style="margin-top:12px"><button class="ui-button ui-button-primary" type="submit" name="action" value="save">Save changes</button>
+        <span class="hr-muted">Only changed cells are saved. Each is checked: leave, clock-ins, payroll, rest between shifts.</span></div>
+    </form>
+  </section>
+
+  <aside class="hr-card">
+    <div class="hr-card-title">Quick fill</div>
+    <div class="hr-form">
+      <label class="hr-field"><span>Value</span><select name="fill_value" form="rosterForm"><option value="">Off / remove shift</option><option value="rest">Rest day</option>
+        <?php foreach ($shifts as $s): ?><option value="<?= hr_e($s['shift_id']) ?>"><?= hr_e($shiftLabel($s)) ?></option><?php endforeach; ?></select></label>
+      <fieldset class="hr-field"><span>Days</span><div class="hr-actions" style="gap:12px">
+        <?php foreach ($week['days'] as $i => $d): ?><label class="hr-check"><input type="checkbox" name="fill_days[]" value="<?= $i ?>" form="rosterForm"> <span><?= date('D', strtotime($d)) ?></span></label><?php endforeach; ?>
+      </div></fieldset>
+      <p class="hr-muted" style="margin:0">Tick the employees in the grid. Unsaved changes in the grid are not kept.</p>
+      <button class="ui-button ui-button-primary" type="submit" form="rosterForm" name="action" value="fill" data-ui-confirm="Fill the ticked cells?" data-ui-confirm-message="The value is saved for the ticked employees on the ticked days." data-ui-confirm-accept="Fill">Apply to ticked</button>
+      <hr style="border:0;border-top:1px solid var(--border);margin:4px 0">
+      <button class="ui-button ui-button-secondary" type="submit" form="rosterForm" name="action" value="copy" data-ui-confirm="Copy last week into this week?" data-ui-confirm-message="Every editable cell gets last week's value for the same day." data-ui-confirm-accept="Copy week">Copy previous week</button>
     </div>
-
-  <!-- Calendar grid - Mobile Responsive -->
-<div class="grid grid-cols-7 gap-1 sm:gap-2 mt-2">
-    <?php
-    $firstDayWeek = date('w', strtotime($month_start));
-    for($i=0;$i<$firstDayWeek;$i++){
-        echo '<div class="border rounded p-1 sm:p-2 bg-gray-50 min-h-[60px] sm:min-h-[80px]"></div>';
-    }
-
-    foreach($days as $day):
-        $shift_id = $schedules[$employee['employee_id']][$day] ?? '';
-        $note_text = $notes[$employee['employee_id']][$day] ?? '';
-        $isLeave = isset($leaves[$employee['employee_id']][$day]);
-        $isHoliday = isset($holidays_by_date[$day]);
-        $holiday = $isHoliday ? $holidays_by_date[$day] : null;
-
-        if($isLeave){
-            $shiftCode = 'Leave';
-            $shiftTime = '';
-            $shiftColor = 'red-400';
-            $bgClass = 'bg-red-400';
-            $eventTitle = 'On Leave';
-            $displayText = 'Leave';
-            $mobileText = 'L';
-        } elseif($isHoliday && !$holiday['is_paid']) {
-            $shiftCode = 'Holiday';
-            $shiftTime = '(Unpaid)';
-            $shiftColor = 'gray-400';
-            $bgClass = 'bg-gray-400';
-            $eventTitle = $holiday['holiday_name'] . ' (Unpaid Holiday)';
-            $displayText = 'Holiday';
-            $mobileText = 'H';
-        } elseif($isHoliday) {
-            $shiftCode = $holiday['holiday_name'];
-            $shiftTime = '(Paid)';
-            $shiftColor = substr($holiday['color_code'], 1);
-            $bgClass = '';
-            $eventTitle = $holiday['holiday_name'] . ' (Paid Holiday)';
-            $displayText = $holiday['short_name'] ?? substr($holiday['holiday_name'], 0, 3);
-            $mobileText = $holiday['short_code'] ?? substr($holiday['holiday_name'], 0, 1);
-        } elseif($shift_id){
-            $shiftCode = strtoupper($shiftsArray[$shift_id]['shift_code']);
-            $shiftTime = $shiftsArray[$shift_id]['start_time'].' - '.$shiftsArray[$shift_id]['end_time'];
-            $shiftColor = $shiftColors[$shiftCode] ?? 'gray-300';
-            $bgClass = "bg-$shiftColor";
-            $eventTitle = "Shift: $shiftCode";
-            $displayText = $shiftCode;
-            $mobileText = $shiftCode;
-        } else {
-            $shiftCode = 'Off';
-            $shiftTime = '';
-            $shiftColor = $shiftColors['Off'];
-            $bgClass = "bg-$shiftColor";
-            $eventTitle = 'Day Off';
-            $displayText = 'Off';
-            $mobileText = 'O';
-        }
-
-        $isWeekend = in_array(date('N', strtotime($day)), [6,7]);
-        
-        // Cell background for holidays
-        $cellBgStyle = '';
-        if ($isHoliday && !$isLeave) {
-            $cellBgStyle = 'style="background-color: ' . $holiday['color_code'] . '10;"';
-        }
-        
-        // Add data attributes for calendar export
-        $calendarData = htmlspecialchars(json_encode([
-            'date' => $day,
-            'title' => $eventTitle,
-            'shift' => $shiftCode,
-            'time' => $shiftTime,
-            'notes' => $note_text,
-            'is_holiday' => $isHoliday,
-            'is_leave' => $isLeave
-        ]));
-    ?>
-    
-    <div class="border rounded-lg p-1 sm:p-2 flex flex-col items-center <?= $isWeekend?'bg-gray-50':'' ?>" 
-         <?= $cellBgStyle ?>
-         data-calendar-event="<?= $calendarData ?>">
-        
-        <!-- Date display -->
-        <div class="text-xs text-gray-500 mb-0.5 sm:mb-1"><?= date('j', strtotime($day)) ?></div>
-        
-        <!-- Desktop view (hidden on mobile) -->
-        <div class="hidden sm:flex sm:flex-col w-full">
-            <?php if ($isHoliday && !$isLeave): ?>
-            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center cursor-pointer hover:opacity-90 transition" 
-                 style="background-color: <?= $holiday['color_code'] ?>"
-                 onclick="showEventDetails(<?= $calendarData ?>)">
-                <div class="truncate"><?= htmlspecialchars($displayText) ?></div>
-                <?php if($holiday['is_paid']): ?>
-                <div class="text-xs mt-1 opacity-90">Paid</div>
-                <?php endif; ?>
-            </div>
-            <?php elseif($isLeave): ?>
-            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center <?= $bgClass ?> cursor-pointer hover:opacity-90 transition"
-                 onclick="showEventDetails(<?= $calendarData ?>)">
-                <div>Leave</div>
-            </div>
-            <?php elseif($shift_id): ?>
-            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center <?= $bgClass ?> cursor-pointer hover:opacity-90 transition"
-                 onclick="showEventDetails(<?= $calendarData ?>)">
-                <div class="truncate"><?= $displayText ?></div>
-                <?php if($shiftTime): ?>
-                <div class="text-xs mt-1 truncate hidden md:block"><?= $shiftTime ?></div>
-                <?php endif; ?>
-            </div>
-            <?php else: ?>
-            <div class="text-sm font-medium text-white px-2 py-1 rounded w-full text-center <?= $bgClass ?> cursor-pointer hover:opacity-90 transition"
-                 onclick="showEventDetails(<?= $calendarData ?>)">
-                <div>Off</div>
-            </div>
-            <?php endif; ?>
-            
-            <?php if($note_text): ?>
-            <button type="button" class="ui-action-icon ui-action ui-action-view mt-1"
-                onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')" data-ui-action="view" title="View shift note" aria-label="View shift note">
-                <i data-lucide="file-text" aria-hidden="true"></i>
-            </button>
-            <?php endif; ?>
-        </div>
-        
-        <!-- Mobile view (visible only on mobile) -->
-        <div class="sm:hidden flex flex-col items-center w-full">
-            <?php if ($isHoliday && !$isLeave): ?>
-            <div class="text-xs font-medium text-white px-1 py-0.5 rounded w-full text-center cursor-pointer hover:opacity-90 transition" 
-                 style="background-color: <?= $holiday['color_code'] ?>"
-                 onclick="showEventDetails(<?= $calendarData ?>)"
-                 title="<?= htmlspecialchars($holiday['holiday_name']) ?>">
-                <?= htmlspecialchars($mobileText) ?>
-            </div>
-            <?php elseif($isLeave): ?>
-            <div class="text-xs font-medium text-white px-1 py-0.5 rounded w-full text-center bg-red-400 cursor-pointer hover:opacity-90 transition"
-                 onclick="showEventDetails(<?= $calendarData ?>)"
-                 title="On Leave">
-                L
-            </div>
-            <?php elseif($shift_id): ?>
-            <div class="text-xs font-medium text-white px-1 py-0.5 rounded w-full text-center <?= $bgClass ?> cursor-pointer hover:opacity-90 transition"
-                 onclick="showEventDetails(<?= $calendarData ?>)"
-                 title="<?= $shiftCode ?> <?= $shiftTime ?>">
-                <?= htmlspecialchars($mobileText) ?>
-            </div>
-            <?php else: ?>
-            <div class="text-xs font-medium text-white px-1 py-0.5 rounded w-full text-center bg-red-400 cursor-pointer hover:opacity-90 transition"
-                 onclick="showEventDetails(<?= $calendarData ?>)"
-                 title="Day Off">
-                O
-            </div>
-            <?php endif; ?>
-            
-            <?php if($note_text): ?>
-            <button type="button" class="ui-action-icon ui-action ui-action-view mt-0.5"
-                onclick="openNoteModal('<?= $employee['employee_id'] ?>','<?= $day ?>','<?= htmlspecialchars($note_text,ENT_QUOTES) ?>')"
-                title="View shift note" data-ui-action="view" aria-label="View shift note">
-                <i data-lucide="file-text" aria-hidden="true"></i>
-            </button>
-            <?php endif; ?>
-        </div>
-    </div>
-    <?php endforeach; ?>
+  </aside>
 </div>
+<?php elseif ($position !== ''): ?>
+  <div class="hr-card"><?= '<p class="hr-muted" style="margin:0">There are no employees in this department and position.</p>' ?></div>
+<?php endif; ?>
 
-<!-- Add this CSS to your stylesheet -->
-<style>
-/* Ensure touch targets are at least 44px for mobile */
-@media (max-width: 640px) {
-    .grid > div {
-        touch-action: manipulation;
-    }
-    
-    .grid > div [onclick] {
-        min-height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    
-    /* Prevent text overflow on mobile */
-    .grid > div {
-        word-break: break-word;
-        overflow-wrap: break-word;
-    }
-}
-</style>
-
-<!-- Add this JavaScript for better mobile handling -->
-<script>
-// Enhance touch events for mobile
-document.addEventListener('DOMContentLoaded', function() {
-    if ('ontouchstart' in window) {
-        // Add active state for touch feedback
-        const touchElements = document.querySelectorAll('[onclick]');
-        touchElements.forEach(el => {
-            el.addEventListener('touchstart', function() {
-                this.style.opacity = '0.7';
-            });
-            el.addEventListener('touchend', function() {
-                this.style.opacity = '1';
-            });
-        });
-    }
-});
-
-// Make sure modal is mobile-friendly
-function showEventDetails(eventData) {
-    // Parse event data
-    const data = typeof eventData === 'string' ? JSON.parse(eventData) : eventData;
-    
-    // Format date for display
-    const date = new Date(data.date);
-    const formattedDate = date.toLocaleDateString('en-US', { 
-        weekday: 'short', 
-        year: 'numeric', 
-        month: 'short', 
-        day: 'numeric' 
-    });
-    
-    // Escape text from the schedule (titles and notes are typed by users).
-    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-    // Create modal content (found again by its id: the old ".bg-black" lookup never matched "bg-black/50")
-    let content = `
-        <div id="dayDetailsModal" class="ui-modal flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="dayDetailsTitle">
-            <div class="ui-modal-panel">
-                <h3 class="text-lg font-bold mb-2" id="dayDetailsTitle">${esc(formattedDate)}</h3>
-    `;
-    
-    if (data.is_holiday) {
-        content += `
-            <div class="mb-2">
-                <span class="font-semibold">Holiday:</span> ${esc(data.title)}
-            </div>
-        `;
-    } else if (data.is_leave) {
-        content += `
-            <div class="mb-2">
-                <span class="font-semibold">Leave:</span> ${esc(data.title)}
-            </div>
-        `;
-    } else {
-        content += `
-            <div class="mb-2">
-                <span class="font-semibold">Shift:</span> ${esc(data.shift)}
-            </div>
-            ${data.time ? `<div class="mb-2"><span class="font-semibold">Time:</span> ${esc(data.time)}</div>` : ''}
-        `;
-    }
-    
-    if (data.notes) {
-        content += `
-            <div class="mb-4">
-                <span class="font-semibold">Notes:</span>
-                <p class="mt-1 p-2 bg-gray-100 rounded">${esc(data.notes)}</p>
-            </div>
-        `;
-    }
-    
-    content += `
-                <button type="button" class="ui-button ui-button-primary mt-4 w-full" data-day-modal-close>
-                    Close
-                </button>
-            </div>
-        </div>
-    `;
-    
-    // Remove existing modal if any
-    const existingModal = document.getElementById('dayDetailsModal');
-    if (existingModal) {
-        existingModal.remove();
-    }
-    
-    // Add modal to body and let keyboard users close it with Escape
-    document.body.insertAdjacentHTML('beforeend', content);
-    // Listeners, not inline onclick: page scripts run in their own scope (page-runtime.js),
-    // so HTML inserted later cannot call closeModal() by name.
-    const dayModal = document.getElementById('dayDetailsModal');
-    dayModal.addEventListener('click', (e) => { if (e.target === dayModal) closeModal(); });
-    dayModal.querySelector('[data-day-modal-close]').addEventListener('click', () => closeModal());
-    dayModal.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
-    dayModal.querySelector('[data-day-modal-close]').focus();
-}
-
-function closeModal(event) {
-    if (event && event.target !== event.currentTarget) return;
-    const modal = document.getElementById('dayDetailsModal');
-    if (modal) {
-        modal.remove();
-    }
-}
-</script>
-
-    <!-- Shift Legend -->
-    <div class="mt-4 border-t pt-4">
-        <h3 class="font-semibold mb-2">Shift Legend</h3>
-        <div class="flex flex-wrap gap-2">
-            <?php foreach($shiftColors as $code => $color): ?>
-                <div class="flex items-center gap-1">
-                    <span class="w-4 h-4 rounded-full <?= "bg-$color" ?>"></span>
-                    <span class="text-sm"><?= $code ?></span>
-                </div>
-            <?php endforeach; ?>
-        </div>
-        
-        <?php if (!empty($holidays_by_date)): ?>
-        <div class="mt-3">
-            <h4 class="font-semibold text-sm mb-1">Holiday Types:</h4>
-            <div class="flex flex-wrap gap-2">
-                <?php 
-                $unique_holidays = [];
-                foreach ($holidays_by_date as $holiday) {
-                    $unique_holidays[$holiday['holiday_type_id']] = $holiday;
-                }
-                foreach ($unique_holidays as $holiday): 
-                ?>
-                <div class="flex items-center gap-1">
-                    <span class="w-4 h-4 rounded-full" style="background-color: <?= $holiday['color_code'] ?>"></span>
-                    <span class="text-sm"><?= htmlspecialchars($holiday['type_name']) ?>: <?= $holiday['is_paid'] ? 'Paid' : 'Unpaid' ?></span>
-                </div>
-                <?php endforeach; ?>
-            </div>
-        </div>
-        <?php endif; ?>
-    </div>
-</div>
-
-<!-- Event Details Modal -->
-<div id="eventDetailsModal" class="ui-modal fixed inset-0 bg-black/50 hidden items-center justify-center z-50" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
-    <div class="ui-modal-panel bg-white rounded-lg p-6 max-w-md w-full">
-        <div class="ui-modal-header flex justify-between items-center mb-4">
-            <h3 class="ui-modal-title text-xl font-semibold" id="eventTitle"></h3>
-            <button onclick="closeEventModal()" class="ui-button ui-button-secondary text-gray-500 hover:text-gray-700" data-ui-modal-close="" aria-label="Close dialog" type="button">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-            </button>
-        </div>
-        <div class="space-y-3">
-            <p><span class="font-medium">Date:</span> <span id="eventDate"></span></p>
-            <p><span class="font-medium">Shift:</span> <span id="eventShift"></span></p>
-            <p><span class="font-medium">Time:</span> <span id="eventTime"></span></p>
-            <p><span class="font-medium">Notes:</span> <span id="eventNotes"></span></p>
-        </div>
-        <div class="flex justify-end space-x-2 mt-6">
-            <button onclick="addToGoogleCalendarFromModal()" 
-                    class="px-4 py-2 bg-[#4285F4] text-white rounded-lg hover:bg-[#3367D6] transition">
-                Add to Google Calendar
-            </button>
-            <button onclick="closeEventModal()" 
-                    class="ui-button ui-button-secondary px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition" data-ui-modal-close="" aria-label="Close" type="button">
-                Close
-            </button>
-        </div>
-    </div>
-</div>
-
-<!-- Toast Notification Container -->
-<div id="toastContainer" class="fixed bottom-4 right-4 z-50"></div>
-
-<!-- Note Modal for Employee View -->
-<div id="employeeNoteModal" class="ui-modal fixed inset-0 bg-black/50 hidden items-center justify-center z-50" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="assignShift-employeeNoteModal-title">
-    <div class="ui-modal-panel bg-white rounded-lg p-4 w-11/12 max-w-md">
-        <h2 class="ui-modal-title text-lg font-semibold mb-2" id="assignShift-employeeNoteModal-title">Shift Note</h2>
-        <p id="employeeNoteContent" class="text-gray-700 whitespace-pre-wrap"></p>
-        <button onclick="closeEmployeeNoteModal()" class="ui-button ui-button-secondary mt-4 px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600" data-ui-modal-close="" aria-label="Close" type="button">Close</button>
-    </div>
-</div>
-
-          <script>
-          function openNoteModal(employeeId, date, note) {
-              const modal = document.getElementById('employeeNoteModal');
-              const content = document.getElementById('employeeNoteContent');
-              content.textContent = note || 'No notes for this shift.';
-              modal.classList.remove('hidden');
-              modal.classList.add('flex');
-          }
-          function closeEmployeeNoteModal() {
-              const modal = document.getElementById('employeeNoteModal');
-              modal.classList.add('hidden');
-              modal.classList.remove('flex');
-          }
-          </script>
-
-          <?php else: ?>
-          <p class="text-gray-600 italic">No schedule found for you.</p>
-          <?php endif; ?>
-          <?php
-          endif;
-          endif; 
-          ?>
-        </div>
-      <?php hr_shell_close(); ?>
+<?php else: ?>
+<section class="hr-card">
+  <div class="hr-card-title"><?= date('F Y', strtotime($monthStart)) ?>
+    <small class="hr-actions">
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self(['month' => substr($prev, 5), 'year' => substr($prev, 0, 4)])) ?>">‹ Previous</a>
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self(['month' => substr($next, 5), 'year' => substr($next, 0, 4)])) ?>">Next ›</a>
+    </small></div>
+  <?php if ($draftWeeks): ?>
+    <div class="hr-alert hr-alert-info">Not published yet: the week<?= count($draftWeeks) > 1 ? 's' : '' ?> of <?= hr_e(implode(', ', array_map(static fn ($m) => date('M j', strtotime($m)), $draftWeeks))) ?>. Your manager sends your schedule when it is ready.</div>
+  <?php endif; ?>
+  <div class="hr-actions" style="margin-bottom:12px">
+    <a class="ui-button ui-button-primary" href="<?= hr_e($icsUrl) ?>">Download ICS file</a>
+    <a class="ui-button ui-button-secondary" href="<?= hr_e('https://calendar.google.com/calendar/r?cid=' . rawurlencode($absoluteIcs)) ?>" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>
+    <a class="ui-button ui-button-secondary" href="<?= hr_e(preg_replace('/^https?:/', 'webcal:', $absoluteIcs)) ?>">Sync to device</a>
   </div>
+  <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr>
+    <?php foreach (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as $wd): ?><th><?= $wd ?></th><?php endforeach; ?></tr></thead><tbody>
+    <?php
+      $cells = array_merge(array_fill(0, (int) date('w', strtotime($monthStart)), null), array_map(static fn ($i) => date('Y-m-d', strtotime("$monthStart +$i days")), range(0, (int) date('t', strtotime($monthStart)) - 1)));
+      foreach (array_chunk(array_pad($cells, (int) ceil(count($cells) / 7) * 7, null), 7) as $row): ?>
+      <tr>
+      <?php foreach ($row as $d): ?>
+        <td style="vertical-align:top;min-width:110px<?= $d === date('Y-m-d') ? ';background:var(--accent-soft)' : '' ?>">
+        <?php if ($d !== null):
+            $s = $mine[$d] ?? null; $h = $monthHolidays[$d] ?? null; ?>
+          <strong><?= (int) date('j', strtotime($d)) ?></strong><br>
+          <?php if (!empty($myLeave[$d])): ?><span class="hr-badge hr-badge-info">On leave</span>
+          <?php elseif ($h && !(int) $h['is_paid']): ?><span class="hr-badge hr-badge-neutral"><?= hr_e($h['holiday_name']) ?> (unpaid)</span>
+          <?php elseif ($s && $s['status'] === 'scheduled' && isset($allShifts[$s['shift_id']])): $sh = $allShifts[$s['shift_id']]; ?>
+            <span class="hr-badge hr-badge-success"><?= hr_e($sh['shift_code']) ?></span><br><small><?= date('g:i A', strtotime($sh['start_time'])) ?>–<?= date('g:i A', strtotime($sh['end_time'])) ?></small>
+            <?= (int) $s['rest_day_work'] ? '<br><small class="hr-muted">Rest-day work</small>' : '' ?>
+          <?php elseif ($s && $s['status'] === 'rest_day'): ?><span class="hr-badge hr-badge-neutral">Rest day</span>
+          <?php else: ?><small class="hr-muted">Off</small><?php endif; ?>
+          <?= $h && (int) $h['is_paid'] ? '<br><small class="hr-muted">' . hr_e($h['holiday_name']) . '</small>' : '' ?>
+          <?= $s && $s['notes'] ? '<br><small>' . hr_e($s['notes']) . '</small>' : '' ?>
+        <?php endif; ?>
+        </td>
+      <?php endforeach; ?>
+      </tr>
+    <?php endforeach; ?>
+  </tbody></table></div>
+</section>
+<?php endif; ?>
 
-  <script>
-  // Dashboard stats refresh
-  document.addEventListener("DOMContentLoaded", function () {
-    lucide.createIcons();
-  });
-
-  async function refreshDashboardStats() {
-    try {
-      const res = await fetch(window.location.pathname + '?action=get_stats');
-      if (!res.ok) {
-        throw new Error('Stats request failed');
-      }
-      const data = await res.json();
-
-      const empCountEl = document.getElementById('empCount');
-      const totalSchedTodayEl = document.getElementById('totalSchedToday');
-      const noShiftTodayEl = document.getElementById('noShiftToday');
-      const withShiftThisWeekEl = document.getElementById('withShiftThisWeek');
-      const noShiftThisWeekEl = document.getElementById('noShiftThisWeek');
-
-      if (empCountEl) empCountEl.textContent = data.empCount ?? '0';
-      if (totalSchedTodayEl) totalSchedTodayEl.textContent = data.totalSchedToday ?? '0';
-      if (noShiftTodayEl) noShiftTodayEl.textContent = data.noShiftToday ?? '0';
-      if (withShiftThisWeekEl) withShiftThisWeekEl.textContent = data.withShiftThisWeek ?? '0';
-      if (noShiftThisWeekEl) noShiftThisWeekEl.textContent = data.noShiftThisWeek ?? '0';
-    } catch (err) {
-      console.error("Error fetching dashboard stats:", err);
-    }
-  }
-
-  // Refresh every 5 seconds
-  setInterval(refreshDashboardStats, 5000);
-  refreshDashboardStats();
-
-  const calendarConfig = {
-    employeeId: <?= json_encode($_SESSION['employee_id'] ?? null) ?>,
-    month: <?= json_encode($_GET['month'] ?? date('m')) ?>,
-    year: <?= json_encode($_GET['year'] ?? date('Y')) ?>
-  };
-
-  function buildCalendarUrl() {
-    const url = new URL('download_calendar.php', window.location.href);
-    if (calendarConfig.employeeId) {
-      url.searchParams.set('employee_id', calendarConfig.employeeId);
-    }
-    url.searchParams.set('month', calendarConfig.month);
-    url.searchParams.set('year', calendarConfig.year);
-    return url;
-  }
-
-  function exportToGoogleCalendar() {
-    if (!calendarConfig.employeeId) {
-      alert('Calendar export is only available for employee accounts.');
-      return;
-    }
-    const icsUrl = buildCalendarUrl().toString();
-    const googleUrl = new URL('https://calendar.google.com/calendar/r');
-    googleUrl.searchParams.set('cid', icsUrl);
-    window.open(googleUrl.toString(), '_blank');
-  }
-
-  function downloadICS() {
-    if (!calendarConfig.employeeId) {
-      alert('Calendar export is only available for employee accounts.');
-      return;
-    }
-    window.location.href = buildCalendarUrl().toString();
-  }
-
-  function syncWithDeviceCalendar() {
-    if (!calendarConfig.employeeId) {
-      alert('Calendar export is only available for employee accounts.');
-      return;
-    }
-    const icsUrl = buildCalendarUrl().toString();
-    const webcalUrl = icsUrl.replace(/^https?:/, 'webcal:');
-    window.location.href = webcalUrl;
-  }
-
-  </script>
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>
