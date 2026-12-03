@@ -19,6 +19,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET' && hr_scope('claims.approve') !== 'all'
 
 require_once __DIR__ . '/../../app/Support/db.php';
 
+// Same lock as the Budget summary page (claimsView.php, app/Support/hr3/claims_lock.php): budgets are amounts, so
+// they are read or changed only after the person checked their password or NFC tag in the last five minutes and chose
+// "Show amounts". The check itself happens on the claims pages, never here (no password or NFC token is taken).
+require_once __DIR__ . '/../../app/Support/hr3/claims_lock.php';
+unset($_POST['verify_password'], $_GET['token']);
+if (!hr3c_lock()['open'] || !hr3c_amounts_revealed()) {
+    http_response_code(423);
+    echo json_encode(['error' => 'Claims are locked. Open Claims → Budget summary, check your password or NFC tag and choose Show amounts, then try again within five minutes.']);
+    exit;
+}
+
 $method = $_SERVER['REQUEST_METHOD'];
 
 try {
