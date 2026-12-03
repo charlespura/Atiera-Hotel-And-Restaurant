@@ -76,7 +76,7 @@ try {
     }
     $detected = hr3_detect_absences($start, $end);
     if (!$cli) {
-        hr_audit('attendance.absence.detect', ['description' => "Detected absences from $start to $end ($detected found)", 'details' => ['start' => $start, 'end' => $end, 'detected' => $detected]]);
+        app_audit('attendance.absence.detect', ['description' => "Detected absences from $start to $end ($detected found)", 'details' => ['start' => $start, 'end' => $end, 'detected' => $detected]]);
     }
     absence_reply(['success' => true, 'detected' => $detected, 'start_date' => $start, 'end_date' => $end,
         'message' => "Absence detection completed for $start to $end"]);

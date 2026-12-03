@@ -86,8 +86,8 @@ if (hr_is_post()) {
                 $processed[] = $type['leave_name'];
             }
             if ($processed) {
-                hr_audit('leave.balance.assign', ['description' => 'Gave ' . $target['name'] . ' ' . hr3_num($total) . " day(s) of $year " . implode(', ', $processed),
-                    'details' => ['employee_id' => $target['employee_id'], 'year' => $year, 'total_days' => $total, 'leave_types' => $processed]], $target['user_id'] ?? null);
+                app_audit('leave.balance.assign', ['description' => 'Gave ' . $target['name'] . ' ' . hr3_num($total) . " day(s) of $year " . implode(', ', $processed),
+                    'details' => ['employee_id' => $target['employee_id'], 'year' => $year, 'total_days' => $total, 'leave_types' => $processed], 'target_user_id' => $target['user_id'] ?? null]);
             }
             $message = ($processed ? 'Leave balances updated for ' . count($processed) . ' leave type(s).' : 'No leave types could be assigned.')
                 . ($skipped ? ' Skipped (gender, closed year, days already used or unknown type): ' . implode(', ', $skipped) . '.' : '');

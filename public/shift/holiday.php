@@ -41,7 +41,7 @@ if (hr_is_post()) {
                                  WHERE NOT EXISTS (SELECT 1 FROM holidays WHERE holiday_name = ? AND YEAR(holiday_date) = ?)",
                 [$h['holiday_type_id'], $h['holiday_name'], $next, $h['description'], $userId, $h['holiday_name'], $fromYear + 1]);
         }
-        hr_audit('schedule.holiday.copy', ['description' => "Copied $copied recurring holiday(s) from $fromYear to " . ($fromYear + 1)]);
+        app_audit('schedule.holiday.copy', ['description' => "Copied $copied recurring holiday(s) from $fromYear to " . ($fromYear + 1)]);
         hr_flash('success', "$copied holiday(s) copied to " . ($fromYear + 1) . '. Add the holidays that move every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) from the proclamation.');
         hr_redirect(hr_self(['year' => $fromYear + 1]));
     }
@@ -63,12 +63,12 @@ if (hr_is_post()) {
         }
         if ($before) {
             hr_exec('UPDATE holidays SET holiday_type_id = ?, holiday_name = ?, holiday_date = ?, description = ?, is_recurring_yearly = ?, status = ? WHERE holiday_id = ?', [...array_values($row), $id]);
-            hr_audit('schedule.holiday.update', ['description' => 'Changed the holiday ' . $row['holiday_name'], 'details' => ['holiday_id' => $id],
+            app_audit('schedule.holiday.update', ['description' => 'Changed the holiday ' . $row['holiday_name'], 'details' => ['holiday_id' => $id],
                 'before' => array_intersect_key($before, $row), 'after' => $row]);
             hr_flash('success', 'Holiday updated.');
         } else {
             hr_exec('INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by) VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)', [...array_values($row), $userId]);
-            hr_audit('schedule.holiday.create', ['description' => 'Added the holiday ' . $row['holiday_name'] . ' on ' . $row['holiday_date']]);
+            app_audit('schedule.holiday.create', ['description' => 'Added the holiday ' . $row['holiday_name'] . ' on ' . $row['holiday_date']]);
             hr_flash('success', 'Holiday added.');
         }
         hr_redirect(hr_self(['year' => substr($row['holiday_date'], 0, 4)]));
@@ -78,7 +78,7 @@ if (hr_is_post()) {
         $h = hr_one('SELECT * FROM holidays WHERE holiday_id = ?', [hr_in('holiday_id')]);
         if ($h) {
             hr_exec('DELETE FROM holidays WHERE holiday_id = ?', [$h['holiday_id']]);
-            hr_audit('schedule.holiday.delete', ['description' => 'Deleted the holiday ' . $h['holiday_name'] . ' on ' . $h['holiday_date']]);
+            app_audit('schedule.holiday.delete', ['description' => 'Deleted the holiday ' . $h['holiday_name'] . ' on ' . $h['holiday_date']]);
             hr_flash('success', 'Holiday deleted.');
         }
         hr_redirect(hr_self(['year' => $h ? substr($h['holiday_date'], 0, 4) : null]));
@@ -101,12 +101,12 @@ if (hr_is_post()) {
         }
         if ($before) {
             hr_exec('UPDATE holiday_types SET type_name = ?, description = ?, color_code = ?, is_paid = ?, pay_rule = ? WHERE holiday_type_id = ?', [...array_values($row), $id]);
-            hr_audit('schedule.holiday_type.update', ['description' => 'Changed the holiday type ' . $row['type_name'], 'details' => ['holiday_type_id' => $id],
+            app_audit('schedule.holiday_type.update', ['description' => 'Changed the holiday type ' . $row['type_name'], 'details' => ['holiday_type_id' => $id],
                 'before' => array_intersect_key($before, $row), 'after' => $row]);
             hr_flash('success', 'Holiday type updated.');
         } else {
             hr_exec('INSERT INTO holiday_types (holiday_type_id, type_name, description, color_code, is_paid, pay_rule) VALUES (UUID(), ?, ?, ?, ?, ?)', array_values($row));
-            hr_audit('schedule.holiday_type.create', ['description' => 'Added the holiday type ' . $row['type_name']]);
+            app_audit('schedule.holiday_type.create', ['description' => 'Added the holiday type ' . $row['type_name']]);
             hr_flash('success', 'Holiday type added.');
         }
         hr_redirect(hr_self(['tab' => 'types']));
@@ -120,7 +120,7 @@ if (hr_is_post()) {
             hr_flash('danger', 'This holiday type is used by holidays, so it is kept. Change or delete those holidays first.');
         } else {
             hr_exec('DELETE FROM holiday_types WHERE holiday_type_id = ?', [$t['holiday_type_id']]);
-            hr_audit('schedule.holiday_type.delete', ['description' => 'Deleted the holiday type ' . $t['type_name']]);
+            app_audit('schedule.holiday_type.delete', ['description' => 'Deleted the holiday type ' . $t['type_name']]);
             hr_flash('success', 'Holiday type deleted.');
         }
         hr_redirect(hr_self(['tab' => 'types']));

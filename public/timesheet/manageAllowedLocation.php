@@ -24,12 +24,12 @@ if (hr_is_post()) {
         if ($id) {
             $before = hr_one('SELECT office_name, latitude, longitude, allowed_radius FROM office_locations WHERE id = ?', [$id]);
             hr_exec('UPDATE office_locations SET office_name = ?, latitude = ?, longitude = ?, allowed_radius = ? WHERE id = ?', [...array_values($row), $id]);
-            hr_audit('attendance.office_location.update', ['description' => 'Changed the office location ' . $row['office_name'], 'details' => ['id' => $id],
+            app_audit('attendance.office_location.update', ['description' => 'Changed the office location ' . $row['office_name'], 'details' => ['id' => $id],
                 'before' => $before ?: [], 'after' => $row]);
             hr_flash('success', 'Office location updated.');
         } else {
             hr_exec('INSERT INTO office_locations (office_name, latitude, longitude, allowed_radius) VALUES (?, ?, ?, ?)', array_values($row));
-            hr_audit('attendance.office_location.create', ['description' => 'Added the office location ' . $row['office_name']]);
+            app_audit('attendance.office_location.create', ['description' => 'Added the office location ' . $row['office_name']]);
             hr_flash('success', 'Office location ' . $row['office_name'] . ' added.');
         }
     }
@@ -37,7 +37,7 @@ if (hr_is_post()) {
         $location = hr_one('SELECT * FROM office_locations WHERE id = ?', [$id]);
         if ($location) {
             hr_exec('DELETE FROM office_locations WHERE id = ?', [$id]);
-            hr_audit('attendance.office_location.delete', ['description' => 'Deleted the office location ' . $location['office_name'], 'details' => ['id' => $id]]);
+            app_audit('attendance.office_location.delete', ['description' => 'Deleted the office location ' . $location['office_name'], 'details' => ['id' => $id]]);
             hr_flash('success', 'Office location deleted.');
         } else {
             hr_flash('danger', 'Office location not found.');
