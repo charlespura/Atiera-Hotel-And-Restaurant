@@ -139,7 +139,7 @@ test('leave requests go to leave approvers, and decisions and balances to the em
     const count = (source, pattern) => (source.match(pattern) || []).length;
     for (const [file, [requested, decided, balance]] of Object.entries(calls)) {
         const source = read(file);
-        assert.match(source, /\/notifications\.php/, `${file} loads the helper`);
+        assert.match(source, /\/notifications\.php|hr3\/leave\.php/, `${file} loads the helper (directly or through the leave rules)`);
         assert.equal(count(source, /hr3_leave_requested\(/g), requested, `${file}: new requests`);
         assert.equal(count(source, /hr3_leave_decided\(/g), decided, `${file}: approvals, rejections and cancellations`);
         assert.equal(count(source, /hr3_notify_leave_balance\(/g), balance, `${file}: balances`);

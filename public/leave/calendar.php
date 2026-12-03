@@ -67,7 +67,7 @@ $query = static fn (string $m): string => hr_self(array_filter(['month' => $m, '
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Leave Management | Leave calendar', 'leave'); ?>
+<?php hr_shell_open('Leave management', 'leave'); ?>
 
 <section class="hr-card">
   <form method="get" class="hr-filters">

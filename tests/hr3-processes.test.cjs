@@ -188,6 +188,6 @@ test('process gaps: unscheduled staff in payroll, worked shift times, Manila tim
         assert.doesNotMatch(read(file), /function sendDiscordDM|function loadEnv/, `${file}: Discord through the notification queue, .env through app_env()`);
     }
     const leavePage = read('public/leave/assignLeave.php');
-    assert.equal((leavePage.match(/^const leaveSelect/gm) || []).length, 1, 'one leaveSelect per view (the employee script used to declare it twice)');
+    assert.doesNotMatch(leavePage, /<script/, 'no page script: the server lists the leave types and balances (the employee script used to declare leaveSelect twice)');
     assert.doesNotMatch(leavePage + read('public/leave/leaveBalance.php'), /ct\.name = 'Regular'/, 'leave for every active employee');
 });
