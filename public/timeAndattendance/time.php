@@ -1,841 +1,137 @@
 <?php
+/**
+ * HR3 Attendance log (attendance.view).
+ *   Department or all scope: attendance insights and predictions (cached 10 minutes), live presence by department,
+ *     today's figures and the attendance records of a date range (server-side table, default the last 31 days).
+ *     attendance.correction.approve (department or all) also enters or corrects clock times by hand
+ *     (hr3_attendance_set(): the timesheet is recalculated, an absence not yet deducted goes away).
+ *   Own scope: my insights, today's status, my attendance and the break in / break out buttons.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-
-
-error_reporting(E_ALL);
-
-// Include heartbeat file
-require_once __DIR__ . '/../../config/heartbeat.php';
-
-// Update heartbeat for Time & Attendance module
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/fin.php'; // erp_stat()
+require_once APP_ROOT . '/config/heartbeat.php';
 updateModuleHeartbeat('Time & Attendance');
 
-// Start session
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 // Clock-in / clock-out photos are private files (app/Support/hr3/files.php), shown through include/hr3File.php.
-require_once __DIR__ . '/../../app/Support/hr3/files.php';
-require_once __DIR__ . '/../../app/Support/hr3/time.php';
-
-/** Late = clocked in more than the grace minutes after the shift start: the same setting as face clock-in
- *  (attendance_grace_minutes on Attendance Rules, hr3_rules()), not a fixed 15 minutes. */
-function ta_is_late(array $record): bool
-{
-    return isset($record['late_seconds']) && (int) $record['late_seconds'] > hr3_rules()['grace'] * 60;
-}
+require_once APP_ROOT . '/app/Support/hr3/files.php';
+require_once APP_ROOT . '/app/Support/hr3/time.php';
+require_once APP_ROOT . '/app/Support/hr3/attendance_insights.php'; // insights, predictions, presence, formatHoursWorked()
 
 date_default_timezone_set('Asia/Manila');
 
-// Helper: set flash message
-function set_flash_message(string $type, string $message) {
-    $_SESSION['flash_message'] = [
-        'type' => $type,
-        'text' => $message
-    ];
-}
+$accessScope = hr_view_scope('attendance.view'); // 'all', 'department' or 'own'
+$employeeId = (string) ($_SESSION['employee_id'] ?? '');
+$canEnter = empty($_SESSION['rbac_loaded']) || in_array(hr_scope('attendance.correction.approve'), ['department', 'all'], true);
+$listFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['from'] ?? '')) ? $_GET['from'] : date('Y-m-d', strtotime('-31 days'));
+$listTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? $_GET['to'] : date('Y-m-d');
 
-// Get schedule
-function get_schedule(string $employee_id, string $work_date): ?array {
-    $sql = "
-        SELECT es.schedule_id, es.work_date, s.shift_id, s.name AS shift_name,
-               s.start_time, s.end_time, s.is_overnight
-        FROM employee_schedules es
-        INNER JOIN shifts s ON es.shift_id = s.shift_id
-        WHERE es.employee_id = ? AND es.work_date = ?
-        LIMIT 1
-    ";
-    return hr_one($sql, [$employee_id, $work_date]);
-}
+if (hr_is_post()) {
+    hr_csrf_check();
 
-// Fetch attendance
-function get_attendance(string $schedule_id, string $user_id): ?array {
-    return hr_one("SELECT * FROM attendance WHERE schedule_id = ? AND user_id = ? LIMIT 1", [$schedule_id, $user_id]);
-}
+    // Manual clock times change someone's attendance: only who approves attendance corrections for that employee
+    // (RBAC attendance.correction.approve: department or all).
+    if (isset($_POST['manual_submit'])) {
+        $employee_id = hr_in('employee_id');
+        $target = hr_one('SELECT employee_id, department_id, user_id FROM employees WHERE employee_id = ? LIMIT 1', [$employee_id]);
+        $allowed = $target && hr_scope('attendance.correction.approve') !== null && hr_scope('attendance.correction.approve') !== 'own'
+            && hr_can('attendance.correction.approve', ['employee_id' => $target['employee_id'], 'department_id' => $target['department_id']]);
+        if (!$allowed) {
+            hr_forbidden();
+        }
+        $work_date = (string) hr_date_in('work_date');
+        $clock_in = hr_in('clock_in') ?: null;
+        $clock_out = hr_in('clock_out') ?: null;
+        $remarks = hr_in('remarks') ?: 'Manual Entry';
 
-// Format hours worked
-function formatHoursWorked($decimalHours) {
-    if ($decimalHours === null || $decimalHours === '') return '';
-    $totalMinutes = round($decimalHours * 60);
-    $hours = floor($totalMinutes / 60);
-    $minutes = $totalMinutes % 60;
-    if ($hours > 0) {
-        return $hours . ' hr' . ($hours > 1 ? 's ' : ' ') . $minutes . ' min';
-    } else {
-        return $minutes . ' min';
-    }
-}
-
-// ENHANCED AI Analysis Functions
-/**
- * The attendance insights read 60 days of attendance: they are kept in the session for 10 minutes instead of being
- * worked out again on every page view.
- */
-function attendance_insights_cached(string $kind, array $args, callable $make)
-{
-    $key = $kind . ':' . md5(json_encode($args));
-    $hit = $_SESSION['attendance_insights'][$key] ?? null;
-    if (is_array($hit) && ($hit['at'] ?? 0) > time() - 600) {
-        return $hit['data'];
-    }
-    $data = $make();
-    $_SESSION['attendance_insights'] = array_slice(($_SESSION['attendance_insights'] ?? []) + [$key => ['at' => time(), 'data' => $data]], -6, null, true);
-    return $data;
-}
-
-function getAIAttendanceInsights($employee_id = null, $department_id = null) {
-    $insights = [];
-    
-    // Get attendance patterns for the last 60 days for better analysis
-    $sql = "
-        SELECT 
-            e.employee_id,
-            CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
-            d.name AS department,
-            s.work_date,
-            DAYNAME(s.work_date) as day_of_week,
-            WEEK(s.work_date) as week_number,
-            MONTH(s.work_date) as month,
-            a.clock_in,
-            a.clock_out,
-            a.break_violation,
-            a.hours_worked,
-            sh.start_time as shift_start,
-            TIMEDIFF(a.clock_in, CONCAT(s.work_date, ' ', sh.start_time)) as late_minutes,
-            TIMESTAMPDIFF(SECOND, CONCAT(s.work_date, ' ', sh.start_time), a.clock_in) as late_seconds,
-            TIME(a.clock_in) as clock_in_time
-        FROM attendance a
-        JOIN employee_schedules s ON a.schedule_id = s.schedule_id
-        JOIN employees e ON s.employee_id = e.employee_id
-        LEFT JOIN departments d ON e.department_id = d.department_id
-        JOIN shifts sh ON s.shift_id = sh.shift_id
-        WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 60 DAY)
-    ";
-    
-    $params = [];
-    if ($employee_id) {
-        $sql .= " AND e.employee_id = ?";
-        $params[] = (string) $employee_id;
-    }
-    if ($department_id) {
-        $sql .= " AND e.department_id = ?";
-        $params[] = (string) $department_id;
-    }
-    
-    $sql .= " ORDER BY s.work_date DESC";
-    
-    $attendance_data = [];
-    $employee_patterns = [];
-    
-    foreach (hr_all($sql, $params) as $row) {
-        $attendance_data[] = $row;
-        $emp = $row['employee_name'];
-        
-        if (!isset($employee_patterns[$emp])) {
-            $employee_patterns[$emp] = [
-                'total_days' => 0,
-                'late_count' => 0,
-                'late_times' => [],
-                'break_violations' => 0,
-                'early_departures' => 0,
-                'day_patterns' => [],
-                'trend' => []
-            ];
-        }
-        
-        $employee_patterns[$emp]['total_days']++;
-        
-        // Track lateness
-        if (ta_is_late($row)) {
-            $employee_patterns[$emp]['late_count']++;
-            $employee_patterns[$emp]['late_times'][] = $row['clock_in_time'];
-        }
-        
-        if ($row['break_violation']) {
-            $employee_patterns[$emp]['break_violations']++;
-        }
-        
-        // Track day patterns
-        $day = $row['day_of_week'];
-        if (!isset($employee_patterns[$emp]['day_patterns'][$day])) {
-            $employee_patterns[$emp]['day_patterns'][$day] = ['total' => 0, 'late' => 0];
-        }
-        $employee_patterns[$emp]['day_patterns'][$day]['total']++;
-        if (ta_is_late($row)) {
-            $employee_patterns[$emp]['day_patterns'][$day]['late']++;
-        }
-    }
-    
-    if (empty($attendance_data)) {
-        return [[
-            'type' => 'info',
-            'title' => 'No Attendance Data',
-            'message' => 'No attendance data available for analysis yet.'
-        ]];
-    }
-    
-    // Calculate advanced metrics
-    $total_records = count($attendance_data);
-    $late_count = 0;
-    $break_violations = 0;
-    $day_patterns = [];
-    
-    foreach ($attendance_data as $record) {
-        if (ta_is_late($record)) {
-            $late_count++;
-        }
-        if ($record['break_violation']) {
-            $break_violations++;
-        }
-        
-        $day = $record['day_of_week'];
-        if (!isset($day_patterns[$day])) {
-            $day_patterns[$day] = ['total' => 0, 'late' => 0];
-        }
-        $day_patterns[$day]['total']++;
-        if (ta_is_late($record)) {
-            $day_patterns[$day]['late']++;
-        }
-    }
-    
-    // 1. Overall Pattern with Trend Analysis
-    $late_percentage = $total_records > 0 ? round(($late_count / $total_records) * 100) : 0;
-    
-    // Calculate trend (last 30 days vs previous 30 days)
-    $recent_late = 0;
-    $recent_total = 0;
-    $previous_late = 0;
-    $previous_total = 0;
-    
-    foreach ($attendance_data as $record) {
-        $days_ago = (strtotime(date('Y-m-d')) - strtotime($record['work_date'])) / 86400;
-        if ($days_ago <= 30) {
-            $recent_total++;
-            if (ta_is_late($record)) {
-                $recent_late++;
-            }
-        } elseif ($days_ago <= 60) {
-            $previous_total++;
-            if (ta_is_late($record)) {
-                $previous_late++;
-            }
-        }
-    }
-    
-    $recent_pct = $recent_total > 0 ? round(($recent_late / $recent_total) * 100) : 0;
-    $previous_pct = $previous_total > 0 ? round(($previous_late / $previous_total) * 100) : 0;
-    
-    if ($recent_pct > $previous_pct + 10) {
-        $insights[] = [
-            'type' => 'warning',
-            'title' => '⚠️ Rising Lateness Trend',
-            'message' => "Lateness increased from {$previous_pct}% to {$recent_pct}% in the last 30 days. Consider intervention."
-        ];
-    } elseif ($late_percentage > 20) {
-        $insights[] = [
-            'type' => 'warning',
-            'title' => 'High Lateness Rate',
-            'message' => "{$late_percentage}% of clock-ins are late. Average lateness: " . getAverageLateness($attendance_data)
-        ];
-    } else {
-        $insights[] = [
-            'type' => 'success',
-            'title' => 'Good Punctuality',
-            'message' => "Only {$late_percentage}% late rate. " . ($recent_pct < $previous_pct ? "Improving trend!" : "Maintaining good standards.")
-        ];
-    }
-    
-    // 2. Enhanced Day-specific patterns with predictions
-    $problem_days = [];
-    $predictions = [];
-    
-    foreach ($day_patterns as $day => $stats) {
-        if ($stats['total'] > 0) {
-            $late_pct = round(($stats['late'] / $stats['total']) * 100);
-            if ($late_pct > 30) {
-                $problem_days[] = $day;
-                $predictions[] = $day;
-            }
-        }
-    }
-    
-    if (!empty($problem_days)) {
-        $insights[] = [
-            'type' => 'info',
-            'title' => '📊 Pattern Detection',
-            'message' => "High lateness on: " . implode(', ', array_unique($problem_days)) . 
-                         ". Next high-risk day: " . getNextRiskDay($predictions)
-        ];
-    }
-    
-    // 3. Break violation trends with impact analysis
-    if ($break_violations > 0) {
-        $violation_pct = round(($break_violations / $total_records) * 100);
-        $productivity_impact = round($violation_pct * 0.15, 1); // Estimated productivity impact
-        
-        if ($violation_pct > 15) {
-            $insights[] = [
-                'type' => 'warning',
-                'title' => '⏸️ Break Time Abuse',
-                'message' => "{$violation_pct}% of breaks exceed limits. Estimated productivity impact: {$productivity_impact}%"
-            ];
-        } elseif ($violation_pct > 5) {
-            $insights[] = [
-                'type' => 'info',
-                'title' => 'Break Monitoring',
-                'message' => "{$violation_pct}% break violation rate. Within acceptable range but monitor trends."
-            ];
-        }
-    }
-    
-    // 4. Employee-specific recommendations with scoring
-    $at_risk_employees = [];
-    $improving_employees = [];
-    $performance_scores = [];
-    
-    foreach ($employee_patterns as $emp => $stats) {
-        if ($stats['total_days'] >= 10) {
-            $late_ratio = round(($stats['late_count'] / $stats['total_days']) * 100);
-            
-            // Calculate performance score (0-100)
-            $punctuality_score = max(0, 100 - ($late_ratio * 1.5));
-            $break_score = max(0, 100 - (($stats['break_violations'] / $stats['total_days']) * 200));
-            $overall_score = round(($punctuality_score + $break_score) / 2);
-            
-            $performance_scores[$emp] = [
-                'score' => $overall_score,
-                'grade' => getPerformanceGrade($overall_score)
-            ];
-            
-            if ($late_ratio > 30) {
-                $at_risk_employees[] = $emp;
-            } elseif ($late_ratio < 10 && $stats['late_count'] > 0) {
-                $improving_employees[] = $emp;
-            }
-            
-            // Analyze individual patterns
-            $worst_day = '';
-            $max_late = 0;
-            foreach ($stats['day_patterns'] as $day => $pattern) {
-                if ($pattern['total'] > 0) {
-                    $day_late_pct = round(($pattern['late'] / $pattern['total']) * 100);
-                    if ($day_late_pct > $max_late) {
-                        $max_late = $day_late_pct;
-                        $worst_day = $day;
-                    }
-                }
-            }
-            
-            if ($worst_day && $max_late > 50) {
-                $insights[] = [
-                    'type' => 'info',
-                    'title' => '🎯 Individual Pattern',
-                    'message' => "{$emp} has {$max_late}% lateness on {$worst_day}s. Consider schedule adjustment."
-                ];
-            }
-        }
-    }
-    
-    if (!empty($at_risk_employees)) {
-        $insights[] = [
-            'type' => 'warning',
-            'title' => '🚨 At-Risk Employees',
-            'message' => count($at_risk_employees) . " employees need attention: " . implode(', ', array_slice($at_risk_employees, 0, 3)) .
-                         (count($at_risk_employees) > 3 ? " and " . (count($at_risk_employees) - 3) . " more" : "")
-        ];
-    }
-    
-    if (!empty($improving_employees)) {
-        $insights[] = [
-            'type' => 'success',
-            'title' => '📈 Improvement Noted',
-            'message' => "Positive trend detected for: " . implode(', ', array_slice($improving_employees, 0, 3))
-        ];
-    }
-    
-    // 5. Productivity and Efficiency Analysis
-    $total_hours = array_sum(array_column($attendance_data, 'hours_worked'));
-    $avg_hours = $total_records > 0 ? round($total_hours / $total_records, 1) : 0;
-    
-    // Calculate efficiency based on schedule adherence
-    $schedule_adherence = calculateScheduleAdherence($attendance_data);
-    
-    $insights[] = [
-        'type' => 'info',
-        'title' => '⚡ Productivity Insight',
-        'message' => "Avg daily hours: {$avg_hours}. Schedule adherence: {$schedule_adherence}%. " . 
-                     ($avg_hours < 7 ? "Consider workload distribution." : "Good productivity levels.")
-    ];
-    
-    return $insights;
-}
-
-function getAIPredictions($employee_id = null) {
-    $predictions = [];
-    
-    // Get detailed historical data for ML-like predictions
-    $sql = "
-        SELECT 
-            e.employee_id,
-            e.first_name,
-            e.last_name,
-            d.name as department,
-            s.work_date,
-            DAYOFWEEK(s.work_date) as weekday,
-            DAYNAME(s.work_date) as day_name,
-            MONTH(s.work_date) as month,
-            WEEK(s.work_date) as week,
-            CASE WHEN a.clock_in > CONCAT(s.work_date, ' ', sh.start_time) THEN 1 ELSE 0 END as is_late,
-            TIME(a.clock_in) as clock_in_time,
-            sh.start_time as shift_start,
-            TIMESTAMPDIFF(MINUTE, CONCAT(s.work_date, ' ', sh.start_time), a.clock_in) as minutes_late
-        FROM employee_schedules s
-        JOIN employees e ON s.employee_id = e.employee_id
-        LEFT JOIN departments d ON e.department_id = d.department_id
-        LEFT JOIN attendance a ON s.schedule_id = a.schedule_id
-        JOIN shifts sh ON s.shift_id = sh.shift_id
-        WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
-    ";
-    
-    $params = [];
-    if ($employee_id) {
-        $sql .= " AND e.employee_id = ?";
-        $params[] = (string) $employee_id;
-    }
-    
-    $sql .= " ORDER BY s.work_date";
-    
-    $employee_history = [];
-    $department_stats = [];
-    
-    foreach (hr_all($sql, $params) as $row) {
-        $emp_key = $row['employee_id'];
-        
-        if (!isset($employee_history[$emp_key])) {
-            $employee_history[$emp_key] = [
-                'name' => $row['first_name'] . ' ' . $row['last_name'],
-                'department' => $row['department'],
-                'records' => [],
-                'late_patterns' => [],
-                'weekday_risk' => array_fill(1, 7, ['total' => 0, 'late' => 0]),
-                'monthly_trend' => [],
-                'streak' => 0
-            ];
-        }
-        
-        if ($row['is_late'] !== null) {
-            $employee_history[$emp_key]['records'][] = [
-                'date' => $row['work_date'],
-                'weekday' => $row['weekday'],
-                'is_late' => $row['is_late'],
-                'minutes_late' => $row['minutes_late']
-            ];
-            
-            $w = $row['weekday'];
-            $employee_history[$emp_key]['weekday_risk'][$w]['total']++;
-            if ($row['is_late']) {
-                $employee_history[$emp_key]['weekday_risk'][$w]['late']++;
-                $employee_history[$emp_key]['streak'] = 0;
-            } else {
-                $employee_history[$emp_key]['streak']++;
-            }
-        }
-        
-        // Track department stats
-        $dept = $row['department'];
-        if (!isset($department_stats[$dept])) {
-            $department_stats[$dept] = ['total' => 0, 'late' => 0, 'employees' => []];
-        }
-        if ($row['is_late'] !== null) {
-            $department_stats[$dept]['total']++;
-            if ($row['is_late']) {
-                $department_stats[$dept]['late']++;
-            }
-        }
-    }
-    
-    // Generate predictions based on patterns
-    $today = date('w'); // 0 (Sunday) to 6 (Saturday)
-    $tomorrow = date('w', strtotime('+1 day'));
-    $next_week_same_day = date('w', strtotime('+7 days'));
-    
-    // Individual predictions
-    foreach ($employee_history as $emp_id => $data) {
-        if (count($data['records']) < 5) continue; // Need minimum data
-        
-        // Calculate risk for tomorrow
-        if (isset($data['weekday_risk'][$tomorrow])) {
-            $stats = $data['weekday_risk'][$tomorrow];
-            if ($stats['total'] > 0) {
-                $risk = round(($stats['late'] / $stats['total']) * 100);
-                
-                // Factor in recent streaks
-                $streak_factor = $data['streak'] > 5 ? -10 : ($data['streak'] == 0 ? 15 : 0);
-                $adjusted_risk = min(100, max(0, $risk + $streak_factor));
-                
-                if ($adjusted_risk > 60) {
-                    $predictions[] = [
-                        'type' => 'employee',
-                        'employee' => $data['name'],
-                        'department' => $data['department'],
-                        'prediction' => 'HIGH RISK of lateness tomorrow',
-                        'confidence' => $adjusted_risk . '%',
-                        'reason' => getRiskReason($risk, $stats['total'], $data['streak'])
-                    ];
-                } elseif ($adjusted_risk > 30) {
-                    $predictions[] = [
-                        'type' => 'employee',
-                        'employee' => $data['name'],
-                        'department' => $data['department'],
-                        'prediction' => 'MODERATE RISK of lateness tomorrow',
-                        'confidence' => $adjusted_risk . '%',
-                        'reason' => 'Based on historical patterns'
-                    ];
-                }
-            }
-        }
-        
-        // Check for Monday pattern
-        if ($today == 0 && isset($data['weekday_risk'][1])) {
-            $monday_risk = round(($data['weekday_risk'][1]['late'] / max(1, $data['weekday_risk'][1]['total'])) * 100);
-            if ($monday_risk > 40) {
-                $predictions[] = [
-                    'type' => 'employee',
-                    'employee' => $data['name'],
-                    'department' => $data['department'],
-                    'prediction' => 'Likely to be late tomorrow (Monday pattern)',
-                    'confidence' => $monday_risk . '%',
-                    'reason' => 'Consistent Monday lateness detected'
-                ];
-            }
-        }
-        
-        // Friday afternoon prediction
-        if ($today == 5 && isset($data['weekday_risk'][5])) {
-            $friday_risk = round(($data['weekday_risk'][5]['late'] / max(1, $data['weekday_risk'][5]['total'])) * 100);
-            if ($friday_risk < 20 && $data['streak'] > 3) {
-                $predictions[] = [
-                    'type' => 'employee',
-                    'employee' => $data['name'],
-                    'department' => $data['department'],
-                    'prediction' => 'On-time attendance expected today',
-                    'confidence' => '85%',
-                    'reason' => 'Good track record and positive streak'
-                ];
-            }
-        }
-    }
-    
-    // Department-wide predictions
-    foreach ($department_stats as $dept => $stats) {
-        if ($stats['total'] > 50) {
-            $dept_late_rate = round(($stats['late'] / $stats['total']) * 100);
-            
-            if ($dept_late_rate > 30) {
-                $predictions[] = [
-                    'type' => 'department',
-                    'department' => $dept,
-                    'prediction' => 'Critical: Department lateness above threshold',
-                    'confidence' => 'High',
-                    'recommendation' => 'Schedule department-wide meeting about punctuality'
-                ];
-            }
-            
-            // Predict next week's department attendance
-            $trend = getDepartmentTrend($employee_history, $dept);
-            if ($trend['direction'] === 'worsening') {
-                $predictions[] = [
-                    'type' => 'department',
-                    'department' => $dept,
-                    'prediction' => 'Lateness trend worsening. Expected +' . $trend['increase'] . '% next week',
-                    'confidence' => '75%',
-                    'recommendation' => 'Consider early interventions'
-                ];
-            }
-        }
-    }
-    
-    // Add peak hour predictions
-    $peak_predictions = getPeakHourPredictions();
-    foreach ($peak_predictions as $peak) {
-        $predictions[] = $peak;
-    }
-    
-    return $predictions;
-}
-
-function getAverageLateness($attendance_data) {
-    $total_late_minutes = 0;
-    $late_count = 0;
-    
-    foreach ($attendance_data as $record) {
-        if (isset($record['late_minutes']) && $record['late_minutes']) {
-            $parts = explode(':', $record['late_minutes']);
-            $minutes = ($parts[0] * 60) + $parts[1] + ($parts[2] / 60);
-            if ($minutes > 15) {
-                $total_late_minutes += $minutes;
-                $late_count++;
-            }
-        }
-    }
-    
-    if ($late_count == 0) return '0 min';
-    $avg = round($total_late_minutes / $late_count);
-    return $avg . ' min';
-}
-
-function getNextRiskDay($problem_days) {
-    $day_map = [
-        'Monday' => 1,
-        'Tuesday' => 2,
-        'Wednesday' => 3,
-        'Thursday' => 4,
-        'Friday' => 5,
-        'Saturday' => 6,
-        'Sunday' => 7
-    ];
-    
-    $today = date('w') + 1; // 1-7
-    $closest_day = null;
-    $min_days = 8;
-    
-    foreach ($problem_days as $day) {
-        $day_num = $day_map[$day] ?? 0;
-        if ($day_num > 0) {
-            $days_until = ($day_num - $today + 7) % 7;
-            if ($days_until == 0) $days_until = 7;
-            
-            if ($days_until < $min_days) {
-                $min_days = $days_until;
-                $closest_day = $day;
-            }
-        }
-    }
-    
-    return $closest_day ? "$closest_day (in $min_days days)" : 'No clear pattern';
-}
-
-function getPerformanceGrade($score) {
-    if ($score >= 90) return 'A';
-    if ($score >= 80) return 'B';
-    if ($score >= 70) return 'C';
-    if ($score >= 60) return 'D';
-    return 'F';
-}
-
-function calculateScheduleAdherence($attendance_data) {
-    $on_time_count = 0;
-    $total = 0;
-    
-    foreach ($attendance_data as $record) {
-        $total++;
-        if (!ta_is_late($record)) {
-            $on_time_count++;
-        }
-    }
-    
-    return $total > 0 ? round(($on_time_count / $total) * 100) : 0;
-}
-
-function getRiskReason($risk, $sample_size, $streak) {
-    if ($risk > 80) return "Historical pattern shows " . round($risk) . "% lateness over $sample_size days";
-    if ($streak == 0) return "Recent lateness detected - broke a " . ($streak) . " day streak";
-    if ($sample_size < 10) return "Limited data but concerning pattern";
-    return "Based on historical attendance analysis";
-}
-
-function getDepartmentTrend($employee_history, $department) {
-    $trend = ['direction' => 'stable', 'increase' => 0];
-    $recent_late = 0;
-    $recent_total = 0;
-    $old_late = 0;
-    $old_total = 0;
-    
-    foreach ($employee_history as $emp) {
-        if ($emp['department'] == $department) {
-            $records = array_slice($emp['records'], -20);
-            foreach ($records as $i => $rec) {
-                if ($i < 10) {
-                    $old_total++;
-                    if ($rec['is_late']) $old_late++;
-                } else {
-                    $recent_total++;
-                    if ($rec['is_late']) $recent_late++;
-                }
-            }
-        }
-    }
-    
-    $old_rate = $old_total > 0 ? ($old_late / $old_total) * 100 : 0;
-    $recent_rate = $recent_total > 0 ? ($recent_late / $recent_total) * 100 : 0;
-    
-    if ($recent_rate > $old_rate + 10) {
-        $trend['direction'] = 'worsening';
-        $trend['increase'] = round($recent_rate - $old_rate);
-    } elseif ($recent_rate < $old_rate - 10) {
-        $trend['direction'] = 'improving';
-        $trend['increase'] = -round($old_rate - $recent_rate);
-    }
-    
-    return $trend;
-}
-
-function getPeakHourPredictions() {
-    $predictions = [];
-    
-    // Get peak attendance times
-    $sql = "
-        SELECT 
-            HOUR(clock_in) as hour,
-            COUNT(*) as attendance_count,
-            DAYNAME(work_date) as day_name
-        FROM attendance a
-        JOIN employee_schedules s ON a.schedule_id = s.schedule_id
-        WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-        GROUP BY HOUR(clock_in), DAYNAME(work_date)
-        ORDER BY attendance_count DESC
-        LIMIT 5
-    ";
-    
-    $peak_hours = hr_all($sql);
-    
-    if (!empty($peak_hours)) {
-        $peak = $peak_hours[0];
-        $time = $peak['hour'] . ':00 - ' . ($peak['hour'] + 1) . ':00';
-        
-        $predictions[] = [
-            'type' => 'peak',
-            'prediction' => 'Peak attendance expected',
-            'time' => $time,
-            'day' => $peak['day_name'],
-            'message' => "Highest traffic: {$time} on {$peak['day_name']}s. Ensure adequate staffing."
-        ];
-    }
-    
-    return $predictions;
-}
-
-function getRealTimeHeatmap() {
-    $current_time = date('H:i:s');
-    $current_hour = date('H');
-    
-    // Get current attendance status
-    $sql = "
-        SELECT 
-            d.name as department,
-            COUNT(DISTINCT e.employee_id) as total_employees,
-            COUNT(DISTINCT CASE 
-                WHEN a.clock_in IS NOT NULL 
-                AND a.clock_out IS NULL 
-                AND TIME(a.clock_in) <= ?
-                THEN e.employee_id 
-            END) as currently_clocked_in,
-            COUNT(DISTINCT CASE 
-                WHEN a.break_in IS NOT NULL 
-                AND a.break_out IS NULL 
-                THEN e.employee_id 
-            END) as on_break
-        FROM departments d
-        LEFT JOIN employees e ON d.department_id = e.department_id
-        LEFT JOIN employee_schedules s ON e.employee_id = s.employee_id AND s.work_date = CURDATE()
-        LEFT JOIN attendance a ON s.schedule_id = a.schedule_id
-        WHERE d.name IS NOT NULL
-        GROUP BY d.department_id
-    ";
-    
-    $heatmap = [];
-    $max_presence = 0;
-    
-    foreach (hr_all($sql, [$current_time]) as $row) {
-        $presence = $row['currently_clocked_in'] ?? 0;
-        $heatmap[] = [
-            'department' => $row['department'],
-            'total' => $row['total_employees'],
-            'present' => $presence,
-            'on_break' => $row['on_break'] ?? 0,
-            'percentage' => $row['total_employees'] > 0 ? round(($presence / $row['total_employees']) * 100) : 0
-        ];
-        $max_presence = max($max_presence, $presence);
-    }
-    
-    return ['data' => $heatmap, 'max' => $max_presence];
-}
-
-// Handle POST
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['manual_submit'])) {
-    $employee_id = $_POST['employee_id'];
-    // Manual clock times change someone's attendance: only who approves attendance
-    // corrections for that employee (RBAC attendance.correction.approve: department or all).
-    $target = hr_one("SELECT employee_id, department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employee_id]);
-    $canEnter = $target && hr_scope('attendance.correction.approve') !== null && hr_scope('attendance.correction.approve') !== 'own'
-        && hr_can('attendance.correction.approve', ['employee_id' => $target['employee_id'], 'department_id' => $target['department_id']]);
-    if (!$canEnter) {
-        http_response_code(403);
-        exit('You do not have permission to enter attendance for this employee.');
-    }
-    $work_date   = $_POST['work_date'];
-    $clock_in    = !empty($_POST['clock_in']) ? $_POST['clock_in'] : null;
-    $clock_out   = !empty($_POST['clock_out']) ? $_POST['clock_out'] : null;
-    $remarks     = !empty($_POST['remarks']) ? $_POST['remarks'] : "Manual Entry";
-
-    // Step 1: Find schedule
-    $sched = get_schedule((string) $employee_id, (string) $work_date);
-    if (!$sched) {
-        set_flash_message('error', "No schedule found for employee on {$work_date}");
-    } else {
-        $schedule_id = $sched['schedule_id'];
-
-        // Step 2: Find employee user_id
-        $row = hr_one("SELECT user_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employee_id]);
-
-        if (!$row) {
-            set_flash_message('error', "No employee record found for employee_id {$employee_id}");
+        $sched = get_schedule($employee_id, $work_date);
+        if (!$sched) {
+            hr_flash('danger', "No schedule found for employee on {$work_date}");
+        } elseif (empty($target['user_id'])) {
+            hr_flash('danger', 'This employee has no linked account (no user_id). Manual clock-in is not allowed.');
         } else {
-            $user_id = $row['user_id'];
-
-            if (empty($user_id)) {
-                set_flash_message('error', "This employee has no linked account (no user_id). Manual clock-in is not allowed.");
+            $schedule_id = $sched['schedule_id'];
+            $user_id = $target['user_id'];
+            $clockInDT = $clock_in ? "$work_date $clock_in:00" : null;
+            $clockOutDT = $clock_out ? "$work_date $clock_out:00" : null;
+            // Overnight shift: a morning clock-in belongs to the next day, and a clock-out before the clock-in too.
+            if ($clockInDT && !empty($sched['is_overnight']) && $clock_in < '12:00') {
+                $clockInDT = date('Y-m-d H:i:s', strtotime("$clockInDT +1 day"));
+            }
+            if ($clock_in && $clock_out) {
+                $inDT = new DateTime($clockInDT);
+                $outDT = new DateTime($clockOutDT);
+                while ($outDT < $inDT) {
+                    $outDT->modify('+1 day');
+                }
+                $clockOutDT = $outDT->format('Y-m-d H:i:s'); // saved with the right date, not the work date
+            } elseif ($clockOutDT && ($recorded = get_attendance((string) $schedule_id, (string) $user_id)) && !empty($recorded['clock_in'])
+                      && strtotime($clockOutDT) <= strtotime($recorded['clock_in'])) {
+                $clockOutDT = date('Y-m-d H:i:s', strtotime("$clockOutDT +1 day")); // only a clock-out, after midnight
+            }
+            // One rule for every way attendance is changed (app/Support/hr3/time.php hr3_attendance_set()): the
+            // timesheet is recalculated, an absence not yet deducted goes away and the day's exceptions are checked.
+            $set = hr3_attendance_set($employee_id, $work_date, $clockInDT, $clockOutDT, (string) $remarks);
+            if (!$set['ok']) {
+                hr_flash('danger', $set['error']);
             } else {
-                // Step 3: Calculate worked hours
-                $workedHours = null;
-                $clockInDT = $clock_outDT = null;
+                $added = empty($set['before']['clock_in']);
+                app_audit($added ? 'attendance.manual.add' : 'attendance.manual.update', ['description' => ($added ? 'Added' : 'Corrected') . " attendance for {$work_date}",
+                    'details' => ['employee_id' => $employee_id, 'work_date' => $work_date, 'clock_in' => $set['after']['clock_in'], 'clock_out' => $set['after']['clock_out'], 'remarks' => $remarks],
+                    'before' => $set['before']]);
+                hr_flash('success', ($added ? 'Attendance added' : 'Attendance updated') . " for {$work_date}");
+            }
+        }
+        hr_redirect(hr_self(array_intersect_key($_GET, ['from' => 1, 'to' => 1])));
+    }
 
-                if ($clock_in) $clockInDT = "$work_date $clock_in:00";
-                if ($clock_out) $clockOutDT = "$work_date $clock_out:00";
-                // Overnight shift: a morning clock-in belongs to the next day, and a clock-out before the clock-in too.
-                if ($clockInDT && !empty($sched['is_overnight']) && $clock_in < '12:00') {
-                    $clockInDT = date('Y-m-d H:i:s', strtotime("$clockInDT +1 day"));
-                }
-
-                if ($clock_in && $clock_out) {
-                    $inDT  = new DateTime($clockInDT);
-                    $outDT = new DateTime($clockOutDT);
-                    while ($outDT < $inDT) $outDT->modify('+1 day');
-                    $clockOutDT = $outDT->format('Y-m-d H:i:s'); // saved with the right date, not the work date
-                    $seconds = $outDT->getTimestamp() - $inDT->getTimestamp();
-                    $workedHours = max(0, $seconds / 3600);
-                } elseif ($clockOutDT && ($recorded = get_attendance((string) $schedule_id, (string) $user_id)) && !empty($recorded['clock_in'])
-                          && strtotime($clockOutDT) <= strtotime($recorded['clock_in'])) {
-                    $clockOutDT = date('Y-m-d H:i:s', strtotime("$clockOutDT +1 day")); // only a clock-out, after midnight
-                }
-                // One rule for every way attendance is changed (app/Support/hr3/time.php hr3_attendance_set()): the
-                // timesheet is recalculated, an absence not yet deducted goes away and the day's exceptions are checked.
-                require_once __DIR__ . '/../../app/Support/hr3/time.php';
-                $set = hr3_attendance_set((string) $employee_id, (string) $work_date, $clockInDT, $clockOutDT, (string) $remarks);
-                if (!$set['ok']) {
-                    set_flash_message('error', $set['error']);
+    // Break in / break out on my open attendance, inside the shift hours, when the shift allows a break.
+    if ($accessScope === 'own' && in_array(hr_in('action'), ['break_in', 'break_out'], true)) {
+        $attendance = hr_one("SELECT a.attendance_id, a.break_in, a.break_out, a.clock_in, s.work_date, s.shift_id, sh.start_time, sh.end_time, sh.break_minutes
+                                FROM attendance a
+                                JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+                                JOIN employees e ON s.employee_id = e.employee_id
+                                JOIN shifts sh ON s.shift_id = sh.shift_id
+                               WHERE e.employee_id = ? AND a.clock_out IS NULL
+                               ORDER BY a.clock_in DESC LIMIT 1", [$employeeId]);
+        if ($attendance) {
+            $clockInDate = date('Y-m-d', strtotime($attendance['clock_in']));
+            $shiftStart = strtotime($clockInDate . ' ' . $attendance['start_time']);
+            $shiftEnd = strtotime($clockInDate . ' ' . $attendance['end_time']);
+            if ($attendance['start_time'] > $attendance['end_time']) {
+                $shiftEnd += 24 * 3600;
+            }
+            $nowTimestamp = time();
+            $breakAllowed = (int) $attendance['break_minutes'];
+            if ($nowTimestamp < $shiftStart || $nowTimestamp > $shiftEnd) {
+                hr_flash('danger', 'Cannot record break outside shift hours.');
+            } elseif (hr_in('action') === 'break_in' && !$attendance['break_in']) {
+                if ($breakAllowed === 0) {
+                    hr_flash('danger', 'This shift does not allow a break.');
                 } else {
-                    $added = empty($set['before']['clock_in']);
-                    app_audit($added ? 'attendance.manual.add' : 'attendance.manual.update', ['description' => ($added ? 'Added' : 'Corrected') . " attendance for {$work_date}",
-                        'details' => ['employee_id' => $employee_id, 'work_date' => $work_date, 'clock_in' => $set['after']['clock_in'], 'clock_out' => $set['after']['clock_out'], 'remarks' => $remarks],
-                        'before' => $set['before']]);
-                    set_flash_message('success', ($added ? 'Attendance added' : 'Attendance updated') . " for {$work_date}");
+                    hr_exec('UPDATE attendance SET break_in = ? WHERE attendance_id = ? LIMIT 1', [date('Y-m-d H:i:s'), $attendance['attendance_id']]);
+                    hr_flash('success', 'Break started.');
+                }
+            } elseif (hr_in('action') === 'break_out' && $attendance['break_in'] && !$attendance['break_out']) {
+                if ($breakAllowed === 0) {
+                    hr_flash('danger', 'This shift does not allow a break.');
+                } else {
+                    $breakDurationMinutes = ($nowTimestamp - strtotime($attendance['break_in'])) / 60;
+                    $breakViolation = 0;
+                    $overMinutes = 0;
+                    if ($breakDurationMinutes > $breakAllowed) {
+                        $breakViolation = 1;
+                        $overMinutes = round($breakDurationMinutes - $breakAllowed, 2);
+                    }
+                    hr_exec('UPDATE attendance SET break_out = ?, break_violation = ?, break_over_minutes = ? WHERE attendance_id = ? LIMIT 1',
+                        [date('Y-m-d H:i:s'), $breakViolation, (float) $overMinutes, $attendance['attendance_id']]);
+                    hr_flash($breakViolation ? 'danger' : 'success', $breakViolation ? "Break exceeded allowed {$breakAllowed} minutes by {$overMinutes} minutes." : 'Break ended.');
                 }
             }
         }
+        hr_redirect(hr_self());
     }
+    hr_redirect(hr_self());
 }
 
 /* Rows for the attendance records table: server-side DataTables (app/Support/datatables.php), one page at a time
@@ -847,21 +143,22 @@ if (hr_dt_requested()) {
         http_response_code(403);
         hr_dt_send(['error' => 'You can only see your own attendance.']);
     }
-    $dtFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['from'] ?? '')) ? $_GET['from'] : date('Y-m-d', strtotime('-31 days'));
-    $dtTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? $_GET['to'] : date('Y-m-d');
+    $dtFrom = $listFrom;
+    $dtTo = $listTo;
     $dtWhere = 's.work_date BETWEEN ? AND ?';
     $dtParams = [$dtFrom, $dtTo];
     if ($dtScope === 'department') {
         $dtWhere .= ' AND e.department_id = ?';
-        $dtParams[] = (string) (hr_one('SELECT department_id FROM employees WHERE employee_id = ?', [(string) ($_SESSION['employee_id'] ?? '')])['department_id'] ?? '');
+        $dtParams[] = (string) (hr_one('SELECT department_id FROM employees WHERE employee_id = ?', [$employeeId])['department_id'] ?? '');
     }
+    // Photos open in a new tab, through include/hr3File.php (private files).
     $dtPhoto = static function (array $row, string $kind): string {
         if (empty($row[$kind . '_image'])) {
-            return '<span class="text-xs text-gray-400">No Photo</span>';
+            return '<span class="hr-muted">No photo</span>';
         }
         $url = htmlspecialchars(hr3_file_url($kind, (string) $row['attendance_id']));
-        return '<img src="' . $url . '" loading="lazy" data-src="' . $url . '" class="h-10 w-10 object-cover rounded border preview-img" alt="'
-            . ($kind === 'clock_in' ? 'Clock In' : 'Clock Out') . '" onerror="this.onerror=null; this.src=\'\'; this.parentNode.innerHTML=\'No Photo\';">';
+        return '<a href="' . $url . '" target="_blank" rel="noopener"><img src="' . $url . '" loading="lazy" alt="' . ($kind === 'clock_in' ? 'Clock-in photo' : 'Clock-out photo')
+            . '" style="width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--border)"></a>';
     };
     hr_dt_send(hr_dt_query(
         'e.employee_id, e.first_name, e.last_name, d.name AS department_name, p.title AS position, u.username, s.work_date, a.attendance_id,
@@ -887,16 +184,15 @@ if (hr_dt_requested()) {
         ],
         's.work_date DESC, e.employee_id',
         static fn (array $row): array => [
-            '<div class="employee-info"><div class="employee-name">' . htmlspecialchars($row['first_name'] . ' ' . $row['last_name']) . '</div>'
-                . '<div class="employee-details">' . htmlspecialchars($row['position'] ?? '') . ' • ' . htmlspecialchars($row['department_name'] ?? '') . '</div>'
-                . '<div class="employee-id">ID: ' . htmlspecialchars($row['employee_id']) . '</div></div>',
+            '<strong>' . htmlspecialchars($row['first_name'] . ' ' . $row['last_name']) . '</strong><br><small class="hr-muted">'
+                . htmlspecialchars($row['position'] ?? '') . ' · ' . htmlspecialchars($row['department_name'] ?? '') . ' · ID: ' . htmlspecialchars($row['employee_id']) . '</small>',
             htmlspecialchars($row['username'] ?? ''),
             htmlspecialchars($row['work_date'] ?? ''),
             htmlspecialchars($row['clock_in'] ?? 'Not Clocked In'),
             htmlspecialchars($row['clock_out'] ?? 'Not Clocked Out'),
             htmlspecialchars($row['break_in'] ?? 'Not Started'),
             htmlspecialchars($row['break_out'] ?? 'Not Ended'),
-            $row['break_violation'] ? '<span class="text-red-600 font-semibold">Exceeded ' . (int) $row['break_over_minutes'] . ' min</span>' : '-',
+            $row['break_violation'] ? '<span class="hr-badge hr-badge-danger">Exceeded ' . (int) $row['break_over_minutes'] . ' min</span>' : '-',
             $dtPhoto($row, 'clock_in'),
             $dtPhoto($row, 'clock_out'),
             htmlspecialchars(formatHoursWorked($row['hours_worked'])),
@@ -905,799 +201,209 @@ if (hr_dt_requested()) {
     ));
 }
 
+$tone = static fn (string $type): string => ['warning' => 'hr-badge-warning', 'success' => 'hr-badge-success', 'danger' => 'hr-badge-danger'][$type] ?? 'hr-badge-info';
+$riskTone = static fn ($confidence): string => (int) $confidence > 70 ? 'hr-badge-danger' : ((int) $confidence > 50 ? 'hr-badge-warning' : 'hr-badge-success');
+
+if ($accessScope !== 'own') {
+    // Managers see their department.
+    $userDeptId = $accessScope === 'department' && $employeeId !== '' ? hr_val('SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1', [$employeeId]) : null;
+    $heatmap_data = getRealTimeHeatmap();
+    $insights = attendance_insights_cached('insights', [null, $userDeptId], fn () => getAIAttendanceInsights(null, $userDeptId));
+    $predictions = attendance_insights_cached('predictions', [], fn () => getAIPredictions());
+
+    $inDept = $accessScope === 'department' && !empty($userDeptId);
+    $deptFilter = $inDept ? ' AND e.department_id = ? ' : '';
+    $deptParams = $inDept ? [(string) $userDeptId] : [];
+    $today = date('Y-m-d');
+    $empCount = hr_val("SELECT COUNT(*) FROM employees e WHERE 1=1 $deptFilter", $deptParams) ?? 0;
+    $totalSched = hr_val("SELECT COUNT(*) FROM employee_schedules es JOIN employees e ON e.employee_id = es.employee_id WHERE es.work_date = ? $deptFilter", array_merge([$today], $deptParams)) ?? 0;
+    $totalAtt = hr_val("SELECT COUNT(*) FROM attendance a JOIN employee_schedules es ON a.schedule_id = es.schedule_id JOIN employees e ON e.employee_id = es.employee_id
+                         WHERE es.work_date = ? $deptFilter", array_merge([$today], $deptParams)) ?? 0;
+    $totalHours = round((float) (hr_val("SELECT SUM(a.hours_worked) FROM attendance a JOIN employee_schedules es ON a.schedule_id = es.schedule_id JOIN employees e ON e.employee_id = es.employee_id
+                                          WHERE es.work_date = ? $deptFilter", array_merge([$today], $deptParams)) ?? 0), 2);
+    $employeeMap = [];
+    if ($canEnter) {
+        $empSql = "SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM employees WHERE 1=1";
+        $empParams = [];
+        if ($accessScope === 'department' && $userDeptId) {
+            $empSql .= ' AND department_id = ?';
+            $empParams[] = (string) $userDeptId;
+        }
+        $employeeMap = array_column(hr_all($empSql . ' ORDER BY name', $empParams), 'name', 'employee_id');
+    }
+} else {
+    if ($employeeId === '') {
+        header('Location: ../index.php');
+        exit;
+    }
+    $personalInsights = attendance_insights_cached('insights', [$employeeId], fn () => getAIAttendanceInsights($employeeId));
+    $personalPredictions = attendance_insights_cached('predictions', [$employeeId], fn () => getAIPredictions($employeeId));
+    $myAttendance = hr_all("SELECT s.work_date, a.attendance_id, a.clock_in, a.clock_out, a.break_in, a.break_out, a.hours_worked, a.remarks
+                              FROM attendance a
+                              JOIN users u ON a.user_id = u.user_id
+                              JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+                              JOIN employees e ON s.employee_id = e.employee_id
+                             WHERE e.employee_id = ?
+                             ORDER BY s.work_date DESC, a.clock_in DESC", [$employeeId]);
+    $latest = hr_one('SELECT a.clock_in, a.clock_out, a.break_in, a.break_out FROM attendance a JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+                       WHERE s.employee_id = ? ORDER BY a.clock_in DESC LIMIT 1', [$employeeId]) ?? [];
+    // Hours worked so far on the latest attendance, less the break.
+    $worked = 0;
+    if (!empty($latest['clock_in'])) {
+        $worked = (strtotime($latest['clock_out'] ?: 'now') - strtotime($latest['clock_in']));
+        if (!empty($latest['break_in'])) {
+            $worked -= strtotime($latest['break_out'] ?: 'now') - strtotime($latest['break_in']);
+        }
+    }
+}
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Time and Attendance | AI-Powered Analytics'); ?>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-  <style>
-    /* Analytics use the same palette as the rest of the workspace. */
-    .attendance-panel {
-        background: var(--surface);
-        color: var(--text);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 20px;
-    }
-    .attendance-section-header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-    }
-    .attendance-section-title {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        color: var(--text);
-    }
-    .attendance-tone-info { --attendance-tone-bg: var(--info-bg); --attendance-tone-text: var(--info-text); --attendance-tone-border: var(--info-border); }
-    .attendance-tone-success { --attendance-tone-bg: var(--success-bg); --attendance-tone-text: var(--success-text); --attendance-tone-border: var(--success-border); }
-    .attendance-tone-warning { --attendance-tone-bg: var(--warning-bg); --attendance-tone-text: var(--warning-text); --attendance-tone-border: var(--warning-border); }
-    .attendance-tone-danger { --attendance-tone-bg: var(--danger-bg); --attendance-tone-text: var(--danger-text); --attendance-tone-border: var(--danger-border); }
-    .attendance-insight,
-    .attendance-prediction {
-        background: var(--attendance-tone-bg, var(--surface-muted));
-        color: var(--text);
-        border: 1px solid var(--attendance-tone-border, var(--border));
-        border-left: 3px solid var(--attendance-tone-text, var(--accent));
-        border-radius: 10px;
-        padding: 16px;
-        min-width: 0;
-    }
-    .attendance-insight h4 { color: var(--text); }
-    .attendance-insight p,
-    .attendance-detail { color: var(--muted); }
-    .attendance-tone-icon,
-    .attendance-tone-value { color: var(--attendance-tone-text, var(--accent)); }
-    .heatmap-cell {
-        background: var(--surface-muted);
-        color: var(--text);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-    }
-    .attendance-progress { background: var(--border); }
-    .attendance-progress-fill { background: var(--accent); }
-    .attendance-recommendation { background: var(--surface); color: var(--text); }
-    @media (max-width: 767px) {
-        .attendance-panel { padding: 16px; }
-        .attendance-prediction { flex-wrap: wrap; gap: 12px; }
-    }
-    .preview-img {
-        cursor: pointer;
-        transition: transform 0.2s;
-    }
-    .preview-img:hover {
-        transform: scale(1.1);
-    }
-    .employee-info {
-        line-height: 1.4;
-    }
-    .employee-name {
-        font-weight: 600;
-        color: var(--text, #1f2937); /* theme colour: readable in light and dark mode */
-    }
-    .employee-details {
-        font-size: 0.7rem;
-        color: var(--muted, #6b7280);
-    }
-    .employee-id {
-        font-size: 0.65rem;
-        color: var(--muted, #9ca3af);
-    }
-    /* DataTables custom styling */
-    .dataTables_wrapper .dataTables_length select,
-    .dataTables_wrapper .dataTables_filter input {
-        border: 1px solid #d1d5db;
-        border-radius: 0.375rem;
-        padding: 0.25rem 0.5rem;
-    }
-    .dataTables_wrapper .dataTables_paginate {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.35rem;
-        align-items: center;
-        margin-top: 0.75rem;
-    }
-    .dataTables_wrapper .dataTables_paginate .paginate_button {
-        border: none;
-        background: transparent;
-        color: #374151;
-        padding: 0 0.35rem;
-        margin: 0;
-        font-weight: 500;
-        transition: color 0.2s;
-    }
-    .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
-        color: #111827;
-    }
-    .dataTables_wrapper .dataTables_paginate .paginate_button.current {
-        font-weight: 600;
-        color: #111827;
-        text-decoration: underline;
-    }
-  </style>
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      lucide.createIcons();
-    });
-  </script>
-</head>
+<head><?php hr_head('Attendance log'); ?></head>
 <body class="h-screen overflow-hidden">
-  <div class="flex h-full">
-    <?php hr_shell_open('Time and Attendance | AI Analytics', 'attendance'); ?>
+<div class="flex h-full">
+<?php hr_shell_open('Time and attendance', 'attendance'); ?>
 
-      <!-- Attendance Dashboard -->
-      <div class="hr-card attendance-dashboard page-panel">
-        <?php
-        $userId = $_SESSION['user_id'] ?? null;
-        $employeeId = $_SESSION['employee_id'] ?? null;
-        $accessScope = hr_view_scope('attendance.view'); // from permissions: 'all', 'department' or 'own'
-
-        if ($accessScope !== 'own'): 
-          
-          // Get manager department if applicable
-          $userDeptId = null;
-          if ($accessScope === 'department' && !empty($employeeId)) {
-              $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employeeId]);
-          }
-          
-          // Get real-time heatmap data
-          $heatmap_data = getRealTimeHeatmap();
-          
-          // Get insights and predictions
-          $insights = attendance_insights_cached('insights', [null, $userDeptId], fn () => getAIAttendanceInsights(null, $userDeptId));
-          $predictions = attendance_insights_cached('predictions', [], fn () => getAIPredictions());
-        ?>
-
-        <!-- AI Insights Section with Enhanced UI -->
-        <div class="mb-8">
-          <div class="attendance-section-header mb-4">
-            <div class="attendance-section-title">
-              <i data-lucide="brain" class="w-6 h-6 text-purple-600"></i>
-              <h3 class="hr-card-title">AI-Powered Attendance Intelligence</h3>
-              <span class="bg-purple-100 text-purple-800 text-xs font-medium px-2.5 py-0.5 rounded">Live Analysis</span>
-            </div>
-            <div class="flex gap-2">
-              <span class="text-xs bg-gray-100 px-2 py-1 rounded">Updated every 10 minutes</span>
-            </div>
-          </div>
-
-          <!-- Insights Grid -->
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-            <?php foreach ($insights as $index => $insight): ?>
-              <div class="ai-insight-card attendance-insight <?php
-                  echo $insight['type'] == 'warning' ? 'attendance-tone-warning' :
-                       ($insight['type'] == 'success' ? 'attendance-tone-success' : 'attendance-tone-info');
-              ?>">
-                <div class="flex items-start gap-3">
-                  <div class="mt-1">
-                    <?php if ($insight['type'] == 'warning'): ?>
-                      <i data-lucide="alert-triangle" class="attendance-tone-icon w-5 h-5"></i>
-                    <?php elseif ($insight['type'] == 'success'): ?>
-                      <i data-lucide="check-circle" class="attendance-tone-icon w-5 h-5"></i>
-                    <?php else: ?>
-                      <i data-lucide="info" class="attendance-tone-icon w-5 h-5"></i>
-                    <?php endif; ?>
-                  </div>
-                  <div>
-                    <h4 class="font-semibold text-sm"><?= $insight['title'] ?></h4>
-                    <p class="text-sm mt-1"><?= $insight['message'] ?></p>
-                  </div>
-                </div>
-              </div>
-            <?php endforeach; ?>
-          </div>
-
-          <!-- Real-Time Attendance Heatmap -->
-          <div class="attendance-panel attendance-presence mt-6">
-            <div class="attendance-section-title mb-3">
-              <i data-lucide="activity" class="w-5 h-5 text-indigo-600"></i>
-              <h4 class="font-semibold text-gray-800">Real-Time Workforce Presence</h4>
-              <span class="hr-badge hr-badge-success">Live</span>
-            </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              <?php foreach ($heatmap_data['data'] as $dept): ?>
-                <?php
-                  $intensity = $heatmap_data['max'] > 0 ? ($dept['present'] / $heatmap_data['max']) * 100 : 0;
-                  $presence_tone = $intensity > 70 ? 'attendance-tone-danger' : ($intensity > 40 ? 'attendance-tone-warning' : 'attendance-tone-success');
-                ?>
-                <div class="heatmap-cell <?= $presence_tone ?> p-3">
-                  <div class="flex justify-between items-center mb-2">
-                    <span class="font-medium text-gray-700"><?= htmlspecialchars($dept['department']) ?></span>
-                    <span class="attendance-tone-value text-sm font-semibold"><?= $dept['percentage'] ?>%</span>
-                  </div>
-                  <div class="attendance-progress w-full rounded-full h-2.5" role="progressbar" aria-label="<?= htmlspecialchars($dept['department']) ?> attendance" aria-valuenow="<?= $dept['percentage'] ?>" aria-valuemin="0" aria-valuemax="100">
-                    <div class="attendance-progress-fill h-2.5 rounded-full" style="width: <?= $dept['percentage'] ?>%"></div>
-                  </div>
-                  <div class="flex justify-between mt-2 text-xs text-gray-600">
-                    <span>Present: <?= $dept['present'] ?>/<?= $dept['total'] ?></span>
-                    <span>On Break: <?= $dept['on_break'] ?></span>
-                  </div>
-                </div>
-              <?php endforeach; ?>
-            </div>
-          </div>
-
-  <!-- Predictions Section with Enhanced UI -->
-<?php if (!empty($predictions)): ?>
-    <div class="attendance-panel attendance-predictions mt-6">
-        <div class="attendance-section-title mb-3">
-            <i data-lucide="sparkles" class="w-5 h-5 text-purple-600"></i>
-            <h4 class="font-semibold text-gray-800">AI Predictive Alerts</h4>
-            <span class="hr-badge hr-badge-purple">ML-based</span>
-        </div>
-        
-        <div class="space-y-2">
-            <?php foreach ($predictions as $prediction): ?>
-                <?php if (isset($prediction['type']) && $prediction['type'] == 'employee'): ?>
-                    <div class="prediction-badge attendance-prediction flex items-center justify-between
-                        <?= intval($prediction['confidence'] ?? 0) > 70 ? 'attendance-tone-danger' :
-                           (intval($prediction['confidence'] ?? 0) > 50 ? 'attendance-tone-warning' : 'attendance-tone-success') ?>">
-                        <div class="flex-1">
-                            <div class="flex items-center gap-2">
-                                <span class="font-medium text-gray-800"><?= htmlspecialchars($prediction['employee'] ?? 'Unknown Employee') ?></span>
-                                <span class="text-xs bg-gray-100 px-2 py-0.5 rounded"><?= htmlspecialchars($prediction['department'] ?? 'N/A') ?></span>
-                            </div>
-                            <div class="text-sm text-gray-600 mt-1"><?= htmlspecialchars($prediction['prediction'] ?? 'No prediction available') ?></div>
-                            <?php if (isset($prediction['reason'])): ?>
-                                <div class="text-xs text-gray-500 mt-1">🔍 <?= htmlspecialchars($prediction['reason'] ?? '') ?></div>
-                            <?php endif; ?>
-                        </div>
-                        <div class="flex flex-col items-end ml-4">
-                            <span class="hr-badge <?= intval($prediction['confidence'] ?? 0) > 70 ? 'hr-badge-danger' : 
-                                   (intval($prediction['confidence'] ?? 0) > 50 ? 'hr-badge-warning' : 'hr-badge-success') ?>">
-                                Risk: <?= htmlspecialchars($prediction['confidence'] ?? 'N/A') ?>
-                            </span>
-                        </div>
-                    </div>
-                <?php elseif (isset($prediction['type']) && $prediction['type'] == 'department'): ?>
-                    <div class="attendance-prediction attendance-tone-warning">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="users" class="w-4 h-4 text-orange-600"></i>
-                            <span class="font-medium text-gray-800"><?= htmlspecialchars($prediction['department'] ?? 'Unknown Department') ?> Department</span>
-                        </div>
-                        <div class="text-sm text-gray-600 mt-1"><?= htmlspecialchars($prediction['prediction'] ?? 'No prediction available') ?></div>
-                        <?php if (isset($prediction['recommendation'])): ?>
-                            <div class="attendance-recommendation text-xs p-2 mt-2 rounded">
-                                💡 Recommendation: <?= htmlspecialchars($prediction['recommendation'] ?? '') ?>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                <?php elseif (isset($prediction['type']) && $prediction['type'] == 'peak'): ?>
-                    <div class="attendance-prediction attendance-tone-info">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="clock" class="w-4 h-4 text-blue-600"></i>
-                            <span class="font-medium text-gray-800">Peak Hour Alert</span>
-                        </div>
-                        <div class="text-sm text-gray-600 mt-1"><?= htmlspecialchars($prediction['message'] ?? 'No message available') ?></div>
-                    </div>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </div>
-    </div>
-<?php endif; ?>
-        </div>
-
-        <!-- Dashboard Cards -->
-        <div class="attendance-stat-grid grid gap-4 mt-6">
-          <?php
-          // Department filter for metrics
-          $inDept = $accessScope === 'department' && !empty($userDeptId);
-          $deptFilter = $inDept ? " AND e.department_id = ? " : "";
-          $deptParams = $inDept ? [(string) $userDeptId] : [];
-
-          // Total employees
-          $empCount = hr_val("SELECT COUNT(*) FROM employees e WHERE 1=1 $deptFilter", $deptParams) ?? 0;
-
-          // Today's metrics
-          $today = date("Y-m-d");
-          
-          // Scheduled today
-          $totalSched = hr_val("
-              SELECT COUNT(*) AS total_sched
-              FROM employee_schedules es
-              JOIN employees e ON e.employee_id = es.employee_id
-              WHERE es.work_date = ? $deptFilter
-          ", array_merge([$today], $deptParams)) ?? 0;
-
-          // Attendance today
-          $totalAtt = hr_val("
-              SELECT COUNT(*) AS total_att
-              FROM attendance a
-              JOIN employee_schedules es ON a.schedule_id = es.schedule_id
-              JOIN employees e ON e.employee_id = es.employee_id
-              WHERE es.work_date = ? $deptFilter
-          ", array_merge([$today], $deptParams)) ?? 0;
-
-          // Hours worked today
-          $totalHours = round((float) (hr_val("
-              SELECT SUM(a.hours_worked) AS total_hours
-              FROM attendance a
-              JOIN employee_schedules es ON a.schedule_id = es.schedule_id
-              JOIN employees e ON e.employee_id = es.employee_id
-              WHERE es.work_date = ? $deptFilter
-          ", array_merge([$today], $deptParams)) ?? 0), 2);
-          ?>
-
-          <!-- Card 1: Employees -->
-          <div class="hr-stat stat-card flex items-center justify-between">
-            <div>
-              <h3 class="hr-stat-label">Total Employees</h3>
-              <p class="hr-stat-value"><?= $empCount ?></p>
-            </div>
-            <i data-lucide="users" class="w-8 h-8 text-blue-500"></i>
-          </div>
-
-          <!-- Card 2: Scheduled Today -->
-          <div class="hr-stat stat-card flex items-center justify-between">
-            <div>
-              <h3 class="hr-stat-label">Scheduled Today</h3>
-              <p class="hr-stat-value"><?= $totalSched ?></p>
-            </div>
-            <i data-lucide="calendar" class="w-8 h-8 text-green-500"></i>
-          </div>
-
-          <!-- Card 3: Attendance Today -->
-          <div class="hr-stat stat-card flex items-center justify-between">
-            <div>
-              <h3 class="hr-stat-label">Attendance Today</h3>
-              <p class="hr-stat-value"><?= $totalAtt ?></p>
-            </div>
-            <i data-lucide="clock" class="w-8 h-8 text-purple-500"></i>
-          </div>
-
-          <!-- Card 4: Hours Worked -->
-          <div class="hr-stat stat-card flex items-center justify-between">
-            <div>
-              <h3 class="hr-stat-label">Hours Worked Today</h3>
-              <p class="hr-stat-value"><?= $totalHours ?></p>
-            </div>
-            <i data-lucide="activity" class="w-8 h-8 text-red-500"></i>
-          </div>
-        </div>
-
-        <!-- Manual Clock In/Out Form: only for who approves attendance corrections (RBAC) -->
-        <?php if (empty($_SESSION['rbac_loaded']) || in_array(hr_scope('attendance.correction.approve'), ['department', 'all'], true)): ?>
-        <div class="hr-card filter-panel">
-          <h2 class="hr-card-title">Manual Clock In/Out</h2>
-          
-          <?php if (!empty($_SESSION['flash_message'])): ?>
-            <?php $f = $_SESSION['flash_message']; ?>
-            <div class="mb-4 p-3 rounded-lg <?= $f['type'] === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
-              <?= htmlspecialchars($f['text']) ?>
-            </div>
-            <?php unset($_SESSION['flash_message']); ?>
-          <?php endif; ?>
-
-          <form method="POST" class="attendance-form-grid grid gap-4">
-            <div class="min-w-0">
-              <label for="employee-select" class="hr-label">Employee</label>
-              <select id="employee-select" name="employee_id" class="hr-input" required>
-                <option value="">Select Employee</option>
-                <?php
-                $empSql = "SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM employees WHERE 1=1";
-                $empParams = [];
-                if ($accessScope === 'department' && $userDeptId) {
-                    $empSql .= " AND department_id = ?";
-                    $empParams[] = (string) $userDeptId;
-                }
-                $empSql .= " ORDER BY name";
-                foreach (hr_all($empSql, $empParams) as $emp) {
-                    echo "<option value='{$emp['employee_id']}'>" . htmlspecialchars($emp['name']) . "</option>";
-                }
-                ?>
-              </select>
-            </div>
-
-            <div>
-              <label for="manual-work-date" class="hr-label">Work Date</label>
-              <input type="date" id="manual-work-date" name="work_date" class="hr-input" required>
-            </div>
-
-            <div>
-              <label for="manual-clock-in" class="hr-label">Clock In</label>
-              <input type="time" id="manual-clock-in" name="clock_in" class="hr-input">
-            </div>
-
-            <div>
-              <label for="manual-clock-out" class="hr-label">Clock Out</label>
-              <input type="time" id="manual-clock-out" name="clock_out" class="hr-input">
-            </div>
-
-            <div class="attendance-form-wide">
-              <label for="manual-remarks" class="hr-label">Remarks</label>
-              <textarea id="manual-remarks" name="remarks" class="hr-input" rows="2"></textarea>
-            </div>
-
-            <div class="attendance-form-wide text-right">
-              <button type="submit" name="manual_submit" class="ui-button ui-button-primary w-full sm:w-auto">
-                Save Attendance
-              </button>
-            </div>
-          </form>
-        </div>
-        <?php endif; ?>
-
-        <!-- Attendance Records Table -->
-        <?php
-        // Main query for attendance records: one date range at a time (default the last 31 days), not every record
-        // ever, which made this page megabytes big. Prepared, so the dates and department are never part of the SQL text.
-        $listFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['from'] ?? '')) ? $_GET['from'] : date('Y-m-d', strtotime('-31 days'));
-        $listTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? $_GET['to'] : date('Y-m-d');
-        ?>
-        <form method="GET" class="flex flex-wrap gap-2 items-center mt-4 text-sm">
-          <span class="font-semibold text-gray-700">Records from</span>
-          <input type="date" name="from" value="<?= htmlspecialchars($listFrom) ?>" class="hr-input" aria-label="Records from">
-          <span>to</span>
-          <input type="date" name="to" value="<?= htmlspecialchars($listTo) ?>" class="hr-input" aria-label="Records to">
-          <button type="submit" class="border rounded px-2 py-1">Show</button>
-        </form>
-        <!-- Attendance Table -->
-<div class="overflow-x-auto bg-white rounded-lg shadow mb-16"> <!-- Added mb-16 for bottom margin -->
-  <table id="attendanceTable" class="ui-table" data-dt-server="<?= htmlspecialchars(hr_self(['dt' => 1, 'from' => $listFrom, 'to' => $listTo])) ?>" data-order='[[2, "desc"]]'>
-    <thead>
-      <tr>
-        <th>Employee</th>
-        <th>Username</th>
-        <th>Work Date</th>
-        <th>Clock In</th>
-        <th>Clock Out</th>
-        <th>Break In</th>
-        <th>Break Out</th>
-        <th>Break Violation</th>
-        <th data-orderable="false">Clock In Photo</th>
-        <th data-orderable="false">Clock Out Photo</th>
-        <th>Hours Worked</th>
-        <th>Remarks</th>
-      </tr>
-    </thead>
-    <tbody><tr><td colspan="12" class="text-center">No attendance records found for these dates.</td></tr></tbody>
-  </table>
+<?php if ($accessScope !== 'own'): ?>
+<div class="hr-grid hr-grid-4">
+  <?= erp_stat('Employees', (string) $empCount, $inDept ? 'In your department' : 'All departments') ?>
+  <?= erp_stat('Scheduled today', (string) $totalSched, hr_date($today)) ?>
+  <?= erp_stat('Attendance today', (string) $totalAtt, 'Clock-ins on today\'s schedule') ?>
+  <?= erp_stat('Hours worked today', (string) $totalHours, 'Recorded so far') ?>
 </div>
 
-        <!-- Select2 (jQuery and DataTables are shared assets) -->
-        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
-        <script>
-          $(document).ready(function() {
-            // Initialize Select2
-            $('#employee-select').select2({ 
-              placeholder: "Select Employee", 
-              allowClear: true,
-              width: '100%'
-            });
-            
-            // The attendance table is a server-side DataTable (data-dt-server above, assets/js/datatables.js).
-
-          });
-        </script>
-
-        <?php else: // Employee view ?>
-          
-          <?php
-          if (!isset($_SESSION['employee_id'])) {
-              header("Location: ../index.php");
-              exit;
-          }
-
-          $loggedInEmployeeId = $_SESSION['employee_id'];
-
-          // Get employee-specific AI insights
-          $personalInsights = attendance_insights_cached('insights', [$loggedInEmployeeId], fn () => getAIAttendanceInsights($loggedInEmployeeId));
-          $personalPredictions = attendance_insights_cached('predictions', [$loggedInEmployeeId], fn () => getAIPredictions($loggedInEmployeeId));
-
-          // Handle Break In/Out
-          if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-              $sqlCheck = "
-                  SELECT a.attendance_id, a.break_in, a.break_out, a.clock_in,
-                         s.work_date, s.shift_id, sh.start_time, sh.end_time, sh.break_minutes
-                  FROM attendance a
-                  JOIN employee_schedules s ON a.schedule_id = s.schedule_id
-                  JOIN employees e ON s.employee_id = e.employee_id
-                  JOIN shifts sh ON s.shift_id = sh.shift_id
-                  WHERE e.employee_id = ? AND a.clock_out IS NULL
-                  ORDER BY a.clock_in DESC
-                  LIMIT 1
-              ";
-              $attendance = hr_one($sqlCheck, [(string) $loggedInEmployeeId]);
-
-              if ($attendance) {
-                  $clockInDate = date('Y-m-d', strtotime($attendance['clock_in']));
-                  $shiftStart = strtotime($clockInDate . ' ' . $attendance['start_time']);
-                  $shiftEnd   = strtotime($clockInDate . ' ' . $attendance['end_time']);
-
-                  if ($attendance['start_time'] > $attendance['end_time']) {
-                      $shiftEnd += 24*3600;
-                  }
-
-                  $nowTimestamp = time();
-
-                  if ($nowTimestamp < $shiftStart || $nowTimestamp > $shiftEnd) {
-                      echo "<div class='text-red-500'>Cannot record break outside shift hours</div>";
-                  } else {
-                      $breakAllowed = (int)$attendance['break_minutes'];
-
-                      if ($_POST['action'] === 'break_in' && !$attendance['break_in']) {
-                          if ($breakAllowed === 0) {
-                              echo "<div class='text-red-500'>This shift does not allow a break.</div>";
-                          } else {
-                              $now = date('Y-m-d H:i:s');
-                              hr_exec("UPDATE attendance SET break_in=? WHERE attendance_id=? LIMIT 1", [$now, $attendance['attendance_id']]);
-                          }
-                      } elseif ($_POST['action'] === 'break_out' && $attendance['break_in'] && !$attendance['break_out']) {
-                          if ($breakAllowed === 0) {
-                              echo "<div class='text-red-500'>This shift does not allow a break.</div>";
-                          } else {
-                              $now = date('Y-m-d H:i:s');
-                              $breakStart = strtotime($attendance['break_in']);
-                              $breakDurationMinutes = ($nowTimestamp - $breakStart) / 60;
-
-                              $breakViolation = 0;
-                              $overMinutes = 0;
-
-                              if ($breakDurationMinutes > $breakAllowed) {
-                                  $breakViolation = 1;
-                                  $overMinutes = round($breakDurationMinutes - $breakAllowed, 2);
-                              }
-
-                              $sqlUpdate = "
-                                  UPDATE attendance 
-                                  SET break_out=?, break_violation=?, break_over_minutes=?
-                                  WHERE attendance_id=? LIMIT 1
-                              ";
-                              hr_exec($sqlUpdate, [$now, $breakViolation, (float) $overMinutes, $attendance['attendance_id']]);
-
-                              if ($breakViolation) {
-                                  echo "<div class='text-red-500'>Break exceeded allowed {$breakAllowed} minutes by {$overMinutes} minutes.</div>";
-                              }
-                          }
-                      }
-                  }
-              }
-          }
-
-          // Fetch all attendance for display
-          $sql = "
-          SELECT 
-              e.employee_id,
-              CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
-              d.name AS department_name,
-              p.title AS position,
-              u.username,
-              s.work_date,
-              a.attendance_id,
-              a.clock_in,
-              a.clock_out,
-              a.break_in,
-              a.break_out,
-              a.clock_in_image,
-              a.clock_out_image,
-              a.hours_worked,
-              a.remarks,
-              sh.start_time AS shift_start,
-              sh.end_time AS shift_end,
-              sh.break_minutes
-          FROM attendance a
-          JOIN users u ON a.user_id = u.user_id
-          JOIN employee_schedules s ON a.schedule_id = s.schedule_id
-          JOIN employees e ON s.employee_id = e.employee_id
-          LEFT JOIN departments d ON e.department_id = d.department_id
-          LEFT JOIN positions p ON e.position_id = p.position_id
-          LEFT JOIN shifts sh ON s.shift_id = sh.shift_id
-          WHERE e.employee_id = ?
-          ORDER BY s.work_date DESC, a.clock_in DESC
-          ";
-          $myAttendance = hr_all($sql, [(string) $loggedInEmployeeId]);
-
-          // Fetch latest attendance for live display
-          $sqlToday = "
-          SELECT a.attendance_id, a.clock_in, a.clock_out, a.break_in, a.break_out
-          FROM attendance a
-          JOIN employee_schedules s ON a.schedule_id = s.schedule_id
-          JOIN employees e ON s.employee_id = e.employee_id
-          WHERE e.employee_id = ?
-          ORDER BY a.clock_in DESC
-          LIMIT 1
-          ";
-          $latest = hr_one($sqlToday, [(string) $loggedInEmployeeId]) ?? [];
-          $clockInTime = $latest['clock_in'] ?? null;
-          $clockOutTime = $latest['clock_out'] ?? null;
-          $breakInTime = $latest['break_in'] ?? null;
-          $breakOutTime = $latest['break_out'] ?? null;
-          ?>
-
-          <div class="overflow-x-auto p-4 bg-gray-50 min-h-screen">
-            <h2 class="hr-card-title">My Attendance Dashboard</h2>
-
-            <!-- Personal AI Insights for Employee -->
-            <div class="attendance-panel mb-6">
-              <div class="attendance-section-title mb-3">
-                <i data-lucide="brain" class="w-5 h-5 text-purple-600"></i>
-                <h3 class="font-semibold text-gray-800">Your Personal AI Insights</h3>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <?php foreach ($personalInsights as $insight): ?>
-                  <div class="attendance-insight attendance-tone-info text-sm">
-                    <span class="font-medium text-gray-700"><?= $insight['title'] ?>:</span>
-                    <span class="text-gray-600 ml-1"><?= $insight['message'] ?></span>
-                  </div>
-                <?php endforeach; ?>
-                
-                <?php if (!empty($personalPredictions)): ?>
-                  <div class="attendance-insight attendance-tone-info md:col-span-2">
-                    <div class="attendance-section-title">
-                      <i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i>
-                      <span class="font-medium text-gray-800">AI Suggestion:</span>
-                      <span class="text-gray-700"><?= htmlspecialchars($personalPredictions[0]['prediction'] ?? '') ?></span>
-                    </div>
-                  </div>
-                <?php endif; ?>
-              </div>
-            </div>
-
-            <!-- Live Status Card -->
-            <div class="hr-card">
-              <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-                <div>
-                  <span class="font-semibold text-gray-700">Today's Status:</span>
-                  <span class="text-gray-900 ml-2"><?= $clockInTime ? 'Clocked In at ' . date('H:i', strtotime($clockInTime)) : 'Not Clocked In' ?></span>
-                </div>
-                <div>
-                  <span class="font-semibold text-gray-700">Hours Worked:</span>
-                  <span id="liveHoursWorked" class="text-gray-900 ml-2">0 min</span>
-                </div>
-                <?php if ($breakInTime && !$breakOutTime): ?>
-                  <div>
-                    <span class="font-semibold text-gray-700">On Break Since:</span>
-                    <span class="text-gray-900 ml-2"><?= date('H:i', strtotime($breakInTime)) ?></span>
-                  </div>
-                <?php endif; ?>
-              </div>
-            </div>
-
-            <script>
-            const clockInTime = "<?= $clockInTime ?? '' ?>";
-            const clockOutTime = "<?= $clockOutTime ?? '' ?>";
-            const breakInTime = "<?= $breakInTime ?? '' ?>";
-            const breakOutTime = "<?= $breakOutTime ?? '' ?>";
-
-            function getTimeDiffInSeconds(start, end = null) {
-                if (!start) return 0;
-                const s = new Date(start.replace(' ', 'T'));
-                const e = end ? new Date(end.replace(' ', 'T')) : new Date();
-                return Math.floor((e - s) / 1000);
-            }
-
-            function formatDuration(seconds) {
-                const hours = Math.floor(seconds / 3600);
-                seconds %= 3600;
-                const minutes = Math.floor(seconds / 60);
-                const secs = seconds % 60;
-                let text = '';
-                if (hours) text += hours + ' hr' + (hours>1?'s ':' ');
-                if (minutes) text += minutes + ' min ';
-                text += secs + ' sec';
-                return text;
-            }
-
-            function updateLiveHours() {
-                if (clockInTime) {
-                    let totalSeconds = getTimeDiffInSeconds(clockInTime, clockOutTime);
-                    if (breakInTime && !breakOutTime) {
-                        totalSeconds -= getTimeDiffInSeconds(breakInTime);
-                    } else if (breakInTime && breakOutTime) {
-                        totalSeconds -= getTimeDiffInSeconds(breakInTime, breakOutTime);
-                    }
-                    document.getElementById('liveHoursWorked').textContent = formatDuration(totalSeconds);
-                }
-            }
-
-            updateLiveHours();
-            setInterval(updateLiveHours, 1000);
-            </script>
-
-            <!-- Attendance History Table -->
-            <form method="POST" class="bg-white shadow rounded-lg border border-gray-200 overflow-hidden">
-              <div class="ui-table-scroll">
-                <table class="ui-table">
-                  <thead>
-                    <tr>
-                      <th>Work Date</th>
-                      <th>Clock In</th>
-                      <th>Clock Out</th>
-                      <th>Break In</th>
-                      <th>Break Out</th>
-                      <th>Break Actions</th>
-                      <th>Hours Worked</th>
-                      <th>Remarks</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <?php if ($myAttendance): ?>
-                      <?php foreach ($myAttendance as $row): ?>
-                        <tr>
-                          <td class="whitespace-nowrap"><?= htmlspecialchars($row['work_date'] ?? '') ?></td>
-                          <td class="whitespace-nowrap"><?= htmlspecialchars($row['clock_in'] ?? '') ?></td>
-                          <td class="whitespace-nowrap"><?= htmlspecialchars($row['clock_out'] ?? '') ?></td>
-                          <td class="whitespace-nowrap"><?= htmlspecialchars($row['break_in'] ?? 'Not Started') ?></td>
-                          <td class="whitespace-nowrap"><?= htmlspecialchars($row['break_out'] ?? 'Not Ended') ?></td>
-                          <td class="whitespace-nowrap">
-                            <?php if (!$row['break_in'] && $row['clock_in'] && !$row['clock_out']): ?>
-                              <button type="submit" name="action" value="break_in" class="ui-button ui-button-primary">Break In</button>
-                            <?php elseif ($row['break_in'] && !$row['break_out']): ?>
-                              <button type="submit" name="action" value="break_out" class="ui-button ui-button-primary">Break Out</button>
-                            <?php else: ?>
-                              <span class="text-gray-500 text-sm">Completed</span>
-                            <?php endif; ?>
-                          </td>
-                          <td class="whitespace-nowrap"><?= htmlspecialchars(formatHoursWorked($row['hours_worked'])) ?></td>
-                          <td><?= htmlspecialchars($row['remarks'] ?? '') ?></td>
-                        </tr>
-                      <?php endforeach; ?>
-                    <?php else: ?>
-                      <tr><td colspan="8" class="text-center">No attendance records found.</td></tr>
-                    <?php endif; ?>
-                  </tbody>
-                </table>
-              </div>
-            </form>
-          </div>
-
-        <?php endif; ?>
+<div class="<?= $canEnter ? 'hr-split hr-split-form' : '' ?>">
+  <div>
+    <section class="hr-card">
+      <div class="hr-card-title">Attendance insights <small>Updated every 10 minutes</small></div>
+      <div class="hr-grid hr-grid-3">
+        <?php foreach ($insights as $insight): ?>
+          <div class="hr-stat"><div class="hr-stat-label"><span class="hr-badge <?= $tone((string) ($insight['type'] ?? '')) ?>"><?= hr_e(ucfirst((string) ($insight['type'] ?? 'info'))) ?></span></div>
+            <div style="font-weight:600;margin:8px 0 4px"><?= hr_e($insight['title']) ?></div><div class="hr-stat-note"><?= hr_e($insight['message']) ?></div></div>
+        <?php endforeach; ?>
       </div>
-    <?php hr_shell_close(); ?>
+    </section>
+
+    <section class="hr-card">
+      <div class="hr-card-title">Workforce presence now <small>By department</small></div>
+      <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Department</th><th class="hr-num">Present</th><th class="hr-num">On break</th><th>Presence</th></tr></thead><tbody>
+      <?php foreach ($heatmap_data['data'] as $dept): ?>
+        <tr>
+          <td data-label="Department"><strong><?= hr_e($dept['department']) ?></strong></td>
+          <td data-label="Present" class="hr-num"><?= (int) $dept['present'] ?> / <?= (int) $dept['total'] ?></td>
+          <td data-label="On break" class="hr-num"><?= (int) $dept['on_break'] ?></td>
+          <td data-label="Presence"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:80px;height:8px;border-radius:99px;background:var(--border)" role="progressbar" aria-valuenow="<?= (int) $dept['percentage'] ?>" aria-valuemin="0" aria-valuemax="100" aria-label="<?= hr_e($dept['department']) ?> presence"><div style="height:8px;border-radius:99px;background:var(--accent);width:<?= (int) $dept['percentage'] ?>%"></div></div><span><?= (int) $dept['percentage'] ?>%</span></div></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$heatmap_data['data']) echo hr_empty(4, 'No departments to show.'); ?>
+      </tbody></table></div>
+    </section>
+
+    <?php if (!empty($predictions)): ?>
+    <section class="hr-card">
+      <div class="hr-card-title">Predictive alerts <small>From recent attendance patterns</small></div>
+      <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>About</th><th>Alert</th><th>Risk</th></tr></thead><tbody>
+      <?php foreach ($predictions as $prediction): $type = $prediction['type'] ?? ''; ?>
+        <?php if ($type === 'employee'): ?>
+          <tr><td data-label="About"><strong><?= hr_e($prediction['employee'] ?? 'Unknown Employee') ?></strong><br><small class="hr-muted"><?= hr_e($prediction['department'] ?? 'N/A') ?></small></td>
+            <td data-label="Alert"><?= hr_e($prediction['prediction'] ?? 'No prediction available') ?><?= isset($prediction['reason']) ? '<br><small class="hr-muted">' . hr_e($prediction['reason']) . '</small>' : '' ?></td>
+            <td data-label="Risk"><span class="hr-badge <?= $riskTone($prediction['confidence'] ?? 0) ?>"><?= hr_e((string) ($prediction['confidence'] ?? 'N/A')) ?></span></td></tr>
+        <?php elseif ($type === 'department'): ?>
+          <tr><td data-label="About"><strong><?= hr_e($prediction['department'] ?? 'Unknown Department') ?></strong><br><small class="hr-muted">Department</small></td>
+            <td data-label="Alert"><?= hr_e($prediction['prediction'] ?? 'No prediction available') ?><?= isset($prediction['recommendation']) ? '<br><small class="hr-muted">Recommendation: ' . hr_e($prediction['recommendation']) . '</small>' : '' ?></td>
+            <td data-label="Risk"><span class="hr-badge hr-badge-warning">Department</span></td></tr>
+        <?php elseif ($type === 'peak'): ?>
+          <tr><td data-label="About"><strong>Peak hour</strong></td><td data-label="Alert"><?= hr_e($prediction['message'] ?? 'No message available') ?></td><td data-label="Risk"><span class="hr-badge hr-badge-info">Info</span></td></tr>
+        <?php endif; ?>
+      <?php endforeach; ?>
+      </tbody></table></div>
+    </section>
+    <?php endif; ?>
   </div>
 
-  <!-- Image Preview Modal -->
-  <div id="imagePreviewModal" class="ui-modal ui-modal-preview fixed inset-0 bg-black/70 flex items-center justify-center hidden z-50" data-ui-modal role="dialog" aria-modal="true" aria-label="Attendance image preview">
-    <div class="ui-modal-panel relative">
-      <button id="closeImagePreview" type="button" data-ui-modal-close aria-label="Close image preview" class="ui-button ui-button-secondary absolute top-2 right-2 text-white text-3xl font-bold">&times;</button>
-      <img id="imagePreview" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg" alt="Preview">
-    </div>
+  <?php if ($canEnter): ?>
+  <aside class="hr-card">
+    <div class="hr-card-title">Manual clock in / out <small>For a scheduled day</small></div>
+    <form method="post" class="hr-form"><?= hr_csrf_field() ?>
+      <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_options_map($employeeMap, null, true, 'Select employee…') ?></select></label>
+      <label class="hr-field"><span>Work date</span><input type="date" name="work_date" required></label>
+      <div class="hr-form-row">
+        <label class="hr-field"><span>Clock in</span><input type="time" name="clock_in"></label>
+        <label class="hr-field"><span>Clock out</span><input type="time" name="clock_out"></label>
+      </div>
+      <label class="hr-field"><span>Remarks</span><textarea name="remarks" rows="2" placeholder="Manual Entry"></textarea></label>
+      <p class="hr-muted" style="margin:0">Fill one or both times. The timesheet is recalculated and an absence not yet deducted goes away.</p>
+      <button class="ui-button ui-button-primary" type="submit" name="manual_submit" value="1">Save attendance</button>
+    </form>
+  </aside>
+  <?php endif; ?>
+</div>
+
+<section class="hr-card">
+  <div class="hr-card-title">Attendance records <small><?= hr_e(hr_date($listFrom)) ?> – <?= hr_e(hr_date($listTo)) ?></small></div>
+  <form method="get" class="hr-filters">
+    <label class="hr-field"><span>From</span><input type="date" name="from" value="<?= hr_e($listFrom) ?>"></label>
+    <label class="hr-field"><span>To</span><input type="date" name="to" value="<?= hr_e($listTo) ?>"></label>
+    <div class="hr-actions"><button class="ui-button ui-button-primary" type="submit">Show</button><a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self()) ?>">Last 31 days</a></div>
+  </form>
+  <div class="ui-table-scroll">
+    <table id="attendanceTable" class="ui-table" data-dt-server="<?= hr_e(hr_self(['dt' => 1, 'from' => $listFrom, 'to' => $listTo])) ?>" data-order='[[2, "desc"]]'>
+      <thead><tr><th>Employee</th><th>Username</th><th>Work date</th><th>Clock in</th><th>Clock out</th><th>Break in</th><th>Break out</th><th>Break violation</th>
+        <th data-orderable="false">Clock-in photo</th><th data-orderable="false">Clock-out photo</th><th>Hours worked</th><th>Remarks</th></tr></thead>
+      <tbody><tr><td colspan="12">No attendance records found for these dates.</td></tr></tbody>
+    </table>
   </div>
+</section>
 
-  <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Image preview functionality
-    const modal = document.getElementById('imagePreviewModal');
-    const modalImg = document.getElementById('imagePreview');
-    const closeBtn = document.getElementById('closeImagePreview');
+<?php else: ?>
+<div class="hr-grid hr-grid-3">
+  <?= erp_stat("Today's status", !empty($latest['clock_in']) ? (empty($latest['clock_out']) ? 'Clocked in' : 'Clocked out') : 'Not clocked in',
+      !empty($latest['clock_in']) ? 'Clocked in at ' . date('H:i', strtotime($latest['clock_in'])) : 'Latest attendance') ?>
+  <?= erp_stat('Hours worked', formatHoursWorked(max(0, $worked) / 3600) ?: '0 min', 'Latest attendance, less the break') ?>
+  <?= erp_stat('Break', !empty($latest['break_in']) && empty($latest['break_out']) ? 'On break' : (!empty($latest['break_out']) ? 'Taken' : 'Not taken'),
+      !empty($latest['break_in']) && empty($latest['break_out']) ? 'Since ' . date('H:i', strtotime($latest['break_in'])) : 'Latest attendance') ?>
+</div>
 
-    document.querySelectorAll('.preview-img').forEach(img => {
-      img.addEventListener('click', function(e) {
-        e.preventDefault();
-        const src = this.dataset.src || this.src;
-        if (src) {
-          modalImg.src = src;
-          modal.classList.remove('hidden');
-        }
-      });
-    });
+<section class="hr-card">
+  <div class="hr-card-title">My attendance insights <small>Updated every 10 minutes</small></div>
+  <div class="hr-grid hr-grid-3">
+    <?php foreach ($personalInsights as $insight): ?>
+      <div class="hr-stat"><div style="font-weight:600;margin-bottom:4px"><?= hr_e($insight['title']) ?></div><div class="hr-stat-note"><?= hr_e($insight['message']) ?></div></div>
+    <?php endforeach; ?>
+    <?php if (!empty($personalPredictions[0]['prediction'])): ?>
+      <div class="hr-stat"><div style="font-weight:600;margin-bottom:4px">Suggestion</div><div class="hr-stat-note"><?= hr_e($personalPredictions[0]['prediction']) ?></div></div>
+    <?php endif; ?>
+  </div>
+</section>
 
-    const closeModal = () => {
-      modal.classList.add('hidden');
-      modalImg.src = '';
-    };
+<section class="hr-card">
+  <div class="hr-card-title">My attendance <small>Break in and break out while you are clocked in</small></div>
+  <form method="post" id="breakForm"><?= hr_csrf_field() ?></form>
+  <div class="ui-table-scroll"><table class="ui-table" data-order='[[0, "desc"]]'><thead><tr><th>Work date</th><th>Clock in</th><th>Clock out</th><th>Break in</th><th>Break out</th><th>Break</th><th>Hours worked</th><th>Remarks</th></tr></thead><tbody>
+  <?php foreach ($myAttendance as $row): ?>
+    <tr>
+      <td data-label="Work date" style="white-space:nowrap"><?= hr_e($row['work_date'] ?? '') ?></td>
+      <td data-label="Clock in" style="white-space:nowrap"><?= hr_e($row['clock_in'] ?? '') ?></td>
+      <td data-label="Clock out" style="white-space:nowrap"><?= hr_e($row['clock_out'] ?? '') ?></td>
+      <td data-label="Break in" style="white-space:nowrap"><?= hr_e($row['break_in'] ?? 'Not Started') ?></td>
+      <td data-label="Break out" style="white-space:nowrap"><?= hr_e($row['break_out'] ?? 'Not Ended') ?></td>
+      <td data-label="Break">
+        <?php if (!$row['break_in'] && $row['clock_in'] && !$row['clock_out']): ?>
+          <button class="ui-action ui-action-approve" type="submit" form="breakForm" name="action" value="break_in">Break in</button>
+        <?php elseif ($row['break_in'] && !$row['break_out']): ?>
+          <button class="ui-action ui-action-reject" type="submit" form="breakForm" name="action" value="break_out">Break out</button>
+        <?php else: ?><span class="hr-muted">Completed</span><?php endif; ?>
+      </td>
+      <td data-label="Hours worked"><?= hr_e(formatHoursWorked($row['hours_worked'])) ?></td>
+      <td data-label="Remarks"><?= hr_e($row['remarks'] ?? '') ?></td>
+    </tr>
+  <?php endforeach; ?>
+  <?php if (!$myAttendance) echo hr_empty(8, 'No attendance records found.'); ?>
+  </tbody></table></div>
+</section>
+<?php endif; ?>
 
-    closeBtn.addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => {
-      if(e.target === modal) closeModal();
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if(e.key === 'Escape' && !modal.classList.contains('hidden')) {
-        closeModal();
-      }
-    });
-  });
-  </script>
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>
