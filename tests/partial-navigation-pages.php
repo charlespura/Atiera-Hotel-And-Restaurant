@@ -69,12 +69,6 @@ function hr3_partial_review_actual_start($title, $nav = null, $extras = '') {
 }
 function hr3_partial_review_actual_page($requestPath): bool {
     $connection = new Hr3PartialReviewConnection();
-    if ($requestPath === '/AtieraHotelAndRestaurant/shift/assignShift.php') {
-        hr3_partial_review_actual_start('Shift and Schedule | Assign Shift', 'shift');
-        require_once __DIR__ . '/partial-navigation-schedule.php';
-        hr3_partial_review_actual_schedule();
-        echo '</main></div></div></body></html>'; return true;
-    }
     if ($requestPath === '/AtieraHotelAndRestaurant/timeAndattendance/time.php') {
         ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Time and Attendance | Attendance Log</title><script src="/review-vendor/lucide.min.js"></script><?php require APP_ROOT . '/resources/views/partials/assets.php'; ?><link rel="stylesheet" href="/review-vendor/select2.min.css"><script src="/review-vendor/select2.min.js"></script></head><body class="h-screen overflow-hidden"><div class="flex h-full"><?php
         hr3_partial_review_sidebar();

@@ -63,8 +63,6 @@ function hr_page_access_rules(): array
         'shift/viewShift.php' => ['schedule.manage', 'department'],
         'shift/noShift.php' => ['schedule.manage', 'department'],
         'shift/shiftAutoBalance.php' => ['schedule.manage', 'department'],
-        'shift/save_schedule.php' => ['schedule.manage', 'department'],
-        'shift/save_note.php' => ['schedule.manage', 'department'],
         'shift/addShift.php' => ['schedule.manage', 'department'],
         'shift/reqType.php' => ['schedule.manage', 'department'],
         'shift/statusType.php' => ['schedule.manage', 'department'],
@@ -88,14 +86,12 @@ function hr_page_access_rules(): array
         'claims/claimsView.php' => ['claims.approve', 'department'],
         'claims/eventType.php' => ['claims.approve', 'department'],
         'claims/expensesType.php' => ['claims.approve', 'department'],
-        'claims/search_employee.php' => ['claims.approve', 'all'], // employee picker on the company-wide claim form
         'claims/claimsSummary.php' => ['claims.approve', 'department'], // budgets as in claimsView; changes need 'all' (in the file)
 
         // Timesheet
         'timesheet/timesheet.php' => ['timesheet.view', 'own'],
         'timesheet/timesheetReport.php' => ['timesheet.view', 'department'],
         'timesheet/timesheet15day.php' => ['timesheet.approve', 'department'],
-        'timesheet/timesheet_action.php' => ['timesheet.approve', 'department'],
         'timesheet/dashboard2.php' => ['attendance.view', 'department'],
         'timesheet/manageAllowedLocation.php' => $admins,
 

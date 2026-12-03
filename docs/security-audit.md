@@ -202,12 +202,12 @@ There is also a gap in the page gate. [app/Support/page_access.php:100-102](../a
 | Change any employee record, including salary and status | `employee/updateEmployee.php` |
 | Add, change or delete attendance (this feeds payroll) | `api/TimeandAttendance.php` |
 | Write timesheets | `api/timesheetApi.php`, `timesheet/timesheet_sync_api.php`, `timesheet/timesheetSyncOnline.php`, `syncOnlineToLocal/timesheetOnlineToLocal.php` |
-| Write schedules | `api/scheduleApi.php`, `shift/save_note.php` |
+| Write schedules | `api/scheduleApi.php` (`shift/save_note.php` was removed 2026-12-03: not used) |
 | Create claims; insert or delete department budget summaries | `api/claimsApi.php`, `claims/claimsSummary.php` |
 | ~~Add an allowed clock-in office location~~ **Fixed:** `timeCheck/addGeolocation.php` was deleted; locations are saved in `timeCheck/setOfficeLocation.php` (administrators only) | ~~`timeCheck/addGeolocation.php`~~ |
 | ~~Act as any user in the legacy chatbot API (approve leave, pay claims, and more)~~ **Fixed 2026-11-29:** the mobile actions were removed; only the chatbot route remains ([login-security.md](login-security.md)) | `api/chatbotApi.php` |
 | ~~Use every mobile API as any user~~ **Fixed 2026-11-29:** `mobileAppApi/` was deleted with the retired mobile app | `mobileAppApi/` |
-| Read employee names, departments, leave, schedules and attendance | `api/employeesApi.php`, `api/leaveApi.php`, `api/leaveApihr2.php`, `api/hr4ApiLeave.php`, `api/scheduleManagerApi.php`, `claims/search_employee.php` |
+| Read employee names, departments, leave, schedules and attendance | `api/employeesApi.php`, `api/leaveApi.php`, `api/leaveApihr2.php`, `api/hr4ApiLeave.php`, `api/scheduleManagerApi.php` (`claims/search_employee.php` was removed 2026-12-03: not used) |
 | ~~Read schedules and attendance from the HR3 reports; link any employee's profile to your Discord account~~ **Fixed 2026-12-03:** the shift report and its PDF (`shift/pdfreport.php`, `shift/exportpdf.php`, schedule managers only), `shift/shiftSchedulereport.php`, `timeAndattendance/employeeAttendanceReport.php` and `timeAndattendance/attendance_report_pdf.php` require sign-in and show only what the person's scope covers; `shift/get_shifts.php` and `shift/get_request_types.php` require sign-in; `shift/discord_callback.php` links the signed-in employee only, with a one-time token (`app/Support/hr3/discord.php`) | ~~`shift/pdfreport.php`, `shift/exportpdf.php`, `shift/shiftSchedulereport.php`, `timeAndattendance/attendance_report_pdf.php`, `shift/discord_callback.php`~~ |
 | Run jobs and send Discord messages | `timeAndattendance/cronjobAbsence.php?run_cron`, `settings/cron_send_discord_notifications.php`, `settings/process_discord_notifications_cron.php`, `settings/send_discord_notification.php` |
 | Demo code with SQL injection | everything in `sampleSync/` |
@@ -290,8 +290,7 @@ Existing leave attachments, claim receipts and **face reference photos** in `pub
 
 **Where:**
 
-- [public/shift/get_calendar_events.php:13](../public/shift/get_calendar_events.php#L13) and lines 27, 39, 46: `$_GET['employee_id']` goes straight into SQL.
-- [public/shift/download_calendar.php:11](../public/shift/download_calendar.php#L11) and lines 25, 37, 44: same.
+- ~~`public/shift/get_calendar_events.php` and `public/shift/download_calendar.php`: `$_GET['employee_id']` goes straight into SQL.~~ **Fixed:** parameters only; `get_calendar_events.php` was removed 2026-12-03 (not used).
 - [public/shift/exportpdf.php:16-17](../public/shift/exportpdf.php#L16-L17), used at lines 63 and 72 (POST `department` / `role`).
 - [public/shift/pdfreport.php:49-50](../public/shift/pdfreport.php#L49-L50), used at lines 56 and 65 (GET `department` / `role`).
 - `public/sampleSync/todos_sync_api.php` (`due_date` is not escaped) and `public/sampleSync/todoCrud.php`.
@@ -434,7 +433,7 @@ Then test every Excel and PDF export once.
 
 ### M1. No CSRF protection on older HR3 forms
 
-About 45 older pages accept POST without a CSRF token. Examples: `employee/addemployee.php`, `updateEmployee.php`, `deleteEmployee.php`, `departmentType.php`, `positionType.php`, `leave/leaveType.php`, `leave/assignLeave.php`, `shift/addShift.php`, `shift/holiday.php`, `claims/eventType.php`, `claims/expensesType.php`, `timesheet/timesheet_action.php`, `timesheet/timesheet15day.php`, `user/roleType.php`, `user/setting.php` (2FA on/off), `user/changePassword.php`, `settings/notificationManagement.php`, `timeCheck/setOfficeLocation.php` and `timesheet/manageAllowedLocation.php`.
+About 45 older pages accept POST without a CSRF token. Examples: `employee/addemployee.php`, `updateEmployee.php`, `deleteEmployee.php`, `departmentType.php`, `positionType.php`, `leave/leaveType.php`, `leave/assignLeave.php`, `shift/addShift.php`, `shift/holiday.php`, `claims/eventType.php`, `claims/expensesType.php`, `timesheet/timesheet15day.php`, `user/roleType.php`, `user/setting.php` (2FA on/off), `user/changePassword.php`, `settings/notificationManagement.php`, `timeCheck/setOfficeLocation.php` and `timesheet/manageAllowedLocation.php`.
 
 A malicious web page can make a signed-in admin's browser submit these forms without the admin noticing.
 

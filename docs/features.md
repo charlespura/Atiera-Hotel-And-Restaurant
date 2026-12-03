@@ -152,13 +152,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `shift/reqType.php`
 - `shift/statusType.php`
 - `shift/holiday.php`
-- `shift/save_schedule.php`
-- `shift/save_note.php`
-- `shift/schedule_table_content.php`
-- `shift/get_shifts.php`
-- `shift/get_request_types.php`
-- `shift/get_calendar_events.php`
-- `shift/download_calendar.php`
+- `shift/download_calendar.php` (My schedule as a calendar file: published weeks only, as on the page)
 - `shift/pdfreport.php` (shift report of one position's week, for schedule managers; print or PDF)
 - `shift/exportpdf.php` (that report as a PDF)
 - `shift/discord_callback.php` (Connect with Discord: links the signed-in employee, `app/Support/hr3/discord.php`)
@@ -189,7 +183,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `timesheet/timesheet.php`
 - `timesheet/timesheetReport.php`
 - `timesheet/timesheet15day.php`
-- `timesheet/timesheet_action.php`
 - `timesheet/manageAllowedLocation.php`
 
 ### Features
@@ -240,7 +233,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `claims/claimsSummary.php`
 - `claims/employee_claims_list.php`
 - `claims/employee_claims_detail.php`
-- `claims/search_employee.php`
 - `claims/eventType.php`
 - `claims/expensesType.php`
 - `app/Support/hr3/claims.php` (the claim rules) and `app/Support/hr3/claims_lock.php` (the password / NFC check and hidden amounts)
@@ -259,7 +251,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Claims budget summary page.
 - Department budget summary create, update, and delete in `claimsSummary.php`.
 - Claim filters (name, reference, department, event, status, dates, amount, age, currency) on Claims to review.
-- Employee lookup/search for claims workflows.
 - Extra security for viewing amounts:
   - password verification
   - NFC verification
