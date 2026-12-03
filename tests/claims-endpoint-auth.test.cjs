@@ -8,9 +8,10 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('claims JSON endpoints refuse signed-out callers and check permissions before any query', () => {
     const rules = read('app/Support/page_access.php');
-    assert.match(rules, /'claims\/search_employee\.php' => \['claims\.approve', 'all'\]/);
+    assert.ok(!fs.existsSync(path.join(root, 'public/claims/search_employee.php')), 'the unused employee search is removed');
+    assert.doesNotMatch(rules, /claims\/search_employee\.php/);
     assert.match(rules, /'claims\/claimsSummary\.php' => \['claims\.approve', 'department'\]/);
-    for (const file of ['public/claims/search_employee.php', 'public/claims/claimsSummary.php']) {
+    for (const file of ['public/claims/claimsSummary.php']) {
         const page = read(file);
         const firstQuery = page.search(/hr_(all|one|val|exec)\(/);
         for (const guard of ['hr_enforce_page_access();', "if (empty($_SESSION['user_id'])) {", 'http_response_code(401);']) {

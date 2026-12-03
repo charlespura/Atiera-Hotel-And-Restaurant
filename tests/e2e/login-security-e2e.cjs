@@ -200,9 +200,9 @@ try {
     // With the page's form token, as assets/js/csrf.js sends it, so the ended-session check is what refuses it.
     const formToken = (page.text.match(/name="csrf-token" content="([a-f0-9]{64})"/) || [])[1];
     assert.ok(formToken, 'the page carries the form token');
-    const save = c3.post('shift/save_note.php', { _token: formToken, employee_id: 'x', work_date: '2026-12-01', note: 'test' });
+    const save = c3.post('claims/claimsSummary.php', { _token: formToken, department_code: 'HR3', period: 'monthly' });
     assert.equal(save.status, 401, save.text.slice(0, 200));
-    const forged = c3.post('shift/save_note.php', { employee_id: 'x', work_date: '2026-12-01', note: 'test' });
+    const forged = c3.post('claims/claimsSummary.php', { department_code: 'HR3', period: 'monthly' });
     assert.ok([401, 403].includes(forged.status), 'without the token it is refused as well');
   });
 

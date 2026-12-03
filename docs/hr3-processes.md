@@ -5,7 +5,7 @@ channel (kiosk, approvals inbox, ATIERAbot, planner) calls the same rules, and t
 
 | Rules | File | Used by |
 |---|---|---|
-| Clock, timesheets, absences, schedules | `app/Support/hr3/time.php` | `timeCheck/verifyPython.php` (via `face_attendance.php`), `timesheet/*`, `timeAndattendance/*`, `shift/save_schedule.php`, `shift/shiftAutoBalance.php`, `staffing/planner.php` |
+| Clock, timesheets, absences, schedules | `app/Support/hr3/time.php` | `timeCheck/verifyPython.php` (via `face_attendance.php`), `timesheet/*`, `timeAndattendance/*`, `shift/assignShift.php`, `shift/shiftAutoBalance.php`, `staffing/planner.php` |
 | Leave | `app/Support/hr3/leave.php` | `leave/assignLeave.php`, `leave/leaveBalance.php`, `timeAndattendance/absenceManagement.php` |
 | Shift requests | `app/Support/hr3/shift_requests.php` | `shift/reqShift.php` |
 | Claims | `app/Support/hr3/claims.php` | `claims/claims.php`, `claims/viewAssignClaim.php` |
@@ -231,7 +231,7 @@ overtime, official business and shift requests, and timesheets not approved. Sta
 |---|---|---|
 | 1, 27–29 | Clock-out refused after the shift; overnight morning; no early clock-in; 8-hour grace | `face_attendance.php` `fa_decide()` (the Face++ `verify.php` was later removed) |
 | 2, 3, 30 | Overtime inflated by the break; late never saved; approved timesheets recalculated | `hr3_day_result()`, `hr3_timesheet_sync()` |
-| 4, 31 | Timesheet approval without role or scope; 15-day periods | `hr3_timesheet_decide()`, `timesheet_action.php`, `timesheet15day.php` |
+| 4, 31 | Timesheet approval without role or scope; 15-day periods | `hr3_timesheet_decide()`, `timesheet.php`, `timesheet15day.php` |
 | 5, 32–35 | Absences not deducted; marked before the shift; holidays; open cron; separate sick path | `hr3_detect_absences()`, `absenceManagement.php`, `hr4.php` |
 | 6–16 | Leave days, checks, balance, overlap, cancel, self-approval, years, leave types, late sick leave, timesheet overwrite | `hr3/leave.php`, leave pages, `hr3_leave_timesheet_sync()` |
 | 17–21 | Half day, swap, day off, approval checks, open delete | `hr3/shift_requests.php`, `reqShift.php` |
