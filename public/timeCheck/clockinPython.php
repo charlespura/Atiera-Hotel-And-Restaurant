@@ -11,17 +11,17 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
 require_once __DIR__ . '/../../app/Support/navigation.php';
 
-$hrFaceScript = HR3_PUBLIC_ROOT . '/assets/js/face-clock-python.js';
-$hrFaceScriptUrl = hr3_url('/assets/js/face-clock-python.js') . '?v=' . (is_file($hrFaceScript) ? filemtime($hrFaceScript) : '1');
+$hrFaceScript = APP_PUBLIC_ROOT . '/assets/js/face-clock-python.js';
+$hrFaceScriptUrl = app_url('/assets/js/face-clock-python.js') . '?v=' . (is_file($hrFaceScript) ? filemtime($hrFaceScript) : '1');
 
 // MediaPipe (about 14 MB) from this computer when python/face_service/start.sh has downloaded it into
 // assets/vendor/mediapipe, so the page does not wait minutes on a slow connection; otherwise from the internet.
-$hrVisionDir = HR3_PUBLIC_ROOT . '/assets/vendor/mediapipe';
+$hrVisionDir = APP_PUBLIC_ROOT . '/assets/vendor/mediapipe';
 $hrVisionLocal = is_file($hrVisionDir . '/vision_bundle.js') && is_file($hrVisionDir . '/wasm/vision_wasm_internal.wasm')
     && is_file($hrVisionDir . '/face_landmarker.task');
 $hrVision = $hrVisionLocal
-    ? ['bundle' => hr3_url('/assets/vendor/mediapipe/vision_bundle.js'), 'wasm' => hr3_url('/assets/vendor/mediapipe/wasm'),
-       'model' => hr3_url('/assets/vendor/mediapipe/face_landmarker.task')]
+    ? ['bundle' => app_url('/assets/vendor/mediapipe/vision_bundle.js'), 'wasm' => app_url('/assets/vendor/mediapipe/wasm'),
+       'model' => app_url('/assets/vendor/mediapipe/face_landmarker.task')]
     : ['bundle' => 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
        'wasm' => 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',
        'model' => 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'];

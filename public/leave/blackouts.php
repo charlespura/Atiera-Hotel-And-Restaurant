@@ -3,10 +3,10 @@
  * HR3 Leave blackout dates (HR: leave.approve for everyone). Peak dates when planned leave cannot be filed, for the
  * whole hotel or one department (for example Christmas to New Year, Holy Week, a big banquet). Leave types marked
  * "can be filed on blackout dates" (sick, maternity, paternity, bereavement, special leave for women) still can.
- * A request filed before a blackout was added only shows the approver a warning (app/Support/hr3_leave.php).
+ * A request filed before a blackout was added only shows the approver a warning (app/Support/hr3/leave.php).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr3_leave.php';
+require_once APP_ROOT . '/app/Support/hr3/leave.php';
 if (hr_scope('leave.approve') !== 'all') {
     hr_forbidden('Only HR sets blackout dates.');
 }

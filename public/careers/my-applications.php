@@ -225,7 +225,7 @@ $publicStage = ['New' => 'Received', 'Screening' => 'Under review', 'Shortlisted
           <i data-lucide="briefcase"></i>
           <h2>You have not applied yet</h2>
           <p>Find a job you like and apply in a few minutes.</p>
-          <a class="ui-button ui-button-primary" href="<?= hr_e(hr3_url('/careers/index.php')) ?>">Browse open jobs</a>
+          <a class="ui-button ui-button-primary" href="<?= hr_e(app_url('/careers/index.php')) ?>">Browse open jobs</a>
         </div>
       <?php else: ?>
         <div class="cj-apps">

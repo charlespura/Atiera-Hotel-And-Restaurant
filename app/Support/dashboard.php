@@ -13,8 +13,8 @@
  */
 require_once __DIR__ . '/hr.php';
 require_once __DIR__ . '/notification_scope.php'; // hr_notification_page_allowed()
-require_once __DIR__ . '/hr3_roster_sql.php'; // staff see only published weeks
-require_once __DIR__ . '/hr3_time.php'; // hr3_rules(): the attendance grace minutes
+require_once __DIR__ . '/hr3/roster_sql.php'; // staff see only published weeks
+require_once __DIR__ . '/hr3/time.php'; // hr3_rules(): the attendance grace minutes
 
 /** Grace minutes before a clock-in is late (Attendance Rules → attendance_grace_minutes, default 5). */
 function dash_late_grace_minutes(): int
@@ -46,13 +46,13 @@ function dash_group_of(string $department): string
 /** URL of $path when the page exists and this person may open it (page_access.php rules), otherwise null. */
 function dash_link(string $path): ?string
 {
-    if (!is_file(hr3_public_path(strtok($path, '?')))) {
+    if (!is_file(app_public_path(strtok($path, '?')))) {
         return null;
     }
     if (!empty($_SESSION['permissions']) && !hr_notification_page_allowed(strtok($path, '?'))) {
         return null;
     }
-    return hr3_url($path);
+    return app_url($path);
 }
 
 /** A dashboard block that failed (a module whose tables are not installed) is left out; the rest still show. */
@@ -195,16 +195,16 @@ function dash_overview(): array
     $empId = (string) ($me['employee_id'] ?? '');
     $userId = (string) ($me['user_id'] ?? '');
     $scope = static fn (string $permission) => hr_scope_filter($permission, 'e');
-    $exists = static fn (string $path): bool => is_file(hr3_public_path(strtok($path, '?')));
+    $exists = static fn (string $path): bool => is_file(app_public_path(strtok($path, '?')));
     $card = static function (string $code, string $label, $value, string $note, string $path, string $icon, string $tone = 'neutral', bool $alert = false) use (&$cards, $exists): void {
         if ($exists($path)) {
             $cards[] = ['dept' => $code, 'group' => dash_group_of($code), 'label' => $label, 'value' => (string) $value, 'note' => $note,
-                'href' => hr3_url($path), 'icon' => $icon, 'tone' => $tone, 'alert' => $alert];
+                'href' => app_url($path), 'icon' => $icon, 'tone' => $tone, 'alert' => $alert];
         }
     };
     $todo = static function (string $code, string $label, int $count, string $note, string $path, string $icon, string $tone = 'warning') use (&$todos, $exists): void {
         if ($count > 0 && $exists($path)) {
-            $todos[] = ['dept' => $code, 'label' => $label, 'count' => $count, 'note' => $note, 'href' => hr3_url($path),
+            $todos[] = ['dept' => $code, 'label' => $label, 'count' => $count, 'note' => $note, 'href' => app_url($path),
                 'icon' => $icon, 'tone' => $tone, 'overdue' => false, 'approval' => false];
         }
     };
@@ -219,7 +219,7 @@ function dash_overview(): array
                 $meta = hr_notification_meta((string) $group['source']);
                 $todos[] = ['dept' => $meta['department'], 'label' => $group['label'], 'count' => (int) $group['count'],
                     'note' => 'Waiting for your decision · oldest ' . ($age === 0 ? 'today' : $age . ' day' . ($age === 1 ? '' : 's')),
-                    'href' => $group['link'] ?? hr3_url('/approvals/inbox.php'), 'icon' => $meta['icon'],
+                    'href' => $group['link'] ?? app_url('/approvals/inbox.php'), 'icon' => $meta['icon'],
                     'tone' => $age >= $limit ? 'danger' : 'warning', 'overdue' => $age >= $limit, 'approval' => true];
                 $result['approvals'] += (int) $group['count'];
             }
@@ -483,8 +483,8 @@ function dash_quick_actions(int $approvals): array
 {
     $actions = [];
     $add = static function (string $path, string $label, string $icon, int $count = 0) use (&$actions): void {
-        if (is_file(hr3_public_path($path))) {
-            $actions[] = ['href' => hr3_url($path), 'label' => $label, 'icon' => $icon, 'count' => $count];
+        if (is_file(app_public_path($path))) {
+            $actions[] = ['href' => app_url($path), 'label' => $label, 'icon' => $icon, 'count' => $count];
         }
     };
     $rbac = !empty($_SESSION['permissions']);
@@ -709,7 +709,7 @@ function dash_workforce(string $scope, string $department, int $days, bool $with
     $openClaims = hr_one("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN c.currency_code = 'PHP' OR c.currency_code IS NULL THEN c.total_amount END), 0) amount,
                                  COALESCE(SUM(c.currency_code IS NOT NULL AND c.currency_code <> 'PHP'), 0) foreign_n
                             FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status IN ('Initiated', 'Submitted', 'Endorsed') AND $w", $p);
-    // Open attendance exceptions (app/Support/hr3_exceptions.php): not "info"; serious = weak face match, absence pattern.
+    // Open attendance exceptions (app/Support/hr3/exceptions.php): not "info"; serious = weak face match, absence pattern.
     try {
         $anomalies = hr_one("SELECT COUNT(*) n, COALESCE(SUM(x.severity = 'serious'), 0) critical FROM attendance_exceptions x JOIN employees e ON e.employee_id = x.employee_id
                               WHERE x.work_date >= ? AND x.status IN ('Open', 'Explained') AND x.severity <> 'info' AND $w", [$from, ...$p]);
@@ -886,7 +886,7 @@ function dash_personal(): array
     } catch (Throwable $error) {
         dash_skip('overtime', $error);
     }
-    // Attendance corrections, and open attendance exceptions the employee should fix or explain (app/Support/hr3_exceptions.php).
+    // Attendance corrections, and open attendance exceptions the employee should fix or explain (app/Support/hr3/exceptions.php).
     $attendanceTodo = [];
     try {
         foreach (hr_all('SELECT created_at at, work_date, clock_in, clock_out, status FROM attendance_corrections WHERE employee_id = ? ORDER BY created_at DESC LIMIT 5', [$empId]) as $row) {

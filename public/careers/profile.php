@@ -73,7 +73,7 @@ if (hr_is_post()) {
 $hasResume = careers_is_private_path($applicant['resume_path']);
 $hasCoverFile = careers_is_private_path($applicant['cover_letter_path']);
 $saved = array_values(careers_saved_answers($applicant));
-$fileUrl = static fn (string $which) => hr3_url('/careers/file.php?saved=' . $which);
+$fileUrl = static fn (string $which) => app_url('/careers/file.php?saved=' . $which);
 ?>
 <!DOCTYPE html>
 <html lang="en">

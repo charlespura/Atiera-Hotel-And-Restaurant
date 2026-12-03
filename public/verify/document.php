@@ -34,12 +34,12 @@ $types = ['COE' => 'Certificate of Employment', 'PayslipCopy' => 'Payslip copy']
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Verify a document | ATIERA Hotel &amp; Restaurant</title>
 <meta name="robots" content="noindex">
-<?php include HR3_ROOT . '/resources/views/partials/assets.php'; ?>
-<link rel="stylesheet" href="<?= hr_e(hr3_url('/assets/css/hr-modules.css')) ?>">
+<?php include APP_ROOT . '/resources/views/partials/assets.php'; ?>
+<link rel="stylesheet" href="<?= hr_e(app_url('/assets/css/hr-modules.css')) ?>">
 </head>
 <body class="careers-body">
 <main class="careers-main" style="max-width:560px">
-  <p style="text-align:center"><img src="<?= hr_e(hr3_url('/picture/logo2.png')) ?>" alt="" width="48" height="48"><br><strong>ATIERA Hotel &amp; Restaurant</strong></p>
+  <p style="text-align:center"><img src="<?= hr_e(app_url('/picture/logo2.png')) ?>" alt="" width="48" height="48"><br><strong>ATIERA Hotel &amp; Restaurant</strong></p>
   <section class="hr-card">
     <h1 class="hr-card-title">Verify a document</h1>
     <p class="hr-muted" style="margin-top:0">Enter the verification code printed at the bottom of a Certificate of Employment or payslip copy.</p>

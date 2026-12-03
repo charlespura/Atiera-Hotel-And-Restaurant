@@ -5,7 +5,7 @@ use Mpdf\Mpdf;
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-require_once HR3_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/db.php';
 
 /* ---------------- HELPER FUNCTIONS ---------------- */
 function formatHoursWorked($decimalHours) {
@@ -129,13 +129,13 @@ $html .= '</tbody></table>';
 
 /* ---------------- GENERATE PDF ---------------- */
 $mpdf = new Mpdf([
-    'tempDir' => hr3_mpdf_temp_dir(),
+    'tempDir' => app_mpdf_temp_dir(),
     'margin_top' => 15,
     'margin_left' => 10,
     'margin_right' => 10,
     'orientation' => 'L'
 ]);
-require_once HR3_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
+require_once APP_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
 $hrExport = hr_export_begin('attendance_report', 'pdf', 'Employee attendance report');
 hr_export_protect_mpdf($mpdf, $hrExport);
 

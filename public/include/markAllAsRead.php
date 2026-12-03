@@ -5,7 +5,7 @@ session_start();
 header('Content-Type: application/json');
 ini_set('display_errors', 0);
 require_once __DIR__ . '/../../bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/notification_scope.php';
+require_once APP_ROOT . '/app/Support/notification_scope.php';
 
 if (empty($_SESSION['user_id'])) {
     http_response_code(401);

@@ -12,11 +12,11 @@ foreach (careers_open_postings() as $open) {
 }
 if (!$posting) {
     hr_flash('warning', 'That job is no longer open.');
-    hr_redirect(hr3_url('/careers/index.php'));
+    hr_redirect(app_url('/careers/index.php'));
 }
 if (hr_val('SELECT 1 FROM applications WHERE posting_id = ? AND applicant_id = ?', [$postingId, $applicant['applicant_id']])) {
     hr_flash('info', 'You already applied for this job.');
-    hr_redirect(hr3_url('/careers/my-applications.php'));
+    hr_redirect(app_url('/careers/my-applications.php'));
 }
 
 // [{"q": "...", "type": "yesno"|"text", "knockout": "Yes"|"No"|null}, ...]
@@ -144,17 +144,17 @@ if (hr_is_post()) {
     hr_notify_permission('recruitment.application.move', $posting['department_id'], 'applications', $applicationId, 'New job application',
         $applicant['first_name'] . ' ' . $applicant['last_name'] . ' applied for ' . $posting['title'] . " ($reference).");
     hr_flash('success', "Application sent. Your reference number is $reference.");
-    hr_redirect(hr3_url('/careers/my-applications.php?id=' . rawurlencode($applicationId)));
+    hr_redirect(app_url('/careers/my-applications.php?id=' . rawurlencode($applicationId)));
 }
 
-$savedFileUrl = static fn (string $which) => hr3_url('/careers/file.php?saved=' . $which);
+$savedFileUrl = static fn (string $which) => app_url('/careers/file.php?saved=' . $which);
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head><?php careers_head('Apply: ' . $posting['title']); ?></head>
 <body class="careers-body">
 <?php careers_open(); ?>
-<p><a class="hr-link" href="<?= hr_e(hr3_url('/careers/index.php?id=' . rawurlencode($postingId))) ?>">← Back to the job</a></p>
+<p><a class="hr-link" href="<?= hr_e(app_url('/careers/index.php?id=' . rawurlencode($postingId))) ?>">← Back to the job</a></p>
 <div class="cj-apply-layout">
   <section class="hr-card">
     <h1 class="hr-card-title">Apply for <?= hr_e($posting['title']) ?></h1>
@@ -162,7 +162,7 @@ $savedFileUrl = static fn (string $which) => hr3_url('/careers/file.php?saved=' 
       <li>Your details</li><li>Resume</li><?php if ($questions): ?><li>Questions</li><?php endif; ?><li>Submit</li>
     </ol>
     <?php if ($quickStatus['ready']): ?>
-      <div class="hr-alert hr-alert-info" role="status">Everything below is filled in from <a class="hr-link" href="<?= hr_e(hr3_url('/careers/profile.php')) ?>">your profile</a>. Check it and press <strong>Submit application</strong>.</div>
+      <div class="hr-alert hr-alert-info" role="status">Everything below is filled in from <a class="hr-link" href="<?= hr_e(app_url('/careers/profile.php')) ?>">your profile</a>. Check it and press <strong>Submit application</strong>.</div>
     <?php endif; ?>
     <form method="post" enctype="multipart/form-data" class="hr-form" data-native-navigation>
       <?= hr_csrf_field() ?><input type="hidden" name="posting" value="<?= hr_e($postingId) ?>">
@@ -243,7 +243,7 @@ $savedFileUrl = static fn (string $which) => hr3_url('/careers/file.php?saved=' 
   </section>
   <aside class="hr-card cj-summary" aria-label="Job summary">
     <div class="cj-card-head" style="grid-template-columns:auto minmax(0,1fr)">
-      <img src="<?= hr_e(hr3_url('/picture/logo2.png')) ?>" alt="" width="40" height="40" class="cj-logo">
+      <img src="<?= hr_e(app_url('/picture/logo2.png')) ?>" alt="" width="40" height="40" class="cj-logo">
       <div><h2><?= hr_e($posting['title']) ?></h2><p class="cj-company">ATIERA Hotel &amp; Restaurant</p></div>
     </div>
     <ul class="cj-facts">

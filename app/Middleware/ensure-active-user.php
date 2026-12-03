@@ -14,7 +14,7 @@ if (isset($_SESSION['user_id'])) {
         // The user no longer exists, or was deactivated
         session_unset();
         session_destroy();
-        header('Location: ' . hr3_navigation_base_path($_SERVER, dirname(__DIR__, 2)) . '/index.php');
+        header('Location: ' . app_navigation_base_path($_SERVER, dirname(__DIR__, 2)) . '/index.php');
         exit();
     }
 }

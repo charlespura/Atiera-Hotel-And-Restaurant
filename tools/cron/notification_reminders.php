@@ -11,7 +11,7 @@
  *   php tools/cron/notification_reminders.php --local    (XAMPP localhost settings)
  *   add --date=2026-12-01 to run it as if it were that day (for testing)
  */
-if (PHP_SAPI !== 'cli' && !defined('HR3_CRON_WEB_RUN')) {
+if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }

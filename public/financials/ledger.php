@@ -9,7 +9,7 @@
  * fin_post() from the module that caused them; correct those in their module, not here.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/fin.php';
+require_once APP_ROOT . '/app/Support/fin.php';
 hr_require_any('ledger.view', 'ledger.post');
 
 /** Accounts the system posts to automatically: they can be renamed but not deactivated. */
@@ -27,12 +27,12 @@ function je_source_link(array $entry): ?string
         'Payment' => erp_doc_url('fin_vouchers', $id),
         'Sales invoice', 'Invoice void' => erp_doc_url('fin_invoices', $id),
         'Reversal' => erp_doc_url('fin_journal', $id),
-        'Payroll' => hr3_url('/payroll/periods.php?id=' . rawurlencode($id)),
+        'Payroll' => app_url('/payroll/periods.php?id=' . rawurlencode($id)),
         'Folio' => ($res = hr_val('SELECT reservation_id FROM hotel_folio_items WHERE item_id = ?', [$id])) ? erp_doc_url('hotel_reservations', (string) $res) : null,
         'Deposit applied', 'Cancellation fee', 'Refund' => hr_val('SELECT 1 FROM rest_events WHERE event_id = ?', [$id]) ? erp_doc_url('rest_events', $id) : erp_doc_url('hotel_reservations', $id),
         'POS sale', 'POS cost of sales' => erp_doc_url('rest_orders', $id),
         'Fuel' => erp_doc_url('fleet_fuel_logs', $id),
-        'Final pay' => hr3_url('/separation/requests.php?id=' . rawurlencode($id)),
+        'Final pay' => app_url('/separation/requests.php?id=' . rawurlencode($id)),
         default => null,
     };
 }
@@ -167,7 +167,7 @@ $journalWhere = ['(j.status = "Draft" OR j.entry_date BETWEEN ? AND ?)'];
 $journalParams = [$from, $to];
 if ($journalSource !== '') { $journalWhere[] = 'j.source = ?'; $journalParams[] = $journalSource; }
 if ($journalQ !== '') { $journalWhere[] = '(j.entry_no LIKE ? OR j.description LIKE ?)'; array_push($journalParams, "%$journalQ%", "%$journalQ%"); }
-require_once HR3_ROOT . '/app/Support/datatables.php';
+require_once APP_ROOT . '/app/Support/datatables.php';
 if (hr_dt_requested() && hr_can('ledger.view')) {
     hr_dt_send(hr_dt_query(
         'j.entry_id, j.entry_no, j.entry_date, j.source, j.description, j.status, (SELECT SUM(debit) FROM fin_journal_lines l WHERE l.entry_id = j.entry_id) AS amount',

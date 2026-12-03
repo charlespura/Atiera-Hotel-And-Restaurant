@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 require_once __DIR__ . '/../../lib/shift/vendor/autoload.php';
 $mpdf = new \Mpdf\Mpdf([
-    'tempDir'=>hr3_mpdf_temp_dir(),
+    'tempDir'=>app_mpdf_temp_dir(),
     'format'=>'A4',
     'orientation'=>'P'
 ]);
@@ -115,7 +115,7 @@ if ($employees) {
 $html .= '</tbody></table>';
 
 // One-time password, watermark and export register (Settings > Export protection).
-require_once HR3_ROOT . '/app/Support/export.php';
+require_once APP_ROOT . '/app/Support/export.php';
 $hrExport = hr_export_begin('shift_report', 'pdf', 'Shift report');
 hr_export_protect_mpdf($mpdf, $hrExport);
 $mpdf->WriteHTML($html);

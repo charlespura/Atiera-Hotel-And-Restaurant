@@ -2,8 +2,8 @@
 /**
  * Settings from .env, for code that must not keep secrets in source files.
  *
- *   hr3_env('PROD_DB_PASS')           // value, or the default when missing/empty
- *   hr3_is_local_env()                // true only when .env says APP_ENV=local
+ *   app_env('PROD_DB_PASS')           // value, or the default when missing/empty
+ *   app_is_local_env()                // true only when .env says APP_ENV=local
  *
  * Real environment variables (Apache SetEnv, Docker, hosting panel) win over the file.
  * The environment is never guessed from the request (Host header, server name), because
@@ -11,7 +11,7 @@
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 
-function hr3_env(string $key, ?string $default = null): ?string
+function app_env(string $key, ?string $default = null): ?string
 {
     static $file = null;
 
@@ -22,21 +22,21 @@ function hr3_env(string $key, ?string $default = null): ?string
 
     if ($file === null) {
         $file = [];
-        $path = HR3_ROOT . '/.env';
+        $path = APP_ROOT . '/.env';
         $content = is_file($path) && is_readable($path) ? (string) file_get_contents($path) : '';
-        if ($content !== '' && !hr3_env_needs_dotenv($content)) {
+        if ($content !== '' && !app_env_needs_dotenv($content)) {
             // Every request reads .env (error settings below), so a plain KEY=value file is read without
             // loading Composer and Dotenv (about 40 files). Dotenv is only loaded for syntax this reader lacks.
-            $file = hr3_env_parse_simple($content);
+            $file = app_env_parse_simple($content);
         } elseif ($content !== '') {
-            if (!class_exists('Dotenv\\Dotenv') && is_file(HR3_ROOT . '/vendor/autoload.php')) {
-                require_once HR3_ROOT . '/vendor/autoload.php';
+            if (!class_exists('Dotenv\\Dotenv') && is_file(APP_ROOT . '/vendor/autoload.php')) {
+                require_once APP_ROOT . '/vendor/autoload.php';
             }
             try {
-                $file = class_exists('Dotenv\\Dotenv') ? Dotenv\Dotenv::parse($content) : hr3_env_parse_simple($content);
+                $file = class_exists('Dotenv\\Dotenv') ? Dotenv\Dotenv::parse($content) : app_env_parse_simple($content);
             } catch (Throwable $error) {
-                error_log('hr3_env: .env could not be parsed by Dotenv, using the simple reader: ' . $error->getMessage());
-                $file = hr3_env_parse_simple($content);
+                error_log('app_env: .env could not be parsed by Dotenv, using the simple reader: ' . $error->getMessage());
+                $file = app_env_parse_simple($content);
             }
         }
     }
@@ -46,12 +46,12 @@ function hr3_env(string $key, ?string $default = null): ?string
 }
 
 /**
- * True when .env uses syntax hr3_env_parse_simple() might not read the way Dotenv does:
+ * True when .env uses syntax app_env_parse_simple() might not read the way Dotenv does:
  * "export KEY=…", ${VAR} references, backslashes, "#" or quotes inside a value, "$" inside quotes,
  * or a quoted value that does not close on its own line (multi-line or followed by a comment).
  * tests/env.test.cjs compares both readers on random values to keep this list complete.
  */
-function hr3_env_needs_dotenv(string $content): bool
+function app_env_needs_dotenv(string $content): bool
 {
     foreach (preg_split('/\R/', $content) as $line) {
         $line = trim($line);
@@ -78,7 +78,7 @@ function hr3_env_needs_dotenv(string $content): bool
 }
 
 /** KEY=value lines; "#" comments; optional surrounding quotes. */
-function hr3_env_parse_simple(string $content): array
+function app_env_parse_simple(string $content): array
 {
     $values = [];
     foreach (preg_split('/\R/', $content) as $line) {
@@ -92,27 +92,27 @@ function hr3_env_parse_simple(string $content): array
     return $values;
 }
 
-function hr3_is_local_env(): bool
+function app_is_local_env(): bool
 {
-    return strtolower((string) hr3_env('APP_ENV', 'production')) === 'local';
+    return strtolower((string) app_env('APP_ENV', 'production')) === 'local';
 }
 
 /** Used for emailed links when production has no BASE_URL in .env. */
-const HR3_DEFAULT_BASE_URL = 'https://hr3.atierahotelandrestaurant.com';
+const APP_DEFAULT_BASE_URL = 'https://hr3.atierahotelandrestaurant.com';
 
 /**
  * Scheme and host (no path) for links sent by email: password resets, email verification, offers.
  * Never taken from the request in production: the Host header is chosen by whoever sends the request,
  * so trusting it would let an attacker make a real reset email point to their own site
- * ("password reset poisoning", docs/security-audit.md H5). Add the path with hr3_url(),
- * e.g. hr3_app_origin() . hr3_url('/user/…').
- *   BASE_URL in .env              -> that address (scheme and host only; the folder comes from hr3_url())
+ * ("password reset poisoning", docs/security-audit.md H5). Add the path with app_url(),
+ * e.g. app_app_origin() . app_url('/user/…').
+ *   BASE_URL in .env              -> that address (scheme and host only; the folder comes from app_url())
  *   local (APP_ENV=local)         -> the request host, so links work on localhost
- *   production without BASE_URL   -> HR3_DEFAULT_BASE_URL
+ *   production without BASE_URL   -> APP_DEFAULT_BASE_URL
  */
-function hr3_app_origin(): string
+function app_app_origin(): string
 {
-    $configured = trim((string) hr3_env('BASE_URL', ''));
+    $configured = trim((string) app_env('BASE_URL', ''));
     if ($configured !== '') {
         $parts = parse_url($configured);
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
@@ -121,18 +121,18 @@ function hr3_app_origin(): string
         }
         error_log('BASE_URL in .env is not a valid http(s) address; emailed links use the fallback.');
     }
-    if (hr3_is_local_env()) {
+    if (app_is_local_env()) {
         $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
         $host = preg_replace('/[^A-Za-z0-9.:\-\[\]]/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
         return $scheme . '://' . ($host !== '' ? $host : 'localhost');
     }
-    return HR3_DEFAULT_BASE_URL;
+    return APP_DEFAULT_BASE_URL;
 }
 
 /** True only when .env says APP_DEBUG=true. Missing or anything else means false. */
-function hr3_is_debug(): bool
+function app_is_debug(): bool
 {
-    return filter_var(hr3_env('APP_DEBUG', 'false'), FILTER_VALIDATE_BOOLEAN);
+    return filter_var(app_env('APP_DEBUG', 'false'), FILTER_VALIDATE_BOOLEAN);
 }
 
 /**
@@ -143,7 +143,7 @@ function hr3_is_debug(): bool
  * The log is storage/logs/php-errors.log, or PHP's own error_log when that folder is not writable.
  * Command-line scripts (tools/, cron) keep PHP's normal output so errors still print in the terminal.
  */
-function hr3_apply_error_settings(): void
+function app_apply_error_settings(): void
 {
     static $applied = false;
     if ($applied) {
@@ -154,16 +154,16 @@ function hr3_apply_error_settings(): void
     error_reporting(E_ALL);
     ini_set('log_errors', '1');
 
-    $logDir = HR3_ROOT . '/storage/logs';
+    $logDir = APP_ROOT . '/storage/logs';
     if (is_dir($logDir) && is_writable($logDir)) {
         ini_set('error_log', $logDir . '/php-errors.log');
     }
 
     if (PHP_SAPI !== 'cli') {
-        $show = hr3_is_debug() ? '1' : '0';
+        $show = app_is_debug() ? '1' : '0';
         ini_set('display_errors', $show);
         ini_set('display_startup_errors', $show);
     }
 }
 
-hr3_apply_error_settings();
+app_apply_error_settings();

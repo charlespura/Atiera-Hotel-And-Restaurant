@@ -41,7 +41,7 @@ function cron_jobs(): array
 
 function cron_status_file(): string
 {
-    return defined('HR3_CRON_STATUS_FILE') ? HR3_CRON_STATUS_FILE : HR3_ROOT . '/storage/logs/cron_status.json'; // tests use their own file
+    return defined('HR3_CRON_STATUS_FILE') ? HR3_CRON_STATUS_FILE : APP_ROOT . '/storage/logs/cron_status.json'; // tests use their own file
 }
 
 /** Every job's last saved state: key => [ok, running, started_at, finished_at, seconds, message, by]. */
@@ -174,12 +174,12 @@ function cron_status_run_now(string $key, string $who): array
     if (!$job || !$job['run_now']) {
         return ['ok' => false, 'message' => 'This job cannot be run from the page.', 'seconds' => 0.0];
     }
-    $file = HR3_ROOT . '/tools/cron/' . $key . '.php';
+    $file = APP_ROOT . '/tools/cron/' . $key . '.php';
     if (!is_file($file)) {
         return ['ok' => false, 'message' => 'The job file tools/cron/' . $key . '.php is missing.', 'seconds' => 0.0];
     }
-    if (!defined('HR3_CRON_WEB_RUN')) {
-        define('HR3_CRON_WEB_RUN', true); // lets the script past its "command line only" check
+    if (!defined('APP_CRON_WEB_RUN')) {
+        define('APP_CRON_WEB_RUN', true); // lets the script past its "command line only" check
     }
     $current = &cron_status_current();
     $current = ['key' => $key, 'by' => $who, 'start' => microtime(true), 'output' => '', 'failed' => null, 'web' => true];

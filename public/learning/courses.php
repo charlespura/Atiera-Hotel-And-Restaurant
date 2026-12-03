@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require_any('learning.course.enroll', 'learning.course.manage');
 
 $me = hr_me();
@@ -14,7 +14,7 @@ if (hr_is_post()) {
         hr_require('learning.course.enroll');
         if (hr_val("SELECT 1 FROM courses WHERE course_id = ? AND status = 'Published'", [$courseId])) {
             hr_exec('INSERT IGNORE INTO course_enrollments (enrollment_id, course_id, employee_id) VALUES (?, ?, ?)', [hr_uuid(), $courseId, $me['employee_id']]);
-            hr_redirect(hr3_url('/learning/course.php?id=' . rawurlencode($courseId)));
+            hr_redirect(app_url('/learning/course.php?id=' . rawurlencode($courseId)));
         }
     }
     if ($action === 'save' && $canManage) {
@@ -30,7 +30,7 @@ if (hr_is_post()) {
                 hr_exec('INSERT INTO courses (title, description, category, is_mandatory, passing_score, status, course_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [...$values, $courseId, $me['user_id']]);
             }
             hr_flash('success', 'Course saved. Add lessons and quiz questions on the course page.');
-            hr_redirect(hr3_url('/learning/course.php?id=' . rawurlencode($courseId)));
+            hr_redirect(app_url('/learning/course.php?id=' . rawurlencode($courseId)));
         }
     }
     if ($action === 'assign' && $canManage) {
@@ -71,14 +71,14 @@ $editing = $canManage && hr_get('edit') !== '' ? hr_one('SELECT * FROM courses W
     <div class="hr-grid hr-grid-2">
     <?php foreach ($courses as $c): ?>
       <article class="hr-card">
-        <div class="hr-card-title"><a class="hr-link" href="<?= hr_e(hr3_url('/learning/course.php?id=' . rawurlencode($c['course_id']))) ?>"><?= hr_e($c['title']) ?></a>
+        <div class="hr-card-title"><a class="hr-link" href="<?= hr_e(app_url('/learning/course.php?id=' . rawurlencode($c['course_id']))) ?>"><?= hr_e($c['title']) ?></a>
           <span><?= $c['is_mandatory'] ? hr_badge('Required') : '' ?> <?= $c['status'] !== 'Published' ? hr_badge($c['status']) : '' ?></span></div>
         <p class="hr-muted" style="margin:0 0 10px"><?= hr_e($c['description']) ?></p>
         <p class="hr-muted" style="margin:0 0 12px;font-size:13px"><?= hr_e($c['category'] ?: 'General') ?> · <?= (int) $c['lessons'] ?> lesson(s) · <?= (int) $c['questions'] ?>-question quiz · pass <?= (int) $c['passing_score'] ?>%
           <?php if ($canManage): ?> · <?= (int) $c['completed'] ?>/<?= (int) $c['enrolled'] ?> completed<?php endif; ?></p>
         <div class="hr-actions">
           <?php if ($c['my_status']): ?>
-            <?= hr_badge($c['my_status']) ?> <a class="ui-action" href="<?= hr_e(hr3_url('/learning/course.php?id=' . rawurlencode($c['course_id']))) ?>"><?= $c['my_status'] === 'Completed' ? 'Review' : 'Continue' ?></a>
+            <?= hr_badge($c['my_status']) ?> <a class="ui-action" href="<?= hr_e(app_url('/learning/course.php?id=' . rawurlencode($c['course_id']))) ?>"><?= $c['my_status'] === 'Completed' ? 'Review' : 'Continue' ?></a>
           <?php elseif ($c['status'] === 'Published' && hr_can('learning.course.enroll')): ?>
             <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="course_id" value="<?= hr_e($c['course_id']) ?>"><button class="ui-action ui-action-edit" name="action" value="enroll">Enroll</button></form>
           <?php endif; ?>

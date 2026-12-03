@@ -64,7 +64,7 @@ test('Face Recognition is the Python kiosk; the Face++ kiosk is retired', () => 
     assert.ok(!fs.existsSync(path.join(root, 'public/timeCheck/verify.php')), 'verify.php (Face++ compare) is removed');
     for (const file of ['public/timeCheck/clockin.php', 'public/timeCheck/clock.php']) {
         const page = read(file);
-        assert.match(page, /header\('Location: ' \. hr3_url\('\/timeCheck\/clockinPython\.php'\)/, file + ' redirects to the Python kiosk');
+        assert.match(page, /header\('Location: ' \. app_url\('\/timeCheck\/clockinPython\.php'\)/, file + ' redirects to the Python kiosk');
         assert.doesNotMatch(page, /facepp|verify\.php/i);
     }
     for (const file of ['public/user/createUser.php', 'public/timeCheck/clockinPython.php', 'public/include/search_index.php', '.env.example']) {
@@ -177,7 +177,7 @@ test('PHP only talks to a service on this computer, with the token', t => {
     if (!out) return;
     assert.deepEqual(out, [true, true, true, false, false, false, false]);
     const client = read('app/Support/face_service.php');
-    assert.match(client, /'X-Face-Token: ' \. hr3_env\('FACE_SERVICE_TOKEN'/);
+    assert.match(client, /'X-Face-Token: ' \. app_env\('FACE_SERVICE_TOKEN'/);
     assert.match(client, /CURLOPT_PROXY => ''/, 'never through a proxy');
 });
 
@@ -198,7 +198,7 @@ test('verifyPython.php: POST only, the location check first, and a non-local ser
     const endpoint = read('public/timeCheck/verifyPython.php');
     assert.match(endpoint, /FP_ATTEMPTS_PER_MINUTE = 10/, 'tries per minute are limited');
     assert.match(endpoint, /session_write_close\(\); \/\/ the check takes a few seconds/);
-    assert.match(endpoint, /hr3_audit\('timeCheck\.face_python\.'/, 'clock-ins and refusals go to the audit trail');
+    assert.match(endpoint, /app_audit\('timeCheck\.face_python\.'/, 'clock-ins and refusals go to the audit trail');
     assert.doesNotMatch(endpoint, /AtieraHr3\/uploads/, 'no photo in a public folder');
     assert.match(endpoint, /\$placeProblem = kiosk_problem\(\$_SESSION\);/, 'registered kiosk, office network and a recent location');
     const kiosk = read('app/Support/kiosk.php');

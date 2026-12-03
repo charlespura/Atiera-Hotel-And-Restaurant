@@ -18,4 +18,4 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
-echo json_encode(['success' => true, 'idle_seconds' => hr3_idle_minutes() * 60]);
+echo json_encode(['success' => true, 'idle_seconds' => app_idle_minutes() * 60]);

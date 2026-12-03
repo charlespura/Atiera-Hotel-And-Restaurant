@@ -4,9 +4,9 @@
 $_SERVER['HTTP_HOST'] = 'localhost';
 putenv('HR3_AUDIT_DISABLED=1');
 require dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/env.php';
-if (!hr3_is_local_env()) { fwrite(STDERR, "refusing: not local\n"); exit(1); }
-require_once HR3_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/env.php';
+if (!app_is_local_env()) { fwrite(STDERR, "refusing: not local\n"); exit(1); }
+require_once APP_ROOT . '/app/Support/db.php';
 $main = $emp = hr_db();
 $cmd = $argv[1] ?? '';
 
@@ -54,7 +54,7 @@ if ($cmd === 'setup') {
     echo json_encode($res === true ? ['affected' => $main->affected_rows] : $res->fetch_all(MYSQLI_ASSOC));
 } elseif ($cmd === 'totp') {
     // php fixture.php totp <secret> <offsetSteps>
-    require_once HR3_ROOT . '/lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
+    require_once APP_ROOT . '/lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
     echo (new PHPGangsta_GoogleAuthenticator())->getCode($argv[2], intdiv(time(), 30) + (int) ($argv[3] ?? 0));
 } elseif ($cmd === 'code') {
     // php fixture.php code <user_id> <code>: put a known email code in place (the real one went to a dead mail server)
@@ -73,12 +73,12 @@ if ($cmd === 'setup') {
     $pass = bin2hex(random_bytes(12));
     $main->query("DROP USER IF EXISTS 'hr3_e2e'@'localhost'");
     $main->query("CREATE USER 'hr3_e2e'@'localhost' IDENTIFIED BY '$pass'");
-    $main->query('GRANT ALL PRIVILEGES ON `' . str_replace('`', '', hr3_env('LOCAL_DB_NAME', 'atiera_db')) . "`.* TO 'hr3_e2e'@'localhost'");
+    $main->query('GRANT ALL PRIVILEGES ON `' . str_replace('`', '', app_env('LOCAL_DB_NAME', 'atiera_db')) . "`.* TO 'hr3_e2e'@'localhost'");
     echo json_encode(['user' => 'hr3_e2e', 'pass' => $pass]);
 } elseif ($cmd === 'dbuser_drop') {
     $main->query("DROP USER IF EXISTS 'hr3_e2e'@'localhost'");
     echo json_encode(['dropped' => true]);
 } elseif ($cmd === 'env') {
     // DB settings for the production-mode run (printed only to the harness, never logged)
-    echo json_encode(['host' => hr3_env('LOCAL_DB_HOST', 'localhost'), 'user' => hr3_env('LOCAL_DB_USER'), 'pass' => hr3_env('LOCAL_DB_PASS'), 'name' => hr3_env('LOCAL_DB_NAME', 'atiera_db')]);
+    echo json_encode(['host' => app_env('LOCAL_DB_HOST', 'localhost'), 'user' => app_env('LOCAL_DB_USER'), 'pass' => app_env('LOCAL_DB_PASS'), 'name' => app_env('LOCAL_DB_NAME', 'atiera_db')]);
 }

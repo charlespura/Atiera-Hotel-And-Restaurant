@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         $auditAfter = compact('employee_code', 'first_name', 'middle_name', 'last_name', 'preferred_name', 'dob', 'gender', 'personal_email',
             'phone', 'hire_date', 'end_date', 'department_id', 'position_id', 'contract_type_id', 'status', 'salary_currency', 'salary_amount');
-        hr3_audit('employee.employee.update', [
+        app_audit('employee.employee.update', [
             'description' => 'Updated employee record of ' . trim($first_name . ' ' . $last_name) . ' (' . $employee_code . ')',
             'details' => ['employee_id' => $employee_id],
             'target_user_id' => $auditBefore['user_id'] ?? null,

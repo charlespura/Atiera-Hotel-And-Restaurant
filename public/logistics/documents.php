@@ -7,7 +7,7 @@
  *   logistics.documents.view: department scope sees its department's documents; all scope sees everything.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/log1.php';
+require_once APP_ROOT . '/app/Support/log1.php';
 hr_require('logistics.documents.view');
 
 const LOG_DOC_TYPES = [
@@ -188,7 +188,7 @@ $docs = $view ? [] : hr_all('SELECT d.*, dep.name AS department_name, (SELECT CO
         <?php foreach ($files as $f): ?>
           <tr><td data-label="File"><a class="hr-link" href="<?= hr_e(hr_self(['download' => $f['attachment_id']])) ?>"><?= hr_e($f['title']) ?></a><br><small class="hr-muted"><?= hr_e($f['original_name']) ?> · <?= round($f['file_size'] / 1024) ?> KB</small></td>
             <td data-label="Uploaded"><?= hr_e($f['uploaded_by_name']) ?><br><small class="hr-muted"><?= hr_datetime($f['created_at']) ?></small></td>
-            <td data-label="ADM records"><?= $f['record_document_id'] ? (hr_can('records.view') ? '<a class="hr-link" href="' . hr_e(hr3_url('/administrative/records.php?id=' . rawurlencode($f['record_document_id']))) . '">Filed</a>' : 'Filed') : '—' ?></td></tr>
+            <td data-label="ADM records"><?= $f['record_document_id'] ? (hr_can('records.view') ? '<a class="hr-link" href="' . hr_e(app_url('/administrative/records.php?id=' . rawurlencode($f['record_document_id']))) . '">Filed</a>' : 'Filed') : '—' ?></td></tr>
         <?php endforeach; ?>
         <?php if (!$files) echo hr_empty(3, 'No files attached.'); ?>
         </tbody></table></div>

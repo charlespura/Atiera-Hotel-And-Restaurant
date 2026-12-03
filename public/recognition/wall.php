@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require('recognition.post');
 
 const RECOGNITION_BADGES = ['Team Player', 'Service Star', 'Above and Beyond', 'Innovator', 'Leadership'];

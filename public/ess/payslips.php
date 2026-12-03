@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr4.php';
+require_once APP_ROOT . '/app/Support/hr4.php';
 hr_require('payslip.view');
 
 $me = hr_me();
@@ -23,7 +23,7 @@ $list = hr_all("SELECT ps.payslip_id, ps.gross_pay, ps.total_deductions, ps.net_
 <?php hr_shell_open($payslip && $payslip['employee_id'] !== $me['employee_id'] ? 'Payroll' : 'Self-Service', $payslip && $payslip['employee_id'] !== $me['employee_id'] ? 'payroll' : 'ess'); ?>
 
 <?php if ($payslip): ?>
-  <p class="hr-no-print"><a class="hr-link" href="<?= hr_e($payslip['employee_id'] === $me['employee_id'] ? hr_self() : hr3_url('/payroll/periods.php?id=' . rawurlencode($payslip['period_id']))) ?>">← Back</a>
+  <p class="hr-no-print"><a class="hr-link" href="<?= hr_e($payslip['employee_id'] === $me['employee_id'] ? hr_self() : app_url('/payroll/periods.php?id=' . rawurlencode($payslip['period_id']))) ?>">← Back</a>
     · <button class="ui-action" type="button" onclick="window.print()">Print / save as PDF</button>
     <?= $payslip['period_status'] !== 'Released' ? hr_badge('Draft') . ' <span class="hr-muted">preview: not released to the employee yet</span>' : '' ?></p>
   <?= hr4_payslip_html($payslip) ?>

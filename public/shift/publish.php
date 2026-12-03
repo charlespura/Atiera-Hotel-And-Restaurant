@@ -1,12 +1,12 @@
 <?php
 /**
- * HR3 Publish roster (app/Support/hr3_roster.php): a department's week is a draft until the manager publishes it.
+ * HR3 Publish roster (app/Support/hr3/roster.php): a department's week is a draft until the manager publishes it.
  * Before publishing, the page shows who has no schedule, the planner's staffing gaps and leave; publishing sends
  * each employee their week. Changes after that tell the employee at once. schedule.manage: department managers
  * publish their department, HR any department.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr3_roster.php';
+require_once APP_ROOT . '/app/Support/hr3/roster.php';
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     hr_forbidden();
 }
@@ -79,17 +79,17 @@ for ($i = 0; $i < 6; $i++) {
 
 <?php if ($week['no_schedule']): ?>
   <div class="hr-alert hr-alert-warning"><?= count($week['no_schedule']) ?> employee(s) have nothing scheduled this week: <?= hr_e(implode(', ', array_slice($week['no_schedule'], 0, 8))) ?><?= count($week['no_schedule']) > 8 ? '…' : '' ?>.
-    <a class="hr-link" href="<?= hr_e(hr3_url('/shift/noShift.php')) ?>">Assign them</a> or give rest days.</div>
+    <a class="hr-link" href="<?= hr_e(app_url('/shift/noShift.php')) ?>">Assign them</a> or give rest days.</div>
 <?php endif; ?>
 <?php if ($week['gaps']): ?>
   <div class="hr-alert hr-alert-warning">The staffing planner needs more people on
     <?= hr_e(implode('; ', array_map(static fn (string $date, array $gaps): string => date('D M j', strtotime($date)) . ': ' . implode(', ', array_map(static fn (array $g): string => "$g[0] $g[2] of $g[1]", $gaps)), array_keys($week['gaps']), $week['gaps']))) ?>.
-    <a class="hr-link" href="<?= hr_e(hr3_url('/staffing/planner.php?start=' . $monday)) ?>">Open the planner</a></div>
+    <a class="hr-link" href="<?= hr_e(app_url('/staffing/planner.php?start=' . $monday)) ?>">Open the planner</a></div>
 <?php endif; ?>
 
 <section class="hr-card">
   <div class="hr-card-title"><span>The week <small>Shift codes, rest days and approved leave</small></span>
-    <a class="hr-link" href="<?= hr_e(hr3_url('/shift/assignShift.php')) ?>">Edit on the roster board</a></div>
+    <a class="hr-link" href="<?= hr_e(app_url('/shift/assignShift.php')) ?>">Edit on the roster board</a></div>
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Employee</th>
     <?php foreach ($dates as $d): ?><th><?= hr_e(date('D j', strtotime($d))) ?></th><?php endforeach; ?></tr></thead><tbody>
   <?php foreach ($week['people'] as $p): ?>
@@ -104,7 +104,7 @@ for ($i = 0; $i < 6; $i++) {
 
 <section class="hr-card">
   <?php if ($publication): ?>
-    <p>This week is published. Any change now sends the employee their updated week at once; staff ask for changes with <a class="hr-link" href="<?= hr_e(hr3_url('/shift/reqShift.php')) ?>">shift requests</a>.</p>
+    <p>This week is published. Any change now sends the employee their updated week at once; staff ask for changes with <a class="hr-link" href="<?= hr_e(app_url('/shift/reqShift.php')) ?>">shift requests</a>.</p>
   <?php elseif (!$needsPublishing): ?>
     <p class="hr-muted">Staff already see this week: rosters are published from the week of <?= hr_e(hr_date(hr3_roster_publish_from())) ?> (Attendance rules).</p>
   <?php elseif ($sunday < date('Y-m-d')): ?>

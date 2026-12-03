@@ -17,7 +17,7 @@ test('sending waiting emails is a POST with the form token, and the result is a 
 });
 
 test('the page shows the delivery numbers once and each action once', () => {
-    assert.match(web, /\$delivery = hr3_system_email_status\(\$Main\);/, 'same numbers as System status, worked out by MySQL');
+    assert.match(web, /\$delivery = app_system_email_status\(\$Main\);/, 'same numbers as System status, worked out by MySQL');
     for (const label of ['Mail settings', 'Waiting to send', 'Sent this week', 'Failed this week']) {
         assert.ok(web.includes(`>${label}</div>`), `${label} tile`);
     }

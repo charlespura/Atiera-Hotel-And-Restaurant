@@ -1,7 +1,7 @@
 <?php
 /**
  * Approve or reject timesheets from the Timesheet page (one or many). The rule is hr3_timesheet_decide()
- * (app/Support/hr3_time.php): timesheet.approve for the employee's department or all, never your own timesheet,
+ * (app/Support/hr3/time.php): timesheet.approve for the employee's department or all, never your own timesheet,
  * only Pending ones, never on a date whose payroll is approved. The reply lists what changed and what was skipped.
  */
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
@@ -11,8 +11,8 @@ hr_enforce_page_access();
 header('Content-Type: application/json');
 error_reporting(E_ALL);
 
-require_once __DIR__ . '/../../app/Support/hr3_time.php';
-require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once __DIR__ . '/../../app/Support/hr3/time.php';
+require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
@@ -39,7 +39,7 @@ $changing = hr3_timesheets_changing($ids, $action, true);
 $result = hr3_timesheet_decide($ids, $action, (string) ($_POST['review_note'] ?? ''));
 hr3_timesheets_decided(array_values(array_intersect($changing, $result['changed'])), null, trim((string) ($_POST['review_note'] ?? '')) ?: null);
 if ($result['changed']) {
-    hr3_audit('timesheet.' . (count($ids) > 1 ? 'bulk' : 'timesheet') . '.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], [
+    app_audit('timesheet.' . (count($ids) > 1 ? 'bulk' : 'timesheet') . '.' . ['Approved' => 'approve', 'Rejected' => 'reject'][$action], [
         'description' => $action . ' ' . count($result['changed']) . ' timesheet(s)',
         'details' => ['timesheet_ids' => $result['changed'], 'skipped' => $result['skipped'], 'status' => $action],
     ]);

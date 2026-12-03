@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require('recruitment.job.manage');
 
 $me = hr_me();
@@ -121,12 +121,12 @@ $postings = hr_all(
         <tr>
           <td data-label="Job"><strong><?= hr_e($p['title']) ?></strong><br><small class="hr-muted"><?= hr_e($p['department_name']) ?> · <?= (int) $p['slots'] ?> slot(s)</small></td>
           <td data-label="Open"><?= hr_date($p['opens_at']) ?> – <?= $p['closes_at'] ? hr_date($p['closes_at']) : 'no end' ?></td>
-          <td data-label="Applicants"><a class="hr-link" href="<?= hr_e(hr3_url('/applicants/pipeline.php?posting=' . rawurlencode($p['posting_id']))) ?>"><?= (int) $p['applicants'] ?> applied</a><?= $p['hired'] ? ' · ' . (int) $p['hired'] . ' hired' : '' ?></td>
+          <td data-label="Applicants"><a class="hr-link" href="<?= hr_e(app_url('/applicants/pipeline.php?posting=' . rawurlencode($p['posting_id']))) ?>"><?= (int) $p['applicants'] ?> applied</a><?= $p['hired'] ? ' · ' . (int) $p['hired'] . ' hired' : '' ?></td>
           <td data-label="Status"><?= hr_badge($p['status']) ?></td>
           <td data-label="Actions"><div class="hr-actions">
             <a class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit" title="Edit" href="<?= hr_e(hr_self(['edit' => $p['posting_id']])) ?>"></a>
             <?php if ($p['status'] === 'Published'): ?>
-              <a class="ui-action" href="<?= hr_e(hr3_url('/careers/index.php?id=' . rawurlencode($p['posting_id']))) ?>" target="_blank" rel="noopener">View</a>
+              <a class="ui-action" href="<?= hr_e(app_url('/careers/index.php?id=' . rawurlencode($p['posting_id']))) ?>" target="_blank" rel="noopener">View</a>
             <?php endif; ?>
             <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="posting_id" value="<?= hr_e($p['posting_id']) ?>">
               <?php if (in_array($p['status'], ['Draft', 'Closed'], true)): ?><button class="ui-action ui-action-approve" name="action" value="publish">Publish</button><?php endif; ?>
@@ -143,7 +143,7 @@ $postings = hr_all(
   <section class="hr-card">
     <div class="hr-card-title"><?= $editing ? 'Edit job posting' : 'New job posting' ?></div>
     <?php if (!$approved): ?>
-      <p class="hr-muted">No approved manpower requests yet. <a class="hr-link" href="<?= hr_e(hr3_url('/recruitment/requisitions.php')) ?>">Requisitions</a></p>
+      <p class="hr-muted">No approved manpower requests yet. <a class="hr-link" href="<?= hr_e(app_url('/recruitment/requisitions.php')) ?>">Requisitions</a></p>
     <?php else: ?>
     <form method="post" class="hr-form">
       <?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="posting_id" value="<?= hr_e($editing['posting_id'] ?? '') ?>">

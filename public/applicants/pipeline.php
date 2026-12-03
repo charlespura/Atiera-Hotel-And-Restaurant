@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr1.php';
+require_once APP_ROOT . '/app/Support/hr1.php';
 hr_require('recruitment.application.view');
 
 [$scopeSql, $scopeParams] = hr1_application_scope();
@@ -64,7 +64,7 @@ $postings = hr_all("SELECT jp.posting_id, jp.title, jp.status FROM job_postings 
       <div class="hr-column">
         <div class="hr-column-title"><span><?= hr_e($stage) ?></span><span><?= count($items) ?></span></div>
         <?php foreach ($items as $item): $flags = json_decode((string) $item['answers'], true)['knockout_flags'] ?? []; ?>
-          <a class="hr-tile" href="<?= hr_e(hr3_url('/applicants/application.php?id=' . rawurlencode($item['application_id']))) ?>">
+          <a class="hr-tile" href="<?= hr_e(app_url('/applicants/application.php?id=' . rawurlencode($item['application_id']))) ?>">
             <strong><?= hr_e($item['name']) ?></strong>
             <span><?= hr_e($item['title']) ?> · <?= hr_e($item['department_name']) ?></span>
             <span><?= hr_e($item['reference_no']) ?> · <?= hr_date($item['created_at']) ?><?= $flags ? ' · ⚠ knock-out answer' : '' ?></span>

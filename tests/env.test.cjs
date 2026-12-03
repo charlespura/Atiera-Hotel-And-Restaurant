@@ -42,7 +42,7 @@ test('a plain .env is read without Dotenv and gives the same values Dotenv would
         require getenv('HR_TEST_ROOT') . '/app/Support/env.php';
         $out = [];
         foreach (json_decode(getenv('HR_TEST_CASES'), true) as $content) {
-            $out[] = ['needs' => hr3_env_needs_dotenv($content), 'simple' => hr3_env_parse_simple($content), 'dotenv' => Dotenv\\Dotenv::parse($content)];
+            $out[] = ['needs' => app_env_needs_dotenv($content), 'simple' => app_env_parse_simple($content), 'dotenv' => Dotenv\\Dotenv::parse($content)];
         }
         echo json_encode($out);`, plain);
     if (!out) return;
@@ -55,7 +55,7 @@ test('a plain .env is read without Dotenv and gives the same values Dotenv would
 test('.env syntax the simple reader does not handle still goes to Dotenv', (t) => {
     const out = runPhp(t, `
         require getenv('HR_TEST_ROOT') . '/app/Support/env.php';
-        echo json_encode(array_map('hr3_env_needs_dotenv', json_decode(getenv('HR_TEST_CASES'), true)));`, special);
+        echo json_encode(array_map('app_env_needs_dotenv', json_decode(getenv('HR_TEST_CASES'), true)));`, special);
     if (!out) return;
     for (const name of Object.keys(special)) {
         assert.equal(out[name], true, `${name} needs Dotenv`);
@@ -76,10 +76,10 @@ test('on random values, every file read without Dotenv gives what the old Dotenv
             $wrap = mt_rand(0, 3);
             if ($wrap === 1) $v = '"' . $v . '"'; elseif ($wrap === 2) $v = "'" . $v . "'";
             $content = (mt_rand(0, 4) === 0 ? "# note\\n" : '') . 'KEY' . (mt_rand(0, 5) === 0 ? ' = ' : '=') . $v . "\\nB=x\\n";
-            if (hr3_env_needs_dotenv($content)) continue;
+            if (app_env_needs_dotenv($content)) continue;
             $checked++;
-            try { $old = Dotenv\\Dotenv::parse($content); } catch (Throwable $e) { $old = hr3_env_parse_simple($content); }
-            if ($old !== hr3_env_parse_simple($content) && count($differ) < 5) $differ[] = $content;
+            try { $old = Dotenv\\Dotenv::parse($content); } catch (Throwable $e) { $old = app_env_parse_simple($content); }
+            if ($old !== app_env_parse_simple($content) && count($differ) < 5) $differ[] = $content;
         }
         echo json_encode(['checked' => $checked, 'differ' => $differ]);`, null);
     if (!out) return;
@@ -89,7 +89,7 @@ test('on random values, every file read without Dotenv gives what the old Dotenv
 
 test('loading env.php for a plain .env does not load Composer', () => {
     const source = fs.readFileSync(path.join(root, 'app/Support/env.php'), 'utf8');
-    assert.match(source, /if \(\$content !== '' && !hr3_env_needs_dotenv\(\$content\)\) \{[\s\S]*?\$file = hr3_env_parse_simple\(\$content\);/);
-    assert.ok(source.indexOf('hr3_env_needs_dotenv($content)') < source.indexOf("require_once HR3_ROOT . '/vendor/autoload.php'"),
+    assert.match(source, /if \(\$content !== '' && !app_env_needs_dotenv\(\$content\)\) \{[\s\S]*?\$file = app_env_parse_simple\(\$content\);/);
+    assert.ok(source.indexOf('app_env_needs_dotenv($content)') < source.indexOf("require_once APP_ROOT . '/vendor/autoload.php'"),
         'the plain-file check runs before Composer is loaded');
 });

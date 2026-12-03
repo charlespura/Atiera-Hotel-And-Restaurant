@@ -7,8 +7,8 @@
  * signed in must not be able to add their own.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/form_token.php';
-require_once HR3_ROOT . '/app/Support/passkeys.php';
+require_once APP_ROOT . '/app/Support/form_token.php';
+require_once APP_ROOT . '/app/Support/passkeys.php';
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
@@ -24,31 +24,31 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     passkey_register_fail('Use Sign-in & security.', 405);
 }
 $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-if (!is_string($token) || $token === '' || !hash_equals(hr3_form_token(), $token)) {
+if (!is_string($token) || $token === '' || !hash_equals(app_form_token(), $token)) {
     passkey_register_fail('This page was open for too long. Refresh it and try again.', 419);
 }
 $input = json_decode((string) file_get_contents('php://input'), true);
 $input = is_array($input) ? $input : [];
 
-require_once HR3_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/db.php';
 $db = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 $userId = (string) $_SESSION['user_id'];
-if (!hr3_auth_ready($db)) {
+if (!app_auth_ready($db)) {
     passkey_register_fail('Passkeys are not set up on this server yet.', 503);
 }
 
 $action = (string) ($input['action'] ?? '');
 if ($action === 'options') {
-    $user = hr3_auth_one($db, 'SELECT user_id, username, password_hash FROM users WHERE user_id = ?', [$userId]);
-    if ($seconds = hr3_auth_account_locked($db, $userId, '')) {
-        passkey_register_fail('Too many wrong passwords. Try again in ' . hr3_auth_minutes($seconds) . '.', 429);
+    $user = app_auth_one($db, 'SELECT user_id, username, password_hash FROM users WHERE user_id = ?', [$userId]);
+    if ($seconds = app_auth_account_locked($db, $userId, '')) {
+        passkey_register_fail('Too many wrong passwords. Try again in ' . app_auth_minutes($seconds) . '.', 429);
     }
     if (!$user || !password_verify((string) ($input['password'] ?? ''), $user['password_hash'])) {
-        hr3_auth_record_attempt($db, $userId, (string) ($user['username'] ?? ''), 'FAILED');
+        app_auth_record_attempt($db, $userId, (string) ($user['username'] ?? ''), 'FAILED');
         passkey_register_fail('That password is not right.', 403);
     }
     $user['display_name'] = (string) ($_SESSION['user_name'] ?? $user['username']);
-    echo '{"success":true,"options":' . hr3_passkey_register_options($db, $user) . '}';
+    echo '{"success":true,"options":' . app_passkey_register_options($db, $user) . '}';
     exit;
 }
 if ($action !== 'finish') {
@@ -57,7 +57,7 @@ if ($action !== 'finish') {
 
 try {
     $name = mb_substr(trim((string) ($input['name'] ?? '')), 0, 80);
-    hr3_passkey_register_finish($db, $userId, $input, $name);
+    app_passkey_register_finish($db, $userId, $input, $name);
 } catch (RuntimeException $error) {
     passkey_register_fail($error->getMessage());
 } catch (Throwable $error) {
@@ -65,11 +65,11 @@ try {
     passkey_register_fail('The passkey could not be saved. Please try again.');
 }
 
-$label = $name !== '' ? $name : hr3_auth_device_label();
-hr3_audit('auth.passkey.added', [
+$label = $name !== '' ? $name : app_auth_device_label();
+app_audit('auth.passkey.added', [
     'module' => 'auth', 'target_user_id' => $userId,
     'description' => 'Added a passkey: ' . $label,
 ]);
-hr3_auth_notify($db, $userId, 'passkey-' . bin2hex(random_bytes(4)), 'A passkey was added to your account',
+app_auth_notify($db, $userId, 'passkey-' . bin2hex(random_bytes(4)), 'A passkey was added to your account',
     "\"$label\" can now sign in to your account. If you did not add it, remove it in Sign-in & security and change your password.");
 echo json_encode(['success' => true]);

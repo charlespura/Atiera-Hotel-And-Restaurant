@@ -45,14 +45,14 @@ const BACKUP_FILE_PATTERN = '/^[A-Za-z0-9_$-]+-\d{4}-\d{2}-\d{2}_\d{6}\.sql\.gz\
 
 function backup_dir(string $sub = ''): string
 {
-    return hr3_storage_path('backups' . ($sub === '' ? '' : '/' . $sub));
+    return app_storage_path('backups' . ($sub === '' ? '' : '/' . $sub));
 }
 
 /** Database settings from config/database/connection.php: host, user, pass, db. */
 function backup_config(): array
 {
     $hr3DbConfigOnly = true;
-    return require HR3_ROOT . '/config/database/connection.php';
+    return require APP_ROOT . '/config/database/connection.php';
 }
 
 /** A connection with the session settings every dump and restore uses. $database '' = no default database. */
@@ -71,7 +71,7 @@ function backup_connect(?string $database = null): mysqli
 function backup_key(): string
 {
     foreach (['BACKUP_KEY', 'HR_DATA_KEY'] as $name) {
-        $value = trim((string) hr3_env($name, ''));
+        $value = trim((string) app_env($name, ''));
         if ($value === '') {
             continue;
         }
@@ -88,7 +88,7 @@ function backup_key(): string
 function backup_key_source(): ?string
 {
     foreach (['BACKUP_KEY', 'HR_DATA_KEY'] as $name) {
-        if (trim((string) hr3_env($name, '')) !== '') {
+        if (trim((string) app_env($name, '')) !== '') {
             return $name;
         }
     }
@@ -716,7 +716,7 @@ function backup_verify(mysqli $db, array $manifest): array
 /** The scratch database the restore test fills and empties again: BACKUP_TEST_DB_NAME, else <db>_restore_test. */
 function backup_test_database(): string
 {
-    $name = trim((string) hr3_env('BACKUP_TEST_DB_NAME', ''));
+    $name = trim((string) app_env('BACKUP_TEST_DB_NAME', ''));
     return $name !== '' ? $name : backup_config()['db'] . '_restore_test';
 }
 

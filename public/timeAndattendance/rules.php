@@ -5,7 +5,7 @@
  * change here is used at once by the kiosk, timesheets, exceptions, leave and payroll.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr3_roster.php';
+require_once APP_ROOT . '/app/Support/hr3/roster.php';
 hr_require('attendance.correction.approve');
 if (hr_scope('attendance.correction.approve') !== 'all') {
     hr_forbidden('Only HR changes the attendance rules.');

@@ -6,8 +6,8 @@
  * See app/Support/export.php and docs/report-exports.md.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
-require_once HR3_ROOT . '/app/Support/export.php';
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/export.php';
 
 $canManage = hr_can('report.password.manage');
 $reports = hr_export_reports();
@@ -82,7 +82,7 @@ $levelTone = ['none' => 'neutral', 'password' => 'info', 'confirm' => 'purple'];
 <html lang="en">
 <head>
 <?php hr_head('Settings | Export Protection'); ?>
-<link rel="stylesheet" href="<?= hr_e(hr3_url('/assets/css/hr-modules.css')) ?>">
+<link rel="stylesheet" href="<?= hr_e(app_url('/assets/css/hr-modules.css')) ?>">
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
@@ -121,7 +121,7 @@ $levelTone = ['none' => 'neutral', 'password' => 'info', 'confirm' => 'purple'];
           <tr>
             <td data-label="Report"><strong><?= hr_e($label) ?></strong><?= $current !== $default ? '<br><small class="hr-muted">Default: ' . hr_e(HR_EXPORT_LEVELS[$default]) . '</small>' : '' ?></td>
             <td data-label="Module"><?= hr_e($modules[$module] ?? $module) ?></td>
-            <td data-label="Where"><small class="hr-muted"><?= $pages ? hr_e(implode(', ', array_map(static fn ($p) => hr3_audit_humanize(basename($p, '.php')), $pages))) : 'Report buttons on its own page' ?></small></td>
+            <td data-label="Where"><small class="hr-muted"><?= $pages ? hr_e(implode(', ', array_map(static fn ($p) => app_audit_humanize(basename($p, '.php')), $pages))) : 'Report buttons on its own page' ?></small></td>
             <td data-label="Protection">
               <?php if ($canManage): ?>
                 <select class="hr-input" name="level[<?= hr_e($key) ?>]" aria-label="Protection for <?= hr_e($label) ?>"><?= hr_options_map(HR_EXPORT_LEVELS, $current) ?></select>

@@ -1,10 +1,10 @@
 <?php
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/navigation.php';
-require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotNavigation.php';
-require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotIntents.php';
-require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotAccess.php';
-require_once HR3_ROOT . '/app/Support/rbac.php';
+require_once APP_ROOT . '/app/Support/navigation.php';
+require_once APP_ROOT . '/app/Services/Chatbot/ChatbotNavigation.php';
+require_once APP_ROOT . '/app/Services/Chatbot/ChatbotIntents.php';
+require_once APP_ROOT . '/app/Services/Chatbot/ChatbotAccess.php';
+require_once APP_ROOT . '/app/Support/rbac.php';
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
@@ -20,7 +20,7 @@ if (empty($_SESSION['chatbot_csrf'])) {
 }
 $chatbotCsrfToken = $_SESSION['chatbot_csrf'];
 // Use the same installation-aware route catalog as the chatbot backend.
-$chatbotBasePath = hr3_navigation_base_path($_SERVER, HR3_ROOT);
+$chatbotBasePath = app_navigation_base_path($_SERVER, APP_ROOT);
 // Same RBAC as the sidebar and pages (refreshed by bootstrap/app.php on every page).
 $chatbotAccess = ChatbotAccess::fromSession($_SESSION);
 $chatbotScope = $chatbotAccess->overall();
@@ -625,7 +625,7 @@ button:disabled {
 #chatbotBox .chatbot-feedback-detail button { padding: 5px 10px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--surface-muted); min-height: 32px; }
 </style>
 <?php if (empty($chatbotPartial)): ?>
-<?php require_once HR3_ROOT . '/resources/views/partials/assets.php'; ?>
+<?php require_once APP_ROOT . '/resources/views/partials/assets.php'; ?>
 </head>
 
 <body class="bg-gray-100 min-h-screen">

@@ -5,7 +5,7 @@
  * The HR head (payroll.approve) sets the rate, which bills carry it, and which positions are managerial.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr4.php';
+require_once APP_ROOT . '/app/Support/hr4.php';
 hr_require_any('payroll.run', 'payroll.approve');
 $canEdit = hr_can('payroll.approve');
 const REST_ORDER_TYPES_FOR_SC = ['Dine-in', 'Room service', 'Take-out'];

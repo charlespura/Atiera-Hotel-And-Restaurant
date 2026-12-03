@@ -9,9 +9,9 @@ require_once __DIR__ . '/../../app/Support/db.php';
  * Load .env file manually
  */
 require_once __DIR__ . '/../../app/Support/env.php';
-// Discord settings from the project's .env through hr3_env() (the old copy-pasted loader read a .env outside the project).
+// Discord settings from the project's .env through app_env() (the old copy-pasted loader read a .env outside the project).
 foreach (['DISCORD_BOT_TOKEN', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'DISCORD_REDIRECT_URI'] as $hr3EnvKey) {
-    $hr3EnvValue = hr3_env($hr3EnvKey);
+    $hr3EnvValue = app_env($hr3EnvKey);
     if ($hr3EnvValue !== null && getenv($hr3EnvKey) === false) {
         putenv($hr3EnvKey . '=' . $hr3EnvValue);
         $_ENV[$hr3EnvKey] = $hr3EnvValue;

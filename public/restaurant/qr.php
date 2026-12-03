@@ -10,7 +10,7 @@
  *                               its food orders arrive under Incoming like QR orders, paid at the counter.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/guest_kiosk.php'; // loads qr_ordering.php
+require_once APP_ROOT . '/app/Support/guest_kiosk.php'; // loads qr_ordering.php
 hr_require_any('pos.use', 'table.manage', 'pos.supervise');
 
 $me = hr_me();
@@ -32,7 +32,7 @@ if (hr_is_post()) {
                 $orderId = qr_accept($q['qr_order_id'], $me, (int) hr_in('covers', '1'));
                 hr_flash('success', $q['ref_no'] . ' accepted for ' . $q['place'] . ' and sent to the kitchen.');
                 if (hr_in('open') === '1') {
-                    hr_redirect(hr3_url('/restaurant/pos.php?outlet=' . rawurlencode($q['outlet_id']) . '&order=' . rawurlencode($orderId)));
+                    hr_redirect(app_url('/restaurant/pos.php?outlet=' . rawurlencode($q['outlet_id']) . '&order=' . rawurlencode($orderId)));
                 }
             } else {
                 qr_reject($q['qr_order_id'], $me, hr_in('reason'));
@@ -249,7 +249,7 @@ $enabled = qr_enabled();
     </div>
     <?php if (!$items): ?><p class="hr-muted"><?= $show === 'rooms' ? 'No hotel rooms yet.' : 'No tables in this outlet. Add them under Tables.' ?></p><?php endif; ?>
   </section>
-  <script src="<?= hr_e(hr3_url('/assets/vendor/qrcode/qrcode-generator.js')) ?>"></script>
+  <script src="<?= hr_e(app_url('/assets/vendor/qrcode/qrcode-generator.js')) ?>"></script>
   <script>
   document.querySelectorAll('[data-qr]').forEach(function (box) {
     if (!window.qrcode) { box.textContent = box.dataset.qr; return; }
@@ -310,7 +310,7 @@ $enabled = qr_enabled();
         <td data-label="Where"><?= hr_e($d['place']) ?><br><small class="hr-muted"><?= hr_e($d['outlet']) ?></small></td>
         <td data-label="Dishes" class="hr-num"><?= hr_money($d['subtotal']) ?></td>
         <td data-label="Status"><?= hr_badge($d['status']) ?><?= $d['reject_reason'] ? '<br><small class="hr-muted">' . hr_e($d['reject_reason']) . '</small>' : '' ?></td>
-        <td data-label="Handled"><?= $d['handled_at'] ? date('g:i A', strtotime($d['handled_at'])) : '—' ?><?= $d['order_id'] && hr_can('pos.use') ? '<br><a class="hr-link" href="' . hr_e(hr3_url('/restaurant/pos.php?outlet=' . rawurlencode($d['outlet_id']) . '&order=' . rawurlencode($d['order_id']))) . '">Open bill</a>' : '' ?></td></tr>
+        <td data-label="Handled"><?= $d['handled_at'] ? date('g:i A', strtotime($d['handled_at'])) : '—' ?><?= $d['order_id'] && hr_can('pos.use') ? '<br><a class="hr-link" href="' . hr_e(app_url('/restaurant/pos.php?outlet=' . rawurlencode($d['outlet_id']) . '&order=' . rawurlencode($d['order_id']))) . '">Open bill</a>' : '' ?></td></tr>
     <?php endforeach; ?>
     <?php if (!$done) echo hr_empty(5, 'Nothing handled today.'); ?>
     </tbody></table></div>

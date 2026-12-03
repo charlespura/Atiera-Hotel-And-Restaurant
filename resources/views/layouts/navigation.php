@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../../app/Support/navigation.php';
 
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/bootstrap/app.php';
+require_once APP_ROOT . '/bootstrap/app.php';
 
 $loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
 
@@ -195,7 +195,7 @@ $sidebarSections = [
 foreach ($sidebarSections as $heading => $links) {
     $links = array_values(array_filter(
         $links,
-        static fn (array $link): bool => $link[4] && is_file(hr3_public_path($link[1]))
+        static fn (array $link): bool => $link[4] && is_file(app_public_path($link[1]))
     ));
     foreach ($links as $index => $link) {
         $links[$index][1] = hr_module_landing($link[1]);
@@ -250,23 +250,23 @@ foreach ($sidebarSections as $links) {
 <a class="skip-link" href="#app-page-content">Skip to main content</a>
 <div class="mobile-page-bar">
     <button id="mobile-menu-button" class="mobile-menu-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><?= $sidebarIcon('menu') ?></button>
-    <a class="mobile-workspace-brand" href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>"><strong>ATIERA</strong><span>Hotel &amp; Restaurant</span></a>
+    <a class="mobile-workspace-brand" href="<?= app_url() ?><?= $escapeSidebar($dashboardPath) ?>"><strong>ATIERA</strong><span>Hotel &amp; Restaurant</span></a>
 </div>
-<aside id="sidebar" class="app-sidebar" aria-label="Main navigation" data-logout-url="<?= hr3_url() ?>/logout.php" data-idle-minutes="<?= function_exists('hr3_idle_minutes') ? (int) hr3_idle_minutes() : 15 ?>">
+<aside id="sidebar" class="app-sidebar" aria-label="Main navigation" data-logout-url="<?= app_url() ?>/logout.php" data-idle-minutes="<?= function_exists('app_idle_minutes') ? (int) app_idle_minutes() : 15 ?>">
     <div class="sidebar-brand">
-        <a href="<?= hr3_url() ?><?= $escapeSidebar($dashboardPath) ?>" class="sidebar-brand-link" aria-label="ATIERA Hotel &amp; Restaurant dashboard">
-            <span class="sidebar-brand-mark"><img src="<?= hr3_url() ?>/picture/logo2.png" alt="" width="36" height="36"></span>
+        <a href="<?= app_url() ?><?= $escapeSidebar($dashboardPath) ?>" class="sidebar-brand-link" aria-label="ATIERA Hotel &amp; Restaurant dashboard">
+            <span class="sidebar-brand-mark"><img src="<?= app_url() ?>/picture/logo2.png" alt="" width="36" height="36"></span>
             <span class="sidebar-brand-copy"><strong>ATIERA</strong><span>Hotel &amp; Restaurant</span></span>
         </a>
         <button id="sidebar-mobile-close" class="sidebar-mobile-close" type="button" aria-label="Close navigation"><?= $sidebarIcon('close') ?></button>
         <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Collapse navigation" aria-controls="sidebar" aria-expanded="true"><?= $sidebarIcon('chevron') ?></button>
     </div>
     <nav class="sidebar-navigation" aria-label="Workspace">
-        <?php require HR3_ROOT . '/resources/views/partials/global-search.php'; ?>
+        <?php require APP_ROOT . '/resources/views/partials/global-search.php'; ?>
         <?php foreach ($sidebarSections as $heading => $links): ?>
             <p class="sidebar-section-label"><?= $escapeSidebar($heading) ?></p>
             <?php foreach ($links as $link): $active = $isSidebarActive($link[3]); ?>
-                <a href="<?= hr3_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
+                <a href="<?= app_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
                     <?= $sidebarIcon($link[2]) ?><span class="sidebar-text"><?= $escapeSidebar($link[0]) ?></span><span class="sidebar-active-dot" aria-hidden="true"></span>
                 </a>
             <?php endforeach; ?>
@@ -289,12 +289,12 @@ foreach ($sidebarSections as $links) {
         ];
     ?>
     <?php foreach ($mobileNavLinks as $link): $active = $isSidebarActive($link[3]); ?>
-        <a href="<?= hr3_url() ?><?= $escapeSidebar($link[1]) ?>" class="bottom-nav-item<?= $active ? ' active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $sidebarIcon($link[2]) ?><span><?= $escapeSidebar($shortNames[$link[0]] ?? $link[0]) ?></span></a>
+        <a href="<?= app_url() ?><?= $escapeSidebar($link[1]) ?>" class="bottom-nav-item<?= $active ? ' active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $sidebarIcon($link[2]) ?><span><?= $escapeSidebar($shortNames[$link[0]] ?? $link[0]) ?></span></a>
     <?php endforeach; ?>
 </nav>
 <?php
 $chatbotPartial = true;
-require HR3_ROOT . '/resources/views/components/chatbot.php';
+require APP_ROOT . '/resources/views/components/chatbot.php';
 unset($chatbotPartial);
 ?>
 <!-- hr-persistent-shell:end -->

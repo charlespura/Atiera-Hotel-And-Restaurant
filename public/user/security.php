@@ -12,28 +12,28 @@
  * (bootstrap/app.php). Rules: docs/login-security.md.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
-require_once HR3_ROOT . '/app/Support/login_security.php';
-require_once HR3_ROOT . '/app/Support/passkeys.php';
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/login_security.php';
+require_once APP_ROOT . '/app/Support/passkeys.php';
 
-require_once HR3_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/db.php';
 $db = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 $me = (string) $_SESSION['user_id'];
-$ready = hr3_auth_ready($db);
-$requiredRoles = $ready ? hr3_auth_2fa_required_roles($db, $me) : [];
-$isDemo = hr3_auth_is_demo_account((string) ($_SESSION['username'] ?? ''));
-$thisSession = hr3_auth_session_hash();
+$ready = app_auth_ready($db);
+$requiredRoles = $ready ? app_auth_2fa_required_roles($db, $me) : [];
+$isDemo = app_auth_is_demo_account((string) ($_SESSION['username'] ?? ''));
+$thisSession = app_auth_session_hash();
 
 /** The authenticator app code from the form (or a recovery code), checked and used up. */
 function security_code_ok(mysqli $db, string $userId): bool
 {
-    return hr3_auth_check_second_factor($db, $userId, preg_replace('/\D/', '', hr_in('code')), hr_in('recovery_code')) !== null;
+    return app_auth_check_second_factor($db, $userId, preg_replace('/\D/', '', hr_in('code')), hr_in('recovery_code')) !== null;
 }
 
 if (hr_is_post() && $ready) {
     hr_csrf_check();
     $action = hr_in('action');
-    $user = hr3_auth_one($db, 'SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?', [$me]);
+    $user = app_auth_one($db, 'SELECT two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?', [$me]);
     try {
         switch ($action) {
             case '2fa_start':
@@ -42,27 +42,27 @@ if (hr_is_post() && $ready) {
                     break;
                 }
                 if (!$user['two_factor_enabled']) {
-                    require_once HR3_ROOT . '/lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
+                    require_once APP_ROOT . '/lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
                     $secret = (new PHPGangsta_GoogleAuthenticator())->createSecret(32);
-                    hr3_auth_exec($db, 'UPDATE users SET two_factor_secret = ?, two_factor_enabled = 0, two_factor_last_step = NULL WHERE user_id = ?', [$secret, $me]);
+                    app_auth_exec($db, 'UPDATE users SET two_factor_secret = ?, two_factor_enabled = 0, two_factor_last_step = NULL WHERE user_id = ?', [$secret, $me]);
                 }
                 break;
             case '2fa_cancel':
                 if (!$user['two_factor_enabled']) {
-                    hr3_auth_exec($db, 'UPDATE users SET two_factor_secret = NULL WHERE user_id = ?', [$me]);
+                    app_auth_exec($db, 'UPDATE users SET two_factor_secret = NULL WHERE user_id = ?', [$me]);
                 }
                 break;
             case '2fa_confirm':
-                $step = !$user['two_factor_enabled'] && $user['two_factor_secret'] ? hr3_auth_totp_step((string) $user['two_factor_secret'], hr_in('code')) : null;
+                $step = !$user['two_factor_enabled'] && $user['two_factor_secret'] ? app_auth_totp_step((string) $user['two_factor_secret'], hr_in('code')) : null;
                 if ($step === null) {
                     hr_flash('danger', 'That code did not match. Make sure you scanned the code on this page and use the newest 6 digits.');
                     break;
                 }
-                hr3_auth_exec($db, 'UPDATE users SET two_factor_enabled = 1, two_factor_last_step = ? WHERE user_id = ?', [$step, $me]);
-                $_SESSION['security_recovery_codes'] = hr3_auth_new_recovery_codes($db, $me);
+                app_auth_exec($db, 'UPDATE users SET two_factor_enabled = 1, two_factor_last_step = ? WHERE user_id = ?', [$step, $me]);
+                $_SESSION['security_recovery_codes'] = app_auth_new_recovery_codes($db, $me);
                 unset($_SESSION['must_setup_2fa']);
-                hr3_audit('auth.2fa.enabled', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Turned on two-factor authentication']);
-                hr3_auth_notify($db, $me, '2fa-on-' . bin2hex(random_bytes(4)), 'Two-factor authentication is on',
+                app_audit('auth.2fa.enabled', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Turned on two-factor authentication']);
+                app_auth_notify($db, $me, '2fa-on-' . bin2hex(random_bytes(4)), 'Two-factor authentication is on',
                     'Your account now asks for a code from your authenticator app when you sign in with your password.');
                 hr_flash('success', 'Two-factor authentication is on. Save your recovery codes below now: they are shown only once.');
                 break;
@@ -71,8 +71,8 @@ if (hr_is_post() && $ready) {
                     hr_flash('danger', 'Enter a current code from your authenticator app to make new recovery codes.');
                     break;
                 }
-                $_SESSION['security_recovery_codes'] = hr3_auth_new_recovery_codes($db, $me);
-                hr3_audit('auth.2fa.recovery_codes', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Made new 2FA recovery codes (the old ones stopped working)']);
+                $_SESSION['security_recovery_codes'] = app_auth_new_recovery_codes($db, $me);
+                app_audit('auth.2fa.recovery_codes', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Made new 2FA recovery codes (the old ones stopped working)']);
                 hr_flash('success', 'New recovery codes are below. The old ones no longer work.');
                 break;
             case '2fa_disable':
@@ -84,43 +84,43 @@ if (hr_is_post() && $ready) {
                     hr_flash('danger', 'Enter a current code from your authenticator app (or a recovery code) to turn 2FA off.');
                     break;
                 }
-                hr3_auth_exec($db, 'UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL, two_factor_last_step = NULL WHERE user_id = ?', [$me]);
-                hr3_auth_exec($db, 'DELETE FROM user_recovery_codes WHERE user_id = ?', [$me]);
-                hr3_audit('auth.2fa.disabled', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Turned off two-factor authentication']);
-                hr3_auth_notify($db, $me, '2fa-off-' . bin2hex(random_bytes(4)), 'Two-factor authentication was turned off',
+                app_auth_exec($db, 'UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL, two_factor_last_step = NULL WHERE user_id = ?', [$me]);
+                app_auth_exec($db, 'DELETE FROM user_recovery_codes WHERE user_id = ?', [$me]);
+                app_audit('auth.2fa.disabled', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Turned off two-factor authentication']);
+                app_auth_notify($db, $me, '2fa-off-' . bin2hex(random_bytes(4)), 'Two-factor authentication was turned off',
                     'Your account no longer asks for an authenticator code. If you did not do this, change your password and turn it back on.');
                 hr_flash('success', 'Two-factor authentication is off.');
                 break;
             case 'passkey_rename':
                 $name = mb_substr(trim(preg_replace('/\s+/', ' ', hr_in('name'))), 0, 80);
-                if ($name !== '' && hr3_auth_exec($db, 'UPDATE user_passkeys SET name = ? WHERE passkey_id = ? AND user_id = ?', [$name, hr_in('passkey_id'), $me])) {
+                if ($name !== '' && app_auth_exec($db, 'UPDATE user_passkeys SET name = ? WHERE passkey_id = ? AND user_id = ?', [$name, hr_in('passkey_id'), $me])) {
                     hr_flash('success', 'Passkey renamed.');
                 }
                 break;
             case 'passkey_delete':
-                $passkey = hr3_auth_one($db, 'SELECT name FROM user_passkeys WHERE passkey_id = ? AND user_id = ?', [hr_in('passkey_id'), $me]);
-                if ($passkey && hr3_auth_exec($db, 'DELETE FROM user_passkeys WHERE passkey_id = ? AND user_id = ?', [hr_in('passkey_id'), $me])) {
-                    hr3_audit('auth.passkey.removed', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Removed the passkey "' . $passkey['name'] . '"']);
+                $passkey = app_auth_one($db, 'SELECT name FROM user_passkeys WHERE passkey_id = ? AND user_id = ?', [hr_in('passkey_id'), $me]);
+                if ($passkey && app_auth_exec($db, 'DELETE FROM user_passkeys WHERE passkey_id = ? AND user_id = ?', [hr_in('passkey_id'), $me])) {
+                    app_audit('auth.passkey.removed', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Removed the passkey "' . $passkey['name'] . '"']);
                     hr_flash('success', 'Passkey "' . $passkey['name'] . '" removed. Also remove it from that device\'s password manager.');
                 }
                 break;
             case 'session_end':
                 $hash = hr_in('session');
-                if ($hash !== $thisSession && hr3_auth_exec($db, "UPDATE user_sessions SET ended_at = NOW(), end_reason = 'signed_out_remotely'
+                if ($hash !== $thisSession && app_auth_exec($db, "UPDATE user_sessions SET ended_at = NOW(), end_reason = 'signed_out_remotely'
                                                                   WHERE session_hash = ? AND user_id = ? AND ended_at IS NULL", [$hash, $me])) {
-                    hr3_audit('auth.session.ended', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Signed out another session']);
+                    app_audit('auth.session.ended', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Signed out another session']);
                     hr_flash('success', 'That session is signed out. It goes back to the sign-in page on its next click.');
                 }
                 break;
             case 'sessions_end_others':
-                $count = hr3_auth_end_sessions($db, $me, 'signed_out_remotely', $thisSession);
-                hr3_audit('auth.session.ended', ['module' => 'auth', 'target_user_id' => $me, 'description' => "Signed out all other sessions ($count)"]);
+                $count = app_auth_end_sessions($db, $me, 'signed_out_remotely', $thisSession);
+                app_audit('auth.session.ended', ['module' => 'auth', 'target_user_id' => $me, 'description' => "Signed out all other sessions ($count)"]);
                 hr_flash('success', $count ? "Signed out $count other session" . ($count === 1 ? '' : 's') . '.' : 'There were no other sessions.');
                 break;
             case 'device_remove':
-                $device = hr3_auth_one($db, 'SELECT label FROM user_devices WHERE device_id = ? AND user_id = ?', [hr_in('device'), $me]);
-                if ($device && hr3_auth_remove_device($db, $me, hr_in('device'))) {
-                    hr3_audit('auth.device.removed', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Removed trusted browser: ' . $device['label']]);
+                $device = app_auth_one($db, 'SELECT label FROM user_devices WHERE device_id = ? AND user_id = ?', [hr_in('device'), $me]);
+                if ($device && app_auth_remove_device($db, $me, hr_in('device'))) {
+                    app_audit('auth.device.removed', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Removed trusted browser: ' . $device['label']]);
                     hr_flash('success', $device['label'] . ' is no longer trusted. It needs an email code next time and was signed out.');
                 }
                 break;
@@ -132,19 +132,19 @@ if (hr_is_post() && $ready) {
     hr_redirect(hr_self());
 }
 
-$user = hr3_auth_one($db, 'SELECT username, email, two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?', [$me]) ?? [];
+$user = app_auth_one($db, 'SELECT username, email, two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?', [$me]) ?? [];
 $twoFactorOn = !empty($user['two_factor_enabled']);
 $settingUp = !$twoFactorOn && !empty($user['two_factor_secret']) && !$isDemo;
-$recoveryLeft = $twoFactorOn ? (int) (hr3_auth_one($db, 'SELECT COUNT(*) AS n FROM user_recovery_codes WHERE user_id = ? AND used = 0', [$me])['n'] ?? 0) : 0;
+$recoveryLeft = $twoFactorOn ? (int) (app_auth_one($db, 'SELECT COUNT(*) AS n FROM user_recovery_codes WHERE user_id = ? AND used = 0', [$me])['n'] ?? 0) : 0;
 $newCodes = $_SESSION['security_recovery_codes'] ?? null;
 unset($_SESSION['security_recovery_codes']);
 $otpauth = $settingUp ? 'otpauth://totp/' . rawurlencode('ATIERA:' . ($user['email'] ?: $user['username'])) . '?secret=' . $user['two_factor_secret'] . '&issuer=ATIERA&digits=6&period=30' : '';
 
-$passkeys = $ready ? hr3_passkey_list($db, $me) : [];
-$sessions = $ready ? hr3_auth_active_sessions($db, $me) : [];
-$devices = $ready ? hr3_auth_trusted_devices($db, $me) : [];
-$currentDevice = $ready ? hr3_auth_current_device($db, $me) : null;
-$recent = hr3_auth_all($db, 'SELECT login_time, ip_address, user_agent, login_status FROM user_logins WHERE user_id = ? ORDER BY login_time DESC LIMIT 10', [$me]);
+$passkeys = $ready ? app_passkey_list($db, $me) : [];
+$sessions = $ready ? app_auth_active_sessions($db, $me) : [];
+$devices = $ready ? app_auth_trusted_devices($db, $me) : [];
+$currentDevice = $ready ? app_auth_current_device($db, $me) : null;
+$recent = app_auth_all($db, 'SELECT login_time, ip_address, user_agent, login_status FROM user_logins WHERE user_id = ? ORDER BY login_time DESC LIMIT 10', [$me]);
 $forced = !empty($_SESSION['must_setup_2fa']);
 ?>
 <!DOCTYPE html>
@@ -244,7 +244,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
     <p class="hr-muted">No passkeys yet.</p>
   <?php endif; ?>
   <form id="passkeyAdd" class="hr-form" style="max-width:520px;margin-top:12px" hidden>
-    <label class="hr-field"><span>Name for this passkey</span><input id="passkeyName" maxlength="80" value="<?= hr_e(hr3_auth_device_label()) ?>"></label>
+    <label class="hr-field"><span>Name for this passkey</span><input id="passkeyName" maxlength="80" value="<?= hr_e(app_auth_device_label()) ?>"></label>
     <label class="hr-field"><span>Your password (to confirm it's you)</span><input id="passkeyPassword" type="password" autocomplete="current-password" required></label>
     <button class="ui-button ui-button-primary" type="submit"<?= $ready ? '' : ' disabled' ?>><i data-lucide="key-round"></i>Add a passkey</button>
     <p id="passkeyStatus" class="hr-muted" role="status"></p>
@@ -253,7 +253,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
 </section>
 
 <section class="hr-card" id="sessions">
-  <div class="hr-card-title">Where you're signed in <small>Active in the last <?= hr3_idle_minutes() ?> minutes</small></div>
+  <div class="hr-card-title">Where you're signed in <small>Active in the last <?= app_idle_minutes() ?> minutes</small></div>
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Browser</th><th>IP address</th><th>Signed in</th><th>Last active</th><th></th></tr></thead><tbody>
   <?php foreach ($sessions as $session): $isThis = hash_equals($session['session_hash'], $thisSession); ?>
     <tr>
@@ -274,7 +274,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
 </section>
 
 <section class="hr-card" id="devices">
-  <div class="hr-card-title">Trusted browsers <small>They skip the email code for <?= HR3_AUTH_DEVICE_DAYS ?> days. "Remembered" ones also keep you signed in.</small></div>
+  <div class="hr-card-title">Trusted browsers <small>They skip the email code for <?= APP_AUTH_DEVICE_DAYS ?> days. "Remembered" ones also keep you signed in.</small></div>
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Browser</th><th>IP address</th><th>Last used</th><th>Trusted until</th><th></th></tr></thead><tbody>
   <?php foreach ($devices as $device): $isThis = $currentDevice && $currentDevice['device_id'] === $device['device_id']; ?>
     <tr>
@@ -296,7 +296,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
   <?php foreach ($recent as $login): ?>
     <tr>
       <td data-label="When"><?= hr_e(hr_datetime($login['login_time'])) ?></td>
-      <td data-label="Browser"><?= hr_e(hr3_auth_device_label((string) $login['user_agent'])) ?></td>
+      <td data-label="Browser"><?= hr_e(app_auth_device_label((string) $login['user_agent'])) ?></td>
       <td data-label="IP address"><?= hr_e($login['ip_address']) ?></td>
       <td data-label="Result"><?= $login['login_status'] === 'SUCCESS' ? '<span class="hr-badge hr-badge-success">Signed in</span>'
           : ($login['login_status'] === 'NOT_VERIFIED' ? '<span class="hr-badge hr-badge-warning">Email not verified</span>' : '<span class="hr-badge hr-badge-danger">Wrong password</span>') ?></td>
@@ -304,11 +304,11 @@ $forced = !empty($_SESSION['must_setup_2fa']);
   <?php endforeach; ?>
   <?php if (!$recent): ?><?= hr_empty(4, 'No sign-ins yet.') ?><?php endif; ?>
   </tbody></table></div>
-  <p class="hr-muted">Something you don't recognise? Sign out the other sessions above and <a class="hr-link" href="<?= hr_e(hr3_url('/user/changePassword.php')) ?>">change your password</a>.</p>
+  <p class="hr-muted">Something you don't recognise? Sign out the other sessions above and <a class="hr-link" href="<?= hr_e(app_url('/user/changePassword.php')) ?>">change your password</a>.</p>
 </section>
 
-<script src="<?= hr_e(hr3_url('/assets/vendor/qrcode/qrcode-generator.js')) ?>"></script>
-<script src="<?= hr_e(hr3_url('/assets/js/passkeys.js')) ?>?v=<?= filemtime(hr3_public_path('assets/js/passkeys.js')) ?>"></script>
+<script src="<?= hr_e(app_url('/assets/vendor/qrcode/qrcode-generator.js')) ?>"></script>
+<script src="<?= hr_e(app_url('/assets/js/passkeys.js')) ?>?v=<?= filemtime(app_public_path('assets/js/passkeys.js')) ?>"></script>
 <script>
 (function () {
   // Authenticator QR, drawn here: the 2FA secret is never sent to another website.
@@ -353,7 +353,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
     status.textContent = 'Follow the prompt on your device…';
     try {
       const password = document.getElementById('passkeyPassword');
-      await AtieraPasskeys.register(<?= json_encode(hr3_url('/user/passkey_register.php')) ?>, token, document.getElementById('passkeyName').value, { password: password.value });
+      await AtieraPasskeys.register(<?= json_encode(app_url('/user/passkey_register.php')) ?>, token, document.getElementById('passkeyName').value, { password: password.value });
       password.value = '';
       status.textContent = 'Passkey added.';
       window.location.reload();

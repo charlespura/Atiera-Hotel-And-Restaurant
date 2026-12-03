@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr4.php';
+require_once APP_ROOT . '/app/Support/hr4.php';
 hr_require_any('payroll.run', 'payroll.approve');
 
 // Only approvers (HR admin) change the rules, so the person running payroll cannot change rates.

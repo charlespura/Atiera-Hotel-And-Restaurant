@@ -1,7 +1,7 @@
 <?php
 error_reporting(E_ALL);
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require hr3_path('vendor/autoload.php');
+require app_path('vendor/autoload.php');
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
@@ -10,8 +10,8 @@ function sendVerificationEmail($email, $username, $verification_link, $expiryHou
     try {
         // Load .env file - try multiple locations
         $possiblePaths = [
-            HR3_ROOT,                              // project root
-            dirname(HR3_ROOT),                      // shared-host parent directory
+            APP_ROOT,                              // project root
+            dirname(APP_ROOT),                      // shared-host parent directory
             '/Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant', // Full path
         ];
         

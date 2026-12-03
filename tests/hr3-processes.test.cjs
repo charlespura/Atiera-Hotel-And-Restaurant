@@ -1,5 +1,5 @@
 // HR3 process rules (docs/hr3-processes.md): the arithmetic of a worked day, pay periods, and that every page
-// uses the shared rules in app/Support/hr3_*.php instead of its own copy. Database checks: tests/hr3-processes-database.php.
+// uses the shared rules in app/Support/hr3/*.php instead of its own copy. Database checks: tests/hr3-processes-database.php.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -23,7 +23,7 @@ function runPhp(t, code) {
 
 test('a worked day: paid time inside the shift, late and undertime separate, overtime after the shift', t => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3_time.php';
+        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/time.php';
         $rules = ['grace' => 5, 'ot_min' => 30];
         $office = ['work_date' => '2027-01-04', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'break_minutes' => 60, 'is_overnight' => 0];
         $hotel = ['work_date' => '2027-01-04', 'start_time' => '07:00:00', 'end_time' => '15:00:00', 'break_minutes' => 20, 'is_overnight' => 0];
@@ -65,7 +65,7 @@ test('a worked day: paid time inside the shift, late and undertime separate, ove
 
 test('pay periods and rest between shifts', t => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3_time.php';
+        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/time.php';
         echo json_encode([
             hr3_half_month('2027-01-15'), hr3_half_month('2027-01-16'), hr3_half_month('2027-01-31'), hr3_half_month('2028-02-20'),
             hr3_rest_hours(hr3_window('2027-01-04', '23:00:00', '07:00:00', true), hr3_window('2027-01-05', '07:00:00', '15:00:00')),
@@ -89,9 +89,9 @@ test('every HR3 page uses the shared rules', () => {
         'public/leave/leaveBalance.php': /hr3_leave_year_close\(/,
         'public/timeAndattendance/cronjobAbsence.php': /hr3_detect_absences\(/,
         'public/timeAndattendance/absenceManagement.php': /hr3_absence_decide\(/,
-        'app/Support/hr3_exceptions.php': /hr3_leave_file\(/,
+        'app/Support/hr3/exceptions.php': /hr3_leave_file\(/,
         'public/timeAndattendance/time.php': /hr3_attendance_set\(/,
-        'app/Support/hr3_time.php': /hr3_timesheet_reopen\(\(string\) \$person\['user_id'\], \$workDate\)/,
+        'app/Support/hr3/time.php': /hr3_timesheet_reopen\(\(string\) \$person\['user_id'\], \$workDate\)/,
         'public/timeAndattendance/exceptions.php': /hr3_exception_resolve\(/,
         'public/timeAndattendance/corrections.php': /hr3_correction_decide\(/,
         'public/shift/save_schedule.php': /hr3_schedule_save\(/,
@@ -156,7 +156,7 @@ test('security and clean-up: no unused outside connections, no SQL built from in
     assert.match(read('public/shift/get_calendar_events.php'), /hr_can\('schedule\.view', \$calendarOwner\)/, 'only your own calendar or one in your scope');
 
     // Medical certificates, receipts, clock-in photos and face photos: private, shown only after a permission check.
-    const files = read('app/Support/hr3_files.php');
+    const files = read('app/Support/hr3/files.php');
     assert.match(files, /hr_private_path\('faces'\)/);
     const page = read('public/include/hr3File.php');
     for (const kind of ["case 'leave'", "case 'claim'", "case 'clock_in'", "case 'face'"]) {
@@ -166,7 +166,7 @@ test('security and clean-up: no unused outside connections, no SQL built from in
     assert.match(read('public/.htaccess'), /uploads\/\(\?:leave_attachments\|reference_image\|attenance\|attendance\)\|claims\/uploads\|timeCheck\/AtieraHr3\|timeCheck\/uploads\)\(\?:\/\|\$\) - \[R=404/);
     assert.match(read('python/face_service/atiera_face/settings.py'), /reference_root=PROJECT_ROOT \/ "storage" \/ "private" \/ "hr" \/ "faces"/);
     for (const file of ['public/leave/assignLeave.php', 'public/claims/claims.php', 'public/timeAndattendance/time.php', 'public/user/userProfile.php']) {
-        assert.doesNotMatch(read(file), /hr3_url\(\) \?>\/<\?= htmlspecialchars\(\$(r|row)\['(attachment|file_path|reference_image)'\]\)|imageUrl\(/, `${file} links files through include/hr3File.php`);
+        assert.doesNotMatch(read(file), /app_url\(\) \?>\/<\?= htmlspecialchars\(\$(r|row)\['(attachment|file_path|reference_image)'\]\)|imageUrl\(/, `${file} links files through include/hr3File.php`);
     }
 });
 
@@ -185,7 +185,7 @@ test('process gaps: unscheduled staff in payroll, worked shift times, Manila tim
     assert.match(read('public/timeAndattendance/time.php'), /attendance_insights_cached\('insights'/, 'the insights are cached');
     assert.match(read('config/heartbeat.php'), /filemtime\(\$cacheFile\) > time\(\) - 60/, 'one heartbeat a minute, not one per page view');
     for (const file of ['public/shift/save_schedule.php', 'public/shift/shiftAutoBalance.php']) {
-        assert.doesNotMatch(read(file), /function sendDiscordDM|function loadEnv/, `${file}: Discord through the notification queue, .env through hr3_env()`);
+        assert.doesNotMatch(read(file), /function sendDiscordDM|function loadEnv/, `${file}: Discord through the notification queue, .env through app_env()`);
     }
     const leavePage = read('public/leave/assignLeave.php');
     assert.equal((leavePage.match(/^const leaveSelect/gm) || []).length, 1, 'one leaveSelect per view (the employee script used to declare it twice)');

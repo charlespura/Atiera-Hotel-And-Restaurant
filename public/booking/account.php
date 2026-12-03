@@ -5,8 +5,8 @@ require_once __DIR__ . '/../../app/Support/booking.php';
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: same-origin');
 
-$accountUrl = hr3_url('/booking/account.php');
-$homeUrl = hr3_url('/booking/index.php');
+$accountUrl = app_url('/booking/account.php');
+$homeUrl = app_url('/booking/index.php');
 $action = hr_in('action');
 $customer = booking_customer();
 

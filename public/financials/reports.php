@@ -6,7 +6,7 @@
  *   fin.reports.view
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/fin.php';
+require_once APP_ROOT . '/app/Support/fin.php';
 hr_require('fin.reports.view');
 
 fin_sync_hr_vouchers();
@@ -92,7 +92,7 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
   <div class="hr-section-title" style="margin-top:16px">Approved payments waiting for release</div>
   <?php foreach ($hrDue as $d): ?><div class="hr-tile"><strong><?= hr_e($d['payee_type']) ?></strong><span><?= (int) $d['n'] ?> voucher(s) · <?= hr_money($d['amount']) ?></span></div><?php endforeach; ?>
   <?php if (!$hrDue): ?><p class="hr-muted">Nothing waiting.</p><?php endif; ?>
-  <?php if (hr_can('disbursement.release') || hr_can('disbursement.approve')): ?><p><a class="hr-link" href="<?= hr_e(hr3_url('/financials/payables.php')) ?>">Go to payments</a></p><?php endif; ?>
+  <?php if (hr_can('disbursement.release') || hr_can('disbursement.approve')): ?><p><a class="hr-link" href="<?= hr_e(app_url('/financials/payables.php')) ?>">Go to payments</a></p><?php endif; ?>
 
 <?php elseif ($tab === 'trial'):
     $rows = report_balances(null, $to); $dr = 0.0; $cr = 0.0; ?>

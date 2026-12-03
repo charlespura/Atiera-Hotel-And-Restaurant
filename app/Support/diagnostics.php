@@ -309,7 +309,7 @@ function diag_notify_patient(array $request, string $title, string $message, boo
 /** Link to a stored file of a request (referral slip or routing slip), checked by public/diagnostics/file.php. */
 function diag_file_url(array $request, string $which): string
 {
-    return hr3_url('/diagnostics/file.php') . '?' . http_build_query(['id' => $request['request_id'], 'f' => $which]);
+    return app_url('/diagnostics/file.php') . '?' . http_build_query(['id' => $request['request_id'], 'f' => $which]);
 }
 
 /* ======================================================================
@@ -330,7 +330,7 @@ function diag_signature_path(string $relative): ?string
 function diag_referral_html(array $request, array $signatory): string
 {
     $e = static fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-    $logo = hr3_public_path('/picture/logo2.png');
+    $logo = app_public_path('/picture/logo2.png');
     $signature = diag_signature_path((string) $signatory['signature']);
     $tests = '';
     foreach (diag_tests($request['package_tests'] ?? '') as $test) {
@@ -381,11 +381,11 @@ function diag_make_referral(array $request): array
 {
     $signatory = diag_signatory($request);
     try {
-        require_once HR3_ROOT . '/vendor/autoload.php';
+        require_once APP_ROOT . '/vendor/autoload.php';
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8', 'format' => 'A5', 'default_font_size' => 9,
             'margin_left' => 12, 'margin_right' => 12, 'margin_top' => 10, 'margin_bottom' => 10,
-            'tempDir' => hr3_mpdf_temp_dir(),
+            'tempDir' => app_mpdf_temp_dir(),
         ]);
         $mpdf->SetTitle('Referral slip ' . $request['ref_no']);
         $mpdf->SetAuthor('ATIERA HR');

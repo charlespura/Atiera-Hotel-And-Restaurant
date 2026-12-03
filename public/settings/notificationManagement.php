@@ -10,9 +10,9 @@
  * Filters run in SQL; names are looked up once per table, not once per row.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // form token and flash messages
-require_once HR3_ROOT . '/app/Support/notification_preferences.php'; // departments and their alert switches
-require_once HR3_ROOT . '/app/Support/datatables.php'; // the notifications table loads one page at a time
+require_once APP_ROOT . '/app/Support/hr.php'; // form token and flash messages
+require_once APP_ROOT . '/app/Support/notification_preferences.php'; // departments and their alert switches
+require_once APP_ROOT . '/app/Support/datatables.php'; // the notifications table loads one page at a time
 
 // The shared database connection (app/Support/db.php); $Main and $empConn are the same connection.
 $Main = hr_db();
@@ -145,7 +145,7 @@ if (hr_dt_requested()) {
         }
         foreach ($bySource['employee_schedules'] ?? [] as $id) {
             if (preg_match('/^week:([^:]+):/', (string) $id, $match)) {
-                $employeeOf["employee_schedules|$id"] = $match[1]; // one message per employee and week (app/Support/hr3_notifications.php)
+                $employeeOf["employee_schedules|$id"] = $match[1]; // one message per employee and week (app/Support/hr3/notifications.php)
             }
         }
         $timesheetUsers = [];
@@ -220,7 +220,7 @@ foreach ($typeCounts as $row) {
 <html lang="en">
 <head>
 <?php hr_head('Settings | Notification Management'); ?>
-<link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/hr-modules.css">
+<link rel="stylesheet" href="<?= app_url() ?>/assets/css/hr-modules.css">
 <style>
   .notif-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .notif-group { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }

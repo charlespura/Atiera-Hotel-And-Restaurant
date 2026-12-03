@@ -15,9 +15,9 @@ if (PHP_SAPI !== 'cli') {
 $_SERVER['SERVER_NAME'] = $_SERVER['SERVER_NAME'] ?? 'localhost';
 $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost';
 require __DIR__ . '/../bootstrap/paths.php';
-require HR3_ROOT . '/app/Support/crypto.php';
+require APP_ROOT . '/app/Support/crypto.php';
 
-$envFile = HR3_ROOT . '/.env';
+$envFile = APP_ROOT . '/.env';
 $hasKey = is_file($envFile) && preg_match('/^\s*HR_DATA_KEY\s*=/m', (string) file_get_contents($envFile));
 if (!$hasKey) {
     if (!in_array('--init', $argv, true)) {
@@ -35,7 +35,7 @@ if (!$hasKey) {
 hr_crypto_key(); // fails early if the key is unusable
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-require_once HR3_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/db.php';
 $db = hr_db();
 
 $targets = [

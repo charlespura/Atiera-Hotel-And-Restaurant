@@ -8,7 +8,7 @@
  * Files live in private storage; every download is checked and written to the audit log.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require_any('records.view', 'records.manage');
 
 const RECORD_CATEGORIES = ['Policy', 'Contract', 'Permit', 'Memo', 'Form', 'Report', 'Employee file', 'Other'];
@@ -166,7 +166,7 @@ $departments = array_column(hr_all('SELECT department_id, name FROM departments 
         <dt>Access</dt><dd><?= hr_e(RECORD_ACCESS[$view['access']]) ?><?= $view['department_name'] ? ' · ' . hr_e($view['department_name']) : '' ?></dd>
         <dt>Retention</dt><dd><?= $view['retention_years'] ? (int) $view['retention_years'] . ' year(s) · dispose after ' . hr_date($view['dispose_after']) : 'Keep permanently' ?></dd>
         <?php if ($view['description']): ?><dt>Description</dt><dd><?= hr_e($view['description']) ?></dd><?php endif; ?>
-        <?php if ($linked): ?><dt>Legal</dt><dd><?php foreach ($linked as $m): ?><a class="hr-link" href="<?= hr_e(hr3_url('/administrative/legal.php?id=' . rawurlencode($m['matter_id']))) ?>"><?= hr_e($m['type'] . ': ' . $m['title']) ?></a><br><?php endforeach; ?></dd><?php endif; ?>
+        <?php if ($linked): ?><dt>Legal</dt><dd><?php foreach ($linked as $m): ?><a class="hr-link" href="<?= hr_e(app_url('/administrative/legal.php?id=' . rawurlencode($m['matter_id']))) ?>"><?= hr_e($m['type'] . ': ' . $m['title']) ?></a><br><?php endforeach; ?></dd><?php endif; ?>
       </dl>
       <div class="hr-section-title">Versions</div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Version</th><th>File</th><th>Uploaded</th><th>Note</th><th></th></tr></thead><tbody>

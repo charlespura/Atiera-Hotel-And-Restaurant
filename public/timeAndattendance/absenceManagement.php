@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 // absenceManagement.php
 if (session_status() === PHP_SESSION_NONE) {
@@ -139,10 +139,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['action_update']) || 
 }
 
 /* Decide an absence: one rule for this page and Attendance → Exceptions (hr3_absence_decide() in
-   app/Support/hr3_exceptions.php): unexcused (deducted in the next payroll), excused (no deduction, with a reason)
+   app/Support/hr3/exceptions.php): unexcused (deducted in the next payroll), excused (no deduction, with a reason)
    or covered by leave (a leave request is filed and approved, so the balance is used). Absences already deducted,
    or on dates whose cut-off or payroll is closed, are final. The amount is worked out by payroll. */
-require_once __DIR__ . '/../../app/Support/hr3_exceptions.php';
+require_once __DIR__ . '/../../app/Support/hr3/exceptions.php';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_update'])) {
     $result = hr3_absence_decide((string) ($_POST['absence_id'] ?? ''), (string) ($_POST['decision'] ?? ''), (string) ($_POST['reason'] ?? ''), (int) ($_POST['leave_type_id'] ?? 0));
     $_SESSION['flash_message'] = ($result['ok'] ? '✅ ' : '❌ ') . $result['message'];

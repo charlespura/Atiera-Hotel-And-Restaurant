@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
@@ -154,6 +154,6 @@ $isManager = $helpScope === 'department';
         </div>
       <?php hr_shell_close(); ?>
   </div>
-<?php include HR3_ROOT . '/resources/views/components/system-demo.php'; ?>
+<?php include APP_ROOT . '/resources/views/components/system-demo.php'; ?>
 </body>
 </html>

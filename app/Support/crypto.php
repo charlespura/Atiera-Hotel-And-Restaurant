@@ -23,9 +23,9 @@ function hr_crypto_key(): string
         return $key;
     }
     $raw = $_ENV['HR_DATA_KEY'] ?? getenv('HR_DATA_KEY') ?: null;
-    if (!$raw && is_file(HR3_ROOT . '/.env')) {
+    if (!$raw && is_file(APP_ROOT . '/.env')) {
         // Read the one line directly so encryption does not depend on Dotenv being loaded.
-        foreach (file(HR3_ROOT . '/.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        foreach (file(APP_ROOT . '/.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
             if (preg_match('/^\s*HR_DATA_KEY\s*=\s*["\']?([^"\'\s]+)/', $line, $match)) {
                 $raw = $match[1];
                 break;

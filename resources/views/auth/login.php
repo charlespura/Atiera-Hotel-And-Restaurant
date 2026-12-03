@@ -96,13 +96,13 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 
 <?php
 require_once __DIR__ . '/../../../app/Support/navigation.php';
- include_once HR3_ROOT . '/resources/views/partials/assets.php'; ?>
-<link rel="stylesheet" href="assets/css/auth.css?v=<?= filemtime(hr3_public_path('assets/css/auth.css')) ?>">
+ include_once APP_ROOT . '/resources/views/partials/assets.php'; ?>
+<link rel="stylesheet" href="assets/css/auth.css?v=<?= filemtime(app_public_path('assets/css/auth.css')) ?>">
 </head>
 
 <body class="auth-page">
-<?php include_once HR3_ROOT . '/resources/views/partials/accessibility-menu.php'; ?>
-<?php include_once HR3_ROOT . '/resources/views/partials/cookie-notice.php'; ?>
+<?php include_once APP_ROOT . '/resources/views/partials/accessibility-menu.php'; ?>
+<?php include_once APP_ROOT . '/resources/views/partials/cookie-notice.php'; ?>
 
   <div class="auth-shell">
     <section class="auth-brand" aria-labelledby="brandHeading">
@@ -155,7 +155,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
 <?php endif; ?>
 
 <form id="loginForm" class="auth-form" novalidate action="index.php" method="POST">
-  <?= hr3_form_token_field() ?>
+  <?= app_form_token_field() ?>
   <input type="hidden" name="action" value="login">
 
   <?php if (!empty($errors)): ?>
@@ -205,7 +205,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
       </div>
     </div>
     <div class="w-full flex justify-end">
-  <a href="<?= hr3_url() ?>/user/forgotPassword.php"
+  <a href="<?= app_url() ?>/user/forgotPassword.php"
      class="auth-text-link">
     Forgot password?
   </a>
@@ -215,16 +215,16 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
 
   <?php if ($showCaptcha): ?>
   <!-- reCAPTCHA v2 Checkbox -->
-  <div class="g-recaptcha auth-captcha" data-sitekey="<?= htmlspecialchars(hr3_env('RECAPTCHA_SITE_KEY', ''), ENT_QUOTES, 'UTF-8') ?>"></div>
+  <div class="g-recaptcha auth-captcha" data-sitekey="<?= htmlspecialchars(app_env('RECAPTCHA_SITE_KEY', ''), ENT_QUOTES, 'UTF-8') ?>"></div>
   <?php endif; ?>
 <!-- Terms & Conditions -->
 <div class="auth-checkbox-row auth-terms">
   <input type="checkbox" id="terms" name="terms" required checked>
   <label for="terms" class="text-sm text-slate-600 dark:text-slate-400">
     By Logging in you agree to the 
-    <a href="<?= hr3_url() ?>/user/privacyPolicy.php" target="_blank" class="text-blue-600 underline">Privacy Policy</a>
+    <a href="<?= app_url() ?>/user/privacyPolicy.php" target="_blank" class="text-blue-600 underline">Privacy Policy</a>
     and 
-    <a href="<?= hr3_url() ?>/user/terms.php" target="_blank" class="text-blue-600 underline">Terms & Conditions</a>.
+    <a href="<?= app_url() ?>/user/terms.php" target="_blank" class="text-blue-600 underline">Terms & Conditions</a>.
   </label>
 </div>
 
@@ -276,7 +276,7 @@ document.querySelector("form").addEventListener("submit", function () {
 
 <p class="auth-footer">
     © 2026 ATIERA BSIT 4101 CLUSTER 1
-    <span class="auth-footer-links"><a href="<?= hr3_url() ?>/include/downloadApp.php">Download app</a><span aria-hidden="true">·</span><a href="<?= hr3_url() ?>/timeCheck/clockinPython.php">Face recognition</a></span>
+    <span class="auth-footer-links"><a href="<?= app_url() ?>/include/downloadApp.php">Download app</a><span aria-hidden="true">·</span><a href="<?= app_url() ?>/timeCheck/clockinPython.php">Face recognition</a></span>
 </p>
 
 </form>
@@ -322,11 +322,11 @@ document.querySelector("form").addEventListener("submit", function () {
             <p class="modal-description">
                 This browser has not been used with your account before, so we emailed you a 6-digit code.
                 Enter it below and this browser is trusted for
-                <strong class="highlight"><?= HR3_AUTH_DEVICE_DAYS ?> days</strong>.
+                <strong class="highlight"><?= APP_AUTH_DEVICE_DAYS ?> days</strong>.
             </p>
 
             <form method="POST" id="deviceVerificationForm" action="index.php">
-                <?= hr3_form_token_field() ?>
+                <?= app_form_token_field() ?>
                 <input type="hidden" name="action" value="verify_device">
                 
                 <div class="code-inputs">
@@ -360,12 +360,12 @@ document.querySelector("form").addEventListener("submit", function () {
                 </div>
                 <div class="auth-step-actions">
                     <form method="POST" action="index.php">
-                        <?= hr3_form_token_field() ?>
+                        <?= app_form_token_field() ?>
                         <input type="hidden" name="action" value="resend_code">
                         <button type="submit" class="auth-link-button" id="resendLink">Send a new code</button>
                     </form>
                     <form method="POST" action="index.php">
-                        <?= hr3_form_token_field() ?>
+                        <?= app_form_token_field() ?>
                         <input type="hidden" name="action" value="cancel">
                         <button type="submit" class="auth-link-button">Use a different account</button>
                     </form>
@@ -671,7 +671,7 @@ btn.addEventListener('click', async () => {
                 clearInterval(pollTimer);
 
                 if (status.token) {
-                    window.location.href = `<?= hr3_url() ?>/user/quick_login_redirect.php?token=${status.token}`;
+                    window.location.href = `<?= app_url() ?>/user/quick_login_redirect.php?token=${status.token}`;
                 } else {
                     window.location.href = status.redirect.startsWith('/')
                         ? window.location.origin + status.redirect
@@ -697,7 +697,7 @@ modal.addEventListener('click', (e) => {
 });
 </script>
 
-<script src="<?= hr3_url('/assets/vendor/qrcode/qrcode-generator.js') ?>"></script>
+<script src="<?= app_url('/assets/vendor/qrcode/qrcode-generator.js') ?>"></script>
 <!-- QR Sign-In Modal -->
 <div id="qrSignModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
   <div id="qrSignModalContent"
@@ -816,7 +816,7 @@ qrBtn.addEventListener('click', async () => {
       if (status && status.approved && status.token) {
         clearInterval(qrCountdownTimer);
         clearInterval(qrPollTimer);
-        window.location.href = `<?= hr3_url() ?>/user/qr_login_redirect.php?token=${encodeURIComponent(status.token)}`;
+        window.location.href = `<?= app_url() ?>/user/qr_login_redirect.php?token=${encodeURIComponent(status.token)}`;
       }
     }, 2000);
 
@@ -851,7 +851,7 @@ $remaining = $step - ($currentUnixTime % $step);
     <?php endif; ?>
 
     <form method="POST" action="index.php" id="twoFAForm" class="space-y-4">
-      <?= hr3_form_token_field() ?>
+      <?= app_form_token_field() ?>
       <input type="hidden" name="action" value="verify_2fa">
       <input type="hidden" name="2fa_code" id="final2FACode">
       <input type="hidden" name="mode" id="authMode" value="otp">
@@ -912,7 +912,7 @@ $remaining = $step - ($currentUnixTime % $step);
       </div>
     </form>
     <form id="cancelLoginForm" method="POST" action="index.php" hidden>
-      <?= hr3_form_token_field() ?>
+      <?= app_form_token_field() ?>
       <input type="hidden" name="action" value="cancel">
     </form>
   </div>
@@ -1044,7 +1044,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <?php endif; ?>
 </script>
 
-<script src="assets/js/passkeys.js?v=<?= filemtime(hr3_public_path('assets/js/passkeys.js')) ?>"></script>
+<script src="assets/js/passkeys.js?v=<?= filemtime(app_public_path('assets/js/passkeys.js')) ?>"></script>
 <script>
 // "Sign in with a passkey": shown only when this browser supports passkeys (assets/js/passkeys.js).
 (function () {
@@ -1316,7 +1316,7 @@ localStorage.removeItem('chatHistory');
 
 
 
-<?php include HR3_ROOT . '/resources/views/components/system-demo.php'; ?>
+<?php include APP_ROOT . '/resources/views/components/system-demo.php'; ?>
 <script>
 (function () {
   const widget = document.getElementById('a11yWidget');

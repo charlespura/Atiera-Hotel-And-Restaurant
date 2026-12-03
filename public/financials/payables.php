@@ -11,7 +11,7 @@
  *                           payment: Dr 2000 / salaries / reimbursements   Cr cash or bank   Cr 2150 EWT
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/log1.php';
+require_once APP_ROOT . '/app/Support/log1.php';
 hr_require_any('payables.manage', 'disbursement.approve', 'disbursement.release');
 
 $me = hr_me();
@@ -28,9 +28,9 @@ function bill_load(string $id): ?array
 function voucher_source_url(array $v): string
 {
     return match ($v['source_type']) {
-        'payroll_periods' => hr3_url('/payroll/periods.php?id=' . rawurlencode($v['source_id'])),
-        'separations' => hr3_url('/separation/requests.php?id=' . rawurlencode($v['source_id'])),
-        'claims' => hr3_url('/claims/claims.php'),
+        'payroll_periods' => app_url('/payroll/periods.php?id=' . rawurlencode($v['source_id'])),
+        'separations' => app_url('/separation/requests.php?id=' . rawurlencode($v['source_id'])),
+        'claims' => app_url('/claims/claims.php'),
         default => erp_doc_url('fin_bills', $v['source_id']),
     };
 }

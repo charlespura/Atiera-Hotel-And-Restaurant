@@ -35,13 +35,13 @@ class Hr3PartialReviewConnection {
 }
 function hr3_partial_review_actual_nav($module) {
     // The shared module tabs (hr_module_tabs_config() in app/Support/hr.php), as on every page.
-    require_once HR3_ROOT . '/app/Support/hr.php';
+    require_once APP_ROOT . '/app/Support/hr.php';
     hr_module_tabs($module);
 }
 function hr3_partial_review_actual_template($relative, array $values = []) {
     $roles = 'Admin';
     extract($values);
-    $source = file_get_contents(HR3_PUBLIC_ROOT . '/' . $relative);
+    $source = file_get_contents(APP_PUBLIC_ROOT . '/' . $relative);
     // Nothing before the real document is evaluated: auth, heartbeat, mutations,
     // uploads, and controller database queries never run in these fixtures.
     $template = substr($source, strpos($source, '<!DOCTYPE html>'));
@@ -51,7 +51,7 @@ function hr3_partial_review_actual_template($relative, array $values = []) {
     ], [
         '<?php hr3_partial_review_sidebar(); ?>', '<?php hr3_partial_review_header(); ?>',
     ], $template);
-    $template = str_replace('__DIR__', var_export(dirname(HR3_PUBLIC_ROOT . '/' . $relative), true), $template);
+    $template = str_replace('__DIR__', var_export(dirname(APP_PUBLIC_ROOT . '/' . $relative), true), $template);
     $template = hr3_partial_review_sanitize($template);
     $vendorHead = '<script src="/review-vendor/lucide.min.js"></script>';
     // Chart drawing is inert here; the application's real chart creation and
@@ -62,7 +62,7 @@ function hr3_partial_review_actual_template($relative, array $values = []) {
 }
 function hr3_partial_review_actual_start($title, $nav = null, $extras = '') {
     ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= htmlspecialchars($title) ?></title><script src="/review-vendor/lucide.min.js"></script><?php
-    require HR3_ROOT . '/resources/views/partials/assets.php';
+    require APP_ROOT . '/resources/views/partials/assets.php';
     echo $extras;
     ?></head><body class="h-screen overflow-hidden"><div class="flex h-full"><?php hr3_partial_review_sidebar(); ?><div class="flex-1 flex flex-col overflow-y-auto"><main class="p-6 space-y-4"><div class="flex items-center justify-between border-b"><h2 id="main-content-title"><?= htmlspecialchars($title) ?></h2><?php hr3_partial_review_header(); ?></div><?php
     if ($nav) hr3_partial_review_actual_nav($nav);
@@ -76,7 +76,7 @@ function hr3_partial_review_actual_page($requestPath): bool {
         echo '</main></div></div></body></html>'; return true;
     }
     if ($requestPath === '/AtieraHotelAndRestaurant/timeAndattendance/time.php') {
-        ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Time and Attendance | Attendance Log</title><script src="/review-vendor/lucide.min.js"></script><?php require HR3_ROOT . '/resources/views/partials/assets.php'; ?><link rel="stylesheet" href="/review-vendor/select2.min.css"><script src="/review-vendor/select2.min.js"></script></head><body class="h-screen overflow-hidden"><div class="flex h-full"><?php
+        ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Time and Attendance | Attendance Log</title><script src="/review-vendor/lucide.min.js"></script><?php require APP_ROOT . '/resources/views/partials/assets.php'; ?><link rel="stylesheet" href="/review-vendor/select2.min.css"><script src="/review-vendor/select2.min.js"></script></head><body class="h-screen overflow-hidden"><div class="flex h-full"><?php
         hr3_partial_review_sidebar();
         require_once __DIR__ . '/partial-navigation-attendance.php';
         hr3_partial_review_actual_attendance('time', 'hr3_partial_review_header');

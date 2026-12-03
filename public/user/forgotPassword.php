@@ -128,8 +128,8 @@ function sendResetEmail($email, $token) {
         return ['success' => false, 'error' => 'Email configuration is incomplete'];
     }
 
-    // The site address comes from BASE_URL in .env, never from the request's Host header (see hr3_app_origin()).
-    $resetLink = hr3_app_origin() . hr3_url('/user/forgotPassword.php?token=' . urlencode($token));
+    // The site address comes from BASE_URL in .env, never from the request's Host header (see app_app_origin()).
+    $resetLink = app_app_origin() . app_url('/user/forgotPassword.php?token=' . urlencode($token));
 
     try {
         // Get user info
@@ -403,7 +403,7 @@ if (isset($_COOKIE['theme'])) {
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>ATIERA — Password Recovery</title>
-<link rel="icon" href="<?= hr3_url() ?>/picture/logo2.png">
+<link rel="icon" href="<?= app_url() ?>/picture/logo2.png">
 
 <style>
   :root{
@@ -495,13 +495,13 @@ if (isset($_COOKIE['theme'])) {
 
 <!-- Watermark -->
 <div class="bg-watermark" aria-hidden="true">
-    <img src="<?= hr3_url() ?>/picture/logo.png" alt="ATIERA watermark" id="wm">
+    <img src="<?= app_url() ?>/picture/logo.png" alt="ATIERA watermark" id="wm">
 </div>
 
 <!-- Left panel -->
 <section class="hidden md:flex w-full h-full items-center justify-center">
     <div class="max-w-lg text-white px-6">
-      <img src="<?= hr3_url() ?>/picture/logo.png" alt="ATIERA" class="w-56 mb-6 drop-shadow-xl select-none" draggable="false">
+      <img src="<?= app_url() ?>/picture/logo.png" alt="ATIERA" class="w-56 mb-6 drop-shadow-xl select-none" draggable="false">
       <h1 class="text-4xl font-extrabold leading-tight tracking-tight">
         ATIERA <span style="color:var(--gold)">HOTEL & RESTAURANT</span> HR3 <br>
       </h1>
@@ -573,7 +573,7 @@ if (isset($_COOKIE['theme'])) {
       <button type="submit" name="reset_password" class="ui-button ui-button-primary w-full mt-4">Reset Password</button>
     </form>
 
-    <a href="<?= hr3_url() ?>/user/forgotPassword.php" class="block text-center mt-4 py-3 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium">
+    <a href="<?= app_url() ?>/user/forgotPassword.php" class="block text-center mt-4 py-3 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium">
       Request New Link
     </a>
 
@@ -615,7 +615,7 @@ if (isset($_COOKIE['theme'])) {
   </p>
 
   <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-    <a href="<?= hr3_url() ?>/index.php" class="block w-full text-center py-3 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium">
+    <a href="<?= app_url() ?>/index.php" class="block w-full text-center py-3 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium">
       ← Back to Login
     </a>
   </div>

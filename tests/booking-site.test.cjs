@@ -56,9 +56,9 @@ test('uploaded photos are re-encoded and only registered photos are served', () 
 
 test('table times run from opening to an hour before closing, in half hours', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/site.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/site.php';
         $main = ['opens_at' => '06:30:00', 'closes_at' => '22:00:00'];
         $bar = ['opens_at' => '10:15:00', 'closes_at' => '23:59:00'];
         $allDay = ['opens_at' => '00:00:00', 'closes_at' => '23:59:00'];
@@ -109,11 +109,11 @@ test('the guest website loads nothing from other sites and ships its own fonts a
 
 test('the Website page is in the sidebar, the module tabs, the bookmarks and search', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/hr.php';
-        require_once HR3_ROOT . '/app/Support/hr_pages.php';
-        echo json_encode(['tabs' => array_column(hr_module_tabs_config()['hotel'][1], 0), 'bookmarks' => hr3_navigation_pages()['hotel'], 'search' => hr_module_pages()['website'] ?? null]);`);
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/hr.php';
+        require_once APP_ROOT . '/app/Support/hr_pages.php';
+        echo json_encode(['tabs' => array_column(hr_module_tabs_config()['hotel'][1], 0), 'bookmarks' => app_navigation_pages()['hotel'], 'search' => hr_module_pages()['website'] ?? null]);`);
     if (!out) return;
     assert.ok(out.tabs.includes('/hotel/website.php'));
     assert.ok(out.bookmarks.includes('website'));
@@ -124,9 +124,9 @@ test('the Website page is in the sidebar, the module tabs, the bookmarks and sea
 
 test('guest mobile numbers accept Philippine and international formats and are saved as +63…', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/booking.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/booking.php';
         $cases = ['09171234567', '+639171234567', '+63 917-123-4567', '(0917) 123 4567', '+14155550123', '+447911123456',
                   '+12345678901', '+0917123456', '0917123456', '091712345678', '+63917123456', '+6328123456', '+1234567', 'abc', ''];
         echo json_encode(array_map('booking_mobile_normalize', array_combine($cases, $cases)));`);

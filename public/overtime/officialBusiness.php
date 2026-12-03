@@ -8,7 +8,7 @@
  * OB on that date (hr4_excused_hours()). Attendance records stay exactly as clocked.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr3_requests.php';
+require_once APP_ROOT . '/app/Support/hr3/requests.php';
 hr_require_any('ob.request', 'ob.approve');
 
 $me = hr_me();
@@ -101,7 +101,7 @@ if (hr_is_post()) {
                 hr_exec("UPDATE ob_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE request_id = ? AND status = 'Pending'",
                     [$status, $me['user_id'], $note ?: null, $request['request_id']]);
                 if ($action === 'approve') {
-                    require_once HR3_ROOT . '/app/Support/hr3_time.php';
+                    require_once APP_ROOT . '/app/Support/hr3/time.php';
                     hr3_absences_cover_ob($request['request_id']); // an absence already recorded that day is excused
                 }
                 hr_audit('hr3.ob.' . $action, ['request_id' => $request['request_id'], 'employee_id' => $request['employee_id'],

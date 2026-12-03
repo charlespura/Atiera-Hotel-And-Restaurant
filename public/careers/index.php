@@ -44,7 +44,7 @@ $applicant = careers_applicant();
 $applied = $applicant ? array_column(hr_all('SELECT posting_id FROM applications WHERE applicant_id = ?', [$applicant['applicant_id']]), 'posting_id') : [];
 $facts = careers_company_facts();
 $keep = array_filter(['q' => $q, 'dept' => $dept, 'type' => $type, 'sort' => $sort === 'newest' ? '' : $sort]);
-$jobUrl = static fn (string $id) => hr3_url('/careers/index.php') . '?' . http_build_query($keep + ['id' => $id]) . '#job';
+$jobUrl = static fn (string $id) => app_url('/careers/index.php') . '?' . http_build_query($keep + ['id' => $id]) . '#job';
 $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', $text), 0, 150, '…');
 ?>
 <!DOCTYPE html>
@@ -57,7 +57,7 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
 <section class="cj-hero" aria-labelledby="cj-hero-title">
   <h1 id="cj-hero-title">Find your next role at ATIERA</h1>
   <p>Hotel and restaurant careers in guest service, kitchen, housekeeping and operations.</p>
-  <form class="cj-search" method="get" action="<?= hr_e(hr3_url('/careers/index.php')) ?>" role="search">
+  <form class="cj-search" method="get" action="<?= hr_e(app_url('/careers/index.php')) ?>" role="search">
     <label class="cj-search-field cj-search-what">
       <span>What</span>
       <input name="q" value="<?= hr_e($q) ?>" placeholder="Job title, skill or keyword" autocomplete="off">
@@ -76,7 +76,7 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
 
 <div class="cj-toolbar">
   <p><strong><?= count($jobs) ?></strong> job<?= count($jobs) === 1 ? '' : 's' ?><?= $q !== '' ? ' for “' . hr_e($q) . '”' : '' ?>
-    <?php if ($q !== '' || $dept !== '' || $type !== ''): ?> · <a class="hr-link" href="<?= hr_e(hr3_url('/careers/index.php')) ?>">Clear filters</a><?php endif; ?></p>
+    <?php if ($q !== '' || $dept !== '' || $type !== ''): ?> · <a class="hr-link" href="<?= hr_e(app_url('/careers/index.php')) ?>">Clear filters</a><?php endif; ?></p>
   <form method="get" class="cj-sort">
     <?php foreach (['q' => $q, 'dept' => $dept, 'type' => $type] as $k => $v): if ($v !== ''): ?><input type="hidden" name="<?= $k ?>" value="<?= hr_e($v) ?>"><?php endif; endforeach; ?>
     <label>Sort by <select name="sort" onchange="this.form.submit()"><?= hr_options_map(['newest' => 'Newest', 'closing' => 'Closing soon'], $sort) ?></select></label>
@@ -89,7 +89,7 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
     <?php foreach ($jobs as $job): $isSelected = $selected && $job['posting_id'] === $selected['posting_id']; ?>
       <a class="cj-card<?= $isSelected ? ' is-selected' : '' ?>" href="<?= hr_e($jobUrl($job['posting_id'])) ?>"<?= $isSelected ? ' aria-current="true"' : '' ?>>
         <div class="cj-card-head">
-          <img src="<?= hr_e(hr3_url('/picture/logo2.png')) ?>" alt="" width="40" height="40" class="cj-logo">
+          <img src="<?= hr_e(app_url('/picture/logo2.png')) ?>" alt="" width="40" height="40" class="cj-logo">
           <div>
             <h2 class="cj-card-title"><?= hr_e($job['title']) ?></h2>
             <p class="cj-company">ATIERA Hotel &amp; Restaurant · <?= hr_e($job['department_name']) ?></p>
@@ -110,7 +110,7 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
         <i data-lucide="search-x"></i>
         <h2>No jobs match your search</h2>
         <p><?= $all ? 'Try other keywords or clear the filters.' : 'There are no open jobs right now. Please check again soon.' ?></p>
-        <?php if ($all): ?><a class="ui-button ui-button-secondary" href="<?= hr_e(hr3_url('/careers/index.php')) ?>">Show all jobs</a><?php endif; ?>
+        <?php if ($all): ?><a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/careers/index.php')) ?>">Show all jobs</a><?php endif; ?>
       </div>
     <?php endif; ?>
   </section>
@@ -118,9 +118,9 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
   <?php if ($selected): $hasApplied = in_array($selected['posting_id'], $applied, true);
         $questions = json_decode((string) $selected['screening_questions'], true) ?: []; ?>
   <article class="cj-detail" id="job" aria-labelledby="cj-detail-title">
-    <a class="cj-back hr-link" href="<?= hr_e(hr3_url('/careers/index.php') . ($keep ? '?' . http_build_query($keep) : '')) ?>">← All jobs</a>
+    <a class="cj-back hr-link" href="<?= hr_e(app_url('/careers/index.php') . ($keep ? '?' . http_build_query($keep) : '')) ?>">← All jobs</a>
     <header class="cj-detail-head">
-      <img src="<?= hr_e(hr3_url('/picture/logo2.png')) ?>" alt="" width="56" height="56" class="cj-logo cj-logo-lg">
+      <img src="<?= hr_e(app_url('/picture/logo2.png')) ?>" alt="" width="56" height="56" class="cj-logo cj-logo-lg">
       <div>
         <h2 id="cj-detail-title"><?= hr_e($selected['title']) ?></h2>
         <p class="cj-company">ATIERA Hotel &amp; Restaurant</p>
@@ -136,9 +136,9 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
     </ul>
     <div class="cj-apply">
       <?php if ($hasApplied): ?>
-        <a class="ui-button ui-button-secondary" href="<?= hr_e(hr3_url('/careers/my-applications.php')) ?>"><i data-lucide="check-circle"></i>You applied · view status</a>
+        <a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/careers/my-applications.php')) ?>"><i data-lucide="check-circle"></i>You applied · view status</a>
       <?php else:
-        $applyUrl = hr3_url('/careers/apply.php?posting=' . rawurlencode($selected['posting_id']));
+        $applyUrl = app_url('/careers/apply.php?posting=' . rawurlencode($selected['posting_id']));
         $quick = $applicant && $applicant['email_verified_at'] ? careers_quick_apply_status($applicant, $questions) : null;
         $quickId = 'cj-quick-' . substr(md5($selected['posting_id']), 0, 8); ?>
         <?php if ($quick && $quick['ready']): ?>
@@ -152,16 +152,16 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
             } elseif ($quick && !in_array('a saved resume', $quick['missing'], true)) {
                 echo hr_e('Your resume is filled in · answer ' . implode(', ', $quick['missing']));
             } else {
-                echo 'Takes about 5 minutes · <a class="hr-link" href="' . hr_e(hr3_url('/careers/profile.php#resume')) . '">save a resume</a> to use Quick apply';
+                echo 'Takes about 5 minutes · <a class="hr-link" href="' . hr_e(app_url('/careers/profile.php#resume')) . '">save a resume</a> to use Quick apply';
             } ?></span>
         <?php endif; ?>
         <?php if ($quick && $quick['ready']): ?>
           <div class="cj-quick" id="<?= $quickId ?>" hidden>
             <h3>Send this application?</h3>
-            <p class="hr-muted">Quick apply sends what is saved on <a class="hr-link" href="<?= hr_e(hr3_url('/careers/profile.php')) ?>">My profile</a>:</p>
+            <p class="hr-muted">Quick apply sends what is saved on <a class="hr-link" href="<?= hr_e(app_url('/careers/profile.php')) ?>">My profile</a>:</p>
             <dl class="cj-quick-list">
               <dt>Resume</dt>
-              <dd><?= hr_e($applicant['resume_name'] ?: 'Resume') ?> · <a class="hr-link" href="<?= hr_e(hr3_url('/careers/file.php?saved=resume')) ?>" target="_blank" rel="noopener" data-native-navigation>Open</a></dd>
+              <dd><?= hr_e($applicant['resume_name'] ?: 'Resume') ?> · <a class="hr-link" href="<?= hr_e(app_url('/careers/file.php?saved=resume')) ?>" target="_blank" rel="noopener" data-native-navigation>Open</a></dd>
               <dt>Cover letter</dt>
               <dd><?php
                 $cover = [];

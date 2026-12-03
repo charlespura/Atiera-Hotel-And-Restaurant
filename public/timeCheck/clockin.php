@@ -7,5 +7,5 @@
 require_once dirname(__DIR__, 2) . '/app/Support/audit_request.php'; // audit trail (every entry point)
 require_once dirname(__DIR__, 2) . '/app/Support/navigation.php';
 $query = $_SERVER['QUERY_STRING'] ?? '';
-header('Location: ' . hr3_url('/timeCheck/clockinPython.php') . ($query !== '' ? '?' . $query : ''), true, 301);
+header('Location: ' . app_url('/timeCheck/clockinPython.php') . ($query !== '' ? '?' . $query : ''), true, 301);
 exit;

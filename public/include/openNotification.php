@@ -7,13 +7,13 @@
  * Anything else (unknown, not theirs, no page for their role) opens the list of all notifications.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/notification_scope.php';
+require_once APP_ROOT . '/app/Support/notification_scope.php';
 
 $target = '/settings/viewNotification.php';
 $notificationId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
 if ($notificationId) {
-    require_once HR3_ROOT . '/app/Support/db.php';
+    require_once APP_ROOT . '/app/Support/db.php';
     $Main = hr_db(); // the shared connection: the notification scope helpers take a mysqli
     try {
         if (empty($_SESSION['rbac_loaded'])) {
@@ -37,5 +37,5 @@ if ($notificationId) {
     }
 }
 
-header('Location: ' . hr3_url($target), true, 302);
+header('Location: ' . app_url($target), true, 302);
 exit;

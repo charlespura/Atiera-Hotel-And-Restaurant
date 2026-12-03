@@ -2,11 +2,11 @@
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 require_once __DIR__ . '/../../app/Support/careers.php';
 
-$careersBase = hr3_url('/careers/');
+$careersBase = app_url('/careers/');
 $next = hr_in('next');
 // Only return to a careers page on this site (prevents open redirects).
 if (!preg_match('~^' . preg_quote($careersBase, '~') . '[A-Za-z0-9_-]+\.php(\?[A-Za-z0-9_=&%.-]*)?$~', $next)) {
-    $next = hr3_url('/careers/my-applications.php');
+    $next = app_url('/careers/my-applications.php');
 }
 
 function careers_send_verification(array $applicant): void
@@ -45,7 +45,7 @@ if (hr_is_post()) {
         if (!$errors && hr_val('SELECT 1 FROM applicants WHERE email = ?', [$email])) $errors[] = 'An account with this email already exists. Sign in instead.';
         if ($errors) {
             foreach ($errors as $error) hr_flash('danger', $error);
-            hr_redirect(hr3_url('/careers/account.php?tab=register'));
+            hr_redirect(app_url('/careers/account.php?tab=register'));
         }
         $id = hr_uuid();
         hr_exec(
@@ -55,23 +55,23 @@ if (hr_is_post()) {
         );
         careers_send_verification(['applicant_id' => $id, 'email' => $email, 'first_name' => hr_in('first_name')]);
         hr_flash('success', 'Account created. Check your email for the verification link.');
-        hr_redirect(hr3_url('/careers/account.php?action=verify-pending'));
+        hr_redirect(app_url('/careers/account.php?action=verify-pending'));
     }
 
     if ($action === 'login') {
         if (careers_rate_limited('login', 8)) {
             hr_flash('danger', 'Too many sign-in attempts. Please wait a few minutes.');
-            hr_redirect(hr3_url('/careers/account.php'));
+            hr_redirect(app_url('/careers/account.php'));
         }
         $applicant = hr_one('SELECT * FROM applicants WHERE email = ?', [strtolower(hr_in('email'))]);
         if (!$applicant || !password_verify((string) ($_POST['password'] ?? ''), $applicant['password_hash'])) {
             hr_flash('danger', 'Email or password is incorrect.');
-            hr_redirect(hr3_url('/careers/account.php?next=' . rawurlencode($next)));
+            hr_redirect(app_url('/careers/account.php?next=' . rawurlencode($next)));
         }
         session_regenerate_id(true);
         $_SESSION['applicant_id'] = $applicant['applicant_id'];
         if (!$applicant['email_verified_at']) {
-            hr_redirect(hr3_url('/careers/account.php?action=verify-pending'));
+            hr_redirect(app_url('/careers/account.php?action=verify-pending'));
         }
         hr_redirect($next);
     }
@@ -82,14 +82,14 @@ if (hr_is_post()) {
             careers_send_verification($applicant);
             hr_flash('success', 'A new verification link was sent.');
         }
-        hr_redirect(hr3_url('/careers/account.php?action=verify-pending'));
+        hr_redirect(app_url('/careers/account.php?action=verify-pending'));
     }
 
     if ($action === 'forgot') {
         // Same answer whether or not the email exists, so the form cannot be used to find accounts.
         if (careers_rate_limited('forgot', 3)) {
             hr_flash('danger', 'Too many reset requests. Please wait a few minutes.');
-            hr_redirect(hr3_url('/careers/account.php?action=forgot'));
+            hr_redirect(app_url('/careers/account.php?action=forgot'));
         }
         $applicant = hr_one('SELECT * FROM applicants WHERE email = ?', [strtolower(hr_in('email'))]);
         if ($applicant) {
@@ -101,19 +101,19 @@ if (hr_is_post()) {
                 'Choose a new password', hr_absolute_url('/careers/account.php?action=reset&token=' . $token));
         }
         hr_flash('success', 'If an account uses that email, we sent a link to reset the password. It works for 1 hour.');
-        hr_redirect(hr3_url('/careers/account.php'));
+        hr_redirect(app_url('/careers/account.php'));
     }
 
     if ($action === 'reset') {
         $applicant = hr_one('SELECT * FROM applicants WHERE reset_token_hash = ? AND reset_expires_at > NOW()', [hash('sha256', hr_in('token'))]);
         if (!$applicant) {
             hr_flash('danger', 'This reset link is invalid or expired. Ask for a new one.');
-            hr_redirect(hr3_url('/careers/account.php?action=forgot'));
+            hr_redirect(app_url('/careers/account.php?action=forgot'));
         }
         $password = (string) ($_POST['password'] ?? '');
         if (strlen($password) < 8 || $password !== ($_POST['password_confirm'] ?? '')) {
             hr_flash('danger', strlen($password) < 8 ? 'Use a password with at least 8 characters.' : 'The two passwords do not match.');
-            hr_redirect(hr3_url('/careers/account.php?action=reset&token=' . rawurlencode(hr_in('token'))));
+            hr_redirect(app_url('/careers/account.php?action=reset&token=' . rawurlencode(hr_in('token'))));
         }
         // The link proves the applicant owns the email, so it also counts as email verification.
         hr_exec('UPDATE applicants SET password_hash = ?, reset_token_hash = NULL, reset_expires_at = NULL,
@@ -122,7 +122,7 @@ if (hr_is_post()) {
         session_regenerate_id(true);
         $_SESSION['applicant_id'] = $applicant['applicant_id'];
         hr_flash('success', 'Your password was changed and you are signed in.');
-        hr_redirect(hr3_url('/careers/my-applications.php'));
+        hr_redirect(app_url('/careers/my-applications.php'));
     }
 
     if ($action === 'logout') {
@@ -137,8 +137,8 @@ if (hr_is_post()) {
         }
         // After an idle sign-out, signing in again returns to the page the applicant was on.
         hr_redirect(hr_in('reason') === 'idle'
-            ? hr3_url('/careers/account.php?next=' . rawurlencode($next))
-            : hr3_url('/careers/index.php'));
+            ? app_url('/careers/account.php?next=' . rawurlencode($next))
+            : app_url('/careers/index.php'));
     }
 }
 
@@ -147,13 +147,13 @@ if ($action === 'verify') {
     $applicant = hr_one('SELECT * FROM applicants WHERE verify_token_hash = ? AND verify_expires_at > NOW()', [$hash]);
     if (!$applicant) {
         hr_flash('danger', 'This verification link is invalid or expired. Sign in to get a new one.');
-        hr_redirect(hr3_url('/careers/account.php'));
+        hr_redirect(app_url('/careers/account.php'));
     }
     hr_exec('UPDATE applicants SET email_verified_at = NOW(), verify_token_hash = NULL, verify_expires_at = NULL WHERE applicant_id = ?', [$applicant['applicant_id']]);
     session_regenerate_id(true);
     $_SESSION['applicant_id'] = $applicant['applicant_id'];
     hr_flash('success', 'Email verified. You can now apply for jobs.');
-    hr_redirect(hr3_url('/careers/index.php'));
+    hr_redirect(app_url('/careers/index.php'));
 }
 
 $applicant = careers_applicant();
@@ -177,7 +177,7 @@ $resetValid = $resetToken !== '' && hr_val('SELECT 1 FROM applicants WHERE reset
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="forgot">
       <label class="hr-field"><span>Email</span><input type="email" name="email" required autocomplete="email"></label>
       <div><button class="ui-button ui-button-primary" type="submit">Send reset link</button></div>
-      <p class="hr-muted" style="margin:0"><a class="hr-link" href="<?= hr_e(hr3_url('/careers/account.php')) ?>">Back to sign in</a></p>
+      <p class="hr-muted" style="margin:0"><a class="hr-link" href="<?= hr_e(app_url('/careers/account.php')) ?>">Back to sign in</a></p>
     </form>
   </div>
 <?php elseif ($action === 'reset'): ?>
@@ -191,7 +191,7 @@ $resetValid = $resetToken !== '' && hr_val('SELECT 1 FROM applicants WHERE reset
       </form>
     <?php else: ?>
       <p>This reset link is invalid or has expired.</p>
-      <a class="ui-button ui-button-secondary" href="<?= hr_e(hr3_url('/careers/account.php?action=forgot')) ?>">Send a new link</a>
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/careers/account.php?action=forgot')) ?>">Send a new link</a>
     <?php endif; ?>
   </div>
 <?php elseif ($action === 'verify-pending' && $applicant && !$applicant['email_verified_at']): ?>
@@ -204,7 +204,7 @@ $resetValid = $resetToken !== '' && hr_val('SELECT 1 FROM applicants WHERE reset
       <button class="ui-button ui-button-secondary" type="submit">Send a new link</button>
     </form>
   </div>
-<?php else: $tabUrl = static fn (string $t) => hr3_url('/careers/account.php') . '?' . http_build_query(array_filter(['tab' => $t === 'register' ? 'register' : '', 'next' => hr_in('next')])); ?>
+<?php else: $tabUrl = static fn (string $t) => app_url('/careers/account.php') . '?' . http_build_query(array_filter(['tab' => $t === 'register' ? 'register' : '', 'next' => hr_in('next')])); ?>
   <div class="cj-auth">
     <aside class="cj-auth-side">
       <h1>Your career at ATIERA starts here</h1>
@@ -228,7 +228,7 @@ $resetValid = $resetToken !== '' && hr_val('SELECT 1 FROM applicants WHERE reset
           <label class="hr-field"><span>Email</span><input type="email" name="email" required autocomplete="email"></label>
           <label class="hr-field"><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label>
           <div><button class="ui-button ui-button-primary" type="submit">Sign in</button></div>
-          <p class="hr-muted" style="margin:0"><a class="hr-link" href="<?= hr_e(hr3_url('/careers/account.php?action=forgot')) ?>">Forgot password?</a> · New here? <a class="hr-link" href="<?= hr_e($tabUrl('register')) ?>">Create a free account</a></p>
+          <p class="hr-muted" style="margin:0"><a class="hr-link" href="<?= hr_e(app_url('/careers/account.php?action=forgot')) ?>">Forgot password?</a> · New here? <a class="hr-link" href="<?= hr_e($tabUrl('register')) ?>">Create a free account</a></p>
         </form>
       <?php else: ?>
         <h2 class="hr-card-title">Create an applicant account</h2>

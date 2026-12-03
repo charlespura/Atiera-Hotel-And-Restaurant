@@ -56,9 +56,9 @@ test('every permission used by LOG1 and FIN exists in a migration', () => {
 
 test('stock and money helpers: item accounts, journal lines and repeated form rows', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/log1.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/log1.php';
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_POST = ['lines' => [['item_id' => ' a ', 'qty' => '2'], ['item_id' => '', 'qty' => ''], 'junk', ['item_id' => ['x'], 'qty' => '1']]];
         echo json_encode([
@@ -86,14 +86,14 @@ test('stock and money helpers: item accounts, journal lines and repeated form ro
 
 test('LOG1 and FIN pages are in the sidebar, the module tabs, search and the bookmark list', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/hr.php';
-        require HR3_ROOT . '/app/Support/hr_pages.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/hr.php';
+        require APP_ROOT . '/app/Support/hr_pages.php';
         $tabs = hr_module_tabs_config();
         echo json_encode([
             'tabs' => array_merge(array_column($tabs['logistics'][1], 0), array_column($tabs['financials'][1], 0)),
-            'bookmarks' => hr3_navigation_pages(),
+            'bookmarks' => app_navigation_pages(),
             'search' => array_column(hr_module_pages(), 2),
         ]);`);
     if (!out) return;
