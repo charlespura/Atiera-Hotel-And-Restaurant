@@ -99,11 +99,16 @@ test('every HR3 page uses the shared rules', () => {
         'public/staffing/planner.php': /hr3_schedule_save\(/,
         'public/shift/reqShift.php': /hr3sr_decide\(/,
         'public/claims/claims.php': /hr3c_handle_post\(/,
-        'public/claims/viewAssignClaim.php': /hr3c_handle_post\(/,
+        // The password / NFC check and the hidden amounts: one copy for every claims page.
+        'public/claims/viewAssignClaim.php': /hr3c_lock\(\)/,
+        'public/claims/employee_claims_detail.php': /hr3c_lock\(\)/,
+        'public/claims/claimsView.php': /hr3c_lock\(\)/,
     };
     for (const [file, pattern] of Object.entries(uses)) {
         assert.match(read(file), pattern, file);
     }
+    assert.match(read('public/claims/claims.php'), /hr3c_lock\(\)/, 'claims.php keeps the password / NFC check');
+    assert.doesNotMatch(read('public/claims/viewAssignClaim.php'), /UPDATE claims|INSERT INTO claim/, 'decisions are made in claims.php only');
     // The old copies of the rules are gone.
     assert.doesNotMatch(read('public/timesheet/timesheet.php'), /INSERT INTO timesheet|date\('N', \$date\) >= 6/, 'no own timesheet SQL, no "skip weekends"');
     assert.doesNotMatch(read('public/timesheet/timesheet15day.php'), /FLOOR\(\(DAY\(t\.period_start\)-1\)\/15\)/, 'no 15-day arithmetic that made the 31st its own period');

@@ -1,1796 +1,267 @@
 <?php
-require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+/**
+ * HR3 File a claim: create a claim (draft), add its expenses and receipts, submit it, and, for approvers, endorse,
+ * approve, return or reject it. Every rule is in app/Support/hr3/claims.php (hr3c_handle_post()): only drafts
+ * change, submitting checks the expenses and receipts, the department manager endorses, Finance / Admin approves
+ * (never their own claim or one they endorsed), FIN pays. The page opens after a password or NFC check and hides
+ * amounts until the password is entered again (app/Support/hr3/claims_lock.php).
+ *
+ * The claim being worked on: ?claim_id= (or the one just created, kept in the session); ?reset=1 starts a new one.
+ */
+require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr3/claims.php';
+require_once APP_ROOT . '/app/Support/hr3/claims_lock.php';
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
-
-error_reporting(E_ALL);
-
-// Must be logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
-    exit;
-}
-
-// Initialize verification variables
-$nfc_error = null;
-$password_error = null;
-$show_nfc_modal = false;
-$show_password_modal = false;
-$show_content = false;
-$verification_method = $_SESSION['verification_method'] ?? null;
-
-// === CHECK FOR EXISTING VALID NFC SESSION FIRST ===
-if (isset($_SESSION['nfc_token']) && isset($_SESSION['nfc_verified_at'])) {
-    if (time() - $_SESSION['nfc_verified_at'] <= 300) {
-        // Valid NFC session exists
-        $row = hr_one("SELECT used FROM nfc_tokens WHERE token = ? AND user_id = ?", [(string) $_SESSION['nfc_token'], (string) $_SESSION['user_id']]);
-        
-        if ($row) {
-            $show_content = true;
-            $show_nfc_modal = false;
-            $show_password_modal = false;
-        }
-    } else {
-        // Session expired - clear it
-        unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
-    }
-}
-
-// === CHECK FOR EXISTING VALID PASSWORD SESSION ===
-if (!$show_content && isset($_SESSION['password_verified_at'])) {
-    if (time() - $_SESSION['password_verified_at'] <= 300) {
-        // Valid password session exists
-        $show_content = true;
-        $show_nfc_modal = false;
-        $show_password_modal = false;
-    } else {
-        // Session expired - clear it
-        unset($_SESSION['password_verified_at']);
-    }
-}
-
-// Only proceed with verification if we don't already have valid content
-if (!$show_content) {
-    
-    // === CHECK FOR NFC TOKEN IN URL ===
-    $has_nfc_token = isset($_GET['token']) && !empty($_GET['token']);
-    
-    // === CHECK FOR PASSWORD VERIFICATION SUBMISSION ===
-    if (isset($_POST['verify_password'])) {
-        $entered_password = $_POST['user_password'] ?? '';
-        $user_id = $_SESSION['user_id'];
-        
-        if (empty($entered_password)) {
-            $password_error = "Please enter your password.";
-            $show_password_modal = true;
-        } else {
-            // Verify password from main users table
-            $user = hr_one("SELECT password_hash FROM users WHERE user_id = ?", [(string) $user_id]);
-            
-            if ($user && password_verify($entered_password, $user['password_hash'])) {
-                // Password verified successfully
-                $_SESSION['password_verified_at'] = time();
-                $_SESSION['verification_method'] = 'password';
-                $show_content = true;
-                $show_password_modal = false;
-                $show_nfc_modal = false;
-            } else {
-                $password_error = "Incorrect password. Please try again.";
-                $show_password_modal = true;
-            }
-        }
-    }
-    
-    // === NFC VERIFICATION LOGIC ===
-    if (!$has_nfc_token && !$show_content && !isset($_POST['verify_password'])) {
-        // No token and no password attempt - show verification choice
-        $show_nfc_modal = false;
-        $show_password_modal = true;
-    }
-    
-    if ($has_nfc_token && !$show_content) {
-        // We have a token in the URL, verify it
-        $token = $_GET['token'];
-        
-        // First check if token exists and is unused in database
-        $row = hr_one("SELECT used, user_id FROM nfc_tokens WHERE token = ?", [(string) $token]);
-        
-        if (!$row) {
-            // Token not in database
-            $nfc_error = "Invalid NFC token. Please tap your NFC tag again or use password.";
-            $show_password_modal = true;
-        } elseif ($row['used'] == 1) {
-            // Token already used - check if it's the current session token
-            if (isset($_SESSION['nfc_token']) && $_SESSION['nfc_token'] === $token && 
-                isset($_SESSION['nfc_verified_at']) && time() - $_SESSION['nfc_verified_at'] <= 300) {
-                // This is the same token from an active session - allow access
-                $show_content = true;
-                $show_password_modal = false;
-                $_SESSION['nfc_verified_page'] = true;
-            } else {
-                // Token already used and not in active session
-                $nfc_error = "This NFC token has already been used. Please tap your NFC tag again or use password.";
-                $show_password_modal = true;
-            }
-        } elseif ($row['user_id'] != $_SESSION['user_id']) {
-            // Token belongs to different user
-            $nfc_error = "This NFC token belongs to another user.";
-            $show_password_modal = true;
-        } else {
-            // Token exists and is unused - check session
-            if (!isset($_SESSION['nfc_token']) || !isset($_SESSION['nfc_verified_at'])) {
-                // Session lost but token is valid - recreate session
-                $_SESSION['nfc_token'] = $token;
-                $_SESSION['nfc_verified_at'] = time();
-            }
-            
-            // Now check if session token matches
-            if ($_SESSION['nfc_token'] !== $token) {
-                $nfc_error = "Session mismatch. Please tap your NFC tag again.";
-                $show_password_modal = true;
-            } elseif (time() - $_SESSION['nfc_verified_at'] > 300) {
-                // Session expired
-                unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at']);
-                $nfc_error = "NFC session expired. Please tap your NFC tag again.";
-                $show_password_modal = true;
-            } else {
-                // SUCCESS! All checks passed
-                $show_content = true;
-                $show_password_modal = false;
-                
-                // Mark token as used so it can't be reused by others
-                hr_exec("UPDATE nfc_tokens SET used = 1, used_at = NOW() WHERE token = ?", [(string) $token]);
-                
-                // Store in session that NFC was verified for this page load
-                $_SESSION['nfc_verified_page'] = true;
-                $_SESSION['verification_method'] = 'nfc';
-            }
-        }
-    }
-}
-
-// Clear verification method if showing modals
-if ($show_password_modal || $show_nfc_modal) {
-    unset($_SESSION['verification_method']);
-}
-
-// Check if amounts are revealed globally
-$amounts_revealed = isset($_SESSION['amounts_revealed']) && $_SESSION['amounts_revealed'] === true;
-
-// ✅ RESET CLAIM SESSION IMMEDIATELY IF ?reset=1 IS PRESENT
 if (isset($_GET['reset']) && $_GET['reset'] == 1) {
     unset($_SESSION['created_claim_id']);
-    header("Location: claims.php"); // redirect to fresh page without ?reset=1
-    exit;
+    hr_redirect(hr_self());
 }
 
-$employeeId = $_SESSION['employee_id'] ?? null;
-$accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'
+$lock = hr3c_lock();
+if ($lock['open'] && hr3c_amounts_post()) {
+    hr_redirect(hr_self(array_filter(['claim_id' => (string) ($_SESSION['created_claim_id'] ?? '')])));
+}
 
-$message = '';
-$messageType = '';
-
-// ✅ Ensure claimId is loaded from session, post, or URL
-$claimIdFromUrl  = $_GET['claim_id'] ?? null;
-$claimIdFromPost = $_POST['claim_id'] ?? null;
+// The claim being worked on: from the form, the address, or the one just created (in that order). Opening another
+// claim from the address forgets the one in the session.
+$claimIdFromUrl = $_GET['claim_id'] ?? null;
 $claimIdFromSession = $_SESSION['created_claim_id'] ?? null;
-
-// ✅ Auto-reset session if claim in URL is different from current session claim
 if ($claimIdFromUrl && $claimIdFromSession && $claimIdFromUrl !== $claimIdFromSession) {
     unset($_SESSION['created_claim_id']);
-    $claimIdFromSession = null;
 }
-
-// ✅ Determine current claimId (priority: POST > URL > SESSION)
-$claimId = $claimIdFromPost ?? $claimIdFromUrl ?? $claimIdFromSession;
-
-// ✅ If claim_id comes from URL or POST, store it in session for consistency
+$claimId = $_POST['claim_id'] ?? $claimIdFromUrl ?? ($_SESSION['created_claim_id'] ?? null);
 if ($claimId && !isset($_SESSION['created_claim_id'])) {
     $_SESSION['created_claim_id'] = $claimId;
 }
 
-// ✅ Fetch the employee_id and status for the viewed claim (if any)
-$claimEmployeeId = null;
-$claimStatus = null;
-$claim = null;
-if ($claimId) {
-    $claimRow = hr_one("SELECT employee_id, status FROM claims WHERE claim_id = ?", [(string) $claimId]);
-    $claimEmployeeId = $claimRow['employee_id'] ?? null;
-    $claimStatus = $claimRow['status'] ?? null;
-
-    // store for display logic
-    if ($claimEmployeeId) {
-        $_SESSION['created_claim_employee_id'] = $claimEmployeeId;
-    }
-    
-    // Fetch full claim details
-    // Prepared: the claim id comes from the address or the form, so it is never part of the SQL text.
-    $claim = hr_one("SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id=e.event_type_id WHERE c.claim_id = ?", [(string) $claimId]);
-}
-
-// ✅ Check if claim is editable (can add expenses/attachments)
-// Editable statuses: Initiated, Submitted
-// Non-editable statuses: Approved, Rejected, Cancelled, Paid
-$editable_statuses = ['Initiated', 'Submitted'];
-$isEditable = false;
-
-if ($claimId && $claimStatus) {
-    // For employees: only Initiated and Submitted are editable
-    // For admins: all claims are editable for adding expenses/attachments (if needed)
-    // But typically we want to prevent editing of final statuses even for admins
-    if (in_array($claimStatus, $editable_statuses)) {
-        $isEditable = true;
-    }
-}
-
-// ✅ Optional safety: verify claim exists before showing assign view
-if ($claimId) {
-    if (!hr_val("SELECT claim_id FROM claims WHERE claim_id = ?", [(string) $claimId])) {
-        unset($_SESSION['created_claim_id']);
-        $claimId = null;
-    }
-}
-
-$message = '';
-$messageType = '';
-
-// ============ CLAIM ACTIONS ============
-// Create, add expenses, submit, endorse, approve, return, reject and cancel follow app/Support/hr3/claims.php:
-// only drafts change, submitting checks the expenses and receipts, the department manager endorses, Finance / Admin
-// approves (never their own claim or one they endorsed), FIN pays.
-require_once __DIR__ . '/../../app/Support/hr3/claims.php';
+// Create, add expenses and receipts, submit, endorse, approve, return, reject and cancel.
 $claimAction = hr3c_handle_post((string) ($_SESSION['employee_id'] ?? ''));
 if ($claimAction) {
-    $message = $claimAction['message'];
-    $messageType = $claimAction['ok'] ? 'success' : 'error';
+    hr_flash($claimAction['ok'] ? 'success' : 'danger', $claimAction['message']);
     if (!empty($claimAction['redirect'])) {
-        header('Location: ' . $claimAction['redirect']);
-        exit;
+        hr_redirect($claimAction['redirect']);
     }
+    $back = (string) ($claimAction['claim_id'] ?? $claimId ?? '');
+    hr_redirect(hr_self(array_filter(['claim_id' => $back])));
+}
+if (hr_is_post() && !$lock['open'] && !isset($_POST['verify_password'])) {
+    hr_redirect(hr_self(array_filter(['claim_id' => (string) $claimId])));
 }
 
-// Ensure claimId always loaded if already created
-$claimId = $_SESSION['created_claim_id'] ?? ($_POST['claim_id'] ?? null);
-
-// The claim as it is now (after the action above), and only for someone allowed to see it.
+// The claim as it is now, and only for someone allowed to see it.
 $claimRules = $claimId ? hr3c_claim((string) $claimId) : null;
 if ($claimId && (!$claimRules || !hr3c_can_view($claimRules))) {
     unset($_SESSION['created_claim_id']);
     $claimId = null;
-    $claim = null;
     $claimRules = null;
-} elseif ($claimRules) {
-    $claim = hr_one('SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id = e.event_type_id WHERE c.claim_id = ?', [$claimId]);
 }
+$claim = $claimRules ? hr_one('SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id = e.event_type_id WHERE c.claim_id = ?', [$claimId]) : null;
 $claimEditable = $claimRules ? hr3c_can_edit($claimRules) : false;
-$isEditable = $claimEditable;
+$claimButtons = $claimRules ? hr3c_actions($claimRules) : [];
+$accessScope = hr_view_scope('claims.approve'); // 'all' may file for any employee
 
-// ============ ADD ATTACHMENT ============
-// Receipts are added by hr3c_handle_post() above (hr3c_add_attachment(): drafts only, private storage).
-
-// ======================== DROPDOWN DATA ========================
-$events = hr_all("SELECT event_type_id, event_name FROM claim_event_types WHERE is_active=1");
-$currencies = hr_all("SELECT currency_code, currency_name FROM currencies WHERE is_active=1");
-$expenses = hr_all("SELECT expense_type_id, expense_name FROM claim_expense_types WHERE is_active=1");
-
-// ======================== DETERMINE WHICH EMPLOYEE TO SHOW ========================
-
-// Default to the logged-in employee
-$displayEmployeeId = $_SESSION['employee_id'] ?? null;
-
-// If admin or manager AND a claim is being viewed, show that claim's employee
-if ($accessScope !== 'own') {
-    if (!empty($claimEmployeeId)) {
-        $displayEmployeeId = $claimEmployeeId;
-    } elseif (!empty($_SESSION['created_claim_employee_id'])) {
-        $displayEmployeeId = $_SESSION['created_claim_employee_id'];
+if ($lock['open']) {
+    if ($claim) {
+        $expenseRows = hr_all('SELECT ex.*, t.expense_name FROM claim_expenses ex LEFT JOIN claim_expense_types t ON ex.expense_type_id = t.expense_type_id
+                                WHERE ex.claim_id = ? ORDER BY ex.expense_date, ex.created_at', [$claimId]);
+        $attachmentRows = hr_all('SELECT * FROM claim_attachments WHERE claim_id = ? ORDER BY date_added', [$claimId]);
+        $people = hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id IN (?, ?, ?)",
+            [(string) $claim['endorsed_by'], (string) $claim['approved_by'], (string) $claim['cancelled_by']]);
+        $names = array_column($people, 'name', 'employee_id');
+        $expenseTypes = hr_all('SELECT expense_type_id, expense_name, max_amount, receipt_required FROM claim_expense_types WHERE is_active = 1 ORDER BY expense_name');
+    } else {
+        $myClaims = hr_all('SELECT c.claim_id, c.reference_id, c.status, c.currency_code, c.total_amount, c.created_at, e.event_name
+                              FROM claims c LEFT JOIN claim_event_types e ON e.event_type_id = c.event_type_id
+                             WHERE c.employee_id = ? ORDER BY c.created_at DESC LIMIT 100', [(string) ($_SESSION['employee_id'] ?? '')]);
+        $events = hr_all('SELECT event_type_id, event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name');
+        $currencies = hr_all('SELECT currency_code, currency_name FROM currencies WHERE is_active = 1 ORDER BY currency_code');
     }
 }
-
-// Fetch employee details for display
-$employee = null;
-if (!empty($displayEmployeeId)) {
-    $employee = hr_one("SELECT CONCAT(first_name, ' ', last_name) AS fullname FROM employees WHERE employee_id = ?", [(string) $displayEmployeeId]);
-}
-
+$filingDays = (int) hr_setting('claim_filing_days', 60);
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Claims | Create Claim'); ?>
-  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<head><?php hr_head('File a claim'); ?></head>
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Claims and reimbursement', 'claims'); ?>
 
-  <style>
-        /* Blur effect for unverified content */
-        .blur-content {
-            filter: blur(8px);
-            pointer-events: none;
-            user-select: none;
-            position: relative;
-            transition: filter 0.3s ease;
-        }
+<?php if (!$lock['open']): hr3c_lock_render($lock); ?>
 
-        .clear-content {
-            filter: blur(0);
-            pointer-events: auto;
-            user-select: auto;
-            transition: filter 0.3s ease;
-        }
+<?php elseif (!$claim): ?>
+<div class="hr-split hr-split-form">
+  <section class="hr-card">
+    <div class="hr-card-title">My claims <small><?= hr3c_amounts_control() ?></small></div>
+    <div class="ui-table-scroll"><table class="ui-table" data-order='[[4,"desc"]]'><thead><tr><th>Reference</th><th>Event</th><th>Status</th><th class="hr-num">Amount</th><th>Created</th></tr></thead><tbody>
+    <?php foreach ($myClaims as $c): ?>
+      <tr>
+        <td data-label="Reference"><a class="hr-link" href="<?= hr_e(hr_self(['claim_id' => $c['claim_id']])) ?>"><strong><?= hr_e($c['reference_id']) ?></strong></a></td>
+        <td data-label="Event"><?= hr_e($c['event_name'] ?? '—') ?></td>
+        <td data-label="Status"><?= hr_badge($c['status']) ?></td>
+        <td data-label="Amount" class="hr-num"><?= hr3c_amount($c['total_amount'], (string) $c['currency_code']) ?></td>
+        <td data-label="Created" data-order="<?= hr_e((string) $c['created_at']) ?>"><?= hr_e(hr_datetime($c['created_at'])) ?></td>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$myClaims) echo hr_empty(5, 'You have no claims yet. Create one on the right.'); ?>
+    </tbody></table></div>
+  </section>
 
-        /* Overlay for unverified state */
-        .verification-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(4px);
-            z-index: 40;
-            display: <?php echo (!$show_content) ? 'block' : 'none'; ?>;
-        }
-
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes pingSlow {
-            75%, 100% {
-                transform: scale(1.5);
-                opacity: 0;
-            }
-        }
-
-        @keyframes ripple {
-            0% {
-                transform: scale(0.8);
-                opacity: 0.5;
-            }
-            100% {
-                transform: scale(2);
-                opacity: 0;
-            }
-        }
-
-        @keyframes pingDelayed {
-            75%, 100% {
-                transform: scale(1.8);
-                opacity: 0;
-            }
-        }
-
-        .animate-fade-in-up {
-            animation: fadeInUp 0.3s ease-out;
-        }
-
-        .animate-ping-slow {
-            animation: pingSlow 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-        }
-
-        .animate-ping-delayed {
-            animation: pingDelayed 2s cubic-bezier(0, 0, 0.2, 1) 0.5s infinite;
-        }
-
-        .animate-ripple {
-            animation: ripple 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-        }
-
-        body.modal-open {
-            overflow: hidden;
-        }
-
-        .password-input-wrapper {
-            position: relative;
-            width: 100%;
-        }
-
-        .password-input {
-            width: 100%;
-            padding: 12px 45px 12px 16px;
-            border: 2px solid #e2e8f0;
-            border-radius: 12px;
-            font-size: 16px;
-            transition: all 0.2s ease;
-            background: white;
-        }
-
-        .password-input:focus {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
-            outline: none;
-        }
-
-        .dark .password-input {
-            background: #2b4670;
-            border-color: #334155;
-            color: white;
-        }
-
-        .dark .password-input:focus {
-            border-color: #60a5fa;
-            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
-        }
-
-        .toggle-password {
-            position: absolute;
-            right: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: none;
-            border: none;
-            cursor: pointer;
-            color: #64748b;
-            padding: 8px;
-            border-radius: 8px;
-            transition: background-color 0.2s;
-        }
-
-        .toggle-password:hover {
-            background-color: rgba(0, 0, 0, 0.05);
-        }
-
-        .dark .toggle-password:hover {
-            background-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .caps-warning {
-            font-size: 12px;
-            color: #d97706;
-            margin-top: 4px;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .main-content-wrapper {
-            position: relative;
-            width: 100%;
-            height: 100%;
-        }
-
-        .verification-modal {
-            position: fixed;
-            z-index: 9999;
-        }
-
-        /* Money masking styles */
-        .masked-amount {
-            cursor: pointer;
-            transition: all 0.2s ease;
-            position: relative;
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 6px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            font-weight: 500;
-            letter-spacing: 2px;
-            font-size: 0.9rem;
-        }
-
-        .masked-amount:hover {
-            transform: scale(1.05);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        }
-
-        .masked-amount i {
-            margin-right: 4px;
-        }
-
-        .revealed-amount {
-            font-weight: 600;
-            color: #059669;
-            transition: all 0.2s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        /* Money verification modal */
-        .money-verify-modal {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            z-index: 10000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            visibility: hidden;
-            opacity: 0;
-            transition: all 0.3s ease;
-        }
-
-        .money-verify-modal.show {
-            visibility: visible;
-            opacity: 1;
-        }
-
-        .money-verify-modal .modal-backdrop {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(5px);
-        }
-
-        .money-verify-modal .modal-content {
-            position: relative;
-            background: white;
-            border-radius: 24px;
-            padding: 30px;
-            max-width: 400px;
-            width: 90%;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-            transform: translateY(20px);
-            transition: all 0.3s ease;
-        }
-
-        .money-verify-modal.show .modal-content {
-            transform: translateY(0);
-        }
-
-        .money-password-input {
-            width: 100%;
-            padding: 14px 45px 14px 16px;
-            border: 2px solid #e2e8f0;
-            border-radius: 12px;
-            font-size: 16px;
-            transition: all 0.2s;
-            margin: 15px 0;
-        }
-
-        .money-password-input:focus {
-            border-color: #8b5cf6;
-            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
-            outline: none;
-        }
-
-        .money-verify-btn {
-            width: 100%;
-            padding: 14px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            margin-bottom: 8px;
-        }
-
-        .money-verify-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(102, 126, 234, 0.5);
-        }
-
-        .money-verify-btn:disabled {
-            opacity: 0.7;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .verification-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 4px 12px;
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: white;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
-            height: 28px;
-        }
-
-        .reveal-all-button {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 20px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: none;
-            height: 28px;
-            font-size: 12px;
-            padding: 0 12px;
-        }
-
-        .reveal-all-button i {
-            width: 12px;
-            height: 12px;
-        }
-
-        .reveal-all-button:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
-        }
-
-        .reveal-all-button.hide-all {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-        }
-
-        .reveal-all-button.hide-all:hover {
-            box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
-        }
-
-        /* Status badge styles */
-        .status-badge {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-
-        .status-initiated {
-            background-color: #e0f2fe;
-            color: #0369a1;
-        }
-
-        .status-submitted {
-            background-color: #cffafe;
-            color: #0e7490;
-        }
-
-        .status-approved {
-            background-color: #dcfce7;
-            color: #166534;
-        }
-
-        .status-rejected {
-            background-color: #fee2e2;
-            color: #991b1b;
-        }
-
-        .status-cancelled {
-            background-color: #f3f4f6;
-            color: #1f2937;
-        }
-
-        .status-paid {
-            background-color: #fef9c3;
-            color: #854d0e;
-        }
-
-        .readonly-banner {
-            background-color: #fee2e2;
-            border: 1px solid #fecaca;
-            color: #991b1b;
-            padding: 12px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-    </style>
-
-  <script>document.addEventListener("DOMContentLoaded",()=>{lucide.createIcons();});</script>
-</head>
-<body class="h-screen overflow-hidden <?php echo ($show_password_modal || $show_nfc_modal) ? 'modal-open' : ''; ?>">
-
-<?php if ($show_password_modal && !$show_content): ?>
-<!-- Password Verification Modal - Hybrid with NFC Option -->
-<div id="passwordModal" class="ui-modal verification-modal fixed inset-0 z-[9999] overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true" data-ui-modal="" data-ui-modal-static="">
-    <!-- Background overlay with blur effect -->
-    <div class="fixed inset-0 bg-gray-900/75 backdrop-blur-sm transition-opacity" aria-hidden="true"></div>
-    
-    <!-- Center the gate within the available viewport. -->
-    <div class="ui-verification-frame">
-        <!-- Modal panel - Responsive width and spacing -->
-        <div class="ui-modal-panel ui-verification-panel relative w-full max-w-md transform overflow-hidden rounded-2xl bg-white text-left shadow-xl transition-all sm:my-8 animate-fade-in-up">
-            
-            <!-- Shared verification layout -->
-            <div class="ui-verification-content">
-                <div class="ui-verification-layout">
-                    <!-- Verification icon -->
-                    <div class="ui-verification-icon" aria-hidden="true">
-                        <i data-lucide="shield" class="h-7 w-7 text-blue-600 sm:h-6 sm:w-6"></i>
-                    </div>
-                    
-                    <!-- Verification heading -->
-                    <h3 class="ui-modal-title ui-verification-title" id="modal-title">Verification Required</h3>
-                </div>
-                <div class="ui-verification-body">
-                        
-                        <!-- Method Tabs -->
-                        <div class="method-tabs ui-verification-tabs" role="group" aria-label="Verification method">
-                            <button type="button" onclick="switchMethod('password')" id="tabPassword" class="method-tab ui-verification-tab active" aria-pressed="true" aria-controls="passwordMethod">
-                                <i data-lucide="key"></i>
-                                Password
-                            </button>
-                            <button type="button" onclick="switchMethod('nfc')" id="tabNfc" class="method-tab ui-verification-tab" aria-pressed="false" aria-controls="nfcMethod">
-                                <i data-lucide="fingerprint"></i>
-                                NFC Tag
-                            </button>
-                        </div>
-                        
-                        <!-- Password Method Content -->
-                        <div id="passwordMethod" class="ui-verification-method" role="region" aria-labelledby="tabPassword" aria-hidden="false">
-                            <div class="ui-verification-notice rounded-lg bg-blue-50 p-3 mb-4">
-                                <p class="text-sm text-blue-700 flex items-center gap-2">
-                                    <i data-lucide="info" class="h-4 w-4 shrink-0"></i>
-                                    Enter your account password to access this page.
-                                </p>
-                            </div>
-                            
-                            <?php if ($password_error): ?>
-                                <div class="mb-4 rounded-lg bg-red-50 p-3">
-                                    <p class="text-sm text-red-700 break-words flex items-center gap-2">
-                                        <i data-lucide="alert-circle" class="h-4 w-4 shrink-0"></i>
-                                        <?= htmlspecialchars($password_error) ?>
-                                    </p>
-                                </div>
-                            <?php endif; ?>
-                            
-                            <form method="POST" action="" id="passwordForm" aria-label="Verify your account">
-                                <input type="text" name="username" autocomplete="username" value="<?= htmlspecialchars((string) ($_SESSION['username'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="sr-only" tabindex="-1" aria-hidden="true" readonly>
-                                <label for="userPassword" class="sr-only">Account password</label>
-                                <input type="hidden" name="verify_password" value="1">
-                                
-                                <div class="password-input-wrapper ui-field ui-field-has-action">
-                                    <input type="password" 
-                                           name="user_password" 
-                                           id="userPassword" 
-                                           class="password-input ui-input"
-                                           placeholder="Enter your password"
-                                           autocomplete="current-password"
-                                           required>
-                                    <button type="button" 
-                                            class="ui-field-action"
-                                            onclick="togglePasswordVisibility()"
-                                            aria-label="Toggle password visibility">
-                                        <i data-lucide="eye" id="passwordEye" class="h-5 w-5"></i>
-                                    </button>
-                                </div>
-                                
-                                <!-- Caps Lock Warning -->
-                                <div id="capsWarning" class="caps-warning hidden">
-                                    <i data-lucide="alert-triangle" class="h-4 w-4"></i>
-                                    Caps Lock is on
-                                </div>
-                                
-                                <!-- Forgot Password Link -->
-                                <div class="mt-2 text-right">
-                                    <a href="<?= app_url() ?>/user/forgotPassword.php"
-                                       class="text-xs text-blue-600 hover:underline">
-                                        Forgot Password?
-                                    </a>
-                                </div>
-                                
-                                <!-- Submit Button -->
-                                <button type="submit" 
-                                        id="verifyPasswordBtn"
-                                        class="ui-button ui-button-primary mt-4 w-full inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors min-h-[44px]">
-                                    <i data-lucide="log-in" class="mr-2 h-4 w-4"></i>
-                                    Verify & Access
-                                </button>
-                            </form>
-                        </div>
-                        
-                        <!-- NFC Method Content (initially hidden) -->
-                        <div id="nfcMethod" class="ui-verification-method hidden" role="region" aria-labelledby="tabNfc" aria-hidden="true">
-                            <div class="ui-verification-notice rounded-lg bg-purple-50 p-3 mb-4">
-                                <p class="text-sm text-purple-700 flex items-center gap-2">
-                                    <i data-lucide="info" class="h-4 w-4 shrink-0"></i>
-                                    Tap your NFC tag to verify and access this page.
-                                </p>
-                            </div>
-                            
-                            <?php if ($nfc_error): ?>
-                                <div class="mb-4 rounded-lg bg-red-50 p-3">
-                                    <p class="text-sm text-red-700 break-words">
-                                        <?= htmlspecialchars($nfc_error) ?>
-                                    </p>
-                                </div>
-                            <?php endif; ?>
-                            
-                            <!-- NFC tap animation -->
-                            <div class="mt-6 flex justify-center">
-                                <div class="relative">
-                                    <div class="absolute inset-0 rounded-full animate-ping-slow bg-blue-400 opacity-30"></div>
-                                    <div class="absolute inset-0 rounded-full animate-ping-delayed bg-blue-400 opacity-20"></div>
-                                    
-                                    <div class="relative rounded-full bg-gradient-to-br from-blue-500 to-blue-600 p-5 shadow-lg">
-                                        <i data-lucide="smartphone" class="h-10 w-10 text-white"></i>
-                                        <div class="absolute -inset-1 rounded-full border-2 border-blue-300 opacity-50 animate-ripple"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Instructions -->
-                            <div class="ui-verification-instructions mt-6 rounded-lg bg-gray-50 p-4">
-                                <p class="text-sm font-semibold text-gray-800 flex items-center gap-2">
-                                    <i data-lucide="info" class="h-4 w-4 text-blue-600"></i>
-                                    Steps to verify:
-                                </p>
-                                <ol class="mt-3 space-y-2 text-sm text-gray-600">
-                                    <li class="flex gap-3">
-                                        <span class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-xs font-medium text-blue-700">1</span>
-                                        <span>Hold your NFC card/tag near the reader</span>
-                                    </li>
-                                    <li class="flex gap-3">
-                                        <span class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-xs font-medium text-blue-700">2</span>
-                                        <span>Wait for the verification process</span>
-                                    </li>
-                                    <li class="flex gap-3">
-                                        <span class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-xs font-medium text-blue-700">3</span>
-                                        <span>You will be automatically redirected</span>
-                                    </li>
-                                </ol>
-                            </div>
-                            
-                            <!-- Auto-refresh indicator -->
-                            <div class="mt-4 text-center">
-                                <div class="hr-badge hr-badge-neutral gap-2">
-                                    <div class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
-                                    <span class="text-xs text-gray-600" id="nfcRetryIndicator">Checking for NFC...</span>
-                                </div>
-                            </div>
-                        </div>
-                        
-                    </div>
-                
-                <!-- Action buttons -->
-                <div class="ui-modal-footer ui-verification-footer">
-                    <!-- Cancel button - goes back to previous page -->
-                    <button type="button" onclick="goBack()"
-                            class="ui-button ui-button-secondary">
-                        <i data-lucide="arrow-left" class="mr-2 h-4 w-4"></i>
-                        Cancel
-                    </button>
-                    
-                    <!-- Go to Dashboard button -->
-                    <a href="../timesheet/dashboard.php" 
-                       class="ui-button ui-button-secondary">
-                        <i data-lucide="home" class="mr-2 h-4 w-4"></i>
-                        Go to Dashboard
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-<script>
-// Function to go back to previous page
-function goBack() {
-    // Check if there's a history to go back to
-    if (document.referrer) {
-        // If there's a referring page, go back to it
-        window.history.back();
-    } else {
-        // If no history, you can redirect to a default page
-        // You can change this to any default page you want
-        window.location.href = '../timesheet/dashboard.php';
-    }
-}
-</script>
-<?php endif; ?>
-
-<!-- Money Verification Modal -->
-<div id="moneyVerifyModal" class="ui-modal money-verify-modal" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="moneyModalTitle" data-ui-modal-static="">
-    <div class="modal-backdrop"></div>
-    <form id="moneyPasswordForm" class="ui-modal-panel modal-content" method="POST" aria-label="Verify access to claim amounts">
-        <input type="text" name="username" autocomplete="username" value="<?= htmlspecialchars((string) ($_SESSION['username'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="sr-only" tabindex="-1" aria-hidden="true" readonly>
-        <label for="moneyPassword" class="sr-only">Account password</label>
-        <div class="text-center mb-6">
-            <div class="mx-auto w-16 h-16 bg-gradient-to-br from-purple-100 to-indigo-100 rounded-full flex items-center justify-center mb-4">
-                <i data-lucide="lock" class="w-8 h-8 text-purple-600"></i>
-            </div>
-            <h3 class="ui-modal-title text-xl font-bold text-gray-900" id="moneyModalTitle">Verify to View Amount</h3>
-            <p class="text-sm text-gray-600 mt-2" id="moneyModalDescription">Enter your password to reveal this amount</p>
-        </div>
-        
-        <div id="moneyErrorMsg" class="mb-4 p-3 bg-red-50 rounded-lg text-red-700 text-sm hidden"></div>
-        
-        <div class="password-input-wrapper">
-            <input type="password" 
-                   id="moneyPassword" name="money_password"
-                   class="money-password-input" 
-                   placeholder="Enter your password"
-                   autocomplete="current-password">
-            <button type="button" 
-                    class="toggle-password" 
-                    onclick="toggleMoneyPasswordVisibility()"
-                    style="right: 12px;">
-                <i data-lucide="eye" id="moneyPasswordEye" class="h-5 w-5"></i>
-            </button>
-        </div>
-        
-        <div id="moneyCapsWarning" class="caps-warning hidden mb-3">
-            <i data-lucide="alert-triangle" class="h-4 w-4"></i>
-            Caps Lock is on
-        </div>
-        
-        <button type="submit" id="verifyMoneyBtn" class="ui-button ui-button-primary money-verify-btn">
-            <i data-lucide="unlock" class="inline-block mr-2 h-4 w-4"></i>
-            Verify & Reveal Amount
-        </button>
-        
-        <?php if (!isset($_SESSION['amounts_revealed']) || $_SESSION['amounts_revealed'] !== true): ?>
-        <button type="button" id="verifyAllMoneyBtn" class="money-verify-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
-            <i data-lucide="eye" class="inline-block mr-2 h-4 w-4"></i>
-            Verify & Reveal All Amounts
-        </button>
-        <?php endif; ?>
-        
-        <button type="button" onclick="hideMoneyModal()" class="ui-button ui-button-secondary w-full mt-3 text-sm text-gray-500 hover:text-gray-700" data-ui-modal-close="" aria-label="Cancel">
-            Cancel
-        </button>
+  <aside class="hr-card">
+    <div class="hr-card-title">Create claim request <small>A draft: add expenses and receipts next</small></div>
+    <form method="post" class="hr-form"><?= hr_csrf_field() ?>
+      <?php if ($accessScope === 'all'): ?>
+        <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_employee_options('claims.approve', $_SESSION['employee_id'] ?? null) ?></select></label>
+      <?php else: ?>
+        <input type="hidden" name="employee_id" value="<?= hr_e((string) ($_SESSION['employee_id'] ?? '')) ?>">
+      <?php endif; ?>
+      <label class="hr-field"><span>Event</span><select name="event_type_id" required><option value="">Select event…</option>
+        <?php foreach ($events as $r): ?><option value="<?= hr_e($r['event_type_id']) ?>"><?= hr_e($r['event_name']) ?></option><?php endforeach; ?></select></label>
+      <label class="hr-field"><span>Currency</span><select name="currency_code" required>
+        <?php foreach ($currencies as $r): ?><option value="<?= hr_e($r['currency_code']) ?>"<?= $r['currency_code'] === 'PHP' ? ' selected' : '' ?>><?= hr_e($r['currency_code'] . ' · ' . $r['currency_name']) ?></option><?php endforeach; ?></select></label>
+      <label class="hr-field"><span>Remarks</span><textarea name="remarks" rows="3" required></textarea></label>
+      <div class="hr-actions"><button class="ui-button ui-button-primary" type="submit" name="create_claim" value="1">Create claim</button></div>
     </form>
+    <div class="hr-card-title" style="margin-top:18px">How claims work</div>
+    <ol class="hr-timeline">
+      <li>Create the claim, then add each expense (from the last <?= $filingDays ?> days) and its receipt.</li>
+      <li>Submit it: it locks, and your department manager endorses it.</li>
+      <li>Finance / Admin approves it, and FIN → Payments pays it.</li>
+      <li>A returned claim comes back as a draft with a note, so you can fix it and submit again.</li>
+    </ol>
+  </aside>
 </div>
 
-<!-- Main Content - Blurred until verification -->
-<div class="main-content-wrapper <?php echo $show_content ? 'clear-content' : 'blur-content'; ?>">
-    <div class="flex h-full">
-      <?php include __DIR__ . '/../../resources/views/layouts/sidebar.php'; ?>
-      <div class="flex-1 flex flex-col overflow-y-auto">
-        <main class="p-6 space-y-4 hr-page">
-          <div class="flex items-center justify-between border-b">
-            <div class="flex items-center flex-wrap gap-2">
-                <h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">
-                    Claims | Create Claim
-                    <?php if (isset($_SESSION['verification_method'])): ?>
-                        <span class="ml-2 text-sm font-normal text-gray-500">
-                            (Verified via: <?= $_SESSION['verification_method'] === 'nfc' ? 'NFC Tag' : 'Password' ?>)
-                        </span>
-                    <?php endif; ?>
-                </h2>
-                
-                <?php if (isset($_SESSION['created_claim_id']) && $claim): ?>
-                <div class="flex items-center mt-4">
-                    <?php if ($claim['status']): ?>
-                    <span class="status-badge status-<?= strtolower($claim['status']) ?> mr-3">
-                        <?= htmlspecialchars($claim['status']) ?>
-                    </span>
-                    <?php endif; ?>
-                    
-                    <?php if ($amounts_revealed): ?>
-                        <span class="verification-badge">
-                            <i data-lucide="eye" class="w-3 h-3"></i>
-                            All Amounts Revealed
-                        </span>
-                        <button onclick="hideAllAmounts()" class="reveal-all-button hide-all ml-2 text-xs px-3 py-1.5">
-                            <i data-lucide="eye-off" class="w-3 h-3"></i>
-                            Hide All
-                        </button>
-                    <?php else: ?>
-                        <button onclick="showRevealAllModal()" class="reveal-all-button ml-2 text-xs px-3 py-1.5">
-                            <i data-lucide="eye" class="w-3 h-3"></i>
-                            Reveal All
-                        </button>
-                    <?php endif; ?>
-                </div>
-                <?php endif; ?>
-            </div>
-            <?php include __DIR__ . '/../../resources/views/layouts/header.php'; ?>
-          </div>
-          <?php hr_module_tabs('claims'); ?>
+<?php else: ?>
+<div class="hr-split hr-split-form">
+  <div style="display:grid;gap:18px;min-width:0">
+    <section class="hr-card">
+      <div class="hr-card-title">Claim <?= hr_e($claim['reference_id']) ?> <small><?= hr_badge($claim['status']) ?></small></div>
+      <?php if (!empty($claim['return_note']) && $claim['status'] === 'Initiated'): ?>
+        <div class="hr-alert hr-alert-warning">Returned for changes: <?= hr_e($claim['return_note']) ?></div>
+      <?php elseif (!$claimEditable): ?>
+        <div class="hr-alert hr-alert-info">This claim is <?= hr_e(strtolower($claim['status'])) ?>: its expenses and receipts can no longer change.</div>
+      <?php endif; ?>
+      <dl class="hr-kv">
+        <dt>Employee</dt><dd><?= hr_e($claimRules['employee_name']) ?></dd>
+        <dt>Event</dt><dd><?= hr_e($claim['event_name'] ?? '—') ?></dd>
+        <dt>Currency</dt><dd><?= hr_e($claim['currency_code']) ?></dd>
+        <dt>Total</dt><dd><strong><?= hr3c_amount($claim['total_amount'], (string) $claim['currency_code']) ?></strong></dd>
+        <dt>Remarks</dt><dd><?= hr_e((string) $claim['remarks']) ?></dd>
+        <dt>Created</dt><dd><?= hr_e(hr_datetime($claim['created_at'])) ?></dd>
+        <?php if ($claim['submitted_at']): ?><dt>Submitted</dt><dd><?= hr_e(hr_datetime($claim['submitted_at'])) ?></dd><?php endif; ?>
+        <?php if ($claim['endorsed_at']): ?><dt>Endorsed</dt><dd><?= hr_e(hr_datetime($claim['endorsed_at'])) ?><?= isset($names[$claim['endorsed_by']]) ? ' by ' . hr_e($names[$claim['endorsed_by']]) : '' ?></dd><?php endif; ?>
+        <?php if ($claim['approved_at']): ?><dt><?= $claim['status'] === 'Rejected' ? 'Rejected' : 'Approved' ?></dt><dd><?= hr_e(hr_datetime($claim['approved_at'])) ?><?= isset($names[$claim['approved_by']]) ? ' by ' . hr_e($names[$claim['approved_by']]) : '' ?></dd><?php endif; ?>
+        <?php if ($claim['paid_at']): ?><dt>Paid</dt><dd><?= hr_e(hr_datetime($claim['paid_at'])) ?><?= $claim['paid_by'] ? ' by ' . hr_e($claim['paid_by']) : '' ?></dd><?php endif; ?>
+        <?php if ($claim['cancelled_at']): ?><dt><?= $claim['status'] === 'Rejected' ? 'Rejected' : 'Cancelled' ?></dt><dd><?= hr_e(hr_datetime($claim['cancelled_at'])) ?><?= isset($names[$claim['cancelled_by']]) ? ' by ' . hr_e($names[$claim['cancelled_by']]) : '' ?><?= $claim['cancelled_reason'] ? ': ' . hr_e($claim['cancelled_reason']) : '' ?></dd><?php endif; ?>
+      </dl>
+    </section>
 
-          <div class="hr-card">
-            <?php if ($message): ?>
-              <div class="mb-4 p-3 rounded <?= $messageType=='success'?'bg-green-100 text-green-700':'bg-red-100 text-red-700' ?>">
-                <?= htmlspecialchars($message) ?>
-              </div>
-            <?php endif; ?>
+    <section class="hr-card">
+      <div class="hr-card-title">Expenses <small><?= count($expenseRows) ?> line(s)</small></div>
+      <?php if ($claimEditable): ?>
+        <form method="post" class="hr-filters" style="margin-bottom:14px"><?= hr_csrf_field() ?><input type="hidden" name="claim_id" value="<?= hr_e((string) $claimId) ?>">
+          <label class="hr-field"><span>Expense type</span><select name="expense_type_id" required><option value="">Select type…</option>
+            <?php foreach ($expenseTypes as $t): ?><option value="<?= hr_e($t['expense_type_id']) ?>"><?= hr_e($t['expense_name'] . ((float) $t['max_amount'] > 0 ? ' (up to ' . number_format((float) $t['max_amount'], 2) . ')' : '') . ($t['receipt_required'] ? ' · receipt' : '')) ?></option><?php endforeach; ?></select></label>
+          <label class="hr-field"><span>Date</span><input type="date" name="expense_date" required max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d', strtotime('-' . $filingDays . ' days')) ?>"></label>
+          <label class="hr-field"><span>Note</span><input name="note" maxlength="500"></label>
+          <label class="hr-field"><span>Amount</span><input type="number" step="0.01" min="0.01" name="amount" required></label>
+          <button class="ui-button ui-button-primary" type="submit" name="add_expense" value="1">Add expense</button>
+        </form>
+      <?php endif; ?>
+      <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Type</th><th>Date</th><th>Note</th><th class="hr-num">Amount</th></tr></thead><tbody>
+      <?php foreach ($expenseRows as $r): ?>
+        <tr>
+          <td data-label="Type"><?= hr_e($r['expense_name'] ?? '—') ?></td>
+          <td data-label="Date"><?= hr_e(hr_date($r['expense_date'])) ?></td>
+          <td data-label="Note"><?= hr_e((string) $r['note']) ?></td>
+          <td data-label="Amount" class="hr-num"><?= hr3c_amount($r['amount']) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if ($expenseRows): ?>
+        <tr><td colspan="3"><strong>Total</strong></td><td data-label="Total" class="hr-num"><strong><?= hr3c_amount(array_sum(array_column($expenseRows, 'amount')), (string) $claim['currency_code']) ?></strong></td></tr>
+      <?php else: echo hr_empty(4, 'No expenses yet.'); endif; ?>
+      </tbody></table></div>
+    </section>
 
-            <?php if ($claimId && $claim && !$claimEditable): ?>
-            <div class="readonly-banner">
-                <i data-lucide="lock" class="w-5 h-5"></i>
-                <p>This claim is <strong><?= htmlspecialchars($claim['status'] === 'Endorsed' ? 'Endorsed (waiting for Finance)' : $claim['status']) ?></strong> and is read-only. Only a draft can change; an approver can return it for changes.</p>
-            </div>
-            <?php endif; ?>
-            <?php if ($claimId && $claim && !empty($claim['return_note']) && $claim['status'] === 'Initiated'): ?>
-            <div class="mb-4 p-3 rounded bg-yellow-100 text-yellow-800">Returned for changes: <?= htmlspecialchars($claim['return_note']) ?></div>
-            <?php endif; ?>
+    <section class="hr-card">
+      <div class="hr-card-title">Receipts and attachments <small><?= count($attachmentRows) ?> file(s)</small></div>
+      <?php if ($claimEditable): ?>
+        <form method="post" enctype="multipart/form-data" class="hr-filters" style="margin-bottom:14px"><?= hr_csrf_field() ?><input type="hidden" name="claim_id" value="<?= hr_e((string) $claimId) ?>">
+          <label class="hr-field"><span>File</span><input type="file" name="file" required></label>
+          <label class="hr-field"><span>Description</span><input name="description" maxlength="255"></label>
+          <button class="ui-button ui-button-primary" type="submit" name="add_attachment" value="1">Upload</button>
+        </form>
+      <?php endif; ?>
+      <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>File</th><th>Description</th><th>Added</th><th></th></tr></thead><tbody>
+      <?php foreach ($attachmentRows as $r): $fileUrl = hr3_file_url('claim', (string) $r['attachment_id']); ?>
+        <tr>
+          <td data-label="File"><?= hr_e($r['file_name']) ?></td>
+          <td data-label="Description"><?= hr_e((string) $r['description']) ?></td>
+          <td data-label="Added"><?= hr_e(hr_datetime($r['date_added'])) ?></td>
+          <td data-label=""><?php if (!empty($r['file_path'])): ?><a class="ui-action ui-action-view" href="<?= hr_e($fileUrl) ?>" target="_blank" rel="noopener">View</a> <a class="ui-action ui-action-edit" href="<?= hr_e($fileUrl) ?>" download>Download</a><?php else: ?><span class="hr-muted">No file</span><?php endif; ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$attachmentRows) echo hr_empty(4, 'No attachments yet.'); ?>
+      </tbody></table></div>
+    </section>
+  </div>
 
-            <?php if (!isset($_SESSION['created_claim_id'])): ?>
-              
-           <form method="POST">
-      <h3 class="hr-card-title">Create Claim Request</h3>
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          
-          <label class="hr-label">Employee Name</label>
-          <?php if ($accessScope === 'all'): ?>
-            <select id="employeeSelect" name="employee_id" required class="hr-input"></select>
+  <aside class="hr-card">
+    <div class="hr-card-title">What you can do <small><a class="hr-link" href="<?= hr_e(hr_self(['reset' => 1])) ?>">New claim</a></small></div>
+    <div class="hr-actions" style="margin-bottom:14px"><?= hr3c_amounts_control() ?></div>
+    <?php if (!$claimButtons): ?>
+      <p class="hr-muted">Nothing is waiting on you for this claim.</p>
+    <?php endif; ?>
 
-          
-            <script>
-            $(document).ready(function() {
-              $('#employeeSelect').select2({
-                placeholder: '-- Search Employee --',
-                minimumInputLength: 2,
-                ajax: {
-                  url: 'search_employee.php',
-                  dataType: 'json',
-                  delay: 250,
-                  data: function (params) {
-                    return { q: params.term };
-                  },
-                  processResults: function (data) {
-                    return {
-                      results: $.map(data, function (item) {
-                        return {
-                          id: item.employee_id,
-                          text: item.fullname
-                        };
-                      })
-                    };
-                  },
-                  cache: true
-                },
-                width: '100%'
-              });
-            });
-            </script>
+    <?php if (in_array('submit', $claimButtons, true)): ?>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="claim_id" value="<?= hr_e((string) $claimId) ?>">
+        <p class="hr-muted">Submitting locks the claim and sends it to your department manager.</p>
+        <button class="ui-button ui-button-primary" type="submit" name="submit_claim" value="1" data-ui-confirm="Submit claim <?= hr_e($claim['reference_id']) ?>?" data-ui-confirm-message="Its expenses and receipts can no longer change." data-ui-confirm-accept="Submit" data-ui-confirm-tone="primary">Submit claim</button>
+      </form>
+    <?php endif; ?>
 
-          <?php else: ?>
-            <input type="hidden" name="employee_id" value="<?= htmlspecialchars($employeeId) ?>">
-            <input type="text" class="hr-input bg-gray-100" 
-                   value="<?= htmlspecialchars($employee['fullname'] ?? '') ?>" readonly>
-          <?php endif; ?>
-        </div>
-
-        <div>
-          <label class="hr-label">Event</label>
-          <select name="event_type_id" required class="hr-input">
-            <option value="">-- Select --</option>
-            <?php foreach ($events as $r): ?>
-              <option value="<?= $r['event_type_id'] ?>"><?= htmlspecialchars($r['event_name']) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </div>
-
-        <div>
-          <label class="hr-label">Currency</label>
-          <select name="currency_code" required class="hr-input">
-            <option value="">-- Select --</option>
-            <?php foreach ($currencies as $r): ?>
-              <option value="<?= $r['currency_code'] ?>"><?= htmlspecialchars($r['currency_name']) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </div>
-
-        <div class="col-span-2">
-          <label class="hr-label">Remarks</label>
-          <textarea name="remarks" class="hr-input" required></textarea>
-        </div>
-      </div>
-
-      <div class="mt-6 text-right">
-        <button type="submit" name="create_claim" class="ui-button ui-button-primary">Create</button>
-      </div>
-    </form>
-
-            <?php else: ?>
-              <?php
-              $claimId = $_SESSION['created_claim_id'];
-              $claim = hr_one("SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id=e.event_type_id WHERE c.claim_id = ?", [(string) $claimId]);
-              $expRows = hr_all("SELECT ex.*, t.expense_name FROM claim_expenses ex LEFT JOIN claim_expense_types t ON ex.expense_type_id=t.expense_type_id WHERE ex.claim_id = ?", [(string) $claimId]);
-              $attRows = hr_all("SELECT * FROM claim_attachments WHERE claim_id = ?", [(string) $claimId]);
-              $total = 0;
-              ?>
-              <h3 class="hr-card-title">Assign Claim</h3>
-              <div class="grid grid-cols-2 gap-4 mb-6">
-                <div><strong>Employee:</strong> <?= htmlspecialchars($employee['fullname']) ?></div>
-                <div><strong>Reference ID:</strong> <?= $claim['reference_id'] ?></div>
-                <div><strong>Event:</strong> <?= htmlspecialchars($claim['event_name']) ?></div>
-                <div><strong>Status:</strong> 
-                    <span class="status-badge status-<?= strtolower($claim['status']) ?>">
-                        <?= $claim['status'] ?>
-                    </span>
-                </div>
-                <div><strong>Currency:</strong> <?= $claim['currency_code'] ?></div>
-                <div><strong>Remarks:</strong> <?= htmlspecialchars($claim['remarks']) ?></div>
-              </div>
-
-              <h4 class="font-semibold mb-2">Expenses</h4>
-              
-              <?php if ($claimEditable): ?>
-              <form method="POST">
-                <div class="grid grid-cols-5 gap-2 mb-3">
-                  <select name="expense_type_id" required class="hr-input">
-                    <option value="">Expense Type</option>
-                    <?php foreach ($expenses as $r): ?>
-                      <option value="<?= $r['expense_type_id'] ?>"><?= htmlspecialchars($r['expense_name']) ?></option>
-                    <?php endforeach; ?>
-                  </select>
-                  <input type="date" name="expense_date" required class="hr-input" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d', strtotime('-' . (int) hr_setting('claim_filing_days', 60) . ' days')) ?>">
-                  <input type="text" name="note" placeholder="Note" class="hr-input">
-                  <input type="number" step="0.01" min="0.01" name="amount" required class="hr-input" placeholder="Amount">
-                  <button type="submit" name="add_expense" class="ui-button ui-button-primary">Add</button>
-                </div>
-              </form>
-              <?php else: ?>
-              <div class="mb-3 p-3 bg-gray-50 rounded-lg text-gray-600 text-sm flex items-center gap-2">
-                  <i data-lucide="lock" class="w-4 h-4"></i>
-                  <span>Cannot add expenses to a <strong><?= strtolower($claim['status']) ?></strong> claim.</span>
-              </div>
-              <?php endif; ?>
-
-              <div class="ui-table-scroll w-full overflow-x-auto">
-<table class="ui-table mb-6">
-                <thead>
-                  <tr><th>Type</th><th>Date</th><th>Note</th><th>Amount</th></tr>
-                </thead>
-                <tbody>
-                  <?php foreach ($expRows as $r): $total+=$r['amount']; ?>
-                    <tr>
-                      <td><?= htmlspecialchars($r['expense_name']) ?></td>
-                      <td><?= $r['expense_date'] ?></td>
-                      <td><?= htmlspecialchars($r['note']) ?></td>
-                      <td class="text-right">
-                        <div class="masked-amount-wrapper inline-block" data-expense-id="<?= $r['expense_id'] ?>" data-amount="<?= $r['amount'] ?>" data-currency="<?= htmlspecialchars($claim['currency_code']) ?>">
-                            <?php if ($amounts_revealed): ?>
-                                <span class="revealed-amount">
-                                    <i data-lucide="eye" class="inline-block w-4 h-4"></i>
-                                    <?= number_format($r['amount'],2) ?>
-                                </span>
-                            <?php else: ?>
-                                <span class="masked-amount">
-                                    <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
-                                    ****
-                                </span>
-                            <?php endif; ?>
-                        </div>
-                      </td>
-                    </tr>
-                  <?php endforeach; ?>
-                </tbody>
-              </table>
-</div>
-              <div class="text-right font-semibold mb-6">
-                Total Amount: 
-                <span class="masked-amount-wrapper inline-block ml-2" data-total="true" data-amount="<?= $total ?>" data-currency="<?= htmlspecialchars($claim['currency_code']) ?>">
-                    <?php if ($amounts_revealed): ?>
-                        <span class="revealed-amount">
-                            <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
-                            <?= number_format($total,2) . ' ' . htmlspecialchars($claim['currency_code']) ?>
-                        </span>
-                    <?php else: ?>
-                        <span class="masked-amount">
-                            <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
-                            ****
-                        </span>
-                    <?php endif; ?>
-                </span>
-              </div>
-
-            <h4 class="font-semibold mb-2">Attachments</h4>
-
-            <?php if ($claimEditable): ?>
-            <form method="POST" enctype="multipart/form-data" class="mb-4">
-              <div class="grid grid-cols-4 gap-2 mb-3">
-                <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId ?? '') ?>">
-                <input type="file" name="file" required class="hr-input">
-                <input type="text" name="description" placeholder="Description" class="hr-input">
-                <button type="submit" name="add_attachment" class="ui-button ui-button-primary">Add</button>
-              </div>
-            </form>
-            <?php else: ?>
-            <div class="mb-4 p-3 bg-gray-50 rounded-lg text-gray-600 text-sm flex items-center gap-2">
-                <i data-lucide="lock" class="w-4 h-4"></i>
-                <span>Cannot add attachments to a <strong><?= strtolower($claim['status']) ?></strong> claim.</span>
-            </div>
-            <?php endif; ?>
-
-            <div class="ui-table-scroll">
-              <table class="ui-table">
-                <thead>
-                  <tr>
-                    <th>File Name</th>
-                    <th class="hidden sm:table-cell">Description</th>
-                    <th class="hidden sm:table-cell">Size</th>
-                    <th class="hidden sm:table-cell">Type</th>
-                    <th class="text-center">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <?php if ($attRows): ?>
-                    <?php foreach ($attRows as $r): ?>
-                    <tr>
-                      <td class="break-words">
-                        <div class="sm:block">
-                          <?php if (!empty($r['file_path'])): ?>
-                            <a href="<?= htmlspecialchars(hr3_file_url('claim', (string) $r['attachment_id'])) ?>" target="_blank" rel="noopener" class="text-blue-600 hover:underline">
-                              <?= htmlspecialchars($r['file_name']) ?>
-                            </a>
-                          <?php else: ?>
-                            <?= htmlspecialchars($r['file_name'] ?? '-') ?>
-                          <?php endif; ?>
-                        </div>
-                        <!-- Mobile stacked info -->
-                        <div class="sm:hidden mt-1 text-gray-500 text-sm">
-                          <div>Description: <?= htmlspecialchars($r['description'] ?? '-') ?></div>
-                          <div>Size: <?= number_format($r['file_size']/1024,1) ?> KB</div>
-                          <div>Type: <?= htmlspecialchars($r['file_type'] ?? '-') ?></div>
-                        </div>
-                      </td>
-                      <td class="hidden sm:table-cell"><?= htmlspecialchars($r['description'] ?? '-') ?></td>
-                      <td class="hidden sm:table-cell"><?= number_format($r['file_size']/1024,1) ?> KB</td>
-                      <td class="hidden sm:table-cell"><?= htmlspecialchars($r['file_type'] ?? '-') ?></td>
-                      <td class="text-center whitespace-nowrap">
-                        <?php if (!empty($r['file_path'])): ?>
-                          <a href="<?= htmlspecialchars(hr3_file_url('claim', (string) $r['attachment_id'])) ?>" download class="text-green-600 hover:underline">
-                            Download
-                          </a>
-                        <?php else: ?>
-                          <span class="text-gray-400 italic">Unavailable</span>
-                        <?php endif; ?>
-                      </td>
-                    </tr>
-                    <?php endforeach; ?>
-                  <?php else: ?>
-                    <tr>
-                      <td colspan="5" class="text-center italic">
-                        No attachments found.
-                      </td>
-                    </tr>
-                  <?php endif; ?>
-                </tbody>
-              </table>
-            </div>
-
-         <div class="flex flex-col sm:flex-row sm:justify-end gap-2 mt-6">
-    <a href="claims.php?reset=1" class="ui-button ui-button-secondary w-full sm:w-auto">
-        Back
-    </a>
-
-    <form method="POST" class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-        <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
-
-        <?php $claimButtons = $claimRules ? hr3c_actions($claimRules) : []; ?>
-        <?php if (in_array('submit', $claimButtons, true)): ?>
-            <button type="submit" name="submit_claim" class="ui-button ui-button-primary w-full sm:w-auto">Submit</button>
-        <?php endif; ?>
-        <?php if (in_array('endorse', $claimButtons, true) || in_array('approve', $claimButtons, true)): ?>
-            <input type="text" name="review_note" maxlength="500" placeholder="Note (optional)" aria-label="Note for this decision" class="hr-input">
-        <?php endif; ?>
+    <?php if (in_array('endorse', $claimButtons, true) || in_array('approve', $claimButtons, true)): ?>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="claim_id" value="<?= hr_e((string) $claimId) ?>">
+        <label class="hr-field"><span>Note (optional)</span><input name="review_note" maxlength="500"></label>
         <?php if (in_array('endorse', $claimButtons, true)): ?>
-            <button type="submit" name="endorse_claim" class="ui-button ui-button-primary w-full sm:w-auto" title="Department approval: Finance approves next">Endorse</button>
+          <button class="ui-action ui-action-approve" type="submit" name="endorse_claim" value="1" title="Department approval: Finance approves next">Endorse</button>
         <?php endif; ?>
         <?php if (in_array('approve', $claimButtons, true)): ?>
-            <button type="submit" name="approve_claim" class="ui-button ui-button-primary w-full sm:w-auto" title="Final approval: FIN pays it">Approve</button>
+          <button class="ui-action ui-action-approve" type="submit" name="approve_claim" value="1" title="Final approval: FIN pays it">Approve</button>
         <?php endif; ?>
-        <?php if (in_array('return', $claimButtons, true)): ?>
-            <button type="button" id="returnBtn" class="ui-button ui-button-secondary w-full sm:w-auto">Return for changes</button>
-        <?php endif; ?>
-        <?php if (in_array('reject', $claimButtons, true)): ?>
-            <button type="button" id="rejectBtn" class="ui-button ui-button-danger w-full sm:w-auto">Reject</button>
-        <?php endif; ?>
-        <?php if (in_array('cancel', $claimButtons, true)): ?>
-            <button type="button" id="cancelBtn" class="ui-button ui-button-danger w-full sm:w-auto">Cancel</button>
-        <?php endif; ?>
-    </form>
+      </form>
+    <?php endif; ?>
+
+    <?php if (in_array('return', $claimButtons, true)): ?>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="claim_id" value="<?= hr_e((string) $claimId) ?>">
+        <label class="hr-field"><span>Return for changes: what to fix</span><textarea name="return_note" rows="2" maxlength="500" required></textarea></label>
+        <button class="ui-action ui-action-edit" type="submit" name="return_claim" value="1">Return to employee</button>
+      </form>
+    <?php endif; ?>
+
+    <?php if (in_array('reject', $claimButtons, true)): ?>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="claim_id" value="<?= hr_e((string) $claimId) ?>">
+        <label class="hr-field"><span>Reject: reason</span><textarea name="reject_reason" rows="2" required></textarea></label>
+        <button class="ui-action ui-action-reject" type="submit" name="reject_claim" value="1" data-ui-confirm="Reject claim <?= hr_e($claim['reference_id']) ?>?" data-ui-confirm-message="Rejecting is final." data-ui-confirm-accept="Reject">Reject</button>
+      </form>
+    <?php endif; ?>
+
+    <?php if (in_array('cancel', $claimButtons, true)): ?>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="claim_id" value="<?= hr_e((string) $claimId) ?>">
+        <label class="hr-field"><span>Cancel: reason</span><textarea name="cancel_reason" rows="2" required></textarea></label>
+        <button class="ui-action ui-action-delete" type="submit" name="cancel_claim" value="1" data-ui-confirm="Cancel claim <?= hr_e($claim['reference_id']) ?>?" data-ui-confirm-message="Cancelling is final." data-ui-confirm-accept="Cancel claim">Cancel claim</button>
+      </form>
+    <?php endif; ?>
+
+    <?php if (isset($_SESSION['verification_method'])): ?>
+      <p class="hr-muted" style="margin-top:14px">Verified with <?= $_SESSION['verification_method'] === 'nfc' ? 'your NFC tag' : 'your password' ?>.</p>
+    <?php endif; ?>
+  </aside>
 </div>
-
-            <!-- Cancel Modal -->
-            <div id="cancelModal" class="ui-modal fixed inset-0 bg-black/50 flex items-center justify-center hidden z-50" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="claims-cancelModal-title">
-                <div class="ui-modal-panel bg-white rounded-lg p-6 w-96">
-                    <h3 class="ui-modal-title text-lg font-semibold mb-4" id="claims-cancelModal-title">Cancel Claim</h3>
-                    <form method="POST">
-                        <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
-                        <label class="hr-label">Reason for cancel:</label>
-                        <textarea name="cancel_reason" class="hr-input mb-4" required></textarea>
-                        <div class="ui-modal-footer flex justify-end gap-2">
-                            <button type="button" id="closeCancelModal" class="ui-button ui-button-secondary bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500" data-ui-modal-close="" aria-label="Close">Close</button>
-                            <button type="submit" name="cancel_claim" class="ui-button ui-button-danger bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Confirm Cancel</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-            
-            <!-- Return Modal -->
-            <div id="returnModal" class="ui-modal fixed inset-0 bg-black/50 flex items-center justify-center hidden z-50" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="claims-returnModal-title">
-                <div class="ui-modal-panel bg-white rounded-lg p-6 w-96">
-                    <h3 class="ui-modal-title text-lg font-semibold mb-4" id="claims-returnModal-title">Return for changes</h3>
-                    <form method="POST">
-                        <input type="hidden" name="claim_id" value="<?= htmlspecialchars((string) $claimId) ?>">
-                        <label class="hr-label">What should the employee change?</label>
-                        <textarea name="return_note" class="hr-input mb-4" required></textarea>
-                        <div class="ui-modal-footer flex justify-end gap-2">
-                            <button type="button" onclick="document.getElementById('returnModal').classList.add('hidden')" class="ui-button ui-button-secondary bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500" data-ui-modal-close="" aria-label="Close">Close</button>
-                            <button type="submit" name="return_claim" class="ui-button ui-button-primary bg-gray-700 text-white px-4 py-2 rounded">Return</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-            <script>
-                document.getElementById('returnBtn')?.addEventListener('click', () => document.getElementById('returnModal').classList.remove('hidden'));
-            </script>
-
-            <!-- Reject Modal -->
-            <div id="rejectModal" class="ui-modal fixed inset-0 bg-black/50 flex items-center justify-center hidden z-50" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="claims-rejectModal-title">
-                <div class="ui-modal-panel bg-white rounded-lg p-6 w-96">
-                    <h3 class="ui-modal-title text-lg font-semibold mb-4" id="claims-rejectModal-title">Reject Claim</h3>
-                    <form method="POST">
-                        <input type="hidden" name="claim_id" value="<?= htmlspecialchars($claimId) ?>">
-                        <label class="hr-label">Reason for rejection:</label>
-                        <textarea name="reject_reason" class="hr-input mb-4" required></textarea>
-                        <div class="ui-modal-footer flex justify-end gap-2">
-                            <button type="button" id="closeRejectModal" class="ui-button ui-button-secondary bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500" data-ui-modal-close="" aria-label="Close">Close</button>
-                            <button type="submit" name="reject_claim" class="ui-button ui-button-danger bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700">Confirm Reject</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <script>
-                const cancelBtn = document.getElementById('cancelBtn');
-                const cancelModal = document.getElementById('cancelModal');
-                const closeCancelModal = document.getElementById('closeCancelModal');
-                
-                const rejectBtn = document.getElementById('rejectBtn');
-                const rejectModal = document.getElementById('rejectModal');
-                const closeRejectModal = document.getElementById('closeRejectModal');
-
-                if (cancelBtn) {
-                    cancelBtn.addEventListener('click', () => cancelModal.classList.remove('hidden'));
-                }
-                
-                if (closeCancelModal) {
-                    closeCancelModal.addEventListener('click', () => cancelModal.classList.add('hidden'));
-                }
-                
-                if (rejectBtn) {
-                    rejectBtn.addEventListener('click', () => rejectModal.classList.remove('hidden'));
-                }
-                
-                if (closeRejectModal) {
-                    closeRejectModal.addEventListener('click', () => rejectModal.classList.add('hidden'));
-                }
-                
-                // Close modals when clicking outside
-                window.addEventListener('click', function(event) {
-                    if (event.target === cancelModal) {
-                        cancelModal.classList.add('hidden');
-                    }
-                    if (event.target === rejectModal) {
-                        rejectModal.classList.add('hidden');
-                    }
-                });
-            </script>
-
-            <?php endif; ?>
-          </div>
-        </main>
-      </div>
-    </div>
-</div>
-
-<?php if (!$show_content): ?>
-<!-- Overlay for extra blur effect -->
-<div class="verification-overlay"></div>
 <?php endif; ?>
 
-<?php
-if (isset($_GET['reset'])) {
-  unset($_SESSION['created_claim_id']);
-  header("Location: claims.php");
-  exit;
-}
-?>
-
-<script>
-// Method switching
-function switchMethod(method) {
-    const passwordMethod = document.getElementById('passwordMethod');
-    const nfcMethod = document.getElementById('nfcMethod');
-    const tabPassword = document.getElementById('tabPassword');
-    const tabNfc = document.getElementById('tabNfc');
-    const passwordSelected = method === 'password';
-    tabPassword.setAttribute('aria-pressed', String(passwordSelected));
-    tabNfc.setAttribute('aria-pressed', String(!passwordSelected));
-    passwordMethod.setAttribute('aria-hidden', String(!passwordSelected));
-    nfcMethod.setAttribute('aria-hidden', String(passwordSelected));
-    
-    if (method === 'password') {
-        passwordMethod.classList.remove('hidden');
-        nfcMethod.classList.add('hidden');
-        tabPassword.classList.add('active');
-        tabNfc.classList.remove('active');
-        
-        setTimeout(() => {
-            document.getElementById('userPassword').focus();
-        }, 100);
-        
-        if (window.nfcInterval) {
-            clearInterval(window.nfcInterval);
-            window.nfcInterval = null;
-        }
-    } else {
-        passwordMethod.classList.add('hidden');
-        nfcMethod.classList.remove('hidden');
-        tabPassword.classList.remove('active');
-        tabNfc.classList.add('active');
-        
-        startNfcChecking();
-    }
-    
-    if (typeof lucide !== 'undefined' && lucide.createIcons) {
-        lucide.createIcons();
-    }
-}
-
-// Toggle password visibility for main verification
-function togglePasswordVisibility() {
-    const passwordInput = document.getElementById('userPassword');
-    const eyeIcon = document.getElementById('passwordEye');
-    
-    if (passwordInput.type === 'password') {
-        passwordInput.type = 'text';
-        eyeIcon.setAttribute('data-lucide', 'eye-off');
-    } else {
-        passwordInput.type = 'password';
-        eyeIcon.setAttribute('data-lucide', 'eye');
-    }
-    
-    if (typeof lucide !== 'undefined' && lucide.createIcons) {
-        lucide.createIcons();
-    }
-}
-
-// Toggle money password visibility
-function toggleMoneyPasswordVisibility() {
-    const passwordInput = document.getElementById('moneyPassword');
-    const eyeIcon = document.getElementById('moneyPasswordEye');
-    
-    if (passwordInput.type === 'password') {
-        passwordInput.type = 'text';
-        eyeIcon.setAttribute('data-lucide', 'eye-off');
-    } else {
-        passwordInput.type = 'password';
-        eyeIcon.setAttribute('data-lucide', 'eye');
-    }
-    
-    if (typeof lucide !== 'undefined' && lucide.createIcons) {
-        lucide.createIcons();
-    }
-}
-
-// NFC checking
-let nfcRetryCount = 0;
-const maxNfcRetries = 20;
-
-function startNfcChecking() {
-    if (window.nfcInterval) {
-        clearInterval(window.nfcInterval);
-    }
-    
-    nfcRetryCount = 0;
-    
-    window.nfcInterval = setInterval(() => {
-        if (nfcRetryCount >= maxNfcRetries) {
-            clearInterval(window.nfcInterval);
-            document.getElementById('nfcRetryIndicator').innerHTML = 'Verification timeout - please try again';
-            document.getElementById('nfcRetryIndicator').classList.add('text-red-600');
-            return;
-        }
-        
-        nfcRetryCount++;
-        document.getElementById('nfcRetryIndicator').innerHTML = `Checking for NFC... (${nfcRetryCount}/${maxNfcRetries})`;
-        
-        fetch('<?= app_url() ?>/include/check_nfc_status.php?t=' + Date.now())
-            .then(response => response.json())
-            .then(data => {
-                if (data.valid) {
-                    clearInterval(window.nfcInterval);
-                    document.getElementById('nfcRetryIndicator').innerHTML = 'NFC verified! Redirecting...';
-                    document.getElementById('nfcRetryIndicator').classList.add('text-green-600');
-                    setTimeout(() => window.location.reload(), 500);
-                }
-            })
-            .catch(error => console.error('Error:', error));
-    }, 3000);
-}
-
-// Money masking functionality
-let currentAmountContext = null;
-let moneyRevealTimeout = null;
-
-// Show money verification modal for single amount
-function showMoneyModal(amount, currency, element) {
-    currentAmountContext = {
-        amount: amount,
-        currency: currency,
-        element: element,
-        mode: 'single'
-    };
-    
-    document.getElementById('moneyModalTitle').textContent = 'Verify to View Amount';
-    document.getElementById('moneyModalDescription').textContent = 'Enter your password to reveal this amount';
-    document.getElementById('moneyPassword').value = '';
-    document.getElementById('moneyErrorMsg').classList.add('hidden');
-    
-    document.getElementById('moneyVerifyModal').classList.add('show');
-    document.body.classList.add('modal-open');
-    
-    setTimeout(() => {
-        document.getElementById('moneyPassword').focus();
-    }, 300);
-}
-
-// Show reveal all modal
-function showRevealAllModal() {
-    currentAmountContext = {
-        mode: 'all'
-    };
-    
-    document.getElementById('moneyModalTitle').textContent = 'Verify to Reveal All Amounts';
-    document.getElementById('moneyModalDescription').textContent = 'Enter your password to reveal all claim amounts';
-    document.getElementById('moneyPassword').value = '';
-    document.getElementById('moneyErrorMsg').classList.add('hidden');
-    
-    document.getElementById('moneyVerifyModal').classList.add('show');
-    document.body.classList.add('modal-open');
-    
-    setTimeout(() => {
-        document.getElementById('moneyPassword').focus();
-    }, 300);
-}
-
-// Hide money modal
-function hideMoneyModal() {
-    document.getElementById('moneyVerifyModal').classList.remove('show');
-    document.body.classList.remove('modal-open');
-    currentAmountContext = null;
-    
-    if (moneyRevealTimeout) {
-        clearTimeout(moneyRevealTimeout);
-    }
-}
-
-// Hide all amounts
-async function hideAllAmounts() {
-    try {
-        const response = await fetch('hide_all_amounts.php', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            }
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-            // Reload the page to update all amounts
-            window.location.reload();
-        }
-    } catch (error) {
-        console.error('Error:', error);
-    }
-}
-
-// Verify money password
-async function verifyMoneyPassword() {
-    const password = document.getElementById('moneyPassword').value;
-    const errorMsg = document.getElementById('moneyErrorMsg');
-    const verifyBtn = document.getElementById('verifyMoneyBtn');
-    if (verifyBtn.disabled) return;
-    
-    if (!password) {
-        errorMsg.textContent = 'Please enter your password';
-        errorMsg.classList.remove('hidden');
-        return;
-    }
-    
-    if (!currentAmountContext) {
-        hideMoneyModal();
-        return;
-    }
-    
-    // Disable button and show loading
-    verifyBtn.disabled = true;
-    verifyBtn.innerHTML = '<i data-lucide="loader" class="inline-block mr-2 h-4 w-4 animate-spin"></i> Verifying...';
-    
-    try {
-        const response = await fetch('verify_money_password.php', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                password: password
-            })
-        });
-        
-        const data = await response.json();
-        
-        if (data.valid) {
-            if (currentAmountContext.mode === 'all') {
-                // Reveal all amounts
-                const allResponse = await fetch('reveal_all_amounts.php', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    }
-                });
-                
-                const allData = await allResponse.json();
-                
-                if (allData.success) {
-                    // Reload the page to show all amounts revealed
-                    window.location.reload();
-                }
-            } else {
-                // Password correct - reveal single amount
-                const wrapper = currentAmountContext.element;
-                const amount = currentAmountContext.amount;
-                const currency = currentAmountContext.currency;
-                
-                // Format amount
-                const formattedAmount = new Intl.NumberFormat('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                }).format(amount);
-                
-                // Replace masked content with revealed amount
-                if (wrapper.dataset.total === 'true') {
-                    wrapper.innerHTML = `
-                        <span class="revealed-amount">
-                            <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i>
-                            ${formattedAmount} ${currency}
-                        </span>
-                    `;
-                } else {
-                    wrapper.innerHTML = `
-                        <span class="revealed-amount">
-                            <i data-lucide="eye" class="inline-block w-4 h-4"></i>
-                            ${formattedAmount}
-                        </span>
-                    `;
-                }
-                
-                // Auto-hide after 30 seconds
-                if (moneyRevealTimeout) {
-                    clearTimeout(moneyRevealTimeout);
-                }
-                
-                moneyRevealTimeout = setTimeout(() => {
-                    if (wrapper) {
-                        if (wrapper.dataset.total === 'true') {
-                            wrapper.innerHTML = `
-                                <span class="masked-amount">
-                                    <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
-                                    ****
-                                </span>
-                            `;
-                        } else {
-                            wrapper.innerHTML = `
-                                <span class="masked-amount">
-                                    <i data-lucide="eye-off" class="inline-block w-4 h-4"></i>
-                                    ****
-                                </span>
-                            `;
-                        }
-                        
-                        if (typeof lucide !== 'undefined' && lucide.createIcons) {
-                            lucide.createIcons();
-                        }
-                    }
-                }, 30000); // 30 seconds
-                
-                hideMoneyModal();
-            }
-        } else {
-            // Password incorrect
-            errorMsg.textContent = 'Incorrect password. Please try again.';
-            errorMsg.classList.remove('hidden');
-            document.getElementById('moneyPassword').value = '';
-            document.getElementById('moneyPassword').focus();
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        errorMsg.textContent = 'An error occurred. Please try again.';
-        errorMsg.classList.remove('hidden');
-    } finally {
-        // Re-enable button
-        verifyBtn.disabled = false;
-        verifyBtn.innerHTML = '<i data-lucide="unlock" class="inline-block mr-2 h-4 w-4"></i> Verify & Reveal Amount';
-        
-        if (typeof lucide !== 'undefined' && lucide.createIcons) {
-            lucide.createIcons();
-        }
-    }
-}
-
-// Handle reveal all button in modal
-document.getElementById('verifyAllMoneyBtn')?.addEventListener('click', function() {
-    if (currentAmountContext) {
-        currentAmountContext.mode = 'all';
-        verifyMoneyPassword();
-    }
-});
-
-// Caps Lock detection
-document.getElementById('userPassword')?.addEventListener('keyup', function(e) {
-    const capsWarning = document.getElementById('capsWarning');
-    const isCapsOn = e.getModifierState && e.getModifierState('CapsLock');
-    capsWarning.classList.toggle('hidden', !isCapsOn);
-});
-
-document.getElementById('moneyPassword')?.addEventListener('keyup', function(e) {
-    const capsWarning = document.getElementById('moneyCapsWarning');
-    const isCapsOn = e.getModifierState && e.getModifierState('CapsLock');
-    capsWarning.classList.toggle('hidden', !isCapsOn);
-});
-
-// Attach click handlers to masked amount wrappers
-document.addEventListener('DOMContentLoaded', function() {
-    function attachMoneyClickHandlers() {
-        document.querySelectorAll('.masked-amount-wrapper .masked-amount').forEach(element => {
-            element.addEventListener('click', function(e) {
-                e.stopPropagation();
-                const wrapper = this.closest('.masked-amount-wrapper');
-                const amount = wrapper.dataset.amount;
-                const currency = wrapper.dataset.currency;
-                showMoneyModal(amount, currency, wrapper);
-            });
-        });
-    }
-    
-    attachMoneyClickHandlers();
-    
-    // Verify button click handler
-    document.getElementById('moneyPasswordForm').addEventListener('submit', function(event) {
-        event.preventDefault();
-        verifyMoneyPassword();
-    });
-    
-    // Close modal on backdrop click
-    const backdrop = document.querySelector('.money-verify-modal .modal-backdrop');
-    if (backdrop) {
-        backdrop.addEventListener('click', hideMoneyModal);
-    }
-    
-    if (typeof lucide !== 'undefined' && lucide.createIcons) {
-        lucide.createIcons();
-    }
-});
-
-// Prevent form double submission for main verification
-document.getElementById('passwordForm')?.addEventListener('submit', function() {
-    const btn = document.getElementById('verifyPasswordBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<i data-lucide="loader" class="mr-2 h-4 w-4 animate-spin"></i> Verifying...';
-    
-    if (typeof lucide !== 'undefined' && lucide.createIcons) {
-        lucide.createIcons();
-    }
-});
-
-// Clean up on page unload
-window.addEventListener('beforeunload', function() {
-    if (window.nfcInterval) {
-        clearInterval(window.nfcInterval);
-    }
-    if (moneyRevealTimeout) {
-        clearTimeout(moneyRevealTimeout);
-    }
-});
-</script>
-
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>

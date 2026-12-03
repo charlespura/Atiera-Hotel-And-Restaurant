@@ -476,9 +476,9 @@ A malicious web page can make a signed-in admin's browser submit these forms wit
 
 ### M6. Claim amounts can be revealed without the password
 
-[public/claims/reveal_all_amounts.php](../public/claims/reveal_all_amounts.php) sets `$_SESSION['amounts_revealed'] = true` for any signed-in user without checking the password. That defeats `verify_money_password.php`.
+`public/claims/reveal_all_amounts.php` set `$_SESSION['amounts_revealed'] = true` for any signed-in user without checking the password. That defeated `verify_money_password.php`.
 
-**Fix:** set the flag only inside `verify_money_password.php` after `password_verify()` succeeds, and delete `reveal_all_amounts.php`.
+**Fixed:** "Show amounts" is a form on each claims page; `hr3c_amounts_post()` in [app/Support/hr3/claims_lock.php](../app/Support/hr3/claims_lock.php) sets the flag only after `password_verify()` succeeds. `reveal_all_amounts.php`, `hide_all_amounts.php` and `verify_money_password.php` are deleted.
 
 ### M7. TLS certificate checks turned off
 

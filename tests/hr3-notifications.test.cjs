@@ -180,9 +180,8 @@ test('claim messages read naturally', (t) => {
 test('submitted claims go to claim approvers, and decisions to the employee, from every channel', () => {
     const calls = {
         // file: [submitted, decided]
-        // Both claim pages use app/Support/hr3/claims.php: submitted (to the department), approved, rejected, cancelled.
+        // The claim page uses app/Support/hr3/claims.php: submitted (to the department), approved, rejected, cancelled.
         'public/claims/claims.php': [0, 0],
-        'public/claims/viewAssignClaim.php': [0, 0],
         'app/Support/hr3/claims.php': [1, 3],
     };
     for (const [file, [submitted, decided]] of Object.entries(calls)) {
