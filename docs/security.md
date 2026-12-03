@@ -8,7 +8,7 @@ This document summarizes the security features and security concerns visible in 
 
 Staff sign-in is described in full in [login-security.md](login-security.md). In short:
 
-- Password, passkey, Remember me, Quick sign-in and QR sign-in all finish in `hr3_auth_complete_login()` (`app/Support/login_security.php`), which issues a new session ID.
+- Password, passkey, Remember me, Quick sign-in and QR sign-in all finish in `app_auth_complete_login()` (`app/Support/login_security.php`), which issues a new session ID.
 - Separate locks per account (5 wrong passwords or codes in 5 minutes) and per IP address (30 failures in 15 minutes); reCAPTCHA after 2 failures.
 - The password is checked before any account state is shown; unknown names take as long as wrong passwords.
 - 2FA (authenticator app, single-use codes, recovery codes) on every password sign-in when it is on; required for Super Admin, Admin, HR3 Admin, Finance, Finance Manager, Accountant and Payroll Officer.

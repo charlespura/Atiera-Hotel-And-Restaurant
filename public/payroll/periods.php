@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr4.php';
-require_once HR3_ROOT . '/app/Support/fin.php'; // approved payroll is paid in FIN → Payments
+require_once APP_ROOT . '/app/Support/hr4.php';
+require_once APP_ROOT . '/app/Support/fin.php'; // approved payroll is paid in FIN → Payments
 hr_require_any('payroll.run', 'payroll.approve', 'payroll.release');
 
 $me = hr_me();
@@ -136,17 +136,17 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
     <?php endif; ?>
     <?php $pool = $period['run_type'] === 'Regular' ? hr_one('SELECT * FROM service_charge_pools WHERE period_id = ?', [$period['period_id']]) : null;
           if ($pool && (float) $pool['available'] > 0): ?>
-      <div class="hr-alert hr-alert-info">Service charge (RA 11360): <?= hr_money($pool['distributed']) ?> shared among <?= (int) $pool['covered_count'] ?> covered employee(s) by days worked (<?= hr_money($pool['per_day']) ?> a day)<?= (float) $pool['carried'] > 0 ? '; ' . hr_money($pool['carried']) . ' waits for the next payroll' : '' ?>. <a href="<?= hr_e(hr3_url('/payroll/serviceCharge.php?period=' . rawurlencode($period['period_id']))) ?>">Details</a></div>
+      <div class="hr-alert hr-alert-info">Service charge (RA 11360): <?= hr_money($pool['distributed']) ?> shared among <?= (int) $pool['covered_count'] ?> covered employee(s) by days worked (<?= hr_money($pool['per_day']) ?> a day)<?= (float) $pool['carried'] > 0 ? '; ' . hr_money($pool['carried']) . ' waits for the next payroll' : '' ?>. <a href="<?= hr_e(app_url('/payroll/serviceCharge.php?period=' . rawurlencode($period['period_id']))) ?>">Details</a></div>
     <?php endif; ?>
     <?php if ($period['run_type'] === 'Regular' && in_array($period['status'], ['Open', 'Computed'], true)):
-          // The HR3 → HR4 hand-off: has HR closed the attendance cut-off for these dates? (app/Support/hr3_cutoff.php)
-          require_once HR3_ROOT . '/app/Support/hr3_cutoff.php';
+          // The HR3 → HR4 hand-off: has HR closed the attendance cut-off for these dates? (app/Support/hr3/cutoff.php)
+          require_once APP_ROOT . '/app/Support/hr3/cutoff.php';
           [$cutoffTone, $cutoffText] = hr3_cutoff_payroll_status($period['start_date'], $period['end_date']); ?>
-      <div class="hr-alert hr-alert-<?= $cutoffTone ?>"><?= hr_e($cutoffText) ?> <a href="<?= hr_e(hr3_url('/timesheet/cutoff.php?start=' . rawurlencode($period['start_date']))) ?>">Cut-off checklist</a></div>
+      <div class="hr-alert hr-alert-<?= $cutoffTone ?>"><?= hr_e($cutoffText) ?> <a href="<?= hr_e(app_url('/timesheet/cutoff.php?start=' . rawurlencode($period['start_date']))) ?>">Cut-off checklist</a></div>
     <?php endif; ?>
     <?php if ($period['run_type'] !== 'Regular'): ?>
     <?php elseif ($pendingTimesheets && in_array($period['status'], ['Open', 'Computed'], true)): ?>
-      <div class="hr-alert hr-alert-warning"><?= $pendingTimesheets ?> HR3 timesheet(s) in this period are still Pending and will not be paid. Approve them in <a href="<?= hr_e(hr3_url('/timesheet/timesheet.php')) ?>">Timesheet</a>, then compute again.</div>
+      <div class="hr-alert hr-alert-warning"><?= $pendingTimesheets ?> HR3 timesheet(s) in this period are still Pending and will not be paid. Approve them in <a href="<?= hr_e(app_url('/timesheet/timesheet.php')) ?>">Timesheet</a>, then compute again.</div>
     <?php endif; ?>
     <form method="post" class="hr-actions" style="margin-top:12px"><?= hr_csrf_field() ?><input type="hidden" name="id" value="<?= hr_e($period['period_id']) ?>">
       <?php if (in_array($period['status'], ['Open', 'Computed'], true) && hr_can('payroll.run')): ?><button class="ui-button ui-button-primary" name="action" value="compute"><?= $period['status'] === 'Open' ? ($period['run_type'] === '13th Month' ? 'Compute 13th-month pay' : 'Compute payroll from HR3') : 'Recompute' ?></button><?php endif; ?>
@@ -156,7 +156,7 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
       <?php if ($period['status'] === 'Computed' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-primary" name="action" value="approve" <?= $period['computed_by'] === $me['user_id'] ? 'disabled title="You computed it"' : '' ?>>Approve</button><?php endif; ?>
       <?php if ($period['status'] === 'Approved' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-secondary" name="action" value="reopen">Send back</button><?php endif; ?>
       <?php if ($period['status'] === 'Approved'): $voucher = hr_one("SELECT voucher_id, voucher_no FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$period['period_id']]); ?>
-        <?php if (hr_can('disbursement.release')): ?><a class="ui-button ui-button-primary" href="<?= hr_e(hr3_url('/financials/payables.php' . ($voucher ? '?voucher=' . rawurlencode($voucher['voucher_id']) : ''))) ?>">Release in FIN → Payments</a>
+        <?php if (hr_can('disbursement.release')): ?><a class="ui-button ui-button-primary" href="<?= hr_e(app_url('/financials/payables.php' . ($voucher ? '?voucher=' . rawurlencode($voucher['voucher_id']) : ''))) ?>">Release in FIN → Payments</a>
         <?php else: ?><span class="hr-muted">Waiting for Finance to release it in FIN<?= $voucher ? ' (' . hr_e($voucher['voucher_no']) . ')' : '' ?>.</span><?php endif; ?>
       <?php endif; ?>
     </form>
@@ -184,7 +184,7 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
         <td data-label="Gross" class="hr-num"><?= hr_money($p['gross_pay']) ?></td>
         <td data-label="Deductions" class="hr-num"><?= hr_money($p['total_deductions']) ?></td>
         <td data-label="Net" class="hr-num"><strong><?= hr_money($p['net_pay']) ?></strong></td>
-        <td data-label=""><a class="ui-action" href="<?= hr_e(hr3_url('/ess/payslips.php?id=' . rawurlencode($p['payslip_id']))) ?>">Payslip</a></td>
+        <td data-label=""><a class="ui-action" href="<?= hr_e(app_url('/ess/payslips.php?id=' . rawurlencode($p['payslip_id']))) ?>">Payslip</a></td>
       </tr>
     <?php endforeach; ?>
     <?php if (!$payslips) echo hr_empty(9, $period['status'] === 'Open' ? 'Not computed yet.' : 'No employees with a salary in this period.'); ?>

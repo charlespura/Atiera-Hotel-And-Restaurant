@@ -4,7 +4,7 @@
  * Only files registered in site_photos under private storage site/ are served; nothing else can be read here.
  */
 require_once __DIR__ . '/../../bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/site.php';
+require_once APP_ROOT . '/app/Support/site.php';
 
 $file = (string) ($_GET['f'] ?? '');
 if (!preg_match('~^site/\d{4}/[a-f0-9]{32}\.jpg$~', $file) || !hr_val('SELECT 1 FROM site_photos WHERE file = ? LIMIT 1', [$file])) {

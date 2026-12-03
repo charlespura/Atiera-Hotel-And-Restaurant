@@ -122,7 +122,7 @@ function hr_hr3_scope(): string
 }
 
 /** Effective permissions for a user without a web session (cron, CLI), e.g. to check claims.pay. */
-function hr3_permissions_for_user(mysqli $mainConn, string $userId): array
+function app_permissions_for_user(mysqli $mainConn, string $userId): array
 {
     try {
         return hr_load_access($mainConn, $userId)['permissions'];
@@ -272,7 +272,7 @@ function hr_require_any(string ...$permissions): void
 function hr_forbidden(string $message = 'You do not have permission to open this page or do this action.'): void
 {
     http_response_code(403);
-    $home = function_exists('hr3_url') ? hr3_url('/timesheet/dashboard.php') : '/';
+    $home = function_exists('app_url') ? app_url('/timesheet/dashboard.php') : '/';
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Access denied</title>'
         . '<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f5f7fb;color:#18202f}'
         . '@media (prefers-color-scheme:dark){body{background:#0f1520;color:#e7ecf3}}main{max-width:420px;padding:24px;text-align:center}'

@@ -212,7 +212,7 @@ function hr1_hire(string $applicationId): array
 
         // HR3 leave balances for this year: the yearly credit of each yearly leave type that fits the employee's gender
         // and needs no months of service yet (SIL after 12 months, solo parent after 6: given at the next leave year).
-        // Per-event types (maternity, paternity) and leave without pay need no balance (app/Support/hr3_leave.php).
+        // Per-event types (maternity, paternity) and leave without pay need no balance (app/Support/hr3/leave.php).
         hr_exec("INSERT IGNORE INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days, created_at, updated_at)
                  SELECT ?, leave_type_id, YEAR(CURDATE()), COALESCE(max_days_per_year, 0), 0, NOW(), NOW() FROM leave_types
                   WHERE (gender = 'Both' OR gender = ?) AND balance_rule = 'yearly' AND min_service_months = 0",

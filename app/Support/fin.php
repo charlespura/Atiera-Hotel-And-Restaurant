@@ -720,7 +720,7 @@ function erp_doc_url(string $type, string $id): string
         'fleet_fuel_logs' => '/fleet/costs.php?tab=fuel&id=',
         default => '/logistics/documents.php?q=',
     };
-    return hr3_url($path . rawurlencode($id));
+    return app_url($path . rawurlencode($id));
 }
 
 /**

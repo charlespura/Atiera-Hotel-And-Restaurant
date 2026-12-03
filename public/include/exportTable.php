@@ -6,7 +6,7 @@
  * hr_export_reports() can be exported this way.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/export.php';
+require_once APP_ROOT . '/app/Support/export.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     http_response_code(405);
@@ -29,7 +29,7 @@ if (!is_array($payload) || !is_array($payload['columns'] ?? null) || !is_array($
 }
 
 // The page the table is on, as a path under public/ (e.g. "timeAndattendance/time.php").
-$base = hr3_url('');
+$base = app_url('');
 $path = (string) parse_url((string) ($payload['page'] ?? ''), PHP_URL_PATH);
 if ($base !== '' && strpos($path, $base . '/') === 0) {
     $path = substr($path, strlen($base));

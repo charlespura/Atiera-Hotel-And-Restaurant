@@ -9,7 +9,7 @@
  *   HR3  participants on approved leave that day are not added; shift clashes are shown.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/workforce.php'; // hr.php + FIN budget helpers + HR3 leave check
+require_once APP_ROOT . '/app/Support/workforce.php'; // hr.php + FIN budget helpers + HR3 leave check
 hr_require_any('training.session.manage', 'training.attendance.mark');
 
 $me = hr_me();
@@ -211,7 +211,7 @@ $sessions = hr_all(
       <dt>Cost (FIN)</dt><dd><?= hr_money($session['estimated_cost']) ?> estimated · <?= $bill ? 'billed ' . hr_e($bill['bill_no']) . ' ' . hr_money($bill['gross_amount']) . ' ' . hr_badge($bill['status'] === 'Open' ? 'Unpaid' : $bill['status']) : 'committed against the 5800 training budget' ?>
         <?= $session['budget_override_reason'] ? '<br>' . hr_badge('Over budget') . ' <small class="hr-muted">' . hr_e($session['budget_override_reason']) . '</small>' : '' ?></dd><?php endif; ?></dl>
   <?php if ($session['description']): ?><p class="hr-muted"><?= hr_e($session['description']) ?></p><?php endif; ?>
-  <?php if ($conflicts): ?><div class="hr-alert hr-alert-warning" style="margin:12px 0">HR3 schedule conflicts: <?= count($conflicts) ?> participant(s) have a shift during this session. Update their shift in <a href="<?= hr_e(hr3_url('/shift/assignShift.php')) ?>">Shift &amp; Schedule</a>.</div><?php endif; ?>
+  <?php if ($conflicts): ?><div class="hr-alert hr-alert-warning" style="margin:12px 0">HR3 schedule conflicts: <?= count($conflicts) ?> participant(s) have a shift during this session. Update their shift in <a href="<?= hr_e(app_url('/shift/assignShift.php')) ?>">Shift &amp; Schedule</a>.</div><?php endif; ?>
 
   <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="id" value="<?= hr_e($session['session_id']) ?>"><input type="hidden" name="action" value="attendance">
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Participant</th><th>HR3 shift</th><th>Attendance</th><th>Feedback</th><?php if ($canManage): ?><th></th><?php endif; ?></tr></thead><tbody>

@@ -12,15 +12,15 @@ const xampp = '/Applications/XAMPP/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-// Runs hr3_app_origin() in a folder without a .env, so only the given settings apply.
+// Runs app_app_origin() in a folder without a .env, so only the given settings apply.
 function origin(t, settings, host) {
     const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-email-links-'));
     try {
         const result = spawnSync(php, ['-r', `
-            define('HR3_ROOT', getenv('HR_TEST_EMPTY_ROOT'));
+            define('APP_ROOT', getenv('HR_TEST_EMPTY_ROOT'));
             require getenv('HR_TEST_ROOT') . '/app/Support/env.php';
             $_SERVER['HTTP_HOST'] = getenv('HR_TEST_HOST');
-            echo hr3_app_origin();`], {
+            echo app_app_origin();`], {
             encoding: 'utf8',
             env: { PATH: process.env.PATH, HR_TEST_ROOT: root, HR_TEST_EMPTY_ROOT: empty, HR_TEST_HOST: host, ...settings },
         });
@@ -38,7 +38,7 @@ function origin(t, settings, host) {
 test('a faked Host header cannot change the address in emailed links', (t) => {
     const configured = origin(t, { APP_ENV: 'production', BASE_URL: 'https://hotel.example.com/ignored/path' }, 'evil.test');
     if (configured === null) return;
-    assert.equal(configured, 'https://hotel.example.com', 'BASE_URL wins; its path is dropped because hr3_url() adds the folder');
+    assert.equal(configured, 'https://hotel.example.com', 'BASE_URL wins; its path is dropped because app_url() adds the folder');
     assert.equal(origin(t, { APP_ENV: 'production' }, 'evil.test'), 'https://hr3.atierahotelandrestaurant.com',
         'production without BASE_URL uses the known site address, not the request');
     assert.equal(origin(t, { APP_ENV: 'production', BASE_URL: 'javascript:alert(1)' }, 'evil.test'), 'https://hr3.atierahotelandrestaurant.com',
@@ -66,10 +66,10 @@ test('no emailed link is built from the Host header', () => {
         'app/Http/Controllers/Auth/LoginController.php']) {
         assert.doesNotMatch(read(file), /\$_SERVER\['HTTP_HOST'\]/, `${file} must not read the Host header`);
     }
-    assert.match(read('public/user/forgotPassword.php'), /\$resetLink = hr3_app_origin\(\) \. hr3_url\('\/user\/forgotPassword\.php\?token=/);
-    assert.match(read('public/user/createUser.php'), /\$verification_link = hr3_app_origin\(\) \. hr3_url\('\/user\/verify-email\.php\?token=/);
-    assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /\$verification_link = hr3_app_origin\(\) \. hr3_url\('\/user\/verify-email\.php\?token=/);
-    assert.match(read('app/Support/hr.php'), /return hr3_app_origin\(\) \. hr3_url\(\$path\);/);
+    assert.match(read('public/user/forgotPassword.php'), /\$resetLink = app_app_origin\(\) \. app_url\('\/user\/forgotPassword\.php\?token=/);
+    assert.match(read('public/user/createUser.php'), /\$verification_link = app_app_origin\(\) \. app_url\('\/user\/verify-email\.php\?token=/);
+    assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /\$verification_link = app_app_origin\(\) \. app_url\('\/user\/verify-email\.php\?token=/);
+    assert.match(read('app/Support/hr.php'), /return app_app_origin\(\) \. app_url\(\$path\);/);
 });
 
 test('the staff reset form gives the same answer for known and unknown emails', () => {

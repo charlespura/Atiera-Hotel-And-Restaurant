@@ -6,7 +6,7 @@
  * Settings → Export protection, key "diagnostics").
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/diagnostics.php';
+require_once APP_ROOT . '/app/Support/diagnostics.php';
 hr_require('diagnostic.bill');
 
 $from = hr_date_in('from');
@@ -67,7 +67,7 @@ $filterLabels = array_filter([
 
 $export = strtolower(hr_get('export'));
 if (in_array($export, ['csv', 'xlsx'], true)) {
-    require_once HR3_ROOT . '/app/Support/export.php';
+    require_once APP_ROOT . '/app/Support/export.php';
     $ctx = hr_export_begin('diagnostics', $export, 'Diagnostic & SOA ledger');
     $rows = array_map(static fn ($r) => [$r['ref_no'], $r['patient_name'], $r['cost_center'], $r['branch_name'], $r['schedule_date'], $r['actual_checkup_date'] ?? '',
         $r['status'], $r['soa_ref'] ?? '', $r['soa_date'] ?? '', $r['soa_amount'] !== null && $r['status'] === DIAG_BILLED ? number_format((float) $r['soa_amount'], 2, '.', '') : '',
@@ -102,7 +102,7 @@ $exportUrl = static fn (string $format) => hr_self(array_filter(['from' => $from
   <div class="hr-stat"><div class="hr-stat-label">Total requests (filtered)</div><div class="hr-stat-value"><?= (int) $totals['total'] ?></div></div>
   <div class="hr-stat"><div class="hr-stat-label">Completed / billed check-ups</div><div class="hr-stat-value"><?= (int) $totals['done'] ?></div></div>
   <div class="hr-stat"><div class="hr-stat-label">Unbilled (pending HR SOA)</div><div class="hr-stat-value"><?= (int) $totals['unbilled'] ?></div>
-    <?php if ($totals['unbilled']): ?><div class="hr-stat-note"><a class="hr-link" href="<?= hr_e(hr3_url('/diagnostics/requests.php') . '?status=' . rawurlencode(DIAG_COMPLETED)) ?>">Encode SOAs →</a></div><?php endif; ?></div>
+    <?php if ($totals['unbilled']): ?><div class="hr-stat-note"><a class="hr-link" href="<?= hr_e(app_url('/diagnostics/requests.php') . '?status=' . rawurlencode(DIAG_COMPLETED)) ?>">Encode SOAs →</a></div><?php endif; ?></div>
   <div class="hr-stat"><div class="hr-stat-label">Total billed SOA amount</div><div class="hr-stat-value"><?= hr_money($totals['billed']) ?></div></div>
 </div>
 
@@ -139,7 +139,7 @@ $exportUrl = static fn (string $format) => hr_self(array_filter(['from' => $from
   <div class="hr-card-title"><span class="dg-ct"><i data-lucide="table" class="w-4 h-4"></i> Detailed diagnostic &amp; SOA ledger</span> <small><?= count($ledger) ?> request<?= count($ledger) === 1 ? '' : 's' ?><?= count($ledger) === 1000 ? ' (first 1,000; narrow the filters)' : '' ?></small></div>
   <div class="ui-table-scroll"><table class="ui-table dg-list"><thead><tr><th>Ref #</th><th>Patient name</th><th>Cost center</th><th>Diagnostic branch</th><th>Sched date</th><th>Actual check-up</th><th>Status</th><th>SOA ref #</th><th>SOA date</th><th class="hr-num">Amount (PHP)</th><th>Due date</th></tr></thead><tbody>
   <?php foreach ($ledger as $r): ?>
-    <tr><td data-label="Ref #"><a class="hr-link" href="<?= hr_e(hr3_url('/diagnostics/requests.php') . '?id=' . rawurlencode($r['request_id'])) ?>"><?= hr_e($r['ref_no']) ?></a></td>
+    <tr><td data-label="Ref #"><a class="hr-link" href="<?= hr_e(app_url('/diagnostics/requests.php') . '?id=' . rawurlencode($r['request_id'])) ?>"><?= hr_e($r['ref_no']) ?></a></td>
       <td data-label="Patient"><?= hr_e($r['patient_name']) ?></td><td data-label="Cost center"><?= hr_e($r['cost_center']) ?></td><td data-label="Branch"><?= hr_e($r['branch_name']) ?></td>
       <td data-label="Sched date" class="dg-nowrap"><?= hr_e($r['schedule_date']) ?></td><td data-label="Actual check-up" class="dg-nowrap"><?= hr_e($r['actual_checkup_date'] ?? '-') ?></td>
       <td data-label="Status"><?= hr_badge($r['status']) ?></td><td data-label="SOA ref #"><?= hr_e($r['soa_ref'] ?? '-') ?></td><td data-label="SOA date" class="dg-nowrap"><?= hr_e($r['soa_date'] ?? '-') ?></td>

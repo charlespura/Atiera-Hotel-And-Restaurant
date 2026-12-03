@@ -7,7 +7,7 @@
  *   30 days ahead; an expired registration, insurance or license blocks dispatch.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/log2.php';
+require_once APP_ROOT . '/app/Support/log2.php';
 hr_require('vehicle.manage');
 
 $me = hr_me();

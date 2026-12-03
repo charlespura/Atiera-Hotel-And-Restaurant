@@ -1,8 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/navigation.php';
-
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
@@ -17,7 +15,7 @@ require_once __DIR__ . '/../../app/Services/Mail/account-verification.php';
 
 // Face reference photos are stored privately and checked by the local Python face service (no outside service).
 require_once __DIR__ . '/../../app/Support/env.php';
-require_once __DIR__ . '/../../app/Support/hr3_files.php';
+require_once __DIR__ . '/../../app/Support/hr3/files.php';
 require_once __DIR__ . '/../../app/Support/face_service.php';
 
 // Display message from session if exists
@@ -95,8 +93,8 @@ try {
 
         // Send email verification
         if ($email) {
-            // The site address comes from BASE_URL in .env, never from the request's Host header (see hr3_app_origin()).
-            $verification_link = hr3_app_origin() . hr3_url('/user/verify-email.php?token=' . urlencode($verification_token));
+            // The site address comes from BASE_URL in .env, never from the request's Host header (see app_app_origin()).
+            $verification_link = app_app_origin() . app_url('/user/verify-email.php?token=' . urlencode($verification_token));
 
             // Send verification email
             $emailSent = sendVerificationEmail($email, $username, $verification_link);
@@ -367,7 +365,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                     <!-- Preview -->
                     <div class="flex-shrink-0">
                       <div class="relative group">
-                        <img id="profile_preview" src="<?= hr3_url() ?>/picture/placeholder.jpg"
+                        <img id="profile_preview" src="<?= app_url() ?>/picture/placeholder.jpg"
                              class="w-32 h-32 rounded-2xl object-cover border-2 border-gray-200 shadow-lg group-hover:border-blue-300 transition-all duration-300"
                              alt="Profile Preview">
                         <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 rounded-2xl transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">

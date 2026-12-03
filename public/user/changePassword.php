@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 ?>
@@ -47,13 +47,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 hr_exec("UPDATE users SET password_hash = ? WHERE user_id = ?", [$newHash, (string) $user_id]);
                 // Every other browser is signed out and "Remember me" stops everywhere (app/Support/login_security.php).
-                require_once HR3_ROOT . '/app/Support/login_security.php';
-                hr3_auth_after_password_change(hr_db(), $user_id, true);
+                require_once APP_ROOT . '/app/Support/login_security.php';
+                app_auth_after_password_change(hr_db(), $user_id, true);
                 $message = "Password changed successfully. Your other sessions were signed out. You will be logged out in 5 seconds.";
                 $messageType = "success";
 
                 // Sign out after 5 seconds: a POST with the form token (assets/js/csrf.js, app/Support/csrf_guard.php).
-                $logoutRedirect = json_encode(hr3_url('logout.php'));
+                $logoutRedirect = json_encode(app_url('logout.php'));
                 echo "<script>
                     setTimeout(function() {
                         if (window.HR3Csrf) window.HR3Csrf.post({$logoutRedirect}, {});

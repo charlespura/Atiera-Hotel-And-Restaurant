@@ -13,7 +13,7 @@
  *   cPanel (Cron Jobs):  0 2 * * * /usr/local/bin/php /home/<account>/<project>/tools/cron/backup_database.php
  * The exit code is 1 when the backup or the restore test fails, so cron can email you.
  */
-if (PHP_SAPI !== 'cli' && !defined('HR3_CRON_WEB_RUN')) {
+if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }

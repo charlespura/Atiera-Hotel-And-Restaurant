@@ -6,15 +6,15 @@
  * that carries the token therefore came from one of our own pages, not from a hidden form or script on
  * someone else's site that rides on a signed-in person's cookie.
  *
- * hr3_csrf_guard() runs once per request, from bootstrap/app.php (pages) and from
+ * app_csrf_guard() runs once per request, from bootstrap/app.php (pages) and from
  * app/Support/audit_request.php (endpoints without the bootstrap), so all pages are covered,
  * including old HR3 pages that never checked a token themselves.
  *
  *   Checked   POST, PUT, PATCH and DELETE from a signed-in staff session.
  *   Accepted  the "_token" form field or the "X-CSRF-Token" header, equal to $_SESSION['hr_csrf'], the same
- *             value as hr_csrf_token() (hr.php) and hr3_form_token() (form_token.php).
+ *             value as hr_csrf_token() (hr.php) and app_form_token() (form_token.php).
  *   Skipped   GET requests; requests with no staff session (sign-in, password reset and the clock-in kiosk
- *             check their own codes); and the pages in hr3_csrf_exempt_pages(), which check their own token.
+ *             check their own codes); and the pages in app_csrf_exempt_pages(), which check their own token.
  *
  * The browser side is public/assets/js/csrf.js: it adds the token to every same-site form, fetch() and
  * XMLHttpRequest, so the old pages need no changes. A blocked request is written to the audit trail
@@ -25,7 +25,7 @@
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 
 /** Pages that check their own token. Entries ending in "/" cover a whole folder. */
-function hr3_csrf_exempt_pages(): array
+function app_csrf_exempt_pages(): array
 {
     return [
         'booking/' => 'guest booking site: its own session (ATIERA_BOOKING) and form token',
@@ -36,7 +36,7 @@ function hr3_csrf_exempt_pages(): array
     ];
 }
 
-function hr3_csrf_guard(): void
+function app_csrf_guard(): void
 {
     static $checked = false;
     if ($checked || PHP_SAPI === 'cli') {
@@ -48,8 +48,8 @@ function hr3_csrf_guard(): void
     if (!in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
         return;
     }
-    $page = hr3_csrf_page();
-    if (hr3_csrf_is_exempt($page)) {
+    $page = app_csrf_page();
+    if (app_csrf_is_exempt($page)) {
         return;
     }
 
@@ -69,30 +69,30 @@ function hr3_csrf_guard(): void
     }
 
     $expected = $_SESSION['hr_csrf'] ?? '';
-    $sent = hr3_csrf_sent_token();
+    $sent = app_csrf_sent_token();
     if (is_string($expected) && $expected !== '' && $sent !== '' && hash_equals($expected, $sent)) {
         return;
     }
-    hr3_csrf_reject($page, $method, $sent === '' ? 'missing' : 'mismatch');
+    app_csrf_reject($page, $method, $sent === '' ? 'missing' : 'mismatch');
 }
 
 /** The script path inside public/, for example "employee/deleteEmployee.php" ('' when unknown). */
-function hr3_csrf_page(): string
+function app_csrf_page(): string
 {
     $script = realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) ?: '';
-    $public = realpath(HR3_PUBLIC_ROOT) ?: HR3_PUBLIC_ROOT;
+    $public = realpath(APP_PUBLIC_ROOT) ?: APP_PUBLIC_ROOT;
     if ($script === '' || strpos($script, $public . DIRECTORY_SEPARATOR) !== 0) {
         return '';
     }
     return str_replace('\\', '/', substr($script, strlen($public) + 1));
 }
 
-function hr3_csrf_is_exempt(string $page): bool
+function app_csrf_is_exempt(string $page): bool
 {
     if ($page === '') {
         return false;
     }
-    foreach (array_keys(hr3_csrf_exempt_pages()) as $entry) {
+    foreach (array_keys(app_csrf_exempt_pages()) as $entry) {
         if (substr($entry, -1) === '/' ? strpos($page, $entry) === 0 : $page === $entry) {
             return true;
         }
@@ -101,7 +101,7 @@ function hr3_csrf_is_exempt(string $page): bool
 }
 
 /** The token this request sent: the X-CSRF-Token header (scripts) or the _token form field (forms). */
-function hr3_csrf_sent_token(): string
+function app_csrf_sent_token(): string
 {
     foreach ([$_SERVER['HTTP_X_CSRF_TOKEN'] ?? null, $_POST['_token'] ?? null] as $value) {
         if (is_string($value) && $value !== '') {
@@ -112,14 +112,14 @@ function hr3_csrf_sent_token(): string
 }
 
 /** PHP drops the whole form, token included, when an upload is bigger than post_max_size. */
-function hr3_csrf_post_too_large(): bool
+function app_csrf_post_too_large(): bool
 {
     $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
-    $limit = hr3_csrf_ini_bytes((string) ini_get('post_max_size'));
+    $limit = app_csrf_ini_bytes((string) ini_get('post_max_size'));
     return $limit > 0 && $length > $limit && empty($_POST) && empty($_FILES);
 }
 
-function hr3_csrf_ini_bytes(string $value): int
+function app_csrf_ini_bytes(string $value): int
 {
     $value = trim($value);
     if ($value === '') {
@@ -135,7 +135,7 @@ function hr3_csrf_ini_bytes(string $value): int
 }
 
 /** fetch() and XMLHttpRequest get JSON; a normal form submit gets a page. */
-function hr3_csrf_wants_json(): bool
+function app_csrf_wants_json(): bool
 {
     $mode = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_MODE'] ?? ''));
     if ($mode !== '') {
@@ -150,19 +150,19 @@ function hr3_csrf_wants_json(): bool
         || (strpos($accept, 'json') !== false && strpos($accept, 'text/html') === false);
 }
 
-function hr3_csrf_reject(string $page, string $method, string $reason): void
+function app_csrf_reject(string $page, string $method, string $reason): void
 {
-    $tooLarge = $reason === 'missing' && hr3_csrf_post_too_large();
+    $tooLarge = $reason === 'missing' && app_csrf_post_too_large();
     if ($tooLarge) {
         $message = 'The upload is too large. The limit is ' . strtoupper((string) ini_get('post_max_size')) . 'B in total. Choose a smaller file and try again.';
     } else {
         $message = 'This page expired, so nothing was saved. Refresh the page and try again.';
-        require_once HR3_ROOT . '/app/Support/audit.php';
+        require_once APP_ROOT . '/app/Support/audit.php';
         $from = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
         if ($from === '' || $from === 'null') {
             $from = (string) (parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_HOST) ?? '');
         }
-        hr3_audit('security.csrf_blocked', [
+        app_audit('security.csrf_blocked', [
             'module' => 'security',
             'status' => 'failed',
             'description' => 'Blocked a ' . $method . ' to ' . ($page !== '' ? $page : 'a page') . ' without a valid form token',
@@ -174,15 +174,15 @@ function hr3_csrf_reject(string $page, string $method, string $reason): void
         http_response_code($tooLarge ? 413 : 403);
         header('Cache-Control: no-store');
     }
-    if (hr3_csrf_wants_json()) {
+    if (app_csrf_wants_json()) {
         if (!headers_sent()) {
             header('Content-Type: application/json; charset=UTF-8');
         }
         echo json_encode(['success' => false, 'error' => $message, 'message' => $message, 'reason' => $tooLarge ? 'too_large' : 'csrf']);
         exit;
     }
-    $back = hr3_csrf_same_site_referer();
-    hr3_csrf_notice_page(
+    $back = app_csrf_same_site_referer();
+    app_csrf_notice_page(
         $tooLarge ? 'Upload too large' : 'This page expired',
         $message,
         '<a class="primary" href="' . htmlspecialchars($back, ENT_QUOTES, 'UTF-8') . '">Go back to the page</a>'
@@ -191,10 +191,10 @@ function hr3_csrf_reject(string $page, string $method, string $reason): void
 }
 
 /** The previous page when it is on this site, otherwise the app home. */
-function hr3_csrf_same_site_referer(): string
+function app_csrf_same_site_referer(): string
 {
-    require_once HR3_ROOT . '/app/Support/navigation.php';
-    $home = hr3_url('/index.php');
+    require_once APP_ROOT . '/app/Support/navigation.php';
+    $home = app_url('/index.php');
     $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
     $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
     if ($referer !== '' && $host !== '' && strcasecmp((string) parse_url($referer, PHP_URL_HOST), (string) parse_url('//' . $host, PHP_URL_HOST)) === 0) {
@@ -204,7 +204,7 @@ function hr3_csrf_same_site_referer(): string
 }
 
 /** A small stand-alone page (no shared assets, so it works even when the request was refused early). */
-function hr3_csrf_notice_page(string $title, string $message, string $actionsHtml): void
+function app_csrf_notice_page(string $title, string $message, string $actionsHtml): void
 {
     if (!headers_sent()) {
         header('Content-Type: text/html; charset=UTF-8');

@@ -27,8 +27,8 @@ $empConn = $Main;
 
 require_once __DIR__ . '/send_discord_notification.php';
 
-// hr3_env() reads the project's .env the same way from the web and from cron.
-$bot_token = hr3_env('DISCORD_BOT_TOKEN') ?: getenv('DISCORD_BOT_TOKEN');
+// app_env() reads the project's .env the same way from the web and from cron.
+$bot_token = app_env('DISCORD_BOT_TOKEN') ?: getenv('DISCORD_BOT_TOKEN');
 
 if (!$bot_token) {
     die("Missing Discord bot token\n");

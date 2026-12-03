@@ -24,14 +24,14 @@ function runPhp(t, code) {
 
 test('every sign-in method finishes in one place that gives the browser a new session ID', () => {
     const service = read('app/Support/login_security.php');
-    const finish = service.slice(service.indexOf('function hr3_auth_complete_login'), service.indexOf('function hr3_auth_cleanup'));
+    const finish = service.slice(service.indexOf('function app_auth_complete_login'), service.indexOf('function app_auth_cleanup'));
     assert.match(finish, /\$_SESSION = \[\];\s*session_regenerate_id\(true\);/, 'old session data is dropped and the ID replaced');
     for (const [file, method] of [
         ['app/Http/Controllers/Auth/LoginController.php', "'password'"], ['app/Http/Controllers/Auth/LoginController.php', "'email code'"],
         ['app/Http/Controllers/Auth/LoginController.php', "'remember me'"], ['public/user/passkey_login.php', "'passkey'"],
         ['public/user/quick_login_redirect.php', "'Quick sign-in'"], ['public/user/qr_login_redirect.php', "'QR code'"],
     ]) {
-        assert.match(read(file), new RegExp(`hr3_auth_complete_login\\([^;]*${method}`), `${file} signs in through hr3_auth_complete_login with ${method}`);
+        assert.match(read(file), new RegExp(`app_auth_complete_login\\([^;]*${method}`), `${file} signs in through app_auth_complete_login with ${method}`);
     }
     assert.equal(fs.existsSync(path.join(root, 'app/Support/auth_helpers.php')), false, 'the second finalizeLogin() is gone');
     assert.doesNotMatch(read('app/Http/Controllers/Auth/LoginController.php'), /function finalizeLogin/);
@@ -39,9 +39,9 @@ test('every sign-in method finishes in one place that gives the browser a new se
 
 test('2FA is asked on every password sign-in when it is on, including on new browsers', () => {
     const controller = read('app/Http/Controllers/Auth/LoginController.php');
-    const after = controller.slice(controller.indexOf('function hr3_login_after_password'), controller.indexOf('try {'));
-    assert.ok(after.indexOf("two_factor_enabled") < after.indexOf('hr3_auth_current_device'), 'the 2FA check comes before the trusted-browser shortcut');
-    assert.match(controller, /hr3_auth_check_second_factor\(/);
+    const after = controller.slice(controller.indexOf('function app_login_after_password'), controller.indexOf('try {'));
+    assert.ok(after.indexOf("two_factor_enabled") < after.indexOf('app_auth_current_device'), 'the 2FA check comes before the trusted-browser shortcut');
+    assert.match(controller, /app_auth_check_second_factor\(/);
     assert.doesNotMatch(controller, /echo "<script>[^"]*twoFAModal/, 'the window is opened by the view, not by a script printed before <html>');
     assert.match(read('resources/views/auth/login.php'), /id="twoFAModal" class="<\?= \$loginStep === '2fa'/);
 });
@@ -59,21 +59,21 @@ test('codes and tokens are never logged or stored in plain text', () => {
 
 test('locks: the account and the IP address are checked separately, and wrong codes count', () => {
     const controller = read('app/Http/Controllers/Auth/LoginController.php');
-    assert.match(controller, /hr3_auth_ip_locked\(\$mainConn, \$ip\)/);
-    assert.match(controller, /hr3_auth_account_locked\(\$mainConn, \$userId, \$postedUsername\)/);
-    assert.equal((controller.match(/hr3_auth_record_attempt\(\$mainConn, \$pending\['user_id'\], \$pending\['username'\], 'FAILED'\)/g) || []).length, 3,
+    assert.match(controller, /app_auth_ip_locked\(\$mainConn, \$ip\)/);
+    assert.match(controller, /app_auth_account_locked\(\$mainConn, \$userId, \$postedUsername\)/);
+    assert.equal((controller.match(/app_auth_record_attempt\(\$mainConn, \$pending\['user_id'\], \$pending\['username'\], 'FAILED'\)/g) || []).length, 3,
         'a wrong authenticator code, a wrong email code and a cancelled email code count toward the account lock');
     const password = controller.indexOf('password_verify($password');
     assert.ok(password > 0 && password < controller.indexOf("This account is turned off"), 'account state is only told after the right password');
-    assert.match(controller, /\$user\['password_hash'\] \?\? HR3_AUTH_DUMMY_HASH/, 'unknown names cost a password check too');
+    assert.match(controller, /\$user\['password_hash'\] \?\? APP_AUTH_DUMMY_HASH/, 'unknown names cost a password check too');
 });
 
 test('every sign-in form and endpoint checks a form token', () => {
     const view = read('resources/views/auth/login.php');
-    assert.equal((view.match(/hr3_form_token_field\(\)/g) || []).length, 6, 'password, email code, resend, cancel, 2FA and its cancel');
-    assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /if \(\$action !== '' && !hr3_form_token_valid\(\)\)/);
+    assert.equal((view.match(/app_form_token_field\(\)/g) || []).length, 6, 'password, email code, resend, cancel, 2FA and its cancel');
+    assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /if \(\$action !== '' && !app_form_token_valid\(\)\)/);
     for (const file of ['public/user/passkey_login.php', 'public/user/passkey_register.php']) {
-        assert.match(read(file), /hash_equals\(hr3_form_token\(\), \$token\)/, file);
+        assert.match(read(file), /hash_equals\(app_form_token\(\), \$token\)/, file);
     }
     for (const file of ['public/user/quick_signin.php', 'public/user/security.php']) {
         assert.match(read(file), /hr_csrf_check\(\);/, file);
@@ -107,7 +107,7 @@ test('QR codes are drawn in the browser: no secret or token goes to a QR website
 
 test('signed-in pages end sessions signed out elsewhere and hold 2FA roles on the setup page', () => {
     const bootstrap = read('bootstrap/app.php');
-    assert.match(bootstrap, /hr3_auth_check_session\(\$conn, \(string\) \$_SESSION\['user_id'\]\)/);
+    assert.match(bootstrap, /app_auth_check_session\(\$conn, \(string\) \$_SESSION\['user_id'\]\)/);
     assert.match(bootstrap, /index\.php\?signedout=1/);
     assert.match(bootstrap, /\['user\/security\.php', 'user\/keepalive\.php'\]/);
     assert.match(read('bootstrap/paths.php'), /session_security\.php/, 'cookie settings are applied before any session starts');
@@ -115,8 +115,8 @@ test('signed-in pages end sessions signed out elsewhere and hold 2FA roles on th
     for (const setting of ['use_strict_mode', 'cookie_httponly', 'cookie_samesite', 'use_only_cookies']) {
         assert.match(settings, new RegExp(`session\\.${setting}`));
     }
-    assert.match(read('public/user/changePassword.php'), /hr3_auth_after_password_change\(hr_db\(\), \$user_id, true\)/);
-    assert.match(read('public/user/resetPassword.php'), /hr3_auth_after_password_change\(hr_db\(\), \$user_id, false\)/);
+    assert.match(read('public/user/changePassword.php'), /app_auth_after_password_change\(hr_db\(\), \$user_id, true\)/);
+    assert.match(read('public/user/resetPassword.php'), /app_auth_after_password_change\(hr_db\(\), \$user_id, false\)/);
 });
 
 test('the retired mobile app API is gone', () => {
@@ -125,7 +125,7 @@ test('the retired mobile app API is gone', () => {
 });
 
 test('browser names read naturally', (t) => {
-    const out = runPhp(t, `echo json_encode(array_map('hr3_auth_device_label', [
+    const out = runPhp(t, `echo json_encode(array_map('app_auth_device_label', [
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0',
         'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
@@ -137,35 +137,35 @@ test('browser names read naturally', (t) => {
 });
 
 test('an authenticator code works once, within one step either side', (t) => {
-    const out = runPhp(t, `require_once HR3_ROOT . '/lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
+    const out = runPhp(t, `require_once APP_ROOT . '/lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
         $ga = new PHPGangsta_GoogleAuthenticator(); $secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'; $now = intdiv(time(), 30);
         echo json_encode([
-            'now' => hr3_auth_totp_step($secret, $ga->getCode($secret, $now)) === $now,
-            'previous' => hr3_auth_totp_step($secret, $ga->getCode($secret, $now - 1)) === $now - 1,
-            'too_old' => hr3_auth_totp_step($secret, $ga->getCode($secret, $now - 3)),
-            'replayed' => hr3_auth_totp_step($secret, $ga->getCode($secret, $now), $now),
-            'later_after_use' => hr3_auth_totp_step($secret, $ga->getCode($secret, $now + 1), $now) === $now + 1,
-            'garbage' => hr3_auth_totp_step($secret, '12ab'),
+            'now' => app_auth_totp_step($secret, $ga->getCode($secret, $now)) === $now,
+            'previous' => app_auth_totp_step($secret, $ga->getCode($secret, $now - 1)) === $now - 1,
+            'too_old' => app_auth_totp_step($secret, $ga->getCode($secret, $now - 3)),
+            'replayed' => app_auth_totp_step($secret, $ga->getCode($secret, $now), $now),
+            'later_after_use' => app_auth_totp_step($secret, $ga->getCode($secret, $now + 1), $now) === $now + 1,
+            'garbage' => app_auth_totp_step($secret, '12ab'),
         ]);`);
     if (!out) return;
     assert.deepEqual(out, { now: true, previous: true, too_old: null, replayed: null, later_after_use: true, garbage: null });
 });
 
 test('shared demo accounts are recognised by their "demo." username', (t) => {
-    const out = runPhp(t, `echo json_encode(array_map('hr3_auth_is_demo_account', ['demo.finmanager', 'Demo.Admin', ' demo.payroll', 'demoadmin', 'admin.demo', '', null]));`);
+    const out = runPhp(t, `echo json_encode(array_map('app_auth_is_demo_account', ['demo.finmanager', 'Demo.Admin', ' demo.payroll', 'demoadmin', 'admin.demo', '', null]));`);
     if (!out) return;
     assert.deepEqual(out, [true, true, true, false, false, false, false]);
     const service = read('app/Support/login_security.php');
-    assert.match(service.slice(service.indexOf('function hr3_auth_2fa_required_roles')), /hr3_auth_is_demo_account\(\$user\['username'\]\)/);
+    assert.match(service.slice(service.indexOf('function app_auth_2fa_required_roles')), /app_auth_is_demo_account\(\$user\['username'\]\)/);
     assert.match(read('public/user/security.php'), /case '2fa_start':\s*if \(\$isDemo\)/);
 });
 
 test('cookie values must have the exact "<id>.<secret>" shape', (t) => {
     const out = runPhp(t, `echo json_encode([
-        hr3_auth_split_cookie(str_repeat('a', 32) . '.' . str_repeat('b', 64)),
-        hr3_auth_split_cookie(str_repeat('a', 64)),
-        hr3_auth_split_cookie(str_repeat('A', 32) . '.' . str_repeat('b', 64)),
-        hr3_auth_split_cookie(['x']),
+        app_auth_split_cookie(str_repeat('a', 32) . '.' . str_repeat('b', 64)),
+        app_auth_split_cookie(str_repeat('a', 64)),
+        app_auth_split_cookie(str_repeat('A', 32) . '.' . str_repeat('b', 64)),
+        app_auth_split_cookie(['x']),
     ]);`);
     if (!out) return;
     assert.deepEqual(out, [['a'.repeat(32), 'b'.repeat(64)], [null, null], [null, null], [null, null]]);

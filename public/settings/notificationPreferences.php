@@ -6,10 +6,9 @@
  * A channel is on when both switches are on. Work waiting for the person (requests to approve, tasks assigned
  * to them) always shows in the bell; email and Discord follow the switches. Rules: app/Support/notification_preferences.php.
  */
-require_once __DIR__ . '/../../app/Support/navigation.php';
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // form token and flash messages
-require_once HR3_ROOT . '/app/Support/notification_preferences.php';
+require_once APP_ROOT . '/app/Support/hr.php'; // form token and flash messages
+require_once APP_ROOT . '/app/Support/notification_preferences.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 
@@ -139,7 +138,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
                                 <?php if ($discordConnected): ?>
                                     <span>Connected as <?= $e($discordUsername) ?>. Notifications arrive as DMs from the ATIERA bot.</span>
                                 <?php else: ?>
-                                    <span><a href="<?= hr3_url() ?>/user/setting.php" class="text-blue-600 hover:underline">Connect your Discord account</a> to get notifications as DMs.</span>
+                                    <span><a href="<?= app_url() ?>/user/setting.php" class="text-blue-600 hover:underline">Connect your Discord account</a> to get notifications as DMs.</span>
                                 <?php endif; ?>
                             </div>
                             <span class="pref-badge <?= $discordConnected ? 'is-on' : 'is-off' ?>"><?= $discordConnected ? 'Connected' : 'Not connected' ?></span>

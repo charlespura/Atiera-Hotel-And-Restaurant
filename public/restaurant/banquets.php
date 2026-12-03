@@ -8,7 +8,7 @@
  * Cancelled: the hall is released; the deposit is refunded or kept as a fee (Cr 4900).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/core2.php';
+require_once APP_ROOT . '/app/Support/core2.php';
 hr_require('banquet.manage');
 
 const EVENT_TYPES = ['Wedding', 'Birthday', 'Debut', 'Corporate', 'Seminar', 'Reunion', 'Other'];
@@ -293,8 +293,8 @@ $form = static function (array $e = []) use ($halls) {
         <?php if ($view['notes']): ?><dt>Notes</dt><dd><?= nl2br(hr_e($view['notes'])) ?></dd><?php endif; ?>
       </dl>
       <?php if ($open): ?>
-        <div class="hr-alert hr-alert-info">Staffing: about <?= $staff ?> service staff (1 per <?= $perServer ?> guests). Fill the gap in the <a href="<?= hr_e(hr3_url('/staffing/planner.php?date=' . $view['event_date'] . '&area=fnb')) ?>">HR3 staffing planner</a>.
-          Ingredients: request them with a <a href="<?= hr_e(hr3_url('/logistics/requests.php?new=1')) ?>">LOG1 purchase request</a>.</div>
+        <div class="hr-alert hr-alert-info">Staffing: about <?= $staff ?> service staff (1 per <?= $perServer ?> guests). Fill the gap in the <a href="<?= hr_e(app_url('/staffing/planner.php?date=' . $view['event_date'] . '&area=fnb')) ?>">HR3 staffing planner</a>.
+          Ingredients: request them with a <a href="<?= hr_e(app_url('/logistics/requests.php?new=1')) ?>">LOG1 purchase request</a>.</div>
         <form method="post" class="hr-form" style="margin-top:12px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="update"><input type="hidden" name="event_id" value="<?= hr_e($view['event_id']) ?>">
           <?= $form($view) ?><button class="ui-button ui-button-secondary" type="submit">Save changes</button></form>
       <?php endif; ?>

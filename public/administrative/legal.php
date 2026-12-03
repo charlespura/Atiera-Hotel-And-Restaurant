@@ -8,7 +8,7 @@
  * A contract or permit can be linked to a LOG1 supplier; it then shows on that supplier's page.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require_any('legal.view', 'legal.manage');
 
 const LEGAL_TYPES = ['Contract' => 'Contracts', 'Permit' => 'Permits and licenses', 'Case' => 'Cases'];
@@ -141,7 +141,7 @@ $pill = static fn (string $value, string $label) => '<a class="ui-action' . ($ty
         <dt><?= $view['type'] === 'Case' ? 'Deadline' : 'End / expiry' ?></dt><dd><?= hr_date($view['end_date']) ?: '—' ?></dd>
         <?php if ($view['amount'] !== null): ?><dt>Value</dt><dd><?= hr_money($view['amount']) ?></dd><?php endif; ?>
         <?php if ($view['next_action']): ?><dt>Next action</dt><dd><?= hr_e($view['next_action']) ?><?= $view['next_action_date'] ? ' · ' . hr_date($view['next_action_date']) : '' ?></dd><?php endif; ?>
-        <?php if ($view['document_title']): ?><dt>Document</dt><dd><a class="hr-link" href="<?= hr_e(hr3_url('/administrative/records.php?id=' . rawurlencode($view['document_id']))) ?>"><?= hr_e($view['document_title']) ?></a></dd><?php endif; ?>
+        <?php if ($view['document_title']): ?><dt>Document</dt><dd><a class="hr-link" href="<?= hr_e(app_url('/administrative/records.php?id=' . rawurlencode($view['document_id']))) ?>"><?= hr_e($view['document_title']) ?></a></dd><?php endif; ?>
         <dt>Owner</dt><dd><?= hr_e($view['owner_name']) ?></dd>
       </dl>
       <?php if ($canManage): ?>

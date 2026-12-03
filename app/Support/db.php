@@ -20,13 +20,13 @@
  * without the page shell in app/Support/hr.php.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/env.php';
+require_once APP_ROOT . '/app/Support/env.php';
 
 /** The database settings from .env (config/database/connection.php): ['host', 'user', 'pass', 'db']. */
 function hr_db_config(): array
 {
     $hr3DbConfigOnly = true;
-    return require HR3_ROOT . '/config/database/connection.php';
+    return require APP_ROOT . '/config/database/connection.php';
 }
 
 /**
@@ -72,7 +72,7 @@ function hr_db_try(): ?mysqli
  */
 function hr_db_unavailable(mysqli_sql_exception $error): void
 {
-    $message = hr3_is_debug() ? 'Database connection failed: ' . $error->getMessage()
+    $message = app_is_debug() ? 'Database connection failed: ' . $error->getMessage()
         : 'The system is temporarily unavailable. Please try again later.';
     if (!headers_sent()) {
         http_response_code(503);
@@ -91,8 +91,8 @@ function hr_db_unavailable(mysqli_sql_exception $error): void
     echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8');
 }
 
-if (PHP_SAPI !== 'cli' && !defined('HR3_DB_HANDLER')) {
-    define('HR3_DB_HANDLER', true);
+if (PHP_SAPI !== 'cli' && !defined('APP_DB_HANDLER')) {
+    define('APP_DB_HANDLER', true);
     set_exception_handler(static function (Throwable $error): void {
         if ($error instanceof mysqli_sql_exception && ($GLOBALS['hr3DbDown'] ?? null) === $error) {
             hr_db_unavailable($error);

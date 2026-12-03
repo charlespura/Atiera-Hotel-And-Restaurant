@@ -50,9 +50,9 @@ test('every permission the module uses is created by its migration, with the Emp
 
 test('Ref #, patient name, age, package tier, tracker step and email lists follow the rules', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/diagnostics.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/diagnostics.php';
         echo json_encode([
             'refs' => [diag_ref_no(1, 'DEMO-KIT', '2026-01-01'), diag_ref_no(1234567, 'HR3', '2026-11-29'), diag_ref_no(42, null, '2026-12-31'), diag_ref_no(7, 'FOOD-&-BEV', '2026-05-05')],
             'names' => [diag_patient_name(['first_name' => 'Juan', 'middle_name' => 'andres', 'last_name' => 'Dela Cruz']), diag_patient_name(['first_name' => 'Ana', 'middle_name' => '', 'last_name' => 'Reyes'])],
@@ -113,25 +113,25 @@ test('files are private and served only after an access check', () => {
 
 test('the module is in the sidebar, tabs, bookmarks, notifications, audit, exports and system status', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/hr.php';
-        require_once HR3_ROOT . '/app/Support/notification_meta.php';
-        require_once HR3_ROOT . '/app/Support/notification_scope.php';
-        require_once HR3_ROOT . '/app/Support/audit.php';
-        require_once HR3_ROOT . '/app/Support/export.php';
-        require_once HR3_ROOT . '/app/Support/system_status.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/hr.php';
+        require_once APP_ROOT . '/app/Support/notification_meta.php';
+        require_once APP_ROOT . '/app/Support/notification_scope.php';
+        require_once APP_ROOT . '/app/Support/audit.php';
+        require_once APP_ROOT . '/app/Support/export.php';
+        require_once APP_ROOT . '/app/Support/system_status.php';
         $_SESSION = ['user_id' => 'u1', 'employee_id' => 'e1', 'permissions' => ['diagnostic.request' => 'own']];
         $id = '0b7c2e1a-1111-4222-8333-444455556666';
         echo json_encode([
             'tabs' => array_column(hr_module_tabs_config()['diagnostics'][1], 0),
             'ess' => array_column(hr_module_tabs_config()['ess'][1], 0),
-            'bookmarks' => hr3_navigation_pages()['diagnostics'] ?? [],
+            'bookmarks' => app_navigation_pages()['diagnostics'] ?? [],
             'meta' => hr_notification_meta('diag_requests'),
             'link' => hr_notification_link(['source_table' => 'diag_requests', 'source_id' => $id, 'recipient_role' => 'employee', 'recipient_id' => 'u1']),
-            'audit' => hr3_audit_module_label('diagnostics'),
+            'audit' => app_audit_module_label('diagnostics'),
             'export' => hr_export_reports()['diagnostics'] ?? null,
-            'status' => hr3_system_departments()['HR4'],
+            'status' => app_system_departments()['HR4'],
             'badges' => [hr_badge('For Approval'), hr_badge('Approved - Pending Confirmation'), hr_badge('Billed / Closed')],
         ]);`);
     if (!out) return;

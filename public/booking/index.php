@@ -225,7 +225,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
       <li><strong>You get an email</strong> at <?= hr_e($d['email']) ?> with the deposit details (<?= $info['deposit_nights'] ?> night(s)). Nothing was charged today.</li>
       <li><strong>We welcome you</strong> from <?= hr_e($time12($info['checkin'])) ?> on your arrival day.</li>
     </ol>
-    <p class="site-actions"><a class="site-btn site-btn-ghost" href="<?= hr_e($customer ? hr3_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="site-btn site-btn-gold" href="<?= hr_e(hr_self()) ?>#dine">Reserve a table too</a><?php if (!$customer): ?><a class="site-btn site-btn-ghost" href="<?= hr_e(hr3_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
+    <p class="site-actions"><a class="site-btn site-btn-ghost" href="<?= hr_e($customer ? app_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="site-btn site-btn-gold" href="<?= hr_e(hr_self()) ?>#dine">Reserve a table too</a><?php if (!$customer): ?><a class="site-btn site-btn-ghost" href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
   </section>
 
 <?php elseif ($view === 'table_done'): $d = $_SESSION['table_done']; ?>
@@ -238,7 +238,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
       <li><strong>The restaurant checks the time</strong> and confirms your table by email at <?= hr_e($d['email']) ?>.</li>
       <li><strong>Plans changed?</strong> Call us at <?= hr_e($info['phone']) ?> and give your reference.</li>
     </ol>
-    <p class="site-actions"><a class="site-btn site-btn-ghost" href="<?= hr_e($customer ? hr3_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="site-btn site-btn-gold" href="<?= hr_e(hr_self()) ?>#stay">See our rooms</a><?php if (!$customer): ?><a class="site-btn site-btn-ghost" href="<?= hr_e(hr3_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
+    <p class="site-actions"><a class="site-btn site-btn-ghost" href="<?= hr_e($customer ? app_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="site-btn site-btn-gold" href="<?= hr_e(hr_self()) ?>#stay">See our rooms</a><?php if (!$customer): ?><a class="site-btn site-btn-ghost" href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
   </section>
 
 <?php elseif ($view === 'status'): $lookup = $_SESSION['booking_lookup'] ?? null; unset($_SESSION['booking_lookup']); ?>
@@ -302,7 +302,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
             <label class="site-honey" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
             <label class="site-check"><input type="checkbox" name="consent" value="1" required> <span>I agree that ATIERA uses my details to handle this booking (Data Privacy Act of 2012).</span></label>
             <button class="site-btn site-btn-gold site-btn-wide" type="submit">Send booking request</button>
-            <?php if (!$customer): ?><p class="site-muted site-small">Want to see all your bookings in one place? <a href="<?= hr_e(hr3_url('/booking/account.php?tab=register')) ?>">Create an optional guest account</a>.</p><?php endif; ?>
+            <?php if (!$customer): ?><p class="site-muted site-small">Want to see all your bookings in one place? <a href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">Create an optional guest account</a>.</p><?php endif; ?>
           </form>
         <?php endif; ?>
       </aside>
@@ -437,7 +437,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
               <label class="site-honey" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
               <label class="site-check"><input type="checkbox" name="consent" value="1" required> <span>I agree that ATIERA uses my details to handle this request.</span></label>
               <button class="site-btn site-btn-gold site-btn-wide" type="submit">Request a table</button>
-              <?php if (!$customer): ?><p class="site-muted site-small">You can <a href="<?= hr_e(hr3_url('/booking/account.php?tab=register')) ?>">create an optional guest account</a> to see all your bookings in one place.</p><?php endif; ?>
+              <?php if (!$customer): ?><p class="site-muted site-small">You can <a href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">create an optional guest account</a> to see all your bookings in one place.</p><?php endif; ?>
               <p class="site-muted site-small">The restaurant confirms by email. Groups over <?= $info['max_party'] ?>: see events below.</p>
             </form>
           <?php endif; ?>

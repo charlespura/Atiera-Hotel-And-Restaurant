@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require('employee.sensitive.view');
 
 $me = hr_me();
@@ -42,7 +42,7 @@ if (hr_is_post()) {
     });
     hr_audit('hr4.employee.government_ids', ['employee_id' => $employeeId], $employee['user_id']);
     if ($tasksClosed) {
-        require_once HR3_ROOT . '/app/Support/onboarding_notifications.php';
+        require_once APP_ROOT . '/app/Support/onboarding_notifications.php';
         hr_notify_onboarding_finished((string) $employeeId); // when the ID or bank task above was the last open one
     }
     hr_flash('success', 'Saved. Payroll uses these details.');

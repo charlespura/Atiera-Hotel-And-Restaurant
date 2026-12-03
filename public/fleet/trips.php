@@ -10,8 +10,8 @@
  * HR3: a driver on approved leave cannot be assigned; a driver with no HR3 shift then gets a warning.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/log2.php';
-require_once HR3_ROOT . '/app/Support/workforce.php'; // HR3 leave and shift check for drivers
+require_once APP_ROOT . '/app/Support/log2.php';
+require_once APP_ROOT . '/app/Support/workforce.php'; // HR3 leave and shift check for drivers
 hr_require_any('trip.request', 'trip.dispatch', 'trip.drive');
 
 $me = hr_me();

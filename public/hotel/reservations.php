@@ -8,7 +8,7 @@
  *   Airport and city transfers are requested from LOG2 Fleet.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/core1.php';
+require_once APP_ROOT . '/app/Support/core1.php';
 hr_require('reservation.manage');
 
 $me = hr_me();
@@ -243,7 +243,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
         <div class="hr-card-title"><span><?= hr_e($view['res_no']) ?> <?= hr_badge($view['status']) ?> <?= $view['vip'] ? '<span class="hr-badge hr-badge-purple">VIP</span>' : '' ?></span>
           <small><?= hr_e($view['source']) ?><?= $view['created_by'] ? '' : ' · from the booking page' ?></small></div>
         <dl class="hr-kv">
-          <dt>Guest</dt><dd><a class="hr-link" href="<?= hr_e(hr3_url('/hotel/guests.php?id=' . rawurlencode($view['guest_id']))) ?>"><?= hr_e($view['guest_name']) ?></a> · <?= hr_e(trim(($view['guest_phone'] ?? '') . ' ' . ($view['guest_email'] ?? ''))) ?></dd>
+          <dt>Guest</dt><dd><a class="hr-link" href="<?= hr_e(app_url('/hotel/guests.php?id=' . rawurlencode($view['guest_id']))) ?>"><?= hr_e($view['guest_name']) ?></a> · <?= hr_e(trim(($view['guest_phone'] ?? '') . ' ' . ($view['guest_email'] ?? ''))) ?></dd>
           <dt>Stay</dt><dd><?= hr_date($view['arrival'], 'D, M j') ?> → <?= hr_date($view['departure'], 'D, M j, Y') ?> · <?= $nights ?> night(s) · <?= (int) $view['adults'] ?> adult(s)<?= $view['children'] ? ', ' . (int) $view['children'] . ' child(ren)' : '' ?></dd>
           <dt>Room</dt><dd><?= hr_e($view['type_name']) ?><?= $view['room_no'] ? ' · <strong>Room ' . hr_e($view['room_no']) . '</strong>' : ' · not assigned yet' ?></dd>
           <dt>Rate</dt><dd><?= hr_money($view['rate']) ?> / night · <?= hr_money($view['stay_total']) ?> for the stay (VAT included)</dd>
@@ -262,7 +262,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
         <?php foreach ($items as $i): ?><tr><td data-label="Date"><?= hr_date($i['posted_date']) ?></td><td data-label="Item"><?= hr_e($i['kind'] . ' · ' . $i['description']) ?></td><td data-label="Amount" class="hr-num"><?= hr_money($i['amount']) ?></td></tr><?php endforeach; ?>
         <?php if (!$items) echo hr_empty(3, 'No charges or payments yet.'); ?>
         </tbody></table></div>
-        <?php if (in_array($view['status'], ['Confirmed', 'Checked in'], true) && hr_can('frontdesk.manage')): ?><p><a class="ui-button ui-button-secondary" href="<?= hr_e(hr3_url('/hotel/frontdesk.php?id=' . rawurlencode($view['reservation_id']))) ?>"><?= $view['status'] === 'Confirmed' ? 'Check in at the front desk' : 'Open at the front desk' ?></a></p><?php endif; ?>
+        <?php if (in_array($view['status'], ['Confirmed', 'Checked in'], true) && hr_can('frontdesk.manage')): ?><p><a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/hotel/frontdesk.php?id=' . rawurlencode($view['reservation_id']))) ?>"><?= $view['status'] === 'Confirmed' ? 'Check in at the front desk' : 'Open at the front desk' ?></a></p><?php endif; ?>
       </section>
     </div>
     <aside class="hr-card">
@@ -311,7 +311,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
             <?php if ($view['status'] === 'Confirmed' && $view['arrival'] <= $today): ?><button class="ui-action" name="action" value="no_show">No-show</button><?php endif; ?></div></form>
       <?php endif; ?>
       <?php if (in_array($view['status'], ['Confirmed', 'Checked in'], true) && hr_can('trip.request')): ?>
-        <p style="margin-top:16px"><a class="hr-link" href="<?= hr_e(hr3_url('/fleet/trips.php?new=1&reservation=' . rawurlencode($view['reservation_id']))) ?>">Request an airport or city transfer (LOG2)</a></p>
+        <p style="margin-top:16px"><a class="hr-link" href="<?= hr_e(app_url('/fleet/trips.php?new=1&reservation=' . rawurlencode($view['reservation_id']))) ?>">Request an airport or city transfer (LOG2)</a></p>
       <?php endif; ?>
     </aside>
   </div>
@@ -383,7 +383,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
         </div>
         <label class="hr-field"><span>Bill to company or agency (optional)</span><select name="customer_id"><?= hr_options_map($customers, null, true, 'The guest pays') ?></select></label>
         <label class="hr-field"><span>Special requests</span><input name="special_requests" maxlength="500" placeholder="Early check-in, extra bed, airport pickup…"></label>
-        <p class="hr-muted" style="margin:0">A deposit of <?= (int) erp_setting('hotel_deposit_nights', '1') ?> night(s) is asked to hold the room. The public booking page is at <a class="hr-link" href="<?= hr_e(hr3_url('/booking/index.php')) ?>" target="_blank" rel="noopener">/booking/</a>.</p>
+        <p class="hr-muted" style="margin:0">A deposit of <?= (int) erp_setting('hotel_deposit_nights', '1') ?> night(s) is asked to hold the room. The public booking page is at <a class="hr-link" href="<?= hr_e(app_url('/booking/index.php')) ?>" target="_blank" rel="noopener">/booking/</a>.</p>
         <button class="ui-button ui-button-primary" type="submit">Book and confirm</button>
       </form>
     </aside>

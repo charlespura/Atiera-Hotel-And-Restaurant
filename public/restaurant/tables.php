@@ -7,7 +7,7 @@
  *   them with a note; the guest is emailed either way.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/core2.php';
+require_once APP_ROOT . '/app/Support/core2.php';
 hr_require('table.manage');
 
 $me = hr_me();
@@ -91,7 +91,7 @@ if (hr_is_post()) {
                     hr_exec("INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, table_id, guest_name, covers, server_id, opened_by) VALUES (?, ?, ?, 'Dine-in', ?, ?, ?, ?, ?)",
                         [$orderId, erp_next_no('ORD'), $b['outlet_id'], $tableId, $b['guest_name'], $b['party_size'], $me['employee_id'], $me['user_id']]);
                 });
-                hr_redirect(hr3_url('/restaurant/pos.php?outlet=' . rawurlencode($b['outlet_id']) . '&order=' . rawurlencode($orderId)));
+                hr_redirect(app_url('/restaurant/pos.php?outlet=' . rawurlencode($b['outlet_id']) . '&order=' . rawurlencode($orderId)));
             }
             hr_exec('UPDATE rest_table_bookings SET status = ? WHERE booking_id = ?', [$action === 'cancel' ? 'Cancelled' : 'No-show', $b['booking_id']]);
             hr_flash('info', 'Booking ' . ($action === 'cancel' ? 'cancelled.' : 'marked no-show.'));

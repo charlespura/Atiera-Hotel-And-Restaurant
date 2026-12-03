@@ -62,11 +62,11 @@ test('only staff who manage QR codes manage kiosks', () => {
 
 test('the AI helper can only change the cart and the room form, and its text is plain', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/guest_kiosk.php';
-        require HR3_ROOT . '/app/Services/Chatbot/GroqClient.php';
-        require HR3_ROOT . '/app/Services/Kiosk/KioskAssistant.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/guest_kiosk.php';
+        require APP_ROOT . '/app/Services/Chatbot/GroqClient.php';
+        require APP_ROOT . '/app/Services/Kiosk/KioskAssistant.php';
         $stay = [];
         foreach ([['2000-01-01', '2000-01-02', 2], [date('Y-m-d'), date('Y-m-d'), 2], [date('Y-m-d'), date('Y-m-d', strtotime('+40 day')), 2], [date('Y-m-d'), date('Y-m-d', strtotime('+1 day')), 13], ['soon', 'later', 2]] as $s) {
             try { guest_kiosk_stay(...$s); $stay[] = 'ok'; } catch (RuntimeException $e) { $stay[] = 'refused'; }

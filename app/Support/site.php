@@ -23,9 +23,9 @@ const SITE_SAMPLE_ROOM_PHOTOS = [
 function site_photo_url(string $file): string
 {
     if (str_starts_with($file, 'asset:')) {
-        return hr3_url('/assets/site/photos/' . rawurlencode(substr($file, 6)));
+        return app_url('/assets/site/photos/' . rawurlencode(substr($file, 6)));
     }
-    return hr3_url('/booking/photo.php?f=' . rawurlencode($file));
+    return app_url('/booking/photo.php?f=' . rawurlencode($file));
 }
 
 /** Photos of one owner, in order: [['photo_id', 'file', 'caption', 'url'], ...]. */

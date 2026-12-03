@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr1.php';
+require_once APP_ROOT . '/app/Support/hr1.php';
 hr_require_any('recruitment.interview.schedule', 'recruitment.interview.feedback');
 
 $me = hr_me();
@@ -75,7 +75,7 @@ if (hr_can('recruitment.interview.schedule')) {
   <div class="hr-grid hr-grid-2">
   <?php foreach ($mine as $row): ?>
     <div class="hr-card">
-      <div class="hr-card-title"><a class="hr-link" href="<?= hr_e(hr3_url('/applicants/application.php?id=' . rawurlencode($row['application_id']))) ?>"><?= hr_e($row['applicant']) ?></a> <?= hr_badge($row['status']) ?></div>
+      <div class="hr-card-title"><a class="hr-link" href="<?= hr_e(app_url('/applicants/application.php?id=' . rawurlencode($row['application_id']))) ?>"><?= hr_e($row['applicant']) ?></a> <?= hr_badge($row['status']) ?></div>
       <p class="hr-muted" style="margin:0 0 10px"><?= hr_e($row['title']) ?> · <?= hr_e($row['round']) ?> · <?= hr_datetime($row['scheduled_at']) ?> · <?= hr_e($row['mode']) ?><?= $row['location_or_link'] ? ' · ' . hr_e($row['location_or_link']) : '' ?></p>
       <?php if ($row['submitted_at']): ?>
         <p><strong><?= (int) $row['score'] ?>/5</strong> <?= hr_badge($row['recommendation']) ?> <small class="hr-muted">submitted <?= hr_datetime($row['submitted_at']) ?></small></p>
@@ -102,7 +102,7 @@ if (hr_can('recruitment.interview.schedule')) {
   <?php foreach ($all as $row): ?>
     <tr>
       <td data-label="When"><?= hr_datetime($row['scheduled_at']) ?></td>
-      <td data-label="Applicant"><a class="hr-link" href="<?= hr_e(hr3_url('/applicants/application.php?id=' . rawurlencode($row['application_id']))) ?>"><?= hr_e($row['applicant']) ?></a></td>
+      <td data-label="Applicant"><a class="hr-link" href="<?= hr_e(app_url('/applicants/application.php?id=' . rawurlencode($row['application_id']))) ?>"><?= hr_e($row['applicant']) ?></a></td>
       <td data-label="Job"><?= hr_e($row['title']) ?><br><small class="hr-muted"><?= hr_e($row['department_name']) ?></small></td>
       <td data-label="Round"><?= hr_e($row['round']) ?> · <?= hr_e($row['mode']) ?></td>
       <td data-label="Scores"><?= (int) $row['scored'] ?>/<?= (int) $row['panel_size'] ?><?= $row['avg_score'] ? ' · avg ' . hr_e($row['avg_score']) : '' ?></td>

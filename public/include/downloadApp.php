@@ -37,8 +37,8 @@ $_SESSION['theme'] = $theme;
 
 // Base path for images
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/navigation.php';
-$basePath = hr3_navigation_base_path($_SERVER, HR3_ROOT) . '/picture/';
+require_once APP_ROOT . '/app/Support/navigation.php';
+$basePath = app_navigation_base_path($_SERVER, APP_ROOT) . '/picture/';
 $mobileUiPath = $basePath . 'mobileUi/';
 
 // Array of screenshot images with their alt text - using proper filenames
@@ -885,7 +885,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
     <?php 
     $counter = 1;
     foreach ($decorativeImages as $decorativeImg): 
-        if (file_exists(hr3_public_path('picture/mobileUi/' . $decorativeImg))):
+        if (file_exists(app_public_path('picture/mobileUi/' . $decorativeImg))):
     ?>
     <img src="<?php echo $mobileUiPath . $decorativeImg; ?>" 
          alt="" 
@@ -916,7 +916,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
         </div>
     </div>
     <div class="flex items-center gap-2 md:gap-4">
-        <a href="<?= hr3_url() ?>/index.php" class="nav-link px-3 md:px-4 py-2 rounded-lg hover:bg-white/10 transition-all flex items-center gap-1 md:gap-2 text-sm md:text-base">
+        <a href="<?= app_url() ?>/index.php" class="nav-link px-3 md:px-4 py-2 rounded-lg hover:bg-white/10 transition-all flex items-center gap-1 md:gap-2 text-sm md:text-base">
             <span>←</span> <span class="hidden sm:inline">Back to Login</span>
         </a>
         <button id="modeBtn" data-theme-toggle class="w-10 h-10 rounded-lg border hover:bg-white/10 transition-all duration-300" style="border-color: rgba(255,255,255,0.2); color: var(--nav-text); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;" title="Toggle dark mode" aria-label="Toggle dark mode">
@@ -1255,8 +1255,8 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
     <span>Atiera</span>
 </p>
             <div class="flex flex-wrap justify-center gap-4 md:gap-6 mt-4 md:mt-6">
-                  <a href="<?= hr3_url() ?>/user/privacyPolicy.php" target="_blank"   class="footer-link">Privacy Policy</a>
-                  <a href="<?= hr3_url() ?>/user/terms.php" target="_blank"class="footer-link">Terms of Use</a>
+                  <a href="<?= app_url() ?>/user/privacyPolicy.php" target="_blank"   class="footer-link">Privacy Policy</a>
+                  <a href="<?= app_url() ?>/user/terms.php" target="_blank"class="footer-link">Terms of Use</a>
                 <a href="#" class="footer-link">Support</a>
                 <a href="#" class="footer-link">Contact</a>
             </div>

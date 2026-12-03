@@ -1,13 +1,13 @@
 <?php
 /**
- * HR3 Attendance exceptions: one inbox for attendance problems, compared with the schedule (app/Support/hr3_exceptions.php).
+ * HR3 Attendance exceptions: one inbox for attendance problems, compared with the schedule (app/Support/hr3/exceptions.php).
  *   Employees   see their own, file a correction / overtime / official business from it, or explain it.
  *   Managers    decide their department's items (attendance.correction.approve, department), never their own.
  *   HR          decides absences, weak face matches and absence patterns (attendance.correction.approve, all).
  * The list is checked again when the page opens (at most every 10 minutes) and by tools/cron/attendance_exceptions.php.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr3_exceptions.php';
+require_once APP_ROOT . '/app/Support/hr3/exceptions.php';
 hr_require('attendance.view');
 
 $me = hr_me();
@@ -162,13 +162,13 @@ $ownerText = static fn (string $owner): string => ['employee' => 'the employee',
       <?php if ($isOpen && $isMine && $r['status'] === 'Open'): ?>
         <div class="hr-actions" style="margin-bottom:6px">
           <?php if (in_array($r['type'], ['missing_clock_out', 'early_out'], true)): ?>
-            <a class="ui-action" href="<?= hr_e(hr3_url('/timeAndattendance/corrections.php?' . http_build_query(['date' => $r['work_date'], 'exception' => $r['exception_id']]))) ?>">File a correction</a>
+            <a class="ui-action" href="<?= hr_e(app_url('/timeAndattendance/corrections.php?' . http_build_query(['date' => $r['work_date'], 'exception' => $r['exception_id']]))) ?>">File a correction</a>
           <?php endif; ?>
           <?php if ($r['type'] === 'unapproved_overtime'): ?>
-            <a class="ui-action" href="<?= hr_e(hr3_url('/overtime/requests.php?' . http_build_query(['work_date' => $r['work_date']]))) ?>">File overtime</a>
+            <a class="ui-action" href="<?= hr_e(app_url('/overtime/requests.php?' . http_build_query(['work_date' => $r['work_date']]))) ?>">File overtime</a>
           <?php endif; ?>
           <?php if ($r['type'] === 'early_out'): ?>
-            <a class="ui-action" href="<?= hr_e(hr3_url('/overtime/officialBusiness.php?' . http_build_query(['work_date' => $r['work_date']]))) ?>">File official business</a>
+            <a class="ui-action" href="<?= hr_e(app_url('/overtime/officialBusiness.php?' . http_build_query(['work_date' => $r['work_date']]))) ?>">File official business</a>
           <?php endif; ?>
         </div>
         <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="explain"><input type="hidden" name="exception_id" value="<?= hr_e($r['exception_id']) ?>">

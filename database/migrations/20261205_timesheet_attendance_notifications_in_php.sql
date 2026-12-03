@@ -1,4 +1,4 @@
--- Timesheet and attendance notifications now come from PHP (app/Support/hr3_notifications.php, rules in
+-- Timesheet and attendance notifications now come from PHP (app/Support/hr3/notifications.php, rules in
 -- docs/hr3-notifications.md) instead of database triggers. These were the last HR3 notification triggers, and
 -- they were never saved in this project, so a fresh install had no timesheet or attendance notifications.
 -- The triggers told the employee about every status change, including copies made by the online/local sync,

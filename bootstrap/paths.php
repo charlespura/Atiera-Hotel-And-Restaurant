@@ -5,35 +5,42 @@
  * (app/Support/session_security.php) before any session starts.
  */
 require_once dirname(__DIR__) . '/app/Support/session_security.php';
+if (!defined('APP_ROOT')) {
+    define('APP_ROOT', dirname(__DIR__));
+}
+if (!defined('APP_PUBLIC_ROOT')) {
+    define('APP_PUBLIC_ROOT', APP_ROOT . '/public');
+}
+// Old names, kept so scripts written before the shared core was split from HR3 still work.
 if (!defined('HR3_ROOT')) {
-    define('HR3_ROOT', dirname(__DIR__));
+    define('HR3_ROOT', APP_ROOT);
 }
 if (!defined('HR3_PUBLIC_ROOT')) {
-    define('HR3_PUBLIC_ROOT', HR3_ROOT . '/public');
+    define('HR3_PUBLIC_ROOT', APP_PUBLIC_ROOT);
 }
 
-function hr3_path($relative = '')
+function app_path($relative = '')
 {
-    return HR3_ROOT . ($relative === '' ? '' : '/' . ltrim($relative, '/\\'));
+    return APP_ROOT . ($relative === '' ? '' : '/' . ltrim($relative, '/\\'));
 }
 
-function hr3_storage_path($relative = '')
+function app_storage_path($relative = '')
 {
-    return hr3_path('storage' . ($relative === '' ? '' : '/' . ltrim($relative, '/\\')));
+    return app_path('storage' . ($relative === '' ? '' : '/' . ltrim($relative, '/\\')));
 }
 
 /** Browser files have a separate filesystem root from private application code. */
-function hr3_public_path($relative = '')
+function app_public_path($relative = '')
 {
-    return HR3_PUBLIC_ROOT . ($relative === '' ? '' : '/' . ltrim($relative, '/\\'));
+    return APP_PUBLIC_ROOT . ($relative === '' ? '' : '/' . ltrim($relative, '/\\'));
 }
 
 /** Keep PDF caches in storage, with a writable fallback for read-only deployments. */
-function hr3_mpdf_temp_dir()
+function app_mpdf_temp_dir()
 {
     $identity = function_exists('posix_geteuid') ? (string) posix_geteuid() : PHP_SAPI;
-    $fallback = rtrim(sys_get_temp_dir(), '/\\') . '/hr3-mpdf-' . substr(sha1(HR3_ROOT . ':' . $identity), 0, 12);
-    foreach ([hr3_storage_path('cache/mpdf'), $fallback] as $directory) {
+    $fallback = rtrim(sys_get_temp_dir(), '/\\') . '/hr3-mpdf-' . substr(sha1(APP_ROOT . ':' . $identity), 0, 12);
+    foreach ([app_storage_path('cache/mpdf'), $fallback] as $directory) {
         // mPDF writes into an "mpdf" subfolder: it must be writable too (it may belong to another user).
         $inner = $directory . '/mpdf';
         if ((is_dir($directory) || @mkdir($directory, 0770, true)) && is_writable($directory) && (!is_dir($inner) || is_writable($inner))) {

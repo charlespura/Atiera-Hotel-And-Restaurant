@@ -15,7 +15,7 @@ require_once __DIR__ . '/env.php';
 
 function hr3_face_service_url(): string
 {
-    return rtrim((string) hr3_env('FACE_SERVICE_URL', 'http://127.0.0.1:5001'), '/');
+    return rtrim((string) app_env('FACE_SERVICE_URL', 'http://127.0.0.1:5001'), '/');
 }
 
 function hr3_face_service_url_is_local(string $url): bool
@@ -30,7 +30,7 @@ function hr3_face_service_url_is_local(string $url): bool
 /** Is the service set up in .env at all? ('' when it is, else what is missing, in plain words.) */
 function hr3_face_service_setup_problem(): string
 {
-    if (strlen((string) hr3_env('FACE_SERVICE_TOKEN', '')) < 24) {
+    if (strlen((string) app_env('FACE_SERVICE_TOKEN', '')) < 24) {
         return 'FACE_SERVICE_TOKEN is not set in .env (at least 24 characters).';
     }
     if (!hr3_face_service_url_is_local(hr3_face_service_url())) {
@@ -45,7 +45,7 @@ function hr3_face_service_call(string $method, string $path, ?array $body = null
     if ($problem !== '') {
         return ['ok' => false, 'status' => 0, 'data' => null, 'error' => $problem];
     }
-    $headers = ['Accept: application/json', 'X-Face-Token: ' . hr3_env('FACE_SERVICE_TOKEN', '')];
+    $headers = ['Accept: application/json', 'X-Face-Token: ' . app_env('FACE_SERVICE_TOKEN', '')];
     $options = [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CUSTOMREQUEST => $method,
@@ -82,11 +82,11 @@ function hr3_face_service_call(string $method, string $path, ?array $body = null
 
 /**
  * Everyone with a reference photo (users.reference_image). The photos are private files in storage/private/hr/faces
- * (app/Support/hr3_files.php); the service decides itself which are new or changed, and reads only that folder.
+ * (app/Support/hr3/files.php); the service decides itself which are new or changed, and reads only that folder.
  */
 function hr3_face_reference_users(mysqli $db): array
 {
-    require_once __DIR__ . '/hr3_files.php';
+    require_once __DIR__ . '/hr3/files.php';
     $users = [];
     $result = $db->query("SELECT user_id, reference_image FROM users WHERE reference_image IS NOT NULL AND reference_image <> ''");
     while ($result && ($row = $result->fetch_assoc())) {

@@ -7,7 +7,7 @@
  *              by HR as the signed PDF (year-end tax adjustment is not computed by this system).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr4.php';
+require_once APP_ROOT . '/app/Support/hr4.php';
 hr_require_any('document.request', 'document.manage');
 
 const DOC_TYPES = ['COE' => 'Certificate of Employment', 'BIR2316' => 'BIR Form 2316', 'PayslipCopy' => 'Payslip copy'];
@@ -188,7 +188,7 @@ $detail = static fn (array $r) => DOC_TYPES[$r['doc_type']]
   <p class="hr-no-print"><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← Documents</a> · <button class="ui-action" type="button" onclick="window.print()">Print / save as PDF</button></p>
   <?php if ($view['doc_type'] === 'COE'): $c = json_decode((string) $view['issued_data'], true) ?: []; ?>
     <div class="hr-doc" style="line-height:1.7">
-      <p style="text-align:center"><img src="<?= hr_e(hr3_url('/picture/logo2.png')) ?>" alt="" width="56" height="56"><br><strong>ATIERA Hotel &amp; Restaurant</strong></p>
+      <p style="text-align:center"><img src="<?= hr_e(app_url('/picture/logo2.png')) ?>" alt="" width="56" height="56"><br><strong>ATIERA Hotel &amp; Restaurant</strong></p>
       <h2 style="text-align:center;letter-spacing:.1em">CERTIFICATE OF EMPLOYMENT</h2>
       <p>This is to certify that <strong><?= hr_e($c['full_name'] ?? '') ?></strong> <?= !empty($c['end_date']) ? 'was' : 'is' ?> employed by ATIERA Hotel &amp; Restaurant as
         <strong><?= hr_e($c['position'] ?? '') ?></strong> in the <?= hr_e($c['department'] ?? '') ?> department

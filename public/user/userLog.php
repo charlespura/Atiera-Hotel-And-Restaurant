@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
@@ -14,7 +14,7 @@ if (!isset($_SESSION['user_id'])) {
 
 
 /* Rows for the sign-in table: server-side DataTables (app/Support/datatables.php), one page at a time. */
-require_once HR3_ROOT . '/app/Support/datatables.php';
+require_once APP_ROOT . '/app/Support/datatables.php';
 if (hr_dt_requested()) {
     $roles = "(SELECT GROUP_CONCAT(r.name ORDER BY r.name SEPARATOR ', ') FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = l.user_id)";
     hr_dt_send(hr_dt_query(

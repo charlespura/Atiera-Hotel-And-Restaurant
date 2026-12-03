@@ -131,7 +131,7 @@ test('pages with their own token are the only exemptions', () => {
         require getenv('HR_ROOT') . '/app/Support/csrf_guard.php';
         $pages = ['booking/index.php', 'careers/apply.php', 'api/chatbot.php', 'api/chatbotApi.php',
                   'bookingx.php', 'api/chatbot.php.bak', 'employee/deleteEmployee.php', 'logout.php', ''];
-        echo json_encode(array_map('hr3_csrf_is_exempt', array_combine($pages, $pages)));
+        echo json_encode(array_map('app_csrf_is_exempt', array_combine($pages, $pages)));
     `], { encoding: 'utf8', env: { ...process.env, HR_ROOT: root } });
     assert.deepEqual(JSON.parse(out), {
         'booking/index.php': true, 'careers/apply.php': true, 'api/chatbot.php': true, 'api/chatbotApi.php': true,

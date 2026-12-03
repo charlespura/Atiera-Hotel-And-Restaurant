@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require('learning.course.enroll');
 
 $me = hr_me();
@@ -45,7 +45,7 @@ $sessions = hr_all(
 <?php if (isset($cert)): ?>
   <p class="hr-no-print"><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← My learning</a> · <button class="ui-action" type="button" onclick="window.print()">Print</button></p>
   <div class="hr-doc hr-cert">
-    <img src="<?= hr_e(hr3_url('/picture/logo2.png')) ?>" alt="" width="64" height="64">
+    <img src="<?= hr_e(app_url('/picture/logo2.png')) ?>" alt="" width="64" height="64">
     <p style="letter-spacing:.2em;text-transform:uppercase;color:#315b99">Certificate of completion</p>
     <h1><?= hr_e($cert['name']) ?></h1>
     <p>has successfully completed</p>
@@ -60,7 +60,7 @@ $sessions = hr_all(
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Course</th><th>Status</th><th>Score</th><th>Certificate</th></tr></thead><tbody>
       <?php foreach ($enrollments as $x): ?>
         <tr>
-          <td data-label="Course"><a class="hr-link" href="<?= hr_e(hr3_url('/learning/course.php?id=' . rawurlencode($x['course_id']))) ?>"><?= hr_e($x['title']) ?></a> <?= $x['is_mandatory'] ? hr_badge('Required') : '' ?></td>
+          <td data-label="Course"><a class="hr-link" href="<?= hr_e(app_url('/learning/course.php?id=' . rawurlencode($x['course_id']))) ?>"><?= hr_e($x['title']) ?></a> <?= $x['is_mandatory'] ? hr_badge('Required') : '' ?></td>
           <td data-label="Status"><?= hr_badge($x['status']) ?></td>
           <td data-label="Score"><?= $x['score'] !== null ? hr_e($x['score']) . '%' : '—' ?></td>
           <td data-label="Certificate"><?= $x['certificate_no'] ? '<a class="hr-link" href="' . hr_e(hr_self(['cert' => $x['enrollment_id']])) . '">' . hr_e($x['certificate_no']) . '</a>' : '—' ?></td>

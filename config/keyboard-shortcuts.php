@@ -40,7 +40,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "D"],
             "windows" => ["Ctrl", "D"]
         ],
-        "url" => hr3_url('/timesheet/dashboard.php'),
+        "url" => app_url('/timesheet/dashboard.php'),
         "context" => "global"
     ],
     [
@@ -51,7 +51,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "N"],
             "windows" => ["Ctrl", "N"]
         ],
-        "url" => hr3_url('/settings/notificationManagement.php'),
+        "url" => app_url('/settings/notificationManagement.php'),
         "context" => "global"
     ],
     [
@@ -62,7 +62,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "I"],
             "windows" => ["Ctrl", "I"]
         ],
-        "url" => hr3_url('/user/quick_signin.php'),
+        "url" => app_url('/user/quick_signin.php'),
         "context" => "global"
     ],
     [
@@ -73,7 +73,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "B"],
             "windows" => ["Ctrl", "B"]
         ],
-        "url" => hr3_url('/support/reportProblem.php'),
+        "url" => app_url('/support/reportProblem.php'),
         "context" => "global"
     ],
 
@@ -143,7 +143,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "E"],
             "windows" => ["Ctrl", "E"]
         ],
-        "url" => hr3_url('/employee/employee.php'),
+        "url" => app_url('/employee/employee.php'),
         "context" => "employee" // Employees shouldn't see all employees
     ],
     [
@@ -154,7 +154,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⇧", "E"],
             "windows" => ["Ctrl", "Shift", "E"]
         ],
-        "url" => hr3_url('/employee/addemployee.php'),
+        "url" => app_url('/employee/addemployee.php'),
         "context" => "employee" // Only admins/managers can add employees
     ],
     [
@@ -165,7 +165,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "U"],
             "windows" => ["Ctrl", "U"]
         ],
-        "url" => hr3_url('/user/userProfile.php'),
+        "url" => app_url('/user/userProfile.php'),
         "context" => "employee" // All users can view their own profile
     ],
 
@@ -178,7 +178,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "Shift", "A"],
             "windows" => ["Ctrl", "Shift", "A"]
         ],
-        "url" => hr3_url('/timeAndattendance/time.php'),
+        "url" => app_url('/timeAndattendance/time.php'),
         "context" => "attendance" // Employees can view their own attendance
     ],
     [
@@ -189,7 +189,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "C"],
             "windows" => ["Ctrl", "Alt", "C"]
         ],
-        "url" => hr3_url('/timeCheck/clockinPython.php'),
+        "url" => app_url('/timeCheck/clockinPython.php'),
         "context" => "attendance" // All employees can clock in/out
     ],
     [
@@ -200,7 +200,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "F"],
             "windows" => ["Ctrl", "F"]
         ],
-        "url" => hr3_url('/timeCheck/clockinPython.php'),
+        "url" => app_url('/timeCheck/clockinPython.php'),
         "context" => "attendance" // All employees can use face recognition
     ],
     [
@@ -211,7 +211,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⇧", "A"],
             "windows" => ["Ctrl", "Shift", "A"]
         ],
-        "url" => hr3_url('/timeAndattendance/exceptions.php'),
+        "url" => app_url('/timeAndattendance/exceptions.php'),
         "context" => "attendance" // everyone sees their own scope
     ],
     [
@@ -222,7 +222,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "L"],
             "windows" => ["Ctrl", "Alt", "L"]
         ],
-        "url" => hr3_url('/timeCheck/setOfficeLocation.php'),
+        "url" => app_url('/timeCheck/setOfficeLocation.php'),
         "context" => "attendance" // Only admins can manage locations
     ],
 
@@ -235,7 +235,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "S"],
             "windows" => ["Ctrl", "S"]
         ],
-        "url" => hr3_url('/shift/viewShift.php?my_shift=1'),
+        "url" => app_url('/shift/viewShift.php?my_shift=1'),
         "context" => "shift"
     ],
     [
@@ -246,7 +246,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⇧", "S"],
             "windows" => ["Ctrl", "Shift", "S"]
         ],
-        "url" => hr3_url('/shift/assignShift.php'),
+        "url" => app_url('/shift/assignShift.php'),
         "context" => "shift" // Only admins/managers can assign shifts
     ],
     [
@@ -257,7 +257,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "Shift", "R"],
             "windows" => ["Ctrl", "Shift", "R"]
         ],
-        "url" => hr3_url('/shift/reqShift.php'),
+        "url" => app_url('/shift/reqShift.php'),
         "context" => "shift" // All employees can request shifts
     ],
     [
@@ -268,7 +268,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⇧", "V"],
             "windows" => ["Ctrl", "Shift", "V"]
         ],
-        "url" => hr3_url('/shift/viewShift.php'),
+        "url" => app_url('/shift/viewShift.php'),
         "context" => "shift" // Employees can view available shifts
     ],
     [
@@ -279,7 +279,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "S"],
             "windows" => ["Ctrl", "Alt", "S"]
         ],
-        "url" => hr3_url('/shift/addShift.php'),
+        "url" => app_url('/shift/addShift.php'),
         "context" => "shift" // Only admins/managers can add shifts
     ],
     [
@@ -290,7 +290,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "N"],
             "windows" => ["Ctrl", "Alt", "N"]
         ],
-        "url" => hr3_url('/shift/noShift.php'),
+        "url" => app_url('/shift/noShift.php'),
         "context" => "shift" // Only admins/managers can view this
     ],
     [
@@ -301,7 +301,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "B"],
             "windows" => ["Ctrl", "Alt", "B"]
         ],
-        "url" => hr3_url('/shift/shiftAutoBalance.php'),
+        "url" => app_url('/shift/shiftAutoBalance.php'),
         "context" => "shift" // Only admins/managers can balance shifts
     ],
 
@@ -314,7 +314,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "T"],
             "windows" => ["Ctrl", "T"]
         ],
-        "url" => hr3_url('/timesheet/timesheet.php'),
+        "url" => app_url('/timesheet/timesheet.php'),
         "context" => "timesheet" // All users can view timesheet
     ],
     [
@@ -325,7 +325,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⇧", "T"],
             "windows" => ["Ctrl", "Shift", "T"]
         ],
-        "url" => hr3_url('/timesheet/timesheetReport.php'),
+        "url" => app_url('/timesheet/timesheetReport.php'),
         "context" => "timesheet" // All users can generate their own reports
     ],
     [
@@ -336,7 +336,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "1", "5"],
             "windows" => ["Ctrl", "1", "5"]
         ],
-        "url" => hr3_url('/timesheet/timesheet15day.php'),
+        "url" => app_url('/timesheet/timesheet15day.php'),
         "context" => "timesheet" // All users can view 15-day view
     ],
 
@@ -349,7 +349,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "L"],
             "windows" => ["Ctrl", "L"]
         ],
-        "url" => hr3_url('/leave/leaveBalance.php'),
+        "url" => app_url('/leave/leaveBalance.php'),
         "context" => "leave" // All users can check their balance
     ],
     [
@@ -360,7 +360,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⇧", "L"],
             "windows" => ["Ctrl", "Shift", "L"]
         ],
-        "url" => hr3_url('/leave/requestLeave.php'),
+        "url" => app_url('/leave/requestLeave.php'),
         "context" => "leave" // All users can request leave
     ],
     [
@@ -371,7 +371,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "L"],
             "windows" => ["Ctrl", "Alt", "L"]
         ],
-        "url" => hr3_url('/leave/assignLeave.php'),
+        "url" => app_url('/leave/assignLeave.php'),
         "context" => "leave" // Only admins/managers can assign leave
     ],
     [
@@ -382,7 +382,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "E", "L"],
             "windows" => ["Ctrl", "Alt", "E", "L"]
         ],
-        "url" => hr3_url('/leave/employeeLeaveBalance.php'),
+        "url" => app_url('/leave/employeeLeaveBalance.php'),
         "context" => "leave" // Only admins/managers can view all balances
     ],
     [
@@ -393,7 +393,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "T"],
             "windows" => ["Ctrl", "Alt", "T"]
         ],
-        "url" => hr3_url('/leave/leaveType.php'),
+        "url" => app_url('/leave/leaveType.php'),
         "context" => "leave" // Only admins/managers can manage leave types
     ],
 
@@ -406,7 +406,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "Shift", "C"],
             "windows" => ["Ctrl", "Shift", "C"]
         ],
-        "url" => hr3_url('/claims/myClaims.php'),
+        "url" => app_url('/claims/myClaims.php'),
         "context" => "claims"
     ],
     [
@@ -417,7 +417,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⇧", "C"],
             "windows" => ["Ctrl", "Shift", "C"]
         ],
-        "url" => hr3_url('/claims/viewAssignClaim.php'),
+        "url" => app_url('/claims/viewAssignClaim.php'),
         "context" => "claims" // Only admins/managers can view all claims
     ],
     [
@@ -428,7 +428,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "C"],
             "windows" => ["Ctrl", "Alt", "C"]
         ],
-        "url" => hr3_url('/claims/claims.php'),
+        "url" => app_url('/claims/claims.php'),
         "context" => "claims" // All users can submit claims
     ],
     [
@@ -439,7 +439,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "A"],
             "windows" => ["Ctrl", "Alt", "A"]
         ],
-        "url" => hr3_url('/claims/claims.php'),
+        "url" => app_url('/claims/claims.php'),
         "context" => "claims" // Only admins/managers can assign claims
     ],
     [
@@ -450,7 +450,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "B"],
             "windows" => ["Ctrl", "Alt", "B"]
         ],
-        "url" => hr3_url('/claims/claimsView.php'),
+        "url" => app_url('/claims/claimsView.php'),
         "context" => "claims"
     ],
     [
@@ -461,7 +461,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "E"],
             "windows" => ["Ctrl", "Alt", "E"]
         ],
-        "url" => hr3_url('/claims/eventType.php'),
+        "url" => app_url('/claims/eventType.php'),
         "context" => "claims"
     ],
     [
@@ -472,7 +472,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "⌥", "X"],
             "windows" => ["Ctrl", "Alt", "X"]
         ],
-        "url" => hr3_url('/claims/expensesType.php'),
+        "url" => app_url('/claims/expensesType.php'),
         "context" => "claims"
     ],
 
@@ -542,7 +542,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "P", "D"],
             "windows" => ["Ctrl", "P", "D"]
         ],
-        "url" => hr3_url('/user/pdfReportPassword.php'),
+        "url" => app_url('/user/pdfReportPassword.php'),
         "context" => "settings"
     ],
     [
@@ -553,7 +553,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "N", "S"],
             "windows" => ["Ctrl", "N", "S"]
         ],
-        "url" => hr3_url('/settings/notificationManagement.php'),
+        "url" => app_url('/settings/notificationManagement.php'),
         "context" => "settings"
     ],
     [
@@ -564,7 +564,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "H"],
             "windows" => ["Ctrl", "H"]
         ],
-        "url" => hr3_url('/settings/system_health.php'),
+        "url" => app_url('/settings/system_health.php'),
         "context" => "settings"
     ],
     [
@@ -575,7 +575,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "M"],
             "windows" => ["Ctrl", "M"]
         ],
-        "url" => hr3_url('/settings/module_name.php'),
+        "url" => app_url('/settings/module_name.php'),
         "context" => "settings"
     ],
 
@@ -588,7 +588,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["⌘", "U", "L"],
             "windows" => ["Ctrl", "U", "L"]
         ],
-        "url" => hr3_url('/user/userLog.php'),
+        "url" => app_url('/user/userLog.php'),
         "context" => "users"
     ],
 
@@ -601,7 +601,7 @@ $KEYBOARD_SHORTCUTS = [
             "mac" => ["F1"],
             "windows" => ["F1"]
         ],
-        "url" => hr3_url('/help/index.php'),
+        "url" => app_url('/help/index.php'),
         "context" => "global"
     ],
 

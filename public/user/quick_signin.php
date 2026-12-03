@@ -8,10 +8,10 @@
  * Wrong codes are limited per session, so codes cannot be guessed from here.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
-require_once HR3_ROOT . '/app/Support/login_security.php';
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/login_security.php';
 
-require_once HR3_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/db.php';
 $db = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 $me = (string) $_SESSION['user_id'];
 $myName = (string) ($_SESSION['username'] ?? 'your account');
@@ -52,7 +52,7 @@ if (hr_is_post()) {
                 hr_flash('danger', 'Too many codes that did not match. Wait 10 minutes and try again.');
             } elseif ($action === 'lookup_code') {
                 $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', hr_in('code')));
-                $row = strlen($code) === 6 ? hr3_auth_one($db, 'SELECT id FROM quick_login_codes
+                $row = strlen($code) === 6 ? app_auth_one($db, 'SELECT id FROM quick_login_codes
                     WHERE code_hash = ? AND used = 0 AND denied_at IS NULL AND consumed_at IS NULL AND expires_at > NOW() LIMIT 1', [hash('sha256', $code)]) : null;
                 if ($row) {
                     $_SESSION['quick_review'] = ['type' => 'code', 'id' => $row['id'], 'at' => time()];
@@ -63,7 +63,7 @@ if (hr_is_post()) {
             } else {
                 $payload = trim(hr_in('payload'));
                 $token = str_starts_with($payload, 'HR3QRLOGIN:') ? substr($payload, strlen('HR3QRLOGIN:')) : '';
-                $row = preg_match('/^[a-f0-9]{32}$/', $token) ? hr3_auth_one($db, 'SELECT id FROM qr_login_tokens
+                $row = preg_match('/^[a-f0-9]{32}$/', $token) ? app_auth_one($db, 'SELECT id FROM qr_login_tokens
                     WHERE qr_token_hash = ? AND used = 0 AND denied_at IS NULL AND consumed_at IS NULL AND expires_at > NOW() LIMIT 1', [hash('sha256', $token)]) : null;
                 if ($row) {
                     $_SESSION['quick_review'] = ['type' => 'qr', 'id' => $row['id'], 'at' => time()];
@@ -80,17 +80,17 @@ if (hr_is_post()) {
             } else {
                 $table = $review['type'] === 'qr' ? 'qr_login_tokens' : 'quick_login_codes';
                 $changed = $action === 'approve'
-                    ? hr3_auth_exec($db, "UPDATE $table SET used = 1, user_id = ?, approved_at = NOW()
+                    ? app_auth_exec($db, "UPDATE $table SET used = 1, user_id = ?, approved_at = NOW()
                                            WHERE id = ? AND used = 0 AND denied_at IS NULL AND consumed_at IS NULL AND expires_at > NOW()", [$me, $review['id']])
-                    : hr3_auth_exec($db, "UPDATE $table SET denied_at = NOW() WHERE id = ? AND used = 0 AND denied_at IS NULL", [$review['id']]);
+                    : app_auth_exec($db, "UPDATE $table SET denied_at = NOW() WHERE id = ? AND used = 0 AND denied_at IS NULL", [$review['id']]);
                 if (!$changed) {
                     hr_flash('warning', 'That request expired or was already answered.');
                 } elseif ($action === 'approve') {
-                    hr3_audit('auth.quick_signin.approved', ['module' => 'auth', 'target_user_id' => $me,
+                    app_audit('auth.quick_signin.approved', ['module' => 'auth', 'target_user_id' => $me,
                         'description' => 'Approved a ' . ($review['type'] === 'qr' ? 'QR' : 'Quick') . ' sign-in for another browser']);
                     hr_flash('success', 'Approved. The other screen signs in to your account now.');
                 } else {
-                    hr3_audit('auth.quick_signin.denied', ['module' => 'auth', 'target_user_id' => $me,
+                    app_audit('auth.quick_signin.denied', ['module' => 'auth', 'target_user_id' => $me,
                         'description' => 'Denied a ' . ($review['type'] === 'qr' ? 'QR' : 'Quick') . ' sign-in request']);
                     hr_flash('info', 'Denied. The other screen was told no.');
                 }
@@ -107,7 +107,7 @@ $review = quick_review();
 $request = null;
 if ($review) {
     $table = $review['type'] === 'qr' ? 'qr_login_tokens' : 'quick_login_codes';
-    $request = hr3_auth_one($db, "SELECT requester_ip, requester_user_agent, TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age,
+    $request = app_auth_one($db, "SELECT requester_ip, requester_user_agent, TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age,
                                          GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), expires_at)) AS left_seconds
                                     FROM $table WHERE id = ? AND used = 0 AND denied_at IS NULL AND expires_at > NOW()", [$review['id']]);
     if (!$request) {
@@ -128,8 +128,8 @@ if ($review) {
   <div class="hr-card-title">Is this you? <small>Only approve if you are in front of that screen right now</small></div>
   <p>Approving signs in <strong>your account (<?= hr_e($myName) ?>)</strong> on:</p>
   <dl class="hr-kv">
-    <dt>Browser</dt><dd><?= hr_e(hr3_auth_device_label((string) $request['requester_user_agent'])) ?></dd>
-    <dt>IP address</dt><dd><?= hr_e($request['requester_ip'] ?: 'Unknown') ?><?= $request['requester_ip'] === hr3_auth_ip() ? ' <span class="hr-badge hr-badge-success">same network as this device</span>' : '' ?></dd>
+    <dt>Browser</dt><dd><?= hr_e(app_auth_device_label((string) $request['requester_user_agent'])) ?></dd>
+    <dt>IP address</dt><dd><?= hr_e($request['requester_ip'] ?: 'Unknown') ?><?= $request['requester_ip'] === app_auth_ip() ? ' <span class="hr-badge hr-badge-success">same network as this device</span>' : '' ?></dd>
     <dt>Asked</dt><dd><?= (int) $request['age'] ?> seconds ago · <?= $review['type'] === 'qr' ? 'QR code' : 'Quick sign-in code' ?></dd>
   </dl>
   <p class="hr-muted">If someone sent you this code or QR and asked you to approve it, press Deny: they are trying to get into your account.</p>
@@ -181,7 +181,7 @@ if ($review) {
     return new Promise((resolve, reject) => {
       if (window.jsQR) return resolve();
       const script = document.createElement('script');
-      script.src = <?= json_encode(hr3_url('/assets/vendor/jsqr/jsQR.js')) ?>;
+      script.src = <?= json_encode(app_url('/assets/vendor/jsqr/jsQR.js')) ?>;
       script.onload = () => resolve();
       script.onerror = () => reject(new Error('The QR reader could not load.'));
       document.head.appendChild(script);

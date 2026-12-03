@@ -6,7 +6,7 @@
  *                 stored encrypted and shown masked.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/core1.php';
+require_once APP_ROOT . '/app/Support/core1.php';
 hr_require('guest.manage');
 
 if (hr_is_post()) {
@@ -80,7 +80,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
       <?php if ($view['blacklisted']): ?><div class="hr-alert hr-alert-danger">Blacklisted: <?= hr_e($view['blacklist_reason'] ?? '') ?></div><?php endif; ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Stay</th><th>Room</th><th class="hr-num">Spent</th><th>Feedback</th><th>Status</th></tr></thead><tbody>
       <?php foreach ($stays as $s): ?>
-        <tr><td data-label="Stay"><a class="hr-link" href="<?= hr_e(hr3_url('/hotel/reservations.php?id=' . rawurlencode($s['reservation_id']))) ?>"><?= hr_e($s['res_no']) ?></a><br><small class="hr-muted"><?= hr_date($s['arrival'], 'M j') ?> → <?= hr_date($s['departure'], 'M j, Y') ?></small></td>
+        <tr><td data-label="Stay"><a class="hr-link" href="<?= hr_e(app_url('/hotel/reservations.php?id=' . rawurlencode($s['reservation_id']))) ?>"><?= hr_e($s['res_no']) ?></a><br><small class="hr-muted"><?= hr_date($s['arrival'], 'M j') ?> → <?= hr_date($s['departure'], 'M j, Y') ?></small></td>
           <td data-label="Room"><?= hr_e($s['type_name']) ?><?= $s['room_no'] ? ' · ' . hr_e($s['room_no']) : '' ?></td><td data-label="Spent" class="hr-num"><?= hr_money($s['spent']) ?></td>
           <td data-label="Feedback"><?= $s['rating'] ? str_repeat('★', (int) $s['rating']) . str_repeat('☆', 5 - (int) $s['rating']) . ($s['comments'] ? '<br><small class="hr-muted">' . hr_e(mb_strimwidth($s['comments'], 0, 120, '…')) . '</small>' : '') : '—' ?></td>
           <td data-label="Status"><?= hr_badge($s['status']) ?></td></tr>

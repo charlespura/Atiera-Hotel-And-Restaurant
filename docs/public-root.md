@@ -56,11 +56,11 @@ The `public/.htaccess` rules disable directory listings, reject hidden files and
 
 ## Paths, jobs and uploads
 
-- `hr3_path('config/database/connection.php')` resolves a private project file.
-- `hr3_public_path('assets/css/app.css')` resolves a browser file on disk.
-- `hr3_storage_path('reports/report.csv')` resolves a private runtime artifact.
-- `hr3_url('user/profile.php')` creates a browser URL using the installation's current prefix.
-- `hr3_navigation_base_path($_SERVER, HR3_ROOT)` resolves the current installation's URL prefix, including subfolder and alias installations.
+- `app_path('config/database/connection.php')` resolves a private project file.
+- `app_public_path('assets/css/app.css')` resolves a browser file on disk.
+- `app_storage_path('reports/report.csv')` resolves a private runtime artifact.
+- `app_url('user/profile.php')` creates a browser URL using the installation's current prefix.
+- `app_navigation_base_path($_SERVER, APP_ROOT)` resolves the current installation's URL prefix, including subfolder and alias installations.
 
 These filesystem helpers do not create browser URLs. Existing relative links, form targets, API paths and stored attachment paths remain relative to the same web root as before. Shared CSS, JavaScript, chatbot navigation and demo media use the new filesystem paths.
 

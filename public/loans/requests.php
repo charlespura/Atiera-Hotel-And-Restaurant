@@ -8,8 +8,8 @@
  * Nobody approves their own loan.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/loans.php';
-require_once HR3_ROOT . '/app/Support/fin.php';
+require_once APP_ROOT . '/app/Support/loans.php';
+require_once APP_ROOT . '/app/Support/fin.php';
 hr_require_any('loan.approve', 'loan.manage');
 
 $me = hr_me();

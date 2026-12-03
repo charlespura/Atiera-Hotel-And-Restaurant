@@ -2,7 +2,7 @@
 require_once __DIR__ . '/HrActionStore.php';
 require_once __DIR__ . '/HrWorkflowTools.php';
 require_once __DIR__ . '/ChatbotAccess.php';
-require_once dirname(__DIR__, 2) . '/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once dirname(__DIR__, 2) . '/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 
 /** AI tools prepare validated changes; only the separate confirmation endpoint writes. */
 final class HrActionTools
@@ -166,7 +166,7 @@ final class HrActionTools
                 break;
             case 'prepare_leave_approval':
                 $employee = $this->employee($a, $locking);
-                // Nobody approves their own leave (the same rule as the Leave page, app/Support/hr3_leave.php).
+                // Nobody approves their own leave (the same rule as the Leave page, app/Support/hr3/leave.php).
                 if ((string) $employee['employee_id'] === (string) ($this->identity['employee_id'] ?? '')) throw new InvalidArgumentException('You cannot approve your own leave. It goes to your approver.');
                 $date = self::date($a['date'] ?? null);
                 $params = [$employee['employee_id'], $date, $date];

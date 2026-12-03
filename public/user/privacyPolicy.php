@@ -17,17 +17,17 @@ error_reporting(E_ALL);
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 
   <title>ATIERA — Privacy Policy</title>
-<link rel="icon" href="<?= hr3_url() ?>/picture/logo2.png">
+<link rel="icon" href="<?= app_url() ?>/picture/logo2.png">
 
 <?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
-<link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/legal.css">
+<link rel="stylesheet" href="<?= app_url() ?>/assets/css/legal.css">
 </head>
 <body class="legal-page">
   <a class="legal-skip-link" href="#legal-document">Skip to content</a>
   <div class="legal-masthead" id="top">
     <header class="legal-header">
-      <a class="legal-brand" href="<?= hr3_url() ?>/" aria-label="ATIERA home">
-        <img src="<?= hr3_url() ?>/picture/logo.png" alt="ATIERA Hotel and Restaurant">
+      <a class="legal-brand" href="<?= app_url() ?>/" aria-label="ATIERA home">
+        <img src="<?= app_url() ?>/picture/logo.png" alt="ATIERA Hotel and Restaurant">
       </a>
       <nav class="legal-nav" aria-label="Legal pages">
         <a href="privacyPolicy.php" aria-current="page">Privacy Policy</a>

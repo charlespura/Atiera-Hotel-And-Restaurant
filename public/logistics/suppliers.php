@@ -8,7 +8,7 @@
  * ADM Legal (legal_matters.supplier_id), purchase orders from LOG1 and bills from FIN.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/log1.php';
+require_once APP_ROOT . '/app/Support/log1.php';
 hr_require_any('supplier.manage', 'purchase.order', 'payables.manage', 'logistics.documents.view');
 
 const SUPPLIER_STATUSES = ['Pending', 'Accredited', 'Blacklisted', 'Inactive'];
@@ -145,7 +145,7 @@ $counts = array_column(hr_all('SELECT status, COUNT(*) n FROM suppliers GROUP BY
       <div class="hr-card-title">Contracts and permits <small>From ADM Legal</small></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Title</th><th>Type</th><th>Reference</th><th>Ends</th><th>Status</th></tr></thead><tbody>
       <?php foreach ($contracts as $c): $expired = $c['end_date'] && $c['end_date'] < date('Y-m-d') && $c['status'] === 'Open'; ?>
-        <tr><td data-label="Title"><?php if (hr_can('legal.view')): ?><a class="hr-link" href="<?= hr_e(hr3_url('/administrative/legal.php?id=' . rawurlencode($c['matter_id']))) ?>"><?= hr_e($c['title']) ?></a><?php else: ?><?= hr_e($c['title']) ?><?php endif; ?></td>
+        <tr><td data-label="Title"><?php if (hr_can('legal.view')): ?><a class="hr-link" href="<?= hr_e(app_url('/administrative/legal.php?id=' . rawurlencode($c['matter_id']))) ?>"><?= hr_e($c['title']) ?></a><?php else: ?><?= hr_e($c['title']) ?><?php endif; ?></td>
           <td data-label="Type"><?= hr_e($c['type']) ?></td><td data-label="Reference"><?= hr_e($c['reference_no'] ?? '—') ?></td>
           <td data-label="Ends"><?= hr_date($c['end_date']) ?> <?= $expired ? hr_badge('Expired') : '' ?></td><td data-label="Status"><?= hr_badge($c['status']) ?></td></tr>
       <?php endforeach; ?>

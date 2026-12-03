@@ -19,9 +19,9 @@
  *   Year end   "Start leave year" gives next year's credits; "Close leave year" carries unused days over (up to
  *              carry_over_max) and converts unused Service Incentive Leave to cash (paid in the next payroll).
  */
-require_once __DIR__ . '/hr3_time.php';
-require_once __DIR__ . '/hr3_notifications.php'; // requests and decisions notify the people involved
-require_once __DIR__ . '/hr3_files.php'; // attachments are private files
+require_once __DIR__ . '/time.php';
+require_once __DIR__ . '/notifications.php'; // requests and decisions notify the people involved
+require_once __DIR__ . '/files.php'; // attachments are private files
 
 function hr3_leave_type(int $leaveTypeId): ?array
 {
@@ -263,7 +263,7 @@ function hr3_leave_coverage(array $leave): array
                 $off[$date][$other['employee_id']] = true;
             }
         }
-        require_once __DIR__ . '/workforce.php';
+        require_once dirname(__DIR__) . '/workforce.php';
         $area = null;
         foreach (wf_staffing_areas() as $key => $definition) {
             if (erp_setting($definition[1]) === $department) {

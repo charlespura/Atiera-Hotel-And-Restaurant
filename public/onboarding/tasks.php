@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
-require_once HR3_ROOT . '/app/Support/onboarding_notifications.php';
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/onboarding_notifications.php';
 hr_require('onboarding.task.view');
 
 $me = hr_me();
@@ -83,7 +83,7 @@ $canComplete = $employee && hr_can('onboarding.task.complete', hr_target($employ
       <?php foreach ($tasks as $task): $overdue = !$task['completed_at'] && $task['due_date'] && $task['due_date'] < date('Y-m-d'); ?>
         <tr>
           <td data-label="Task"><?= hr_e($task['title']) ?>
-            <?php if ($task['action_url'] && !$task['completed_at']): ?><br><a class="hr-link" style="font-size:13px" href="<?= hr_e(hr3_url($task['action_url']) . (str_contains($task['action_url'], 'governmentIds') ? '?employee=' . rawurlencode($employeeId) : '')) ?>">Open the related page →</a><?php endif; ?></td>
+            <?php if ($task['action_url'] && !$task['completed_at']): ?><br><a class="hr-link" style="font-size:13px" href="<?= hr_e(app_url($task['action_url']) . (str_contains($task['action_url'], 'governmentIds') ? '?employee=' . rawurlencode($employeeId) : '')) ?>">Open the related page →</a><?php endif; ?></td>
           <td data-label="Owner"><?= hr_e($task['owner_area']) ?></td>
           <td data-label="Due"><?= hr_date($task['due_date']) ?></td>
           <td data-label="Status"><?= $task['completed_at'] ? hr_badge('Done') . '<br><small class="hr-muted">' . hr_e($task['completed_by_name']) . ' · ' . hr_date($task['completed_at']) . '</small>' : hr_badge($overdue ? 'Overdue' : 'Pending') ?></td>

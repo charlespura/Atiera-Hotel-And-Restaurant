@@ -1,11 +1,11 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-require_once HR3_ROOT . '/app/Support/system_status.php';
-require_once HR3_ROOT . '/app/Support/backup.php';
-require_once HR3_ROOT . '/app/Support/form_token.php';
-require_once HR3_ROOT . '/app/Support/audit.php';
-require_once HR3_ROOT . '/app/Support/cron_status.php';
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/system_status.php';
+require_once APP_ROOT . '/app/Support/backup.php';
+require_once APP_ROOT . '/app/Support/form_token.php';
+require_once APP_ROOT . '/app/Support/audit.php';
+require_once APP_ROOT . '/app/Support/cron_status.php';
 
 error_reporting(E_ALL);
 date_default_timezone_set('Asia/Manila');
@@ -18,7 +18,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['backup_
     if ($_POST['backup_action'] === 'download') {
         $newest = backup_list()[0] ?? null;
         if ($newest) {
-            hr3_audit('system.backup.download', ['module' => 'settings', 'description' => 'Downloaded the encrypted backup ' . $newest['name'],
+            app_audit('system.backup.download', ['module' => 'settings', 'description' => 'Downloaded the encrypted backup ' . $newest['name'],
                 'details' => ['file' => $newest['folder'] . '/' . $newest['name'], 'bytes' => $newest['bytes']]]);
             while (ob_get_level() > 0) {
                 ob_end_clean();
@@ -34,14 +34,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['backup_
         $_SESSION['backup_flash'] = [false, 'There is no backup to download yet.'];
     } elseif ($_POST['backup_action'] === 'backup') {
         $entry = backup_run($who);
-        hr3_audit('system.backup.create', ['module' => 'settings', 'status' => $entry['ok'] ? 'success' : 'failed',
+        app_audit('system.backup.create', ['module' => 'settings', 'status' => $entry['ok'] ? 'success' : 'failed',
             'description' => $entry['ok'] ? 'Made a database backup' : 'Database backup failed', 'details' => ['file' => $entry['file'], 'error' => $entry['error']]]);
         $_SESSION['backup_flash'] = $entry['ok']
             ? [true, 'Backup saved: ' . backup_size($entry['bytes']) . ', ' . $entry['tables'] . ' tables, ' . number_format($entry['rows']) . ' rows.']
             : [false, 'Backup failed: ' . $entry['error']];
     } else {
         $entry = backup_restore_test(null, $who);
-        hr3_audit('system.backup.restore_test', ['module' => 'settings', 'status' => $entry['ok'] ? 'success' : 'failed',
+        app_audit('system.backup.restore_test', ['module' => 'settings', 'status' => $entry['ok'] ? 'success' : 'failed',
             'description' => $entry['ok'] ? 'Restore test passed' : 'Restore test failed', 'details' => ['file' => $entry['file'], 'error' => $entry['error']]]);
         $_SESSION['backup_flash'] = $entry['ok']
             ? [true, 'Restore test passed: ' . $entry['tables'] . ' tables and ' . number_format($entry['rows']) . ' rows came back, then the test database was emptied.']
@@ -63,7 +63,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['cron_run']
         @set_time_limit(600);
         $who = (string) ($_SESSION['user_name'] ?? $_SESSION['username'] ?? 'administrator');
         $result = cron_status_run_now($jobKey, $who);
-        hr3_audit('system.cron.run', ['module' => 'settings', 'status' => $result['ok'] ? 'success' : 'failed',
+        app_audit('system.cron.run', ['module' => 'settings', 'status' => $result['ok'] ? 'success' : 'failed',
             'description' => 'Ran the scheduled job "' . $jobs[$jobKey]['label'] . '" by hand',
             'details' => ['job' => $jobKey, 'seconds' => $result['seconds'], 'message' => $result['message']]]);
         $_SESSION['cron_flash'] = [$result['ok'], $jobs[$jobKey]['label'] . ($result['ok'] ? ' worked: ' : ' failed: ') . $result['message']];
@@ -122,7 +122,7 @@ function getDepartmentStatus() {
     $creds = getDBCredentials('main');
     $conn = @new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
     if($conn->connect_error) return [];
-    $departments = hr3_system_department_status($conn);
+    $departments = app_system_department_status($conn);
     $conn->close();
     return $departments;
 }
@@ -356,11 +356,11 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             <h3 class="hr-card-title">Backups</h3>
             <dl class="text-sm text-gray-700 space-y-1 mb-4">
               <div><dt class="inline font-medium">Newest copy:</dt>
-                <dd class="inline"><?php echo $newestBackup ? htmlspecialchars(hr3_status_ago(time() - $newestBackup['time']) . ' · ' . backup_size($newestBackup['bytes'])) : 'none yet'; ?></dd></div>
+                <dd class="inline"><?php echo $newestBackup ? htmlspecialchars(app_status_ago(time() - $newestBackup['time']) . ' · ' . backup_size($newestBackup['bytes'])) : 'none yet'; ?></dd></div>
               <div><dt class="inline font-medium">Copies kept:</dt>
                 <dd class="inline"><?php echo count(array_filter($backupFiles, fn ($f) => $f['folder'] === 'daily')); ?> daily, <?php echo count(array_filter($backupFiles, fn ($f) => $f['folder'] === 'weekly')); ?> weekly</dd></div>
               <div><dt class="inline font-medium">Restore test:</dt>
-                <dd class="inline"><?php echo $lastTest ? htmlspecialchars(($lastTest['ok'] ? 'passed ' : 'FAILED ') . hr3_status_ago(time() - (int) strtotime($lastTest['at']))) : 'not run yet'; ?></dd></div>
+                <dd class="inline"><?php echo $lastTest ? htmlspecialchars(($lastTest['ok'] ? 'passed ' : 'FAILED ') . app_status_ago(time() - (int) strtotime($lastTest['at']))) : 'not run yet'; ?></dd></div>
             </dl>
             <?php foreach ($backupHealth['messages'] as $message): ?>
               <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-2"><?php echo htmlspecialchars($message); ?></p>
@@ -369,7 +369,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
               <p class="hr-alert <?php echo $flashOk ? 'hr-alert-success' : 'hr-alert-danger'; ?>" role="status"><?php echo htmlspecialchars($flashText); ?></p>
             <?php endif; ?>
             <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
-              <?php echo hr3_form_token_field(); ?>
+              <?php echo app_form_token_field(); ?>
               <button type="submit" name="backup_action" value="backup" class="ui-button ui-button-primary rounded-xl">Back up now</button>
               <button type="submit" name="backup_action" value="test" class="px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-xl text-sm font-semibold"<?php echo $newestBackup ? '' : ' disabled'; ?>>Test restore</button>
               <button type="submit" name="backup_action" value="download" class="px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-xl text-sm font-semibold"<?php echo $newestBackup ? '' : ' disabled'; ?>>Download newest</button>
@@ -418,7 +418,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
                   <td><span class="hr-badge rounded-full <?php echo $cronBadge[$health['state']]; ?>"><?php echo htmlspecialchars($health['text']); ?></span></td>
                   <td class="whitespace-nowrap">
                     <?php if ($lastAt): ?>
-                      <span title="<?php echo htmlspecialchars(date('M j, Y g:i A', $lastAt)); ?>"><?php echo htmlspecialchars(hr3_status_ago(time() - $lastAt)); ?></span>
+                      <span title="<?php echo htmlspecialchars(date('M j, Y g:i A', $lastAt)); ?>"><?php echo htmlspecialchars(app_status_ago(time() - $lastAt)); ?></span>
                       <div class="text-xs text-gray-500">by <?php echo htmlspecialchars((string) ($entry['by'] ?? 'cron')); ?><?php echo isset($entry['seconds']) ? ' · ' . htmlspecialchars((string) $entry['seconds']) . ' s' : ''; ?></div>
                     <?php else: ?>
                       <span class="text-gray-500">Never</span>
@@ -429,7 +429,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
                   <td class="whitespace-nowrap">
                     <?php if ($job['run_now']): ?>
                       <form method="post">
-                        <?php echo hr3_form_token_field(); ?>
+                        <?php echo app_form_token_field(); ?>
                         <!-- The shared confirm dialog (public/assets/js/components.js, data-ui-confirm) -->
                         <button type="submit" name="cron_run" value="<?php echo htmlspecialchars($jobKey); ?>" class="ui-button ui-button-secondary rounded-xl"
                                 data-ui-confirm="<?php echo htmlspecialchars('Run "' . $job['label'] . '" now?'); ?>"
@@ -466,7 +466,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
                   </div>
                   <div>
                     <h3 class="font-medium text-gray-800"><?php echo htmlspecialchars($department['code'] . ' · ' . $department['name']); ?></h3>
-                    <p class="text-sm text-gray-500">Last change: <?php echo htmlspecialchars(hr3_status_ago($department['last_change'])); ?></p>
+                    <p class="text-sm text-gray-500">Last change: <?php echo htmlspecialchars(app_status_ago($department['last_change'])); ?></p>
                   </div>
                 </div>
                 <span class="hr-badge rounded-full <?php echo $isReady ? 'hr-badge-success' : 'hr-badge-warning'; ?>">

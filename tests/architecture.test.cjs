@@ -20,11 +20,11 @@ test('filesystem and storage helpers resolve from the project root regardless of
     const result = phpJson(`
         require getenv('HR_ARCH_ROOT') . '/bootstrap/paths.php';
         echo json_encode([
-            'root' => HR3_ROOT,
-            'empty' => hr3_path(),
-            'database' => hr3_path('/config/database/connection.php'),
-            'storage' => hr3_storage_path(),
-            'report' => hr3_storage_path('/reports/example.pdf')
+            'root' => APP_ROOT,
+            'empty' => app_path(),
+            'database' => app_path('/config/database/connection.php'),
+            'storage' => app_storage_path(),
+            'report' => app_storage_path('/reports/example.pdf')
         ]);
     `);
     assert.deepEqual(result, {
@@ -111,7 +111,7 @@ test('existing public entrypoints remain thin adapters to the organized controll
 test('module page URLs and legacy bookmark targets still point to existing public documents', () => {
     const pages = phpJson(`
         require getenv('HR_ARCH_ROOT') . '/app/Support/navigation.php';
-        echo json_encode(hr3_navigation_pages());
+        echo json_encode(app_navigation_pages());
     `);
     for (const [module, names] of Object.entries(pages)) {
         for (const name of names) assert.ok(fs.statSync(path.join(root, 'public', module, name + '.php')).isFile(), `${module}/${name}.php`);
@@ -126,9 +126,9 @@ test('PDF caches use writable storage without opening application databases', ()
     const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'hr3-architecture-cache-'));
     try {
         const result = phpJson(`
-            define('HR3_ROOT', getenv('HR_ARCH_FIXTURE'));
+            define('APP_ROOT', getenv('HR_ARCH_FIXTURE'));
             require getenv('HR_ARCH_ROOT') . '/bootstrap/paths.php';
-            $directory = hr3_mpdf_temp_dir();
+            $directory = app_mpdf_temp_dir();
             echo json_encode(['path' => $directory, 'directory' => is_dir($directory), 'writable' => is_writable($directory)]);
         `, { env: { HR_ARCH_FIXTURE: fixture } });
         assert.equal(result.path, path.join(fixture, 'storage/cache/mpdf'));
@@ -146,9 +146,9 @@ test('PDF caches fall back to the system temp directory when project storage is 
         // A file blocks cache creation even under a privileged CI account.
         fs.writeFileSync(path.join(fixture, 'storage'), 'unavailable storage');
         const result = phpJson(`
-            define('HR3_ROOT', getenv('HR_ARCH_FIXTURE'));
+            define('APP_ROOT', getenv('HR_ARCH_FIXTURE'));
             require getenv('HR_ARCH_ROOT') . '/bootstrap/paths.php';
-            $directory = hr3_mpdf_temp_dir();
+            $directory = app_mpdf_temp_dir();
             echo json_encode(['path' => $directory, 'temp' => sys_get_temp_dir(), 'directory' => is_dir($directory), 'writable' => is_writable($directory)]);
         `, { env: { HR_ARCH_FIXTURE: fixture } });
         fallback = result.path;

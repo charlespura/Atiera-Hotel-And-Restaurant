@@ -66,7 +66,7 @@ test('onboarding tasks tell the people who do the work, and finishing tells HR1'
     }
     assert.match(helper, /default => \['onboarding\.task\.complete', \['scope' => 'department'\]\]/);
     assert.match(helper, /\$options \+ \['once' => true, 'alerts' => \$group\['alert'\]\]/);
-    assert.match(read('tools/cron/notification_reminders.php'), /if \(PHP_SAPI !== 'cli'(?: && !defined\('HR3_CRON_WEB_RUN'\))?\)/, 'the reminder job only runs from the command line, or from "Run now" (app/Support/cron_status.php)');
+    assert.match(read('tools/cron/notification_reminders.php'), /if \(PHP_SAPI !== 'cli'(?: && !defined\('APP_CRON_WEB_RUN'\))?\)/, 'the reminder job only runs from the command line, or from "Run now" (app/Support/cron_status.php)');
 });
 
 test('onboarding lists read naturally', (t) => {

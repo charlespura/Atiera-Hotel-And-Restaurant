@@ -25,7 +25,7 @@ test('every page with the sidebar notes the page it shows, and only the script p
     const sidebar = read('resources/views/layouts/sidebar.php');
     assert.match(sidebar, /require_once [^;]*app\/Support\/presence\.php';\s*hr_presence_touch\(\);/);
     const presence = read('app/Support/presence.php');
-    assert.match(presence, /\$page = hr3_audit_page\(\);/, 'the page comes from the script path');
+    assert.match(presence, /\$page = app_audit_page\(\);/, 'the page comes from the script path');
     assert.doesNotMatch(presence, /REQUEST_URI|QUERY_STRING|\$_GET|\$_POST/, 'the ?query part (record IDs) is never stored');
     assert.match(presence, /const HR_PRESENCE_RESAVE = 300;/, 'the same page is saved at most every 5 minutes');
     assert.match(presence, /catch \(Throwable \$error\)/, 'a failed save never stops the page');
@@ -53,7 +53,7 @@ test('pages go to the room of their sidebar group; everyone\'s own pages keep th
             'user/profile.php', 'settings/notificationPreferences.php', 'include/systemHelp.php'];
         $zones = [];
         foreach ($pages as $page) {
-            $zones[$page] = lo_page_zone($page, hr3_audit_page_module($page));
+            $zones[$page] = lo_page_zone($page, app_audit_page_module($page));
         }
         echo json_encode([
             'zones' => $zones,

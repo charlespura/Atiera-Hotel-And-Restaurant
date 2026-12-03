@@ -6,7 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once HR3_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/db.php';
 $conn = $empConn = $mainConn = hr_db(); // the one shared connection; $conn for pages that still use it
 
 $fullName = "Guest";
@@ -85,22 +85,22 @@ if (!empty($_SESSION['user_id'])) {
     }
 }
 ?>
-<?php include HR3_ROOT . '/resources/views/partials/assets.php'; ?>
+<?php include APP_ROOT . '/resources/views/partials/assets.php'; ?>
 
-<?php include HR3_ROOT . '/resources/views/components/connection-status.php'; ?>
+<?php include APP_ROOT . '/resources/views/components/connection-status.php'; ?>
 
 <?php
 // Include keyboard shortcuts helper
-require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
+require_once APP_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
 
 // PDF / Excel buttons above this page's tables (app/Support/export.php, assets/js/table-export.js).
 $hrExportReport = null;
-if (!empty($_SESSION['user_id']) && is_file(HR3_ROOT . '/app/Support/export.php')) {
-    require_once HR3_ROOT . '/app/Support/export.php';
-    $hrExportReport = hr_export_report_for_page(hr3_audit_page());
+if (!empty($_SESSION['user_id']) && is_file(APP_ROOT . '/app/Support/export.php')) {
+    require_once APP_ROOT . '/app/Support/export.php';
+    $hrExportReport = hr_export_report_for_page(app_audit_page());
 }
 if ($hrExportReport): ?>
-<div hidden id="hr-export-config" data-endpoint="<?= htmlspecialchars(hr3_url('/include/exportTable.php'), ENT_QUOTES) ?>"
+<div hidden id="hr-export-config" data-endpoint="<?= htmlspecialchars(app_url('/include/exportTable.php'), ENT_QUOTES) ?>"
      data-token="<?= htmlspecialchars(hr_export_token(), ENT_QUOTES) ?>" data-level="<?= htmlspecialchars(hr_export_level($hrExportReport[0]), ENT_QUOTES) ?>"></div>
 <?php endif; unset($hrExportReport); ?>
 
@@ -228,7 +228,7 @@ if ($hrExportReport): ?>
               <i data-lucide="bell-ring" class="w-3 h-3 sm:w-4 sm:h-4 notification-action-icon"></i>
               <span id="notifAlertsLabel" class="hidden sm:inline">Turn on pop-up alerts</span>
             </button>
-            <a href="<?= hr3_url() ?>/settings/viewNotification.php" class="notification-footer-action">
+            <a href="<?= app_url() ?>/settings/viewNotification.php" class="notification-footer-action">
               <span class="hidden sm:inline">View all</span>
               <span class="sm:hidden">All</span>
               <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 sm:w-4 sm:h-4 notification-action-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -245,7 +245,7 @@ if ($hrExportReport): ?>
       <button id="userDropdownToggle" type="button" aria-label="Account menu" aria-controls="userDropdown" aria-expanded="false" class="account-profile-button flex items-center gap-1 sm:gap-3 focus:outline-none group">
         <!-- Profile Image with status indicator -->
         <div class="relative">
-          <img src="<?= hr3_url() ?>/<?php echo htmlspecialchars($profileImage); ?>"
+          <img src="<?= app_url() ?>/<?php echo htmlspecialchars($profileImage); ?>"
                alt="profile picture" 
                class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl border-2 border-gray-200 object-cover group-hover:border-indigo-300 transition-all duration-200 shadow-sm" />
           <span class="absolute bottom-0 right-0 w-2 h-2 sm:w-3 sm:h-3 bg-green-500 border-2 border-white rounded-full"></span>
@@ -272,7 +272,7 @@ if ($hrExportReport): ?>
           <!-- User header in dropdown (visible on all devices) -->
           <div class="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-100">
             <div class="flex items-center gap-2 sm:gap-3">
-              <img src="<?= hr3_url() ?>/<?php echo htmlspecialchars($profileImage); ?>"
+              <img src="<?= app_url() ?>/<?php echo htmlspecialchars($profileImage); ?>"
                    alt="profile" 
                    class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg border-2 border-gray-200 object-cover" />
               <div class="min-w-0">
@@ -284,7 +284,7 @@ if ($hrExportReport): ?>
           
           <!-- Menu Items -->
           <div class="py-1">
-            <a href="<?= hr3_url() ?>/user/profile.php"
+            <a href="<?= app_url() ?>/user/profile.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="user" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -295,7 +295,7 @@ if ($hrExportReport): ?>
               </div>
             </a>
             
-            <a href="<?= hr3_url() ?>/user/changePassword.php"
+            <a href="<?= app_url() ?>/user/changePassword.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="lock" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -306,7 +306,7 @@ if ($hrExportReport): ?>
               </div>
             </a>
             
-            <a href="<?= hr3_url() ?>/user/security.php"
+            <a href="<?= app_url() ?>/user/security.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="shield-check" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -317,7 +317,7 @@ if ($hrExportReport): ?>
               </div>
             </a>
 
-            <a href="<?= hr3_url() ?>/user/quick_signin.php"
+            <a href="<?= app_url() ?>/user/quick_signin.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="log-in" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -328,7 +328,7 @@ if ($hrExportReport): ?>
               </div>
             </a>
             
-            <a href="<?= hr3_url() ?>/settings/notificationPreferences.php"
+            <a href="<?= app_url() ?>/settings/notificationPreferences.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="bell" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -339,7 +339,7 @@ if ($hrExportReport): ?>
               </div>
             </a>
             
-            <a href="<?= hr3_url() ?>/user/setting.php"
+            <a href="<?= app_url() ?>/user/setting.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="settings" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -365,14 +365,14 @@ if ($hrExportReport): ?>
               </div>
             </label>
 
-            <?php include HR3_ROOT . '/resources/views/partials/google-translate.php'; ?>
+            <?php include APP_ROOT . '/resources/views/partials/google-translate.php'; ?>
           </div>
           
           <!-- Divider -->
           <div class="border-t border-gray-100 my-1"></div>
           
           <!-- Logout (a POST with the form token: assets/js/csrf.js) -->
-          <a href="<?= hr3_url() ?>/logout.php" data-hr-post
+          <a href="<?= app_url() ?>/logout.php" data-hr-post
              class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-red-600 hover:bg-red-50 transition-colors group">
             <div class="w-6 h-6 sm:w-8 sm:h-8 bg-red-50 rounded-lg flex items-center justify-center group-hover:bg-red-100 flex-shrink-0">
               <i data-lucide="log-out" class="w-3 h-3 sm:w-4 sm:h-4 text-red-500"></i>
@@ -573,7 +573,7 @@ function updateFullscreenButton() {
 
 async function saveFullscreenPreference(active) {
   try {
-    await fetch('<?= hr3_url() ?>/include/updateFullscreenPref.php', {
+    await fetch('<?= app_url() ?>/include/updateFullscreenPref.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fullscreen: active ? 1 : 0 })
@@ -731,7 +731,7 @@ function openNotificationLink(notif) {
   // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
   // so a click never leads to a page their role cannot open.
   if (!notif.link) return;
-  const redirectUrl = `<?= hr3_url() ?>${notif.link}`;
+  const redirectUrl = `<?= app_url() ?>${notif.link}`;
   if (window.HRNavigation) window.HRNavigation.navigate(redirectUrl);
   else window.location.href = redirectUrl;
 }
@@ -791,7 +791,7 @@ function showBrowserAlerts(list) {
       const alert = new Notification(String(notif.title || 'ATIERA'), {
         body: String(notif.message || ''),
         tag: `atiera-notification-${notif.notification_id}`,
-        icon: '<?= hr3_url() ?>/picture/logo2.png'
+        icon: '<?= app_url() ?>/picture/logo2.png'
       });
       alert.onclick = () => {
         window.focus();
@@ -859,7 +859,7 @@ let notifLastLoad = 0;
 async function loadNotifications() {
   notifLastLoad = Date.now();
   try {
-    const res = await fetch('<?= hr3_url() ?>/include/getNotifications.php');
+    const res = await fetch('<?= app_url() ?>/include/getNotifications.php');
     const response = await res.json();
     if (!response || !Array.isArray(response.items)) return; // server error: keep what the bell already shows
     const data = response.items;
@@ -934,7 +934,7 @@ async function markAsRead(id) {
   try {
     // keepalive: a click marks it read and opens its page at once; the request still finishes if that
     // page replaces this one, so the notification does not stay "New".
-    const res = await fetch('<?= hr3_url() ?>/include/markAsRead.php', {
+    const res = await fetch('<?= app_url() ?>/include/markAsRead.php', {
       method: 'POST',
       headers: {'Content-Type': 'application/x-www-form-urlencoded'},
       body: `id=${encodeURIComponent(id)}`,
@@ -951,7 +951,7 @@ async function markAsRead(id) {
 
 window.markAllAsRead = async function() {
   try {
-    const res = await fetch('<?= hr3_url() ?>/include/markAllAsRead.php', {
+    const res = await fetch('<?= app_url() ?>/include/markAllAsRead.php', {
       method: 'POST',
       headers: {'Content-Type': 'application/x-www-form-urlencoded'}
     });

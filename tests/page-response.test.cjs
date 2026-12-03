@@ -10,11 +10,11 @@ const php = fs.existsSync(xampp) ? xampp : 'php';
 function prepare(html, documentRoot = path.dirname(root), query = {}, requestPath = '/AtieraHotelAndRestaurant/employee/employee.php') {
     return execFileSync(php, ['-r', `
         require getenv('HR_RESPONSE_ROOT') . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/navigation.php';
-        require HR3_ROOT . '/app/Support/page_response.php';
+        require APP_ROOT . '/app/Support/navigation.php';
+        require APP_ROOT . '/app/Support/page_response.php';
         $_SERVER = ['DOCUMENT_ROOT'=>getenv('HR_RESPONSE_DOCUMENT_ROOT'), 'REQUEST_URI'=>getenv('HR_RESPONSE_REQUEST_PATH')];
         $_GET = json_decode(getenv('HR_RESPONSE_QUERY'), true);
-        echo hr3_prepare_page_response(base64_decode(getenv('HR_RESPONSE_HTML')));
+        echo app_prepare_page_response(base64_decode(getenv('HR_RESPONSE_HTML')));
     `], { encoding: 'utf8', env: { ...process.env, HR_RESPONSE_ROOT: root, HR_RESPONSE_DOCUMENT_ROOT: documentRoot, HR_RESPONSE_HTML: Buffer.from(html).toString('base64'), HR_RESPONSE_QUERY: JSON.stringify(query), HR_RESPONSE_REQUEST_PATH: requestPath } });
 }
 function shell(head = '', content = '') {

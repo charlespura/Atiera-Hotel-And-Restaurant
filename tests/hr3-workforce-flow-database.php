@@ -13,9 +13,9 @@ if (PHP_SAPI !== 'cli' || getenv('HR3_OPERATIONS_DB_TEST') !== '1') {
 }
 putenv('HR3_AUDIT_DISABLED=1');
 $_SESSION = [];
-require_once dirname(__DIR__) . '/app/Support/hr3_cutoff.php';
-require_once dirname(__DIR__) . '/app/Support/hr3_roster.php';
-require_once dirname(__DIR__) . '/app/Support/hr3_leave.php';
+require_once dirname(__DIR__) . '/app/Support/hr3/cutoff.php';
+require_once dirname(__DIR__) . '/app/Support/hr3/roster.php';
+require_once dirname(__DIR__) . '/app/Support/hr3/leave.php';
 require_once dirname(__DIR__) . '/app/Support/approvals.php';
 
 $checks = 0;

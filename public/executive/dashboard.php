@@ -6,7 +6,7 @@
  * days of the month before. The two charts show the 30 days up to the end of the chosen period (up to yesterday in a running month).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/executive.php';
+require_once APP_ROOT . '/app/Support/executive.php';
 hr_require('executive.dashboard.view');
 
 $month = preg_match('/^\d{4}-\d{2}$/', hr_get('month')) ? hr_get('month') : date('Y-m');
@@ -37,7 +37,7 @@ $trend = exec_trend($to >= date('Y-m-d') ? date('Y-m-d', strtotime('-1 day')) : 
 $periodLabel = date('F Y', strtotime($from)) . ($to < date('Y-m-t', strtotime($from)) ? ' (to ' . hr_date($to, 'M j') . ')' : '');
 $tile = static function (string $label, string $value, string $note, ?string $link = null): string {
     return '<div class="hr-stat"><div class="hr-stat-label">' . hr_e($label) . '</div><div class="hr-stat-value">' . hr_e($value) . '</div>'
-        . '<div class="hr-stat-note">' . hr_e($note) . ($link ? ' · <a class="hr-link" href="' . hr_e(hr3_url($link)) . '">Open</a>' : '') . '</div></div>';
+        . '<div class="hr-stat-note">' . hr_e($note) . ($link ? ' · <a class="hr-link" href="' . hr_e(app_url($link)) . '">Open</a>' : '') . '</div></div>';
 };
 $pct = static fn (?float $v): string => $v === null ? '—' : rtrim(rtrim(number_format($v, 1), '0'), '.') . '%';
 ?>

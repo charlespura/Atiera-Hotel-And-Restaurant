@@ -10,6 +10,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `app/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
 | `app/Services/Mail/` | Account and device verification email helpers. |
 | `app/Support/` | Shared authentication, navigation, page-response preparation, JSON/database response and employee-sync helpers. |
+| `app/Support/hr3/` | The HR3 department (time and attendance, leave, shifts, timesheets, claims), kept in its own folder like the other departments' modules (`hr1.php`, `core1.php`, `fin.php`, …). Shared core helpers use the `app_` / `APP_` prefix; only HR3's own functions keep `hr3_`. |
 | `bootstrap/` | Filesystem paths and protected-page initialization. |
 | `config/` | Shared asset manifest, keyboard shortcuts, connection configuration and private implementations for the three existing heartbeat endpoints. |
 | `resources/views/` | Authentication, error and help templates; layout fragments; reusable components and partials. |
@@ -58,7 +59,7 @@ Feature handlers are still responsible for their existing queries, role checks, 
 
 `bootstrap/app.php` starts the response preparation in `app/Support/page_response.php` after authentication checks. Complete workspace documents with the shared shell markers receive an allowlist of UI routes, inert page-script descriptors and markers for page-specific styles. The scripts inside the persistent shell and the shared assets stay outside that page lifecycle. Standalone documents and documents using module scripts keep their ordinary response behavior.
 
-`public/assets/js/navigation.js` intercepts ordinary same-origin links and GET filter forms only when their destination appears in `hr3_navigation_pages()`. It fetches the existing PHP URL with the current session; the destination still performs all server-side access checks. Once a complete eligible HTML response is available, it replaces the content column beside the sidebar and any page-owned body dialogs, updates page styles and title, and initializes the new page scripts. It does not replace the sidebar, mobile navigation, global search or chatbot. The content column includes panels outside `<main>` on older feature pages.
+`public/assets/js/navigation.js` intercepts ordinary same-origin links and GET filter forms only when their destination appears in `app_navigation_pages()`. It fetches the existing PHP URL with the current session; the destination still performs all server-side access checks. Once a complete eligible HTML response is available, it replaces the content column beside the sidebar and any page-owned body dialogs, updates page styles and title, and initializes the new page scripts. It does not replace the sidebar, mobile navigation, global search or chatbot. The content column includes panels outside `<main>` on older feature pages.
 
 URLs, filters and anchors remain visible in the address bar. History entries support Back/Forward and restore the content column's scroll position. New page navigation moves focus to its heading and announces loading/completion. Modified clicks and new-tab links retain browser behavior.
 
@@ -72,14 +73,14 @@ Existing AJAX action handlers still own their requests and responses; partial na
 
 `bootstrap/paths.php` can be loaded by a view, CLI command, API or report without starting a session or opening a database connection. It defines:
 
-- `HR3_ROOT`: the absolute private project directory.
-- `HR3_PUBLIC_ROOT`: the `public/` directory.
-- `hr3_public_path($relative)`: a filesystem path beneath `public/`.
-- `hr3_path($relative)`: a project filesystem path.
-- `hr3_storage_path($relative)`: a path beneath `storage/`.
-- `hr3_mpdf_temp_dir()`: a writable PDF cache directory, creating it if needed and using a system temporary fallback when necessary.
+- `APP_ROOT`: the absolute private project directory.
+- `APP_PUBLIC_ROOT`: the `public/` directory.
+- `app_public_path($relative)`: a filesystem path beneath `public/`.
+- `app_path($relative)`: a project filesystem path.
+- `app_storage_path($relative)`: a path beneath `storage/`.
+- `app_mpdf_temp_dir()`: a writable PDF cache directory, creating it if needed and using a system temporary fallback when necessary.
 
-`hr3_path()`, `hr3_public_path()` and `hr3_storage_path()` only construct filesystem paths. They do not create directories or generate browser URLs. Use the existing public URLs for links and fetch calls.
+`app_path()`, `app_public_path()` and `app_storage_path()` only construct filesystem paths. They do not create directories or generate browser URLs. Use the existing public URLs for links and fetch calls.
 
 Protected native feature pages require `bootstrap/app.php` before request handlers or HTML output. It loads paths and navigation support, starts the session, checks the user and employee identifiers, applies the existing 15-minute inactivity limit, and loads `app/Middleware/ensure-active-user.php`. Page-specific permissions remain in their feature handlers.
 
@@ -125,7 +126,7 @@ See [UI architecture](ui-architecture.md) for theme behavior, shared actions, ic
 
 The PHP process needs write access to `storage/cache/mpdf/` and `storage/reports/`. Match directory ownership and write permissions to the deployment's PHP user. Existing directory permissions and files were preserved during the move.
 
-mPDF uses `hr3_mpdf_temp_dir()` for its cache. If the project cache cannot be created or written, the helper chooses a stable, per-application and per-user directory beneath the operating system's temporary directory. It throws an exception if neither location can be written. PDF and email markup retain their own output styles.
+mPDF uses `app_mpdf_temp_dir()` for its cache. If the project cache cannot be created or written, the helper chooses a stable, per-application and per-user directory beneath the operating system's temporary directory. It throws an exception if neither location can be written. PDF and email markup retain their own output styles.
 
 Old cache trees are retained under `storage/cache/mpdf/legacy/`; the existing saved report is under `storage/reports/`. `storage/.gitignore` keeps generated artifacts out of future commits while retaining directory placeholders. Uploads and pictures were not moved into this cache.
 

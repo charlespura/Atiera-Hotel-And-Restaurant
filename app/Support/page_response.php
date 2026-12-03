@@ -1,6 +1,6 @@
 <?php
 /** Prepare authenticated UI documents for the same-document page lifecycle. */
-function hr3_prepare_page_response(string $html): string
+function app_prepare_page_response(string $html): string
 {
     $requestPath = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
     if (preg_match('~/(?:quick_signin|security|clockin|clockinPython|clock|downloadApp)\.php$~i', $requestPath)) {
@@ -13,13 +13,13 @@ function hr3_prepare_page_response(string $html): string
             return $html;
         }
     }
-    if ((defined('HR3_NATIVE_PAGE_RESPONSE') && HR3_NATIVE_PAGE_RESPONSE) ||
+    if ((defined('APP_NATIVE_PAGE_RESPONSE') && APP_NATIVE_PAGE_RESPONSE) ||
         strpos($html, '<!-- hr-persistent-shell:start -->') === false ||
         stripos($html, '<html') === false || stripos($html, '<head') === false ||
         preg_match('~<script\b[^>]*\btype\s*=\s*[\'"]module[\'"]~i', $html)) {
         return $html;
     }
-    $assets = require HR3_ROOT . '/config/assets.php';
+    $assets = require APP_ROOT . '/config/assets.php';
     $shared = static function (string $attributes) use ($assets): bool {
         if (!preg_match('~\b(?:src|href)\s*=\s*([\'"])(.*?)\1~is', $attributes, $match)) return false;
         $path = (string) parse_url(html_entity_decode($match[2], ENT_QUOTES, 'UTF-8'), PHP_URL_PATH);
@@ -51,20 +51,20 @@ function hr3_prepare_page_response(string $html): string
     $html = implode('', $parts);
     $html = preg_replace('~<body\b~i', '<body data-hr-navigation', $html, 1);
     $routes = [];
-    $base = hr3_navigation_base_path($_SERVER, HR3_ROOT);
-    foreach (hr3_navigation_pages() as $module => $pages) {
+    $base = app_navigation_base_path($_SERVER, APP_ROOT);
+    foreach (app_navigation_pages() as $module => $pages) {
         foreach ($pages as $page) $routes[] = $base . '/' . $module . '/' . $page . '.php';
     }
     $options = json_encode(['routes' => $routes], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     return preg_replace('~</head\s*>~i', '<script type="application/json" id="hr-navigation-options">' . $options . '</script></head>', $html, 1);
 }
 
-function hr3_start_page_response(): void
+function app_start_page_response(): void
 {
     static $started = false;
     if ($started) return;
     $started = true;
-    define('HR3_NATIVE_PAGE_RESPONSE', ($_COOKIE['hr_native_navigation'] ?? '') === '1');
-    if (HR3_NATIVE_PAGE_RESPONSE) setcookie('hr_native_navigation', '', time() - 3600, '/');
-    ob_start('hr3_prepare_page_response');
+    define('APP_NATIVE_PAGE_RESPONSE', ($_COOKIE['hr_native_navigation'] ?? '') === '1');
+    if (APP_NATIVE_PAGE_RESPONSE) setcookie('hr_native_navigation', '', time() - 3600, '/');
+    ob_start('app_prepare_page_response');
 }

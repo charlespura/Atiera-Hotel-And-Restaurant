@@ -8,7 +8,7 @@
  * going over needs a Finance Manager (budget.override) and a written reason, listed here.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/fin.php';
+require_once APP_ROOT . '/app/Support/fin.php';
 hr_require_any('budget.view', 'budget.manage');
 
 $me = hr_me();

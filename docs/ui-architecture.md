@@ -60,7 +60,7 @@ The sidebar, mobile controls, global search and chatbot keep their existing DOM 
 
 ## Navigation lifecycle
 
-`app/Support/page_response.php`, started by the protected bootstrap, prepares complete shared-shell HTML for `navigation.js`. It marks page scripts as `application/x-hr-page`, records external script URLs and marks page-specific styles. The route allowlist comes from `hr3_navigation_pages()` in `app/Support/navigation.php`; adding an API, mutation or download handler to that list is inappropriate.
+`app/Support/page_response.php`, started by the protected bootstrap, prepares complete shared-shell HTML for `navigation.js`. It marks page scripts as `application/x-hr-page`, records external script URLs and marks page-specific styles. The route allowlist comes from `app_navigation_pages()` in `app/Support/navigation.php`; adding an API, mutation or download handler to that list is inappropriate.
 
 `navigation.js` enhances same-origin allowlisted UI links and GET filter forms. It checks the final response before replacing `.app-page-content`, including older pages whose panels sit outside `<main>`. It updates the title, address, active links, focus and loading announcement. Standard anchors stay usable for modified clicks and opening another tab. Global search, keyboard shortcuts and notification navigation use `HRNavigation.navigate(url)` with native fallback.
 

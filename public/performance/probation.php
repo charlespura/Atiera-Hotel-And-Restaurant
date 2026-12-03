@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr1.php';
+require_once APP_ROOT . '/app/Support/hr1.php';
 hr_require_any('probation.review.submit', 'probation.review.approve');
 
 $me = hr_me();
@@ -59,7 +59,7 @@ if (hr_is_post() && $review) {
                 hr_flash('success', $employee['full_name'] . ' is now a Regular employee.');
             } elseif ($isFinal) {
                 hr_flash('warning', 'Approved: do not regularize. Start the separation (End of Contract) before the probation ends.',
-                    hr3_url('/separation/requests.php?employee=' . rawurlencode($employee['employee_id']) . '&type=End+of+Contract'));
+                    app_url('/separation/requests.php?employee=' . rawurlencode($employee['employee_id']) . '&type=End+of+Contract'));
             } else {
                 hr_flash('success', 'Month-' . $review['review_month'] . ' review approved.');
             }
