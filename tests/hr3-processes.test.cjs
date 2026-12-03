@@ -84,7 +84,6 @@ test('every HR3 page uses the shared rules', () => {
         'public/timeCheck/verifyPython.php': /fa_record\(/,
         'public/timesheet/timesheet.php': /hr3_timesheet_sync\(/,
         'public/timesheet/timesheet15day.php': /hr3_timesheet_decide\(/,
-        'public/timesheet/timesheet_action.php': /hr3_timesheet_decide\(/,
         'public/leave/assignLeave.php': /hr3_leave_file\(/,
         'public/leave/leaveBalance.php': /hr3_leave_year_close\(/,
         'public/timeAndattendance/cronjobAbsence.php': /hr3_detect_absences\(/,
@@ -94,7 +93,7 @@ test('every HR3 page uses the shared rules', () => {
         'app/Support/hr3/time.php': /hr3_timesheet_reopen\(\(string\) \$person\['user_id'\], \$workDate\)/,
         'public/timeAndattendance/exceptions.php': /hr3_exception_resolve\(/,
         'public/timeAndattendance/corrections.php': /hr3_correction_decide\(/,
-        'public/shift/save_schedule.php': /hr3_schedule_save\(/,
+        'public/shift/assignShift.php': /hr3_schedule_save\(/,
         'public/shift/shiftAutoBalance.php': /hr3_schedule_save\(/,
         'public/staffing/planner.php': /hr3_schedule_save\(/,
         'public/shift/reqShift.php': /hr3sr_decide\(/,
@@ -149,7 +148,6 @@ test('security and clean-up: no unused outside connections, no SQL built from in
     // Values from the address, the form or the session never go into the SQL text of these pages.
     for (const [file, pattern] of Object.entries({
         'public/claims/claims.php': /WHERE claim_id='\$claimId'/,
-        'public/shift/get_calendar_events.php': /'\{\$employee_id\}'/,
         'public/shift/download_calendar.php': /'\{\$employee_id\}'/,
         'public/shift/exportpdf.php': /'\{\$selected_(department|role)\}'/,
         'public/shift/pdfreport.php': /'\{\$selected_(department|role)\}'/,
@@ -158,7 +156,7 @@ test('security and clean-up: no unused outside connections, no SQL built from in
     })) {
         assert.doesNotMatch(read(file), pattern, file);
     }
-    assert.match(read('public/shift/get_calendar_events.php'), /hr_can\('schedule\.view', \$calendarOwner\)/, 'only your own calendar or one in your scope');
+    assert.match(read('public/shift/download_calendar.php'), /hr_can\('schedule\.view', hr_target\(\$owner\)\)/, 'only your own calendar or one in your scope');
 
     // Medical certificates, receipts, clock-in photos and face photos: private, shown only after a permission check.
     const files = read('app/Support/hr3/files.php');
@@ -189,7 +187,7 @@ test('process gaps: unscheduled staff in payroll, worked shift times, Manila tim
     assert.match(read('public/timeAndattendance/time.php'), /\$dtWhere = 's\.work_date BETWEEN \? AND \?'/, 'the attendance list is limited to a date range (and paged by the server)');
     assert.match(read('public/timeAndattendance/time.php'), /attendance_insights_cached\('insights'/, 'the insights are cached');
     assert.match(read('config/heartbeat.php'), /filemtime\(\$cacheFile\) > time\(\) - 60/, 'one heartbeat a minute, not one per page view');
-    for (const file of ['public/shift/save_schedule.php', 'public/shift/shiftAutoBalance.php']) {
+    for (const file of ['public/shift/assignShift.php', 'public/shift/shiftAutoBalance.php']) {
         assert.doesNotMatch(read(file), /function sendDiscordDM|function loadEnv/, `${file}: Discord through the notification queue, .env through app_env()`);
     }
     const leavePage = read('public/leave/assignLeave.php');

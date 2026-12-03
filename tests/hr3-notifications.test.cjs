@@ -60,8 +60,9 @@ test('messages read naturally', (t) => {
 
 test('every place that changes a schedule tells the employee once per week', () => {
     const writers = {
-        // The grid, auto-balance, the staffing planner, approved shift requests (app/Support/hr3/shift_requests.php) and ATIERAbot.
-        'public/shift/save_schedule.php': 1, 'public/shift/shiftAutoBalance.php': 1,
+        // Auto-balance, the staffing planner, approved shift requests (app/Support/hr3/shift_requests.php) and ATIERAbot.
+        // The roster grid (shift/assignShift.php) is checked in tests/shift-roster.test.cjs.
+        'public/shift/shiftAutoBalance.php': 1,
         'public/staffing/planner.php': 1, 'app/Support/hr3/shift_requests.php': 1, 'app/Services/Chatbot/HrActionTools.php': 1,
     };
     assert.ok(!fs.existsSync(path.join(root, 'public/shift/autoBalance.php')), 'the old unused auto-balance copy (no login check) is gone');
@@ -72,7 +73,6 @@ test('every place that changes a schedule tells the employee once per week', () 
     }
     assert.match(helper, /register_shutdown_function\('hr3_flush_schedule_changes'\)/, 'changes are sent once, at the end of the request');
     assert.match(helper, /AND n\.is_read = 0 AND n\.created_at >= NOW\(\) - INTERVAL 30 MINUTE/, 'a recent unsent message for the same week is updated, not repeated');
-    assert.doesNotMatch(read('public/shift/save_note.php'), /hr3_schedule_changed|hr3\/notifications/, 'saving only a note does not notify');
 });
 
 test('shift requests go to schedule managers, and decisions to the employee, from every channel', () => {
@@ -218,7 +218,6 @@ test('timesheets: new ones go to timesheet approvers once a day, decisions to th
         // file: [timesheets made, decisions]
         'public/timesheet/timesheet.php': [1, 1],
         'public/timesheet/timesheet15day.php': [1, 1],
-        'public/timesheet/timesheet_action.php': [0, 1],
     };
     for (const [file, [made, decided]] of Object.entries(calls)) {
         const source = read(file);

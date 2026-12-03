@@ -48,9 +48,6 @@ if ($requestPath === '/AtieraHotelAndRestaurant/get_chat_history.php') {
 if ($requestPath === '/AtieraHotelAndRestaurant/save_chat_history.php' || strpos($requestPath, '/AtieraHotelAndRestaurant/include/') === 0 || strpos($requestPath, '/AtieraHotelAndRestaurant/api/') === 0 || basename($requestPath) === 'syncEmployee.php') {
     header('Content-Type: application/json'); echo '[]'; exit;
 }
-if ($requestPath === '/AtieraHotelAndRestaurant/shift/get_request_types.php' || $requestPath === '/AtieraHotelAndRestaurant/shift/get_shifts.php') {
-    header('Content-Type: application/json'); echo '[]'; exit;
-}
 if (isset($_GET['redirectLogin'])) { header('Location: /AtieraHotelAndRestaurant/index.php?expired=1'); exit; }
 if (isset($_GET['response404'])) { http_response_code(404); echo '<!doctype html><title>Review missing page</title><h1 id="review-404">Review missing page</h1>'; exit; }
 if (isset($_GET['standalone']) || in_array($requestPath, ['/AtieraHotelAndRestaurant/index.php', '/AtieraHotelAndRestaurant/logout.php', '/AtieraHotelAndRestaurant/employee/deleteEmployee.php'], true)) {
