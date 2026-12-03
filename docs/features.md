@@ -119,7 +119,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `timeCheck/clockinPython.php` (the kiosk: local Python face service; `clockin.php` and `clock.php` redirect to it)
 - `timeCheck/verifyPython.php`
 - `timeCheck/geoLocation.php`
-- `timeCheck/addGeolocation.php`
 - `timeCheck/setOfficeLocation.php` (office locations, registered kiosk devices, office network)
 - `include/hr3File.php` (private HR3 files after a permission check)
 
