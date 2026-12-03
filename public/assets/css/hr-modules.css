@@ -415,3 +415,5 @@ a.hr-tile:hover { border-color: var(--accent); }
   .dg-toolbar .dg-create { margin-left: 0; }
 }
 @media print { .dg-print-only { display: block; } .dg-steps, .dg-facts { break-inside: avoid; } }
+.ui-table tr.hr-row-highlight > td { background: var(--accent-soft) !important; }
+.ui-table tr.hr-row-highlight > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
