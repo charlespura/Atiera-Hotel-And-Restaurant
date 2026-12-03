@@ -165,7 +165,7 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
   <p><a class="hr-link" href="<?= hr_e(hr_self(['outlet' => $outletId])) ?>">← Tables and orders</a></p>
   <div class="hr-split hr-split-form">
     <section class="hr-card" id="bill">
-      <div class="hr-card-title"><span><?= hr_e($order['order_no']) ?> <?= hr_badge($order['status'] === 'Open' ? 'Open' : ($order['status'] === 'Void' ? 'Void' : 'Paid')) ?><?= ($order['source'] ?? '') === 'QR' ? ' ' . hr_badge('QR order') : '' ?></span>
+      <div class="hr-card-title"><span><?= hr_e($order['order_no']) ?> <?= hr_badge($order['status'] === 'Open' ? 'Open' : ($order['status'] === 'Void' ? 'Void' : 'Paid')) ?><?= ($order['source'] ?? '') === 'QR' ? ' ' . hr_badge('QR order') : (($order['source'] ?? '') === 'Kiosk' ? ' ' . hr_badge('Kiosk order') : '') ?></span>
         <small><?= hr_e($order['outlet']) ?> · <?= hr_e($order['order_type']) ?><?= $order['table_name'] ? ' · table ' . hr_e($order['table_name']) : '' ?><?= $order['room_no'] ? ' · room ' . hr_e($order['room_no']) : '' ?> · <?= (int) $order['covers'] ?> cover(s)</small></div>
       <?php if ($order['guest_name']): ?><p style="margin-top:0">Guest: <?= hr_e($order['guest_name']) ?> · server <?= hr_e($order['server_name'] ?? '—') ?></p><?php endif; ?>
       <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Dish</th><th class="hr-num">Qty</th><th class="hr-num">Amount</th><th>Kitchen</th><th></th></tr></thead><tbody>
