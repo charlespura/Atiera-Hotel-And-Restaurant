@@ -1,204 +1,115 @@
 <?php
+/**
+ * HR3 Shift request statuses (schedule.manage, department scope). The shift request rules
+ * (app/Support/hr3/shift_requests.php) look up pending, approved, rejected and cancelled by name, so those four are
+ * built in: their description and active flag can change, never their name, and they are never deleted.
+ * A status used by a shift request is kept for the record.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php';
+if (!hr_scope_at_least('schedule.manage', 'department')) {
+    hr_forbidden();
+}
+const SHIFT_SYSTEM_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'];
 
-error_reporting(E_ALL);
-?>
-
-<?php
-
-// Handle form submission
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action = $_POST['action'] ?? '';
-    $status_id = $_POST['status_id'] ?? '';
-    $status_name = $_POST['status_name'] ?? '';
-    $description = $_POST['description'] ?? '';
-    $is_active = isset($_POST['is_active']) ? 1 : 0;
-
-    if ($action === 'add') {
-        hr_exec("INSERT INTO request_statuses (status_id, status_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())", [(string) $status_name, (string) $description, $is_active]);
-    } elseif ($action === 'edit' && $status_id) {
-        hr_exec("UPDATE request_statuses SET status_name=?, description=?, is_active=?, updated_at=NOW() WHERE status_id=?", [(string) $status_name, (string) $description, $is_active, (string) $status_id]);
-    } elseif ($action === 'delete' && $status_id) {
-        hr_exec("DELETE FROM request_statuses WHERE status_id=?", [(string) $status_id]);
+if (hr_is_post()) {
+    hr_csrf_check();
+    $action = hr_in('action');
+    $id = hr_in('status_id');
+    $before = $id !== '' ? hr_one('SELECT * FROM request_statuses WHERE status_id = ?', [$id]) : null;
+    $system = $before && in_array(strtolower($before['status_name']), SHIFT_SYSTEM_STATUSES, true);
+    if ($action === 'save') {
+        $row = [
+            'status_name' => $system ? $before['status_name'] : mb_substr(hr_in('status_name'), 0, 32),
+            'description' => mb_substr(hr_in('description'), 0, 255),
+            'is_active' => hr_in('is_active') !== '' ? 1 : 0,
+        ];
+        if ($row['status_name'] === '') {
+            hr_flash('danger', 'Status name is required.');
+            hr_redirect(hr_self(['edit' => $id !== '' ? $id : 'new']));
+        } elseif (hr_val('SELECT 1 FROM request_statuses WHERE status_name = ? AND status_id <> ?', [$row['status_name'], $id])) {
+            hr_flash('danger', 'A status with the same name already exists.');
+            hr_redirect(hr_self(['edit' => $id !== '' ? $id : 'new']));
+        } elseif ($before) {
+            hr_exec('UPDATE request_statuses SET status_name = ?, description = ?, is_active = ?, updated_at = NOW() WHERE status_id = ?', [...array_values($row), $id]);
+            hr_audit('schedule.request_status.update', ['description' => 'Changed the shift request status ' . $row['status_name'], 'details' => ['status_id' => $id],
+                'before' => array_intersect_key($before, $row), 'after' => $row]);
+            hr_flash('success', 'Status updated.');
+        } else {
+            hr_exec('INSERT INTO request_statuses (status_id, status_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())', array_values($row));
+            hr_audit('schedule.request_status.create', ['description' => 'Added the shift request status ' . $row['status_name']]);
+            hr_flash('success', 'Status ' . $row['status_name'] . ' added.');
+        }
     }
-
-    header("Location: " . $_SERVER['PHP_SELF']);
-    exit();
+    if ($action === 'delete') {
+        if (!$before) {
+            hr_flash('danger', 'Status not found.');
+        } elseif ($system) {
+            hr_flash('danger', 'Pending, approved, rejected and cancelled are used by the shift request process and can\'t be deleted.');
+        } elseif (hr_val('SELECT 1 FROM employee_shift_requests WHERE status_id = ? LIMIT 1', [$id])) {
+            hr_flash('danger', 'This status is used by shift requests, so it is kept for the record. Make it inactive instead.');
+        } else {
+            hr_exec('DELETE FROM request_statuses WHERE status_id = ?', [$id]);
+            hr_audit('schedule.request_status.delete', ['description' => 'Deleted the shift request status ' . $before['status_name'], 'details' => ['status_id' => $id]]);
+            hr_flash('success', 'Status deleted.');
+        }
+    }
+    hr_redirect(hr_self());
 }
 
+$statuses = hr_all('SELECT s.*, (SELECT COUNT(*) FROM employee_shift_requests r WHERE r.status_id = s.status_id) AS used FROM request_statuses s ORDER BY s.created_at DESC');
+$edit = hr_get('edit');
+$editing = $edit !== '' ? ($edit === 'new' ? [] : hr_one('SELECT * FROM request_statuses WHERE status_id = ?', [$edit])) : null;
+$isSystem = static fn (array $s): bool => in_array(strtolower($s['status_name']), SHIFT_SYSTEM_STATUSES, true);
 ?>
-
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Shift and Schedule | Status Types'); ?>
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      lucide.createIcons();
-    });
-  </script>
-</head>
+<head><?php hr_head('Shift request statuses'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Shift and Schedule | Status Types', 'shift'); ?>
+<?php hr_shell_open('Shift and schedule', 'shift'); ?>
 
-<?php
-// Fetch all request statuses
-$statuses = hr_all("SELECT * FROM request_statuses ORDER BY created_at DESC");
-?>
+<div class="hr-split hr-split-form">
+  <section class="hr-card">
+    <div class="hr-card-title">Shift request statuses <small>Click a name to change it</small></div>
+    <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Status</th><th>Description</th><th>Active</th><th class="hr-num">Requests</th><th></th></tr></thead><tbody>
+    <?php foreach ($statuses as $s): ?>
+      <tr>
+        <td data-label="Status"><a class="hr-link" href="<?= hr_e(hr_self(['edit' => $s['status_id']])) ?>"><?= hr_badge(ucfirst($s['status_name'])) ?></a>
+          <?= $isSystem($s) ? '<small class="hr-muted">built in</small>' : '' ?></td>
+        <td data-label="Description"><?= hr_e($s['description'] ?: '—') ?></td>
+        <td data-label="Active"><?= hr_badge((int) $s['is_active'] ? 'Active' : 'Inactive') ?></td>
+        <td data-label="Requests" class="hr-num"><?= (int) $s['used'] ?></td>
+        <td data-label=""><?php if (!$isSystem($s)): ?>
+          <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="status_id" value="<?= hr_e($s['status_id']) ?>">
+            <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Delete <?= hr_e($s['status_name']) ?>?" data-ui-confirm-message="A status used by shift requests is kept for the record." data-ui-confirm-accept="Delete">Delete</button></form>
+        <?php endif; ?></td>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$statuses) echo hr_empty(5, 'No statuses yet.'); ?>
+    </tbody></table></div>
+  </section>
 
-<div class="container mx-auto p-6">
-    <h2 class="hr-card-title">Manage Request Statuses</h2>
-
-    <!-- Add / Edit Form -->
-    <form method="post" class="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-        <input type="hidden" name="action" value="add" id="form_action">
-        <input type="hidden" name="status_id" id="status_id">
-        
-        <div>
-            <label class="hr-label">Status Name</label>
-            <input type="text" name="status_name" id="status_name" required class="hr-input">
-        </div>
-        <div>
-            <label class="hr-label">Description</label>
-            <input type="text" name="description" id="description" class="hr-input">
-        </div>
-        <div class="flex items-center">
-            <input type="checkbox" name="is_active" id="is_active" checked class="mr-2">
-            <label for="is_active">Active</label>
-        </div>
-        <div>
-            <button type="submit" class="ui-button ui-button-primary w-full sm:w-auto" id="form_submit">Add</button>
-        </div>
-    </form>
-
-    <!-- Status Table -->
-    <div class="ui-table-scroll">
-        <table class="ui-table">
-            <thead>
-                <tr class="text-left">
-                    <th>Status Name</th>
-                    <th>Description</th>
-                    <th>Active</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($statuses as $row): ?>
-                <tr>
-                    <td><?= htmlspecialchars($row['status_name']) ?></td>
-                    <td><?= htmlspecialchars($row['description']) ?></td>
-                 <td>
-    <?php if ($row['is_active'] == 1): ?>
-        <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">Yes</span>
-    <?php elseif ($row['is_active'] == 0): ?>
-        <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">No</span>
-    <?php else: ?>
-        <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">Unknown</span>
-    <?php endif; ?>
-</td>
-
-               <td>
-  <div class="ui-actions flex items-center space-x-2">
-    <!-- Edit Button (Pencil-Square Icon) -->
-    <button type="button"
-      class="ui-action-icon ui-action ui-action-edit editBtn"
-      data-id="<?= $row['status_id'] ?>"
-      data-name="<?= htmlspecialchars($row['status_name']) ?>"
-      data-desc="<?= htmlspecialchars($row['description']) ?>"
-      data-active="<?= $row['is_active'] ?>"
-     data-ui-action="edit" title="Edit shift status" aria-label="Edit shift status">
-      <i data-lucide="pencil" aria-hidden="true"></i>
-    </button>
-
-    <!-- Delete Button (Trash Icon) -->
-    <button type="button"
-      class="ui-action-icon ui-action ui-action-delete deleteBtn"
-      data-id="<?= $row['status_id'] ?>"
-      data-name="<?= htmlspecialchars($row['status_name']) ?>"
-     data-ui-action="delete" title="Delete shift status" aria-label="Delete shift status">
-      <i data-lucide="trash-2" aria-hidden="true"></i>
-    </button>
-  </div>
-</td>
-
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- Delete Confirmation Modal -->
-<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="statusType-deleteModal-title">
-  <div id="deleteModalContent" 
-       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="ui-modal-title text-lg font-bold mb-4" id="statusType-deleteModal-title">Are you Sure?</h2>
-    <p id="deleteMessage" class="mb-6 text-gray-600">
-      The selected record will be permanently deleted. Are you sure you want to continue?
-    </p>
-    
-    <div class="ui-modal-footer flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()" 
-              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="No, Cancel" type="button">
-        No, Cancel
-      </button>
-      <form method="post" id="deleteForm">
-        <input type="hidden" name="action" value="delete">
-        <input type="hidden" name="status_id" id="delete_status_id">
-        <button type="submit" 
-                class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
-          Yes, Delete
-        </button>
+  <aside class="hr-card">
+    <?php if ($editing !== null): $s = $editing ?: ['is_active' => 1, 'status_name' => '']; $locked = $editing && $isSystem($editing); ?>
+      <div class="hr-card-title"><?= $editing ? 'Edit ' . hr_e($editing['status_name']) : 'New status' ?> <small><a class="hr-link" href="<?= hr_e(hr_self()) ?>">Close</a></small></div>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="status_id" value="<?= hr_e($s['status_id'] ?? '') ?>">
+        <label class="hr-field"><span>Status name<?= $locked ? ' (built in, can\'t be renamed)' : '' ?></span><input name="status_name" required maxlength="32" value="<?= hr_e($s['status_name']) ?>" <?= $locked ? 'readonly' : '' ?>></label>
+        <label class="hr-field"><span>Description</span><input name="description" maxlength="255" value="<?= hr_e($s['description'] ?? '') ?>"></label>
+        <label class="hr-check"><input type="checkbox" name="is_active" value="1" <?= (int) $s['is_active'] ? 'checked' : '' ?>> <span>Active</span></label>
+        <button class="ui-button ui-button-primary" type="submit">Save status</button>
       </form>
-    </div>
-  </div>
+    <?php else: ?>
+      <div class="hr-card-title">How statuses work</div>
+      <ol class="hr-timeline">
+        <li>A shift request starts <strong>pending</strong>.</li>
+        <li>The manager <strong>approves</strong> or <strong>rejects</strong> it; the employee can <strong>cancel</strong> it while pending.</li>
+        <li>These four are built in. Extra statuses are for reference only.</li>
+      </ol>
+      <a class="ui-button ui-button-primary" href="<?= hr_e(hr_self(['edit' => 'new'])) ?>">+ New status</a>
+    <?php endif; ?>
+  </aside>
 </div>
-
-<script>
-const deleteModal = document.getElementById('deleteModal');
-const deleteForm = document.getElementById('deleteForm');
-const deleteStatusId = document.getElementById('delete_status_id');
-const deleteMessage = document.getElementById('deleteMessage');
-
-document.querySelectorAll('.deleteBtn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const statusId = btn.getAttribute('data-id');
-        const statusName = btn.getAttribute('data-name');
-        deleteStatusId.value = statusId;
-        deleteMessage.textContent = `The status "${statusName}" will be permanently deleted. Are you sure?`;
-        deleteModal.classList.remove('hidden');
-        setTimeout(() => {
-            document.getElementById('deleteModalContent').classList.remove('scale-95', 'opacity-0');
-        }, 10);
-    });
-});
-
-function closeDeleteModal() {
-    const content = document.getElementById('deleteModalContent');
-    content.classList.add('scale-95', 'opacity-0');
-    deleteModal.classList.add('hidden');
-}
-
-// Edit button functionality
-document.querySelectorAll('.editBtn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.getElementById('form_action').value = 'edit';
-        document.getElementById('status_id').value = btn.dataset.id;
-        document.getElementById('status_name').value = btn.dataset.name;
-        document.getElementById('description').value = btn.dataset.desc;
-        document.getElementById('is_active').checked = btn.dataset.active == 1;
-        document.getElementById('form_submit').textContent = 'Update';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-});
-</script>
-
-
-
-
 
 <?php hr_shell_close(); ?>
 </div>
