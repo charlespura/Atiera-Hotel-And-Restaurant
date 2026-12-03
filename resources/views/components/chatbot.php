@@ -615,6 +615,14 @@ button:disabled {
 #chatbotBox .chatbot-feedback { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; white-space: normal; font-size: 11px; }
 #chatbotBox .chatbot-feedback button { padding: 5px 8px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--surface); min-height: 32px; }
 #chatbotBox .chatbot-feedback button[aria-pressed="true"] { border-color: var(--accent); }
+#chatbotBox .chatbot-feedback-detail { display: grid; gap: 6px; margin-top: 8px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); white-space: normal; font-size: 12px; }
+#chatbotBox .chatbot-feedback-detail[hidden] { display: none; }
+#chatbotBox .chatbot-feedback-detail select, #chatbotBox .chatbot-feedback-detail textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); background: var(--surface); font-size: 12px; }
+#chatbotBox .chatbot-feedback-detail textarea { min-height: 54px; resize: vertical; }
+#chatbotBox .chatbot-feedback-detail label.chatbot-share { display: flex; gap: 6px; align-items: flex-start; line-height: 1.4; color: var(--muted); }
+#chatbotBox .chatbot-feedback-detail label.chatbot-share input { margin-top: 2px; flex-shrink: 0; }
+#chatbotBox .chatbot-feedback-detail .chatbot-feedback-buttons { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+#chatbotBox .chatbot-feedback-detail button { padding: 5px 10px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--surface-muted); min-height: 32px; }
 </style>
 <?php if (empty($chatbotPartial)): ?>
 <?php require_once HR3_ROOT . '/resources/views/partials/assets.php'; ?>
@@ -1924,6 +1932,7 @@ function appendChatFeedback(container, responseId) {
                 }
                 button.setAttribute('aria-pressed', 'true');
                 status.textContent = 'Thank you for your feedback.';
+                if (rating === 'incorrect') appendChatFeedbackDetail(container, responseId);
             } catch (_) {
                 status.textContent = 'Could not save feedback. Try again.';
                 buttons.forEach(item => { item.disabled = false; });
@@ -1932,6 +1941,86 @@ function appendChatFeedback(container, responseId) {
         buttons.push(button); row.appendChild(button);
     }
     container.appendChild(row);
+}
+
+// After Incorrect: why it was wrong and, only if the box is ticked, share this one question and answer for review
+// (docs/chatbot.md, "Reviewing wrong answers"). The box starts unticked.
+const chatFeedbackReasons = [
+    ['wrong_data', 'Wrong or missing data'], ['misunderstood', 'Misunderstood my question'],
+    ['missing_policy', 'Did not know the policy or answer'], ['wrong_action', 'Wrong action or link'], ['other', 'Something else'],
+];
+
+function appendChatFeedbackDetail(container, responseId) {
+    const form = document.createElement('div');
+    form.className = 'chatbot-feedback-detail';
+    const heading = document.createElement('strong');
+    heading.textContent = 'What went wrong?';
+    form.appendChild(heading);
+    const reason = document.createElement('select');
+    reason.setAttribute('aria-label', 'What went wrong?');
+    for (const [value, label] of [['', 'Choose a reason…'], ...chatFeedbackReasons]) {
+        const option = document.createElement('option');
+        option.value = value; option.textContent = label;
+        reason.appendChild(option);
+    }
+    form.appendChild(reason);
+    const note = document.createElement('textarea');
+    note.maxLength = 500;
+    note.placeholder = 'What should it have said? (optional, no passwords or ID numbers)';
+    note.setAttribute('aria-label', 'What should the answer have said? (optional)');
+    form.appendChild(note);
+    const shareLabel = document.createElement('label');
+    shareLabel.className = 'chatbot-share';
+    const share = document.createElement('input');
+    share.type = 'checkbox'; share.checked = false;
+    const shareText = document.createElement('span');
+    shareText.textContent = 'Share this question and answer with the system admins so they can fix it. Your name, emails, phone, ID numbers and peso amounts are hidden first, admins do not see who sent it, and it is deleted after 90 days. You can delete it any time in Settings (profile menu).';
+    shareLabel.appendChild(share); shareLabel.appendChild(shareText);
+    form.appendChild(shareLabel);
+    const buttons = document.createElement('div');
+    buttons.className = 'chatbot-feedback-buttons';
+    const send = document.createElement('button');
+    send.type = 'button'; send.textContent = 'Send';
+    const skip = document.createElement('button');
+    skip.type = 'button'; skip.textContent = 'Skip';
+    const status = document.createElement('span');
+    status.setAttribute('role', 'status');
+    buttons.appendChild(send); buttons.appendChild(skip); buttons.appendChild(status);
+    form.appendChild(buttons);
+    const controls = [reason, note, share, send, skip];
+    let finished = false;
+    skip.addEventListener('click', () => { if (!finished) { finished = true; form.hidden = true; } });
+    send.addEventListener('click', async () => {
+        if (finished) return;
+        if (!chatFeedbackReasons.some(([value]) => value === reason.value)) { status.textContent = 'Choose a reason first.'; return; }
+        controls.forEach(item => { item.disabled = true; });
+        status.textContent = 'Sending…';
+        const abort = new AbortController();
+        const timeout = setTimeout(() => abort.abort(), 15000);
+        try {
+            const response = await fetch(apiUrl, {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': chatbotCsrfToken },
+                body: new URLSearchParams({ action: 'feedback_detail', response_id: responseId, reason: reason.value, note: String(note.value || '').slice(0, 500), share: share.checked ? '1' : '0' }).toString(),
+                signal: abort.signal,
+            });
+            const result = await response.json();
+            if (!response.ok || result.success !== true) {
+                status.textContent = typeof result.error === 'string' ? result.error : 'Could not send. Try again.';
+                if (response.status === 410) share.checked = false; // too old to share: it can still be sent without
+                finished = [401, 403, 404, 409].includes(response.status);
+                return;
+            }
+            finished = true;
+            status.textContent = share.checked ? 'Thank you. Shared for review.' : 'Thank you. Your reason was saved (the answer was not shared).';
+        } catch (_) {
+            status.textContent = 'Could not send. Try again.';
+        } finally {
+            clearTimeout(timeout);
+            controls.forEach(item => { item.disabled = finished; });
+        }
+    });
+    container.appendChild(form);
 }
 
 function chatHistoryPayload(data) {

@@ -595,7 +595,7 @@ function hr3_audit_request_verb(string $method, string $page, array $get, array 
     if (is_scalar($action) && trim((string) $action) !== '') {
         $verb = $normalize($action);
         // Chat messages and answer ratings; changes confirmed in the chat are logged by the chatbot itself.
-        if (preg_match('~^api/chatbot(Api)?\.php$~', $page) && in_array($verb, ['chatbot', 'confirm_hr_action', 'feedback'], true)) {
+        if (preg_match('~^api/chatbot(Api)?\.php$~', $page) && in_array($verb, ['chatbot', 'confirm_hr_action', 'feedback', 'feedback_detail'], true)) {
             return null;
         }
         if ($verb === '' || preg_match(HR3_AUDIT_READ_WORDS, $verb)) {
