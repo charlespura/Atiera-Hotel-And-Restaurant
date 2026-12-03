@@ -62,7 +62,7 @@ The retired mobile app's endpoints (`mobileAppApi/`, including its separate pass
 ### NFC / secondary verification
 - `include/nfc.php` generates one-time NFC token records.
 - `include/check_nfc_status.php` validates active NFC session state.
-- `claims/claims.php` supports password or NFC re-verification before exposing sensitive amount data.
+- The claims pages (`claims/claims.php`, `viewAssignClaim.php`, `employee_claims_detail.php`, `claimsView.php`) ask for the password or an NFC tap before showing claim data (`app/Support/hr3/claims_lock.php`), and amounts stay hidden until the password is entered again.
 - Verification sessions expire after 5 minutes.
 
 ## 4. Password Handling

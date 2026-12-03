@@ -1,11 +1,10 @@
 <?php
+/**
+ * HR3 Employees with claims: every current employee in the viewer's claims.approve scope, with their claim counts and
+ * total. A name opens the employee's claims (employee_claims_detail.php). Used by the chatbot's "my claims" link.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
 require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
-    exit;
-}
 
 $userId = $_SESSION['user_id'];
 $employeeId = $_SESSION['employee_id'] ?? null;
@@ -57,13 +56,14 @@ $employees = hr_all($query, $params);
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<?php hr_head('Claims | Employees with Claims'); ?>
+<?php hr_head('Employees with claims'); ?>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Claims | Employees with Claims', 'claims'); ?>
+<?php hr_shell_open('Claims and reimbursement', 'claims'); ?>
 
         <section class="hr-card">
+            <div class="hr-card-title">Employees with claims <small>Click a name to see their claims</small></div>
             <div class="ui-table-scroll">
                 <table id="employeeClaimsTable" class="ui-table">
                     <thead>
@@ -79,9 +79,6 @@ $employees = hr_all($query, $params);
                         </tr>
                     </thead>
                     <tbody>
-                    <?php if (!$employees): ?>
-                        <tr><td colspan="8" class="hr-empty">No employees with claims.</td></tr>
-                    <?php endif; ?>
                     <?php foreach ($employees as $employee): ?>
                         <tr>
                             <td data-label="Employee"><a class="hr-link" href="employee_claims_detail.php?employee_id=<?= urlencode((string) $employee['employee_id']) ?>"><strong><?= hr_e($employee['employee_name']) ?></strong></a></td>
@@ -94,6 +91,7 @@ $employees = hr_all($query, $params);
                             <td data-label="Total amount" class="hr-num" data-order="<?= hr_e((string) (float) $employee['total_amount']) ?>"><?= hr_money($employee['total_amount']) ?></td>
                         </tr>
                     <?php endforeach; ?>
+                    <?php if (!$employees) echo hr_empty(8, 'No employees with claims.'); ?>
                     </tbody>
                 </table>
             </div>

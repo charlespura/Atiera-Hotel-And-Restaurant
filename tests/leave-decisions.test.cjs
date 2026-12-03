@@ -13,24 +13,21 @@ const fn = (source, name) => {
     return source.slice(start, source.indexOf('\n}\n', start));
 };
 
-test('the Leave page decides and deletes only through forms with the page token', () => {
+test('the Leave page decides and cancels only through POST forms with the page token', () => {
     const page = read('public/leave/assignLeave.php');
-    assert.match(page, /require_once __DIR__ \. '\/\.\.\/\.\.\/app\/Support\/form_token\.php';/);
     assert.doesNotMatch(page, /\$_GET\['action'\]|\$_GET\['delete_id'\]/, 'a link, a refresh or another website could approve or delete');
     assert.doesNotMatch(page, /href="\?action=|delete_id=" \+ id/, 'no approve, reject or delete links');
-    assert.match(page, /\$_SERVER\['REQUEST_METHOD'\] === 'POST' && isset\(\$_POST\['leave_action'\], \$_POST\['id'\]\)\) \{[\s\S]{0,200}if \(!app_form_token_valid\(\)\)/);
-    assert.match(page, /\$_SERVER\['REQUEST_METHOD'\] === 'POST' && isset\(\$_POST\['delete_id'\]\)\) \{[\s\S]{0,400}if \(!app_form_token_valid\(\)\)/);
-    // Assign leave, Approve / Reject, the cancel dialog, Request leave and Cancel my leave.
-    assert.equal((page.match(/<\?= app_form_token_field\(\) \?>/g) || []).length, 5, 'every form that changes leave carries the token');
-    assert.match(page, /isset\(\$_POST\['add_leave_request'\]\)\) \{\s*if \(!app_form_token_valid\(\)\)/);
-    assert.match(page, /isset\(\$_POST\['request_leave'\]\)\) \{[\s\S]{0,200}if \(!app_form_token_valid\(\)\)/);
+    assert.match(page, /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);/, 'every change is a POST checked against the session token');
+    const forms = (page.match(/<form method="post"/g) || []).length;
+    const tokens = (page.match(/<\?= hr_csrf_field\(\) \?>/g) || []).length;
+    assert.ok(forms > 0 && tokens >= forms, 'every form that changes leave carries the token');
 });
 
 test('the Leave page changes a request only while it is pending, with the balance in the same transaction', () => {
     // The page calls the leave rules (app/Support/hr3/leave.php); they hold the transaction and the checks.
     const page = read('public/leave/assignLeave.php');
-    assert.match(page, /hr3_leave_decide\(\$id, \$action,/);
-    assert.match(page, /hr3_leave_cancel\(intval\(\$_POST\['delete_id'\]\)/, 'the old delete cancels: requests stay for the record');
+    assert.match(page, /hr3_leave_decide\(\$id, \$action === 'approve' \? 'Approved' : 'Rejected',/);
+    assert.match(page, /hr3_leave_cancel\(\$id,/, 'the old delete cancels: requests stay for the record');
     assert.doesNotMatch(page, /DELETE FROM leave_requests/, 'leave is never deleted');
     const rules = read('app/Support/hr3/leave.php');
     const decide = fn(rules, 'hr3_leave_decide');

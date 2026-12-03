@@ -1,87 +1,68 @@
 <?php
-require_once dirname(__DIR__) . '/../bootstrap/paths.php';
+/**
+ * HR3 Timesheet report (timesheet.view, department scope): one employee's timesheets for a date range, with the
+ * totals. Managers pick from their department, HR from everyone. ?download_pdf=1 downloads the protected PDF
+ * (app/Support/export.php).
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/fin.php'; // erp_stat()
 
-error_reporting(E_ALL);
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 use Mpdf\Mpdf;
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once APP_ROOT . '/vendor/autoload.php';
 
-// Redirect if not logged in
 if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
+    header('Location: ../index.php');
     exit;
 }
 
-// Get user info and role
-$userId    = $_SESSION['user_id'] ?? null;
-$accessScope = hr_view_scope('timesheet.approve'); // from permissions: 'all', 'department' or 'own'
-
-// For Manager, get department ID
-$userDeptId = null;
-if($accessScope === 'department'){
-    $userDeptId = hr_val("SELECT department_id FROM employees WHERE user_id=? LIMIT 1", [(string) $userId]);
-}
+$userId = $_SESSION['user_id'] ?? null;
+$accessScope = hr_view_scope('timesheet.approve'); // 'all', 'department' or 'own'
+$userDeptId = $accessScope === 'department' ? hr_val('SELECT department_id FROM employees WHERE user_id = ? LIMIT 1', [(string) $userId]) : null;
 
 date_default_timezone_set('Asia/Manila');
 
-// Fetch employees for autocomplete
+// The employees this person reports on.
 $employeeList = [];
-if($accessScope === 'all'){
-    $employeeList = hr_all("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM employees ORDER BY first_name");
-} elseif($accessScope === 'department' && $userDeptId){
-    $employeeList = hr_all("SELECT user_id, CONCAT(first_name,' ',last_name) as full_name FROM employees WHERE department_id=? ORDER BY first_name", [(string) $userDeptId]);
+if ($accessScope === 'all') {
+    $employeeList = hr_all("SELECT user_id, CONCAT(first_name,' ',last_name) AS full_name FROM employees ORDER BY first_name");
+} elseif ($accessScope === 'department' && $userDeptId) {
+    $employeeList = hr_all("SELECT user_id, CONCAT(first_name,' ',last_name) AS full_name FROM employees WHERE department_id = ? ORDER BY first_name", [(string) $userDeptId]);
 }
 
-// Handle search filters
-$selectedUserId = $_GET['employee_id'] ?? '';
-$startDate = $_GET['start_date'] ?? '';
-$endDate = $_GET['end_date'] ?? '';
+$selectedUserId = (string) ($_GET['employee_id'] ?? '');
+$startDate = (string) ($_GET['start_date'] ?? '');
+$endDate = (string) ($_GET['end_date'] ?? '');
 $where = [];
 $params = [];
-
-if($accessScope === 'department' && $userDeptId){
-    $where[] = "e.department_id=?";
+if ($accessScope === 'department' && $userDeptId) {
+    $where[] = 'e.department_id = ?';
     $params[] = (string) $userDeptId;
+} elseif ($accessScope === 'own') {
+    $where[] = 't.user_id = ?'; // no employees to report on: never someone else's timesheets
+    $params[] = (string) $userId;
 }
-
-if($selectedUserId){
-    $where[] = "t.user_id=?";
-    $params[] = (string) $selectedUserId;
+if ($selectedUserId !== '') {
+    $where[] = 't.user_id = ?';
+    $params[] = $selectedUserId;
 }
-
-if($startDate && $endDate){
-    $where[] = "t.period_start BETWEEN ? AND ?";
-    array_push($params, (string) $startDate, (string) $endDate);
-} elseif($startDate){
-    $where[] = "t.period_start >= ?";
-    $params[] = (string) $startDate;
-} elseif($endDate){
-    $where[] = "t.period_start <= ?";
-    $params[] = (string) $endDate;
+if ($startDate && $endDate) {
+    $where[] = 't.period_start BETWEEN ? AND ?';
+    array_push($params, $startDate, $endDate);
+} elseif ($startDate) {
+    $where[] = 't.period_start >= ?';
+    $params[] = $startDate;
+} elseif ($endDate) {
+    $where[] = 't.period_start <= ?';
+    $params[] = $endDate;
 }
+$whereSQL = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
-$whereSQL = '';
-if(!empty($where)) $whereSQL = 'WHERE '.implode(' AND ', $where);
-
-// Fetch timesheet
-$sql = "
-SELECT t.*, CONCAT(e.first_name,' ',e.last_name) AS employee_name
-FROM timesheet t
-INNER JOIN employees e ON t.user_id = e.user_id
-$whereSQL
-ORDER BY t.period_start DESC
-";
-$rows = hr_all($sql, $params);
-
-// Calculate total hours
-$totalHours = 0;
-foreach ($rows as $row) {
-    $totalHours += floatval($row['total_hours']);
-}
+$rows = hr_all("SELECT t.*, CONCAT(e.first_name,' ',e.last_name) AS employee_name
+                  FROM timesheet t INNER JOIN employees e ON t.user_id = e.user_id
+                  $whereSQL
+                 ORDER BY t.period_start DESC", $params);
+$totalHours = array_sum(array_map(static fn ($r) => (float) $r['total_hours'], $rows));
 
 // Generate PDF HTML
 function generateReportHTML($rows, $employeeName, $startDate, $endDate, $totalHours) {
@@ -192,9 +173,7 @@ if(isset($_GET['download_pdf']) && $selectedUserId){
     $mpdf->WriteHTML($html);
     hr_export_finish_mpdf($mpdf, $hrExport, $filename, ['rows' => count($rows), 'filters' => ['Employee' => $employeeName, 'From' => $startDate, 'To' => $endDate]]);
 }
-?>
-<?php
-// Screen helpers
+
 $selectedName = '';
 foreach ($employeeList as $emp) {
     if ($emp['user_id'] === $selectedUserId) { $selectedName = $emp['full_name']; break; }
@@ -202,183 +181,70 @@ foreach ($employeeList as $emp) {
 if ($selectedName === '' && $rows) {
     $selectedName = (string) ($rows[0]['employee_name'] ?? '');
 }
-$sumOt = $sumUt = $sumBreak = 0;
-$approvedCount = $pendingCount = 0;
-foreach ($rows as $r) {
-    $sumOt += floatval($r['overtime_hours'] ?? 0);
-    $sumUt += floatval($r['undertime_hours'] ?? 0);
-    $sumBreak += floatval($r['break_hours'] ?? 0);
-    if ($r['status'] === 'Approved') $approvedCount++;
-    if ($r['status'] === 'Pending') $pendingCount++;
-}
-$fmtHours = static function ($value) {
-    $value = floatval($value);
+$sumOt = array_sum(array_map(static fn ($r) => (float) ($r['overtime_hours'] ?? 0), $rows));
+$sumUt = array_sum(array_map(static fn ($r) => (float) ($r['undertime_hours'] ?? 0), $rows));
+$approvedCount = count(array_filter($rows, static fn ($r) => $r['status'] === 'Approved'));
+$fmtHours = static function ($value): string {
+    $value = (float) $value;
     $h = floor($value);
     $m = round(($value - $h) * 60);
     return $h . 'h ' . str_pad((string) $m, 2, '0', STR_PAD_LEFT) . 'm';
 };
-$statusBadge = static fn ($status) => $status === 'Approved' ? 'bg-green-100 text-green-700'
-    : ($status === 'Rejected' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700');
-$thClass = 'px-4 py-2 text-left text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider';
+$employeeMap = [];
+foreach ($employeeList as $emp) {
+    if (!empty($emp['user_id'])) { // no login account, so no timesheets
+        $employeeMap[(string) $emp['user_id']] = (string) $emp['full_name'];
+    }
+}
+$rangeNote = $startDate || $endDate ? ($startDate ? hr_date($startDate) : 'Start') . ' – ' . ($endDate ? hr_date($endDate) : 'today') : 'All dates';
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Timesheet Report | ATIÉRA'); ?>
-<style>
-.ts-field { display: flex; flex-direction: column; gap: 4px; }
-.ts-field label { font-size: .75rem; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; }
-#reportTable .ts-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
-</style>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    lucide.createIcons();
-});
-</script>
-</head>
+<head><?php hr_head('Timesheet report'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Timesheet | Report', 'timesheet'); ?>
+<?php hr_shell_open('Timesheet', 'timesheet'); ?>
 
-
-            <!-- Page Body -->
-            <div class="hr-card">
-
-                <div class="mb-6">
-                    <h2 class="hr-card-title">Timesheet Report</h2>
-                    <p class="text-sm text-gray-500 mt-1">Pick an employee and a date range to see their timesheets.</p>
-                </div>
-
-                <!-- Filters -->
-                <form method="GET" class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-                    <div class="ts-field lg:col-span-2">
-                        <label for="reportEmployee">Employee</label>
-                        <select id="reportEmployee" name="employee_id" class="hr-input" required>
-                            <option value="">Select employee...</option>
-                            <?php foreach ($employeeList as $emp): if (empty($emp['user_id'])) continue; // no login account, so no timesheets ?>
-                                <option value="<?= htmlspecialchars($emp['user_id']) ?>" <?= $selectedUserId === $emp['user_id'] ? 'selected' : '' ?>><?= htmlspecialchars($emp['full_name']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="ts-field">
-                        <label for="reportStart">From</label>
-                        <input type="date" id="reportStart" name="start_date" class="hr-input" value="<?= htmlspecialchars($startDate) ?>">
-                    </div>
-                    <div class="ts-field">
-                        <label for="reportEnd">To</label>
-                        <input type="date" id="reportEnd" name="end_date" class="hr-input" value="<?= htmlspecialchars($endDate) ?>">
-                    </div>
-                    <div>
-                        <button type="submit" class="ui-button ui-button-primary w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
-                            <i data-lucide="search" aria-hidden="true"></i> Show report
-                        </button>
-                    </div>
-                </form>
-
-                <?php if ($selectedUserId): ?>
-
-                <!-- Summary -->
-                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
-                    <?php foreach ([
-                        ['Records', count($rows), 'file-text', 'text-blue-600 bg-blue-50'],
-                        ['Total hours', $fmtHours($totalHours), 'clock', 'text-green-600 bg-green-50'],
-                        ['Overtime', number_format($sumOt, 1) . 'h', 'trending-up', 'text-purple-600 bg-purple-50'],
-                        ['Undertime', number_format($sumUt, 1) . 'h', 'trending-down', 'text-red-600 bg-red-50'],
-                        ['Approved', $approvedCount . ' / ' . count($rows), 'check-circle', 'text-indigo-600 bg-indigo-50'],
-                    ] as [$label, $value, $icon, $tone]): ?>
-                    <div class="border border-gray-200 rounded-xl p-4 flex items-center gap-3">
-                        <span class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 <?= $tone ?>">
-                            <i data-lucide="<?= $icon ?>" class="w-5 h-5" aria-hidden="true"></i>
-                        </span>
-                        <div class="min-w-0">
-                            <p class="text-xs font-medium text-gray-500 uppercase tracking-wider"><?= $label ?></p>
-                            <p class="text-xl font-semibold text-gray-800"><?= $value ?></p>
-                        </div>
-                    </div>
-                    <?php endforeach; ?>
-                </div>
-
-                <div class="mb-4">
-                    <h3 class="hr-card-title"><?= htmlspecialchars($selectedName ?: 'Timesheet records') ?></h3>
-                    <p class="text-sm text-gray-500">
-                        <?php if ($startDate || $endDate): ?>
-                            <?= $startDate ? htmlspecialchars(date('M d, Y', strtotime($startDate))) : 'Start' ?> – <?= $endDate ? htmlspecialchars(date('M d, Y', strtotime($endDate))) : 'today' ?>
-                        <?php else: ?>
-                            All dates
-                        <?php endif; ?>
-                    </p>
-                </div>
-
-                <!-- Responsive Wrapper -->
-                <div class="ui-table-scroll">
-                    <table id="reportTable" class="ui-table">
-                        <thead>
-                            <tr>
-                                <th class="<?= $thClass ?>">Period</th>
-                                <th class="<?= $thClass ?>">Total Hours</th>
-                                <th class="<?= $thClass ?>">Overtime</th>
-                                <th class="<?= $thClass ?>">Undertime</th>
-                                <th class="<?= $thClass ?>">Break</th>
-                                <th class="<?= $thClass ?>">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        <?php foreach ($rows as $row):
-                            $ot = floatval($row['overtime_hours'] ?? 0);
-                            $ut = floatval($row['undertime_hours'] ?? 0);
-                        ?>
-                            <tr>
-                                <td class="whitespace-nowrap" data-order="<?= htmlspecialchars($row['period_start']) ?>">
-                                    <?= htmlspecialchars(date('M d, Y', strtotime($row['period_start']))) ?>
-                                    <?php if ($row['period_end'] && $row['period_end'] !== $row['period_start']): ?>
-                                        <span class="text-gray-400 px-1">→</span><?= htmlspecialchars(date('M d, Y', strtotime($row['period_end']))) ?>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="ts-num font-medium" data-order="<?= floatval($row['total_hours']) ?>"><?= $fmtHours($row['total_hours']) ?></td>
-                                <td class="ts-num <?= $ot > 0 ? 'text-green-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ot ?>"><?= number_format($ot, 2) ?> h</td>
-                                <td class="ts-num <?= $ut > 0 ? 'text-red-600 font-medium' : 'text-gray-400' ?>" data-order="<?= $ut ?>"><?= number_format($ut, 2) ?> h</td>
-                                <td class="ts-num"><?= number_format(floatval($row['break_hours'] ?? 0), 2) ?> h</td>
-                                <td class="whitespace-nowrap">
-                                    <span class="inline-block px-2 py-1 rounded-full text-xs font-medium <?= $statusBadge($row['status']) ?>"><?= htmlspecialchars($row['status']) ?></span>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-                <?php if ($rows): ?>
-                <div class="mt-6 flex justify-end">
-                    <div class="border border-gray-200 rounded-xl px-5 py-3 text-sm">
-                        <span class="text-gray-500">Total hours worked:</span>
-                        <span class="font-semibold text-gray-800 ml-1"><?= $fmtHours($totalHours) ?></span>
-                    </div>
-                </div>
-                <?php endif; ?>
-
-                <?php else: ?>
-                <!-- Nothing picked yet -->
-                <div class="border border-dashed border-gray-300 rounded-xl p-12 text-center">
-                    <span class="inline-flex items-center justify-center w-14 h-14 bg-gray-100 rounded-full mb-4">
-                        <i data-lucide="file-text" class="w-7 h-7 text-gray-400" aria-hidden="true"></i>
-                    </span>
-                    <h3 class="text-lg font-medium text-gray-800 mb-1">No employee selected</h3>
-                    <p class="text-sm text-gray-500">Choose an employee and a date range above, then select Show report.</p>
-                </div>
-                <?php endif; ?>
-
-            </div>
-        <?php hr_shell_close(); ?>
+<?php if ($selectedUserId !== ''): ?>
+<div class="hr-grid hr-grid-4">
+  <?= erp_stat('Total hours', $fmtHours($totalHours), count($rows) . ' timesheet(s)') ?>
+  <?= erp_stat('Overtime', number_format($sumOt, 1) . 'h', $rangeNote) ?>
+  <?= erp_stat('Undertime', number_format($sumUt, 1) . 'h', $rangeNote) ?>
+  <?= erp_stat('Approved', $approvedCount . ' / ' . count($rows), 'Timesheets approved') ?>
 </div>
+<?php endif; ?>
 
-<script>
-$(function () {
-    if (!document.getElementById('reportTable')) return;
-    $('#reportTable').DataTable({
-        order: [[0, 'desc']],
-        language: { emptyTable: 'No timesheets found for this employee and dates.', zeroRecords: 'No matching timesheets found.' }
-    });
-});
-</script>
+<section class="hr-card">
+  <div class="hr-card-title"><?= $selectedUserId !== '' ? hr_e($selectedName ?: 'Timesheet records') : 'Timesheet report' ?>
+    <small><?= $selectedUserId !== '' ? hr_e($rangeNote) : 'Pick an employee and a date range' ?></small></div>
+  <form method="get" class="hr-filters">
+    <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_options_map($employeeMap, $selectedUserId, true, 'Select employee…') ?></select></label>
+    <label class="hr-field"><span>From</span><input type="date" name="start_date" value="<?= hr_e($startDate) ?>"></label>
+    <label class="hr-field"><span>To</span><input type="date" name="end_date" value="<?= hr_e($endDate) ?>"></label>
+    <div class="hr-actions"><button class="ui-button ui-button-primary" type="submit">Show report</button></div>
+  </form>
+
+  <?php if ($selectedUserId !== ''): ?>
+    <div class="ui-table-scroll"><table class="ui-table" data-order='[[0, "desc"]]'><thead><tr><th>Period</th><th class="hr-num">Total hours</th><th class="hr-num">Overtime</th><th class="hr-num">Undertime</th><th class="hr-num">Break</th><th>Status</th></tr></thead><tbody>
+    <?php foreach ($rows as $row): $ot = (float) ($row['overtime_hours'] ?? 0); $ut = (float) ($row['undertime_hours'] ?? 0); ?>
+      <tr>
+        <td data-label="Period" data-order="<?= hr_e($row['period_start']) ?>" style="white-space:nowrap"><?= hr_e(hr_date($row['period_start'])) ?><?= $row['period_end'] && $row['period_end'] !== $row['period_start'] ? ' – ' . hr_e(hr_date($row['period_end'])) : '' ?></td>
+        <td data-label="Total hours" class="hr-num" data-order="<?= (float) $row['total_hours'] ?>"><strong><?= $fmtHours($row['total_hours']) ?></strong></td>
+        <td data-label="Overtime" class="hr-num" data-order="<?= $ot ?>"><?= number_format($ot, 2) ?> h</td>
+        <td data-label="Undertime" class="hr-num" data-order="<?= $ut ?>"><?= number_format($ut, 2) ?> h</td>
+        <td data-label="Break" class="hr-num"><?= number_format((float) ($row['break_hours'] ?? 0), 2) ?> h</td>
+        <td data-label="Status"><?= hr_badge((string) $row['status']) ?></td>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$rows) echo hr_empty(6, 'No timesheets found for this employee and dates.'); ?>
+    </tbody></table></div>
+    <?php if ($rows): ?><p class="hr-muted" style="margin:12px 0 0">Total hours worked: <strong><?= $fmtHours($totalHours) ?></strong></p><?php endif; ?>
+  <?php else: ?>
+    <div class="hr-empty">No employee selected. Choose an employee and a date range above, then select Show report.</div>
+  <?php endif; ?>
+</section>
+
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>

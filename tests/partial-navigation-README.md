@@ -32,25 +32,3 @@ The default results are `/private/tmp/hr3-partial-review/results.json` and `actu
 The synthetic suite verifies exact sidebar/assistant preservation, state, relative assets and fetches, callbacks and repeated lexical declarations, global handler/timer cleanup, history and filters, native mutations and downloads, login redirects, 404s, and cancellation at desktop and mobile widths.
 
 The actual-template suite cycles twice through employee records, user profiles, password changes, user creation, employee creation, schedule expansion and note editing, attendance employee search, and the employee dashboard at desktop and mobile widths. jQuery, DataTables, Lucide, and Select2 are real local libraries. Chart drawing and SweetAlert confirmation are inert adapters; application chart initialization/cleanup still runs. No destructive confirmation or real form mutation is executed.
-
-## Timesheet period presentation
-
-The separate period fixture renders the current `timesheet15day.php` document and `fetch_timesheet_details.php` presentation with sample records. Controller code, database connections, and updates are skipped. Submitted POST forms terminate at an inert JSON response so their method and exact field values can be checked safely.
-
-Use the local vendor directory from step 1; this fixture needs `lucide.min.js`. Start the server and a separate Chrome profile:
-
-```sh
-HR3_REVIEW_VENDOR_DIR=/path/to/vendor php -S 127.0.0.1:8791 tests/timesheet-periods-fixture.php
-```
-
-```sh
-'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --headless=new --disable-gpu --remote-debugging-port=9241 --user-data-dir=/tmp/hr3-timesheet-periods-chrome --no-first-run --no-default-browser-check about:blank
-```
-
-Then run:
-
-```sh
-node tests/timesheet-periods-browser.mjs
-```
-
-The checks cover desktop/mobile light and dark themes, table/card layout, accessible table semantics, readable employee details, modal keyboard focus, loading/error/retry/cancellation, rapid period switching, Admin/Employee/empty presentations, persistent navigation, and exact native approve/reject POST payloads. Screenshots and results default to `/private/tmp/hr3-timesheet-periods-review`; override `HR3_REVIEW_URL`, `HR3_REVIEW_CDP`, or `HR3_REVIEW_OUTPUT` as needed. Stop the temporary server and Chrome afterward.

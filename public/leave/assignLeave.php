@@ -1,204 +1,24 @@
 <?php
+/**
+ * HR3 Leave requests: file leave, decide it and cancel it. Every rule is in app/Support/hr3/leave.php
+ * (docs/hr3-processes.md); this page only collects the input and shows the result.
+ *   leave.request:  file your own leave. It goes to your approver. You may cancel it while it is pending, or
+ *                   approved leave before it starts (the days go back to your balance).
+ *   leave.approve:  department (or all) scope. Approve or reject pending leave of your department, never your
+ *                   own. Leave you file for someone in your department is approved at once. You may cancel
+ *                   their pending or approved leave with a reason (approved days go back to the balance).
+ * Requests are never deleted. Before deciding, the approver sees blackout dates and short staffing
+ * (hr3_leave_coverage()). ?id= opens one request (notifications, My approvals and the dashboard link here).
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-$accessScope = hr_view_scope('leave.approve'); // from permissions: 'all', 'department' or 'own'
-
-error_reporting(E_ALL);
-// Include heartbeat file
-require_once __DIR__ . '/../../config/heartbeat.php';
-
-// Update heartbeat for Time & Attendance module
+require_once APP_ROOT . '/app/Support/hr3/leave.php';
+require_once APP_ROOT . '/app/Support/fin.php'; // erp_tabs(), erp_stat()
+require_once APP_ROOT . '/config/heartbeat.php';
+hr_require_any('leave.request', 'leave.approve');
 updateModuleHeartbeat('Leave Management');
 
-?>
-
-
-
-
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php hr_head('Leave | Assign Leave'); ?>
-  <script>
-    document.addEventListener("DOMContentLoaded", () => lucide.createIcons());
-    function openDeleteModal(id) {
-      document.getElementById("deleteModal").classList.remove("hidden");
-      document.getElementById("confirmDeleteId").value = id;
-    }
-    function closeDeleteModal() {
-      document.getElementById("deleteModal").classList.add("hidden");
-    }
-  </script>
-</head>
-
-<body class="h-screen overflow-hidden">
-<div class="flex h-full">
-<?php hr_shell_open('Leave Management | Assign Leave', 'leave'); ?>
-
-
-      <div class="hr-card">
-
-
-
-
-        
-<?php
-
-if ($accessScope !== 'own'): 
-?>
-
-
-<?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// Make sure user is logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
-    exit;
-}
-
-$loggedInUserId = $_SESSION['employee_id'] ?? null;
-
-require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
-require_once __DIR__ . '/../../app/Support/form_token.php'; // approve, reject and delete are forms with this token
-
-// ==========================
-// GET MANAGER DEPARTMENT
-// ==========================
-$userDeptId = null;
-if ($accessScope === 'department' && !empty($loggedInUserId)) {
-    $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $loggedInUserId]);
-}
-
-// Department filter for queries
-$inDept = $accessScope === 'department' && !empty($userDeptId);
-$deptFilter = $inDept ? " AND e.department_id = ? " : "";
-$deptParams = $inDept ? [(string) $userDeptId] : [];
-
-// ==========================
-// DASHBOARD METRICS
-// ==========================
-
-// Total employees
-$totalEmployees = hr_val("SELECT COUNT(*) FROM employees e WHERE 1=1 $deptFilter", $deptParams) ?? 0;
-
-// Leave requests: total, pending, approved, rejected
-$leaveCount = static fn (string $where, array $params = []) => hr_val("
-    SELECT COUNT(*)
-    FROM leave_requests lr
-    JOIN employees e ON e.employee_id = lr.employee_id
-    WHERE $where $deptFilter
-", array_merge($params, $deptParams)) ?? 0;
-$totalLeaves = $leaveCount('1=1');
-$pendingLeaves = $leaveCount("lr.status='Pending'");
-$approvedLeaves = $leaveCount("lr.status='Approved'");
-$rejectedLeaves = $leaveCount("lr.status='Rejected'");
-
-// Upcoming leaves (from today)
-$today = date("Y-m-d");
-$upcomingLeaves = $leaveCount("lr.start_date >= ? AND lr.status='Approved'", [$today]);
-?>
-
-<!-- Dashboard Cards -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-
-    <!-- Total Employees -->
-    <div class="hr-stat flex items-center justify-between">
-        <div>
-            <h3 class="hr-stat-label">Total Employees</h3>
-            <p class="hr-stat-value"><?= $totalEmployees ?></p>
-        </div>
-        <i data-lucide="users" class="w-10 h-10 text-blue-500"></i>
-    </div>
-
-    <!-- Total Leave Requests -->
-    <div class="hr-stat flex items-center justify-between">
-        <div>
-            <h3 class="hr-stat-label">Total Leave Requests</h3>
-            <p class="hr-stat-value"><?= $totalLeaves ?></p>
-        </div>
-        <i data-lucide="file-text" class="w-10 h-10 text-purple-500"></i>
-    </div>
-
-    <!-- Pending Leaves -->
-    <div class="hr-stat flex items-center justify-between">
-        <div>
-            <h3 class="hr-stat-label">Pending Leaves</h3>
-            <p class="hr-stat-value"><?= $pendingLeaves ?></p>
-        </div>
-        <i data-lucide="clock" class="w-10 h-10 text-yellow-500"></i>
-    </div>
-
-    <!-- Approved Leaves -->
-    <div class="hr-stat flex items-center justify-between">
-        <div>
-            <h3 class="hr-stat-label">Approved Leaves</h3>
-            <p class="hr-stat-value"><?= $approvedLeaves ?></p>
-        </div>
-        <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
-    </div>
-
-    <!-- Rejected Leaves -->
-    <div class="hr-stat flex items-center justify-between">
-        <div>
-            <h3 class="hr-stat-label">Rejected Leaves</h3>
-            <p class="hr-stat-value"><?= $rejectedLeaves ?></p>
-        </div>
-        <i data-lucide="x-circle" class="w-10 h-10 text-red-500"></i>
-    </div>
-
-    <!-- Upcoming Leaves -->
-    <div class="hr-stat flex items-center justify-between">
-        <div>
-            <h3 class="hr-stat-label">Upcoming Leaves</h3>
-            <p class="hr-stat-value"><?= $upcomingLeaves ?></p>
-        </div>
-        <i data-lucide="calendar" class="w-10 h-10 text-indigo-500"></i>
-    </div>
-
-</div>
-
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    lucide.createIcons();
-});
-</script>
-
-
-<?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// Make sure user is logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
-    exit;
-}
-
-// Always set these before using them
-
-$loggedInUserId = $_SESSION['employee_id'] ?? null; 
-$loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
-$approver = $loggedInUserId; // keep for consistency
-
-error_reporting(E_ALL);
-
-// ==========================
-// MESSAGE FEEDBACK
-// ==========================
-$message = '';
-$messageType = '';
-
-// ==========================
-// LEAVE RULES: app/Support/hr3/leave.php (work days, balance per year, overlap, cancel returns the days, no
-// approving your own leave). Approve, reject and cancel are forms with the page token: a refresh, a double click
-// or the browser history cannot decide a request again.
-// ==========================
-require_once __DIR__ . '/../../app/Support/hr3/leave.php';
+$me = hr_me();
+$isApprover = hr_scope_at_least('leave.approve', 'department');
 
 /** Attachment for a leave request: PDF or image up to 5 MB, stored privately (storage/private/hr/leave). */
 function leave_page_attachment(): array
@@ -206,8 +26,6 @@ function leave_page_attachment(): array
     if (!isset($_FILES['attachment']) || ($_FILES['attachment']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return [null, null];
     }
-    // Private storage (app/Support/hr3/files.php): medical certificates never sit in a public folder.
-    require_once __DIR__ . '/../../app/Support/hr3/files.php';
     try {
         return [hr3_store_upload($_FILES['attachment'], 'leave'), null];
     } catch (Throwable $error) {
@@ -215,1102 +33,321 @@ function leave_page_attachment(): array
     }
 }
 
-/** Message text from a rule result. */
-function leave_page_message(array $result, string $ok): string
+/** One request with the names the page shows. */
+function leave_page_load(int $id): ?array
 {
-    return $result['errors'] ? implode(' ', $result['errors']) : $ok . ($result['warnings'] ? ' Note: ' . implode(' ', $result['warnings']) : '');
+    return hr_one("SELECT lr.*, lt.leave_name, lt.balance_rule, e.department_id, e.user_id, CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+                          d.name AS department_name, CONCAT(a.first_name, ' ', a.last_name) AS approver_name, CONCAT(c.first_name, ' ', c.last_name) AS canceller_name
+                     FROM leave_requests lr JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id JOIN employees e ON e.employee_id = lr.employee_id
+                     LEFT JOIN departments d ON d.department_id = e.department_id LEFT JOIN employees a ON a.employee_id = lr.approved_by
+                     LEFT JOIN employees c ON c.employee_id = lr.cancelled_by
+                    WHERE lr.leave_request_id = ?", [$id]);
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request'])) {
-    if (!app_form_token_valid()) {
-        $message = "This form expired. Refresh the page and try again.";
-        $messageType = "error";
-    } else {
-        $target = hr3_person((string) ($_POST['employee_id'] ?? ''));
-        if (!$target || (!hr3_can_decide('leave.approve', $target) && (string) $target['employee_id'] !== (string) $loggedInUserId)) {
-            $message = "Choose an employee in your department.";
-            $messageType = "error";
-        } else {
-            [$attachmentPath, $uploadError] = leave_page_attachment();
-            if ($uploadError) {
-                $message = $uploadError;
-                $messageType = "error";
-            } else {
-                // Filed for someone else by their approver: approved at once. Your own leave goes to your approver.
-                $result = hr3_leave_file([
-                    'employee_id' => $target['employee_id'], 'leave_type_id' => (int) ($_POST['leave_type_id'] ?? 0),
-                    'start_date' => (string) ($_POST['start_date'] ?? ''), 'end_date' => (string) ($_POST['end_date'] ?? ''),
-                    'half_day' => $_POST['half_day'] ?? null, 'reason' => (string) ($_POST['reason'] ?? ''),
-                ], $attachmentPath, true);
-                $message = leave_page_message($result, $result['status'] === 'Approved'
-                    ? 'Leave filed and approved (' . hr3_num((float) $result['days']) . ' work day(s)).'
-                    : 'Leave filed (' . hr3_num((float) $result['days']) . ' work day(s)). It waits for ' . ((string) $target['employee_id'] === (string) $loggedInUserId ? 'your approver.' : 'approval.'));
-                $messageType = $result['ok'] ? 'success' : 'error';
-                if (!$result['ok'] && $attachmentPath) hr3_delete_stored($attachmentPath, 'leave');
-            }
+function leave_page_is_mine(array $leave): bool
+{
+    return (string) ($_SESSION['employee_id'] ?? '') !== '' && (string) $leave['employee_id'] === (string) $_SESSION['employee_id'];
+}
+
+function leave_page_visible(array $leave): bool
+{
+    return leave_page_is_mine($leave) || hr_can('leave.approve', hr_target($leave)) || hr_can('leave.view', hr_target($leave));
+}
+
+/** The same rule as hr3_leave_cancel(): pending, or approved before it starts, for the employee; any time for the approver. */
+function leave_page_can_cancel(array $leave): bool
+{
+    if (!in_array($leave['status'], ['Pending', 'Approved'], true)) {
+        return false;
+    }
+    return hr3_can_decide('leave.approve', $leave)
+        || (leave_page_is_mine($leave) && ($leave['status'] === 'Pending' || $leave['start_date'] > date('Y-m-d')));
+}
+
+function leave_page_days(array $leave): string
+{
+    return hr3_num((float) $leave['total_days']) . ($leave['half_day'] ? ' (' . $leave['half_day'] . ')' : '');
+}
+
+if (hr_is_post()) {
+    hr_csrf_check();
+    $action = hr_in('action');
+    $id = (int) hr_in('leave_request_id');
+
+    if ($action === 'file') {
+        hr_require_any('leave.request', 'leave.approve');
+        $target = hr3_person(hr_in('employee_id') !== '' ? hr_in('employee_id') : (string) ($me['employee_id'] ?? ''));
+        $own = $target && (string) $target['employee_id'] === (string) ($me['employee_id'] ?? '');
+        if (!$target || ($own ? !hr_can('leave.request') : !hr3_can_decide('leave.approve', $target))) {
+            hr_flash('danger', $own || !$isApprover ? 'Your account is not linked to an employee record. Please contact HR.' : 'Choose an employee in your department.');
+            hr_redirect(hr_self(['new' => 1]));
         }
-    }
-}
-
-// Approve / reject (pending only) and cancel (pending or approved: the days go back to the balance).
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['leave_action'], $_POST['id'])) {
-    $id = intval($_POST['id']);
-    $action = (string) $_POST['leave_action'];
-
-    if (!app_form_token_valid()) {
-        $message = "This form expired. Refresh the page and try again.";
-        $messageType = "error";
-    } elseif (in_array($action, ['Approved', 'Rejected'], true)) {
-        $result = hr3_leave_decide($id, $action, (string) ($_POST['review_note'] ?? ''));
-        $message = $result['message'];
-        $messageType = $result['ok'] ? 'success' : 'error';
-    } elseif ($action === 'Cancelled') {
-        $result = hr3_leave_cancel($id, (string) ($_POST['review_note'] ?? ''));
-        $message = $result['message'];
-        $messageType = $result['ok'] ? 'success' : 'error';
-    }
-}
-
-// Leave requests are kept for the record: the old delete button now cancels (and returns approved days).
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
-    if (!app_form_token_valid()) {
-        $message = "This form expired. Refresh the page and try again.";
-        $messageType = "error";
-    } else {
-        $result = hr3_leave_cancel(intval($_POST['delete_id']), trim((string) ($_POST['cancel_reason'] ?? '')) ?: 'Cancelled by the approver');
-        $message = $result['message'];
-        $messageType = $result['ok'] ? 'success' : 'error';
-    }
-}
-
-// ==========================
-// FETCH EMPLOYEES & LEAVE TYPES
-// ==========================
-
-
-// Employees (include gender)
-$employees = hr_all("
-    SELECT employee_id, first_name, last_name, gender 
-    FROM employees 
-    ORDER BY first_name
-");
-
-// Leave Types (include gender)
-$leaveTypes = hr_all("
-    SELECT leave_type_id, leave_name, description, max_days_per_year, gender
-    FROM leave_types 
-    ORDER BY leave_name
-");
-
-// ==========================
-// FETCH LEAVE REQUESTS WITH APPROVER NAMES
-// ==========================
-$requests = hr_all("
-    SELECT lr.*, lt.leave_name, 
-           e.first_name AS emp_first, e.last_name AS emp_last,
-           a.first_name AS approver_first, a.last_name AS approver_last
-    FROM leave_requests lr
-    JOIN leave_types lt ON lr.leave_type_id=lt.leave_type_id
-    JOIN employees e ON lr.employee_id=e.employee_id
-    LEFT JOIN employees a ON lr.approved_by=a.employee_id
-    ORDER BY lr.created_at DESC
-");
-
-?>
-<?php
-$userId    = $_SESSION['user_id'] ?? null;
-
-$requestedId = isset($_GET['id']) ? intval($_GET['id']) : null;
-
-$userDeptId = null;
-if($accessScope === 'department'){
-    // Get manager's department
-    $userDeptId = hr_val("SELECT department_id FROM employees WHERE user_id=? LIMIT 1", [(string) $userId]);
-}
-
-// Build SQL based on role and optional request filter
-$sql = "
-SELECT lr.leave_request_id, e.first_name AS emp_first, e.last_name AS emp_last,
-       lt.leave_name, lr.start_date, lr.end_date, lr.total_days, lr.half_day, lr.status,
-       a.first_name AS approver_first, a.last_name AS approver_last, lr.attachment,
-       lr.employee_id, lr.leave_type_id, lr.counted_dates
-FROM leave_requests lr
-JOIN employees e ON lr.employee_id = e.employee_id
-LEFT JOIN employees a ON lr.approved_by = a.employee_id
-JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
-";
-
-
-// Build optional filters
-$filters = [];
-$params = [];
-
-if ($accessScope === 'department' && $userDeptId) {
-    $filters[] = "e.department_id = ?";
-    $params[] = (string) $userDeptId;
-}
-
-if ($requestedId) {
-    $filters[] = "lr.leave_request_id = ?";
-    $params[] = $requestedId;
-}
-
-if (!empty($filters)) {
-    $sql .= " WHERE " . implode(" AND ", $filters);
-}
-
-// Fetch results
-$requests = hr_all($sql, $params);
-?>
-
-<?php
-$employees = [];
-$userId    = $_SESSION['user_id'] ?? null;
-
-
-// Get department ID if manager
-$userDeptId = null;
-if($accessScope === 'department'){
-    $userDeptId = hr_val("SELECT department_id FROM employees WHERE user_id=? LIMIT 1", [(string) $userId]);
-}
-
-// Fetch employees per role
-if($accessScope === 'all'){
-   $employees = hr_all("
-    SELECT 
-        e.employee_id,
-        e.first_name,
-        e.last_name,
-        e.gender
-    FROM employees e
-    WHERE e.status IN (1, 2) -- every active employee: maternity, sick and SIL leave apply to probationary and contractual staff too
-    ORDER BY e.first_name
-");
-
-} elseif($accessScope === 'department' && $userDeptId){
-   $employees = hr_all("
-    SELECT 
-        e.employee_id,
-        e.first_name,
-        e.last_name,
-        e.gender
-    FROM employees e
-    WHERE e.department_id = ?
-      AND e.status IN (1, 2) -- every active employee, not only regular contracts
-    ORDER BY e.first_name
-", [(string) $userDeptId]);
-}
-?>
-
-        <!-- Feedback Message -->
-        <?php if ($message): ?>
-        <div class="hr-alert <?= $messageType === 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
-          <?= htmlspecialchars($message) ?>
-        </div>
-        <?php endif; ?>
-
-
-
-        <!-- Leave Assign -->
-<div class="hr-card">
-  <h3 class="hr-card-title">Assign Leave</h3>
-  <form method="POST" enctype="multipart/form-data" class="grid grid-cols-2 gap-4"> <!-- 🔥 enctype required for file upload -->
-    <?= app_form_token_field() ?>
-
-    <!-- Employee input -->
-    <div>
-      <label class="hr-label">Employee</label>
-      <input type="text" id="employeeInput" name="employee_id" class="hr-input" placeholder="Type employee name..." autocomplete="off" required>
-      <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
-      <p id="employeeGender" class="mt-1 text-sm text-gray-600 hidden"></p>
-    </div>
-
-    <!-- Leave Type -->
-    <div>
-      <label class="hr-label">Leave Type</label>
-      <select id="leaveTypeSelect" name="leave_type_id" class="hr-input" required>
-        <option value="">Select Type</option>
-        <!-- Options injected by JS -->
-      </select>
-    </div>
-
-    <!-- Leave Details -->
-    <div class="col-span-2 mt-2">
-      <div id="leaveDetails" class="p-3 border rounded bg-gray-50 hidden">
-        <p><strong>Description:</strong> <span id="leaveDescription"></span></p>
-        <p><strong>Days per Year:</strong> <span id="leaveMaxDays"></span></p>
-      </div>
-    </div>
-
-    <!-- Dates -->
-    <div>
-      <label class="hr-label">Start Date</label>
-      <input type="date" name="start_date" class="hr-input" required>
-    </div>
-    <div>
-      <label class="hr-label">End Date</label>
-      <input type="date" name="end_date" class="hr-input" required>
-    </div>
-    <div class="col-span-2">
-      <label class="hr-label">Duration</label>
-      <select name="half_day" class="hr-input" data-half-day>
-        <option value="">Full day(s)</option>
-        <option value="AM">Half day: morning (0.5 day, start date only)</option>
-        <option value="PM">Half day: afternoon (0.5 day, start date only)</option>
-      </select>
-    </div>
-
-    <!-- Reason -->
-    <div class="col-span-2">
-      <label class="hr-label">Reason</label>
-      <textarea name="reason" class="hr-input"></textarea>
-    </div>
-
-    <!-- Attachment -->
-    <div class="col-span-2">
-      <label class="hr-label">Attachment (optional)</label>
-      <input type="file" name="attachment" class="hr-input" accept=".pdf,.jpg,.jpeg,.png">
-    </div>
-
-    <!-- Submit -->
-    <div class="col-span-2 flex justify-end">
-      <button type="submit" name="add_leave_request" class="ui-button ui-button-primary w-full sm:w-auto">
-        Assign Leave
-      </button>
-    </div>
-  </form>
-</div>
-
-<script>
-  // Employees & leave types from PHP
-  const employeesData = <?php echo json_encode($employees); ?>; 
-  const leaveTypesData = <?php echo json_encode($leaveTypes); ?>; 
-
-  // Elements
-  const employeeInputEl = document.getElementById('employeeInput');
-  const suggestionsEl = document.getElementById('suggestions');
-  const employeeGenderEl = document.getElementById('employeeGender');
-
-  const leaveTypeSelectEl = document.getElementById('leaveTypeSelect');
-  const leaveDetailsContainerEl = document.getElementById('leaveDetails');
-  const leaveDescriptionEl = document.getElementById('leaveDescription');
-  const leaveMaxDaysEl = document.getElementById('leaveMaxDays');
-
-  // ------------------------------
-  // Populate leave type dropdown based on gender
-  function populateLeaveTypesByGender(empGender) {
-    const genderNormalized = (empGender || "Both").toLowerCase().trim();
-
-    leaveTypeSelectEl.innerHTML = '<option value="">Select Type</option>'; // reset options
-
-    let optionsAdded = 0;
-
-    leaveTypesData.forEach(leaveType => {
-      const leaveGender = (leaveType.gender || "Both").toLowerCase().trim();
-
-      if (leaveGender === "both" || leaveGender === genderNormalized) {
-        const optionEl = document.createElement('option');
-        optionEl.value = leaveType.leave_type_id;
-        optionEl.textContent = leaveType.leave_name;
-        optionEl.dataset.description = leaveType.description;
-        optionEl.dataset.maxdays = leaveType.max_days_per_year;
-        leaveTypeSelectEl.appendChild(optionEl);
-        optionsAdded++;
-      }
-    });
-
-    // Hide leave details initially
-    leaveDetailsContainerEl.classList.add('hidden');
-    console.log("Leave options added:", optionsAdded);
-  }
-
-  // ------------------------------
-  // Employee search suggestions
-  employeeInputEl.addEventListener('input', () => {
-    const query = employeeInputEl.value.toLowerCase();
-    suggestionsEl.innerHTML = '';
-
-    if (!query) {
-      suggestionsEl.classList.add('hidden');
-      return;
-    }
-
-    const matchedEmployees = employeesData.filter(emp =>
-      (emp.first_name + ' ' + emp.last_name).toLowerCase().includes(query)
-    );
-
-    if (matchedEmployees.length === 0) {
-      suggestionsEl.classList.add('hidden');
-      return;
-    }
-
-    matchedEmployees.forEach(emp => {
-      const suggestionItemEl = document.createElement('div');
-      suggestionItemEl.classList.add('p-2', 'cursor-pointer', 'hover:bg-gray-200');
-      suggestionItemEl.textContent = emp.first_name + ' ' + emp.last_name;
-
-      suggestionItemEl.addEventListener('click', () => {
-        // Set input value
-        employeeInputEl.value = emp.first_name + ' ' + emp.last_name;
-        suggestionsEl.classList.add('hidden');
-
-        // Create or update hidden employee_id input
-        let hiddenEmployeeIdEl = document.getElementById('employee_id');
-        if (!hiddenEmployeeIdEl) {
-          hiddenEmployeeIdEl = document.createElement('input');
-          hiddenEmployeeIdEl.type = 'hidden';
-          hiddenEmployeeIdEl.name = 'employee_id';
-          hiddenEmployeeIdEl.id = 'employee_id';
-          employeeInputEl.parentNode.appendChild(hiddenEmployeeIdEl);
+        [$attachment, $uploadError] = leave_page_attachment();
+        if ($uploadError) {
+            hr_flash('danger', $uploadError);
+            hr_redirect(hr_self(['new' => 1]));
         }
-        hiddenEmployeeIdEl.value = emp.employee_id;
-
-        // Show employee gender
-        employeeGenderEl.textContent = "Gender: " + (emp.gender || "Not specified");
-        employeeGenderEl.classList.remove('hidden');
-
-        // Populate leave types based on gender
-        populateLeaveTypesByGender(emp.gender);
-      });
-
-      suggestionsEl.appendChild(suggestionItemEl);
-    });
-
-    suggestionsEl.classList.remove('hidden');
-  });
-
-  // ------------------------------
-  // Hide suggestions when clicking outside
-  document.addEventListener('click', (e) => {
-    if (!employeeInputEl.contains(e.target) && !suggestionsEl.contains(e.target)) {
-      suggestionsEl.classList.add('hidden');
-    }
-  });
-
-  // ------------------------------
-  // Show leave details on leave type selection
-  leaveTypeSelectEl.addEventListener('change', () => {
-    const selectedOption = leaveTypeSelectEl.selectedOptions[0];
-    if (selectedOption && selectedOption.value) {
-      leaveDescriptionEl.textContent = selectedOption.dataset.description;
-      leaveMaxDaysEl.textContent = selectedOption.dataset.maxdays;
-      leaveDetailsContainerEl.classList.remove('hidden');
-    } else {
-      leaveDetailsContainerEl.classList.add('hidden');
-    }
-  });
-</script>
-
-
-
-<script>
-  const leaveSelect = document.getElementById('leaveTypeSelect');
-  const leaveDetails = document.getElementById('leaveDetails');
-  const leaveDescription = document.getElementById('leaveDescription');
-  const leaveMaxDays = document.getElementById('leaveMaxDays');
-
-  leaveSelect.addEventListener('change', () => {
-    const selectedOption = leaveSelect.selectedOptions[0];
-    if (selectedOption.value) {
-      leaveDescription.textContent = selectedOption.dataset.description;
-      leaveMaxDays.textContent = selectedOption.dataset.maxdays;
-      leaveDetails.classList.remove('hidden');
-    } else {
-      leaveDetails.classList.add('hidden');
-    }
-  });
-</script>
-
-<!-- Leave Requests Table -->
-<div class="hr-card">
-  <h3 class="hr-card-title">Leave Requests</h3>
-  
-  <!-- Enhanced Mobile Responsive Container with Horizontal Scroll -->
-  <div class="relative">
-
-    <div class="overflow-x-auto -mx-4 md:mx-0">
-      <div class="min-w-max md:min-w-full inline-block align-middle">
-        <table id="leaveTable" class="ui-table display">
-          <thead>
-            <tr>
-              <th class="whitespace-nowrap">Leave Id</th>
-              <th class="whitespace-nowrap">Employee</th>
-              <th class="whitespace-nowrap">Leave Type</th>
-              <th class="whitespace-nowrap">Dates</th>
-              <th class="whitespace-nowrap">Days</th>
-              <th class="whitespace-nowrap">Status</th>
-              <th class="whitespace-nowrap">Approved By</th>
-              <th class="whitespace-nowrap">Attachment</th>
-              <th class="whitespace-nowrap">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php foreach ($requests as $r): ?>
-            <?php $isHighlighted = $requestedId && (int)$r['leave_request_id'] === (int)$requestedId; ?>
-            <tr class="<?= $isHighlighted ? ' leave-highlight' : '' ?>">
-              <td class="font-medium"><?= $r['leave_request_id'] ?></td>
-              <td class="whitespace-nowrap">
-                <?= htmlspecialchars($r['emp_first'].' '.$r['emp_last']) ?>
-              </td>
-              <td class="whitespace-nowrap">
-                <?= htmlspecialchars($r['leave_name']) ?>
-              </td>
-              <td>
-                <div class="whitespace-nowrap"><?= $r['start_date'] ?></div>
-                <div class="text-gray-500 text-xs">→</div>
-                <div class="whitespace-nowrap"><?= $r['end_date'] ?></div>
-                <?php // The approver sees blackout dates and short staffing before deciding (hr3_leave_coverage()). ?>
-                <?php if ($r['status'] === 'Pending'): foreach (hr3_leave_coverage($r) as $coverageWarning): ?>
-                  <div class="text-xs" style="color:var(--warning-text);margin-top:4px;max-width:240px">⚠ <?= htmlspecialchars($coverageWarning) ?></div>
-                <?php endforeach; endif; ?>
-              </td>
-              <td class="text-center font-bold">
-                <?= (float) $r['total_days'] ?><?= !empty($r['half_day']) ? ' (' . $r['half_day'] . ')' : '' ?>
-              </td>
-              <td>
-                <span class="hr-badge <?= $r['status'] == 'Approved' ? 'hr-badge-success' : 
-                     ($r['status'] == 'Rejected' ? 'hr-badge-danger' : 
-                     'hr-badge-warning') ?>">
-                  <?= $r['status'] ?>
-                </span>
-              </td>
-              <td class="whitespace-nowrap">
-                <?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?>
-              </td>
-              <td class="text-center">
-                <?php if (!empty($r['attachment'])): ?>
-                  <a href="<?= htmlspecialchars(hr3_file_url('leave', (string) $r['leave_request_id'])) ?>" target="_blank" rel="noopener"
-                     class="text-blue-600 hover:underline inline-flex items-center gap-1 whitespace-nowrap">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                    <span class="truncate max-w-[80px] md:max-w-none">View</span>
-                  </a>
-                <?php else: ?>
-                  <span class="text-gray-400">-</span>
-                <?php endif; ?>
-              </td>
-              <td>
-                <div class="ui-actions flex gap-1 md:gap-2 justify-start">
-                  <?php if ($r['status']=='Pending'): ?>
-                    <form method="POST" class="flex gap-1" onsubmit="if (this.dataset.sent) return false; this.dataset.sent = '1';">
-                      <?= app_form_token_field() ?>
-                      <input type="hidden" name="id" value="<?= (int) $r['leave_request_id'] ?>">
-                      <input type="text" name="review_note" maxlength="500" placeholder="Note" aria-label="Note for this decision" class="hr-input w-20">
-                      <button type="submit" name="leave_action" value="Approved"
-                         class="ui-button ui-button-primary min-w-[60px]">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                        </svg>
-                        Approve
-                      </button>
-                      <button type="submit" name="leave_action" value="Rejected"
-                         class="ui-button ui-button-danger min-w-[60px]">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                        Reject
-                      </button>
-                    </form>
-                  <?php endif; ?>
-
-                  <?php if (in_array($r['status'], ['Pending', 'Approved'], true)): ?>
-                  <!-- Cancel (kept for the record; approved days go back to the balance) -->
-                  <button onclick="openDeleteModal('<?= (int) $r['leave_request_id'] ?>')" 
-                          class="ui-action-icon ui-action ui-action-delete min-w-[32px] h-full" data-ui-action="delete" title="Cancel leave request" aria-label="Cancel leave request" type="button">
-                    <i data-lucide="x-circle" aria-hidden="true"></i>
-                  </button>
-                  <?php endif; ?>
-                </div>
-              </td>
-            </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    
-
-  </div>
-</div>
-
-
-<style>
-  /* Mobile-specific styles for better horizontal scrolling */
-  @media (max-width: 768px) {
-    .overflow-x-auto {
-      -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
-      scrollbar-width: thin; /* Firefox */
-      overflow-x: auto !important;
-      overflow-y: hidden;
-      position: relative;
-    }
-    
-    .overflow-x-auto::-webkit-scrollbar {
-      height: 6px; /* Slim scrollbar for mobile */
-    }
-    
-    .overflow-x-auto::-webkit-scrollbar-track {
-      background: #f1f1f1;
-      border-radius: 10px;
-    }
-    
-    .overflow-x-auto::-webkit-scrollbar-thumb {
-      background: #888;
-      border-radius: 10px;
-    }
-    
-    .overflow-x-auto::-webkit-scrollbar-thumb:hover {
-      background: #555;
-    }
-    
-    #leaveTable {
-      min-width: 1200px; /* Force table to be wider than screen */
-      margin-bottom: 10px;
-    }
-    
-    .dataTables_wrapper .dataTables_length,
-    .dataTables_wrapper .dataTables_filter,
-    .dataTables_wrapper .dataTables_info,
-    .dataTables_wrapper .dataTables_paginate {
-      font-size: 12px;
-    }
-    
-    .dataTables_wrapper .dataTables_length select,
-    .dataTables_wrapper .dataTables_filter input {
-      padding: 4px 8px;
-      font-size: 12px;
-    }
-    
-    /* Make sure the table container doesn't constrain width */
-    .dataTables_scroll {
-      overflow-x: auto;
-      width: 100%;
-    }
-  }
-  
-  /* Tablet styles */
-  @media (min-width: 769px) and (max-width: 1024px) {
-    #leaveTable {
-      min-width: 1000px;
-    }
-  }
-
-  .leave-highlight {
-    outline: 2px solid #f59e0b;
-    background-color: #fffbeb;
-  }
-</style>
-
-<script>
-  $(document).ready(function () {
-    $('#leaveTable').DataTable();
-    
-    // Add touch-friendly scrolling
-    let isDown = false;
-    let startX;
-    let scrollLeft;
-    
-    $('.overflow-x-auto').on('mousedown', function(e) {
-      isDown = true;
-      startX = e.pageX - $(this).offset().left;
-      scrollLeft = $(this).scrollLeft();
-    }).on('mouseleave', function() {
-      isDown = false;
-    }).on('mouseup', function() {
-      isDown = false;
-    }).on('mousemove', function(e) {
-      if(!isDown) return;
-      e.preventDefault();
-      const x = e.pageX - $(this).offset().left;
-      const walk = (x - startX) * 2; // Scroll multiplier
-      $(this).scrollLeft(scrollLeft - walk);
-    });
-  });
-</script>
-
-<!-- Delete Modal -->
-<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300 opacity-0" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="assignLeave-deleteModal-title">
-  <div class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-transform duration-300">
-    <h2 class="ui-modal-title text-lg font-bold mb-4" id="assignLeave-deleteModal-title">Cancel this leave?</h2>
-    <p class="mb-3 text-gray-600">The request is kept for the record. Approved days go back to the balance, its timesheet days are removed and absences it covered become unexcused again.</p>
-    <form method="POST" class="ui-modal-footer flex flex-wrap justify-end gap-3">
-      <?= app_form_token_field() ?>
-      <input type="hidden" name="delete_id" id="confirmDeleteId" value="">
-      <input type="text" name="cancel_reason" maxlength="500" required placeholder="Reason" aria-label="Reason for cancelling" class="hr-input">
-      <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
-      <button id="confirmDeleteBtn" type="submit" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Cancel leave</button>
-    </form>
-  </div>
-</div>
-
-<script>
-// Open modal with animation
-function openDeleteModal(id) {
-    const modal = document.getElementById("deleteModal");
-    document.getElementById("confirmDeleteId").value = id;
-
-    modal.classList.remove("hidden");
-    setTimeout(() => {
-        modal.classList.remove("opacity-0");      // fade in
-        modal.firstElementChild.classList.remove("scale-90"); // scale up
-    }, 10); // slight delay to trigger transition
-}
-
-// Close modal with animation
-function closeDeleteModal() {
-    const modal = document.getElementById("deleteModal");
-    modal.classList.add("opacity-0");          // fade out
-    modal.firstElementChild.classList.add("scale-90"); // scale down
-    modal.classList.add("hidden");
-}
-
-// Optional: close modal when clicking outside the content
-document.getElementById("deleteModal").addEventListener("click", function(e) {
-    if (e.target === this) closeDeleteModal();
-});
-</script>
-
-
-
-  
-        <?php 
-else: 
-  
-endif; 
-?>
-
-
-
-
-<?php
-// e.g., 
-
-// Admin & Manager → Assign Leave
-if ($accessScope === 'own'): 
-?> 
-
-<?php
-// Start session safely
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// Make sure user is logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
-    exit;
-}
-
-// Employee info
-
-$employeeId = $_SESSION['employee_id'] ?? null;
-
-// Message feedback
-$message = '';
-$messageType = '';
-require_once __DIR__ . '/../../app/Support/hr3/leave.php';
-if (!function_exists('leave_page_attachment')) {
-    function leave_page_attachment(): array
-    {
-        if (!isset($_FILES['attachment']) || ($_FILES['attachment']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-            return [null, null];
-        }
-        // Private storage (app/Support/hr3/files.php): medical certificates never sit in a public folder.
-        require_once __DIR__ . '/../../app/Support/hr3/files.php';
-        try {
-            return [hr3_store_upload($_FILES['attachment'], 'leave'), null];
-        } catch (Throwable $error) {
-            return [null, $error->getMessage()];
-        }
-    }
-}
-require_once __DIR__ . '/../../app/Support/form_token.php';
-
-// File my own leave: checked by hr3_leave_validate() (work days, balance minus pending, overlap, dates, gender,
-// service, attachment) and sent to my approver.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_leave'])) {
-    [$attachmentPath, $uploadError] = leave_page_attachment();
-    if (!app_form_token_valid()) {
-        $message = "This form expired. Refresh the page and try again.";
-        $messageType = "error";
-    } elseif ($uploadError) {
-        $message = $uploadError;
-        $messageType = "error";
-    } else {
+        // Filed for someone else by their approver: approved at once. Your own leave goes to your approver.
         $result = hr3_leave_file([
-            'employee_id' => (string) $employeeId, 'leave_type_id' => (int) ($_POST['leave_type_id'] ?? 0),
-            'start_date' => (string) ($_POST['start_date'] ?? ''), 'end_date' => (string) ($_POST['end_date'] ?? ''),
-            'half_day' => $_POST['half_day'] ?? null, 'reason' => trim((string) ($_POST['reason'] ?? '')),
-        ], $attachmentPath, false);
-        $message = $result['errors'] ? implode(' ', $result['errors'])
-            : 'Leave request sent: ' . hr3_num((float) $result['days']) . ' work day(s).' . ($result['warnings'] ? ' Note: ' . implode(' ', $result['warnings']) : '');
-        $messageType = $result['ok'] ? 'success' : 'error';
-        if (!$result['ok'] && $attachmentPath) hr3_delete_stored($attachmentPath, 'leave');
+            'employee_id' => $target['employee_id'], 'leave_type_id' => (int) hr_in('leave_type_id'),
+            'start_date' => hr_in('start_date'), 'end_date' => hr_in('end_date'),
+            'half_day' => hr_in('half_day') ?: null, 'reason' => mb_substr(hr_in('reason'), 0, 1000),
+        ], $attachment, true);
+        if (!$result['ok']) {
+            if ($attachment) {
+                hr3_delete_stored($attachment, 'leave');
+            }
+            hr_flash('danger', implode(' ', $result['errors']));
+            hr_redirect(hr_self(['new' => 1]));
+        }
+        $days = hr3_num((float) $result['days']);
+        $message = $result['status'] === 'Approved' ? "Leave filed and approved ($days work day(s))."
+            : ($own ? "Leave request sent: $days work day(s). It waits for your approver." : "Leave filed ($days work day(s)). It waits for approval.");
+        hr_flash('success', $message . ($result['warnings'] ? ' Note: ' . implode(' ', $result['warnings']) : ''));
+        hr_redirect(hr_self(['id' => $result['id']]));
     }
-}
 
-// Cancel my own leave: pending, or approved before it starts (the days go back to my balance).
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_my_leave'])) {
-    if (!app_form_token_valid()) {
-        $message = "This form expired. Refresh the page and try again.";
-        $messageType = "error";
-    } else {
-        $mine = hr_one('SELECT employee_id FROM leave_requests WHERE leave_request_id = ?', [(int) $_POST['cancel_my_leave']]);
-        if (!$mine || (string) $mine['employee_id'] !== (string) $employeeId) {
-            $message = "Leave request not found.";
-            $messageType = "error";
+    if (in_array($action, ['approve', 'reject'], true)) {
+        // hr3_leave_decide() checks the approver's scope, never your own leave, the status and the balance (one transaction).
+        $result = hr3_leave_decide($id, $action === 'approve' ? 'Approved' : 'Rejected', mb_substr(hr_in('review_note'), 0, 500));
+        hr_flash($result['ok'] ? 'success' : 'danger', $result['message']);
+    }
+
+    if ($action === 'cancel') {
+        $leave = leave_page_load($id);
+        if (!$leave || !leave_page_visible($leave)) {
+            hr_flash('danger', 'Leave request not found.');
         } else {
-            $result = hr3_leave_cancel((int) $_POST['cancel_my_leave'], (string) ($_POST['cancel_reason'] ?? '') ?: 'Cancelled by the employee');
-            $message = $result['message'];
-            $messageType = $result['ok'] ? 'success' : 'error';
+            $reason = mb_substr(hr_in('cancel_reason'), 0, 500);
+            $result = hr3_leave_cancel($id, $reason !== '' ? $reason : (leave_page_is_mine($leave) ? 'Cancelled by the employee' : 'Cancelled by the approver'));
+            hr_flash($result['ok'] ? 'success' : 'danger', $result['message']);
         }
     }
+    hr_redirect(hr_in('back') === 'list' ? hr_self(['tab' => hr_in('tab')]) : hr_self($id ? ['id' => $id] : []));
 }
 
-
-$employeeId = $_SESSION['employee_id'] ?? null;
-
-// Types I can file now: gender matches; yearly types only with days left this year (pending requests reserve days);
-// per-event types (maternity, paternity, special leave for women) and leave without pay need no balance.
-$leaveTypes = $employeeId ? hr3_leave_types_for((string) $employeeId) : [];
-
-
-// ==========================
-// FETCH EMPLOYEE LEAVE REQUESTS
-$requests = hr_q("
-    SELECT lr.*, lt.leave_name, 
-           a.first_name AS approver_first, a.last_name AS approver_last
-    FROM leave_requests lr
-    JOIN leave_types lt ON lr.leave_type_id = lt.leave_type_id
-    LEFT JOIN employees a ON lr.approved_by = a.employee_id
-    WHERE lr.employee_id = ?
-    ORDER BY lr.created_at DESC
-", [(string) $employeeId])->get_result()->fetch_all(MYSQLI_ASSOC);
-
-?>
-
-<?php
-// Get logged-in employee's gender
-$employeeGenderResult = hr_one("SELECT gender FROM employees WHERE employee_id = ?", [(string) $employeeId]);
-
-$employeeGender = $employeeGenderResult['gender'] ?? 'Both';
-?>
-<div class="hr-card">
-    <h2 class="hr-card-title">Request Leave</h2>
-
-    <!-- Feedback -->
-    <?php if ($message): ?>
-        <div class="mb-4 p-3 rounded <?= $messageType === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white' ?>">
-            <?= htmlspecialchars($message) ?>
-        </div>
-    <?php endif; ?>
-
-    <!-- Add enctype for file upload -->
-    <form method="POST" enctype="multipart/form-data" class="space-y-4">
-        <?= app_form_token_field() ?>
-        <div>
-            <label class="hr-label">Leave Type</label>
-            <select id="leaveTypeSelect" name="leave_type_id" class="hr-input" required>
-                <option value="">Select Type</option>
-                <?php foreach ($leaveTypes as $lt): ?>
-                    <?php
-                    // This year's balance; days waiting for approval are already reserved.
-                    $balanceQuery = $lt['balance_rule'] === 'yearly' ? hr3_leave_balance((string) $employeeId, (int) $lt['leave_type_id'], (int) date('Y')) : null;
-                    $remainingDays = $balanceQuery['available'] ?? 0;
-                    $totalDays = $balanceQuery['total_days'] ?? 0;
-                    $usedDays = $balanceQuery['used_days'] ?? 0;
-                    ?>
-                    <option value="<?= $lt['leave_type_id'] ?>" 
-                            data-rule="<?= htmlspecialchars($lt['balance_rule']) ?>"
-                            data-maxdays="<?= (float) $lt['max_days_per_year'] ?>"
-                            data-total="<?= $totalDays ?>" 
-                            data-used="<?= $usedDays ?>" 
-                            data-remaining="<?= $remainingDays ?>">
-                        <?= htmlspecialchars($lt['leave_name']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <!-- Leave Balance Info -->
-        <div id="leaveBalanceContainer" class="mt-4 hidden">
-            <h3 class="hr-card-title">Your Leave Balance</h3>
-            <div class="ui-table-scroll w-full overflow-x-auto">
-<table class="ui-table" data-no-datatable>
-                <thead>
-                    <tr>
-                        <th class="p-2">Leave Type</th>
-                        <th class="p-2">Total Days</th>
-                        <th class="p-2">Used Days</th>
-                        <th class="p-2">Remaining Days</th>
-                    </tr>
-                </thead>
-                <tbody id="leaveBalanceTableBody"></tbody>
-            </table>
-</div>
-        </div>
-        <div id="leaveWarning" class="mt-2 text-red-600 font-semibold hidden"></div>
-
-        <!-- Dates -->
-        <div>
-            <label class="hr-label">Start Date</label>
-            <input type="date" name="start_date" class="hr-input" required>
-        </div>
-        <div>
-            <label class="hr-label">End Date</label>
-            <input type="date" name="end_date" class="hr-input" required>
-        </div>
-        <div>
-            <label class="hr-label">Duration</label>
-            <select name="half_day" class="hr-input" data-half-day>
-                <option value="">Full day(s)</option>
-                <option value="AM">Half day: morning (0.5 day, start date only)</option>
-                <option value="PM">Half day: afternoon (0.5 day, start date only)</option>
-            </select>
-        </div>
-
-        <!-- Reason -->
-        <div>
-            <label class="hr-label">Reason</label>
-            <textarea name="reason" class="hr-input"></textarea>
-        </div>
-
-        <!-- Attachment -->
-        <div>
-            <label class="hr-label">Attachment (optional)</label>
-            <input type="file" name="attachment" class="hr-input" accept=".pdf,.jpg,.jpeg,.png">
-        </div>
-
-        <!-- Submit -->
-        <div class="text-right">
-            <button type="submit" name="request_leave" class="ui-button ui-button-primary w-full sm:w-auto">Submit Request</button>
-        </div>
-    </form>
-</div>
-
-<script>
-const leaveSelect = document.getElementById('leaveTypeSelect');
-const container = document.getElementById('leaveBalanceContainer');
-const tableBody = document.getElementById('leaveBalanceTableBody');
-const form = document.querySelector('form');
-const startInput = form.querySelector('input[name="start_date"]');
-const endInput = form.querySelector('input[name="end_date"]');
-const leaveWarning = document.getElementById('leaveWarning');
-
-function updateBalanceAndCheck() {
-    const selectedOption = leaveSelect.selectedOptions[0];
-    if (!selectedOption || !selectedOption.value) {
-        container.classList.add('hidden');
-        tableBody.innerHTML = '';
-        leaveWarning.classList.add('hidden');
-        return;
-    }
-
-    const totalDays = parseFloat(selectedOption.dataset.total) || 0;
-    const usedDays = parseFloat(selectedOption.dataset.used) || 0;
-    const remainingDays = parseFloat(selectedOption.dataset.remaining) || 0;
-
-    // Update leave balance table
-    tableBody.innerHTML = `
-        <tr>
-            <td class="border p-2">${selectedOption.textContent}</td>
-            <td class="border p-2">${totalDays}</td>
-            <td class="border p-2">${usedDays}</td>
-            <td class="border p-2">${remainingDays}</td>
-        </tr>
-    `;
-    container.classList.remove('hidden');
-
-    // Check requested days
-    const startDate = new Date(startInput.value);
-    const endDate = new Date(endInput.value);
-
-    if (isNaN(startDate) || isNaN(endDate)) {
-        leaveWarning.classList.add('hidden');
-        return;
-    }
-
-    const halfDay = form.querySelector('[data-half-day]');
-    const requestedDays = halfDay && halfDay.value ? 0.5 : Math.floor((endDate - startDate)/(1000*60*60*24)) + 1;
-
-    // Only scheduled work days count (rest days and holidays do not): the exact number is checked when you submit.
-    if (selectedOption.dataset.rule !== 'yearly') {
-        leaveWarning.textContent = 'No yearly balance needed' + (parseFloat(selectedOption.dataset.maxdays) > 0 ? ` (up to ${selectedOption.dataset.maxdays} days each time).` : '.');
-        leaveWarning.classList.remove('hidden');
-    } else if (requestedDays > remainingDays) {
-        leaveWarning.textContent = `These dates cover ${requestedDays} calendar day(s) and you have ${remainingDays} day(s) available. Only your work days count; the exact number is checked when you submit.`;
-        leaveWarning.classList.remove('hidden');
-    } else {
-        leaveWarning.classList.add('hidden');
-    }
+/* ---------------------------------------------------------------- one request */
+$view = hr_get('id') !== '' ? leave_page_load((int) hr_get('id')) : null;
+if (hr_get('id') !== '' && (!$view || !leave_page_visible($view))) {
+    hr_forbidden('This leave request is not yours or in your department.');
 }
 
-// Update on leave type change or date change
-leaveSelect.addEventListener('change', updateBalanceAndCheck);
-startInput.addEventListener('input', updateBalanceAndCheck);
-endInput.addEventListener('input', updateBalanceAndCheck);
-form.querySelector('[data-half-day]')?.addEventListener('change', updateBalanceAndCheck);
-</script>
+/* ---------------------------------------------------------------- lists */
+$tabs = [];
+if (hr_can('leave.request') && !empty($me['employee_id'])) {
+    $tabs['mine'] = ['My leave', null];
+}
+if ($isApprover) {
+    [$scopeWhere, $scopeParams] = hr_scope_filter('leave.approve', 'e');
+    $count = static fn (string $where, array $params = []): int => (int) hr_val(
+        "SELECT COUNT(*) FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id WHERE $where AND $scopeWhere", [...$params, ...$scopeParams]);
+    $tabs['approve'] = ['To approve', $count("lr.status = 'Pending' AND lr.employee_id <> ?", [(string) ($me['employee_id'] ?? '')])];
+    $tabs['all'] = ['All requests', null];
+    $stats = [
+        'employees' => (int) hr_val("SELECT COUNT(*) FROM employees e WHERE e.status IN (1, 2) AND $scopeWhere", $scopeParams),
+        'pending' => $count("lr.status = 'Pending'"),
+        'upcoming' => $count("lr.status = 'Approved' AND lr.start_date >= ?", [date('Y-m-d')]),
+        'approved' => $count("lr.status = 'Approved'"),
+        'rejected' => $count("lr.status = 'Rejected'"),
+        'total' => $count('1 = 1'),
+    ];
+}
+$tab = $tabs ? erp_current_tab($tabs) : 'mine';
+if (!$tabs && !$view) {
+    hr_forbidden('Your account is not linked to an employee record. Please contact HR.');
+}
 
+$select = "SELECT lr.*, lt.leave_name, e.department_id, e.user_id, CONCAT(e.first_name, ' ', e.last_name) AS employee_name, d.name AS department_name,
+                  CONCAT(a.first_name, ' ', a.last_name) AS approver_name
+             FROM leave_requests lr JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id JOIN employees e ON e.employee_id = lr.employee_id
+             LEFT JOIN departments d ON d.department_id = e.department_id LEFT JOIN employees a ON a.employee_id = lr.approved_by";
+$requests = match ($tab) {
+    'approve' => hr_all("$select WHERE lr.status = 'Pending' AND lr.employee_id <> ? AND $scopeWhere ORDER BY lr.start_date, lr.created_at",
+        [(string) ($me['employee_id'] ?? ''), ...$scopeParams]),
+    'all' => hr_all("$select WHERE $scopeWhere ORDER BY lr.created_at DESC", $scopeParams),
+    default => hr_all("$select WHERE lr.employee_id = ? ORDER BY lr.created_at DESC", [(string) ($me['employee_id'] ?? '')]),
+};
 
-<script>
-// Max days of the chosen leave type. The list itself comes from the server (hr3_leave_types_for(): gender and
-// balance already checked), so it is not rebuilt here. Its own scope: the script above already has leaveSelect.
-(function () {
-    const select = document.getElementById('leaveTypeSelect');
-    const maxDaysDisplay = document.getElementById('maxDaysDisplay');
-    const maxDaysValue = document.getElementById('maxDaysValue');
-    if (!select || !maxDaysDisplay || !maxDaysValue) return;
-    select.addEventListener('change', () => {
-        const selectedOption = select.selectedOptions[0];
-        const max = selectedOption ? parseFloat(selectedOption.dataset.maxdays || '0') : 0;
-        maxDaysValue.textContent = max > 0 ? max : 'no limit';
-        maxDaysDisplay.classList.toggle('hidden', !(selectedOption && selectedOption.value));
-    });
-})();
-</script>
+/* ---------------------------------------------------------------- the file form */
+$showForm = !$view && hr_get('new') !== '';
+$myBalances = !empty($me['employee_id']) ? hr_all('SELECT b.*, lt.leave_name FROM employee_leave_balance b JOIN leave_types lt ON lt.leave_type_id = b.leave_type_id
+                                                      WHERE b.employee_id = ? AND b.year = ? ORDER BY lt.leave_name', [(string) $me['employee_id'], (int) date('Y')]) : [];
+// Your own leave: only the types you can file now (gender, days left; pending requests reserve days). For someone
+// in your department: every type; hr3_leave_validate() checks their gender, service and balance when you file.
+$typeOptions = [];
+if ($showForm) {
+    if (!empty($me['employee_id']) && hr_can('leave.request')) {
+        foreach (hr3_leave_types_for((string) $me['employee_id']) as $type) {
+            $typeOptions[$type['leave_type_id']] = $type['leave_name'] . (isset($type['available']) ? ' · ' . hr3_num((float) $type['available']) . ' day(s) available' : '');
+        }
+    }
+    if ($isApprover) {
+        foreach (hr_all('SELECT leave_type_id, leave_name, gender FROM leave_types ORDER BY leave_name') as $type) {
+            $typeOptions[$type['leave_type_id']] ??= $type['leave_name'] . ($type['gender'] !== 'Both' ? ' (' . strtolower($type['gender']) . ' employees)' : '');
+        }
+        asort($typeOptions);
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head><?php hr_head($view ? 'Leave request #' . (int) $view['leave_request_id'] : 'Leave requests'); ?></head>
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Leave management', 'leave'); ?>
 
+<?php if ($view):
+    $mine = leave_page_is_mine($view);
+    $canDecide = $view['status'] === 'Pending' && hr3_can_decide('leave.approve', $view);
+    $warnings = $view['status'] === 'Pending' && !$mine ? hr3_leave_coverage($view) : []; ?>
+  <p><a class="hr-link" href="<?= hr_e(hr_self($mine ? [] : ['tab' => $view['status'] === 'Pending' ? 'approve' : 'all'])) ?>">← Leave requests</a></p>
+  <div class="hr-split hr-split-form">
+    <section class="hr-card">
+      <div class="hr-card-title"><span><?= hr_e($view['leave_name']) ?> <?= hr_badge($view['status']) ?></span>
+        <small>#<?= (int) $view['leave_request_id'] ?> · <?= hr_e($view['employee_name']) ?></small></div>
+      <?php foreach ($warnings as $warning): ?><div class="hr-alert hr-alert-warning"><?= hr_e($warning) ?></div><?php endforeach; ?>
+      <dl class="hr-kv">
+        <dt>Employee</dt><dd><?= hr_e($view['employee_name']) ?> <small class="hr-muted"><?= hr_e($view['department_name'] ?? '') ?></small></dd>
+        <dt>Dates</dt><dd><?= hr_e(hr3n_dates_text($view['start_date'], $view['end_date'])) ?></dd>
+        <dt>Days</dt><dd><?= leave_page_days($view) ?> work day(s)<?= $view['half_day'] ? ' · half day, ' . ($view['half_day'] === 'AM' ? 'morning' : 'afternoon') : '' ?></dd>
+        <dt>Reason</dt><dd><?= hr_e($view['reason'] ?: '—') ?></dd>
+        <dt>Attachment</dt><dd><?= $view['attachment'] ? '<a class="hr-link" href="' . hr_e(hr3_file_url('leave', (string) $view['leave_request_id'])) . '" target="_blank" rel="noopener">View attachment</a>' : 'None' ?></dd>
+        <?php if ($view['review_note']): ?><dt>Approver's note</dt><dd><?= hr_e($view['review_note']) ?></dd><?php endif; ?>
+        <?php if ($view['cancel_reason']): ?><dt>Cancelled because</dt><dd><?= hr_e($view['cancel_reason']) ?></dd><?php endif; ?>
+      </dl>
+      <ol class="hr-timeline" style="display:flex;gap:24px;flex-wrap:wrap;margin-top:12px">
+        <li style="border:0">Filed <time><?= hr_datetime($view['created_at']) ?></time></li>
+        <li style="border:0"><?= $view['status'] === 'Rejected' ? 'Rejected' : 'Approved' ?> <time><?= $view['approved_date'] ? hr_e($view['approver_name'] ?? '') . ' · ' . hr_datetime($view['approved_date']) : ($view['status'] === 'Pending' ? 'waiting' : '—') ?></time></li>
+        <?php if ($view['status'] === 'Cancelled'): ?><li style="border:0">Cancelled <time><?= hr_e($view['canceller_name'] ?? '') ?> · <?= hr_datetime($view['cancelled_at']) ?></time></li><?php endif; ?>
+      </ol>
+    </section>
 
-<div class="max-w-4xl mx-auto p-4">
-  <h2 class="hr-card-title">My Leave Requests</h2>
-<div class="ui-table-scroll hidden md:block bg-white rounded shadow overflow-x-auto">
-    <table class="ui-table">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Leave Type</th>
-          <th>Dates</th>
-          <th class="text-center">Days</th>
-          <th>Status</th>
-          <th>Approved By</th>
-          <th>Attachment</th> <!-- new column -->
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php foreach ($requests as $r): ?>
-          <tr>
-            <td><?= $r['leave_request_id'] ?></td>
-            <td><?= htmlspecialchars($r['leave_name']) ?></td>
-            <td><?= $r['start_date'] ?> → <?= $r['end_date'] ?></td>
-            <td class="text-center"><?= (float) $r['total_days'] ?><?= !empty($r['half_day']) ? ' (' . $r['half_day'] . ')' : '' ?></td>
-            <td><?= $r['status'] ?></td>
-            <td><?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?></td>
-            <td>
-              <?php if (!empty($r['attachment'])): ?>
-                <a href="<?= htmlspecialchars(hr3_file_url('leave', (string) $r['leave_request_id'])) ?>" target="_blank" rel="noopener" class="text-blue-600 hover:underline">
-                  View
-                </a>
-              <?php else: ?>
-                -
-              <?php endif; ?>
-            </td>
-            <td>
-              <?php if ($r['status'] === 'Pending' || ($r['status'] === 'Approved' && $r['start_date'] > date('Y-m-d'))): ?>
-                <form method="POST" class="flex gap-1" onsubmit="return confirm('Cancel this leave request?');">
-                  <?= app_form_token_field() ?>
-                  <input type="hidden" name="cancel_my_leave" value="<?= (int) $r['leave_request_id'] ?>">
-                  <input type="text" name="cancel_reason" maxlength="500" placeholder="Reason" aria-label="Reason for cancelling" class="hr-input w-24"<?= $r['status'] === 'Approved' ? ' required' : '' ?>>
-                  <button type="submit" class="ui-button ui-button-danger">Cancel</button>
-                </form>
-              <?php elseif (!empty($r['review_note']) || !empty($r['cancel_reason'])): ?>
-                <small class="text-gray-500"><?= htmlspecialchars((string) ($r['cancel_reason'] ?: $r['review_note'])) ?></small>
-              <?php else: ?>-<?php endif; ?>
-            </td>
-          </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
-</div>
-
-
-  <!-- Mobile Cards -->
-  <div class="md:hidden space-y-4">
-    <?php foreach ($requests as $r): ?>
-      <div class="hr-card">
-        <div class="flex justify-between mb-2">
-          <span class="font-semibold text-gray-700">#</span>
-          <span><?= $r['leave_request_id'] ?></span>
-        </div>
-        <div class="flex justify-between mb-2">
-          <span class="font-semibold text-gray-700">Leave Type</span>
-          <span><?= htmlspecialchars($r['leave_name']) ?></span>
-        </div>
-        <div class="flex justify-between mb-2">
-          <span class="font-semibold text-gray-700">Dates</span>
-          <span><?= $r['start_date'] ?> → <?= $r['end_date'] ?></span>
-        </div>
-        <div class="flex justify-between mb-2">
-          <span class="font-semibold text-gray-700">Days</span>
-          <span><?= (float) $r['total_days'] ?><?= !empty($r['half_day']) ? ' (' . $r['half_day'] . ')' : '' ?></span>
-        </div>
-        <div class="flex justify-between mb-2">
-          <span class="font-semibold text-gray-700">Status</span>
-          <span><?= $r['status'] ?></span>
-        </div>
-        <div class="flex justify-between">
-          <span class="font-semibold text-gray-700">Approved By</span>
-          <span><?= $r['approver_first'] ? htmlspecialchars($r['approver_first'].' '.$r['approver_last']) : '-' ?></span>
-        </div>
-      </div>
-    <?php endforeach; ?>
+    <aside class="hr-card">
+      <?php if ($canDecide): ?>
+        <div class="hr-card-title">Decision</div>
+        <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="leave_request_id" value="<?= (int) $view['leave_request_id'] ?>">
+          <label class="hr-field"><span>Note (shown to the employee)</span><textarea name="review_note" rows="2" maxlength="500"></textarea></label>
+          <p class="hr-muted" style="margin:0">Approving checks the days and the balance again and takes the days from the <?= (int) ($view['balance_year'] ?: substr($view['start_date'], 0, 4)) ?> balance.</p>
+          <div class="hr-actions"><button class="ui-button ui-button-primary" name="action" value="approve">Approve</button>
+            <button class="ui-button ui-button-secondary" name="action" value="reject">Reject</button></div>
+        </form>
+      <?php else: ?>
+        <div class="hr-card-title">Status</div>
+        <p class="hr-muted"><?= hr_e(match ($view['status']) {
+            'Pending' => $mine ? 'Waiting for your approver.' : 'Waiting for the approver of ' . ($view['department_name'] ?? 'the department') . '.',
+            'Approved' => 'Approved. The days are on the timesheet as leave.',
+            'Rejected' => 'Rejected. No days were taken from the balance.',
+            default => 'Cancelled. Approved days went back to the balance.' }) ?></p>
+      <?php endif; ?>
+      <?php if (leave_page_can_cancel($view)): ?>
+        <form method="post" class="hr-form" style="margin-top:16px"><?= hr_csrf_field() ?><input type="hidden" name="leave_request_id" value="<?= (int) $view['leave_request_id'] ?>">
+          <label class="hr-field"><span>Reason for cancelling<?= $view['status'] === 'Approved' ? '' : ' (optional)' ?></span>
+            <input name="cancel_reason" maxlength="500"<?= $view['status'] === 'Approved' ? ' required' : '' ?>></label>
+          <button class="ui-action ui-action-delete" name="action" value="cancel" data-ui-confirm="Cancel this leave?"
+            data-ui-confirm-message="The request is kept for the record. Approved days go back to the balance, its timesheet days are removed and absences it covered become unexcused again."
+            data-ui-confirm-accept="Cancel leave">Cancel leave</button>
+        </form>
+      <?php endif; ?>
+    </aside>
   </div>
-</div>
 
-<script>
-leaveSelect.addEventListener('change', () => {
-    const selectedOption = leaveSelect.selectedOptions[0];
-    
-    // Update max days as before
-    if (selectedOption.value) {
-        maxDaysValue.textContent = selectedOption.dataset.maxdays || 0;
-        maxDaysDisplay.classList.remove('hidden');
-    } else {
-        maxDaysDisplay.classList.add('hidden');
-        maxDaysValue.textContent = '';
-    }
+<?php else: ?>
+  <?php if ($isApprover): ?>
+  <div class="hr-grid hr-grid-3">
+    <?= erp_stat('Employees', (string) $stats['employees'], hr_scope('leave.approve') === 'all' ? 'Active, all departments' : 'Active, your department') ?>
+    <?= erp_stat('Leave requests', (string) $stats['total']) ?>
+    <?= erp_stat('Pending', (string) $stats['pending'], 'Waiting for a decision') ?>
+    <?= erp_stat('Approved', (string) $stats['approved']) ?>
+    <?= erp_stat('Rejected', (string) $stats['rejected']) ?>
+    <?= erp_stat('Upcoming', (string) $stats['upcoming'], 'Approved, from today') ?>
+  </div>
+  <?php endif; ?>
 
-    const leaveTypeId = selectedOption.value;
-    const container = document.getElementById('leaveBalanceContainer');
-    const tableBody = document.getElementById('leaveBalanceTableBody');
+  <div class="hr-split hr-split-form">
+    <section class="hr-card">
+      <div class="hr-card-title">Leave requests <small>Only work days count; rest days and holidays do not</small></div>
+      <?= erp_tabs($tabs, $tab) ?>
+      <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Request</th><?= $tab !== 'mine' ? '<th>Employee</th>' : '' ?><th>Dates</th><th class="hr-num">Days</th><th>Status</th><th>Approved by</th><th></th></tr></thead><tbody>
+      <?php foreach ($requests as $r): ?>
+        <tr>
+          <td data-label="Request"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $r['leave_request_id']])) ?>"><strong><?= hr_e($r['leave_name']) ?></strong></a>
+            <br><small class="hr-muted">#<?= (int) $r['leave_request_id'] ?> · filed <?= hr_date($r['created_at']) ?><?= $r['attachment'] ? ' · attachment' : '' ?></small></td>
+          <?php if ($tab !== 'mine'): ?><td data-label="Employee"><?= hr_e($r['employee_name']) ?><br><small class="hr-muted"><?= hr_e($r['department_name'] ?? '') ?></small></td><?php endif; ?>
+          <td data-label="Dates"><?= hr_e(hr3n_dates_text($r['start_date'], $r['end_date'])) ?>
+            <?php // The approver sees blackout dates and short staffing before deciding (hr3_leave_coverage()). ?>
+            <?php if ($tab === 'approve'): foreach (hr3_leave_coverage($r) as $coverageWarning): ?>
+              <br><small style="color:var(--warning-text)">⚠ <?= hr_e($coverageWarning) ?></small>
+            <?php endforeach; endif; ?></td>
+          <td data-label="Days" class="hr-num"><?= leave_page_days($r) ?></td>
+          <td data-label="Status"><?= hr_badge($r['status']) ?><?= $r['review_note'] || $r['cancel_reason'] ? '<br><small class="hr-muted">' . hr_e($r['cancel_reason'] ?: $r['review_note']) . '</small>' : '' ?></td>
+          <td data-label="Approved by"><?= hr_e($r['approver_name'] ?: '—') ?></td>
+          <td data-label="">
+            <?php if ($tab === 'approve' && hr3_can_decide('leave.approve', $r)): ?>
+              <form method="post" class="hr-inline-form" style="flex-wrap:wrap"><?= hr_csrf_field() ?><input type="hidden" name="leave_request_id" value="<?= (int) $r['leave_request_id'] ?>">
+                <input type="hidden" name="back" value="list"><input type="hidden" name="tab" value="approve">
+                <input class="hr-input" name="review_note" maxlength="500" placeholder="Note" aria-label="Note for <?= hr_e($r['employee_name']) ?>">
+                <button class="ui-action ui-action-approve" name="action" value="approve">Approve</button>
+                <button class="ui-action ui-action-reject" name="action" value="reject">Reject</button>
+              </form>
+            <?php else: ?><a class="ui-action ui-action-view" href="<?= hr_e(hr_self(['id' => $r['leave_request_id']])) ?>">Open</a><?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$requests) echo hr_empty($tab !== 'mine' ? 7 : 6, $tab === 'approve' ? 'Nothing waiting for you.' : 'No leave requests yet.'); ?>
+      </tbody></table></div>
+    </section>
 
-    if (!leaveTypeId) {
-        container.classList.add('hidden');
-        tableBody.innerHTML = '';
-        return;
-    }
+    <aside>
+      <?php if ($showForm): ?>
+      <section class="hr-card">
+        <div class="hr-card-title">File leave <small><a class="hr-link" href="<?= hr_e(hr_self()) ?>">Close</a></small></div>
+        <form method="post" enctype="multipart/form-data" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="file">
+          <?php if ($isApprover): ?>
+            <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_employee_options('leave.approve', hr_get('employee') ?: ($me['employee_id'] ?? '')) ?></select>
+              <small class="hr-muted">Leave you file for someone in your department is approved at once. Your own leave goes to your approver.</small></label>
+          <?php endif; ?>
+          <label class="hr-field"><span>Leave type</span><select name="leave_type_id" required><?= hr_options_map($typeOptions, null, true, 'Select type…') ?></select>
+            <?php if (!$typeOptions): ?><small class="hr-muted">You have no leave available to file. HR gives leave balances.</small><?php endif; ?></label>
+          <div class="hr-form-row">
+            <label class="hr-field"><span>From</span><input type="date" name="start_date" required></label>
+            <label class="hr-field"><span>To</span><input type="date" name="end_date" required></label>
+          </div>
+          <label class="hr-field"><span>Duration</span><select name="half_day"><?= hr_options_map(['' => 'Full day(s)', 'AM' => 'Half day: morning (0.5 day, start date only)', 'PM' => 'Half day: afternoon (0.5 day, start date only)']) ?></select></label>
+          <label class="hr-field"><span>Reason</span><textarea name="reason" rows="2" maxlength="1000"></textarea></label>
+          <label class="hr-field"><span>Attachment (optional)</span><input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png">
+            <small class="hr-muted">PDF, JPG or PNG up to 5 MB, for example a medical certificate. Some leave types need one.</small></label>
+          <button class="ui-button ui-button-primary" type="submit">File leave</button>
+        </form>
+      </section>
+      <?php endif; ?>
 
-    fetch(`get_leave_balance.php?leave_type_id=${leaveTypeId}`)
-        .then(response => response.json())
-        .then(data => {
-            if (!data) {
-                container.classList.add('hidden');
-                tableBody.innerHTML = '';
-                return;
-            }
+      <?php if ($myBalances): ?>
+      <section class="hr-card">
+        <div class="hr-card-title">My <?= date('Y') ?> balance <?php if (hr_can('leave.view')): ?><small><a class="hr-link" href="<?= hr_e(app_url('/leave/leaveBalance.php')) ?>">Details</a></small><?php endif; ?></div>
+        <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Leave type</th><th class="hr-num">Left</th><th class="hr-num">Of</th></tr></thead><tbody>
+        <?php foreach ($myBalances as $b): ?>
+          <tr><td data-label="Leave type"><?= hr_e($b['leave_name']) ?></td><td data-label="Left" class="hr-num"><strong><?= hr3_num((float) $b['total_days'] - (float) $b['used_days']) ?></strong></td>
+            <td data-label="Of" class="hr-num"><?= hr3_num((float) $b['total_days']) ?></td></tr>
+        <?php endforeach; ?>
+        </tbody></table></div>
+      </section>
+      <?php endif; ?>
 
-            tableBody.innerHTML = `
-                <tr>
-                    <td class="border p-2">${data.leave_name}</td>
-                    <td class="border p-2">${data.total_days}</td>
-                    <td class="border p-2">${data.used_days}</td>
-                    <td class="border p-2">${data.remaining_days}</td>
-                </tr>
-            `;
-            container.classList.remove('hidden');
-        })
-        .catch(err => console.error(err));
-});
-</script>
-
-
-<?php 
-else: 
-  
-endif; 
-?>
+      <?php if (!$showForm): ?>
+      <section class="hr-card">
+        <div class="hr-card-title">How leave works</div>
+        <ol class="hr-timeline">
+          <li>File leave with the dates, and an attachment when the leave type needs one.</li>
+          <li>Your department's approver approves or rejects it and sees who else is off those days.</li>
+          <li>Approved leave takes the days from your balance and shows on your timesheet.</li>
+          <li>Cancel pending leave any time, or approved leave before it starts; the days come back.</li>
+        </ol>
+        <a class="ui-button ui-button-primary" href="<?= hr_e(hr_self(['new' => 1])) ?>">+ File leave</a>
+      </section>
+      <?php endif; ?>
+    </aside>
+  </div>
+<?php endif; ?>
 
 <?php hr_shell_close(); ?>
 </div>
