@@ -1,123 +1,54 @@
 <?php
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once dirname(__DIR__) . '/../bootstrap/paths.php';
-require_once __DIR__ . '/../../lib/shift/vendor/autoload.php';
-$mpdf = new \Mpdf\Mpdf([
-    'tempDir'=>app_mpdf_temp_dir(),
-    'format'=>'A4',
-    'orientation'=>'P'
-]);
-
-// Read POST data
-$selected_department = (string) ($_POST['department'] ?? '');
-$selected_role = (string) ($_POST['role'] ?? '');
-$week_start_input = (string) ($_POST['week_start'] ?? date('Y-m-d', strtotime('monday this week')));
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $week_start_input)) {
-    $week_start_input = date('Y-m-d', strtotime('monday this week'));
+/**
+ * HR3 Shift report as a PDF (the Download PDF button of shift/pdfreport.php). Same rules as that page: schedule.manage,
+ * department scope only for its own department (app/Support/hr3/roster.php). Export protection applies
+ * (app/Support/export.php).
+ */
+require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr3/roster.php';
+if (!hr_scope_at_least('schedule.manage', 'department')) {
+    hr_forbidden();
 }
-// Values from the form never go into the SQL text (prepared below), and a department manager exports only their
-// own department.
-require_once __DIR__ . '/../../app/Support/hr.php';
-if (hr_scope('schedule.manage') !== 'all' && hr_scope('schedule.view') !== 'all') {
-    $selected_department = (string) ($_SESSION['department_id'] ?? '');
-}
+require_once APP_ROOT . '/lib/shift/vendor/autoload.php';
 
-// Get employees
-$employees = [];
-if ($selected_role) {
-    $employees = hr_all("SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname FROM employees
-                        WHERE position_id = ? AND (? = '' OR department_id = ?) ORDER BY first_name",
-        [$selected_role, $selected_department, $selected_department]);
-}
+$department = hr3_shift_report_department((string) ($_POST['department'] ?? ''));
+$position = (string) ($_POST['role'] ?? '');
+$weekStart = (string) ($_POST['week_start'] ?? '');
+$monday = hr3_week_start(preg_match('/^\d{4}-\d{2}-\d{2}$/', $weekStart) ? $weekStart : 'today');
+$report = hr3_shift_report($department, $position, $monday);
+$e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 
-// Get shifts
-$shiftsArray = [];
-foreach(hr_all("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time") as $row){
-    $shiftsArray[$row['shift_id']] = $row;
-}
-
-// Week days
-$days = [];
-for($i = 0; $i < 7; $i++){
-    $days[] = date('Y-m-d', strtotime("$week_start_input +$i days"));
-}
-
-// Get schedules and notes
-$schedules = [];
-$notes = [];
-if ($selected_role) {
-    $dayStart = $days[0];
-    $dayEnd = end($days);
-    foreach(hr_all("SELECT employee_id, shift_id, work_date, notes FROM employee_schedules WHERE work_date BETWEEN ? AND ?", [$dayStart, $dayEnd]) as $row){
-        $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
-        $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
-    }
-}
-// Fetch department name
-$department_name = '';
-if ($selected_department) {
-    $department_name = (string) (hr_val("SELECT name FROM departments WHERE department_id = ? LIMIT 1", [$selected_department]) ?? '');
-}
-
-// Fetch role title
-$role_name = '';
-if ($selected_role) {
-    $role_name = (string) (hr_val("SELECT title FROM positions WHERE position_id = ? LIMIT 1", [$selected_role]) ?? '');
-}
-
-// Then use $department_name and $role_name in your PDF header:
-$html = '<div style="text-align:center; margin-bottom:20px;">
-    <img src="../picture/logo.png" width="120"><br>
-
-
-    <h2>ATIÉRA Hotel and Restaurant</h2>
-    <h3>Shift Report</h3>
-    <p>Department: ' . htmlspecialchars($department_name) . '</p>
-    <p>Position: ' . htmlspecialchars($role_name) . '</p>
-    <p>Week Starting: ' . date('m/d/Y', strtotime($week_start_input)) . '</p>
-</div>';
-
-
-$html .= '<table border="1" cellpadding="6" cellspacing="0" width="100%" style="border-collapse: collapse;">
-    <thead>
-        <tr style="background-color:#f2f2f2;">
-            <th style="padding:8px;">Employee</th>';
-
-foreach ($days as $day) {
-    $html .= '<th style="padding:8px; text-align:center;">' . date('D<br>m/d', strtotime($day)) . '</th>';
+$html = '<div style="text-align:center; margin-bottom:20px;">'
+    . '<img src="' . $e(APP_PUBLIC_ROOT . '/picture/logo.png') . '" width="120"><br>'
+    . '<h2>ATIÉRA Hotel and Restaurant</h2><h3>Shift Report</h3>'
+    . '<p>Department: ' . $e($report['department']) . '</p>'
+    . '<p>Position: ' . $e($report['position']) . '</p>'
+    . '<p>Week: ' . $e(date('m/d/Y', strtotime($report['days'][0]))) . ' – ' . $e(date('m/d/Y', strtotime($report['days'][6]))) . '</p>'
+    . '</div>';
+$html .= '<table border="1" cellpadding="6" cellspacing="0" width="100%" style="border-collapse: collapse;"><thead><tr style="background-color:#f2f2f2;">'
+    . '<th style="padding:8px;">Employee</th>';
+foreach ($report['days'] as $day) {
+    $html .= '<th style="padding:8px; text-align:center;">' . date('D', strtotime($day)) . '<br>' . date('m/d', strtotime($day)) . '</th>';
 }
 $html .= '</tr></thead><tbody>';
-
-if ($employees) {
-    foreach($employees as $emp){
-        $html .= '<tr>';
-        $html .= '<td style="padding:6px;">' . htmlspecialchars($emp['fullname']) . '</td>';
-        foreach ($days as $day) {
-            $shift_id = $schedules[$emp['employee_id']][$day] ?? '';
-            $note_text = $notes[$emp['employee_id']][$day] ?? '';
-            if ($shift_id && isset($shiftsArray[$shift_id])) {
-                $s = $shiftsArray[$shift_id];
-                $html .= '<td style="padding:6px; text-align:center;">' . $s['shift_code'] . '<br>' . $s['start_time'] . '-' . $s['end_time'];
-                if ($note_text) $html .= '<br><small>Note: ' . htmlspecialchars($note_text) . '</small>';
-                $html .= '</td>';
-            } else {
-                $html .= '<td style="padding:6px; text-align:center;">Off';
-                if ($note_text) $html .= '<br><small>Note: ' . htmlspecialchars($note_text) . '</small>';
-                $html .= '</td>';
-            }
-        }
-        $html .= '</tr>';
+foreach ($report['rows'] as $row) {
+    $html .= '<tr><td style="padding:6px;">' . $e($row['name']) . '</td>';
+    foreach ($row['cells'] as [$label, $note]) {
+        $html .= '<td style="padding:6px; text-align:center;">' . $e($label)
+            . ($note !== '' ? '<br><small>Note: ' . $e($note) . '</small>' : '') . '</td>';
     }
-} else {
-    $html .= '<tr><td colspan="' . (count($days)+1) . '" style="text-align:center; padding:8px;">No employees found for this role.</td></tr>';
+    $html .= '</tr>';
 }
-
+if (!$report['rows']) {
+    $html .= '<tr><td colspan="8" style="text-align:center; padding:8px;">No employees found for this position.</td></tr>';
+}
 $html .= '</tbody></table>';
 
+$mpdf = new \Mpdf\Mpdf(['tempDir' => app_mpdf_temp_dir(), 'format' => 'A4', 'orientation' => 'P']);
 // One-time password, watermark and export register (Settings > Export protection).
 require_once APP_ROOT . '/app/Support/export.php';
 $hrExport = hr_export_begin('shift_report', 'pdf', 'Shift report');
 hr_export_protect_mpdf($mpdf, $hrExport);
 $mpdf->WriteHTML($html);
 hr_export_finish_mpdf($mpdf, $hrExport, 'ShiftReport_' . date('Ymd') . '.pdf');
-?>

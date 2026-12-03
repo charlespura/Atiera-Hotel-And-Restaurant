@@ -46,6 +46,8 @@ try {
         updated_at = NOW()
 ", [(string) $employee_id, $work_date, (string) $notes]);
     echo json_encode(["status"=>"success","message"=>"Note saved"]);
-} catch (mysqli_sql_exception $e) {
-    echo json_encode(["status"=>"error","message"=>$e->getMessage()]);
+} catch (Throwable $e) {
+    error_log('Shift note save failed: ' . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(["status"=>"error","message"=>"The note could not be saved. Try again."]);
 }

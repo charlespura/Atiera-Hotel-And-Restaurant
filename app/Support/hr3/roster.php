@@ -173,3 +173,60 @@ function hr3_roster_publish(string $departmentId, string $monday): array
         ['description' => 'Published the roster of ' . (hr_val('SELECT name FROM departments WHERE department_id = ?', [$departmentId]) ?? 'a department') . ' for the week of ' . $monday]);
     return ['ok' => true, 'message' => "Roster published. $notified employee(s) were sent their week.", 'notified' => $notified];
 }
+
+/**
+ * The department a shift report (shift/pdfreport.php, shift/exportpdf.php) may show: schedule.manage with company-wide
+ * scope picks any department (or '' for every department); department scope always gets its own department.
+ * Callers check schedule.manage first.
+ */
+function hr3_shift_report_department(string $requested): string
+{
+    if (hr_scope('schedule.manage') === 'all') {
+        return $requested;
+    }
+    return (string) ($_SESSION['department_id'] ?? (hr_me()['department_id'] ?? ''));
+}
+
+/**
+ * One position's week for the shift report: ['department' => name, 'position' => title, 'days' => [Y-m-d x 7],
+ * 'rows' => [['name', 'cells' => [date => ['label', 'note']]]]]. $department '' means every department.
+ */
+function hr3_shift_report(string $department, string $position, string $monday): array
+{
+    $days = array_map(static fn (int $i): string => date('Y-m-d', strtotime("$monday +$i days")), range(0, 6));
+    $out = [
+        'department' => $department !== '' ? (string) (hr_val('SELECT name FROM departments WHERE department_id = ?', [$department]) ?? '') : 'All departments',
+        'position' => $position !== '' ? (string) (hr_val('SELECT title FROM positions WHERE position_id = ?', [$position]) ?? '') : '',
+        'days' => $days,
+        'rows' => [],
+    ];
+    if ($position === '') {
+        return $out;
+    }
+    $employees = hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees
+                          WHERE position_id = ? AND (? = '' OR department_id = ?) ORDER BY first_name, last_name",
+        [$position, $department, $department]);
+    if (!$employees) {
+        return $out;
+    }
+    $ids = array_map('strval', array_column($employees, 'employee_id'));
+    $marks = implode(', ', array_fill(0, count($ids), '?'));
+    $cells = [];
+    foreach (hr_all("SELECT es.employee_id, es.work_date, es.status, es.shift_id, es.notes, s.shift_code, s.start_time, s.end_time
+                       FROM employee_schedules es LEFT JOIN shifts s ON s.shift_id = es.shift_id
+                      WHERE es.work_date BETWEEN ? AND ? AND es.employee_id IN ($marks)", [$days[0], $days[6], ...$ids]) as $row) {
+        $kind = hr3_day_kind($row);
+        $label = $kind === 'work'
+            ? $row['shift_code'] . ' (' . substr((string) $row['start_time'], 0, 5) . '–' . substr((string) $row['end_time'], 0, 5) . ')'
+            : ($kind === 'rest' ? 'Rest day' : 'Off');
+        $cells[$row['employee_id']][$row['work_date']] = [$label, (string) ($row['notes'] ?? '')];
+    }
+    foreach ($employees as $employee) {
+        $row = ['name' => (string) $employee['name'], 'cells' => []];
+        foreach ($days as $day) {
+            $row['cells'][$day] = $cells[$employee['employee_id']][$day] ?? ['Off', ''];
+        }
+        $out['rows'][] = $row;
+    }
+    return $out;
+}

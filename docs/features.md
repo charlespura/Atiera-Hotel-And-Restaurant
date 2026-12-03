@@ -159,9 +159,9 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `shift/get_request_types.php`
 - `shift/get_calendar_events.php`
 - `shift/download_calendar.php`
-- `shift/pdfreport.php`
-- `shift/exportpdf.php`
-- `shift/discord_callback.php`
+- `shift/pdfreport.php` (shift report of one position's week, for schedule managers; print or PDF)
+- `shift/exportpdf.php` (that report as a PDF)
+- `shift/discord_callback.php` (Connect with Discord: links the signed-in employee, `app/Support/hr3/discord.php`)
 
 ### Features
 - Assign shifts by employee, department, role, and week.
