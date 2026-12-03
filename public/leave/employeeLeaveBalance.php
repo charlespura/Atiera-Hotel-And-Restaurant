@@ -42,8 +42,8 @@ if (hr_is_post()) {
         } else {
             hr_exec('UPDATE employee_leave_balance SET total_days = ? WHERE id = ?', [$total, (int) $row['id']]);
             hr3_notify_leave_balance($row['employee_id'], $row['leave_type_id'], $row['total_days'], $total); // bell only
-            hr_audit('leave.balance.update', ['description' => 'Changed ' . $row['name'] . "'s {$row['year']} " . $row['leave_name'] . ' from ' . hr3_num((float) $row['total_days']) . ' to ' . hr3_num($total) . ' day(s)',
-                'details' => ['balance_id' => (int) $row['id'], 'year' => (int) $row['year']]], $row['user_id']);
+            app_audit('leave.balance.update', ['description' => 'Changed ' . $row['name'] . "'s {$row['year']} " . $row['leave_name'] . ' from ' . hr3_num((float) $row['total_days']) . ' to ' . hr3_num($total) . ' day(s)',
+                'details' => ['balance_id' => (int) $row['id'], 'year' => (int) $row['year']], 'target_user_id' => $row['user_id']]);
             hr_flash('success', 'Leave balance updated.');
         }
     } elseif ($action === 'delete') {
@@ -52,8 +52,8 @@ if (hr_is_post()) {
             hr_flash('danger', 'This balance was already used (or its year is closed), so it is kept. Lower the total to the days used instead.');
         } else {
             hr_exec('DELETE FROM employee_leave_balance WHERE id = ? AND used_days = 0 AND closed_at IS NULL', [(int) $row['id']]);
-            hr_audit('leave.balance.delete', ['description' => 'Deleted ' . $row['name'] . "'s unused {$row['year']} " . $row['leave_name'] . ' balance',
-                'details' => ['balance_id' => (int) $row['id'], 'year' => (int) $row['year']]], $row['user_id']);
+            app_audit('leave.balance.delete', ['description' => 'Deleted ' . $row['name'] . "'s unused {$row['year']} " . $row['leave_name'] . ' balance',
+                'details' => ['balance_id' => (int) $row['id'], 'year' => (int) $row['year']], 'target_user_id' => $row['user_id']]);
             hr_flash('success', 'Leave balance deleted.');
         }
     }

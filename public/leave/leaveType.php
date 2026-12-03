@@ -57,13 +57,13 @@ if (hr_is_post()) {
         $before = $id ? hr_one('SELECT * FROM leave_types WHERE leave_type_id = ?', [$id]) : null;
         if ($before) {
             hr_exec('UPDATE leave_types SET ' . implode(' = ?, ', $columns) . ' = ? WHERE leave_type_id = ?', [...array_values($type), $id]);
-            hr_audit('leave.type.update', ['description' => 'Changed the leave type ' . $type['leave_name'], 'details' => ['leave_type_id' => $id],
+            app_audit('leave.type.update', ['description' => 'Changed the leave type ' . $type['leave_name'], 'details' => ['leave_type_id' => $id],
                 'before' => array_intersect_key($before, $type), 'after' => $type]);
             hr_flash('success', 'Leave type updated.');
         } else {
             hr_exec('INSERT INTO leave_types (' . implode(', ', $columns) . ') VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')', array_values($type));
             $id = (int) hr_db()->insert_id;
-            hr_audit('leave.type.create', ['description' => 'Added the leave type ' . $type['leave_name'], 'details' => ['leave_type_id' => $id]]);
+            app_audit('leave.type.create', ['description' => 'Added the leave type ' . $type['leave_name'], 'details' => ['leave_type_id' => $id]]);
             hr_flash('success', 'Leave type added. Give employees a balance in Credits and leave year when it needs one.');
         }
     }
@@ -76,7 +76,7 @@ if (hr_is_post()) {
             hr_flash('danger', 'This leave type has leave requests or used balances, so it is kept for the record.');
         } else {
             hr_exec('DELETE FROM leave_types WHERE leave_type_id = ?', [$id]);
-            hr_audit('leave.type.delete', ['description' => 'Deleted the leave type ' . $type['leave_name'], 'details' => ['leave_type_id' => $id]]);
+            app_audit('leave.type.delete', ['description' => 'Deleted the leave type ' . $type['leave_name'], 'details' => ['leave_type_id' => $id]]);
             hr_flash('success', 'Leave type deleted.');
         }
     }

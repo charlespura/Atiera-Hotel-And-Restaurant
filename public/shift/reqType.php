@@ -28,12 +28,12 @@ if (hr_is_post()) {
             hr_redirect(hr_self(['edit' => $id !== '' ? $id : 'new']));
         } elseif ($before) {
             hr_exec('UPDATE request_types SET type_name = ?, description = ?, is_active = ?, updated_at = NOW() WHERE type_id = ?', [...array_values($row), $id]);
-            hr_audit('schedule.request_type.update', ['description' => 'Changed the shift request type ' . $row['type_name'], 'details' => ['type_id' => $id],
+            app_audit('schedule.request_type.update', ['description' => 'Changed the shift request type ' . $row['type_name'], 'details' => ['type_id' => $id],
                 'before' => array_intersect_key($before, $row), 'after' => $row]);
             hr_flash('success', 'Request type updated.');
         } else {
             hr_exec('INSERT INTO request_types (type_id, type_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())', array_values($row));
-            hr_audit('schedule.request_type.create', ['description' => 'Added the shift request type ' . $row['type_name']]);
+            app_audit('schedule.request_type.create', ['description' => 'Added the shift request type ' . $row['type_name']]);
             hr_flash('success', 'Request type ' . $row['type_name'] . ' added.');
         }
     }
@@ -45,7 +45,7 @@ if (hr_is_post()) {
             hr_flash('danger', 'This request type is used by shift requests, so it is kept for the record. Make it inactive instead.');
         } else {
             hr_exec('DELETE FROM request_types WHERE type_id = ?', [$id]);
-            hr_audit('schedule.request_type.delete', ['description' => 'Deleted the shift request type ' . $type['type_name'], 'details' => ['type_id' => $id]]);
+            app_audit('schedule.request_type.delete', ['description' => 'Deleted the shift request type ' . $type['type_name'], 'details' => ['type_id' => $id]]);
             hr_flash('success', 'Request type deleted.');
         }
     }

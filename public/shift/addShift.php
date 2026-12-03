@@ -54,13 +54,13 @@ if (hr_is_post()) {
                 hr_redirect($back);
             }
             hr_exec('UPDATE shifts SET shift_code = ?, name = ?, start_time = ?, end_time = ?, break_minutes = ?, is_overnight = ? WHERE shift_id = ?', [...array_values($row), $id]);
-            hr_audit('schedule.shift.update', ['description' => 'Changed the shift ' . $row['shift_code'], 'details' => ['shift_id' => $id],
+            app_audit('schedule.shift.update', ['description' => 'Changed the shift ' . $row['shift_code'], 'details' => ['shift_id' => $id],
                 'before' => array_intersect_key($current, $row), 'after' => $row]);
             hr_flash('success', 'Shift updated.');
         } else {
             $id = bin2hex(random_bytes(16));
             hr_exec('INSERT INTO shifts (shift_id, shift_code, name, start_time, end_time, break_minutes, is_overnight) VALUES (?, ?, ?, ?, ?, ?, ?)', [$id, ...array_values($row)]);
-            hr_audit('schedule.shift.create', ['description' => 'Added the shift ' . $row['shift_code'], 'details' => ['shift_id' => $id]]);
+            app_audit('schedule.shift.create', ['description' => 'Added the shift ' . $row['shift_code'], 'details' => ['shift_id' => $id]]);
             hr_flash('success', 'Shift added.');
         }
     }
@@ -79,7 +79,7 @@ if (hr_is_post()) {
             hr_flash('warning', 'Cannot delete shift. This shift is already assigned to employees; switch it off instead.');
         } else {
             hr_exec('DELETE FROM shifts WHERE shift_id = ?', [$id]);
-            hr_audit('schedule.shift.delete', ['description' => 'Deleted the shift ' . $current['shift_code'], 'details' => ['shift_id' => $id]]);
+            app_audit('schedule.shift.delete', ['description' => 'Deleted the shift ' . $current['shift_code'], 'details' => ['shift_id' => $id]]);
             hr_flash('success', 'Shift deleted.');
         }
     }

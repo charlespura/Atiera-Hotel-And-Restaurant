@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['register_kiosk']) ||
         $ips = trim(preg_replace('/[^0-9a-fA-F:.\/,\s]/', '', (string) ($_POST['office_ips'] ?? '')));
         hr_exec("INSERT INTO erp_settings (setting_key, value, description) VALUES ('attendance_office_ips', ?, 'Clock-in only from these IP addresses or CIDR ranges (empty = any network)')
                  ON DUPLICATE KEY UPDATE value = VALUES(value)", [$ips]);
-        hr_audit('attendance.kiosk.network', ['description' => 'Office network for clock-in: ' . ($ips !== '' ? $ips : 'any'), 'details' => ['ips' => $ips]]);
+        app_audit('attendance.kiosk.network', ['description' => 'Office network for clock-in: ' . ($ips !== '' ? $ips : 'any'), 'details' => ['ips' => $ips]]);
         $_SESSION['flash_message'] = "✅ Office network saved.";
     }
     header("Location: " . $_SERVER['PHP_SELF']);
