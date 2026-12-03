@@ -1,11 +1,14 @@
 <?php
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once dirname(__DIR__) . '/../bootstrap/paths.php';
+/**
+ * HR3 Employee attendance report (PDF). attendance.view: each person sees the attendance in their scope (own,
+ * department or all). Export protection applies (app/Support/export.php).
+ */
+require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
+require_once APP_ROOT . '/app/Support/hr.php';
+hr_require('attendance.view');
+require_once APP_ROOT . '/vendor/autoload.php';
+
 use Mpdf\Mpdf;
-
-require_once __DIR__ . '/../../vendor/autoload.php';
-
-require_once APP_ROOT . '/app/Support/db.php';
 
 /* ---------------- HELPER FUNCTIONS ---------------- */
 function formatHoursWorked($decimalHours) {
@@ -51,7 +54,8 @@ LEFT JOIN positions p ON e.position_id = p.position_id
 WHERE 1=1
 ";
 
-$params = [];
+[$scopeSql, $params] = hr_scope_filter('attendance.view', 'e');
+$sql .= ' AND ' . $scopeSql;
 if ($employeeFilter !== '') {
     $sql .= " AND CONCAT(e.first_name, ' ', e.last_name) LIKE ?";
     $params[] = '%' . $employeeFilter . '%';
@@ -116,7 +120,7 @@ if (count($rows) > 0) {
             <td>'.htmlspecialchars($row['clock_in'] ?? '-').'</td>
             <td>'.htmlspecialchars($row['clock_out'] ?? '-').'</td>
             <td>In: '.htmlspecialchars($row['break_in'] ?? '-').'<br>Out: '.htmlspecialchars($row['break_out'] ?? '-').'</td>
-            <td>'.($row['break_violation'] ? 'Exceeded '.$row['break_over_minutes'].' min' : '-').'</td>
+            <td>'.($row['break_violation'] ? 'Exceeded '.(int) $row['break_over_minutes'].' min' : '-').'</td>
             <td>'.formatHoursWorked($row['hours_worked']).'</td>
             <td>'.htmlspecialchars($row['remarks'] ?? '-').'</td>
         </tr>';

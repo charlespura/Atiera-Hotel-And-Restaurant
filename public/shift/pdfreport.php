@@ -1,207 +1,76 @@
-
-
 <?php
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
+/**
+ * HR3 Shift report: one position's week, ready to print or download as a PDF (shift/exportpdf.php). Opened from the
+ * Roster's "PDF" link. schedule.manage only: department scope sees its own department, company-wide scope any
+ * department (app/Support/hr3/roster.php, hr3_shift_report()).
+ */
+require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr3/roster.php';
+if (!hr_scope_at_least('schedule.manage', 'department')) {
+    hr_forbidden();
+}
+
+$department = hr3_shift_report_department((string) ($_GET['department'] ?? ''));
+$position = (string) ($_GET['role'] ?? '');
+$weekStart = (string) ($_GET['week_start'] ?? '');
+$monday = hr3_week_start(preg_match('/^\d{4}-\d{2}-\d{2}$/', $weekStart) ? $weekStart : 'today');
+$report = hr3_shift_report($department, $position, $monday);
+$keep = ['department' => $department, 'role' => $position];
+?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shift Report</title>
-<!-- Compiled utilities are loaded with the shared theme assets. -->
-<?php include __DIR__ . '/../../resources/views/partials/assets.php'; ?>
-</head>
-<body class="bg-gray-100">
-<style>
-@media print {
-    /* Remove scrolling for print */
-    .print-table-container {
-        overflow: visible !important;
-        max-height: none !important;
-    }
+<head><?php hr_head('Shift report'); ?></head>
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open('Shift and schedule', 'shift'); ?>
 
-    /* Remove sticky positioning in print */
-    .print-table th,
-    .print-table td {
-        position: static !important;
-    }
+<section class="hr-card">
+  <div class="hr-card-title">Shift report</div>
+  <dl class="hr-kv">
+    <dt>Department</dt><dd><?= hr_e($report['department'] ?: '—') ?></dd>
+    <dt>Position</dt><dd><?= hr_e($report['position'] ?: '—') ?></dd>
+    <dt>Week</dt><dd><?= hr_e(hr_date($report['days'][0])) ?> – <?= hr_e(hr_date($report['days'][6])) ?></dd>
+  </dl>
+  <div class="hr-actions hr-no-print" style="margin-top:12px">
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self($keep + ['week_start' => date('Y-m-d', strtotime("$monday -7 days"))])) ?>" aria-label="Previous week">‹ Previous</a>
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self($keep + ['week_start' => date('Y-m-d', strtotime("$monday +7 days"))])) ?>" aria-label="Next week">Next ›</a>
+      <button type="button" class="ui-button ui-button-secondary" onclick="window.print()">Print</button>
+      <form class="hr-inline-form" method="post" action="<?= hr_e(app_url('/shift/exportpdf.php')) ?>" target="_blank"><?= hr_csrf_field() ?>
+        <input type="hidden" name="department" value="<?= hr_e($department) ?>">
+        <input type="hidden" name="role" value="<?= hr_e($position) ?>">
+        <input type="hidden" name="week_start" value="<?= hr_e($monday) ?>">
+        <button type="submit" class="ui-button ui-button-primary">Download PDF</button>
+      </form>
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/shift/assignShift.php') . '?' . http_build_query($keep + ['week_start' => $monday])) ?>">Back to roster</a>
+  </div>
+</section>
 
-    /* Shrink font for print */
-    .print-table th,
-    .print-table td {
-        font-size: 10pt !important;
-        padding: 4px !important;
-    }
-
-    /* Hide buttons during print */
-    .no-print {
-        display: none !important;
-    }
-}
-</style>
-
-
-<?php
-$selected_department = (string) ($_GET['department'] ?? '');
-$selected_role = (string) ($_GET['role'] ?? '');
-$week_start_input = (string) ($_GET['week_start'] ?? date('Y-m-d', strtotime('monday this week')));
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $week_start_input)) {
-    $week_start_input = date('Y-m-d', strtotime('monday this week'));
-}
-// Values from the form never go into the SQL text (prepared below), and a department manager exports only their
-// own department.
-require_once __DIR__ . '/../../app/Support/hr.php';
-if (hr_scope('schedule.manage') !== 'all' && hr_scope('schedule.view') !== 'all') {
-    $selected_department = (string) ($_SESSION['department_id'] ?? '');
-}
-
-// Fetch department name
-$department_name = '';
-if ($selected_department) {
-    $department_name = (string) (hr_val("SELECT name FROM departments WHERE department_id = ? LIMIT 1", [$selected_department]) ?? '');
-}
-
-// Fetch role title
-$role_name = '';
-if ($selected_role) {
-    $role_name = (string) (hr_val("SELECT title FROM positions WHERE position_id = ? LIMIT 1", [$selected_role]) ?? '');
-}
-
-// Get employees for role
-$employees = [];
-if ($selected_role) {
-    $employees = hr_all("SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname FROM employees
-                        WHERE position_id = ? AND (? = '' OR department_id = ?) ORDER BY first_name",
-        [$selected_role, $selected_department, $selected_department]);
-}
-
-// Get shifts
-$shiftsArray = [];
-foreach(hr_all("SELECT shift_id, shift_code, start_time, end_time FROM shifts ORDER BY start_time") as $row){
-    $shiftsArray[$row['shift_id']] = $row;
-}
-
-// Week days
-$days = [];
-for($i = 0; $i < 7; $i++){
-    $days[] = date('Y-m-d', strtotime("$week_start_input +$i days"));
-}
-
-// Get schedules and notes
-$schedules = [];
-$notes = [];
-if ($selected_role) {
-    $dayStart = $days[0];
-    $dayEnd = end($days);
-    foreach(hr_all("SELECT employee_id, shift_id, work_date, notes FROM employee_schedules WHERE work_date BETWEEN ? AND ?", [$dayStart, $dayEnd]) as $row){
-        $schedules[$row['employee_id']][$row['work_date']] = $row['shift_id'];
-        $notes[$row['employee_id']][$row['work_date']] = $row['notes'];
-    }
-}
-?>
-
-<div class="flex justify-center my-10">
-    <div class="bg-white shadow-2xl p-10 w-full max-w-4xl border border-gray-300 rounded-lg">
-        <!-- Header like bondpaper -->
-     <div class="text-center mb-6">
-    <img src="../picture/logo.png" class="mx-auto w-32" alt="Logo"><br>
-    <h2 class="text-2xl font-bold mt-2">ATIÉRA Hotel and Restaurant</h2>
-    <p class="mt-1 font-semibold">Shift Report</p>
-    <p class="mt-1"><strong>Department:</strong> <?= htmlspecialchars($department_name) ?></p>
-    <p><strong>Position:</strong> <?= htmlspecialchars($role_name) ?></p>
-    <p class="mt-1"><strong>Week Starting:</strong> <?= date('m/d/Y', strtotime($week_start_input)) ?></p>
-</div>
-
-
-
-        
-<!-- Schedule Table -->
-<div class="overflow-y-auto max-h-[500px] mb-6 border border-gray-400 rounded-lg shadow print-table-container">
-    <table class="w-full table-fixed border-collapse print-table" data-no-datatable>
-    <thead class="bg-gray-100">
-    <tr>
-        <!-- Sticky Employee Column -->
-        <th class="border border-gray-300 px-4 py-2 sticky left-0 top-0 bg-gray-100 z-20 w-40">
-            Employee
-        </th>
-        <?php foreach($days as $day): ?>
-            <th class="border border-gray-300 px-4 py-2 text-center sticky top-0 bg-gray-100 z-10">
-                <div class="whitespace-nowrap">
-                    <span class="block font-medium"><?= date('D', strtotime($day)) ?></span>
-                    <span class="block text-sm text-gray-600"><?= date('m/d', strtotime($day)) ?></span>
-                </div>
-            </th>
+<section class="hr-card">
+  <div class="ui-table-scroll"><table class="ui-table" data-no-datatable>
+    <thead><tr>
+      <th style="min-width:180px">Employee</th>
+      <?php foreach ($report['days'] as $day): ?>
+        <th class="text-center"><?= hr_e(date('D', strtotime($day))) ?><br><small class="hr-muted"><?= hr_e(date('M j', strtotime($day))) ?></small></th>
+      <?php endforeach; ?>
+    </tr></thead>
+    <tbody>
+    <?php if (!$report['rows']): ?>
+      <?= hr_empty(8, $position === '' ? 'Pick a position on the Roster first.' : 'No employees found for this position.') ?>
+    <?php endif; ?>
+    <?php foreach ($report['rows'] as $row): ?>
+      <tr>
+        <td><?= hr_e($row['name']) ?></td>
+        <?php foreach ($row['cells'] as [$label, $note]): ?>
+          <td class="text-center"><?= hr_e($label) ?><?php if ($note !== ''): ?><br><small class="hr-muted"><?= hr_e($note) ?></small><?php endif; ?></td>
         <?php endforeach; ?>
-    </tr>
-</thead>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+</section>
 
-        <tbody>
-            <?php if($employees): ?>
-                <?php foreach($employees as $emp): ?>
-                    <tr class="bg-white">
-                        <td class="border border-gray-300 px-4 py-2 sticky left-0 bg-white font-medium z-10 w-40">
-                            <?= htmlspecialchars($emp['fullname']) ?>
-                        </td>
-                        <?php foreach($days as $day):
-                            $shift_id = $schedules[$emp['employee_id']][$day] ?? '';
-                            $note_text = $notes[$emp['employee_id']][$day] ?? '';
-                        ?>
-
-
-
-
-                            <td class="border border-gray-300 px-2 py-2 text-center">
-                                <?php
-                                if($shift_id && isset($shiftsArray[$shift_id])){
-                                    $s = $shiftsArray[$shift_id];
-                                    echo $s['shift_code'].' ('.$s['start_time'].'-'.$s['end_time'].')';
-                                } else {
-                                    echo 'Off';
-                                }
-                                if($note_text) echo '<br><small>'.$note_text.'</small>';
-                                ?>
-                            </td>
-                        <?php endforeach; ?>
-                    </tr>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <tr>
-                    <td colspan="<?= count($days)+1 ?>" class="text-center px-4 py-2">No employees found for this role.</td>
-                </tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
-</div>
-
-
-
-<!-- Buttons section -->
-<div class="flex justify-between mt-8 no-print">
-  <!-- Go Back Button -->
-<button 
-    onclick="if(document.referrer){ window.location.href = document.referrer; } else { window.location.href='index.php'; }" 
-    class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 no-print">
-    Go Back
-</button>
-
-
-    <div class="flex gap-4">
-        <form method="POST" action="exportpdf.php" target="_blank">
-            <input type="hidden" name="department" value="<?= htmlspecialchars($selected_department) ?>">
-            <input type="hidden" name="role" value="<?= htmlspecialchars($selected_role) ?>">
-            <input type="hidden" name="week_start" value="<?= htmlspecialchars($week_start_input) ?>">
-            <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-                Download PDF
-            </button>
-        </form>
-        <button onclick="window.print()" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
-            Print
-        </button>
-    </div>
-</div>
-
-    </div>
+<?php hr_shell_close(); ?>
 </div>
 </body>
 </html>
