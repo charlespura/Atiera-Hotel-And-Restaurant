@@ -81,7 +81,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Filters data by manager department where applicable.
 
 ### `timesheet/dashboard2.php`, `timesheet/employee_dashboard.php`
-- Additional dashboard variants for other user views.
+- Older dashboard addresses kept for bookmarks: both send people to `timesheet/dashboard.php`.
 
 ## 4. Employee Management
 
