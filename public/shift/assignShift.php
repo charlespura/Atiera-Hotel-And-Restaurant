@@ -15,6 +15,7 @@ require_once APP_ROOT . '/app/Support/fin.php'; // erp_stat()
 require_once APP_ROOT . '/app/Support/hr3/time.php';
 require_once APP_ROOT . '/app/Support/hr3/notifications.php'; // schedule change messages
 require_once APP_ROOT . '/app/Support/hr3/roster.php';
+require_once APP_ROOT . '/app/Support/hr3/discord.php'; // Connect with Discord
 require_once __DIR__ . '/../../config/heartbeat.php';
 hr_require_any('schedule.view', 'schedule.manage');
 updateModuleHeartbeat('Shift and Schedule');
@@ -207,9 +208,7 @@ if (hr_is_post()) {
 
 // ---------- Page data ----------
 $discord = hr_one('SELECT discord_id FROM employee_discord WHERE employee_id = ?', [$me]);
-$discordLink = 'https://discord.com/oauth2/authorize?client_id=1418948681310404670'
-    . '&redirect_uri=' . urlencode('https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php')
-    . '&response_type=code&scope=identify%20bot%20applications.commands&permissions=2147592672&state=' . urlencode($me);
+$discordLink = $discord ? '' : hr3_discord_link('/shift/assignShift.php');
 $shifts = hr_all('SELECT shift_id, shift_code, name, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time');
 $shiftLabel = static fn (array $s): string => $s['shift_code'] . ' (' . date('g:i A', strtotime($s['start_time'])) . '–' . date('g:i A', strtotime($s['end_time'])) . ')';
 

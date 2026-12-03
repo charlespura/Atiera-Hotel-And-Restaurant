@@ -1,12 +1,16 @@
 <?php
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once dirname(__DIR__) . '/../bootstrap/paths.php';
-error_reporting(E_ALL);
+/**
+ * HR3 Shift schedule report (PDF), linked from ATIERAbot. schedule.view or schedule.manage: each person sees the
+ * schedules in their scope (own, department or all); people who do not schedule see published weeks only
+ * (app/Support/hr3/roster_sql.php). Export protection applies (app/Support/export.php).
+ */
+require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr3/roster_sql.php';
+hr_require_any('schedule.view', 'schedule.manage');
+require_once APP_ROOT . '/vendor/autoload.php';
 
 use Mpdf\Mpdf;
-require_once __DIR__ . '/../../vendor/autoload.php';
-
-require_once __DIR__ . '/../../app/Support/db.php';
 
 // Capture filters
 $filter_date    = $_GET['filter_date']    ?? '';
@@ -25,7 +29,14 @@ $sql = "
     JOIN shifts s ON es.shift_id = s.shift_id
     WHERE 1=1
 ";
-$params = [];
+// The wider of the two scopes; people who do not schedule see published weeks only.
+$rank = static fn (string $permission): int => HR_SCOPE_RANK[hr_scope($permission) ?? ''] ?? 0;
+$scopePermission = $rank('schedule.manage') >= $rank('schedule.view') ? 'schedule.manage' : 'schedule.view';
+[$scopeSql, $params] = hr_scope_filter($scopePermission, 'e');
+$sql .= ' AND ' . $scopeSql;
+if (!hr_scope_at_least('schedule.manage', 'department')) {
+    $sql .= ' AND ' . hr3_roster_published_sql('es');
+}
 if ($filter_date)   { $sql .= " AND es.work_date = ?"; $params[] = (string) $filter_date; }
 if ($filter_emp)    { $sql .= " AND (e.first_name LIKE ? OR e.last_name LIKE ?)"; array_push($params, "%$filter_emp%", "%$filter_emp%"); }
 if ($filter_shift)  { $sql .= " AND (s.shift_code LIKE ? OR s.name LIKE ?)"; array_push($params, "%$filter_shift%", "%$filter_shift%"); }
@@ -39,7 +50,7 @@ date_default_timezone_set('Asia/Manila');
 
 // Build HTML for PDF
 $html = '<div style="text-align:center; margin-bottom:20px;">
-    <img src="../picture/logo2.png" style="width:100px; margin-bottom:10px;">
+    <img src="' . htmlspecialchars(APP_PUBLIC_ROOT . '/picture/logo2.png') . '" style="width:100px; margin-bottom:10px;">
     <h2 style="margin:0; font-size:18pt;">ATIÉRA Hotel and Restaurant</h2>
     <h3 style="margin:5px 0; font-size:14pt;">Employee Shift Schedule</h3>';
 
@@ -70,7 +81,7 @@ if($rows){
 <td>'.htmlspecialchars($row['work_date']).'</td>
 <td>'.htmlspecialchars($row['first_name'].' '.$row['last_name']).'</td>
 <td>'.htmlspecialchars($row['shift_code'].' - '.$row['shift_name']).'</td>
-<td>'.substr($row['start_time'],0,5).' - '.substr($row['end_time'],0,5).'</td>
+<td>'.htmlspecialchars(substr((string) $row['start_time'],0,5)).' - '.htmlspecialchars(substr((string) $row['end_time'],0,5)).'</td>
 <td>'.htmlspecialchars($row['status']).'</td>
 <td>'.htmlspecialchars($row['notes'] ?? 'No notes').'</td>
 </tr>';
@@ -97,4 +108,3 @@ $hrExport = hr_export_begin('shift_report', 'pdf', 'Shift and schedule report');
 hr_export_protect_mpdf($mpdf, $hrExport);
 $mpdf->WriteHTML($html);
 hr_export_finish_mpdf($mpdf, $hrExport, 'shift_schedule_' . date('Ymd_His') . '.pdf', ['rows' => count($rows)]);
-?>
