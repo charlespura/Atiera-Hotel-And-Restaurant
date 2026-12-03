@@ -63,20 +63,8 @@ try {
             await evaluate(`document.getElementById('first_name').value='Invalid123';document.getElementById('first_name').dispatchEvent(new Event('input',{bubbles:true}));true`);
             await assertBrowser(`document.getElementById('first_name').getAttribute('aria-invalid')==='true'`,`${width}/${visit}: actual add-employee validation binds to the current form`);
 
-            await navigate('shift/assignShift.php');
-            await wait(`!!document.getElementById('scheduleTable')&&typeof window.openZoom==='function'`);
-            await click('[aria-label="Expand schedule"]');
-            await wait(`document.getElementById('zoomModal').getAttribute('aria-hidden')==='false'`);
-            await assertBrowser(`!!document.querySelector('#zoomContent #scheduleTable')`,`${width}/${visit}: actual schedule expansion retains the live table`);
-            await click('#zoomContent [aria-label="Edit shift note"]');
-            await wait(`document.getElementById('noteModal').getAttribute('aria-hidden')==='false'`);
-            await assertBrowser(`document.getElementById('noteText').value==='Keep the existing note'`,`${width}/${visit}: actual expanded-schedule note callback has its record state`);
-            await evaluate(`document.getElementById('noteText').value='Updated isolated note';window.saveNote();window.closeZoom();true`);
-            await assertBrowser(`window.scheduleFixtureSavedNotes.length===1&&window.scheduleFixtureSavedNotes[0].employee==='sample-1'`,`${width}/${visit}: note save callback retains lexical employee/date state`);
-            await click('[aria-label="Expand schedule"]');
             await navigate('timeAndattendance/time.php');
             await wait(`!!jQuery.fn.select2&&!!document.querySelector('.select2-selection')`);
-            await assertBrowser(`!document.getElementById('zoomModal')&&!document.getElementById('noteModal')`,`${width}/${visit}: leaving an expanded schedule removes page-owned body dialogs`);
             await evaluate(`jQuery('#employee-select').select2('open');true`);
             await wait(`!!document.querySelector('.select2-results__option')`);
             const optionPoint=await evaluate(`(()=>{const option=[...document.querySelectorAll('.select2-results__option')].find(node=>node.textContent==='Amanda Mitchell');option.scrollIntoView({block:'center'});const rect=option.getBoundingClientRect();return {x:rect.x+rect.width/2,y:rect.y+rect.height/2};})()`);

@@ -19,15 +19,12 @@ test('only schedule managers see and save a roster, and department managers only
     assert.match(page, /hr3_schedule_changed\(\$employeeId, \$date\);/, 'and the employee is told');
 });
 
-test('saving a shift or a note needs a signed-in user with schedule rights for that employee', () => {
+test('the old AJAX save endpoints are gone: the roster page saves cells itself', () => {
     const access = read('app/Support/page_access.php');
-    for (const file of ['save_schedule.php', 'save_note.php']) {
-        const source = read(`public/shift/${file}`);
-        assert.match(access, new RegExp(`'shift/${file.replace('.', '\\.')}' => \\['schedule\\.manage', 'department'\\]`), `${file} has a page rule`);
-        assert.match(source, /if \(empty\(\$_SESSION\['user_id'\]\)\) \{\s*http_response_code\(401\);/, `${file} refuses signed-out requests`);
-        assert.match(source, /\['permissions'\]\['schedule\.manage'\] \?\? null\) === 'department'/, `${file} checks a department manager's own staff`);
+    for (const file of ['save_schedule.php', 'save_note.php', 'get_shifts.php', 'get_request_types.php', 'get_calendar_events.php', 'schedule_table_content.php']) {
+        assert.ok(!fs.existsSync(path.join(root, 'public/shift', file)), `${file} is removed (not used)`);
+        assert.doesNotMatch(access, new RegExp(`'shift/${file.replace('.', '\\.')}'`), `${file} has no page rule left`);
     }
-    assert.match(read('public/shift/save_note.php'), /hr_enforce_page_access\(\);/);
 });
 
 test('locked cells (approved leave, unpaid holidays) and unchanged cells are never saved', () => {
