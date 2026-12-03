@@ -180,7 +180,7 @@ const HR_BADGE_TONES = [
     'danger'  => ['Rejected', 'Declined', 'Terminated', 'Failed', 'Absent', 'Cancelled', 'Expired', 'No-show', 'Withdrawn', 'Returned', 'High', 'Reject', 'Do not regularize', 'Overdue',
                   'Blacklisted', 'Urgent', 'Over budget', 'Out of stock', 'Poor', 'Lost'],
     'info'    => ['New', 'Shortlisted', 'Interview', 'Offer', 'Sent', 'Open', 'Draft', 'Low', '3+ years', 'Goal setting', 'Issued', 'Ordered', 'In storage', 'Repair', 'Preventive',
-                  'Approved - Pending Confirmation', 'Confirmed / Endorsed'],
+                  'Approved - Pending Confirmation', 'Confirmed / Endorsed', 'Initiated', 'Endorsed'],
     'purple'  => ['Filled', 'Closed', 'Waived', 'Archived', 'Left', 'Disposed', 'Inactive', 'Void'],
 ];
 
@@ -333,6 +333,13 @@ function hr_contract_type_id(string $name): ?string
 function hr_audit(string $action, array $details = [], ?string $targetUserId = null, array $options = []): void
 {
     require_once APP_ROOT . '/app/Support/audit.php';
+    // Called with app_audit()'s options (a 'description' and the keys app_audit() reads): pass them on as they are,
+    // so the description reaches the audit trail instead of ending up inside the details.
+    $optionKeys = ['description', 'details', 'before', 'after', 'target_user_id', 'actor', 'module', 'status'];
+    if (isset($details['description']) && !array_diff(array_keys($details), $optionKeys)) {
+        app_audit($action, $details + ['target_user_id' => $targetUserId] + $options);
+        return;
+    }
     app_audit($action, ['details' => $details, 'target_user_id' => $targetUserId] + $options);
 }
 
