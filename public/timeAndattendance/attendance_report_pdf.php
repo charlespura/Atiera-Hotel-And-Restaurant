@@ -1,16 +1,18 @@
-
-
 <?php
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once dirname(__DIR__) . '/../bootstrap/paths.php';
+/**
+ * HR3 Attendance report (PDF), filtered by employee, username and dates. attendance.view: each person sees the
+ * attendance in their scope (own, department or all). Export protection applies (app/Support/export.php).
+ */
+require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
+require_once APP_ROOT . '/app/Support/hr.php';
+hr_require('attendance.view');
+require_once APP_ROOT . '/vendor/autoload.php';
+
 use Mpdf\Mpdf;
 
-require_once __DIR__ . '/../../vendor/autoload.php';
-require_once APP_ROOT . '/app/Support/db.php';
-
 /* --------- FILTERS --------- */
-$where = [];
-$params = [];
+[$scopeSql, $params] = hr_scope_filter('attendance.view', 'e');
+$where = [$scopeSql];
 
 if (!empty($_POST['employee_id'])) {
     $where[] = "e.employee_id = ?";
@@ -91,21 +93,11 @@ $html = "
 ";
 
 foreach ($rows as $row) {
-    $violation = $row['break_violation']
-        ? "Exceeded {$row['break_over_minutes']} min"
-        : "-";
-
-    $html .= "
-    <tr>
-        <td>{$row['employee_name']}</td>
-        <td>{$row['department_name']}</td>
-        <td>{$row['work_date']}</td>
-        <td>{$row['clock_in']}</td>
-        <td>{$row['clock_out']}</td>
-        <td>{$violation}</td>
-        <td>{$row['hours_worked']}</td>
-        <td>{$row['remarks']}</td>
-    </tr>";
+    $e = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+    $violation = $row['break_violation'] ? 'Exceeded ' . (int) $row['break_over_minutes'] . ' min' : '-';
+    $html .= '<tr><td>' . $e($row['employee_name']) . '</td><td>' . $e($row['department_name']) . '</td><td>' . $e($row['work_date'])
+        . '</td><td>' . $e($row['clock_in']) . '</td><td>' . $e($row['clock_out']) . '</td><td>' . $e($violation)
+        . '</td><td>' . $e($row['hours_worked']) . '</td><td>' . $e($row['remarks']) . '</td></tr>';
 }
 
 $html .= "</table>";

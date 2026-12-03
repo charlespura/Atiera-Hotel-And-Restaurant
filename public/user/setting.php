@@ -69,22 +69,10 @@ if (!$loggedInUserId) {
         $connected = !empty($discord_data['discord_id']);
         $discord_username = $discord_data['username'] ?? '';
 
-        // Discord OAuth link
-       // Build Combined Discord OAuth2 link
-$client_id = '1418948681310404670';
-$redirect_uri = 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php';
-$employee_id = $employee_id ?? '';
-
-$permissions = '2147592672'; // Send messages, embeds, etc.
-$scope = 'identify%20bot%20applications.commands'; // multiple scopes, space-separated and URL-encoded
-
-$discord_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_id
-              . '&redirect_uri=' . urlencode($redirect_uri)
-              . '&response_type=code'
-              . '&scope=' . $scope
-              . '&permissions=' . $permissions
-              . '&state=' . urlencode($employee_id);
-
+        // Discord OAuth link: a one-time token, not the employee id (app/Support/hr3/discord.php).
+        require_once APP_ROOT . '/app/Support/hr3/discord.php';
+        $client_id = hr3_discord_setting('DISCORD_CLIENT_ID');
+        $discord_link = hr3_discord_link('/user/setting.php');
 
 // Build Bot Invite link (for adding bot to server)
 $permissions = '2147592672'; // Safe and useful permissions (send messages, embed, etc.)
