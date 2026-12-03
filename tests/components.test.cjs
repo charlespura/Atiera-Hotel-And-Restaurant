@@ -476,64 +476,13 @@ test('delete dialogs start on Cancel and Escape uses the existing close callback
     assert.equal(page.confirm.getAttribute('href'), 'deleteEmployee.php?id=42&confirm=yes');
 });
 
-test('holiday add, edit and delete dialogs remain open after converted inline handlers and dismiss through shared modal controls', () => {
+test('holidays are added, changed and deleted through POST forms with the token and the shared confirm dialog', () => {
     const holiday = fs.readFileSync(path.join(__dirname, '../public/shift/holiday.php'), 'utf8');
-    const source = holiday.slice(holiday.indexOf("document.getElementById('color_code').addEventListener"), holiday.lastIndexOf('// Re-render lucide icons'));
-    const timers = [];
-    const cases = [
-        ['openAddModal', 'addHolidayModal', []],
-        ['openEditModal', 'addHolidayModal', ['holiday-1', 'type-1', 'Sample Holiday', '2026-11-17', 'Description', 0, 'Active']],
-        ['openTypeModal', 'addTypeModal', []],
-        ['editTypeModal', 'addTypeModal', ['type-1', 'Sample Type', 'Description', '#123456', 1]],
-        ['openDeleteModal', 'deleteModal', ['holiday-1', 'Sample Holiday']],
-        ['openDeleteTypeModal', 'deleteTypeModal', ['type-1', 'Sample Type']],
-    ];
-    const page = browser(({ element, body }) => {
-        const main = element('main'); body.append(main);
-        for (const id of ['modalTitle', 'holiday_id', 'holiday_type_id', 'holiday_name', 'holiday_date', 'description', 'is_recurring_yearly', 'status', 'typeModalTitle', 'type_id', 'type_name', 'type_description', 'color_code', 'color_preview', 'is_paid', 'holidayNameDisplay', 'delete_holiday_id', 'typeNameDisplay', 'delete_type_id']) main.append(element('input', { id }));
-        for (const id of ['holidayForm', 'typeForm']) { const form = element('form', { id }); form.reset = () => {}; main.append(form); }
-        const dialogs = new Map(), triggers = [];
-        for (const id of ['addHolidayModal', 'addTypeModal', 'deleteModal', 'deleteTypeModal']) {
-            const dialog = element('div', { id, 'data-ui-modal': '', class: 'hidden' });
-            const panel = element('section', { class: 'ui-modal-panel bg-white scale-95 opacity-0' });
-            if (id === 'deleteModal') panel.id = 'deleteModalContent';
-            if (id === 'deleteTypeModal') panel.id = 'deleteTypeModalContent';
-            const cancel = element('button', { 'data-ui-modal-close': '' }, 'Cancel');
-            panel.append(cancel); dialog.append(panel); body.append(dialog); dialogs.set(id, { dialog, panel, cancel });
-        }
-        cases.forEach(() => { const trigger = element('button'); const icon = element('svg'); trigger.append(icon); main.append(trigger); triggers.push({ trigger, icon }); });
-        return { dialogs, triggers };
-    });
-    const context = vm.createContext({ document: page.document, setTimeout: callback => timers.push(callback) });
-    vm.runInContext(source, context);
-    const flushTimers = () => { while (timers.length) timers.shift()(); };
-    for (const [id, item] of page.dialogs) item.cancel.addEventListener('click', () => {
-        if (id === 'deleteModal') context.closeDeleteModal();
-        else if (id === 'deleteTypeModal') context.closeDeleteTypeModal();
-        else context.closeModal(id);
-    });
-    cases.forEach(([open, id, args], index) => {
-        const { trigger, icon } = page.triggers[index];
-        const { dialog, panel, cancel } = page.dialogs.get(id);
-        const closest = icon.closest.bind(icon);
-        // This test DOM supports equality selectors; a converted opening
-        // button has no onclick attribute for substring selectors to match.
-        icon.closest = selector => selector.includes('[onclick*=') ? null : closest(selector);
-        // Page runtime removed onclick and bound an equivalent listener. SVG
-        // child clicks still bubble to the same button, as in the screenshot.
-        trigger.addEventListener('click', () => context[open](...args));
-        trigger.focus(); page.send(icon, 'click'); flushTimers();
-        page.notify({ type: 'attributes', target: dialog });
-        assert.equal(dialog.classList.contains('hidden'), false, `${open} closed on its opening click`);
-        assert.equal(dialog.getAttribute('aria-hidden'), 'false');
-        page.send(panel, 'click'); flushTimers();
-        assert.equal(dialog.classList.contains('hidden'), false, `${open} closed on an inside click`);
-        if (index % 2) page.send(cancel, 'keydown', { key: 'Escape' });
-        else page.send(dialog, 'click');
-        flushTimers(); page.notify({ type: 'attributes', target: dialog });
-        assert.equal(dialog.classList.contains('hidden'), true, `${open} did not dismiss`);
-        assert.equal(page.document.activeElement, trigger);
-    });
+    assert.match(holiday, /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);/);
+    assert.doesNotMatch(holiday, /<script/, 'no page script: forms and the shared confirm dialog');
+    for (const action of ['delete_holiday', 'delete_type', 'copy_recurring']) {
+        assert.match(holiday, new RegExp(`name="action" value="${action}">[\\s\\S]{0,400}data-ui-confirm=`), `${action} asks first`);
+    }
 });
 
 test('dialog focus trapping skips hidden and disabled controls and recovers focus moved outside', () => {

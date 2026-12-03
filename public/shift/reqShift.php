@@ -96,7 +96,7 @@ $statBase = $isApprover ? $scoped : $mine;
 $count = static fn (string $s): int => count(array_filter($statBase, static fn ($r) => $r['status'] === $s));
 
 $requestTypes = hr_all('SELECT type_name FROM request_types WHERE is_active = 1 ORDER BY type_name');
-$shifts = hr_all('SELECT shift_id, shift_code, name, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time');
+$shifts = hr_all('SELECT shift_id, shift_code, name AS shift_name, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time');
 $coworkers = hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees
                       WHERE status IN (1, 2) AND department_id = (SELECT department_id FROM employees WHERE employee_id = ?) AND employee_id <> ?
                       ORDER BY first_name", [$me, $me]);

@@ -156,8 +156,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `shift/save_schedule.php`
 - `shift/save_note.php`
 - `shift/schedule_table_content.php`
-- `shift/getEmployees.php`
-- `shift/getPositions.php`
 - `shift/get_shifts.php`
 - `shift/get_request_types.php`
 - `shift/get_calendar_events.php`
