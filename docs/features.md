@@ -190,7 +190,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `timesheet/timesheet.php`
 - `timesheet/timesheetReport.php`
 - `timesheet/timesheet15day.php`
-- `timesheet/fetch_timesheet_details.php`
 - `timesheet/timesheet_action.php`
 - `timesheet/manageAllowedLocation.php`
 
