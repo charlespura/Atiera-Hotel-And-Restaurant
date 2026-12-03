@@ -204,7 +204,7 @@ There is also a gap in the page gate. [app/Support/page_access.php:100-102](../a
 | Write timesheets | `api/timesheetApi.php`, `timesheet/timesheet_sync_api.php`, `timesheet/timesheetSyncOnline.php`, `syncOnlineToLocal/timesheetOnlineToLocal.php` |
 | Write schedules | `api/scheduleApi.php`, `shift/save_note.php` |
 | Create claims; insert or delete department budget summaries | `api/claimsApi.php`, `claims/claimsSummary.php` |
-| Add an allowed clock-in office location | `timeCheck/addGeolocation.php` |
+| ~~Add an allowed clock-in office location~~ **Fixed:** `timeCheck/addGeolocation.php` was deleted; locations are saved in `timeCheck/setOfficeLocation.php` (administrators only) | ~~`timeCheck/addGeolocation.php`~~ |
 | ~~Act as any user in the legacy chatbot API (approve leave, pay claims, and more)~~ **Fixed 2026-11-29:** the mobile actions were removed; only the chatbot route remains ([login-security.md](login-security.md)) | `api/chatbotApi.php` |
 | ~~Use every mobile API as any user~~ **Fixed 2026-11-29:** `mobileAppApi/` was deleted with the retired mobile app | `mobileAppApi/` |
 | Read employee names, departments, leave, schedules and attendance | `api/employeesApi.php`, `api/leaveApi.php`, `api/leaveApihr2.php`, `api/hr4ApiLeave.php`, `api/scheduleManagerApi.php`, `claims/search_employee.php`, `timeAndattendance/employeeAttendanceReport.php` |
@@ -463,7 +463,7 @@ A malicious web page can make a signed-in admin's browser submit these forms wit
 
 - [public/timeCheck/geoLocation.php:13-14](../public/timeCheck/geoLocation.php#L13-L14) trusts the latitude and longitude the browser sends. Anyone can send the office coordinates from home.
 - The face match has no liveness check, so a photo of the employee may pass.
-- `timeCheck/addGeolocation.php` lets anyone add a new allowed location (C4).
+- ~~`timeCheck/addGeolocation.php` lets anyone add a new allowed location (C4).~~ Fixed: the endpoint is deleted.
 
 **Fix:** treat GPS as a hint, not proof. Also record the IP address and device for every clock-in. Consider allowing clock-in only from the office network or a kiosk device, add a liveness step, and flag unusual clock-ins in the existing anomaly module.
 
@@ -476,9 +476,9 @@ A malicious web page can make a signed-in admin's browser submit these forms wit
 
 ### M6. Claim amounts can be revealed without the password
 
-[public/claims/reveal_all_amounts.php](../public/claims/reveal_all_amounts.php) sets `$_SESSION['amounts_revealed'] = true` for any signed-in user without checking the password. That defeats `verify_money_password.php`.
+`public/claims/reveal_all_amounts.php` set `$_SESSION['amounts_revealed'] = true` for any signed-in user without checking the password. That defeated `verify_money_password.php`.
 
-**Fix:** set the flag only inside `verify_money_password.php` after `password_verify()` succeeds, and delete `reveal_all_amounts.php`.
+**Fixed:** "Show amounts" is a form on each claims page; `hr3c_amounts_post()` in [app/Support/hr3/claims_lock.php](../app/Support/hr3/claims_lock.php) sets the flag only after `password_verify()` succeeds. `reveal_all_amounts.php`, `hide_all_amounts.php` and `verify_money_password.php` are deleted.
 
 ### M7. TLS certificate checks turned off
 

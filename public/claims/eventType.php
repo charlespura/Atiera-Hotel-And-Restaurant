@@ -1,248 +1,107 @@
 <?php
+/**
+ * HR3 Claim event types (claims.approve, department scope): what a claim is for (e.g. a training or a business
+ * trip). Only active types are offered when filing a claim. A type used by a claim is kept for the record.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php';
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-error_reporting(E_ALL);
-
-if (!isset($_SESSION['user_id'])) {
-  header("Location: ../index.php");
-  exit;
-}
-
-$message = '';
-$messageType = '';
-
-// ===== DELETE EVENT =====
-// A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
-    $deleteId = (string) $_POST['delete'];
-    hr_exec("DELETE FROM claim_event_types WHERE event_type_id = ?", [$deleteId]);
-    $message = 'Event Type deleted.';
-    $messageType = 'success';
-}
-// ===== ADD / UPDATE EVENT =====
-elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $eventId = $_POST['event_type_id'] ?? null;
-    $eventName = trim($_POST['event_name']);
-    $description = trim($_POST['description']);
-    $isActive = isset($_POST['is_active']) ? 1 : 0;
-
-    if ($eventId) {
-        // Update existing event
-        hr_exec("UPDATE claim_event_types SET event_name=?, description=?, is_active=? WHERE event_type_id=?", [$eventName, $description, $isActive, (string) $eventId]);
-        $message = 'Event Type updated successfully.';
-        $messageType = 'success';
-    } else {
-        // Add new event
-        $newId = uniqid();
-        hr_exec("INSERT INTO claim_event_types (event_type_id, event_name, description, is_active, created_at) VALUES (?, ?, ?, ?, NOW())", [$newId, $eventName, $description, $isActive]);
-        $message = 'New Event Type added successfully.';
-        $messageType = 'success';
+if (hr_is_post()) {
+    hr_csrf_check();
+    $action = hr_in('action');
+    $id = hr_in('event_type_id');
+    if ($action === 'save') {
+        $row = [
+            'event_name' => mb_substr(hr_in('event_name'), 0, 100),
+            'description' => mb_substr(hr_in('description'), 0, 255),
+            'is_active' => hr_in('is_active') !== '' ? 1 : 0,
+        ];
+        $before = $id !== '' ? hr_one('SELECT event_name, description, is_active FROM claim_event_types WHERE event_type_id = ?', [$id]) : null;
+        if ($row['event_name'] === '') {
+            hr_flash('danger', 'Event name is required.');
+            hr_redirect(hr_self(['edit' => $id !== '' ? $id : 'new']));
+        } elseif (hr_val('SELECT 1 FROM claim_event_types WHERE event_name = ? AND event_type_id <> ?', [$row['event_name'], $id])) {
+            hr_flash('danger', 'An event type with the same name already exists.');
+            hr_redirect(hr_self(['edit' => $id !== '' ? $id : 'new']));
+        } elseif ($before) {
+            hr_exec('UPDATE claim_event_types SET event_name = ?, description = ?, is_active = ? WHERE event_type_id = ?', [...array_values($row), $id]);
+            app_audit('claims.event_type.update', ['description' => 'Changed the claim event type ' . $row['event_name'], 'details' => ['event_type_id' => $id], 'before' => $before, 'after' => $row]);
+            hr_flash('success', 'Event type updated.');
+        } else {
+            hr_exec('INSERT INTO claim_event_types (event_type_id, event_name, description, is_active, created_at) VALUES (?, ?, ?, ?, NOW())', [uniqid(), ...array_values($row)]);
+            app_audit('claims.event_type.create', ['description' => 'Added the claim event type ' . $row['event_name']]);
+            hr_flash('success', 'Event type ' . $row['event_name'] . ' added.');
+        }
     }
+    if ($action === 'delete') {
+        $type = hr_one('SELECT * FROM claim_event_types WHERE event_type_id = ?', [$id]);
+        if (!$type) {
+            hr_flash('danger', 'Event type not found.');
+        } elseif (hr_val('SELECT 1 FROM claims WHERE event_type_id = ? LIMIT 1', [$id])) {
+            hr_flash('danger', 'This event type is used by claims, so it is kept for the record. Make it inactive instead.');
+        } else {
+            hr_exec('DELETE FROM claim_event_types WHERE event_type_id = ?', [$id]);
+            app_audit('claims.event_type.delete', ['description' => 'Deleted the claim event type ' . $type['event_name'], 'details' => ['event_type_id' => $id]]);
+            hr_flash('success', 'Event type deleted.');
+        }
+    }
+    hr_redirect(hr_self());
 }
 
-// ===== FETCH ALL EVENTS =====
-$events = hr_all("SELECT * FROM claim_event_types ORDER BY created_at DESC");
+$events = hr_all('SELECT t.*, (SELECT COUNT(*) FROM claims c WHERE c.event_type_id = t.event_type_id) AS used FROM claim_event_types t ORDER BY t.created_at DESC');
+$edit = hr_get('edit');
+$editing = $edit !== '' ? ($edit === 'new' ? [] : hr_one('SELECT * FROM claim_event_types WHERE event_type_id = ?', [$edit])) : null;
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Claims | Event Types'); ?>
-  <script>document.addEventListener("DOMContentLoaded",()=>{lucide.createIcons();});</script>
-</head>
+<head><?php hr_head('Claim event types'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Claims | Event Types', 'claims'); ?>
+<?php hr_shell_open('Claims and reimbursement', 'claims'); ?>
 
-
-      <?php if ($message): ?>
-        <div class="p-3 rounded <?= $messageType=='success'?'bg-green-100 text-green-700':'bg-red-100 text-red-700' ?>">
-          <?= htmlspecialchars($message) ?>
-        </div>
-      <?php endif; ?>
-
-      <div class="hr-card">
-        <h3 class="hr-card-title">Add / Edit Event Type</h3>
-
-        <form method="POST" class="grid grid-cols-2 gap-4">
-          <input type="hidden" id="event_type_id" name="event_type_id">
-          <div>
-            <label class="hr-label">Event Name</label>
-            <input type="text" id="event_name" name="event_name" required class="hr-input">
-          </div>
-          <div>
-            <label class="hr-label">Description</label>
-            <input type="text" id="description" name="description" class="hr-input">
-          </div>
-          <div class="flex items-center mt-2">
-            <input type="checkbox" id="is_active" name="is_active" class="mr-2">
-            <label for="is_active">Active</label>
-          </div>
-          <div class="col-span-2 text-right">
-            <button type="submit" class="ui-button ui-button-primary">Save</button>
-          </div>
-        </form>
-      </div>
-
-
-      <div class="hr-card">
-        <h3 class="hr-card-title">Event Types List</h3>
-<!-- Force the wrapper to handle horizontal scroll -->
-<div class="w-full overflow-x-scroll border rounded-lg">
-  
-  <!-- Force the table to be wider than the container to GUARANTEE a scrollbar -->
-  <table class="ui-table min-w-[800px]">
-    <thead>
+<div class="hr-split hr-split-form">
+  <section class="hr-card">
+    <div class="hr-card-title">Event types <small>Click a name to change it</small></div>
+    <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Event</th><th>Description</th><th>Status</th><th class="hr-num">Claims</th><th>Added</th><th></th></tr></thead><tbody>
+    <?php foreach ($events as $t): ?>
       <tr>
-        <!-- 'whitespace-nowrap' prevents text from squashing -->
-        <th class="whitespace-nowrap">Event Name</th>
-        <th class="whitespace-nowrap">Description</th>
-        <th class="text-center whitespace-nowrap">Active</th>
-        <th class="text-center whitespace-nowrap">Created At</th>
-        <th class="text-center whitespace-nowrap">Actions</th>
+        <td data-label="Event"><a class="hr-link" href="<?= hr_e(hr_self(['edit' => $t['event_type_id']])) ?>"><strong><?= hr_e($t['event_name']) ?></strong></a></td>
+        <td data-label="Description"><?= hr_e($t['description'] ?: '—') ?></td>
+        <td data-label="Status"><?= hr_badge((int) $t['is_active'] ? 'Active' : 'Inactive') ?></td>
+        <td data-label="Claims" class="hr-num"><?= (int) $t['used'] ?></td>
+        <td data-label="Added"><?= hr_e(hr_datetime($t['created_at'])) ?></td>
+        <td data-label="">
+          <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="event_type_id" value="<?= hr_e($t['event_type_id']) ?>">
+            <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Delete <?= hr_e($t['event_name']) ?>?" data-ui-confirm-message="A type used by claims is kept for the record." data-ui-confirm-accept="Delete">Delete</button></form>
+        </td>
       </tr>
-    </thead>
-    <tbody>
-      <!-- ... your rows ... -->
-          <?php foreach ($events as $r): ?>
-          <tr>
-            <!-- max-w-xs and truncate work best if the container has space -->
-            <td class="max-w-[200px] truncate" title="<?= htmlspecialchars($r['event_name']) ?>">
-              <?= htmlspecialchars($r['event_name']) ?>
-            </td>
-            <td class="max-w-[200px] truncate" title="<?= htmlspecialchars($r['description']) ?>">
-              <?= htmlspecialchars($r['description']) ?>
-            </td>
-            <td class="text-center whitespace-nowrap"><?= $r['is_active'] ? '✅' : '❌' ?></td>
-            <td class="text-center whitespace-nowrap"><?= htmlspecialchars($r['created_at']) ?></td>
-            <td class="text-center">
-              <div class="ui-actions flex items-center justify-center space-x-1 sm:space-x-2">
-                <!-- Edit Button -->
-                <button type="button"
-                  class="ui-action-icon ui-action ui-action-edit"
-                  onclick="editEvent('<?= $r['event_type_id'] ?>', '<?= htmlspecialchars(addslashes($r['event_name'])) ?>', '<?= htmlspecialchars(addslashes($r['description'])) ?>', <?= $r['is_active'] ?>)"
-                  title="Edit" data-ui-action="edit" aria-label="Edit event type">
-                  <i data-lucide="pencil" aria-hidden="true"></i>
-                </button>
+    <?php endforeach; ?>
+    <?php if (!$events) echo hr_empty(6, 'No event types yet.'); ?>
+    </tbody></table></div>
+  </section>
 
-                <!-- Delete Button -->
-                <button type="button"
-                  onclick="openDeleteModal('<?= $r['event_type_id'] ?>', '<?= htmlspecialchars(addslashes($r['event_name'])) ?>')"
-                  class="ui-action-icon ui-action ui-action-delete"
-                  title="Delete" data-ui-action="delete" aria-label="Delete event type">
-                  <i data-lucide="trash-2" aria-hidden="true"></i>
-                </button>
-              </div>
-            </td>
-          </tr>
-        <?php endforeach; ?>
-    </tbody>
-  </table>
+  <aside class="hr-card">
+    <?php if ($editing !== null): $t = $editing ?: ['is_active' => 1]; ?>
+      <div class="hr-card-title"><?= $editing ? 'Edit ' . hr_e($editing['event_name']) : 'New event type' ?> <small><a class="hr-link" href="<?= hr_e(hr_self()) ?>">Close</a></small></div>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="event_type_id" value="<?= hr_e($t['event_type_id'] ?? '') ?>">
+        <label class="hr-field"><span>Event name</span><input name="event_name" required maxlength="100" value="<?= hr_e($t['event_name'] ?? '') ?>"></label>
+        <label class="hr-field"><span>Description</span><input name="description" maxlength="255" value="<?= hr_e($t['description'] ?? '') ?>"></label>
+        <label class="hr-check"><input type="checkbox" name="is_active" value="1" <?= (int) $t['is_active'] ? 'checked' : '' ?>> <span>Active (offered when filing a claim)</span></label>
+        <button class="ui-button ui-button-primary" type="submit">Save event type</button>
+      </form>
+    <?php else: ?>
+      <div class="hr-card-title">How event types work</div>
+      <ol class="hr-timeline">
+        <li>Employees choose an <strong>active</strong> event type when they file a claim.</li>
+        <li>Make a type <strong>inactive</strong> to stop offering it; old claims keep it.</li>
+        <li>A type used by a claim can't be deleted.</li>
+      </ol>
+      <a class="ui-button ui-button-primary" href="<?= hr_e(hr_self(['edit' => 'new'])) ?>">+ New event type</a>
+    <?php endif; ?>
+  </aside>
 </div>
 
-
-<style>
-  /* Custom scrollbar styling for the wrapper */
-.overflow-x-scroll::-webkit-scrollbar {
-  height: 8px; /* Thickness of the horizontal scrollbar */
-}
-
-.overflow-x-scroll::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 10px;
-}
-
-.overflow-x-scroll::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 10px;
-}
-
-.overflow-x-scroll::-webkit-scrollbar-thumb:hover {
-  background: #555;
-}
-
-</style>
-
-    <?php hr_shell_close(); ?>
+<?php hr_shell_close(); ?>
 </div>
-<!-- Delete Confirmation Modal -->
-<div id="deleteModal" 
-     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="eventType-deleteModal-title">
-  <div id="deleteModalContent" 
-       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="ui-modal-title text-lg font-bold mb-4 text-gray-800" id="eventType-deleteModal-title">Are you sure?</h2>
-    <p id="deleteMessage" class="mb-6 text-gray-600">
-      The selected record will be permanently deleted. Are you sure you want to continue?
-    </p>
-
-    <div class="ui-modal-footer flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()" 
-              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="No, Cancel" type="button">
-        No, Cancel
-      </button>
-      <a id="confirmDeleteBtn" href="#" data-hr-post 
-         class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
-        Yes, Delete
-      </a>
-    </div>
-  </div>
-</div>
-<script>
-  function openDeleteModal(id, name) {
-    const modal = document.getElementById('deleteModal');
-    const modalContent = document.getElementById('deleteModalContent');
-    const message = document.getElementById('deleteMessage');
-    const confirmBtn = document.getElementById('confirmDeleteBtn');
-
-    // Update message and link
-    message.textContent = `Are you sure you want to delete "${name}"? This action cannot be undone.`;
-    confirmBtn.href = `?delete=${id}`;
-
-    // Initial state before animation
-    modal.classList.remove('hidden');
-    modal.style.opacity = '0';
-    modalContent.style.opacity = '0';
-    modalContent.style.transform = 'scale(0.9) translateY(10px)';
-
-    // Trigger animation
-    requestAnimationFrame(() => {
-      modal.style.transition = 'opacity 0.25s ease';
-      modalContent.style.transition = 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)';
-      modal.style.opacity = '1';
-      modalContent.style.opacity = '1';
-      modalContent.style.transform = 'scale(1) translateY(0)';
-    });
-  }
-
-  function closeDeleteModal() {
-    const modal = document.getElementById('deleteModal');
-    const modalContent = document.getElementById('deleteModalContent');
-
-    // Animate out (fade + slide down)
-    modal.style.transition = 'opacity 0.2s ease';
-    modalContent.style.transition = 'all 0.2s ease';
-    modal.style.opacity = '0';
-    modalContent.style.opacity = '0';
-    modalContent.style.transform = 'scale(0.95) translateY(10px)';
-
-    modal.classList.add('hidden');
-  }
-</script>
-
-
-<script>
-function editEvent(id, name, description, active) {
-  document.getElementById('event_type_id').value = id;
-  document.getElementById('event_name').value = name;
-  document.getElementById('description').value = description;
-  document.getElementById('is_active').checked = active == 1;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-</script>
 </body>
 </html>

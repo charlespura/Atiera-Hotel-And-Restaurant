@@ -81,7 +81,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Filters data by manager department where applicable.
 
 ### `timesheet/dashboard2.php`, `timesheet/employee_dashboard.php`
-- Additional dashboard variants for other user views.
+- Older dashboard addresses kept for bookmarks: both send people to `timesheet/dashboard.php`.
 
 ## 4. Employee Management
 
@@ -119,7 +119,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `timeCheck/clockinPython.php` (the kiosk: local Python face service; `clockin.php` and `clock.php` redirect to it)
 - `timeCheck/verifyPython.php`
 - `timeCheck/geoLocation.php`
-- `timeCheck/addGeolocation.php`
 - `timeCheck/setOfficeLocation.php` (office locations, registered kiosk devices, office network)
 - `include/hr3File.php` (private HR3 files after a permission check)
 
@@ -156,8 +155,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `shift/save_schedule.php`
 - `shift/save_note.php`
 - `shift/schedule_table_content.php`
-- `shift/getEmployees.php`
-- `shift/getPositions.php`
 - `shift/get_shifts.php`
 - `shift/get_request_types.php`
 - `shift/get_calendar_events.php`
@@ -192,7 +189,6 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `timesheet/timesheet.php`
 - `timesheet/timesheetReport.php`
 - `timesheet/timesheet15day.php`
-- `timesheet/fetch_timesheet_details.php`
 - `timesheet/timesheet_action.php`
 - `timesheet/manageAllowedLocation.php`
 
@@ -244,14 +240,10 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `claims/claimsSummary.php`
 - `claims/employee_claims_list.php`
 - `claims/employee_claims_detail.php`
-- `claims/ajax_filter_claims.php`
-- `claims/ajax_filter_employee_summary.php`
 - `claims/search_employee.php`
 - `claims/eventType.php`
 - `claims/expensesType.php`
-- `claims/verify_money_password.php`
-- `claims/hide_all_amounts.php`
-- `claims/reveal_all_amounts.php`
+- `app/Support/hr3/claims.php` (the claim rules) and `app/Support/hr3/claims_lock.php` (the password / NFC check and hidden amounts)
 
 ### Features
 - Employee claims list and detail views.
@@ -266,12 +258,12 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Expense-type configuration.
 - Claims budget summary page.
 - Department budget summary create, update, and delete in `claimsSummary.php`.
-- AJAX claim filtering and employee-summary filtering.
+- Claim filters (name, reference, department, event, status, dates, amount, age, currency) on Claims to review.
 - Employee lookup/search for claims workflows.
 - Extra security for viewing amounts:
   - password verification
   - NFC verification
-  - hide/reveal all amounts
+  - hide/show all amounts (showing asks for the password again)
 
 ## 10. User Management And Account Security
 

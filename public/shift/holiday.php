@@ -1,39 +1,33 @@
 <?php
+/**
+ * HR3 Holidays (schedule.manage, department scope, can look). Holidays are company-wide: only HR (schedule.manage
+ * for all departments) adds, changes or deletes them and their types.
+ *   A holiday type's pay rule is how payroll pays work on that day (app/Support/hr4.php): regular +100%,
+ *   special +30%, none = a normal day.
+ *   Copy recurring: the fixed-date recurring holidays of a year are copied to the next year. Holidays that move
+ *   every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) are entered from the proclamation.
+ *   A holiday type used by holidays is kept.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-
-error_reporting(E_ALL);
-
-// Start session
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/fin.php'; // erp_tabs(), erp_stat()
+if (!hr_scope_at_least('schedule.manage', 'department')) {
+    hr_forbidden();
 }
+$canEdit = hr_scope('schedule.manage') === 'all';
+const HOLIDAY_PAY_RULES = ['regular' => 'Regular holiday (+100% for work)', 'special' => 'Special day (+30% for work)', 'none' => 'Normal day (no premium)'];
 
-date_default_timezone_set('Asia/Manila');
+if (hr_is_post()) {
+    hr_csrf_check();
+    $action = hr_in('action');
+    if (!$canEdit) {
+        hr_flash('danger', 'Only HR can change holidays.');
+        hr_redirect(hr_self());
+    }
+    $userId = (string) ($_SESSION['user_id'] ?? '');
 
-// Helper: set flash message
-function set_flash_message(string $type, string $message) {
-    $_SESSION['flash_message'] = [
-        'type' => $type, // success | error
-        'text' => $message
-    ];
-}
-
-// Holidays are company-wide: only who manages schedules for all departments changes them.
-$canManageHolidays = hr_scope('schedule.manage') === 'all';
-
-// Handle CRUD Operations
-if ($_SERVER["REQUEST_METHOD"] === "POST" && !$canManageHolidays) {
-    set_flash_message('error', 'Only HR can change holidays.');
-    header("Location: " . $_SERVER['PHP_SELF']);
-    exit();
-}
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-
-    // Copy the fixed-date recurring holidays of a year to the next year (holidays that move every year, like
-    // National Heroes Day or Eid'l Fitr, are not recurring: enter them from that year's proclamation).
-    if (isset($_POST['copy_recurring'])) {
-        $fromYear = (int) $_POST['copy_recurring'];
+    if ($action === 'copy_recurring') {
+        $fromYear = (int) hr_in('year');
         $copied = 0;
         $rows = hr_all("SELECT holiday_type_id, holiday_name, holiday_date, description FROM holidays
                          WHERE is_recurring_yearly = 1 AND status = 'Active' AND YEAR(holiday_date) = ?", [$fromYear]);
@@ -42,878 +36,227 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             if (!checkdate((int) substr($next, 5, 2), (int) substr($next, 8, 2), $fromYear + 1)) {
                 continue; // February 29
             }
-            $nextYear = $fromYear + 1;
             $copied += hr_exec("INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by)
-                                        SELECT UUID(), ?, ?, ?, ?, 1, 'Active', ? FROM DUAL
-                                         WHERE NOT EXISTS (SELECT 1 FROM holidays WHERE holiday_name = ? AND YEAR(holiday_date) = ?)",
-                [$h['holiday_type_id'], $h['holiday_name'], $next, $h['description'], (string) $_SESSION['user_id'], $h['holiday_name'], $nextYear]);
+                                SELECT UUID(), ?, ?, ?, ?, 1, 'Active', ? FROM DUAL
+                                 WHERE NOT EXISTS (SELECT 1 FROM holidays WHERE holiday_name = ? AND YEAR(holiday_date) = ?)",
+                [$h['holiday_type_id'], $h['holiday_name'], $next, $h['description'], $userId, $h['holiday_name'], $fromYear + 1]);
         }
-        set_flash_message('success', "$copied holiday(s) copied to " . ($fromYear + 1) . ". Add the holidays that move every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) from the proclamation.");
+        app_audit('schedule.holiday.copy', ['description' => "Copied $copied recurring holiday(s) from $fromYear to " . ($fromYear + 1)]);
+        hr_flash('success', "$copied holiday(s) copied to " . ($fromYear + 1) . '. Add the holidays that move every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) from the proclamation.');
+        hr_redirect(hr_self(['year' => $fromYear + 1]));
     }
-    
-    // Add/Edit Holiday
-    if (isset($_POST['save_holiday'])) {
-        $holiday_id = $_POST['holiday_id'] ?? '';
-        $holiday_type_id = $_POST['holiday_type_id'];
-        $holiday_name = $_POST['holiday_name'];
-        $holiday_date = $_POST['holiday_date'];
-        $description = $_POST['description'];
-        $is_recurring_yearly = isset($_POST['is_recurring_yearly']) ? 1 : 0;
-        $status = $_POST['status'];
-        
-        if (empty($holiday_id)) {
-            // Insert new holiday
-            $sql = "INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by) 
-                    VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)";
-            try {
-                hr_exec($sql, [$holiday_type_id, $holiday_name, $holiday_date, $description, $is_recurring_yearly, $status, $_SESSION['user_id']]);
-                set_flash_message('success', 'Holiday added successfully');
-            } catch (mysqli_sql_exception $e) {
-                set_flash_message('error', 'Error adding holiday: ' . $e->getMessage());
-            }
+
+    if ($action === 'save_holiday') {
+        $id = hr_in('holiday_id');
+        $row = [
+            'holiday_type_id' => hr_in('holiday_type_id'),
+            'holiday_name' => mb_substr(hr_in('holiday_name'), 0, 200),
+            'holiday_date' => hr_date_in('holiday_date'),
+            'description' => mb_substr(hr_in('description'), 0, 1000),
+            'is_recurring_yearly' => hr_in('is_recurring_yearly') !== '' ? 1 : 0,
+            'status' => hr_in('status') === 'Inactive' ? 'Inactive' : 'Active',
+        ];
+        $before = $id !== '' ? hr_one('SELECT * FROM holidays WHERE holiday_id = ?', [$id]) : null;
+        if ($row['holiday_name'] === '' || !$row['holiday_date'] || !hr_val('SELECT 1 FROM holiday_types WHERE holiday_type_id = ?', [$row['holiday_type_id']])) {
+            hr_flash('danger', 'Enter the holiday name, date and type.');
+            hr_redirect(hr_self(['edit' => $before ? $id : 'new']));
+        }
+        if ($before) {
+            hr_exec('UPDATE holidays SET holiday_type_id = ?, holiday_name = ?, holiday_date = ?, description = ?, is_recurring_yearly = ?, status = ? WHERE holiday_id = ?', [...array_values($row), $id]);
+            app_audit('schedule.holiday.update', ['description' => 'Changed the holiday ' . $row['holiday_name'], 'details' => ['holiday_id' => $id],
+                'before' => array_intersect_key($before, $row), 'after' => $row]);
+            hr_flash('success', 'Holiday updated.');
         } else {
-            // Update existing holiday
-            $sql = "UPDATE holidays SET holiday_type_id=?, holiday_name=?, holiday_date=?, description=?, is_recurring_yearly=?, status=? WHERE holiday_id=?";
-            try {
-                hr_exec($sql, [$holiday_type_id, $holiday_name, $holiday_date, $description, $is_recurring_yearly, $status, $holiday_id]);
-                set_flash_message('success', 'Holiday updated successfully');
-            } catch (mysqli_sql_exception $e) {
-                set_flash_message('error', 'Error updating holiday: ' . $e->getMessage());
-            }
+            hr_exec('INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by) VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)', [...array_values($row), $userId]);
+            app_audit('schedule.holiday.create', ['description' => 'Added the holiday ' . $row['holiday_name'] . ' on ' . $row['holiday_date']]);
+            hr_flash('success', 'Holiday added.');
         }
+        hr_redirect(hr_self(['year' => substr($row['holiday_date'], 0, 4)]));
     }
-    
-    // Delete Holiday
-    if (isset($_POST['delete_holiday'])) {
-        $holiday_id = $_POST['holiday_id'];
-        $sql = "DELETE FROM holidays WHERE holiday_id = ?";
-        try {
-            hr_exec($sql, [$holiday_id]);
-            set_flash_message('success', 'Holiday deleted successfully');
-        } catch (mysqli_sql_exception $e) {
-            set_flash_message('error', 'Error deleting holiday: ' . $e->getMessage());
+
+    if ($action === 'delete_holiday') {
+        $h = hr_one('SELECT * FROM holidays WHERE holiday_id = ?', [hr_in('holiday_id')]);
+        if ($h) {
+            hr_exec('DELETE FROM holidays WHERE holiday_id = ?', [$h['holiday_id']]);
+            app_audit('schedule.holiday.delete', ['description' => 'Deleted the holiday ' . $h['holiday_name'] . ' on ' . $h['holiday_date']]);
+            hr_flash('success', 'Holiday deleted.');
         }
+        hr_redirect(hr_self(['year' => $h ? substr($h['holiday_date'], 0, 4) : null]));
     }
-    
-    // Add Holiday Type
-    if (isset($_POST['save_holiday_type'])) {
-        $type_id = $_POST['type_id'] ?? '';
-        $type_name = $_POST['type_name'];
-        $description = $_POST['type_description'];
-        $color_code = $_POST['color_code'];
-        $is_paid = isset($_POST['is_paid']) ? 1 : 0;
-        // How payroll pays work on this kind of day (app/Support/hr4.php): regular +100%, special +30%, none = normal day.
-        $pay_rule = in_array($_POST['pay_rule'] ?? '', ['regular', 'special', 'none'], true) ? $_POST['pay_rule'] : 'none';
-        
-        if (empty($type_id)) {
-            $sql = "INSERT INTO holiday_types (holiday_type_id, type_name, description, color_code, is_paid, pay_rule) VALUES (UUID(), ?, ?, ?, ?, ?)";
-            try {
-                hr_exec($sql, [$type_name, $description, $color_code, $is_paid, $pay_rule]);
-                set_flash_message('success', 'Holiday type added successfully');
-            } catch (mysqli_sql_exception $e) {
-                set_flash_message('error', 'Error adding holiday type: ' . $e->getMessage());
-            }
+
+    if ($action === 'save_type') {
+        $id = hr_in('type_id');
+        $color = hr_in('color_code');
+        $row = [
+            'type_name' => mb_substr(hr_in('type_name'), 0, 100),
+            'description' => mb_substr(hr_in('description'), 0, 1000),
+            'color_code' => preg_match('/^#[0-9a-fA-F]{6}$/', $color) ? $color : '#3b82f6',
+            'is_paid' => hr_in('is_paid') !== '' ? 1 : 0,
+            'pay_rule' => isset(HOLIDAY_PAY_RULES[hr_in('pay_rule')]) ? hr_in('pay_rule') : 'none',
+        ];
+        $before = $id !== '' ? hr_one('SELECT * FROM holiday_types WHERE holiday_type_id = ?', [$id]) : null;
+        if ($row['type_name'] === '') {
+            hr_flash('danger', 'Type name is required.');
+            hr_redirect(hr_self(['tab' => 'types', 'edit' => $before ? $id : 'new']));
+        }
+        if ($before) {
+            hr_exec('UPDATE holiday_types SET type_name = ?, description = ?, color_code = ?, is_paid = ?, pay_rule = ? WHERE holiday_type_id = ?', [...array_values($row), $id]);
+            app_audit('schedule.holiday_type.update', ['description' => 'Changed the holiday type ' . $row['type_name'], 'details' => ['holiday_type_id' => $id],
+                'before' => array_intersect_key($before, $row), 'after' => $row]);
+            hr_flash('success', 'Holiday type updated.');
         } else {
-            $sql = "UPDATE holiday_types SET type_name=?, description=?, color_code=?, is_paid=?, pay_rule=? WHERE holiday_type_id=?";
-            try {
-                hr_exec($sql, [$type_name, $description, $color_code, $is_paid, $pay_rule, $type_id]);
-                set_flash_message('success', 'Holiday type updated successfully');
-            } catch (mysqli_sql_exception $e) {
-                set_flash_message('error', 'Error updating holiday type: ' . $e->getMessage());
-            }
+            hr_exec('INSERT INTO holiday_types (holiday_type_id, type_name, description, color_code, is_paid, pay_rule) VALUES (UUID(), ?, ?, ?, ?, ?)', array_values($row));
+            app_audit('schedule.holiday_type.create', ['description' => 'Added the holiday type ' . $row['type_name']]);
+            hr_flash('success', 'Holiday type added.');
         }
+        hr_redirect(hr_self(['tab' => 'types']));
     }
-    
-    // Delete Holiday Type
-    if (isset($_POST['delete_holiday_type'])) {
-        $type_id = $_POST['type_id'];
-        $sql = "DELETE FROM holiday_types WHERE holiday_type_id = ?";
-        try {
-            hr_exec($sql, [$type_id]);
-            set_flash_message('success', 'Holiday type deleted successfully');
-        } catch (mysqli_sql_exception $e) {
-            set_flash_message('error', 'Error deleting holiday type: ' . $e->getMessage());
+
+    if ($action === 'delete_type') {
+        $t = hr_one('SELECT * FROM holiday_types WHERE holiday_type_id = ?', [hr_in('type_id')]);
+        if (!$t) {
+            hr_flash('danger', 'Holiday type not found.');
+        } elseif (hr_val('SELECT 1 FROM holidays WHERE holiday_type_id = ? LIMIT 1', [$t['holiday_type_id']])) {
+            hr_flash('danger', 'This holiday type is used by holidays, so it is kept. Change or delete those holidays first.');
+        } else {
+            hr_exec('DELETE FROM holiday_types WHERE holiday_type_id = ?', [$t['holiday_type_id']]);
+            app_audit('schedule.holiday_type.delete', ['description' => 'Deleted the holiday type ' . $t['type_name']]);
+            hr_flash('success', 'Holiday type deleted.');
         }
+        hr_redirect(hr_self(['tab' => 'types']));
     }
-    
-    // Redirect to prevent form resubmission
-    header("Location: " . $_SERVER['PHP_SELF']);
-    exit();
+    hr_redirect(hr_self());
 }
 
-// Get current year for filter
-$current_year = isset($_GET['year']) ? $_GET['year'] : date('Y');
-$selected_month = isset($_GET['month']) ? $_GET['month'] : '';
+$year = (int) hr_get('year', date('Y'));
+$year = $year >= 2000 && $year <= 2100 ? $year : (int) date('Y');
+$month = (int) hr_get('month');
+$types = hr_all('SELECT t.*, (SELECT COUNT(*) FROM holidays h WHERE h.holiday_type_id = t.holiday_type_id) AS used FROM holiday_types t ORDER BY t.type_name');
+$typeMap = array_column($types, 'type_name', 'holiday_type_id');
+$holidays = hr_all('SELECT h.*, t.type_name, t.color_code, t.is_paid AS type_is_paid, t.pay_rule FROM holidays h JOIN holiday_types t ON t.holiday_type_id = h.holiday_type_id
+                     WHERE YEAR(h.holiday_date) = ?' . ($month >= 1 && $month <= 12 ? ' AND MONTH(h.holiday_date) = ' . $month : '') . ' ORDER BY h.holiday_date', [$year]);
+$stats = hr_one("SELECT COUNT(*) AS total, COALESCE(SUM(MONTH(holiday_date) = MONTH(CURDATE())), 0) AS this_month,
+                        COALESCE(SUM(holiday_date >= CURDATE() AND status = 'Active'), 0) AS upcoming
+                   FROM holidays WHERE YEAR(holiday_date) = YEAR(CURDATE())") ?: [];
+$next = hr_one("SELECT h.holiday_name, h.holiday_date, DATEDIFF(h.holiday_date, CURDATE()) AS days FROM holidays h WHERE h.holiday_date >= CURDATE() AND h.status = 'Active' ORDER BY h.holiday_date LIMIT 1");
 
-// Build query based on filters
-$filter_sql = "WHERE 1=1";
-if (!empty($selected_month)) {
-    $filter_sql .= " AND MONTH(h.holiday_date) = " . intval($selected_month);
+$tabs = ['holidays' => ['Holidays', count($holidays)], 'types' => ['Holiday types', count($types)]];
+$tab = erp_current_tab($tabs);
+$edit = hr_get('edit');
+$editing = null;
+if ($canEdit && $edit !== '') {
+    $editing = $edit === 'new' ? [] : ($tab === 'types' ? hr_one('SELECT * FROM holiday_types WHERE holiday_type_id = ?', [$edit]) : hr_one('SELECT * FROM holidays WHERE holiday_id = ?', [$edit]));
 }
-$filter_sql .= " AND YEAR(h.holiday_date) = " . intval($current_year);
-
-// Fetch holidays with types
-$sql = "SELECT h.*, ht.type_name, ht.color_code, ht.is_paid as type_is_paid,
-        DATE_FORMAT(h.holiday_date, '%M %d, %Y') as formatted_date,
-        DATE_FORMAT(h.holiday_date, '%W') as day_of_week
-        FROM holidays h
-        JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
-        $filter_sql
-        ORDER BY h.holiday_date ASC";
-$holidays = hr_all($sql);
-
-// Fetch all holiday types for dropdown
-$types_sql = "SELECT * FROM holiday_types ORDER BY type_name";
-$types = hr_all($types_sql);
-
-// Get holiday statistics
-$stats_sql = "SELECT 
-                COUNT(*) as total_holidays,
-                SUM(CASE WHEN MONTH(holiday_date) = MONTH(CURDATE()) AND YEAR(holiday_date) = YEAR(CURDATE()) THEN 1 ELSE 0 END) as this_month,
-                SUM(CASE WHEN holiday_date >= CURDATE() AND status = 'Active' THEN 1 ELSE 0 END) as upcoming
-              FROM holidays h
-              JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
-              WHERE YEAR(holiday_date) = YEAR(CURDATE())";
-$stats = hr_one($stats_sql);
-
-// Get upcoming holidays
-$upcoming_sql = "SELECT h.*, ht.type_name, ht.color_code,
-                DATEDIFF(h.holiday_date, CURDATE()) as days_until
-                FROM holidays h
-                JOIN holiday_types ht ON h.holiday_type_id = ht.holiday_type_id
-                WHERE h.holiday_date >= CURDATE() 
-                AND h.status = 'Active'
-                ORDER BY h.holiday_date ASC
-                LIMIT 5";
-$upcoming_holidays = hr_all($upcoming_sql);
+$swatch = static fn (string $color): string => '<span aria-hidden="true" style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:' . hr_e(preg_match('/^#[0-9a-fA-F]{6}$/', $color) ? $color : '#94a3b8') . '"></span>';
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Shift and Schedule | Holiday'); ?>
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <style>
-        .color-preview {
-            width: 20px;
-            height: 20px;
-            border-radius: 4px;
-            display: inline-block;
-            margin-right: 5px;
-        }
-        /* Modal animations */
-        .modal-transition {
-            transition: all 0.3s ease-in-out;
-        }
-        .modal-scale-enter {
-            transform: scale(0.95);
-            opacity: 0;
-        }
-        .modal-scale-enter-active {
-            transform: scale(1);
-            opacity: 1;
-        }
-        .modal-scale-exit {
-            transform: scale(1);
-            opacity: 1;
-        }
-        .modal-scale-exit-active {
-            transform: scale(0.95);
-            opacity: 0;
-        }
-    </style>
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            lucide.createIcons();
-
-            // Initialize flatpickr for date inputs
-            flatpickr(".datepicker", {
-                dateFormat: "Y-m-d",
-                allowInput: true
-            });
-
-            // Initialize DataTable
-            $('#holidaysTable').DataTable({
-                order: [[2, "asc"]],
-                pageLength: 25,
-                columnDefs: [
-                    { "orderable": false, "targets": [7] } // Disable sorting on actions column
-                ]
-            });
-        });
-    </script>
-</head>
+<head><?php hr_head('Holidays'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Shift and Schedule | Holiday', 'shift'); ?>
+<?php hr_shell_open('Shift and schedule', 'shift'); ?>
 
-                
-                <!-- Flash Messages -->
-                <?php if (!empty($_SESSION['flash_message'])): ?>
-                    <?php $f = $_SESSION['flash_message']; ?>
-                    <div class="mb-4 p-4 rounded-lg <?= $f['type'] === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' ?>">
-                        <?= htmlspecialchars($f['text']) ?>
-                    </div>
-                    <?php unset($_SESSION['flash_message']); ?>
-                <?php endif; ?>
+<div class="hr-grid hr-grid-4">
+  <?= erp_stat('Holidays this year', (string) (int) ($stats['total'] ?? 0)) ?>
+  <?= erp_stat('This month', (string) (int) ($stats['this_month'] ?? 0)) ?>
+  <?= erp_stat('Upcoming', (string) (int) ($stats['upcoming'] ?? 0)) ?>
+  <?= erp_stat('Next holiday', $next ? hr_date($next['holiday_date']) : '—', $next ? $next['holiday_name'] . ' · in ' . (int) $next['days'] . ' day(s)' : '') ?>
+</div>
 
-                <!-- Dashboard Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
-                    <!-- Card: Total Holidays -->
-                    <div class="hr-stat flex items-center justify-between">
-                        <div>
-                            <h3 class="hr-stat-label">Total Holidays</h3>
-                            <p class="hr-stat-value"><?= $stats['total_holidays'] ?? 0 ?></p>
-                            <p class="text-xs text-gray-500">for <?= date('Y') ?></p>
-                        </div>
-                        <i data-lucide="calendar-days" class="w-10 h-10 text-blue-500"></i>
-                    </div>
+<div class="hr-split hr-split-form">
+  <section class="hr-card">
+    <div class="hr-card-title"><?= $tab === 'types' ? 'Holiday types' : 'Holidays of ' . $year ?>
+      <?php if ($canEdit && $tab === 'holidays'): ?><small>
+        <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="copy_recurring"><input type="hidden" name="year" value="<?= $year ?>">
+          <button class="ui-button ui-button-secondary" type="submit" data-ui-confirm="Copy recurring holidays to <?= $year + 1 ?>?" data-ui-confirm-message="Fixed-date recurring holidays of <?= $year ?> are copied to <?= $year + 1 ?>. Holidays that already exist there are skipped." data-ui-confirm-accept="Copy holidays">Copy recurring to <?= $year + 1 ?></button></form></small><?php endif; ?></div>
+    <?= erp_tabs($tabs, $tab, ['year' => $year]) ?>
 
-                    <!-- Card: This Month -->
-                    <div class="hr-stat flex items-center justify-between">
-                        <div>
-                            <h3 class="hr-stat-label">This Month</h3>
-                            <p class="hr-stat-value"><?= $stats['this_month'] ?? 0 ?></p>
-                            <p class="text-xs text-gray-500"><?= date('F Y') ?></p>
-                        </div>
-                        <i data-lucide="calendar" class="w-10 h-10 text-green-500"></i>
-                    </div>
+    <?php if ($tab === 'holidays'): ?>
+      <form method="get" class="hr-filters"><input type="hidden" name="tab" value="holidays">
+        <label class="hr-field"><span>Year</span><select name="year" onchange="this.form.submit()"><?= hr_options(range((int) date('Y') + 1, (int) date('Y') - 3), $year) ?></select></label>
+        <label class="hr-field"><span>Month</span><select name="month" onchange="this.form.submit()">
+          <?= hr_options_map(array_combine(range(1, 12), array_map(static fn ($m) => date('F', mktime(0, 0, 0, $m, 1)), range(1, 12))), $month ?: '', true, 'All months') ?></select></label>
+      </form>
+      <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Holiday</th><th>Date</th><th>Type</th><th>Pay</th><th>Recurring</th><th>Status</th><th></th></tr></thead><tbody>
+      <?php foreach ($holidays as $h): ?>
+        <tr>
+          <td data-label="Holiday"><?= $canEdit ? '<a class="hr-link" href="' . hr_e(hr_self(['edit' => $h['holiday_id'], 'year' => $year])) . '"><strong>' . hr_e($h['holiday_name']) . '</strong></a>' : '<strong>' . hr_e($h['holiday_name']) . '</strong>' ?>
+            <?= $h['description'] ? '<br><small class="hr-muted">' . hr_e($h['description']) . '</small>' : '' ?></td>
+          <td data-label="Date" data-order="<?= hr_e($h['holiday_date']) ?>"><?= hr_e(hr_date($h['holiday_date'])) ?><br><small class="hr-muted"><?= date('l', strtotime($h['holiday_date'])) ?></small></td>
+          <td data-label="Type"><?= $swatch((string) $h['color_code']) . hr_e($h['type_name']) ?></td>
+          <td data-label="Pay"><?= hr_e(['regular' => 'Regular +100%', 'special' => 'Special +30%', 'none' => 'Normal'][$h['pay_rule']] ?? '—') ?><?= (int) $h['type_is_paid'] ? '' : ' · unpaid' ?></td>
+          <td data-label="Recurring"><?= (int) $h['is_recurring_yearly'] ? 'Every year' : 'This year' ?></td>
+          <td data-label="Status"><?= hr_badge($h['status']) ?></td>
+          <td data-label=""><?php if ($canEdit): ?>
+            <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete_holiday"><input type="hidden" name="holiday_id" value="<?= hr_e($h['holiday_id']) ?>">
+              <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Delete <?= hr_e($h['holiday_name']) ?>?" data-ui-confirm-message="The holiday on <?= hr_e(hr_date($h['holiday_date'])) ?> will be deleted. Payroll no longer pays it as a holiday." data-ui-confirm-accept="Delete">Delete</button></form>
+          <?php endif; ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$holidays) echo hr_empty(7, "No holidays in $year" . ($month ? ' for ' . date('F', mktime(0, 0, 0, $month, 1)) : '') . '.'); ?>
+      </tbody></table></div>
+    <?php else: ?>
+      <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Type</th><th>Pay rule</th><th>Paid</th><th class="hr-num">Holidays</th><th></th></tr></thead><tbody>
+      <?php foreach ($types as $t): ?>
+        <tr>
+          <td data-label="Type"><?= $swatch((string) $t['color_code']) ?><?= $canEdit ? '<a class="hr-link" href="' . hr_e(hr_self(['tab' => 'types', 'edit' => $t['holiday_type_id']])) . '"><strong>' . hr_e($t['type_name']) . '</strong></a>' : '<strong>' . hr_e($t['type_name']) . '</strong>' ?>
+            <?= $t['description'] ? '<br><small class="hr-muted">' . hr_e($t['description']) . '</small>' : '' ?></td>
+          <td data-label="Pay rule"><?= hr_e(HOLIDAY_PAY_RULES[$t['pay_rule']] ?? $t['pay_rule']) ?></td>
+          <td data-label="Paid"><span class="hr-badge <?= (int) $t['is_paid'] ? 'hr-badge-success' : 'hr-badge-danger' ?>"><?= (int) $t['is_paid'] ? 'Paid' : 'Unpaid' ?></span></td>
+          <td data-label="Holidays" class="hr-num"><?= (int) $t['used'] ?></td>
+          <td data-label=""><?php if ($canEdit && !(int) $t['used']): ?>
+            <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete_type"><input type="hidden" name="type_id" value="<?= hr_e($t['holiday_type_id']) ?>">
+              <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Delete <?= hr_e($t['type_name']) ?>?" data-ui-confirm-message="The holiday type will be deleted." data-ui-confirm-accept="Delete">Delete</button></form>
+          <?php endif; ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$types) echo hr_empty(5, 'No holiday types yet.'); ?>
+      </tbody></table></div>
+    <?php endif; ?>
+  </section>
 
-                    <!-- Card: Upcoming -->
-                    <div class="hr-stat flex items-center justify-between">
-                        <div>
-                            <h3 class="hr-stat-label">Upcoming</h3>
-                            <p class="hr-stat-value"><?= $stats['upcoming'] ?? 0 ?></p>
-                            <p class="text-xs text-gray-500">next holidays</p>
-                        </div>
-                        <i data-lucide="clock" class="w-10 h-10 text-purple-500"></i>
-                    </div>
-
-                    <!-- Card: Holiday Types -->
-                    <div class="hr-stat flex items-center justify-between">
-                        <div>
-                            <h3 class="hr-stat-label">Holiday Types</h3>
-                            <p class="hr-stat-value"><?= count($types) ?></p>
-                            <p class="text-xs text-gray-500">categories</p>
-                        </div>
-                        <i data-lucide="tag" class="w-10 h-10 text-orange-500"></i>
-                    </div>
-                </div>
-
-                <!-- Upcoming Holidays Preview -->
-                <?php if ($upcoming_holidays): ?>
-                <div class="hr-card">
-                    <h3 class="hr-card-title flex items-center">
-                        <i data-lucide="gift" class="w-5 h-5 mr-2 text-red-500"></i>
-                        Upcoming Holidays
-                    </h3>
-                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-                        <?php foreach($upcoming_holidays as $upcoming): ?>
-                        <div class="border rounded-lg p-4" style="border-left: 4px solid <?= $upcoming['color_code'] ?>">
-                            <div class="text-sm font-semibold"><?= htmlspecialchars($upcoming['holiday_name']) ?></div>
-                            <div class="text-xs text-gray-500"><?= date('M d, Y', strtotime($upcoming['holiday_date'])) ?></div>
-                            <div class="text-xs mt-2">
-                                <span class="inline-block px-2 py-1 rounded-full text-white text-xs" style="background-color: <?= $upcoming['color_code'] ?>">
-                                    <?= $upcoming['type_name'] ?>
-                                </span>
-                            </div>
-                            <div class="text-xs text-gray-600 mt-1">
-                                <?= $upcoming['days_until'] ?> days left
-                            </div>
-                        </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-                <?php endif; ?>
-
-                <!-- Action Buttons -->
-                <div class="flex justify-between items-center">
-                    <div class="space-x-2">
-                        <button onclick="openAddModal()" class="ui-button ui-button-primary">
-                            <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
-                            Add Holiday
-                        </button>
-                        <button onclick="openTypeModal()" class="ui-button ui-button-primary">
-                            <i data-lucide="folder-plus" class="w-4 h-4 mr-2"></i>
-                            Add Holiday Type
-                        </button>
-                        <button type="button" onclick="openCopyModal()" class="border border-gray-800 px-4 py-2 rounded-lg inline-flex items-center">
-                            <i data-lucide="copy" class="w-4 h-4 mr-2"></i>
-                            Copy recurring to <?= (int) $current_year + 1 ?>
-                        </button>
-                    </div>
-                    
-                    <!-- Year Filter -->
-                    <form method="GET" class="flex space-x-2">
-                        <select name="month" class="hr-input">
-                            <option value="">All Months</option>
-                            <?php for($m=1; $m<=12; $m++): ?>
-                            <option value="<?= $m ?>" <?= $selected_month == $m ? 'selected' : '' ?>>
-                                <?= date('F', mktime(0,0,0,$m,1)) ?>
-                            </option>
-                            <?php endfor; ?>
-                        </select>
-                        <select name="year" class="hr-input">
-                            <?php for($y=date('Y')-1; $y<=date('Y')+2; $y++): ?>
-                            <option value="<?= $y ?>" <?= $current_year == $y ? 'selected' : '' ?>>
-                                <?= $y ?>
-                            </option>
-                            <?php endfor; ?>
-                        </select>
-                        <button type="submit" class="ui-button ui-button-secondary">
-                            Filter
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Holidays Table -->
-                <div class="hr-card">
-                    <h3 class="hr-card-title">Holidays List</h3>
-                    <div class="ui-table-scroll">
-                        <table id="holidaysTable" class="ui-table">
-                            <thead>
-                                <tr>
-                                    <th>Holiday Name</th>
-                                    <th>Type</th>
-                                    <th>Date</th>
-                                    <th>Day</th>
-                                    <th>Recurring</th>
-                                    <th>Paid</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white">
-                                <?php if ($holidays): ?>
-                                    <?php foreach($holidays as $holiday): ?>
-                                    <tr>
-                                        <td>
-                                            <div class="font-medium text-gray-900"><?= htmlspecialchars($holiday['holiday_name']) ?></div>
-                                            <?php if (!empty($holiday['description'])): ?>
-                                            <div class="text-xs text-gray-500"><?= htmlspecialchars($holiday['description']) ?></div>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium text-white" style="background-color: <?= $holiday['color_code'] ?>">
-                                                <?= htmlspecialchars($holiday['type_name']) ?>
-                                            </span>
-                                        </td>
-                                        <td><?= $holiday['formatted_date'] ?></td>
-                                        <td><?= $holiday['day_of_week'] ?></td>
-                                        <td>
-                                            <?php if ($holiday['is_recurring_yearly']): ?>
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                                                    <i data-lucide="repeat" class="w-3 h-3 mr-1"></i> Yearly
-                                                </span>
-                                            <?php else: ?>
-                                                <span class="text-xs text-gray-400">One-time</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <?php if ($holiday['type_is_paid']): ?>
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                                                    <i data-lucide="check" class="w-3 h-3 mr-1"></i> Paid
-                                                </span>
-                                            <?php else: ?>
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">
-                                                    <i data-lucide="x" class="w-3 h-3 mr-1"></i> Unpaid
-                                                </span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <?php if ($holiday['status'] == 'Active'): ?>
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Active</span>
-                                            <?php else: ?>
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Inactive</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <div class="ui-actions flex items-center space-x-2">
-                                                <!-- Edit Button with Animation -->
-                                                <button onclick="openEditModal('<?= $holiday['holiday_id'] ?>', '<?= $holiday['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($holiday['holiday_name'])) ?>', '<?= $holiday['holiday_date'] ?>', '<?= htmlspecialchars(addslashes($holiday['description'])) ?>', '<?= $holiday['is_recurring_yearly'] ?>', '<?= $holiday['status'] ?>')" 
-                                                        class="ui-action-icon ui-action ui-action-edit"
-                                                        title="Edit Holiday" data-ui-action="edit" aria-label="Edit holiday" type="button">
-                                                    <i data-lucide="pencil" aria-hidden="true"></i>
-                                                </button>
-
-                                                <!-- Delete Button with Animation -->
-                                                <button onclick="openDeleteModal('<?= $holiday['holiday_id'] ?>', '<?= htmlspecialchars(addslashes($holiday['holiday_name'])) ?>')" 
-                                                        class="ui-action-icon ui-action ui-action-delete"
-                                                        title="Delete Holiday" data-ui-action="delete" aria-label="Delete holiday" type="button">
-                                                    <i data-lucide="trash-2" aria-hidden="true"></i>
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
-                                    <!-- <tr>
-                                        <td colspan="8" class="text-center">
-                                            No holidays found for the selected period.
-                                        </td>
-                                    </tr> -->
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Holiday Types Section -->
-                <div class="hr-card">
-                    <h3 class="hr-card-title">Holiday Types</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <?php 
-                        foreach($types as $type): 
-                        ?>
-                        <div class="border rounded-lg p-4 flex items-start justify-between hover:shadow-md transition-all duration-300">
-                            <div class="flex items-start space-x-3">
-                                <div class="color-preview" style="background-color: <?= $type['color_code'] ?>"></div>
-                                <div>
-                                    <h4 class="font-medium"><?= htmlspecialchars($type['type_name']) ?></h4>
-                                    <p class="text-xs text-gray-500"><?= htmlspecialchars($type['description']) ?></p>
-                                    <div class="mt-2">
-                                        <?php if ($type['is_paid']): ?>
-                                            <span class="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">Paid</span>
-                                        <?php else: ?>
-                                            <span class="text-xs bg-gray-100 text-gray-800 px-2 py-0.5 rounded">Unpaid</span>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="ui-actions flex space-x-2">
-                                <button onclick="editTypeModal('<?= $type['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($type['type_name'])) ?>', '<?= htmlspecialchars(addslashes($type['description'])) ?>', '<?= $type['color_code'] ?>', '<?= $type['is_paid'] ?>', '<?= htmlspecialchars($type['pay_rule'] ?? 'none') ?>')" 
-                                        class="ui-action-icon ui-action ui-action-edit"
-                                        title="Edit Type" data-ui-action="edit" aria-label="Edit holiday type" type="button">
-                                    <i data-lucide="pencil" aria-hidden="true"></i>
-                                </button>
-                                <button onclick="openDeleteTypeModal('<?= $type['holiday_type_id'] ?>', '<?= htmlspecialchars(addslashes($type['type_name'])) ?>')" 
-                                        class="ui-action-icon ui-action ui-action-delete"
-                                        title="Delete Type" data-ui-action="delete" aria-label="Delete holiday type" type="button">
-                                    <i data-lucide="trash-2" aria-hidden="true"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-            <?php hr_shell_close(); ?>
-    </div>
-
-    <!-- Add/Edit Holiday Modal -->
-    <div id="addHolidayModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-        <div class="ui-modal-panel bg-white rounded-lg p-6 max-w-md w-full transform transition-all duration-300 scale-95 opacity-0">
-            <div class="ui-modal-header flex justify-between items-center mb-4">
-                <h3 id="modalTitle" class="ui-modal-title text-xl font-semibold">Add Holiday</h3>
-                <button onclick="closeModal('addHolidayModal')" class="ui-button ui-button-secondary text-gray-500 hover:text-gray-700" data-ui-modal-close="" aria-label="Close dialog" type="button">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            
-            <form method="POST" id="holidayForm">
-                <input type="hidden" name="holiday_id" id="holiday_id">
-                <input type="hidden" name="save_holiday" value="1">
-                
-                <div class="space-y-4">
-                    <div>
-                        <label class="hr-label">Holiday Type *</label>
-                        <select name="holiday_type_id" id="holiday_type_id" required class="hr-input">
-                            <option value="">Select Type</option>
-                            <?php 
-                            foreach($types as $type): 
-                            ?>
-                            <option value="<?= $type['holiday_type_id'] ?>" style="color: <?= $type['color_code'] ?>">
-                                <?= htmlspecialchars($type['type_name']) ?>
-                            </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    
-                    <div>
-                        <label class="hr-label">Holiday Name *</label>
-                        <input type="text" name="holiday_name" id="holiday_name" required 
-                               class="hr-input" placeholder="e.g., Christmas Day">
-                    </div>
-                    
-                    <div>
-                        <label class="hr-label">Holiday Date *</label>
-                        <input type="text" name="holiday_date" id="holiday_date" required 
-                               class="hr-input datepicker" placeholder="YYYY-MM-DD">
-                    </div>
-                    
-                    <div>
-                        <label class="hr-label">Description</label>
-                        <textarea name="description" id="description" rows="3" 
-                                  class="hr-input" placeholder="Optional description"></textarea>
-                    </div>
-                    
-                    <div class="flex items-center space-x-4">
-                        <label class="flex items-center">
-                            <input type="checkbox" name="is_recurring_yearly" id="is_recurring_yearly" value="1" 
-                                   class="rounded border-gray-300 text-blue-600">
-                            <span class="ml-2 text-sm text-gray-700">Recurring yearly</span>
-                        </label>
-                        
-                        <label class="flex items-center">
-                            <span class="mr-2 text-sm text-gray-700">Status:</span>
-                            <select name="status" id="status" class="hr-input">
-                                <option value="Active">Active</option>
-                                <option value="Inactive">Inactive</option>
-                            </select>
-                        </label>
-                    </div>
-                    
-                    <div class="ui-modal-footer flex justify-end space-x-2 pt-4">
-                        <button type="button" onclick="closeModal('addHolidayModal')" 
-                                class="ui-button ui-button-secondary px-4 py-2 border rounded-lg hover:bg-gray-50 transition-all duration-300" data-ui-modal-close="" aria-label="Cancel">
-                            Cancel
-                        </button>
-                        <button type="submit" 
-                                class="ui-button ui-button-primary px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900 transition-all duration-300 transform hover:scale-105">
-                            Save Holiday
-                        </button>
-                    </div>
-                </div>
-            </form>
+  <?php if ($canEdit): ?>
+  <aside class="hr-card">
+    <?php if ($editing !== null && $tab === 'types'): $t = $editing ?: ['color_code' => '#3b82f6', 'is_paid' => 1, 'pay_rule' => 'none']; ?>
+      <div class="hr-card-title"><?= $editing ? 'Edit ' . hr_e($editing['type_name']) : 'New holiday type' ?> <small><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'types'])) ?>">Close</a></small></div>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save_type"><input type="hidden" name="type_id" value="<?= hr_e($t['holiday_type_id'] ?? '') ?>">
+        <label class="hr-field"><span>Type name</span><input name="type_name" required maxlength="100" value="<?= hr_e($t['type_name'] ?? '') ?>"></label>
+        <label class="hr-field"><span>Pay rule (how payroll pays work on the day)</span><select name="pay_rule"><?= hr_options_map(HOLIDAY_PAY_RULES, $t['pay_rule']) ?></select></label>
+        <label class="hr-field"><span>Color</span><input type="color" name="color_code" value="<?= hr_e($t['color_code']) ?>"></label>
+        <label class="hr-field"><span>Description</span><textarea name="description" rows="2" maxlength="1000"><?= hr_e($t['description'] ?? '') ?></textarea></label>
+        <label class="hr-check"><input type="checkbox" name="is_paid" value="1" <?= (int) $t['is_paid'] ? 'checked' : '' ?>> <span>Paid holiday</span></label>
+        <button class="ui-button ui-button-primary" type="submit">Save holiday type</button>
+      </form>
+    <?php elseif ($editing !== null): $h = $editing ?: ['status' => 'Active', 'is_recurring_yearly' => 0, 'holiday_type_id' => '']; ?>
+      <div class="hr-card-title"><?= $editing ? 'Edit ' . hr_e($editing['holiday_name']) : 'New holiday' ?> <small><a class="hr-link" href="<?= hr_e(hr_self(['year' => $year])) ?>">Close</a></small></div>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save_holiday"><input type="hidden" name="holiday_id" value="<?= hr_e($h['holiday_id'] ?? '') ?>">
+        <label class="hr-field"><span>Holiday name</span><input name="holiday_name" required maxlength="200" value="<?= hr_e($h['holiday_name'] ?? '') ?>"></label>
+        <div class="hr-form-row">
+          <label class="hr-field"><span>Date</span><input type="date" name="holiday_date" required value="<?= hr_e($h['holiday_date'] ?? '') ?>"></label>
+          <label class="hr-field"><span>Type</span><select name="holiday_type_id" required><?= hr_options_map($typeMap, $h['holiday_type_id'], true, 'Select type…') ?></select></label>
         </div>
-    </div>
+        <label class="hr-field"><span>Status</span><select name="status"><?= hr_options(['Active', 'Inactive'], $h['status']) ?></select></label>
+        <label class="hr-field"><span>Description</span><textarea name="description" rows="2" maxlength="1000"><?= hr_e($h['description'] ?? '') ?></textarea></label>
+        <label class="hr-check"><input type="checkbox" name="is_recurring_yearly" value="1" <?= (int) $h['is_recurring_yearly'] ? 'checked' : '' ?>> <span>Same date every year (copied with Copy recurring)</span></label>
+        <button class="ui-button ui-button-primary" type="submit">Save holiday</button>
+      </form>
+    <?php else: ?>
+      <div class="hr-card-title">How holidays work</div>
+      <ol class="hr-timeline">
+        <li>A holiday's <strong>type</strong> sets how payroll pays work on that day.</li>
+        <li><strong>Recurring</strong> holidays keep their date; copy them to next year in one step.</li>
+        <li>Holidays that move each year are added from the proclamation.</li>
+      </ol>
+      <div class="hr-actions">
+        <a class="ui-button ui-button-primary" href="<?= hr_e(hr_self(['edit' => 'new', 'year' => $year])) ?>">+ New holiday</a>
+        <a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self(['tab' => 'types', 'edit' => 'new'])) ?>">+ New holiday type</a>
+      </div>
+    <?php endif; ?>
+  </aside>
+  <?php endif; ?>
+</div>
 
-    <!-- Add/Edit Holiday Type Modal -->
-    <div id="addTypeModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="typeModalTitle">
-        <div class="ui-modal-panel bg-white rounded-lg p-6 max-w-md w-full transform transition-all duration-300 scale-95 opacity-0">
-            <div class="ui-modal-header flex justify-between items-center mb-4">
-                <h3 id="typeModalTitle" class="ui-modal-title text-xl font-semibold">Add Holiday Type</h3>
-                <button onclick="closeModal('addTypeModal')" class="ui-button ui-button-secondary text-gray-500 hover:text-gray-700" data-ui-modal-close="" aria-label="Close dialog" type="button">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            
-            <form method="POST" id="typeForm">
-                <input type="hidden" name="type_id" id="type_id">
-                <input type="hidden" name="save_holiday_type" value="1">
-                
-                <div class="space-y-4">
-                    <div>
-                        <label class="hr-label">Type Name *</label>
-                        <input type="text" name="type_name" id="type_name" required 
-                               class="hr-input" placeholder="e.g., Regular Holiday">
-                    </div>
-                    
-                    <div>
-                        <label class="hr-label">Description</label>
-                        <textarea name="type_description" id="type_description" rows="2" 
-                                  class="hr-input" placeholder="Optional description"></textarea>
-                    </div>
-                    
-                    <div>
-                        <label class="hr-label">Color Code</label>
-                        <div class="flex items-center space-x-2">
-                            <input type="color" name="color_code" id="color_code" value="#3b82f6" 
-                                   class="h-10 w-20 border rounded">
-                            <input type="text" value="#3b82f6" class="hr-input flex-1" 
-                                   id="color_preview" readonly>
-                        </div>
-                    </div>
-                    
-                    <div class="flex items-center">
-                        <label class="flex items-center">
-                            <input type="checkbox" name="is_paid" id="is_paid" value="1" checked
-                                   class="rounded border-gray-300 text-blue-600">
-                            <span class="ml-2 text-sm text-gray-700">Paid Holiday</span>
-                        </label>
-                    </div>
-                    <div>
-                        <label class="hr-label" for="pay_rule">Pay when worked</label>
-                        <select name="pay_rule" id="pay_rule" class="hr-input">
-                            <option value="regular">Regular holiday: +100% (200%)</option>
-                            <option value="special">Special non-working day: +30% (130%)</option>
-                            <option value="none">Normal working day (no premium)</option>
-                        </select>
-                    </div>
-                    
-                    <div class="ui-modal-footer flex justify-end space-x-2 pt-4">
-                        <button type="button" onclick="closeModal('addTypeModal')" 
-                                class="ui-button ui-button-secondary px-4 py-2 border rounded-lg hover:bg-gray-50 transition-all duration-300" data-ui-modal-close="" aria-label="Cancel">
-                            Cancel
-                        </button>
-                        <button type="submit" 
-                                class="ui-button ui-button-primary px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-300 transform hover:scale-105">
-                            Save Type
-                        </button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Copy Recurring Confirmation Modal -->
-    <div id="copyModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="holiday-copyModal-title">
-        <div id="copyModalContent" class="ui-modal-panel bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
-            <div class="flex items-center justify-center mb-4">
-                <div class="bg-blue-100 rounded-full p-3">
-                    <i data-lucide="copy" class="h-8 w-8 text-blue-600"></i>
-                </div>
-            </div>
-            <h2 class="ui-modal-title text-xl font-bold text-center mb-2" id="holiday-copyModal-title">Copy Recurring Holidays</h2>
-            <p class="text-center text-gray-600 mb-6">
-                Copy the fixed-date recurring holidays of <span class="font-semibold"><?= (int) $current_year ?></span> to <span class="font-semibold"><?= (int) $current_year + 1 ?></span>?
-            </p>
-            <form method="POST" class="flex justify-center space-x-3">
-                <button type="button" onclick="closeCopyModal()"
-                        class="ui-button ui-button-secondary px-6 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium transition-all duration-300 transform hover:scale-105" data-ui-modal-close="" aria-label="Cancel">
-                    Cancel
-                </button>
-                <button type="submit" name="copy_recurring" value="<?= (int) $current_year ?>"
-                        class="ui-button ui-button-primary px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-lg">
-                    Yes, Copy
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Delete Confirmation Modal for Holidays -->
-    <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="holiday-deleteModal-title">
-        <div id="deleteModalContent" class="ui-modal-panel bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
-            <div class="flex items-center justify-center mb-4">
-                <div class="bg-red-100 rounded-full p-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
-                    </svg>
-                </div>
-            </div>
-            <h2 class="ui-modal-title text-xl font-bold text-center mb-2" id="holiday-deleteModal-title">Confirm Delete</h2>
-            <p id="deleteMessage" class="text-center text-gray-600 mb-6">
-                Are you sure you want to delete "<span id="holidayNameDisplay" class="font-semibold"></span>"?<br>
-                This action cannot be undone.
-            </p>
-            
-            <form id="deleteForm" method="POST" class="flex justify-center space-x-3">
-                <input type="hidden" name="holiday_id" id="delete_holiday_id">
-                <input type="hidden" name="delete_holiday" value="1">
-                
-                <button type="button" onclick="closeDeleteModal()" 
-                        class="ui-button ui-button-secondary px-6 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium transition-all duration-300 transform hover:scale-105" data-ui-modal-close="" aria-label="Cancel">
-                    Cancel
-                </button>
-                <button type="submit" 
-                        class="ui-button ui-button-danger px-6 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-lg">
-                    Yes, Delete
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Delete Confirmation Modal for Holiday Types -->
-    <div id="deleteTypeModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="holiday-deleteTypeModal-title">
-        <div id="deleteTypeModalContent" class="ui-modal-panel bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
-            <div class="flex items-center justify-center mb-4">
-                <div class="bg-red-100 rounded-full p-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
-                    </svg>
-                </div>
-            </div>
-            <h2 class="ui-modal-title text-xl font-bold text-center mb-2" id="holiday-deleteTypeModal-title">Confirm Delete</h2>
-            <p id="deleteTypeMessage" class="text-center text-gray-600 mb-6">
-                Are you sure you want to delete "<span id="typeNameDisplay" class="font-semibold"></span>"?<br>
-                This action cannot be undone.
-            </p>
-            
-            <form id="deleteTypeForm" method="POST" class="flex justify-center space-x-3">
-                <input type="hidden" name="type_id" id="delete_type_id">
-                <input type="hidden" name="delete_holiday_type" value="1">
-                
-                <button type="button" onclick="closeDeleteTypeModal()" 
-                        class="ui-button ui-button-secondary px-6 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium transition-all duration-300 transform hover:scale-105" data-ui-modal-close="" aria-label="Cancel">
-                    Cancel
-                </button>
-                <button type="submit" 
-                        class="ui-button ui-button-danger px-6 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-lg">
-                    Yes, Delete
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <script>
-        // Update color preview
-        document.getElementById('color_code').addEventListener('input', function(e) {
-            document.getElementById('color_preview').value = e.target.value;
-        });
-
-        // Modal Functions with Animations
-        function openAddModal() {
-            const modal = document.getElementById('addHolidayModal');
-            const modalContent = modal.querySelector('.bg-white');
-            
-            document.getElementById('modalTitle').textContent = 'Add New Holiday';
-            document.getElementById('holiday_id').value = '';
-            document.getElementById('holidayForm').reset();
-            
-            modal.classList.remove('hidden');
-            
-            setTimeout(() => {
-                modalContent.classList.remove('scale-95', 'opacity-0');
-                modalContent.classList.add('scale-100', 'opacity-100');
-            }, 10);
-        }
-
-        function openEditModal(id, typeId, name, date, desc, recurring, status) {
-            const modal = document.getElementById('addHolidayModal');
-            const modalContent = modal.querySelector('.bg-white');
-            
-            document.getElementById('modalTitle').textContent = 'Edit Holiday';
-            document.getElementById('holiday_id').value = id;
-            document.getElementById('holiday_type_id').value = typeId;
-            document.getElementById('holiday_name').value = name;
-            document.getElementById('holiday_date').value = date;
-            document.getElementById('description').value = desc;
-            document.getElementById('is_recurring_yearly').checked = recurring == 1;
-            document.getElementById('status').value = status;
-            
-            modal.classList.remove('hidden');
-            
-            setTimeout(() => {
-                modalContent.classList.remove('scale-95', 'opacity-0');
-                modalContent.classList.add('scale-100', 'opacity-100');
-            }, 10);
-        }
-
-        function openTypeModal() {
-            const modal = document.getElementById('addTypeModal');
-            const modalContent = modal.querySelector('.bg-white');
-            
-            document.getElementById('typeModalTitle').textContent = 'Add Holiday Type';
-            document.getElementById('type_id').value = '';
-            document.getElementById('typeForm').reset();
-            document.getElementById('color_code').value = '#3b82f6';
-            document.getElementById('color_preview').value = '#3b82f6';
-            
-            modal.classList.remove('hidden');
-            
-            setTimeout(() => {
-                modalContent.classList.remove('scale-95', 'opacity-0');
-                modalContent.classList.add('scale-100', 'opacity-100');
-            }, 10);
-        }
-
-        function editTypeModal(id, name, desc, color, isPaid, payRule) {
-            const payRuleField = document.getElementById('pay_rule');
-            if (payRuleField) payRuleField.value = payRule || 'none';
-            const modal = document.getElementById('addTypeModal');
-            const modalContent = modal.querySelector('.bg-white');
-            
-            document.getElementById('typeModalTitle').textContent = 'Edit Holiday Type';
-            document.getElementById('type_id').value = id;
-            document.getElementById('type_name').value = name;
-            document.getElementById('type_description').value = desc;
-            document.getElementById('color_code').value = color;
-            document.getElementById('color_preview').value = color;
-            document.getElementById('is_paid').checked = isPaid == 1;
-            
-            modal.classList.remove('hidden');
-            
-            setTimeout(() => {
-                modalContent.classList.remove('scale-95', 'opacity-0');
-                modalContent.classList.add('scale-100', 'opacity-100');
-            }, 10);
-        }
-
-        function openCopyModal() {
-            const modal = document.getElementById('copyModal');
-            const modalContent = document.getElementById('copyModalContent');
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                modalContent.classList.remove('scale-95', 'opacity-0');
-                modalContent.classList.add('scale-100', 'opacity-100');
-            }, 10);
-        }
-
-        function closeCopyModal() {
-            const modal = document.getElementById('copyModal');
-            const modalContent = document.getElementById('copyModalContent');
-            modalContent.classList.remove('scale-100', 'opacity-100');
-            modalContent.classList.add('scale-95', 'opacity-0');
-            modal.classList.add('hidden');
-        }
-
-        function openDeleteModal(holidayId, holidayName) {
-            const modal = document.getElementById('deleteModal');
-            const modalContent = document.getElementById('deleteModalContent');
-            
-            document.getElementById('holidayNameDisplay').textContent = holidayName;
-            document.getElementById('delete_holiday_id').value = holidayId;
-            
-            modal.classList.remove('hidden');
-            
-            setTimeout(() => {
-                modalContent.classList.remove('scale-95', 'opacity-0');
-                modalContent.classList.add('scale-100', 'opacity-100');
-            }, 10);
-        }
-
-        function openDeleteTypeModal(typeId, typeName) {
-            const modal = document.getElementById('deleteTypeModal');
-            const modalContent = document.getElementById('deleteTypeModalContent');
-            
-            document.getElementById('typeNameDisplay').textContent = typeName;
-            document.getElementById('delete_type_id').value = typeId;
-            
-            modal.classList.remove('hidden');
-            
-            setTimeout(() => {
-                modalContent.classList.remove('scale-95', 'opacity-0');
-                modalContent.classList.add('scale-100', 'opacity-100');
-            }, 10);
-        }
-
-        function closeModal(modalId) {
-            const modal = document.getElementById(modalId);
-            const modalContent = modal.querySelector('.bg-white');
-            
-            if (modalContent) {
-                modalContent.classList.remove('scale-100', 'opacity-100');
-                modalContent.classList.add('scale-95', 'opacity-0');
-                
-                modal.classList.add('hidden');
-            } else {
-                modal.classList.add('hidden');
-            }
-        }
-
-        function closeDeleteModal() {
-            const modal = document.getElementById('deleteModal');
-            const modalContent = document.getElementById('deleteModalContent');
-            
-            modalContent.classList.remove('scale-100', 'opacity-100');
-            modalContent.classList.add('scale-95', 'opacity-0');
-            
-            modal.classList.add('hidden');
-        }
-
-        function closeDeleteTypeModal() {
-            const modal = document.getElementById('deleteTypeModal');
-            const modalContent = document.getElementById('deleteTypeModalContent');
-            
-            modalContent.classList.remove('scale-100', 'opacity-100');
-            modalContent.classList.add('scale-95', 'opacity-0');
-            
-            modal.classList.add('hidden');
-        }
-
-        // Shared components.js handles backdrop clicks and Escape through each
-        // dialog's existing close button, including after workspace navigation
-        // converts inline onclick attributes into scoped event listeners.
-
-        // Re-render lucide icons
-        lucide.createIcons();
-    </script>
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>

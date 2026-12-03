@@ -1,489 +1,180 @@
 <?php
+/**
+ * HR3 Leave balances: everyone sees their own balance for the year. Balances are given by HR
+ * (leave.balance.manage), one per employee, leave type and YEAR (app/Support/hr3/leave.php).
+ *   leave.balance.manage (department or all): give or change an employee's balance. Never below the days already
+ *                         used, never in a closed year, never for a leave type of the other gender.
+ *   leave.balance.manage (all): start the next leave year (yearly credits) and close a leave year (carry-over up to
+ *                         each type's limit, unused Service Incentive Leave converted to cash in the next payroll).
+ * Each employee's balances are listed and changed in Staff balances (employeeLeaveBalance.php).
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr3/leave.php';
+hr_require_any('leave.view', 'leave.request', 'leave.balance.manage');
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-error_reporting(E_ALL);
-
-// Check if user is logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../index.php");
-    exit;
-}
-
-$employeeId = $_SESSION['employee_id'] ?? null;
-$accessScope = hr_view_scope('leave.approve'); // from permissions: 'all', 'department' or 'own'
-
-$message = '';
-$messageType = '';
-
-require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
-
-// ==========================
-// Leave balances are given by HR (leave.balance.manage), one per employee, leave type and YEAR
-// (app/Support/hr3/leave.php). Approving leave is a separate permission.
-// ==========================
-require_once __DIR__ . '/../../app/Support/hr3/leave.php';
-require_once __DIR__ . '/../../app/Support/form_token.php';
+$me = hr_me();
 $balanceScope = hr_scope('leave.balance.manage');
 $canManageBalance = in_array($balanceScope, ['department', 'all'], true);
-$balanceYear = (int) date('Y');
+$thisYear = (int) date('Y');
 
-// Start next leave year (credits) / close a leave year (carry-over and SIL cash conversion): HR for all departments.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['start_leave_year']) || isset($_POST['close_leave_year']))) {
-    $year = (int) ($_POST['start_leave_year'] ?? $_POST['close_leave_year']);
-    if (!app_form_token_valid() || $balanceScope !== 'all') {
-        $message = 'Only HR (leave balances for all departments) can start or close a leave year.';
-        $messageType = 'error';
-    } elseif ($year < 2020 || $year > (int) date('Y') + 1) {
-        $message = 'Choose a valid year.';
-        $messageType = 'error';
-    } else {
-        try {
-            if (isset($_POST['start_leave_year'])) {
-                $made = hr3_leave_year_start($year);
-                $message = "Leave year $year started: $made new balance(s) with the yearly credits.";
-            } else {
-                $closed = hr3_leave_year_close($year);
-                $message = "Leave year $year closed: {$closed['closed']} balance(s), " . hr3_num($closed['carried']) . ' day(s) carried over to ' . ($year + 1)
-                    . ', ' . hr3_num($closed['converted']) . ' unused SIL day(s) to be paid in cash in the next payroll.';
+if (hr_is_post()) {
+    hr_csrf_check();
+    $action = hr_in('action');
+
+    // Start next leave year (credits) / close a leave year (carry-over and SIL cash conversion): HR for all departments.
+    if (in_array($action, ['start_year', 'close_year'], true)) {
+        $year = (int) hr_in('year');
+        if ($balanceScope !== 'all') {
+            hr_flash('danger', 'Only HR (leave balances for all departments) can start or close a leave year.');
+        } elseif ($year < 2020 || $year > $thisYear + 1) {
+            hr_flash('danger', 'Choose a valid year.');
+        } else {
+            try {
+                if ($action === 'start_year') {
+                    $made = hr3_leave_year_start($year);
+                    hr_flash('success', "Leave year $year started: $made new balance(s) with the yearly credits.");
+                } else {
+                    $closed = hr3_leave_year_close($year);
+                    hr_flash('success', "Leave year $year closed: {$closed['closed']} balance(s), " . hr3_num($closed['carried']) . ' day(s) carried over to ' . ($year + 1)
+                        . ', ' . hr3_num($closed['converted']) . ' unused SIL day(s) to be paid in cash in the next payroll.');
+                }
+            } catch (Throwable $error) {
+                hr_flash('danger', $error->getMessage());
             }
-            $messageType = 'success';
-        } catch (Throwable $error) {
-            $message = $error->getMessage();
-            $messageType = 'error';
         }
     }
-}
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && !$canManageBalance) {
-    $message = 'Only HR can give leave balances.';
-    $messageType = 'error';
-}
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['assign_balance']) && $canManageBalance) {
-    // Basic inputs (use null coalescing and ensure types)
-    $emp_id = $_POST['employee_id'] ?? '';
-    $leave_type_ids = $_POST['leave_type_id'] ?? [];
-    if (!is_array($leave_type_ids)) {
-        // single selection may come as a string
-        $leave_type_ids = [$leave_type_ids];
-    }
-    // sanitize/normalize leave type ids to integers
-    $leave_type_ids = array_map('intval', $leave_type_ids);
-
-    $total_days = round(max(0, (float) ($_POST['total_days'] ?? 0)), 2);
-    $balanceYear = (int) ($_POST['year'] ?? date('Y'));
-    $targetEmployee = hr3_person((string) ($_POST['employee_id'] ?? ''));
-
-    // Validate required fields
-    if (empty($emp_id)) {
-        $message = " Please select an employee before assigning leave balance.";
-        $messageType = 'error';
-    } elseif (!$targetEmployee || !hr_can('leave.balance.manage', $targetEmployee)) {
-        $message = 'Choose an employee you manage balances for.';
-        $messageType = 'error';
-    } elseif ($balanceYear < (int) date('Y') - 1 || $balanceYear > (int) date('Y') + 1) {
-        $message = 'Balances can be given for last year, this year or next year.';
-        $messageType = 'error';
-    } elseif (empty($leave_type_ids)) {
-        $message = "Please select at least one leave type before assigning.";
-        $messageType = 'error';
-    } else {
-        // Fetch employee gender for server-side validation
-        $empRow = hr_one("SELECT gender, first_name, last_name FROM employees WHERE employee_id = ? LIMIT 1", [(string) $emp_id]);
-        $empGender = $empRow['gender'] ?? null;
-        if (!$empRow) {
-            $message = "Selected employee not found.";
-            $messageType = 'error';
-        }
-
-        // If employee exists, validate leave types against gender
-        $validLeaveTypeIds = [];
-        $skippedLeaveNames = [];
-
-        if (empty($message)) {
-            foreach ($leave_type_ids as $ltid) {
-                // skip invalid ids
-                if ($ltid <= 0) continue;
-
-                $ltRow = hr_one("SELECT leave_name, gender FROM leave_types WHERE leave_type_id = ? LIMIT 1", [$ltid]);
-                if (!$ltRow) {
-                    // unknown leave type id — skip
-                    $skippedLeaveNames[] = "ID {$ltid} (unknown)";
+    if ($action === 'assign') {
+        $target = hr3_person(hr_in('employee_id'));
+        $year = (int) hr_in('year', (string) $thisYear);
+        $total = round(max(0, hr_num('total_days')), 2);
+        $typeIds = array_values(array_filter(array_map('intval', (array) ($_POST['leave_type_id'] ?? []))));
+        if (!$canManageBalance) {
+            hr_flash('danger', 'Only HR can give leave balances.');
+        } elseif (!$target || !hr_can('leave.balance.manage', $target)) {
+            hr_flash('danger', 'Choose an employee you manage balances for.');
+        } elseif ($year < $thisYear - 1 || $year > $thisYear + 1) {
+            hr_flash('danger', 'Balances can be given for last year, this year or next year.');
+        } elseif (!$typeIds) {
+            hr_flash('danger', 'Please select at least one leave type before assigning.');
+        } else {
+            $processed = [];
+            $skipped = [];
+            foreach ($typeIds as $typeId) {
+                $type = hr_one('SELECT leave_type_id, leave_name, gender FROM leave_types WHERE leave_type_id = ?', [$typeId]);
+                if (!$type) {
+                    $skipped[] = "ID $typeId (unknown)";
                     continue;
                 }
-
-                $ltGender = $ltRow['gender'] ?? null;
-                $ltName = $ltRow['leave_name'] ?? ("Leave #{$ltid}");
-
-                // If leave type is gender-specific, ensure it matches employee gender
-                // Treat null/empty employee gender as "unspecified" and disallow gender-specific leaves
-                if ($ltGender !== 'Both' && (!isset($empGender) || strcasecmp(trim($ltGender), trim($empGender)) !== 0)) {
-                    $skippedLeaveNames[] = $ltName;
-                    continue; // skip this leave type
+                // A leave type for one gender only: never given to an employee of the other (or an unspecified) gender.
+                if ($type['gender'] !== 'Both' && strcasecmp(trim((string) $type['gender']), trim((string) ($target['gender'] ?? ''))) !== 0) {
+                    $skipped[] = $type['leave_name'];
+                    continue;
                 }
-
-                // passed validation — add to valid list
-                $validLeaveTypeIds[] = $ltid;
-            }
-
-            // If no valid leave types after validation, set error
-            if (empty($validLeaveTypeIds)) {
-                if (!empty($skippedLeaveNames)) {
-                    $message = "No leave types could be assigned. Skipped due to gender mismatch or invalid types: " . implode(', ', $skippedLeaveNames);
+                $existing = hr_one('SELECT * FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ? AND year = ?', [$target['employee_id'], $typeId, $year]);
+                if ($existing) {
+                    if ($existing['closed_at'] !== null || $total < (float) $existing['used_days']) {
+                        $skipped[] = $type['leave_name'] . ($existing['closed_at'] !== null ? ' (year closed)' : ' (below the ' . hr3_num((float) $existing['used_days']) . ' day(s) already used)');
+                        continue;
+                    }
+                    hr_exec('UPDATE employee_leave_balance SET total_days = ? WHERE employee_id = ? AND leave_type_id = ? AND year = ?', [$total, $target['employee_id'], $typeId, $year]);
+                    hr3_notify_leave_balance($target['employee_id'], $typeId, $existing['total_days'], $total); // bell only
                 } else {
-                    $message = " No valid leave types selected.";
+                    hr_exec('INSERT INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days) VALUES (?, ?, ?, ?, 0)', [$target['employee_id'], $typeId, $year, $total]);
+                    hr3_notify_leave_balance($target['employee_id'], $typeId, null, $total); // bell only
                 }
-                $messageType = 'error';
-            } else {
-                // Process only valid leave types — insert or update balances
-                $processed = [];
-                foreach ($validLeaveTypeIds as $leave_type_id) {
-                    // Check if balance exists
-                    $existing = hr_one("SELECT * FROM employee_leave_balance WHERE employee_id=? AND leave_type_id=? AND year=?",
-                        [(string) $emp_id, $leave_type_id, $balanceYear]);
-
-                    if ($existing) {
-                        // Update existing balance
-                        if ($existing['closed_at'] !== null || $total_days < (float) $existing['used_days']) {
-                            $skippedLeaveNames[] = $existing['closed_at'] !== null ? "leave type $leave_type_id (year closed)" : "leave type $leave_type_id (below the " . (float) $existing['used_days'] . ' day(s) already used)';
-                            continue;
-                        }
-                        hr_exec("UPDATE employee_leave_balance SET total_days=? WHERE employee_id=? AND leave_type_id=? AND year=?",
-                            [(float) $total_days, (string) $emp_id, $leave_type_id, $balanceYear]);
-                        hr3_notify_leave_balance($emp_id, $leave_type_id, $existing['total_days'], $total_days); // bell only
-                    } else {
-                        // Insert new balance
-                        hr_exec("INSERT INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days) VALUES (?, ?, ?, ?, 0)",
-                            [(string) $emp_id, $leave_type_id, $balanceYear, (float) $total_days]);
-                        hr3_notify_leave_balance($emp_id, $leave_type_id, null, $total_days); // bell only
-                    }
-
-                    $processed[] = $leave_type_id;
-                }
-
-                // Build success message and include skipped info if any
-                $messageParts = [];
-                if (!empty($processed)) {
-                    $messageParts[] = " Leave balances updated for " . count($processed) . " leave type(s).";
-                    $messageType = 'success';
-                }
-                if (!empty($skippedLeaveNames)) {
-                    $messageParts[] = " Skipped: " . implode(', ', $skippedLeaveNames);
-                    // keep success if something processed; otherwise mark error
-                    if (empty($processed)) {
-                        $messageType = 'error';
-                    }
-                }
-
-                $message = implode(' ', $messageParts);
+                $processed[] = $type['leave_name'];
             }
+            if ($processed) {
+                app_audit('leave.balance.assign', ['description' => 'Gave ' . $target['name'] . ' ' . hr3_num($total) . " day(s) of $year " . implode(', ', $processed),
+                    'details' => ['employee_id' => $target['employee_id'], 'year' => $year, 'total_days' => $total, 'leave_types' => $processed], 'target_user_id' => $target['user_id'] ?? null]);
+            }
+            $message = ($processed ? 'Leave balances updated for ' . count($processed) . ' leave type(s).' : 'No leave types could be assigned.')
+                . ($skipped ? ' Skipped (gender, closed year, days already used or unknown type): ' . implode(', ', $skipped) . '.' : '');
+            hr_flash($processed ? 'success' : 'danger', $message);
         }
     }
+    hr_redirect(hr_self());
 }
 
-// ==========================
-// Fetch Employees and Leave Types
-// ==========================
-$userId = $_SESSION['user_id'] ?? null;
-
-// Determine manager department
-$userDeptId = null;
-if ($accessScope === 'department') {
-    $userDeptId = hr_val("SELECT department_id FROM employees WHERE user_id=? LIMIT 1", [(string) $userId]);
-}
-
-// Fetch employees based on role (for Admin/Manager only)
-if ($accessScope !== 'own') {
-    if ($accessScope === 'all') {
-        $employees = hr_all("
-            SELECT 
-                e.employee_id,
-                e.first_name,
-                e.last_name,
-                e.gender
-            FROM employees e
-            WHERE e.status IN (1, 2) -- every active employee, not only regular contracts
-            ORDER BY e.first_name
-        ");
-    } elseif ($accessScope === 'department' && $userDeptId) {
-        $employees = hr_all("
-            SELECT 
-                e.employee_id,
-                e.first_name,
-                e.last_name,
-                e.gender
-            FROM employees e
-            WHERE e.department_id = ?
-              AND e.status IN (1, 2) -- every active employee, not only regular contracts
-            ORDER BY e.first_name
-        ", [(string) $userDeptId]);
-    }
-}
-
-$leaveTypes = hr_all("SELECT leave_type_id, leave_name, gender FROM leave_types ORDER BY leave_name");
-
-// ==========================
-// Fetch Employee Leave Balance (for logged-in user)
-// ==========================
-$balances = hr_all(
-    "SELECT lt.leave_name, elb.total_days, elb.used_days, (elb.total_days - elb.used_days) AS remaining_days
-    FROM employee_leave_balance elb
-    JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
-    WHERE elb.year = ? AND elb.employee_id = ?", [(int) date('Y'), (string) $employeeId]);
-
-// Fetch all balances for the employee lookup (for Admin/Manager only)
-$allBalances = [];
-if ($accessScope !== 'own') {
-    $rows = hr_all("SELECT elb.employee_id, lt.leave_name
-        FROM employee_leave_balance elb
-        JOIN leave_types lt ON elb.leave_type_id = lt.leave_type_id
-        WHERE elb.year = ?", [(int) date('Y')]);
-
-    foreach ($rows as $row) {
-        $empId = $row['employee_id'];
-        if (!isset($allBalances[$empId])) {
-            $allBalances[$empId] = [];
-        }
-        $allBalances[$empId][] = $row['leave_name'];
-    }
-}
+$year = (int) hr_get('year', (string) $thisYear);
+$year = $year >= 2020 && $year <= $thisYear + 1 ? $year : $thisYear;
+$balances = hr_all('SELECT b.*, lt.leave_name, (b.total_days - b.used_days) AS remaining_days,
+                           (SELECT COALESCE(SUM(lr.total_days), 0) FROM leave_requests lr WHERE lr.employee_id = b.employee_id AND lr.leave_type_id = b.leave_type_id
+                                   AND lr.status = \'Pending\' AND COALESCE(lr.balance_year, YEAR(lr.start_date)) = b.year) AS pending_days
+                      FROM employee_leave_balance b JOIN leave_types lt ON lt.leave_type_id = b.leave_type_id
+                     WHERE b.year = ? AND b.employee_id = ? ORDER BY lt.leave_name', [$year, (string) ($me['employee_id'] ?? '')]);
+$leaveTypes = $canManageBalance ? hr_all('SELECT leave_type_id, leave_name, gender FROM leave_types ORDER BY leave_name') : [];
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Leave | Leave Balance'); ?>
-  <script>
-    document.addEventListener("DOMContentLoaded", () => lucide.createIcons());
-  </script>
-</head>
-
+<head><?php hr_head('Leave balance'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Leave Management | Leave Balance', 'leave'); ?>
+<?php hr_shell_open('Leave management', 'leave'); ?>
 
+<div class="hr-split hr-split-form">
+  <div>
+    <section class="hr-card">
+      <div class="hr-card-title">My leave balance
+        <form method="get" class="hr-inline-form"><label class="hr-muted" for="balanceYear">Year</label>
+          <select id="balanceYear" class="hr-input" name="year" onchange="this.form.submit()"><?= hr_options(range($thisYear + 1, $thisYear - 3), $year) ?></select></form></div>
+      <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Leave type</th><th class="hr-num">Total days</th><th class="hr-num">Used</th><th class="hr-num">Pending</th><th class="hr-num">Remaining</th></tr></thead><tbody>
+      <?php foreach ($balances as $b): $left = (float) $b['remaining_days']; ?>
+        <tr>
+          <td data-label="Leave type"><strong><?= hr_e($b['leave_name']) ?></strong>
+            <?= (float) $b['carried_over'] > 0 ? '<br><small class="hr-muted">+' . hr3_num((float) $b['carried_over']) . ' carried over</small>' : '' ?>
+            <?= $b['closed_at'] !== null ? ' ' . hr_badge('Closed') : '' ?></td>
+          <td data-label="Total days" class="hr-num"><?= hr3_num((float) $b['total_days']) ?></td>
+          <td data-label="Used" class="hr-num"><?= hr3_num((float) $b['used_days']) ?></td>
+          <td data-label="Pending" class="hr-num"><?= hr3_num((float) $b['pending_days']) ?></td>
+          <td data-label="Remaining" class="hr-num"><span class="hr-badge <?= $left <= 0 ? 'hr-badge-danger' : 'hr-badge-success' ?>"><?= hr3_num($left) ?> day(s)</span></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$balances) echo hr_empty(5, "No leave balances assigned for $year yet."); ?>
+      </tbody></table></div>
+      <p class="hr-muted" style="margin:12px 0 0">Days waiting for approval are reserved: you can file only what is left after them.</p>
+    </section>
 
-      <div class="space-y-6">
-
-        <?php if ($message): ?>
-            <div class="hr-alert <?= $messageType === 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
-                <?= htmlspecialchars($message) ?>
-            </div>
-        <?php endif; ?>
-
-        <!-- ========================== -->
-        <!-- Admin/Manager Assign Leave Balance -->
-        <!-- ========================== -->
-        <?php if ($balanceScope === 'all'): ?>
-            <div class="hr-card">
-                <h3 class="hr-card-title">Leave year</h3>
-                <p class="text-sm text-gray-600 mb-3">Start the next year in December so leave for January can be filed (each employee gets the yearly credit of each leave type).
-                    Close a year from January 1: unused days carry over up to each type's limit, and unused Service Incentive Leave is paid in cash in the next payroll.</p>
-                <div class="flex flex-wrap gap-2">
-                    <form method="POST" onsubmit="return confirm('Give every employee the <?= (int) date('Y') + 1 ?> leave credits?');">
-                        <?= app_form_token_field() ?>
-                        <button type="submit" name="start_leave_year" value="<?= (int) date('Y') + 1 ?>" class="ui-button ui-button-primary">Start leave year <?= (int) date('Y') + 1 ?></button>
-                    </form>
-                    <form method="POST" onsubmit="return confirm('Close leave year <?= (int) date('Y') - 1 ?>? Carry-over and SIL conversion cannot be undone.');">
-                        <?= app_form_token_field() ?>
-                        <button type="submit" name="close_leave_year" value="<?= (int) date('Y') - 1 ?>" class="border border-gray-800 px-4 py-2 rounded">Close leave year <?= (int) date('Y') - 1 ?></button>
-                    </form>
-                </div>
-            </div>
-        <?php endif; ?>
-        <?php if ($canManageBalance): ?>
-            <div class="hr-card">
-                <h3 class="hr-card-title">Assign Leave Balance</h3>
-                <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-
-                    <!-- Employee Input -->
-                    <div>
-                        <label class="hr-label">Employee</label>
-                        <input type="hidden" name="employee_id" id="employeeIdInput" required>
-                        <input type="text" id="employeeInput" class="hr-input" placeholder="Type employee name..." autocomplete="off" required>
-                        <div id="suggestions" class="border rounded mt-1 max-h-40 overflow-auto hidden"></div>
-                        <p id="employeeGender" class="mt-2 text-sm text-gray-600 hidden"></p>
-                    </div>
-
-                    <!-- Leave Types -->
-                    <div>
-                        <label class="hr-label">Leave Types</label>
-                        <div id="leaveTypeContainer" class="hidden">
-                            <?php foreach ($leaveTypes as $lt): ?>
-                                <div class="flex items-center mb-1 leave-type" data-gender="<?= $lt['gender'] ?>">
-                                    <input type="checkbox" name="leave_type_id[]" value="<?= $lt['leave_type_id'] ?>" id="leaveType_<?= $lt['leave_type_id'] ?>" class="mr-2">
-                                    <label for="leaveType_<?= $lt['leave_type_id'] ?>"><?= htmlspecialchars($lt['leave_name']) ?></label>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-
-                    <!-- Year -->
-                    <div>
-                        <label class="hr-label">Year</label>
-                        <select name="year" class="hr-input">
-                            <?php foreach ([(int) date('Y'), (int) date('Y') + 1, (int) date('Y') - 1] as $y): ?>
-                                <option value="<?= $y ?>"><?= $y ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-
-                    <!-- Total Days -->
-                    <div>
-                        <label class="hr-label">Total Days</label>
-                        <input type="number" name="total_days" class="hr-input" required min="0" step="0.5">
-                    </div>
-
-                    <!-- Submit Button -->
-                    <div class="col-span-1 sm:col-span-2 lg:col-span-3 flex justify-end mt-4">
-                        <button type="submit" name="assign_balance" class="ui-button ui-button-primary w-full sm:w-auto">
-                            Assign / Update Balance
-                        </button>
-                    </div>
-
-                </form>
-            </div>
-
-            <script>
-                // Pass PHP data to JavaScript
-                window.phpEmployees = <?= json_encode($employees) ?>;
-                window.allEmployeeLeaveBalances = <?= json_encode($allBalances) ?>;
-                
-                document.addEventListener("DOMContentLoaded", () => {
-                    const employeeInput = document.getElementById("employeeInput");
-                    const employeeIdInput = document.getElementById("employeeIdInput");
-                    const suggestions = document.getElementById("suggestions");
-                    const leaveTypeContainer = document.getElementById("leaveTypeContainer");
-                    const employeeGenderElem = document.getElementById("employeeGender");
-
-                    let employees = window.phpEmployees || [];
-
-                    function filterEmployees(query) {
-                        query = query.toLowerCase().trim();
-                        return employees.filter(emp => {
-                            const fullName = `${emp.first_name} ${emp.last_name}`.toLowerCase();
-                            return fullName.includes(query);
-                        });
-                    }
-
-                    function showSuggestions(filtered) {
-                        suggestions.innerHTML = '';
-                        if (filtered.length === 0) {
-                            suggestions.classList.add("hidden");
-                            return;
-                        }
-                        filtered.forEach(emp => {
-                            const div = document.createElement("div");
-                            div.className = "px-2 py-1 hover:bg-gray-200 cursor-pointer";
-                            div.textContent = `${emp.first_name} ${emp.last_name}`;
-                            div.dataset.employeeId = emp.employee_id;
-                            div.dataset.gender = emp.gender;
-                            div.addEventListener("click", () => selectEmployee(emp));
-                            suggestions.appendChild(div);
-                        });
-                        suggestions.classList.remove("hidden");
-                    }
-
-                    function selectEmployee(emp) {
-                        employeeInput.value = `${emp.first_name} ${emp.last_name}`;
-                        employeeIdInput.value = emp.employee_id;
-                        employeeGenderElem.textContent = `Gender: ${emp.gender || "Unspecified"}`;
-                        employeeGenderElem.classList.remove("hidden");
-                        suggestions.classList.add("hidden");
-
-                        // Get existing leave balances for this selected employee
-                        const existingLeaves = (window.allEmployeeLeaveBalances[emp.employee_id] || []).map(l => l.toLowerCase());
-
-                        // Show/hide leave types based on gender AND existing leave balance
-                        const leaveDivs = leaveTypeContainer.querySelectorAll(".leave-type");
-                        let anyVisible = false;
-                        leaveDivs.forEach(div => {
-                            const ltGender = div.dataset.gender;
-                            const ltName = div.querySelector("label").textContent.trim();
-                            const checkbox = div.querySelector("input");
-
-                            if ((ltGender === "Both" || ltGender.toLowerCase() === emp.gender?.toLowerCase()) 
-                                && !existingLeaves.includes(ltName.toLowerCase())) {
-                                div.style.display = "flex";
-                                anyVisible = true;
-                            } else {
-                                div.style.display = "none";
-                                checkbox.checked = false;
-                            }
-                        });
-
-                        if (anyVisible) {
-                            leaveTypeContainer.classList.remove("hidden");
-                        } else {
-                            leaveTypeContainer.classList.add("hidden");
-                        }
-                    }
-
-                    employeeInput.addEventListener("input", () => {
-                        const query = employeeInput.value;
-                        // Reset hidden ID if typing manually
-                        employeeIdInput.value = "";
-                        employeeGenderElem.classList.add("hidden");
-                        leaveTypeContainer.classList.add("hidden");
-
-                        if (!query) {
-                            suggestions.classList.add("hidden");
-                            return;
-                        }
-                        const filtered = filterEmployees(query);
-                        showSuggestions(filtered);
-                    });
-
-                    // Hide suggestions when clicking outside
-                    document.addEventListener("click", (e) => {
-                        if (!employeeInput.contains(e.target) && !suggestions.contains(e.target)) {
-                            suggestions.classList.add("hidden");
-                        }
-                    });
-                });
-            </script>
-        <?php endif; ?>
-
-        <!-- ========================== -->
-        <!-- Employee Leave Balance Table (Visible to ALL roles) -->
-        <!-- ========================== -->
-        <div class="hr-card">
-            <h3 class="hr-card-title">Your Leave Balance</h3>
-            <?php if (count($balances) > 0): ?>
-                <div class="ui-table-scroll w-full overflow-x-auto">
-<table class="ui-table">
-                    <thead>
-                        <tr>
-                            <th>Leave Type</th>
-                            <th>Total Days</th>
-                            <th>Used Days</th>
-                            <th>Remaining Days</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($balances as $b): ?>
-                        <tr>
-                            <td><?= htmlspecialchars($b['leave_name']) ?></td>
-                            <td class="text-center"><?= $b['total_days'] ?></td>
-                            <td class="text-center"><?= $b['used_days'] ?></td>
-                            <td class="text-center"><?= $b['remaining_days'] ?></td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-</div>
-            <?php else: ?>
-                <p class="text-gray-500 text-center py-4">No leave balances assigned yet.</p>
-            <?php endif; ?>
-        </div>
-
+    <?php if ($balanceScope === 'all'): ?>
+    <section class="hr-card">
+      <div class="hr-card-title">Leave year</div>
+      <p class="hr-muted" style="margin-top:0">Start the next year in December so leave for January can be filed (each employee gets the yearly credit of each leave type).
+        Close a year from January 1: unused days carry over up to each type's limit, and unused Service Incentive Leave is paid in cash in the next payroll.</p>
+      <div class="hr-actions">
+        <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="start_year"><input type="hidden" name="year" value="<?= $thisYear + 1 ?>">
+          <button class="ui-button ui-button-primary" type="submit" data-ui-confirm="Start leave year <?= $thisYear + 1 ?>?" data-ui-confirm-message="Every employee gets the <?= $thisYear + 1 ?> leave credits." data-ui-confirm-accept="Start leave year">Start leave year <?= $thisYear + 1 ?></button></form>
+        <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="close_year"><input type="hidden" name="year" value="<?= $thisYear - 1 ?>">
+          <button class="ui-button ui-button-secondary" type="submit" data-ui-confirm="Close leave year <?= $thisYear - 1 ?>?" data-ui-confirm-message="Carry-over and SIL conversion cannot be undone." data-ui-confirm-accept="Close leave year">Close leave year <?= $thisYear - 1 ?></button></form>
       </div>
-    <?php hr_shell_close(); ?>
+    </section>
+    <?php endif; ?>
+  </div>
+
+  <?php if ($canManageBalance): ?>
+  <aside class="hr-card">
+    <div class="hr-card-title">Give a leave balance <?php if (hr_scope_at_least('leave.view', 'department')): ?><small><a class="hr-link" href="<?= hr_e(app_url('/leave/employeeLeaveBalance.php')) ?>">Staff balances</a></small><?php endif; ?></div>
+    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="assign">
+      <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_employee_options('leave.balance.manage') ?></select></label>
+      <div class="hr-form-row">
+        <label class="hr-field"><span>Year</span><select name="year"><?= hr_options([$thisYear, $thisYear + 1, $thisYear - 1], $thisYear) ?></select></label>
+        <label class="hr-field"><span>Total days</span><input type="number" name="total_days" min="0" step="0.5" required></label>
+      </div>
+      <div class="hr-actions" style="gap:16px">
+        <?php foreach ($leaveTypes as $t): ?>
+          <label class="hr-check"><input type="checkbox" name="leave_type_id[]" value="<?= (int) $t['leave_type_id'] ?>">
+            <span><?= hr_e($t['leave_name']) ?><?= $t['gender'] !== 'Both' ? ' <small class="hr-muted">(' . hr_e(strtolower($t['gender'])) . ')</small>' : '' ?></span></label>
+        <?php endforeach; ?>
+      </div>
+      <p class="hr-muted" style="margin:0">An existing balance of that year is changed to the new total. It can't go below the days already used, a closed year can't change,
+        and a leave type for one gender is skipped for the other.</p>
+      <button class="ui-button ui-button-primary" type="submit">Save balance</button>
+    </form>
+  </aside>
+  <?php endif; ?>
 </div>
 
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>

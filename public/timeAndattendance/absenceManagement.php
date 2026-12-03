@@ -1,623 +1,246 @@
 <?php
+/**
+ * HR3 Absences (attendance.view; all departments, managers their own department): the absences found by the
+ * detection (hr3_detect_absences(), also run hourly by cronjobAbsence.php) and the ones HR records by hand.
+ *   attendance.correction.approve (all): decide an absence (hr3_absence_decide(): unexcused, excused or covered by
+ *     leave; deducted or final ones are kept) and record one by hand (only a scheduled shift with no clock-in).
+ *   attendance.correction.approve (department or all): run the detection for a date range (at most 92 days).
+ * ?decide=ID opens the decision form, ?new=1 the manual absence form.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/fin.php'; // erp_stat()
+require_once APP_ROOT . '/app/Support/hr3/exceptions.php'; // hr3_absence_decide()
+require_once APP_ROOT . '/app/Support/hr3/time.php'; // hr3_detect_absences(), hr3_locked()
 
-// absenceManagement.php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+$accessScope = hr_view_scope('attendance.view'); // 'all', 'department' or 'own'
+$userDepartmentId = (string) ($_SESSION['department_id'] ?? '');
+// Changing absences (decisions, manual absences) needs attendance.correction.approve for all departments.
+$canManageAbsences = hr_scope('attendance.correction.approve') === 'all';
+$canDetect = in_array(hr_scope('attendance.correction.approve'), ['department', 'all'], true);
+
+if (hr_is_post()) {
+    hr_csrf_check();
+    $action = hr_in('action');
+    $back = array_intersect_key($_GET, array_flip(['employee_id', 'date_from', 'date_to', 'status', 'absence_type', 'auto_detected']));
+
+    /* Decide an absence: one rule for this page and Attendance → Exceptions (hr3_absence_decide() in
+       app/Support/hr3/exceptions.php): unexcused (deducted in the next payroll), excused (no deduction, with a reason)
+       or covered by leave (a leave request is filed and approved, so the balance is used). Absences already deducted,
+       or on dates whose cut-off or payroll is closed, are final. The amount is worked out by payroll. */
+    if ($action === 'decide') {
+        if (!$canManageAbsences) {
+            hr_forbidden();
+        }
+        $result = hr3_absence_decide(hr_in('absence_id'), hr_in('decision'), hr_in('reason'), (int) hr_in('leave_type_id'));
+        hr_flash($result['ok'] ? 'success' : 'danger', $result['message']);
+        hr_redirect(hr_self($result['ok'] ? $back : $back + ['decide' => hr_in('absence_id')]));
+    }
+
+    /* Manual absence: only on a scheduled shift with no clock-in (the detection does the same every day). */
+    if ($action === 'create') {
+        if (!$canManageAbsences) {
+            hr_forbidden();
+        }
+        $employeeId = hr_in('employee_id');
+        $absenceDate = (string) hr_date_in('absence_date');
+        $reason = hr_in('reason') ?: 'Recorded by HR';
+        $schedule = hr_one("SELECT es.schedule_id FROM employee_schedules es WHERE es.employee_id = ? AND es.work_date = ? AND es.status = 'scheduled' AND es.shift_id IS NOT NULL", [$employeeId, $absenceDate]);
+        $ok = false;
+        if (!$schedule) {
+            hr_flash('danger', 'There is no scheduled shift on that date: an absence needs a work day.');
+        } elseif (hr_val('SELECT 1 FROM attendance WHERE schedule_id = ? AND clock_in IS NOT NULL', [$schedule['schedule_id']])) {
+            hr_flash('danger', 'The employee clocked in that day: correct the attendance instead.');
+        } elseif (hr_val('SELECT 1 FROM absences WHERE schedule_id = ?', [$schedule['schedule_id']])) {
+            hr_flash('danger', 'That absence is already recorded.');
+        } elseif (hr3_locked($absenceDate)) {
+            hr_flash('danger', 'The payroll for that date is approved.');
+        } else {
+            hr_exec("INSERT INTO absences (schedule_id, employee_id, absence_date, absence_type, days, reason, auto_detected, status, reviewed_by, reviewed_at)
+                     VALUES (?, ?, ?, 'Unexcused', 1, ?, 0, 'Recorded', ?, NOW())", [$schedule['schedule_id'], $employeeId, $absenceDate, $reason, $_SESSION['user_id'] ?? null]);
+            hr_flash('success', 'Absence recorded (unexcused until it is excused or covered by leave).');
+            $ok = true;
+        }
+        hr_redirect(hr_self($ok ? $back : $back + ['new' => 1]));
+    }
+
+    /* Absence detection for a date range: the same rule and limits as cronjobAbsence.php from the browser. */
+    if ($action === 'detect') {
+        if (!$canDetect) {
+            hr_forbidden();
+        }
+        $start = hr_date_in('start_date');
+        $end = hr_date_in('end_date');
+        if (!$start || !$end) {
+            hr_flash('danger', 'Please select start and end dates.');
+        } else {
+            if ($end < $start) {
+                [$start, $end] = [$end, $start];
+            }
+            // At most 92 days (a quarter), so a typo cannot scan years.
+            if ((strtotime($end) - strtotime($start)) / 86400 > 92) {
+                $start = date('Y-m-d', strtotime("$end -92 days"));
+            }
+            try {
+                $detected = hr3_detect_absences($start, $end);
+                app_audit('attendance.absence.detect', ['description' => "Detected absences from $start to $end ($detected found)", 'details' => ['start' => $start, 'end' => $end, 'detected' => $detected]]);
+                hr_flash('success', $detected > 0 ? "Absence detection completed: $detected absences found." : 'Absence detection completed. No new absences found.');
+            } catch (Throwable $error) {
+                error_log('Absence detection failed: ' . $error->getMessage());
+                hr_flash('danger', 'Absence detection failed. See the server log.');
+            }
+        }
+        hr_redirect(hr_self($back));
+    }
+    hr_redirect(hr_self($back));
 }
-error_reporting(E_ALL);
 
-// Get user role and department from session
-$accessScope = hr_view_scope('attendance.view'); // from permissions: 'all', 'department' or 'own'
-$user_department_id = $_SESSION['department_id'] ?? '';
-
-/* ---------------- FILTER LOGIC ---------------- */
+/* ---------------- Filters ---------------- */
 $where = [];
 $params = [];
-
-/* Employee filter (Name OR ID) */
-if (!empty($_GET['employee_id'])) {
+$search = hr_get('employee_id');
+if ($search !== '') { // name or ID
     $where[] = "(a.employee_id LIKE ? OR CONCAT(e.first_name, ' ', e.last_name) LIKE ?)";
-    $params[] = "%" . $_GET['employee_id'] . "%";
-    $params[] = "%" . $_GET['employee_id'] . "%";
+    array_push($params, "%$search%", "%$search%");
+}
+if (hr_get('date_from') !== '') { $where[] = 'a.absence_date >= ?'; $params[] = hr_get('date_from'); }
+if (hr_get('date_to') !== '') { $where[] = 'a.absence_date <= ?'; $params[] = hr_get('date_to'); }
+if (hr_get('status') !== '') { $where[] = 'a.status = ?'; $params[] = hr_get('status'); }
+if (hr_get('absence_type') !== '') { $where[] = 'a.absence_type = ?'; $params[] = hr_get('absence_type'); }
+if (hr_get('auto_detected') !== '') { $where[] = 'a.auto_detected = ?'; $params[] = (int) hr_get('auto_detected'); }
+if ($accessScope === 'department' && $userDepartmentId) { // managers: their department
+    $where[] = 'e.department_id = ?';
+    $params[] = $userDepartmentId;
 }
 
-/* Date filters */
-if (!empty($_GET['date_from'])) {
-    $where[] = "a.absence_date >= ?";
-    $params[] = $_GET['date_from'];
-}
+$absences = hr_all("SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name, e.employee_code, d.name AS department_name,
+                           p.title AS position_title, es.work_date AS scheduled_date, lr.leave_request_id, lr.status AS leave_status, lr.reason AS leave_reason
+                      FROM absences a
+                      LEFT JOIN employees e ON a.employee_id = e.employee_id
+                      LEFT JOIN departments d ON e.department_id = d.department_id
+                      LEFT JOIN positions p ON e.position_id = p.position_id
+                      LEFT JOIN employee_schedules es ON a.schedule_id = es.schedule_id
+                      LEFT JOIN leave_requests lr ON a.employee_id = lr.employee_id AND a.absence_date BETWEEN lr.start_date AND lr.end_date AND lr.status = 'Approved'
+                     " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . '
+                     ORDER BY a.absence_date DESC, a.created_at DESC', $params);
 
-if (!empty($_GET['date_to'])) {
-    $where[] = "a.absence_date <= ?";
-    $params[] = $_GET['date_to'];
-}
-
-/* Status filter */
-if (!empty($_GET['status'])) {
-    $where[] = "a.status = ?";
-    $params[] = $_GET['status'];
-}
-
-/* Absence type filter */
-if (!empty($_GET['absence_type'])) {
-    $where[] = "a.absence_type = ?";
-    $params[] = $_GET['absence_type'];
-}
-
-/* Auto-detected filter */
-if (isset($_GET['auto_detected']) && $_GET['auto_detected'] !== '') {
-    $where[] = "a.auto_detected = ?";
-    $params[] = (int) $_GET['auto_detected'];
-}
-
-/* Role-based filter */
-if ($accessScope === 'department' && $user_department_id) {
-    $where[] = "e.department_id = ?";
-    $params[] = $user_department_id;
-}
-
-/* ---------------- MAIN QUERY ---------------- */
-// absences, employees, departments and positions are all in the one database (atiera_db)
-$sql = "
-SELECT 
-    a.*,
-    CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
-    e.employee_code,
-    d.name AS department_name,
-    p.title AS position_title,
-    es.work_date as scheduled_date,
-    lr.leave_request_id,
-    lr.status as leave_status,
-    lr.reason as leave_reason
-FROM absences a
-LEFT JOIN employees e 
-    ON a.employee_id = e.employee_id
-LEFT JOIN departments d 
-    ON e.department_id = d.department_id
-LEFT JOIN positions p 
-    ON e.position_id = p.position_id
-LEFT JOIN employee_schedules es 
-    ON a.schedule_id = es.schedule_id
-LEFT JOIN leave_requests lr 
-    ON a.employee_id = lr.employee_id 
-    AND a.absence_date BETWEEN lr.start_date AND lr.end_date
-    AND lr.status = 'Approved'
-";
-
-if ($where) {
-    $sql .= " WHERE " . implode(" AND ", $where);
-}
-
-$sql .= " ORDER BY a.absence_date DESC, a.created_at DESC";
-
-$absences = hr_all($sql, $params);
-
-/* Get statistics from main database */
-$statsQuery = "
-    SELECT 
-        COUNT(*) as total_absences,
-        SUM(CASE WHEN status = 'Recorded' THEN 1 ELSE 0 END) as pending,
-        SUM(CASE WHEN status = 'Excused' THEN 1 ELSE 0 END) as excused,
-        SUM(CASE WHEN status = 'Approved' THEN 1 ELSE 0 END) as approved,
-        SUM(CASE WHEN status = 'Rejected' THEN 1 ELSE 0 END) as rejected,
-        SUM(CASE WHEN absence_type = 'Unexcused' THEN 1 ELSE 0 END) as unexcused,
-        SUM(penalty_applied) as penalties,
-        SUM(deducted_amount) as total_deductions
-    FROM absences 
-    WHERE MONTH(absence_date) = MONTH(CURRENT_DATE())
-        AND YEAR(absence_date) = YEAR(CURRENT_DATE())
-";
-
-$statistics = hr_one($statsQuery);
-
-/* Dashboard summary */
-$employeeCount = 0;
-$scheduledToday = 0;
-$attendanceToday = 0;
-$hoursWorkedToday = 0.0;
+/* Today at a glance */
 $todayDate = date('Y-m-d');
-
-$employeeCount = (int) hr_val("SELECT COUNT(*) FROM employees WHERE status = 1");
+$employeeCount = (int) hr_val('SELECT COUNT(*) FROM employees WHERE status = 1');
 $scheduledToday = (int) hr_val("SELECT COUNT(*) FROM employee_schedules WHERE work_date = ? AND status = 'scheduled'", [$todayDate]);
-$attendanceToday = (int) hr_val("SELECT COUNT(*) FROM attendance WHERE DATE(clock_in) = ?", [$todayDate]);
-$hoursMinutes = (int) hr_val("SELECT SUM(TIMESTAMPDIFF(MINUTE, clock_in, clock_out)) FROM attendance WHERE DATE(clock_in) = ? AND clock_out IS NOT NULL", [$todayDate]);
-$hoursWorkedToday = $hoursMinutes > 0 ? ($hoursMinutes / 60) : 0;
+$attendanceToday = (int) hr_val('SELECT COUNT(*) FROM attendance WHERE DATE(clock_in) = ?', [$todayDate]);
+$hoursMinutes = (int) hr_val('SELECT SUM(TIMESTAMPDIFF(MINUTE, clock_in, clock_out)) FROM attendance WHERE DATE(clock_in) = ? AND clock_out IS NOT NULL', [$todayDate]);
 
-$inlineFlash = '';
-if (!empty($_GET['flash_message'])) {
-    $inlineFlash = $_GET['flash_message'];
-}
-
-/* Changing absences (status, penalties, manual absences) needs RBAC
-   attendance.correction.approve for all departments; other viewers only read. */
-$canManageAbsences = hr_scope('attendance.correction.approve') === 'all';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['action_update']) || isset($_POST['action_create'])) && !$canManageAbsences) {
-    http_response_code(403);
-    exit('You do not have permission to change absences.');
-}
-
-/* Decide an absence: one rule for this page and Attendance → Exceptions (hr3_absence_decide() in
-   app/Support/hr3/exceptions.php): unexcused (deducted in the next payroll), excused (no deduction, with a reason)
-   or covered by leave (a leave request is filed and approved, so the balance is used). Absences already deducted,
-   or on dates whose cut-off or payroll is closed, are final. The amount is worked out by payroll. */
-require_once __DIR__ . '/../../app/Support/hr3/exceptions.php';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_update'])) {
-    $result = hr3_absence_decide((string) ($_POST['absence_id'] ?? ''), (string) ($_POST['decision'] ?? ''), (string) ($_POST['reason'] ?? ''), (int) ($_POST['leave_type_id'] ?? 0));
-    $_SESSION['flash_message'] = ($result['ok'] ? '✅ ' : '❌ ') . $result['message'];
-    header("Location: absenceManagement.php?" . http_build_query($_GET));
-    exit;
-}
-
-/* Manual absence: only on a scheduled shift with no clock-in (the detection does the same every day). */
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_create'])) {
-    $employee_id = (string) ($_POST['employee_id'] ?? '');
-    $absence_date = (string) ($_POST['absence_date'] ?? '');
-    $reason = trim((string) ($_POST['reason'] ?? '')) ?: 'Recorded by HR';
-    $schedule = hr_one("SELECT es.schedule_id FROM employee_schedules es WHERE es.employee_id = ? AND es.work_date = ? AND es.status = 'scheduled' AND es.shift_id IS NOT NULL", [$employee_id, $absence_date]);
-    if (!$schedule) {
-        $_SESSION['flash_message'] = "❌ There is no scheduled shift on that date: an absence needs a work day";
-    } elseif (hr_val('SELECT 1 FROM attendance WHERE schedule_id = ? AND clock_in IS NOT NULL', [$schedule['schedule_id']])) {
-        $_SESSION['flash_message'] = "❌ The employee clocked in that day: correct the attendance instead";
-    } elseif (hr_val('SELECT 1 FROM absences WHERE schedule_id = ?', [$schedule['schedule_id']])) {
-        $_SESSION['flash_message'] = "❌ That absence is already recorded";
-    } elseif (hr3_locked($absence_date)) {
-        $_SESSION['flash_message'] = "❌ The payroll for that date is approved";
-    } else {
-        hr_exec("INSERT INTO absences (schedule_id, employee_id, absence_date, absence_type, days, reason, auto_detected, status, reviewed_by, reviewed_at)
-                 VALUES (?, ?, ?, 'Unexcused', 1, ?, 0, 'Recorded', ?, NOW())", [$schedule['schedule_id'], $employee_id, $absence_date, $reason, $_SESSION['user_id'] ?? null]);
-        $_SESSION['flash_message'] = "✅ Absence recorded (unexcused until it is excused or covered by leave)";
+$deciding = null;
+if ($canManageAbsences && hr_get('decide') !== '') {
+    foreach ($absences as $row) {
+        if ((string) $row['absence_id'] === hr_get('decide')) {
+            $deciding = $row;
+        }
     }
-    header("Location: absenceManagement.php?" . http_build_query($_GET));
-    exit;
+    $deciding ??= hr_one("SELECT a.*, CONCAT(e.first_name, ' ', e.last_name) AS employee_name FROM absences a LEFT JOIN employees e ON e.employee_id = a.employee_id WHERE a.absence_id = ?", [hr_get('decide')]);
 }
-
-/* Get employees for dropdown from employee database */
-$empQuery = "SELECT employee_id, CONCAT(first_name, ' ', last_name) as full_name, employee_code 
-             FROM employees WHERE status = 1 ORDER BY first_name";
-$employees = hr_all($empQuery);
+$creating = $canManageAbsences && hr_get('new') !== '';
+$employeeMap = [];
+if ($creating) {
+    foreach (hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS full_name, employee_code FROM employees WHERE status = 1 ORDER BY first_name") as $emp) {
+        $employeeMap[(string) $emp['employee_id']] = $emp['full_name'] . ' (' . $emp['employee_code'] . ')';
+    }
+}
+$leaveTypes = $deciding ? array_column(hr_all('SELECT leave_type_id, leave_name FROM leave_types ORDER BY leave_name'), 'leave_name', 'leave_type_id') : [];
+$filters = array_intersect_key($_GET, array_flip(['employee_id', 'date_from', 'date_to', 'status', 'absence_type', 'auto_detected']));
+$statuses = ['Recorded', 'Reviewed', 'Approved', 'Rejected', 'Excused'];
+$types = ['Unexcused' => 'Unexcused', 'Excused' => 'Excused', 'Sick-No-Cert' => 'Sick (No Cert)', 'Emergency' => 'Emergency', 'Approved Leave' => 'Approved Leave'];
+$typeTone = ['Unexcused' => 'hr-badge-danger', 'Excused' => 'hr-badge-success', 'Sick-No-Cert' => 'hr-badge-warning', 'Emergency' => 'hr-badge-warning', 'Approved Leave' => 'hr-badge-info'];
+$showAside = $deciding || $creating || $canDetect || $canManageAbsences;
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Time and Attendance | Absence Management'); ?>
-</head>
-<body class="h-screen overflow-hidden bg-gray-50">
-
+<head><?php hr_head('Absences'); ?></head>
+<body class="h-screen overflow-hidden">
 <div class="flex h-full">
+<?php hr_shell_open('Time and attendance', 'attendance'); ?>
 
-<?php hr_shell_open('Time and Attendance | Absence Management', 'attendance'); ?>
+<div class="hr-grid hr-grid-4">
+  <?= erp_stat('Active employees', (string) $employeeCount, 'Company-wide') ?>
+  <?= erp_stat('Scheduled today', (string) $scheduledToday, hr_date($todayDate)) ?>
+  <?= erp_stat('Clocked in today', (string) $attendanceToday, 'Attendance records') ?>
+  <?= erp_stat('Hours worked today', number_format($hoursMinutes / 60, 2), 'Finished attendance') ?>
+</div>
 
-        <!-- Statistics Cards -->
-        <div class="attendance-stat-grid grid gap-4 mb-6">
-            <div class="hr-stat stat-card flex items-center justify-between">
-                <div>
-                    <h3 class="hr-stat-label">Total Employees</h3>
-                    <p class="hr-stat-value"><?= $employeeCount ?></p>
-                </div>
-                <i data-lucide="users" class="w-8 h-8 text-blue-500"></i>
-            </div>
-            <div class="hr-stat stat-card flex items-center justify-between">
-                <div>
-                    <h3 class="hr-stat-label">Scheduled Today</h3>
-                    <p class="hr-stat-value"><?= $scheduledToday ?></p>
-                </div>
-                <i data-lucide="calendar" class="w-8 h-8 text-green-500"></i>
-            </div>
-            <div class="hr-stat stat-card flex items-center justify-between">
-                <div>
-                    <h3 class="hr-stat-label">Attendance Today</h3>
-                    <p class="hr-stat-value"><?= $attendanceToday ?></p>
-                </div>
-                <i data-lucide="clock" class="w-8 h-8 text-purple-500"></i>
-            </div>
-            <div class="hr-stat stat-card flex items-center justify-between">
-                <div>
-                    <h3 class="hr-stat-label">Hours Worked Today</h3>
-                    <p class="hr-stat-value"><?= number_format($hoursWorkedToday, 2) ?></p>
-                </div>
-                <i data-lucide="activity" class="w-8 h-8 text-red-500"></i>
-            </div>
-        </div>
+<div class="<?= $showAside ? 'hr-split hr-split-form' : '' ?>">
+  <section class="hr-card">
+    <div class="hr-card-title">Absence records <small><?= $accessScope === 'department' ? 'Your department' : 'All departments' ?></small></div>
+    <form method="get" class="hr-filters">
+      <label class="hr-field"><span>Employee</span><input type="search" name="employee_id" placeholder="Name or ID" value="<?= hr_e($search) ?>"></label>
+      <label class="hr-field"><span>From</span><input type="date" name="date_from" value="<?= hr_e(hr_get('date_from')) ?>"></label>
+      <label class="hr-field"><span>To</span><input type="date" name="date_to" value="<?= hr_e(hr_get('date_to')) ?>"></label>
+      <label class="hr-field"><span>Status</span><select name="status"><?= hr_options_map(array_combine($statuses, $statuses), hr_get('status'), true, 'All statuses') ?></select></label>
+      <label class="hr-field"><span>Type</span><select name="absence_type"><?= hr_options_map($types, hr_get('absence_type'), true, 'All types') ?></select></label>
+      <label class="hr-field"><span>Source</span><select name="auto_detected"><?= hr_options_map(['1' => 'Auto-detected', '0' => 'Manual'], hr_get('auto_detected'), true, 'All') ?></select></label>
+      <div class="hr-actions"><button class="ui-button ui-button-primary" type="submit">Apply filter</button><a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self()) ?>">Clear</a></div>
+    </form>
+    <div class="ui-table-scroll"><table class="ui-table" data-order='[[0, "desc"]]'><thead><tr><th>Date</th><th>Employee</th><th>Department</th><th>Type</th><th>Status</th><th>Source</th><th>Penalty</th><th class="hr-num">Deduction</th><?php if ($canManageAbsences): ?><th></th><?php endif; ?></tr></thead><tbody>
+    <?php foreach ($absences as $row): ?>
+      <tr<?= $deciding && (string) $deciding['absence_id'] === (string) $row['absence_id'] ? ' class="hr-row-highlight"' : '' ?>>
+        <td data-label="Date" data-order="<?= hr_e($row['absence_date']) ?>" style="white-space:nowrap"><?= hr_e(hr_date($row['absence_date'])) ?><?= $row['leave_request_id'] ? '<br><span class="hr-badge hr-badge-success">Has leave</span>' : '' ?></td>
+        <td data-label="Employee"><strong><?= hr_e($row['employee_name'] ?? 'Unknown') ?></strong><br><small class="hr-muted"><?= hr_e($row['position_title'] ?? '—') ?> · ID: <?= hr_e($row['employee_code'] ?? $row['employee_id']) ?></small></td>
+        <td data-label="Department"><?= hr_e($row['department_name'] ?? '—') ?></td>
+        <td data-label="Type"><span class="hr-badge <?= $typeTone[$row['absence_type']] ?? 'hr-badge-neutral' ?>"><?= hr_e($row['absence_type']) ?></span></td>
+        <td data-label="Status"><?= hr_badge((string) $row['status']) ?></td>
+        <td data-label="Source"><?= $row['auto_detected'] ? 'Auto' : 'Manual' ?></td>
+        <td data-label="Penalty"><?= $row['penalty_applied'] ? '<strong>Yes</strong>' : '<span class="hr-muted">No</span>' ?></td>
+        <td data-label="Deduction" class="hr-num">₱<?= number_format((float) $row['deducted_amount'], 2) ?></td>
+        <?php if ($canManageAbsences): ?><td data-label=""><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self($filters + ['decide' => $row['absence_id']])) ?>">Decide</a></td><?php endif; ?>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$absences) echo hr_empty($canManageAbsences ? 9 : 8, 'No absence records found.'); ?>
+    </tbody></table></div>
+  </section>
 
-        <div class="hr-card page-panel">
+  <?php if ($showAside): ?>
+  <aside class="hr-card">
+    <?php if ($deciding): ?>
+      <div class="hr-card-title">Decide the absence <small><a class="hr-link" href="<?= hr_e(hr_self($filters)) ?>">Close</a></small></div>
+      <p class="hr-muted" style="margin-top:0"><strong><?= hr_e($deciding['employee_name'] ?? '') ?></strong>, <?= hr_e(hr_date($deciding['absence_date'])) ?> · <?= hr_e($deciding['absence_type']) ?> · <?= hr_e($deciding['status']) ?></p>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="decide"><input type="hidden" name="absence_id" value="<?= hr_e($deciding['absence_id']) ?>">
+        <label class="hr-field"><span>Decision</span><select name="decision" required>
+          <?= hr_options_map(['unexcused' => 'Unexcused: deducted in the next payroll', 'excused' => 'Excused: no deduction (give the reason)', 'leave' => 'Cover with leave: uses the leave balance'], $deciding['status'] === 'Excused' ? 'excused' : 'unexcused') ?></select></label>
+        <label class="hr-field"><span>Leave type (when covered by leave)</span><select name="leave_type_id"><?= hr_options_map($leaveTypes) ?></select></label>
+        <label class="hr-field"><span>Reason</span><input name="reason" maxlength="500" placeholder="For example: medical certificate received"></label>
+        <p class="hr-muted" style="margin:0">The amount is worked out by payroll (one day's pay, half for a half day). Deducted absences and closed cut-offs are final.</p>
+        <button class="ui-button ui-button-primary" type="submit">Save decision</button>
+      </form>
+    <?php elseif ($creating): ?>
+      <div class="hr-card-title">Add a manual absence <small><a class="hr-link" href="<?= hr_e(hr_self($filters)) ?>">Close</a></small></div>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create">
+        <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_options_map($employeeMap, null, true, 'Select employee…') ?></select></label>
+        <label class="hr-field"><span>Absence date</span><input type="date" name="absence_date" required></label>
+        <label class="hr-field"><span>Reason</span><textarea name="reason" rows="3"></textarea></label>
+        <p class="hr-muted" style="margin:0">Recorded as unexcused, only on a scheduled shift with no clock-in. Then excuse it or cover it with leave from the list.</p>
+        <button class="ui-button ui-button-primary" type="submit">Record absence</button>
+      </form>
+    <?php else: ?>
+      <?php if ($canDetect): ?>
+        <div class="hr-card-title">Run absence detection <small>At most 92 days</small></div>
+        <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="detect">
+          <div class="hr-form-row">
+            <label class="hr-field"><span>Start date</span><input type="date" name="start_date" required value="<?= date('Y-m-d', strtotime('-1 day')) ?>"></label>
+            <label class="hr-field"><span>End date</span><input type="date" name="end_date" required value="<?= date('Y-m-d', strtotime('-1 day')) ?>"></label>
+          </div>
+          <p class="hr-muted" style="margin:0">A scheduled shift that has ended with no clock-in is an absence. Approved leave covers it; a holiday is excused. It also runs every hour on its own.</p>
+          <button class="ui-button ui-button-primary" type="submit">Run detection now</button>
+        </form>
+      <?php endif; ?>
+      <?php if ($canManageAbsences): ?>
+        <div class="hr-actions" style="margin-top:16px"><a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self($filters + ['new' => 1])) ?>">+ Add manual absence</a></div>
+      <?php endif; ?>
+    <?php endif; ?>
+  </aside>
+  <?php endif; ?>
+</div>
 
-            <?php if (!empty($_SESSION['flash_message']) || $inlineFlash): ?>
-            <div class="mb-4 p-3 rounded-lg 
-                <?= strpos(($_SESSION['flash_message'] ?? $inlineFlash), '✅') !== false ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
-                <?= $_SESSION['flash_message'] ?? $inlineFlash; unset($_SESSION['flash_message']); ?>
-            </div>
-            <?php endif; ?>
-
-            <!-- Action Buttons -->
-            <div class="flex flex-wrap gap-4 justify-between items-center mb-6">
-                <h3 class="hr-card-title">Absence Records</h3>
-                <div class="flex flex-wrap gap-2">
-                    <button onclick="openRunModal()" class="ui-button ui-button-primary">
-                        <i data-lucide="search" class="w-4 h-4 mr-2"></i>
-                        Run Absence Detection
-                    </button>
-                    <button onclick="openCreateModal()" class="ui-button ui-button-primary">
-                        <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
-                        Add Manual Absence
-                    </button>
-                </div>
-            </div>
-
-            <!-- Filter Section -->
-            <form method="GET" class="bg-gray-50 p-4 rounded-lg mb-6">
-                <div class="attendance-filter-grid grid gap-3">
-                    <input type="text" name="employee_id" placeholder="Employee Name or ID" aria-label="Employee name or ID"
-                           value="<?= htmlspecialchars($_GET['employee_id'] ?? '') ?>" 
-                           class="hr-input">
-                    
-                    <input type="date" name="date_from" value="<?= $_GET['date_from'] ?? '' ?>" aria-label="Start date"
-                           class="hr-input">
-                    
-                    <input type="date" name="date_to" value="<?= $_GET['date_to'] ?? '' ?>" aria-label="End date"
-                           class="hr-input">
-                    
-                    <select name="status" aria-label="Absence status" class="hr-input">
-                        <option value="">All Status</option>
-                        <option value="Recorded" <?= ($_GET['status'] ?? '') == 'Recorded' ? 'selected' : '' ?>>Recorded</option>
-                        <option value="Reviewed" <?= ($_GET['status'] ?? '') == 'Reviewed' ? 'selected' : '' ?>>Reviewed</option>
-                        <option value="Approved" <?= ($_GET['status'] ?? '') == 'Approved' ? 'selected' : '' ?>>Approved</option>
-                        <option value="Rejected" <?= ($_GET['status'] ?? '') == 'Rejected' ? 'selected' : '' ?>>Rejected</option>
-                        <option value="Excused" <?= ($_GET['status'] ?? '') == 'Excused' ? 'selected' : '' ?>>Excused</option>
-                    </select>
-                    
-                    <select name="absence_type" aria-label="Absence type" class="hr-input">
-                        <option value="">All Types</option>
-                        <option value="Unexcused" <?= ($_GET['absence_type'] ?? '') == 'Unexcused' ? 'selected' : '' ?>>Unexcused</option>
-                        <option value="Excused" <?= ($_GET['absence_type'] ?? '') == 'Excused' ? 'selected' : '' ?>>Excused</option>
-                        <option value="Sick-No-Cert" <?= ($_GET['absence_type'] ?? '') == 'Sick-No-Cert' ? 'selected' : '' ?>>Sick (No Cert)</option>
-                        <option value="Emergency" <?= ($_GET['absence_type'] ?? '') == 'Emergency' ? 'selected' : '' ?>>Emergency</option>
-                        <option value="Approved Leave" <?= ($_GET['absence_type'] ?? '') == 'Approved Leave' ? 'selected' : '' ?>>Approved Leave</option>
-                    </select>
-                    
-                    <button type="submit" class="ui-button ui-button-primary">
-                        Apply Filter
-                    </button>
-                </div>
-            </form>
-
-            <!-- TABLE -->
-            <div class="ui-table-scroll">
-                <table id="absencesTable" class="ui-table">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Employee</th>
-                            <th>Department</th>
-                            <th>Type</th>
-                            <th>Status</th>
-                            <th>Source</th>
-                            <th>Penalty</th>
-                            <th>Deduction</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($absences as $row): ?>
-                        <tr>
-                            <td>
-                                <?= date('M d, Y', strtotime($row['absence_date'])) ?>
-                                <?php if ($row['leave_request_id']): ?>
-                                    <span class="ml-1 text-xs bg-green-100 text-green-800 px-1 rounded">Has Leave</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <div class="font-semibold text-gray-900"><?= htmlspecialchars($row['employee_name'] ?? 'Unknown') ?></div>
-                                <div class="text-xs text-gray-600"><?= htmlspecialchars($row['position_title'] ?? '—') ?></div>
-                                <div class="text-xs text-gray-400">ID: <?= htmlspecialchars($row['employee_code'] ?? $row['employee_id']) ?></div>
-                            </td>
-                            <td><?= htmlspecialchars($row['department_name'] ?? '—') ?></td>
-                            <td>
-                                <?php
-                                $typeColors = [
-                                    'Unexcused' => 'bg-red-100 text-red-800',
-                                    'Excused' => 'bg-green-100 text-green-800',
-                                    'Sick-No-Cert' => 'bg-yellow-100 text-yellow-800',
-                                    'Emergency' => 'bg-orange-100 text-orange-800',
-                                    'Approved Leave' => 'bg-blue-100 text-blue-800',
-                                    'Extended Weekend' => 'bg-purple-100 text-purple-800'
-                                ];
-                                $typeColor = $typeColors[$row['absence_type']] ?? 'bg-gray-100 text-gray-800';
-                                ?>
-                                <span class="px-2 py-1 rounded-full text-xs font-medium <?= $typeColor ?>">
-                                    <?= htmlspecialchars($row['absence_type']) ?>
-                                </span>
-                            </td>
-                            <td>
-                                <?php
-                                $statusColors = [
-                                    'Recorded' => 'bg-gray-100 text-gray-800',
-                                    'Reviewed' => 'bg-blue-100 text-blue-800',
-                                    'Approved' => 'bg-green-100 text-green-800',
-                                    'Rejected' => 'bg-red-100 text-red-800',
-                                    'Excused' => 'bg-purple-100 text-purple-800'
-                                ];
-                                $statusColor = $statusColors[$row['status']] ?? 'bg-gray-100 text-gray-800';
-                                ?>
-                                <span class="px-2 py-1 rounded-full text-xs font-medium <?= $statusColor ?>">
-                                    <?= htmlspecialchars($row['status']) ?>
-                                </span>
-                            </td>
-                            <td>
-                                <?php if ($row['auto_detected']): ?>
-                                    <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Auto</span>
-                                <?php else: ?>
-                                    <span class="text-xs bg-gray-100 text-gray-800 px-2 py-1 rounded">Manual</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <?php if ($row['penalty_applied']): ?>
-                                    <span class="text-red-600 font-semibold">Yes</span>
-                                <?php else: ?>
-                                    <span class="text-gray-400">No</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>₱<?= number_format($row['deducted_amount'], 2) ?></td>
-                            <td>
-                                <button onclick="openEditModal('<?= $row['absence_id'] ?>', '<?= $row['status'] ?>', '<?= $row['absence_type'] ?>', <?= $row['penalty_applied'] ?>, <?= $row['deducted_amount'] ?>)" 
-                                        class="ui-action-icon ui-action ui-action-edit mr-2" data-ui-action="edit" title="Edit absence record" aria-label="Edit absence record" type="button">
-                                    <i data-lucide="pencil" aria-hidden="true"></i>
-                                </button>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                        
-                        <?php if (empty($absences)): ?>
-                        <!-- <tr>
-                            <td colspan="9" class="text-center">
-                                No absence records found
-                            </td>
-                        </tr> -->
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
 <?php hr_shell_close(); ?>
 </div>
-
-<!-- Edit Modal -->
-<div id="editModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="absenceManagement-editModal-title">
-    <div id="editModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-        <div class="mt-3">
-            <h3 class="ui-modal-title text-lg font-medium leading-6 text-gray-900 mb-4" id="absenceManagement-editModal-title">Update Absence Record</h3>
-            <form method="POST">
-                <input type="hidden" name="action_update" value="1">
-                <input type="hidden" name="absence_id" id="edit_absence_id">
-                
-                <div class="mb-4">
-                    <label class="hr-label" for="edit_decision">Decision</label>
-                    <select name="decision" id="edit_decision" class="hr-input" required>
-                        <option value="unexcused">Unexcused: deducted in the next payroll</option>
-                        <option value="excused">Excused: no deduction (give the reason)</option>
-                        <option value="leave">Cover with leave: uses the leave balance</option>
-                    </select>
-                </div>
-                <div class="mb-4" id="edit_leave_div">
-                    <label class="hr-label" for="edit_leave_type">Leave type</label>
-                    <select name="leave_type_id" id="edit_leave_type" class="hr-input">
-                        <?php foreach (hr_all('SELECT leave_type_id, leave_name FROM leave_types ORDER BY leave_name') as $lt): ?>
-                            <option value="<?= (int) $lt['leave_type_id'] ?>"><?= htmlspecialchars($lt['leave_name']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="mb-4">
-                    <label class="hr-label" for="edit_reason">Reason</label>
-                    <input type="text" name="reason" id="edit_reason" maxlength="500" class="hr-input" placeholder="For example: medical certificate received">
-                </div>
-                <p class="text-xs text-gray-500 mb-4">The amount is worked out by payroll (one day's pay, half for a half day).</p>
-                
-                <div class="ui-modal-footer flex justify-end space-x-2">
-                    <button type="button" onclick="closeEditModal()" class="ui-button ui-button-secondary bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel">
-                        Cancel
-                    </button>
-                    <button type="submit" class="ui-button ui-button-primary bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-                        Update
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Create Modal -->
-<div id="createModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="absenceManagement-createModal-title">
-    <div id="createModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-        <div class="mt-3">
-            <h3 class="ui-modal-title text-lg font-medium leading-6 text-gray-900 mb-4" id="absenceManagement-createModal-title">Add Manual Absence</h3>
-            <form method="POST">
-                <input type="hidden" name="action_create" value="1">
-                
-                <div class="mb-4">
-                    <label class="hr-label">Employee</label>
-                    <select name="employee_id" required class="hr-input">
-                        <option value="">Select Employee</option>
-                        <?php foreach ($employees as $emp): ?>
-                            <option value="<?= $emp['employee_id'] ?>">
-                                <?= htmlspecialchars($emp['full_name']) ?> (<?= $emp['employee_code'] ?>)
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                
-                <div class="mb-4">
-                    <label class="hr-label">Absence Date</label>
-                    <input type="date" name="absence_date" required class="hr-input">
-                </div>
-                
-                <p class="text-xs text-gray-500 mb-4">Recorded as unexcused. Then excuse it or cover it with leave (sick, emergency) from the list.</p>
-                
-                <div class="mb-4">
-                    <label class="hr-label">Reason</label>
-                    <textarea name="reason" rows="3" class="hr-input"></textarea>
-                </div>
-                
-                <div class="ui-modal-footer flex justify-end space-x-2">
-                    <button type="button" onclick="closeCreateModal()" class="ui-button ui-button-secondary bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel">
-                        Cancel
-                    </button>
-                    <button type="submit" class="ui-button ui-button-primary bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
-                        Create
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Run Detection Modal -->
-<div id="runModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="absenceManagement-runModal-title">
-    <div id="runModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-        <div class="mt-3">
-            <h3 class="ui-modal-title text-lg font-medium leading-6 text-gray-900 mb-2" id="absenceManagement-runModal-title">Run Absence Detection</h3>
-            <p class="text-sm text-gray-600 mb-4">Choose a date range to run detection.</p>
-            <div class="grid grid-cols-1 gap-3 mb-6">
-                <div>
-                    <label class="hr-label">Start Date</label>
-                    <input type="date" id="run_start_date" class="hr-input">
-                </div>
-                <div>
-                    <label class="hr-label">End Date</label>
-                    <input type="date" id="run_end_date" class="hr-input">
-                </div>
-            </div>
-            <div class="ui-modal-footer flex justify-end space-x-2">
-                <button type="button" onclick="closeRunModal()" class="ui-button ui-button-secondary bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel">
-                    Cancel
-                </button>
-                <button type="button" onclick="runAbsenceDetectionConfirm()" class="ui-button ui-button-primary">
-                    Run Now
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-lucide.createIcons();
-
-$(document).ready(function () {
-    $('#absencesTable').DataTable({
-        pageLength: 25,
-        order: [[0, 'desc']]
-    });
-});
-
-function openEditModal(id, status, type, penalty, deducted) {
-    document.getElementById('edit_absence_id').value = id;
-    document.getElementById('edit_decision').value = status === 'Excused' ? 'excused' : 'unexcused';
-    document.getElementById('edit_leave_div').style.display = 'none';
-    const modal = document.getElementById('editModal');
-    const modalContent = document.getElementById('editModalContent');
-    modal.classList.remove('hidden');
-    setTimeout(() => {
-        modalContent.classList.remove('scale-95', 'opacity-0');
-        modalContent.classList.add('scale-100', 'opacity-100');
-    }, 50);
-}
-
-function closeEditModal() {
-    const modal = document.getElementById('editModal');
-    const modalContent = document.getElementById('editModalContent');
-    modalContent.classList.remove('scale-100', 'opacity-100');
-    modalContent.classList.add('scale-95', 'opacity-0');
-    modal.classList.add('hidden');
-}
-
-function openCreateModal() {
-    const modal = document.getElementById('createModal');
-    const modalContent = document.getElementById('createModalContent');
-    modal.classList.remove('hidden');
-    setTimeout(() => {
-        modalContent.classList.remove('scale-95', 'opacity-0');
-        modalContent.classList.add('scale-100', 'opacity-100');
-    }, 50);
-}
-
-function closeCreateModal() {
-    const modal = document.getElementById('createModal');
-    const modalContent = document.getElementById('createModalContent');
-    modalContent.classList.remove('scale-100', 'opacity-100');
-    modalContent.classList.add('scale-95', 'opacity-0');
-    modal.classList.add('hidden');
-}
-
-function openRunModal() {
-    const modal = document.getElementById('runModal');
-    const modalContent = document.getElementById('runModalContent');
-    const defaultDate = '<?= date('Y-m-d', strtotime('-1 day')) ?>';
-    document.getElementById('run_start_date').value = defaultDate;
-    document.getElementById('run_end_date').value = defaultDate;
-    modal.classList.remove('hidden');
-    setTimeout(() => {
-        modalContent.classList.remove('scale-95', 'opacity-0');
-        modalContent.classList.add('scale-100', 'opacity-100');
-    }, 50);
-}
-
-function closeRunModal() {
-    const modal = document.getElementById('runModal');
-    const modalContent = document.getElementById('runModalContent');
-    modalContent.classList.remove('scale-100', 'opacity-100');
-    modalContent.classList.add('scale-95', 'opacity-0');
-    modal.classList.add('hidden');
-}
-
-function runAbsenceDetectionConfirm() {
-    const startDate = document.getElementById('run_start_date').value;
-    const endDate = document.getElementById('run_end_date').value;
-    if (!startDate || !endDate) {
-        const message = 'Please select start and end dates';
-        window.location.href = `absenceManagement.php?flash_message=${encodeURIComponent(message)}`;
-        return;
-    }
-    fetch(`cronjobAbsence.php?run_cron=1&action=range&start_date=${startDate}&end_date=${endDate}`, {
-        method: 'GET'
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            const message = Number(data.detected) > 0
-                ? `✅ Absence detection completed: ${data.detected} absences found`
-                : '✅ Absence detection completed. No new absences found.';
-            window.location.href = `absenceManagement.php?flash_message=${encodeURIComponent(message)}`;
-        } else {
-            const message = `Error: ${data.error || 'Unknown error'}`;
-            window.location.href = `absenceManagement.php?flash_message=${encodeURIComponent(message)}`;
-        }
-    })
-    .catch(error => {
-        console.error(error);
-        const message = 'Error running detection';
-        window.location.href = `absenceManagement.php?flash_message=${encodeURIComponent(message)}`;
-    })
-    .finally(() => {
-        closeRunModal();
-    });
-}
-
-// The leave type matters only when the absence is covered by leave.
-document.getElementById('edit_decision')?.addEventListener('change', function() {
-    document.getElementById('edit_leave_div').style.display = this.value === 'leave' ? 'block' : 'none';
-});
-
-// Close modals when clicking outside
-window.onclick = function(event) {
-    if (event.target.classList.contains('bg-black')) {
-        closeEditModal();
-        closeCreateModal();
-        closeRunModal();
-    }
-}
-</script>
-
 </body>
 </html>

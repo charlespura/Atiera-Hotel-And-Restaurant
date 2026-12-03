@@ -86,9 +86,9 @@ function app_navigation_pages(): array
         // Roles and permissions
         'rbac' => ['roles', 'matrix', 'assignments', 'auditTrail'],
         'shift' => ['assignShift', 'viewShift', 'noShift', 'reqShift', 'shiftAutoBalance', 'publish', 'addShift', 'reqType', 'statusType', 'holiday'],
-        'leave' => ['assignLeave', 'leave', 'calendar', 'leaveBalance', 'employeeLeaveBalance', 'leaveType', 'blackouts'],
+        'leave' => ['assignLeave', 'calendar', 'leaveBalance', 'employeeLeaveBalance', 'leaveType', 'blackouts'],
         'claims' => ['viewAssignClaim', 'claims', 'claimsView', 'employee_claims_list', 'employee_claims_detail', 'eventType', 'expensesType'],
-        'timesheet' => ['dashboard', 'dashboard2', 'employee_dashboard', 'timesheet', 'timesheetReport', 'timesheet15day', 'cutoff', 'manageAllowedLocation'],
+        'timesheet' => ['dashboard', 'timesheet', 'timesheetReport', 'timesheet15day', 'cutoff', 'manageAllowedLocation'],
         'timeAndattendance' => ['time', 'exceptions', 'corrections', 'absenceManagement', 'rules'],
         'overtime' => ['requests', 'officialBusiness'],
         'announcements' => ['board'],

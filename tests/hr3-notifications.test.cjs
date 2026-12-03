@@ -139,7 +139,7 @@ test('leave requests go to leave approvers, and decisions and balances to the em
     const count = (source, pattern) => (source.match(pattern) || []).length;
     for (const [file, [requested, decided, balance]] of Object.entries(calls)) {
         const source = read(file);
-        assert.match(source, /\/notifications\.php/, `${file} loads the helper`);
+        assert.match(source, /\/notifications\.php|hr3\/leave\.php/, `${file} loads the helper (directly or through the leave rules)`);
         assert.equal(count(source, /hr3_leave_requested\(/g), requested, `${file}: new requests`);
         assert.equal(count(source, /hr3_leave_decided\(/g), decided, `${file}: approvals, rejections and cancellations`);
         assert.equal(count(source, /hr3_notify_leave_balance\(/g), balance, `${file}: balances`);
@@ -180,9 +180,8 @@ test('claim messages read naturally', (t) => {
 test('submitted claims go to claim approvers, and decisions to the employee, from every channel', () => {
     const calls = {
         // file: [submitted, decided]
-        // Both claim pages use app/Support/hr3/claims.php: submitted (to the department), approved, rejected, cancelled.
+        // The claim page uses app/Support/hr3/claims.php: submitted (to the department), approved, rejected, cancelled.
         'public/claims/claims.php': [0, 0],
-        'public/claims/viewAssignClaim.php': [0, 0],
         'app/Support/hr3/claims.php': [1, 3],
     };
     for (const [file, [submitted, decided]] of Object.entries(calls)) {

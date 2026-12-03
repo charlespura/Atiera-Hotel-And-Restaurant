@@ -62,7 +62,7 @@ $types = hr_all('SELECT leave_type_id, leave_name, ignores_blackout FROM leave_t
 <head><?php hr_head('Leave blackout dates'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Leave Management | Blackout dates', 'leave'); ?>
+<?php hr_shell_open('Leave management', 'leave'); ?>
 
 <div class="hr-split hr-split-form">
   <div>

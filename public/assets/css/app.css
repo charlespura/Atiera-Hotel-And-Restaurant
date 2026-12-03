@@ -264,62 +264,6 @@ body.app-page .app-page-content.attendance-workspace > main > * { margin-block: 
 }
 .caps-warning.hidden { display: none; }
 
-/* Pay-period review uses the shared action palette and keeps cells aligned. */
-.timesheet-periods-workspace { width: 100%; min-width: 0; margin: 8px 0 16px; }
-.timesheet-periods-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-.timesheet-periods-heading h1 { margin: 0; color: var(--text); font-size: clamp(22px, 2vw, 28px); font-weight: 700; letter-spacing: -.035em; line-height: 1.3; }
-.timesheet-periods-heading p { margin: 8px 0 0; max-width: 600px; color: var(--muted); font-size: 14px; line-height: 1.6; }
-.timesheet-periods-role, .timesheet-periods-count { display: inline-flex; align-items: center; flex-shrink: 0; padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.5; }
-.timesheet-periods-panel { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-sm); }
-.timesheet-periods-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; }
-.timesheet-periods-panel-heading h2 { margin: 0; color: var(--text); font-size: 17px; font-weight: 650; }
-.timesheet-periods-panel .timesheet-periods-scroll { border: 0; border-radius: 0; }
-.timesheet-periods-table th:first-child { width: 54%; }
-.timesheet-periods-table th:nth-child(2) { width: 20%; }
-.timesheet-periods-table th:last-child { width: 26%; }
-.timesheet-periods-table.ui-table:not([data-ui-table-grid]) > :is(thead, tbody) > tr > :is(th, td) { padding: 16px 24px !important; }
-.timesheet-period-date { display: block; color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; }
-.timesheet-period-duration { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
-.timesheet-period-status { display: inline-flex; align-items: center; gap: 7px; padding: 4px 9px; border: 1px solid var(--warning-border); border-radius: 6px; background: var(--warning-bg); color: var(--warning-text); font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
-.timesheet-period-status::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: currentColor; }
-.timesheet-period-status[data-status="Approved"] { border-color: var(--success-border); background: var(--success-bg); color: var(--success-text); }
-.timesheet-period-status[data-status="Rejected"] { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-text); }
-.timesheet-period-status[data-status="Mixed"] { border-color: var(--info-border); background: var(--info-bg); color: var(--info-text); }
-.timesheet-period-actions { justify-content: flex-end; }
-.timesheet-period-actions form { display: inline-flex; margin: 0; }
-.timesheet-period-actions .ui-action-view { min-width: 118px; }
-.timesheet-periods-footnote { margin: 0; padding: 14px 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; line-height: 1.6; }
-.timesheet-periods-notice { margin: 0 0 20px; padding: 12px 16px; border: 1px solid var(--info-border); border-radius: 8px; background: var(--info-bg); color: var(--info-text); font-size: 14px; }
-.timesheet-periods-table.ui-table .timesheet-periods-empty { padding: 56px 24px !important; text-align: center; }
-.timesheet-periods-empty > svg { width: 36px; height: 36px; margin: 0 auto 16px; color: var(--muted); }
-.timesheet-periods-empty > strong { display: block; color: var(--text); font-size: 15px; font-weight: 600; }
-.timesheet-periods-empty > p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.timesheet-periods-modal { display: flex; align-items: center; justify-content: center; }
-.timesheet-period-dialog.ui-modal-panel { --ui-modal-width: 1120px; display: flex; flex-direction: column; overflow: hidden; }
-.timesheet-period-dialog > .ui-modal-header { flex-shrink: 0; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-.timesheet-details-period { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
-.timesheet-details-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.timesheet-details-content { min-height: 140px; }
-.timesheet-details-table { min-width: 900px; }
-.timesheet-details-table .timesheet-details-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.timesheet-details-feedback { display: flex; min-height: 140px; flex-direction: column; align-items: center; justify-content: center; gap: 16px; margin: 0; color: var(--muted); text-align: center; font-size: 14px; }
-.timesheet-details-feedback p { margin: 0; }
-
-@media (max-width: 640px) {
-  .timesheet-periods-heading { gap: 12px; margin-bottom: 20px; }
-  .timesheet-periods-heading p { font-size: 13px; }
-  .timesheet-periods-panel-heading { padding: 16px; }
-  .timesheet-periods-table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .timesheet-periods-table > tbody { display: block; }
-  .timesheet-periods-table > tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); }
-  .timesheet-periods-table > tbody > tr:last-child { border-bottom: 0; }
-  .timesheet-periods-table.ui-table:not([data-ui-table-grid]) > tbody > tr > td { display: block; min-width: 0; border: 0 !important; padding: 0 !important; }
-  .timesheet-periods-table.ui-table > tbody > tr > td:last-child:not([colspan]) { grid-column: 1 / -1; border-top: 1px solid var(--border) !important; padding-top: 12px !important; }
-  .timesheet-periods-table.ui-table > tbody > tr > td[colspan] { grid-column: 1 / -1; }
-  .timesheet-period-actions { gap: 8px; min-width: 0; }
-  .timesheet-period-actions .ui-action-view { min-height: 44px; }
-  .timesheet-periods-footnote { padding: 14px 16px; }
-}
 
 /* Refine existing cards; preserve status borders and chart sizing. */
 :where(main, .flex-1) > :is(.bg-white.shadow-md, .bg-white.shadow-lg, .bg-white.shadow),
