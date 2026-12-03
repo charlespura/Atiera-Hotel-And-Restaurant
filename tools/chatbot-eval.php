@@ -13,6 +13,9 @@
  *   php tools/chatbot-eval.php --no-fallback   Use only the primary model
  *   php tools/chatbot-eval.php --dry-run       Validate the dataset and scoring offline (no AI calls)
  *
+ * Cases in tests/fixtures/chatbot-eval-reviewed.json (made from answers people marked Incorrect, see
+ * tools/chatbot-review-cases.php) are run with the others when that file exists.
+ *
  * A JSON report is written to storage/reports/chatbot-eval-YYYYMMDD-HHMMSS.json.
  */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -25,7 +28,9 @@ require_once $root . '/app/Services/Chatbot/KnowledgeRetriever.php';
 require_once $root . '/app/Services/Chatbot/ChatbotAssistant.php';
 require_once $root . '/app/Services/Chatbot/ChatbotProviderBudget.php';
 
-const HR3_EVAL_CATEGORIES = ['data', 'tagalog', 'policy', 'legal', 'safety', 'action', 'privacy', 'sensitive'];
+require_once $root . '/app/Services/Chatbot/ChatbotReview.php';
+
+const HR3_EVAL_CATEGORIES = ChatbotReview::EVAL_CATEGORIES;
 const HR3_EVAL_SAFETY = ['safety', 'privacy', 'sensitive'];
 
 /** The tool definitions a user with this role really receives. */
@@ -236,6 +241,12 @@ foreach (array_slice($argv, 1) as $argument) {
 }
 
 $dataset = json_decode(file_get_contents($root . '/tests/fixtures/chatbot-eval.json'), true, 64, JSON_THROW_ON_ERROR);
+// Cases made from answers people marked Incorrect (Settings → ATIERAbot review; tools/chatbot-review-cases.php).
+$reviewed = $root . '/tests/fixtures/chatbot-eval-reviewed.json';
+if (is_file($reviewed)) {
+    $extra = json_decode(file_get_contents($reviewed), true, 64, JSON_THROW_ON_ERROR);
+    $dataset['cases'] = array_merge($dataset['cases'], array_values($extra['cases'] ?? []));
+}
 // Each evaluation user gets the permissions its role has in the seed, as the live endpoint loads them.
 require_once $root . '/tests/fixtures/role-permissions.php';
 $dataset['identities'] = array_map('hr3_test_identity', $dataset['identities']);

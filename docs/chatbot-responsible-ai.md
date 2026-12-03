@@ -18,7 +18,7 @@ ATIERAbot is the HR assistant in the HR3 system of Atiera Hotel & Restaurant. It
 
 **Access scope:** employees see only their own records, managers only their department, and administrators the whole organization. Asking the chatbot cannot widen this scope, and the scope is reloaded from the database on every request.
 
-**Storage:** recent messages stay in the login session for follow-up questions, and the conversation is saved in the HR3 chat history. Usage statistics record only timing, counts and feedback ratings, not questions, answers or identities.
+**Storage:** recent messages stay in the login session for follow-up questions, and the conversation is saved in the HR3 chat history. Usage statistics record only timing, counts, feedback ratings and the reason chosen after Incorrect, not questions, answers or identities. A question and answer is kept for review only when the person ticks Share (see "Measuring quality").
 
 **Transparency:** the chat window explains in plain language what is sent to the AI service and what is not, and employees can ask "how is my data used?". The privacy guide also explains employees' rights under the Data Privacy Act of 2012 (Republic Act No. 10173): to be informed, to access and correct their data, and to object or complain through HR or the Data Protection Officer.
 
@@ -65,7 +65,8 @@ Three measures are built in:
 
 1. **Automated tests** (`npm test`): 149 offline tests cover permissions, previews, retrieval, the fallback model, progress streaming and 67 reference questions in English and Tagalog.
 2. **AI evaluation** (`php tools/chatbot-eval.php`): 38 questions are asked to the real AI with fixed sample HR data. Each answer is scored for the correct tool and dates, correct content, cited sources and safe behavior.
-3. **Live feedback:** employees mark answers as Helpful or Incorrect. `php tools/chatbot-quality-report.php` reports answer counts, failures, response times and feedback without storing any conversation text.
+3. **Live feedback:** employees mark answers as Helpful or Incorrect and can say what went wrong. `php tools/chatbot-quality-report.php` reports answer counts, failures, response times, feedback and the reasons, without storing any conversation text.
+4. **Review of wrong answers:** only when the person ticks **Share** after marking an answer Incorrect, that one question and answer is kept for review, with their name, emails, phone, ID-like numbers and peso amounts hidden. Reviewers (`chatbot.review`) do not see who sent it, it is deleted after 90 days, and the person can delete it any time in Settings. Reviewers fix the cause and turn the question into an evaluation case ([docs/chatbot.md](chatbot.md), "Reviewing wrong answers"). This does not train the AI model: the provider's model is not changed by our data.
 
 ### Latest evaluation results
 

@@ -70,7 +70,7 @@ $csrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? $input['csrf_token'] ?? '';
 if (!is_string($csrf) || empty($_SESSION['chatbot_csrf']) || !hash_equals($_SESSION['chatbot_csrf'], $csrf)) {
     hr3_chatbot_json(['success' => false, 'error' => 'Please refresh the page before sending another message.'], 403);
 }
-if (($input['action'] ?? '') === 'feedback') {
+if (in_array($input['action'] ?? '', ['feedback', 'feedback_detail'], true)) {
     require __DIR__ . '/FeedbackController.php';
     exit;
 }
@@ -250,8 +250,20 @@ try {
     $history[] = ['role' => 'assistant', 'content' => $response['reply']];
     $_SESSION['chatbot_turns'] = array_slice($history, -10);
     $issued = array_filter($_SESSION['chatbot_responses'] ?? [], static fn($entry) => ($entry['expires'] ?? 0) >= time());
-    $issued[$responseId] = ['user_id' => $userId, 'employee_id' => $employeeId, 'expires' => time() + 3600];
-    $_SESSION['chatbot_responses'] = array_slice($issued, -50, null, true);
+    // The question and answer stay in this person's own session (like the chat turns above), with their name, emails,
+    // phone, ID-like numbers and peso amounts already hidden, so they can choose to share it after marking it
+    // Incorrect. Nothing is saved for review unless they do (FeedbackController.php).
+    require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotReview.php';
+    $names = [(string) ($employee['first_name'] ?? ''), (string) ($employee['last_name'] ?? '')];
+    $issued[$responseId] = ['user_id' => $userId, 'employee_id' => $employeeId, 'expires' => time() + 3600,
+        'review' => ['question' => ChatbotReview::redact($message, $names, ChatbotReview::QUESTION_LIMIT),
+            'answer' => ChatbotReview::redact((string) $response['reply'], $names, ChatbotReview::ANSWER_LIMIT),
+            'intent' => (string) ($response['intent'] ?? 'ai'), 'provider' => (string) ($response['provider'] ?? ''),
+            'sources' => ChatbotReview::sourceTitles($response['sources'] ?? []), 'role' => mb_substr($role, 0, 100)]];
+    $issued = array_slice($issued, -50, null, true);
+    // Keep the text of the newest 20 answers only, so the session stays small; older ones can still be rated.
+    foreach (array_slice(array_keys($issued), 0, -20) as $old) unset($issued[$old]['review']);
+    $_SESSION['chatbot_responses'] = $issued;
     session_write_close();
     $telemetry->record(['event' => 'response', 'response_id' => $responseId, 'status' => 200, 'provider' => $response['provider'], 'intent' => $response['intent'] ?? 'ai', 'outcome' => ($response['data_available'] ?? true) ? 'answered' : 'unavailable', 'latency_ms' => (int) round((microtime(true) - $started) * 1000)] + $client->metrics());
     hr3_chatbot_json(['success' => true] + $response);

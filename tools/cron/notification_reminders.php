@@ -4,6 +4,7 @@
  *   - Reminders: onboarding tasks that are due tomorrow, due today or overdue, sent to the people who do each
  *     area's work. Safe to run more than once a day: each person gets at most one reminder per area and department a day.
  *   - Cleanup: read notifications older than 180 days and unread ones older than 1 year are deleted, with their logs.
+ *     ATIERAbot answers shared for review are deleted 90 days after they were shared (app/Services/Chatbot/ChatbotReview.php).
  *
  * Run every morning from cron, e.g. 7:00 AM:
  *   php tools/cron/notification_reminders.php            (live server database settings)
@@ -41,4 +42,9 @@ if ($today !== null) {
     require_once dirname(__DIR__, 2) . '/app/Support/db.php';
     $cleaned = app_notification_cleanup(hr_db());
     echo '[' . date('Y-m-d H:i:s') . "] Cleanup: {$cleaned['read']} read and {$cleaned['unread']} unread old notifications deleted, {$cleaned['logs']} log rows.\n";
+    require_once dirname(__DIR__, 2) . '/app/Services/Chatbot/ChatbotReview.php';
+    $reviews = new ChatbotReviewStore();
+    if ($reviews->ready()) {
+        echo '[' . date('Y-m-d H:i:s') . '] Cleanup: ' . $reviews->purge() . " ATIERAbot answers shared for review were past 90 days and deleted.\n";
+    }
 }
