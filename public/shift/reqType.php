@@ -1,260 +1,109 @@
 <?php
+/**
+ * HR3 Shift request types (schedule.manage, department scope): the kinds of shift request employees file in
+ * Shift requests (reqShift.php), e.g. shift change or day off. Only active types are offered when filing.
+ * A type already used by a shift request is kept for the record.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php';
+if (!hr_scope_at_least('schedule.manage', 'department')) {
+    hr_forbidden();
+}
 
-error_reporting(E_ALL);
-?>
-
-<?php
-error_reporting(E_ALL);
-
-
-$message = ""; // message container
-
-// Handle form submissions
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action     = $_POST['action'] ?? '';
-    $type_id    = $_POST['type_id'] ?? '';
-    $type_name  = trim($_POST['type_name'] ?? '');
-    $description= $_POST['description'] ?? '';
-    $is_active  = isset($_POST['is_active']) ? 1 : 0;
-
-    try {
-        if ($action === 'add' && $type_name) {
-            hr_exec("INSERT INTO request_types (type_id, type_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())", [$type_name, (string) $description, $is_active]);
-            $message = "Request type $type_name added successfully.";
-            $messageType = "success";
-        }
-
-        if ($action === 'edit' && $type_id) {
-            hr_exec("UPDATE request_types SET type_name=?, description=?, is_active=?, updated_at=NOW() WHERE type_id=?", [$type_name, (string) $description, $is_active, (string) $type_id]);
-            $message = "Request type updated successfully.";
-            $messageType = "success";
-        }
-
-        if ($action === 'delete' && $type_id) {
-            hr_exec("DELETE FROM request_types WHERE type_id=?", [(string) $type_id]);
-            $message = " Request type deleted.";
-        }
-    } catch (mysqli_sql_exception $e) {
-        if ($e->getCode() == 1062) { // duplicate entry
-            $message = " A request type with the same name already exists!";
+if (hr_is_post()) {
+    hr_csrf_check();
+    $action = hr_in('action');
+    $id = hr_in('type_id');
+    if ($action === 'save') {
+        $row = [
+            'type_name' => mb_substr(hr_in('type_name'), 0, 32),
+            'description' => mb_substr(hr_in('description'), 0, 255),
+            'is_active' => hr_in('is_active') !== '' ? 1 : 0,
+        ];
+        $before = $id !== '' ? hr_one('SELECT * FROM request_types WHERE type_id = ?', [$id]) : null;
+        if ($row['type_name'] === '') {
+            hr_flash('danger', 'Type name is required.');
+        } elseif (hr_val('SELECT 1 FROM request_types WHERE type_name = ? AND type_id <> ?', [$row['type_name'], $id])) {
+            hr_flash('danger', 'A request type with the same name already exists.');
+            hr_redirect(hr_self(['edit' => $id !== '' ? $id : 'new']));
+        } elseif ($before) {
+            hr_exec('UPDATE request_types SET type_name = ?, description = ?, is_active = ?, updated_at = NOW() WHERE type_id = ?', [...array_values($row), $id]);
+            hr_audit('schedule.request_type.update', ['description' => 'Changed the shift request type ' . $row['type_name'], 'details' => ['type_id' => $id],
+                'before' => array_intersect_key($before, $row), 'after' => $row]);
+            hr_flash('success', 'Request type updated.');
         } else {
-            $message = " Database error: " . $e->getMessage();
+            hr_exec('INSERT INTO request_types (type_id, type_name, description, is_active, created_at, updated_at) VALUES (UUID(), ?, ?, ?, NOW(), NOW())', array_values($row));
+            hr_audit('schedule.request_type.create', ['description' => 'Added the shift request type ' . $row['type_name']]);
+            hr_flash('success', 'Request type ' . $row['type_name'] . ' added.');
         }
     }
+    if ($action === 'delete') {
+        $type = hr_one('SELECT * FROM request_types WHERE type_id = ?', [$id]);
+        if (!$type) {
+            hr_flash('danger', 'Request type not found.');
+        } elseif (hr_val('SELECT 1 FROM employee_shift_requests WHERE request_type_id = ? LIMIT 1', [$id])) {
+            hr_flash('danger', 'This request type is used by shift requests, so it is kept for the record. Make it inactive instead.');
+        } else {
+            hr_exec('DELETE FROM request_types WHERE type_id = ?', [$id]);
+            hr_audit('schedule.request_type.delete', ['description' => 'Deleted the shift request type ' . $type['type_name'], 'details' => ['type_id' => $id]]);
+            hr_flash('success', 'Request type deleted.');
+        }
+    }
+    hr_redirect(hr_self());
 }
 
-// Fetch all request types
-$requestTypes = hr_all("SELECT * FROM request_types ORDER BY created_at DESC");
+$types = hr_all('SELECT t.*, (SELECT COUNT(*) FROM employee_shift_requests r WHERE r.request_type_id = t.type_id) AS used FROM request_types t ORDER BY t.created_at DESC');
+$edit = hr_get('edit');
+$editing = $edit !== '' ? ($edit === 'new' ? [] : hr_one('SELECT * FROM request_types WHERE type_id = ?', [$edit])) : null;
 ?>
-<?php
-if (!$requestTypes) {
-    echo " No request types found in the database.";
-}
-?>
-
-
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Shift and Schedule | Request Types'); ?>
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      lucide.createIcons();
-    });
-  </script>
-</head>
+<head><?php hr_head('Shift request types'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Shift and Schedule | Request Types', 'shift'); ?>
+<?php hr_shell_open('Shift and schedule', 'shift'); ?>
 
+<div class="hr-split hr-split-form">
+  <section class="hr-card">
+    <div class="hr-card-title">Shift request types <small>Click a name to change it</small></div>
+    <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Type</th><th>Description</th><th>Status</th><th class="hr-num">Requests</th><th>Updated</th><th></th></tr></thead><tbody>
+    <?php foreach ($types as $t): ?>
+      <tr>
+        <td data-label="Type"><a class="hr-link" href="<?= hr_e(hr_self(['edit' => $t['type_id']])) ?>"><strong><?= hr_e($t['type_name']) ?></strong></a></td>
+        <td data-label="Description"><?= hr_e($t['description'] ?: '—') ?></td>
+        <td data-label="Status"><?= hr_badge((int) $t['is_active'] ? 'Active' : 'Inactive') ?></td>
+        <td data-label="Requests" class="hr-num"><?= (int) $t['used'] ?></td>
+        <td data-label="Updated"><?= hr_e(hr_datetime($t['updated_at'])) ?></td>
+        <td data-label="">
+          <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="type_id" value="<?= hr_e($t['type_id']) ?>">
+            <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Delete <?= hr_e($t['type_name']) ?>?" data-ui-confirm-message="A type used by shift requests is kept for the record." data-ui-confirm-accept="Delete">Delete</button></form>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$types) echo hr_empty(6, 'No request types yet.'); ?>
+    </tbody></table></div>
+  </section>
 
-<div class="container mx-auto p-6">
-    <h2 class="hr-card-title">Manage Request Types</h2>
-
-<?php if (!empty($message)): ?>
-    <div class="hr-alert <?= (isset($messageType) && $messageType === 'success') ? 'hr-alert-success' : 'hr-alert-danger' ?>">
-        <?= htmlspecialchars($message) ?>
-    </div>
-<?php endif; ?>
-
-
-    <!-- Add / Edit Form -->
-    <form method="post" class="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-        <input type="hidden" name="action" value="add" id="form_action">
-        <input type="hidden" name="type_id" id="type_id">
-        
-        <div>
-            <label class="hr-label">Type Name</label>
-            <input type="text" name="type_name" id="type_name" required class="hr-input">
-        </div>
-        <div>
-            <label class="hr-label">Description</label>
-            <input type="text" name="description" id="description" class="hr-input">
-        </div>
-        <div class="flex items-center">
-            <input type="checkbox" name="is_active" id="is_active" checked class="mr-2">
-            <label for="is_active">Active</label>
-        </div>
-        <div>
-            <button type="submit" class="ui-button ui-button-primary w-full sm:w-auto" id="form_submit">Add</button>
-        </div>
-    </form>
-
-
-<div class="relative -mx-4 sm:-mx-0">
-    <!-- Mobile scroll hint -->
-  
-
-    <div class="ui-table-scroll">
-        <table class="ui-table min-w-[900px] whitespace-nowrap">
-            <thead>
-                <tr class="text-left">
-                    <th>Type ID</th>
-                    <th>Type Name</th>
-                    <th>Description</th>
-                    <th>Active</th>
-                    <th class="hidden md:table-cell">Created</th>
-                    <th class="hidden md:table-cell">Updated</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                <?php if ($requestTypes): ?>
-                    <?php foreach ($requestTypes as $row): ?>
-                        <tr>
-                            <td><?= htmlspecialchars($row['type_id']) ?></td>
-                            <td><?= htmlspecialchars($row['type_name']) ?></td>
-                            <td><?= htmlspecialchars($row['description']) ?></td>
-
-                            <td>
-                                <?php if ($row['is_active'] == 1): ?>
-                                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">Yes</span>
-                                <?php elseif ($row['is_active'] == 0): ?>
-                                    <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs">No</span>
-                                <?php else: ?>
-                                    <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs">Unknown</span>
-                                <?php endif; ?>
-                            </td>
-
-                            <td class="hidden md:table-cell">
-                                <?= htmlspecialchars($row['created_at']) ?>
-                            </td>
-
-                            <td class="hidden md:table-cell">
-                                <?= htmlspecialchars($row['updated_at']) ?>
-                            </td>
-
-                            <td>
-                                <div class="ui-actions flex items-center gap-2">
-                                    <!-- Edit -->
-                                    <button
-                                        class="ui-action-icon ui-action ui-action-edit editBtn"
-                                        data-id="<?= $row['type_id'] ?>"
-                                        data-name="<?= htmlspecialchars($row['type_name']) ?>"
-                                        data-desc="<?= htmlspecialchars($row['description']) ?>"
-                                        data-active="<?= $row['is_active'] ?>"
-                                     data-ui-action="edit" title="Edit request type" aria-label="Edit request type" type="button">
-                                        <i data-lucide="pencil" aria-hidden="true"></i>
-                                    </button>
-
-                                    <!-- Delete -->
-                                    <button
-                                        class="ui-action-icon ui-action ui-action-delete deleteBtn"
-                                        data-id="<?= $row['type_id'] ?>"
-                                        data-name="<?= htmlspecialchars($row['type_name']) ?>"
-                                     data-ui-action="delete" title="Delete request type" aria-label="Delete request type" type="button">
-                                        <i data-lucide="trash-2" aria-hidden="true"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="7" class="text-yellow-600 text-center">
-                            No request types found in the database.
-                        </td>
-                    </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-
-
-
-<!-- Delete Confirmation Modal -->
-<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="reqType-deleteModal-title">
-  <div id="deleteModalContent" 
-       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="ui-modal-title text-lg font-bold mb-4" id="reqType-deleteModal-title">Are you Sure?</h2>
-    <p id="deleteMessage" class="mb-6 text-gray-600">
-      The selected record will be permanently deleted. Are you sure you want to continue?
-    </p>
-    
-    <div class="ui-modal-footer flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()" 
-              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close="" aria-label="No, Cancel" type="button">
-        No, Cancel
-      </button>
-      <form method="post" id="deleteForm">
-        <input type="hidden" name="action" value="delete">
-        <input type="hidden" name="type_id" id="delete_type_id">
-        <button type="submit" 
-                class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
-          Yes, Delete
-        </button>
+  <aside class="hr-card">
+    <?php if ($editing !== null): $t = $editing ?: ['is_active' => 1]; ?>
+      <div class="hr-card-title"><?= $editing ? 'Edit ' . hr_e($editing['type_name']) : 'New request type' ?> <small><a class="hr-link" href="<?= hr_e(hr_self()) ?>">Close</a></small></div>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="type_id" value="<?= hr_e($t['type_id'] ?? '') ?>">
+        <label class="hr-field"><span>Type name</span><input name="type_name" required maxlength="32" value="<?= hr_e($t['type_name'] ?? '') ?>"></label>
+        <label class="hr-field"><span>Description</span><input name="description" maxlength="255" value="<?= hr_e($t['description'] ?? '') ?>"></label>
+        <label class="hr-check"><input type="checkbox" name="is_active" value="1" <?= (int) $t['is_active'] ? 'checked' : '' ?>> <span>Active (offered when filing a shift request)</span></label>
+        <button class="ui-button ui-button-primary" type="submit">Save request type</button>
       </form>
-    </div>
-  </div>
+    <?php else: ?>
+      <div class="hr-card-title">How request types work</div>
+      <ol class="hr-timeline">
+        <li>Employees choose an <strong>active</strong> type when they file a shift request.</li>
+        <li>Make a type <strong>inactive</strong> to stop offering it; old requests keep it.</li>
+        <li>A type used by a request can't be deleted.</li>
+      </ol>
+      <a class="ui-button ui-button-primary" href="<?= hr_e(hr_self(['edit' => 'new'])) ?>">+ New request type</a>
+    <?php endif; ?>
+  </aside>
 </div>
-
-<script>
-const deleteModal = document.getElementById('deleteModal');
-const deleteForm = document.getElementById('deleteForm');
-const deleteTypeId = document.getElementById('delete_type_id');
-const deleteMessage = document.getElementById('deleteMessage');
-
-document.querySelectorAll('.deleteBtn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const typeId = btn.getAttribute('data-id');
-        const typeName = btn.getAttribute('data-name');
-        deleteTypeId.value = typeId;
-        deleteMessage.textContent = `The request type "${typeName}" will be permanently deleted. Are you sure?`;
-        deleteModal.classList.remove('hidden');
-        setTimeout(() => {
-            document.getElementById('deleteModalContent').classList.remove('scale-95', 'opacity-0');
-        }, 10);
-    });
-});
-
-function closeDeleteModal() {
-    const content = document.getElementById('deleteModalContent');
-    content.classList.add('scale-95', 'opacity-0');
-    deleteModal.classList.add('hidden');
-}
-</script>
-
-<script>
-// Edit button functionality
-document.querySelectorAll('.editBtn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.getElementById('type_id').value = btn.dataset.id;
-        document.getElementById('type_name').value = btn.dataset.name;
-        document.getElementById('description').value = btn.dataset.desc;
-        document.getElementById('is_active').checked = btn.dataset.active == 1;
-        document.getElementById('form_action').value = 'edit';
-        document.getElementById('form_submit').textContent = 'Update';
-    });
-});
-</script>
-
-
 
 <?php hr_shell_close(); ?>
 </div>

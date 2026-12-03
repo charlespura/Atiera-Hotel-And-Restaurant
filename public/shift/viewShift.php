@@ -1,9 +1,10 @@
 <?php
+/**
+ * HR3 Department schedule (schedule.manage, department scope): every employee's shifts, one page at a time
+ * (server-side DataTables). Managers see their own department, HR all departments.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-
-error_reporting(E_ALL);
-if (session_status() === PHP_SESSION_NONE) { session_start(); }
+require_once APP_ROOT . '/app/Support/hr.php';
 require_once APP_ROOT . '/app/Support/datatables.php';
 
 $scheduleScope = hr_scope('schedule.manage');
@@ -88,17 +89,10 @@ $stats = $canView ? (hr_one("SELECT COUNT(*) AS total, COALESCE(SUM(es.work_date
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<?php hr_head('Shift and Schedule | View Shift'); ?>
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      lucide.createIcons();
-    });
-  </script>
-<link rel="stylesheet" href="../assets/css/hr-modules.css">
-</head>
+<?php hr_head('Department schedule'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Shift and Schedule | View Shift', 'shift'); ?>
+<?php hr_shell_open('Shift and schedule', 'shift'); ?>
 
 
 <?php if ($canView): ?>
@@ -120,12 +114,12 @@ $stats = $canView ? (hr_one("SELECT COUNT(*) AS total, COALESCE(SUM(es.work_date
 </div>
 
 <section class="hr-card">
-  <h3 class="hr-card-title">
-    <span class="flex items-center gap-2"><i data-lucide="calendar-days" class="w-5 h-5"></i> Employee Shift Schedule</span>
+  <div class="hr-card-title">
+    Employee shift schedule
     <small>Today's rows are highlighted</small>
-  </h3>
+  </div>
 
-  <form id="vsFilters" class="hr-filters mb-4" onsubmit="return false">
+  <form id="vsFilters" class="hr-filters" onsubmit="return false">
     <label class="hr-field"><span>Date</span><input type="date" name="date"></label>
     <label class="hr-field"><span>Employee</span><input type="search" name="employee" placeholder="Name"></label>
     <label class="hr-field"><span>Shift</span><input type="search" name="shift" placeholder="Code or name"></label>
@@ -133,7 +127,7 @@ $stats = $canView ? (hr_one("SELECT COUNT(*) AS total, COALESCE(SUM(es.work_date
       <select name="status"><option value="">All</option><option value="scheduled">Scheduled</option><option value="rest_day">Rest day</option><option value="completed">Completed</option><option value="absent">Absent</option></select>
     </label>
     <label class="hr-field"><span>Notes</span><input type="search" name="notes" placeholder="Contains…"></label>
-    <button type="reset" id="resetFilters" class="ui-button ui-button-secondary"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset</button>
+    <button type="reset" id="resetFilters" class="ui-button ui-button-secondary">Reset</button>
   </form>
 
   <div class="ui-table-scroll">
