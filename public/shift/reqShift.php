@@ -1,495 +1,220 @@
 <?php
+/**
+ * HR3 Shift requests (schedule.request, own scope). The rules live in app/Support/hr3/shift_requests.php:
+ *   change of rest day, swap with a co-worker (the co-worker accepts first, then the manager), extra shift.
+ *   An employee files for themselves; an approver (schedule.manage, department or all) files for someone in their
+ *   department, and approves or rejects pending requests there, never their own. An approval changes the schedule
+ *   once. Requests are cancelled while pending, never deleted. Tabs: mine, to approve, all of my scope.
+ */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-
-error_reporting(E_ALL);
-?>
-
-<?php
-require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-$accessScope = hr_view_scope('schedule.manage'); // from permissions: 'all', 'department' or 'own'
-$employeeId  = $_SESSION['employee_id'] ?? null;
-
-// Get manager department
-$userDeptId = null;
-if ($accessScope === 'department' && $employeeId) {
-    $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employeeId]);
-}
-$deptFilter = "";
-$deptParams = [];
-if ($accessScope === 'department' && $userDeptId) {
-    $deptFilter = " AND e.department_id = ? ";
-    $deptParams = [(string) $userDeptId];
-}
-
-$requestedId = isset($_GET['id']) ? (string) $_GET['id'] : '';
-$requestFilter = $requestedId !== '' ? " AND r.request_id = ? " : "";
-$requestParams = $requestedId !== '' ? [$requestedId] : [];
-
-// Shift request rules: app/Support/hr3/shift_requests.php (swap needs the co-worker first, change of rest day,
-// extra shift; approve only pending requests of your department, never your own; cancel instead of delete).
+require_once APP_ROOT . '/app/Support/hr.php';
 require_once __DIR__ . '/../../app/Support/hr3/shift_requests.php';
-require_once __DIR__ . '/../../app/Support/form_token.php';
+require_once APP_ROOT . '/app/Support/fin.php'; // erp_tabs(), erp_stat()
+hr_require_any('schedule.request', 'schedule.manage');
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$me = (string) ($_SESSION['employee_id'] ?? '');
+$isApprover = hr_scope_at_least('schedule.manage', 'department');
+$typeLabels = ['day_off' => 'Change of rest day', 'swap' => 'Swap with a co-worker', 'extra_shift' => 'Extra shift'];
+$typeLabel = static fn ($t): string => $typeLabels[hr3sr_type((string) $t)] ?? ucwords(str_replace('_', ' ', (string) $t));
+
+if (hr_is_post()) {
+    hr_csrf_check();
+    $action = hr_in('action');
+    $id = hr_in('request_id');
     $result = null;
-    if (!app_form_token_valid()) {
-        $result = ['ok' => false, 'message' => 'This form expired. Refresh the page and try again.'];
-    } elseif (isset($_POST['submit_request'])) {
+    if ($action === 'file') {
         $result = hr3sr_file([
-            'employee_id' => $accessScope !== 'own' ? (string) ($_POST['employee_id'] ?? $employeeId) : (string) $employeeId,
-            'request_type' => (string) ($_POST['request_type'] ?? ''), 'request_date' => (string) ($_POST['request_date'] ?? ''),
-            'other_date' => (string) ($_POST['other_date'] ?? ''), 'shift_id' => (string) ($_POST['shift_id'] ?? ''),
-            'swap_employee_id' => (string) ($_POST['swap_employee_id'] ?? ''), 'notes' => (string) ($_POST['notes'] ?? ''),
+            'employee_id' => $isApprover ? hr_in('employee_id', $me) : $me,
+            'request_type' => hr_in('request_type'), 'request_date' => hr_in('request_date'),
+            'other_date' => hr_in('other_date'), 'shift_id' => hr_in('shift_id'),
+            'swap_employee_id' => hr_in('swap_employee_id'), 'notes' => mb_substr(hr_in('notes'), 0, 1000),
         ]);
-    } elseif (isset($_POST['approve_request']) || isset($_POST['reject_request'])) {
-        $result = hr3sr_decide((string) ($_POST['request_id'] ?? ''), isset($_POST['approve_request']), (string) ($_POST['review_note'] ?? ''));
-    } elseif (isset($_POST['peer_accept']) || isset($_POST['peer_decline'])) {
-        $result = hr3sr_peer((string) ($_POST['request_id'] ?? ''), isset($_POST['peer_accept']));
-    } elseif (isset($_POST['cancel_request']) || isset($_POST['delete_request'])) {
-        // The old "delete" now cancels pending requests; decided ones stay for the record.
-        $ids = (array) ($_POST['request_id'] ?? []);
+    } elseif ($action === 'approve' || $action === 'reject') {
+        $result = hr3sr_decide($id, $action === 'approve', mb_substr(hr_in('review_note'), 0, 500));
+    } elseif ($action === 'peer_accept' || $action === 'peer_decline') {
+        $result = hr3sr_peer($id, $action === 'peer_accept');
+    } elseif ($action === 'cancel') {
+        // One request, or the ones ticked in the list (pending only; decided ones stay for the record).
+        $ids = array_values(array_filter(array_map('strval', (array) ($_POST['request_ids'] ?? [$id]))));
         $done = 0;
         $last = '';
-        foreach ($ids as $id) {
-            $one = hr3sr_cancel((string) $id);
-            $done += $one['ok'] ? 1 : 0;
-            $last = $one['message'];
+        foreach ($ids as $one) {
+            $r = hr3sr_cancel($one);
+            $done += $r['ok'] ? 1 : 0;
+            $last = $r['message'];
         }
-        $result = ['ok' => $done > 0, 'message' => $done > 0 ? "$done request(s) cancelled." : ($last ?: 'Nothing was cancelled.')];
+        $result = ['ok' => $done > 0, 'message' => $done > 1 ? "$done requests cancelled." : ($last ?: 'Nothing was cancelled.')];
     }
     if ($result) {
-        $_SESSION['flash_message'] = ($result['ok'] ? '✅ ' : '⚠️ ') . $result['message'];
-        header("Location: " . $_SERVER['PHP_SELF']);
-        exit;
+        hr_flash($result['ok'] ? 'success' : 'warning', $result['message'] . (!empty($result['warnings']) ? ' ' . implode(' ', (array) $result['warnings']) : ''));
+    }
+    hr_redirect(hr_in('back') === 'list' || $id === '' || $action === 'file' ? hr_self(['tab' => hr_in('tab') ?: null]) : hr_self(['id' => $id]));
+}
+
+$select = "SELECT r.*, rt.type_name AS request_type, rs.status_name AS status, s.shift_code, s.name AS shift_name, s.start_time, s.end_time,
+                  CONCAT(e.first_name, ' ', e.last_name) AS employee_name, d.name AS department, e.department_id,
+                  CONCAT(w.first_name, ' ', w.last_name) AS swap_name
+             FROM employee_shift_requests r
+             JOIN employees e ON e.employee_id = r.employee_id
+             LEFT JOIN departments d ON d.department_id = e.department_id
+             LEFT JOIN employees w ON w.employee_id = r.swap_employee_id
+             LEFT JOIN shifts s ON s.shift_id = r.shift_id
+             LEFT JOIN request_types rt ON rt.type_id = r.request_type_id
+             LEFT JOIN request_statuses rs ON rs.status_id = r.status_id";
+[$scopeSql, $scopeParams] = hr_scope_filter('schedule.manage', 'e');
+$visible = static function (array $r) use ($me, $isApprover): bool {
+    return (string) $r['employee_id'] === $me || (string) ($r['swap_employee_id'] ?? '') === $me || ($isApprover && hr_can('schedule.manage', hr_target($r)));
+};
+$detail = static function (array $r): string {
+    $parts = [];
+    if (!empty($r['other_date'])) $parts[] = 'Works instead on ' . hr_date($r['other_date']);
+    if (!empty($r['swap_employee_id'])) $parts[] = 'Swap with ' . ($r['swap_name'] ?: 'co-worker') . ' (' . strtolower((string) $r['peer_status']) . ')';
+    return implode(' · ', $parts);
+};
+$shiftText = static fn (array $r): string => $r['shift_id'] ? $r['shift_code'] . ' ' . $r['shift_name'] . ' (' . date('g:i A', strtotime($r['start_time'])) . ' – ' . date('g:i A', strtotime($r['end_time'])) . ')' : '—';
+$waitsForPeer = static fn (array $r): bool => hr3sr_type((string) $r['request_type']) === 'swap' && $r['peer_status'] !== 'Accepted';
+
+$view = null;
+if (hr_get('id') !== '') {
+    $view = hr_one("$select WHERE r.request_id = ?", [hr_get('id')]);
+    if (!$view || !$visible($view)) {
+        hr_forbidden();
     }
 }
 
-// Approved requests are applied when they are approved (reqshift_apply_to_schedule()), not on every page load.
-// Build employee lookup from employee DB
-$employeeLookup = [];
-foreach (hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS fullname FROM employees") as $emp) {
-    $employeeLookup[$emp['employee_id']] = $emp['fullname'];
+$mine = hr_all("$select WHERE r.employee_id = ? OR r.swap_employee_id = ? ORDER BY r.created_at DESC", [$me, $me]);
+$scoped = $isApprover ? hr_all("$select WHERE $scopeSql ORDER BY r.created_at DESC", $scopeParams) : [];
+$toApprove = array_values(array_filter($scoped, static fn ($r) => $r['status'] === 'pending' && (string) $r['employee_id'] !== $me));
+$tabs = ['mine' => ['My requests', count($mine)]];
+if ($isApprover) {
+    $tabs['approve'] = ['To approve', count($toApprove)];
+    $tabs['all'] = ['All requests', null];
 }
+$tab = erp_current_tab($tabs);
+$rows = ['mine' => $mine, 'approve' => $toApprove, 'all' => $scoped][$tab];
+$statBase = $isApprover ? $scoped : $mine;
+$count = static fn (string $s): int => count(array_filter($statBase, static fn ($r) => $r['status'] === $s));
 
-// Fetch requests based on role
-if ($accessScope === 'own') {
-    // For employees: only show their own requests
-    $requestRows = hr_all("
-        SELECT 
-            r.request_id,
-            r.employee_id,
-            r.shift_id,
-            r.request_date,
-            r.other_date,
-            r.swap_employee_id,
-            r.peer_status,
-            r.review_note,
-            r.notes,
-            r.created_at,
-            rt.type_name AS request_type,
-            rs.status_name AS status,
-            s.shift_code,
-            s.name AS shift_name,
-            s.start_time,
-            s.end_time
-        FROM employee_shift_requests r
-        LEFT JOIN shifts s ON r.shift_id = s.shift_id
-        LEFT JOIN request_types rt ON r.request_type_id = rt.type_id
-        LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
-        WHERE r.employee_id = ?
-           OR r.swap_employee_id = ?
-        ORDER BY r.created_at DESC
-    ", [(string) $employeeId, (string) $employeeId]);
-} else {
-    // For Admin/Manager: show filtered requests
-    $requestRows = hr_all("
-        SELECT 
-            r.request_id,
-            r.employee_id,
-            r.shift_id,
-            r.request_date,
-            r.other_date,
-            r.swap_employee_id,
-            r.peer_status,
-            r.review_note,
-            r.notes,
-            r.created_at,
-            rt.type_name AS request_type,
-            rs.status_name AS status,
-            s.shift_code,
-            s.name AS shift_name,
-            s.start_time,
-            s.end_time
-        FROM employee_shift_requests r
-        LEFT JOIN shifts s ON r.shift_id = s.shift_id
-        LEFT JOIN request_types rt ON r.request_type_id = rt.type_id
-        LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
-        LEFT JOIN employees e ON e.employee_id = r.employee_id
-        WHERE 1=1
-            $deptFilter
-            $requestFilter
-        ORDER BY r.created_at DESC
-    ", array_merge($deptParams, $requestParams));
-}
-
-// Fetch employees for dropdown (Admin/Manager only)
-if ($accessScope !== 'own') {
-    $empSql = "
-        SELECT employee_id, CONCAT(first_name,' ',last_name) AS fullname
-        FROM employees
-        WHERE 1=1
-    ";
-    $empParams = [];
-    if ($accessScope === 'department' && $userDeptId) {
-        $empSql .= " AND department_id = ?";
-        $empParams[] = (string) $userDeptId;
+$requestTypes = hr_all('SELECT type_name FROM request_types WHERE is_active = 1 ORDER BY type_name');
+$shifts = hr_all('SELECT shift_id, shift_code, name, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time');
+$coworkers = hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees
+                      WHERE status IN (1, 2) AND department_id = (SELECT department_id FROM employees WHERE employee_id = ?) AND employee_id <> ?
+                      ORDER BY first_name", [$me, $me]);
+$actions = static function (array $r, string $back = '') use ($me, $isApprover, $waitsForPeer): string {
+    $id = hr_e($r['request_id']);
+    $hidden = hr_csrf_field() . '<input type="hidden" name="request_id" value="' . $id . '">' . ($back !== '' ? '<input type="hidden" name="back" value="list"><input type="hidden" name="tab" value="' . hr_e($back) . '">' : '');
+    $html = '';
+    if ($r['status'] !== 'pending') {
+        return '';
     }
-    
-    $empSql .= " ORDER BY first_name, last_name";
-    $employees = hr_all($empSql, $empParams);
-}
-
-// Request Stats for Admin/Manager
-if ($accessScope !== 'own') {
-    // Approved
-    $approvedCount = hr_val("
-        SELECT COUNT(*) AS total 
-        FROM employee_shift_requests r
-        LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
-        WHERE rs.status_name = 'approved'
-    ") ?? 0;
-
-    // Rejected
-    $rejectedCount = hr_val("
-        SELECT COUNT(*) AS total 
-        FROM employee_shift_requests r
-        LEFT JOIN request_statuses rs ON r.status_id = rs.status_id
-        WHERE rs.status_name = 'rejected'
-    ") ?? 0;
-
-    // Pending
-    $pendingCount = hr_val("
-        SELECT COUNT(*) AS total
-        FROM employee_shift_requests r
-        JOIN request_statuses rs ON r.status_id = rs.status_id
-        JOIN employees e ON e.employee_id = r.employee_id
-        WHERE rs.status_name = 'pending'
-            $deptFilter
-    ", $deptParams) ?? 0;
-}
+    if ((string) ($r['swap_employee_id'] ?? '') === $me && $r['peer_status'] === 'Pending') {
+        $html .= '<form method="post" class="hr-inline-form">' . $hidden
+            . '<button class="ui-action ui-action-approve" type="submit" name="action" value="peer_accept">Accept swap</button>'
+            . '<button class="ui-action ui-action-reject" type="submit" name="action" value="peer_decline">Decline</button></form>';
+    }
+    if ($isApprover && (string) $r['employee_id'] !== $me && hr_can('schedule.manage', hr_target($r))) {
+        $html .= $waitsForPeer($r) ? hr_badge('Waiting for co-worker')
+            : '<form method="post" class="hr-inline-form" style="flex-wrap:wrap">' . $hidden
+                . '<input class="hr-input" name="review_note" maxlength="500" placeholder="Note (optional)" aria-label="Note for this decision" style="max-width:160px">'
+                . '<button class="ui-action ui-action-approve" type="submit" name="action" value="approve">Approve</button>'
+                . '<button class="ui-action ui-action-reject" type="submit" name="action" value="reject">Reject</button></form>';
+    }
+    if ((string) $r['employee_id'] === $me || ($isApprover && hr_can('schedule.manage', hr_target($r)))) {
+        $html .= '<form method="post" class="hr-inline-form">' . $hidden . '<input type="hidden" name="action" value="cancel">'
+            . '<button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Cancel this request?" data-ui-confirm-message="The pending request of '
+            . hr_e($r['employee_name']) . ' for ' . hr_e(hr_date($r['request_date'])) . ' will be cancelled." data-ui-confirm-accept="Cancel request">Cancel</button></form>';
+    }
+    return $html;
+};
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<?php hr_head('Shift and Schedule | Request Shift'); ?>
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      lucide.createIcons();
-    });
-  </script>
-  <style>
-    .shift-request-records { min-width: 0; }
-    .shift-request-table td, .shift-request-table th { white-space: nowrap; vertical-align: top; }
-    .shift-request-table .request-employee { min-width: 160px; white-space: normal; }
-    .shift-request-table :is(.request-employee, .request-employee-heading) { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
-    .shift-request-table .request-employee-heading { z-index: 2; background: var(--surface-muted); }
-    .shift-request-table .request-shift { min-width: 180px; white-space: normal; }
-    .shift-request-table .request-notes { min-width: 180px; max-width: 260px; white-space: normal; overflow-wrap: anywhere; }
-    .shift-request-table .request-type { white-space: normal; }
-    .request-sub { display: block; font-size: 12px; color: var(--muted); }
-    .request-note-input { width: 140px; }
-    .shift-request-table .request-highlight > td { background: var(--warning-bg) !important; }
-    .request-highlight { outline: 2px solid var(--warning-text); outline-offset: -2px; }
-  </style>
-<link rel="stylesheet" href="../assets/css/hr-modules.css">
-</head>
+<head><?php hr_head('Shift requests'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Shift and Schedule | Request Shift', 'shift'); ?>
+<?php hr_shell_open('Shift and schedule', 'shift'); ?>
 
+<?php if ($view): $acts = $actions($view); ?>
+<div class="hr-split">
+  <section class="hr-card">
+    <div class="hr-card-title"><?= hr_e($typeLabel($view['request_type'])) ?> · <?= hr_e($view['employee_name']) ?> <small><a class="hr-link" href="<?= hr_e(hr_self()) ?>">Back to shift requests</a></small></div>
+    <dl class="hr-kv">
+      <dt>Status</dt><dd><?= hr_badge(ucfirst((string) $view['status'])) ?></dd>
+      <dt>Employee</dt><dd><?= hr_e($view['employee_name']) ?><?= $view['department'] ? ' · ' . hr_e($view['department']) : '' ?></dd>
+      <dt>Request date</dt><dd><?= hr_e(hr_date($view['request_date'])) ?> (<?= date('l', strtotime($view['request_date'])) ?>)</dd>
+      <dt>Type</dt><dd><?= hr_e($typeLabel($view['request_type'])) ?></dd>
+      <dt>Shift</dt><dd><?= hr_e($shiftText($view)) ?></dd>
+      <?php if ($detail($view) !== ''): ?><dt>Details</dt><dd><?= hr_e($detail($view)) ?></dd><?php endif; ?>
+      <dt>Notes</dt><dd><?= hr_e($view['notes'] ?: '—') ?></dd>
+      <dt>Submitted</dt><dd><?= hr_e(hr_datetime($view['created_at'])) ?></dd>
+      <?php if (!empty($view['approved_at'])): ?><dt>Decided</dt><dd><?= hr_e(hr_datetime($view['approved_at'])) ?></dd><?php endif; ?>
+      <?php if (!empty($view['review_note'])): ?><dt>Decision note</dt><dd><?= hr_e($view['review_note']) ?></dd><?php endif; ?>
+    </dl>
+  </section>
+  <aside class="hr-card">
+    <div class="hr-card-title">Decision</div>
+    <?php if ($acts !== ''): ?><div class="hr-actions"><?= $acts ?></div>
+    <?php else: ?><p class="hr-muted" style="margin:0"><?= $view['status'] === 'pending' ? 'Waiting for the approver.' : 'This request was ' . hr_e($view['status']) . '. Decided requests are kept for the record.' ?></p><?php endif; ?>
+  </aside>
+</div>
+<?php else: ?>
 
-<?php
-$isApprover = $accessScope !== 'own';
-$typeLabels = ['day_off' => 'Change of rest day', 'swap' => 'Swap with a co-worker', 'extra_shift' => 'Extra shift'];
-$typeLabel = static fn ($t): string => $typeLabels[$t] ?? ucwords(str_replace('_', ' ', (string) $t));
-$statusTone = ['pending' => ['Pending', 'hr-badge-warning'], 'approved' => ['Approved', 'hr-badge-success'],
-               'rejected' => ['Rejected', 'hr-badge-danger'], 'cancelled' => ['Cancelled', 'hr-badge-neutral']];
-$requestTypeRows = hr_all("SELECT type_name FROM request_types WHERE is_active = 1 ORDER BY type_name");
-$shiftRows = hr_all("SELECT shift_id, shift_code, name, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time");
-$coworkers = hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees
-                     WHERE status IN (1, 2) AND department_id = (SELECT department_id FROM employees WHERE employee_id = ?) AND employee_id <> ?
-                     ORDER BY first_name", [(string) $employeeId, (string) $employeeId]);
-if (!$isApprover) {
-    $pendingCount = $approvedCount = $rejectedCount = 0;
-    foreach ($requestRows as $r) {
-        $pendingCount += $r['status'] === 'pending' ? 1 : 0;
-        $approvedCount += $r['status'] === 'approved' ? 1 : 0;
-        $rejectedCount += $r['status'] === 'rejected' ? 1 : 0;
-    }
-}
-$flash = $_SESSION['flash_message'] ?? '';
-unset($_SESSION['flash_message']);
-?>
-        <?php if ($flash !== ''): $flashOk = str_starts_with($flash, '✅'); ?>
-          <div class="hr-alert <?= $flashOk ? 'hr-alert-success' : 'hr-alert-warning' ?>"><?= htmlspecialchars(trim(preg_replace('/^(✅|⚠️)\s*/u', '', $flash))) ?></div>
-        <?php endif; ?>
-
-        <div class="hr-grid hr-grid-3">
-          <div class="hr-stat"><div class="hr-stat-label">Pending</div><div class="hr-stat-value"><?= (int) $pendingCount ?></div><div class="hr-stat-note"><?= $isApprover ? 'Waiting for a decision' : 'Your requests in review' ?></div></div>
-          <div class="hr-stat"><div class="hr-stat-label">Approved</div><div class="hr-stat-value"><?= (int) $approvedCount ?></div><div class="hr-stat-note">Applied to the schedule</div></div>
-          <div class="hr-stat"><div class="hr-stat-label">Rejected</div><div class="hr-stat-value"><?= (int) $rejectedCount ?></div><div class="hr-stat-note">Kept for the record</div></div>
-        </div>
-
-        <section class="hr-card">
-          <h3 class="hr-card-title">
-            <span class="flex items-center gap-2"><i data-lucide="calendar-plus" class="w-5 h-5"></i> New shift request</span>
-            <small>Swaps need the co-worker's OK first, then the manager's</small>
-          </h3>
-          <form method="post" class="hr-form">
-            <?= app_form_token_field() ?>
-            <div class="hr-form-row">
-              <?php if ($isApprover): ?>
-                <label class="hr-field"><span>Employee</span>
-                  <select name="employee_id" required>
-                    <option value="">Select employee</option>
-                    <?php foreach ($employees as $e): ?>
-                      <option value="<?= htmlspecialchars($e['employee_id']) ?>"><?= htmlspecialchars($e['fullname']) ?></option>
-                    <?php endforeach; ?>
-                  </select>
-                </label>
-              <?php else: ?>
-                <input type="hidden" name="employee_id" value="<?= htmlspecialchars((string) $employeeId) ?>">
-              <?php endif; ?>
-              <label class="hr-field"><span>Request date</span><input type="date" name="request_date" required></label>
-              <label class="hr-field"><span>Request type</span>
-                <select name="request_type" id="request_type" required onchange="toggleShiftSelect()">
-                  <option value="">Select type</option>
-                  <?php foreach ($requestTypeRows as $rt): ?>
-                    <option value="<?= htmlspecialchars($rt['type_name']) ?>"><?= htmlspecialchars($typeLabel($rt['type_name'])) ?></option>
-                  <?php endforeach; ?>
-                </select>
-              </label>
-              <label class="hr-field" id="shift_select_wrapper"><span>Shift</span>
-                <select name="shift_id">
-                  <option value="">Select shift (if applicable)</option>
-                  <?php foreach ($shiftRows as $sh): ?>
-                    <option value="<?= htmlspecialchars($sh['shift_id']) ?>"><?= htmlspecialchars($sh['shift_code'] . ' – ' . $sh['name'] . ' (' . date('g:i A', strtotime($sh['start_time'])) . ' – ' . date('g:i A', strtotime($sh['end_time'])) . ')') ?></option>
-                  <?php endforeach; ?>
-                </select>
-              </label>
-              <label class="hr-field request-extra" data-for="day_off"><span>Work instead on (same week)</span>
-                <input type="date" name="other_date" min="<?= date('Y-m-d') ?>">
-                <small>To be absent without working another day, file leave instead.</small>
-              </label>
-              <label class="hr-field request-extra" data-for="swap"><span>Swap with</span>
-                <select name="swap_employee_id">
-                  <option value="">Select co-worker</option>
-                  <?php foreach ($coworkers as $mate): ?>
-                    <option value="<?= htmlspecialchars($mate['employee_id']) ?>"><?= htmlspecialchars($mate['name']) ?></option>
-                  <?php endforeach; ?>
-                </select>
-                <small>Your co-worker accepts the swap first, then your manager approves it.</small>
-              </label>
-            </div>
-            <label class="hr-field"><span>Notes</span><textarea name="notes" rows="2" placeholder="Reason or details for the approver"></textarea></label>
-            <div class="hr-actions" style="justify-content: flex-end">
-              <button type="submit" name="submit_request" class="ui-button ui-button-primary"><i data-lucide="send" class="w-4 h-4"></i> Submit request</button>
-            </div>
-          </form>
-        </section>
-
-        <section class="hr-card shift-request-records">
-          <h3 class="hr-card-title" id="shift-requests-title">
-            <span class="flex items-center gap-2"><i data-lucide="list-checks" class="w-5 h-5"></i> <?= $isApprover ? 'Submitted requests' : 'My shift requests' ?></span>
-            <?php if ($isApprover): ?>
-              <button id="bulkDeleteBtn" onclick="showDeleteModal()" class="ui-action ui-action-delete hidden" data-ui-action="delete" data-ui-action-variant="label" type="button"><i data-lucide="x-circle" aria-hidden="true"></i> Cancel selected</button>
-            <?php endif; ?>
-          </h3>
-
-          <div class="ui-table-scroll" role="region" aria-labelledby="shift-requests-title" tabindex="0">
-            <table id="shiftRequestTable" class="shift-request-table ui-table">
-              <thead>
-                <tr>
-                  <?php if ($isApprover): ?><th style="width: 36px"><input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)" aria-label="Select all shift requests"></th><?php endif; ?>
-                  <th class="request-employee-heading">Employee</th>
-                  <th>Request date</th>
-                  <th>Type</th>
-                  <th>Shift</th>
-                  <th>Details</th>
-                  <th>Status</th>
-                  <th>Submitted</th>
-                  <th class="ui-table-actions-heading">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-              <?php if (!$requestRows): ?>
-                <?= hr_empty($isApprover ? 9 : 8, 'No requests submitted yet.') ?>
-              <?php endif; ?>
-              <?php foreach ($requestRows as $row):
-                  $name = $employeeLookup[$row['employee_id']] ?? 'Unknown';
-                  $isHighlighted = $requestedId && $row['request_id'] === $requestedId;
-                  [$stLabel, $stTone] = $statusTone[$row['status']] ?? ['Unknown', 'hr-badge-neutral'];
-                  $details = [];
-                  if (!empty($row['other_date'])) $details[] = 'Works instead on ' . date('M j, Y', strtotime($row['other_date']));
-                  if (!empty($row['swap_employee_id'])) $details[] = 'Swap with ' . ($employeeLookup[$row['swap_employee_id']] ?? 'co-worker') . ' (' . strtolower((string) $row['peer_status']) . ')';
-                  if (!empty($row['notes'])) $details[] = $row['notes'];
-                  $isMine = (string) $row['employee_id'] === (string) $employeeId;
-                  $isPeer = (string) ($row['swap_employee_id'] ?? '') === (string) $employeeId;
-                  $waitsForPeer = $row['request_type'] === 'swap' && $row['peer_status'] !== 'Accepted';
-                  $canCancel = $row['status'] === 'pending' && ($isMine || $isApprover);
-              ?>
-                <tr class="<?= $isHighlighted ? 'request-highlight' : '' ?>">
-                  <?php if ($isApprover): ?>
-                    <td class="text-center">
-                      <?php if ($row['status'] === 'pending'): ?>
-                        <input type="checkbox" class="request_checkbox" value="<?= htmlspecialchars($row['request_id']) ?>" onchange="toggleBulkButton()" aria-label="Select request from <?= htmlspecialchars($name) ?>">
-                      <?php endif; ?>
-                    </td>
-                  <?php endif; ?>
-                  <td class="request-employee"><strong><?= htmlspecialchars($name) ?></strong></td>
-                  <td><?= date('M j, Y', strtotime($row['request_date'])) ?><span class="request-sub"><?= date('l', strtotime($row['request_date'])) ?></span></td>
-                  <td class="request-type"><?= htmlspecialchars($typeLabel($row['request_type'])) ?></td>
-                  <td class="request-shift">
-                    <?php if ($row['shift_id']): ?>
-                      <strong><?= htmlspecialchars($row['shift_code']) ?></strong> <?= htmlspecialchars($row['shift_name']) ?>
-                      <span class="request-sub"><?= date('g:i A', strtotime($row['start_time'])) ?> – <?= date('g:i A', strtotime($row['end_time'])) ?></span>
-                    <?php else: ?><span class="hr-muted">—</span><?php endif; ?>
-                  </td>
-                  <td class="request-notes">
-                    <?= $details ? htmlspecialchars(implode(' · ', $details)) : '<span class="hr-muted">—</span>' ?>
-                    <?php if (!empty($row['review_note'])): ?><span class="request-sub"><i data-lucide="message-square" class="w-3 h-3 inline"></i> <?= htmlspecialchars($row['review_note']) ?></span><?php endif; ?>
-                  </td>
-                  <td><span class="hr-badge <?= $stTone ?>"><?= $stLabel ?></span></td>
-                  <td style="color: var(--muted)"><?= date('M j, Y', strtotime($row['created_at'])) ?><span class="request-sub"><?= date('g:i A', strtotime($row['created_at'])) ?></span></td>
-                  <td class="request-actions">
-                    <div class="ui-actions hr-actions">
-                      <?php if ($row['status'] === 'pending' && $isPeer && $row['peer_status'] === 'Pending'): ?>
-                        <form method="POST" class="hr-inline-form">
-                          <?= app_form_token_field() ?>
-                          <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
-                          <button type="submit" name="peer_accept" class="ui-action ui-action-approve">Accept swap</button>
-                          <button type="submit" name="peer_decline" class="ui-action ui-action-reject">Decline</button>
-                        </form>
-                      <?php endif; ?>
-                      <?php if ($row['status'] === 'pending' && $isApprover && !$isMine): ?>
-                        <?php if ($waitsForPeer): ?>
-                          <span class="hr-badge hr-badge-info">Waiting for co-worker</span>
-                        <?php else: ?>
-                          <form method="POST" class="hr-inline-form">
-                            <?= app_form_token_field() ?>
-                            <input type="hidden" name="request_id" value="<?= htmlspecialchars($row['request_id']) ?>">
-                            <input type="text" name="review_note" maxlength="500" placeholder="Note (optional)" aria-label="Note for this decision" class="hr-input request-note-input">
-                            <button type="submit" name="approve_request" class="ui-action ui-action-approve" title="Approve shift request"><i data-lucide="check" aria-hidden="true"></i> Approve</button>
-                            <button type="submit" name="reject_request" class="ui-action ui-action-reject" title="Reject shift request"><i data-lucide="x" aria-hidden="true"></i> Reject</button>
-                          </form>
-                        <?php endif; ?>
-                      <?php endif; ?>
-                      <?php if ($canCancel): ?>
-                        <form method="POST" class="hr-inline-form">
-                          <?= app_form_token_field() ?>
-                          <input type="hidden" name="request_id[]" value="<?= htmlspecialchars($row['request_id']) ?>">
-                          <button type="submit" name="cancel_request" class="ui-action ui-action-delete" title="Cancel shift request"
-                                  data-ui-confirm="Cancel this request?" data-ui-confirm-message="The pending request of <?= htmlspecialchars($name) ?> for <?= date('M j, Y', strtotime($row['request_date'])) ?> will be cancelled." data-ui-confirm-accept="Cancel request">Cancel</button>
-                        </form>
-                      <?php endif; ?>
-                      <?php if (!$canCancel && !($row['status'] === 'pending' && $isPeer)): ?><span class="hr-muted">—</span><?php endif; ?>
-                    </div>
-                  </td>
-                </tr>
-              <?php endforeach; ?>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      <?php hr_shell_close(); ?>
-  </div>
-
-<!-- Bulk cancel confirmation -->
-<div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal="" role="dialog" aria-modal="true" aria-labelledby="reqShift-deleteModal-title">
-  <div id="deleteModalContent" class="ui-modal-panel bg-white rounded-lg shadow-xl w-96 p-6 transform transition-all duration-300 scale-95 opacity-0">
-    <div class="flex items-center justify-center mb-4">
-      <div class="hr-badge hr-badge-danger"><i data-lucide="x-circle" class="h-8 w-8 text-red-600"></i></div>
-    </div>
-    <h2 class="ui-modal-title text-xl font-bold text-center mb-2" id="reqShift-deleteModal-title">Cancel requests?</h2>
-    <p id="deleteMessage" class="text-center text-gray-600 mb-6"></p>
-    <form method="POST" id="bulkDeleteForm" class="flex justify-center space-x-3">
-      <?= app_form_token_field() ?>
-      <div id="bulkInputs"></div>
-      <button type="button" onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-6 py-2" data-ui-modal-close="" aria-label="Keep them">Keep them</button>
-      <button type="submit" name="cancel_request" class="ui-button ui-button-danger px-6 py-2">Yes, cancel</button>
-    </form>
-  </div>
+<div class="hr-grid hr-grid-3">
+  <?= erp_stat('Pending', (string) $count('pending'), $isApprover ? 'Waiting for a decision' : 'Your requests in review') ?>
+  <?= erp_stat('Approved', (string) $count('approved'), 'Applied to the schedule') ?>
+  <?= erp_stat('Rejected', (string) $count('rejected'), 'Kept for the record') ?>
 </div>
 
-<script>
-function toggleShiftSelect() {
-    const type = document.getElementById('request_type').value;
-    // Shift: for an extra shift, and for the day worked instead in a change of rest day.
-    document.getElementById('shift_select_wrapper').style.display = (type === 'swap' || type === '') ? 'none' : '';
-    document.querySelectorAll('.request-extra').forEach(el => { el.style.display = el.dataset.for === type ? '' : 'none'; });
-}
-toggleShiftSelect();
+<div class="hr-split hr-split-form">
+  <section class="hr-card">
+    <div class="hr-card-title"><?= hr_e($tabs[$tab][0]) ?>
+      <?php if ($tab !== 'mine'): ?><small><button class="ui-action ui-action-delete" type="submit" form="bulkCancel" data-ui-confirm="Cancel the ticked requests?" data-ui-confirm-message="Ticked pending requests are cancelled. Decided requests are kept for the record." data-ui-confirm-accept="Cancel requests">Cancel ticked</button></small><?php endif; ?></div>
+    <?= erp_tabs($tabs, $tab) ?>
+    <?php if ($tab !== 'mine'): ?><form method="post" id="bulkCancel"><?= hr_csrf_field() ?><input type="hidden" name="action" value="cancel"><input type="hidden" name="back" value="list"><input type="hidden" name="tab" value="<?= hr_e($tab) ?>"></form><?php endif; ?>
+    <div class="ui-table-scroll"><table class="ui-table"><thead><tr>
+      <?php if ($tab !== 'mine'): ?><th></th><?php endif; ?><th>Employee</th><th>Request date</th><th>Type</th><th>Shift</th><th>Details</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody>
+    <?php foreach ($rows as $r): ?>
+      <tr>
+        <?php if ($tab !== 'mine'): ?><td data-label=""><?php if ($r['status'] === 'pending'): ?><input type="checkbox" name="request_ids[]" form="bulkCancel" value="<?= hr_e($r['request_id']) ?>" aria-label="Tick the request of <?= hr_e($r['employee_name']) ?>"><?php endif; ?></td><?php endif; ?>
+        <td data-label="Employee"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $r['request_id']])) ?>"><strong><?= hr_e($r['employee_name']) ?></strong></a><?= $r['department'] ? '<br><small class="hr-muted">' . hr_e($r['department']) . '</small>' : '' ?></td>
+        <td data-label="Request date" data-order="<?= hr_e($r['request_date']) ?>"><?= hr_e(hr_date($r['request_date'])) ?><br><small class="hr-muted"><?= date('l', strtotime($r['request_date'])) ?></small></td>
+        <td data-label="Type"><?= hr_e($typeLabel($r['request_type'])) ?></td>
+        <td data-label="Shift"><?= hr_e($shiftText($r)) ?></td>
+        <td data-label="Details"><?= hr_e(trim($detail($r) . ($r['notes'] ? ' · ' . $r['notes'] : ''), ' ·') ?: '—') ?><?= $r['review_note'] ? '<br><small class="hr-muted">Note: ' . hr_e($r['review_note']) . '</small>' : '' ?></td>
+        <td data-label="Status"><?= hr_badge(ucfirst((string) $r['status'])) ?></td>
+        <td data-label="Submitted" data-order="<?= hr_e($r['created_at']) ?>"><?= hr_e(hr_datetime($r['created_at'])) ?></td>
+        <td data-label=""><div class="hr-actions"><?= $actions($r, $tab) ?></div></td>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$rows) echo hr_empty($tab !== 'mine' ? 9 : 8, $tab === 'approve' ? 'Nothing waiting for your decision.' : 'No shift requests yet.'); ?>
+    </tbody></table></div>
+  </section>
 
-<?php if ($isApprover): ?>
-// DataTables takes rows on other pages out of the document, so the checkboxes are read from the
-// DataTable itself; select all covers every row that matches the current search, on every page.
-function requestBoxes(searchedOnly) {
-    const table = document.getElementById('shiftRequestTable');
-    if (!table) return $();
-    const rows = $.fn.dataTable && $.fn.dataTable.isDataTable(table)
-        ? $(table).DataTable().rows(searchedOnly ? { search: 'applied' } : undefined).nodes()
-        : table.tBodies[0].rows;
-    return $(rows).find('.request_checkbox');
-}
-function toggleSelectAll(source) {
-    requestBoxes(true).prop('checked', source.checked);
-    toggleBulkButton();
-}
-function toggleBulkButton() {
-    const all = requestBoxes(false);
-    const selected = all.filter(':checked').length;
-    const btn = document.getElementById('bulkDeleteBtn');
-    btn.classList.toggle('hidden', selected === 0);
-    btn.lastChild.textContent = selected ? ` Cancel selected (${selected})` : ' Cancel selected';
-    const head = document.getElementById('selectAll');
-    if (head) head.checked = selected > 0 && selected === all.length;
-}
-function showDeleteModal() {
-    const ids = requestBoxes(false).filter(':checked').map((_, cb) => cb.value).get();
-    if (!ids.length) return;
-    const box = document.getElementById('bulkInputs');
-    box.innerHTML = '';
-    ids.forEach(id => {
-        const input = document.createElement('input');
-        input.type = 'hidden'; input.name = 'request_id[]'; input.value = id;
-        box.appendChild(input);
-    });
-    document.getElementById('deleteMessage').textContent = ids.length === 1
-        ? 'The selected pending request will be cancelled. Decided requests are kept for the record.'
-        : `The ${ids.length} selected pending requests will be cancelled. Decided requests are kept for the record.`;
-    document.getElementById('deleteModal').classList.remove('hidden');
-    setTimeout(() => {
-        const c = document.getElementById('deleteModalContent');
-        c.classList.remove('scale-95', 'opacity-0');
-        c.classList.add('scale-100', 'opacity-100');
-    }, 10);
-}
-function closeDeleteModal() {
-    const c = document.getElementById('deleteModalContent');
-    c.classList.remove('scale-100', 'opacity-100');
-    c.classList.add('scale-95', 'opacity-0');
-    document.getElementById('deleteModal').classList.add('hidden');
-}
+  <aside class="hr-card">
+    <div class="hr-card-title">New shift request <small>Swaps need the co-worker's OK first</small></div>
+    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="file">
+      <?php if ($isApprover): ?>
+        <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_employee_options('schedule.manage', $me) ?></select></label>
+      <?php endif; ?>
+      <div class="hr-form-row">
+        <label class="hr-field"><span>Request date</span><input type="date" name="request_date" required></label>
+        <label class="hr-field"><span>Request type</span><select name="request_type" required><option value="">Select type</option>
+          <?php foreach ($requestTypes as $t): ?><option value="<?= hr_e($t['type_name']) ?>"><?= hr_e($typeLabel($t['type_name'])) ?></option><?php endforeach; ?></select></label>
+      </div>
+      <label class="hr-field"><span>Shift (extra shift, or the day worked instead)</span><select name="shift_id"><option value="">No shift</option>
+        <?php foreach ($shifts as $s): ?><option value="<?= hr_e($s['shift_id']) ?>"><?= hr_e($shiftText($s)) ?></option><?php endforeach; ?></select></label>
+      <label class="hr-field"><span>Work instead on (change of rest day, same week)</span><input type="date" name="other_date" min="<?= date('Y-m-d') ?>"></label>
+      <label class="hr-field"><span>Swap with (swap only)</span><select name="swap_employee_id"><option value="">Select co-worker</option>
+        <?php foreach ($coworkers as $c): ?><option value="<?= hr_e($c['employee_id']) ?>"><?= hr_e($c['name']) ?></option><?php endforeach; ?></select></label>
+      <label class="hr-field"><span>Notes</span><textarea name="notes" rows="2" maxlength="1000" placeholder="Reason or details for the approver"></textarea></label>
+      <p class="hr-muted" style="margin:0">To be absent without working another day, file leave instead.<?= $isApprover ? ' A request you file for someone else is approved at once.' : '' ?></p>
+      <button class="ui-button ui-button-primary" type="submit">Submit request</button>
+    </form>
+  </aside>
+</div>
 <?php endif; ?>
-</script>
 
+<?php hr_shell_close(); ?>
+</div>
 </body>
 </html>
