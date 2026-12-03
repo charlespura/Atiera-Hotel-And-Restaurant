@@ -153,6 +153,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `shift/statusType.php`
 - `shift/holiday.php`
 - `shift/download_calendar.php` (My schedule as a calendar file: published weeks only, as on the page)
+- `shift/calendar_feed.php` (the private calendar link for Google Calendar and phones, no sign-in: a random secret per employee, published weeks only, reset on My schedule; `app/Support/hr3/calendar.php`)
 - `shift/pdfreport.php` (shift report of one position's week, for schedule managers; print or PDF)
 - `shift/exportpdf.php` (that report as a PDF)
 - `shift/discord_callback.php` (Connect with Discord: links the signed-in employee, `app/Support/hr3/discord.php`)
@@ -249,7 +250,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Event-type configuration.
 - Expense-type configuration.
 - Claims budget summary page.
-- Department budget summary create, update, and delete in `claimsSummary.php`.
+- Department budget summary read, create, update, and delete in `claimsSummary.php` (JSON), behind the same claims lock as the Budget summary page: password or NFC check in the last five minutes and *Show amounts*.
 - Claim filters (name, reference, department, event, status, dates, amount, age, currency) on Claims to review.
 - Extra security for viewing amounts:
   - password verification

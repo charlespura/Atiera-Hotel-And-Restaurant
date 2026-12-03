@@ -7,7 +7,8 @@
  *     by HR, rest-day work marked for payroll), and tells the employee once per week (hr3_schedule_changed()).
  *     Quick fill gives one value to the ticked employees on the ticked days; Copy previous week repeats last week.
  *     Approved whole-day leave and unpaid holidays are locked. Department managers see their own department only.
- *   Everyone else: their own month, published weeks only (app/Support/hr3/roster.php), with calendar export.
+ *   Everyone else: their own month, published weeks only (app/Support/hr3/roster.php), with calendar export and a
+ *     private calendar link for Google Calendar or a phone (app/Support/hr3/calendar.php); Reset link makes a new one.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php';
@@ -15,6 +16,7 @@ require_once APP_ROOT . '/app/Support/fin.php'; // erp_stat()
 require_once APP_ROOT . '/app/Support/hr3/time.php';
 require_once APP_ROOT . '/app/Support/hr3/notifications.php'; // schedule change messages
 require_once APP_ROOT . '/app/Support/hr3/roster.php';
+require_once APP_ROOT . '/app/Support/hr3/calendar.php'; // calendar file and private calendar link
 require_once APP_ROOT . '/app/Support/hr3/discord.php'; // Connect with Discord
 require_once __DIR__ . '/../../config/heartbeat.php';
 hr_require_any('schedule.view', 'schedule.manage');
@@ -96,6 +98,17 @@ if ($isManager) {
     if ($department !== '' && !hr_val('SELECT 1 FROM departments WHERE department_id = ?', [$department])) {
         $department = '';
     }
+}
+
+// ---------- My schedule: a new private calendar link (the old one stops working) ----------
+if (hr_is_post() && hr_in('action') === 'reset_calendar_link') {
+    hr_csrf_check();
+    if ($me === '' || !hr3_calendar_feed_url($me, true)) {
+        hr_forbidden('There is no calendar link to reset.');
+    }
+    hr_audit('hr3.calendar_link.reset', ['description' => 'Reset their private calendar link']);
+    hr_flash('success', 'Your calendar link was reset. Add it to your calendar again: the old link no longer works.');
+    hr_redirect(hr_self());
 }
 
 // ---------- Manager: save the grid, quick fill, copy the previous week ----------
@@ -251,7 +264,7 @@ if ($isManager) {
                                            WHERE h.holiday_date BETWEEN ? AND ? AND h.status = 'Active'", [$monthStart, $monthEnd]), null, 'holiday_date');
     $allShifts = array_column(hr_all('SELECT shift_id, shift_code, name, start_time, end_time FROM shifts'), null, 'shift_id');
     $icsUrl = app_url('/shift/download_calendar.php') . '?' . http_build_query(['employee_id' => $me, 'month' => $month, 'year' => $year]);
-    $absoluteIcs = (app_auth_https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $icsUrl;
+    $feedUrl = $me !== '' ? hr3_calendar_feed_url($me) : null; // null until the calendar_feed migration is imported
     $prev = date('Y-m', strtotime("$monthStart -1 month"));
     $next = date('Y-m', strtotime("$monthStart +1 month"));
 }
@@ -372,9 +385,21 @@ if ($isManager) {
   <?php endif; ?>
   <div class="hr-actions" style="margin-bottom:12px">
     <a class="ui-button ui-button-primary" href="<?= hr_e($icsUrl) ?>">Download ICS file</a>
-    <a class="ui-button ui-button-secondary" href="<?= hr_e('https://calendar.google.com/calendar/r?cid=' . rawurlencode($absoluteIcs)) ?>" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>
-    <a class="ui-button ui-button-secondary" href="<?= hr_e(preg_replace('/^https?:/', 'webcal:', $absoluteIcs)) ?>">Sync to device</a>
+    <?php if ($feedUrl): $webcal = preg_replace('/^https?:/', 'webcal:', $feedUrl); ?>
+      <a class="ui-button ui-button-secondary" href="<?= hr_e('https://calendar.google.com/calendar/render?cid=' . rawurlencode($webcal)) ?>" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>
+      <a class="ui-button ui-button-secondary" href="<?= hr_e($webcal) ?>">Sync to device</a>
+    <?php endif; ?>
   </div>
+  <?php if ($feedUrl): ?>
+    <details style="margin-bottom:12px">
+      <summary class="hr-muted">Your private calendar link</summary>
+      <p class="hr-muted">Google Calendar and your phone read your published schedule (last month to two months ahead) from this link and update it by themselves. Anyone who has the link can see your schedule, so do not share it. If you did, reset it.</p>
+      <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="reset_calendar_link">
+        <input class="ui-input" type="text" readonly value="<?= hr_e($feedUrl) ?>" aria-label="Private calendar link" onfocus="this.select()" style="min-width:320px">
+        <button class="ui-button ui-button-secondary" type="submit" onclick="return confirm('Reset your calendar link? Calendars that use the old link stop updating.')">Reset link</button>
+      </form>
+    </details>
+  <?php endif; ?>
   <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr>
     <?php foreach (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as $wd): ?><th><?= $wd ?></th><?php endforeach; ?></tr></thead><tbody>
     <?php
