@@ -24,6 +24,8 @@ Built on 2026-12-02. Guests order from their own phone by scanning a QR code on 
 4. **The guest follows it.** The status link (`…&o=<secret>`) shows **Received → Preparing → Ready / On the way → Served / Delivered**, from the kitchen display and POS statuses, and refreshes itself. Dishes the restaurant voids show as removed.
 5. **Billing is unchanged.** The server closes the bill in the POS: paid at the table, or **Charge to room** for room service (the bill already carries the stay). Revenue, service charge, VAT, recipe stock and cost of sales post exactly as for any POS sale ([core1-core2-log2.md](core1-core2-log2.md)).
 
+Self-service kiosks in the lobby or restaurant use the same queue: their orders arrive under *Incoming* as "Kiosk · <name>", and each opens its own POS bill that the guest pays at the counter. See [kiosk.md](kiosk.md).
+
 ## Settings (`erp_settings`)
 
 | Key | Default | Meaning |
