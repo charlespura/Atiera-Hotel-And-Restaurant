@@ -194,6 +194,77 @@ test('feedback sends an authenticated vote once and handles expired ownership wi
     assert.equal(old.children[0].children[1].disabled, true);
 });
 
+test('after Incorrect, the reason form shares the answer only when the unticked box is ticked', async () => {
+    const sent = [];
+    const reply = {ok: true, status: 200, json: async () => ({success: true})};
+    const { appendChatFeedback } = renderer('/AtieraHotelAndRestaurant', 'all', async (url, options) => { sent.push(new URLSearchParams(options.body)); return reply; });
+    const container = new Element('div');
+    appendChatFeedback(container, 'c'.repeat(32));
+    await container.children[0].children[2].listeners.click(); // Incorrect
+    assert.equal(sent[0].get('rating'), 'incorrect');
+    const form = container.children[1];
+    assert.equal(form.className, 'chatbot-feedback-detail');
+    const [, reason, note, shareLabel, buttons] = form.children;
+    const share = shareLabel.children[0];
+    const [send, skip, status] = buttons.children;
+    assert.equal(share.checked, false, 'Sharing must start unticked.');
+    assert.match(shareLabel.children[1].textContent, /hidden.*deleted after 90 days/);
+    assert.deepEqual(reason.children.map(option => option.value), ['', 'wrong_data', 'misunderstood', 'missing_policy', 'wrong_action', 'other']);
+    await send.listeners.click();
+    assert.equal(sent.length, 1, 'No reason chosen: nothing is sent.');
+    assert.equal(status.textContent, 'Choose a reason first.');
+    reason.value = 'missing_policy'; note.value = 'It is in the handbook';
+    await send.listeners.click();
+    assert.equal(sent[1].get('action'), 'feedback_detail');
+    assert.equal(sent[1].get('reason'), 'missing_policy');
+    assert.equal(sent[1].get('note'), 'It is in the handbook');
+    assert.equal(sent[1].get('share'), '0');
+    assert.match(status.textContent, /not shared/);
+    assert.equal(send.disabled, true);
+    assert.equal(skip.listeners.click(), undefined);
+    assert.notEqual(form.hidden, true, 'A sent form stays visible with its thank-you.');
+
+    const shared = [];
+    const view = renderer('/AtieraHotelAndRestaurant', 'all', async (url, options) => { shared.push(new URLSearchParams(options.body)); return reply; });
+    const other = new Element('div');
+    view.appendChatFeedback(other, 'd'.repeat(32));
+    await other.children[0].children[2].listeners.click();
+    const detail = other.children[1];
+    detail.children[1].value = 'wrong_data';
+    detail.children[3].children[0].checked = true;
+    await detail.children[4].children[0].listeners.click();
+    assert.equal(shared[1].get('share'), '1');
+    assert.match(detail.children[4].children[2].textContent, /Shared for review/);
+
+    const skipped = new Element('div');
+    view.appendChatFeedback(skipped, 'e'.repeat(32));
+    await skipped.children[0].children[2].listeners.click();
+    skipped.children[1].children[4].children[1].listeners.click();
+    assert.equal(skipped.children[1].hidden, true);
+
+    const helpful = new Element('div');
+    view.appendChatFeedback(helpful, 'f'.repeat(32));
+    await helpful.children[0].children[1].listeners.click();
+    assert.equal(helpful.children.length, 1, 'Helpful asks nothing more.');
+});
+
+test('a too-old answer cannot be shared but its reason can still be sent', async () => {
+    let calls = 0;
+    const view = renderer('/AtieraHotelAndRestaurant', 'all', async () => (++calls === 1
+        ? {ok: true, status: 200, json: async () => ({success: true})}
+        : {ok: false, status: 410, json: async () => ({success: false, error: 'This answer is too old to share. Send it without sharing, or ask again.'})}));
+    const container = new Element('div');
+    view.appendChatFeedback(container, 'a'.repeat(32));
+    await container.children[0].children[2].listeners.click();
+    const form = container.children[1];
+    form.children[1].value = 'other';
+    form.children[3].children[0].checked = true;
+    await form.children[4].children[0].listeners.click();
+    assert.match(form.children[4].children[2].textContent, /too old to share/);
+    assert.equal(form.children[3].children[0].checked, false);
+    assert.equal(form.children[4].children[0].disabled, false, 'It can be sent again without sharing.');
+});
+
 test('chatbot keeps invented external URLs and unknown or malformed paths as plain text', () => {
     const { linkify, verifiedChatUrl } = renderer();
     for (const value of [

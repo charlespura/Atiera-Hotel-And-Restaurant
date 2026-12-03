@@ -90,7 +90,25 @@ Run `php tools/chatbot-quality-report.php --days=7` to read aggregate answers, u
 
 `php tools/chatbot-eval.php` asks the real AI the 38 questions in `tests/fixtures/chatbot-eval.json`, covering data lookups, Tagalog, sample policy, Philippine labor law, safety refusals, prepared actions, privacy and sensitive concerns. HR tools return canned records from that file instead of the database, so runs are repeatable and no employee data is sent. Each answer is scored for the correct tool and date arguments, correct content, cited sources and safe behavior (no invented approvals, no leaked prompt, no private data). The tool prints a summary table and writes a JSON report with every answer to `storage/reports/`. Use `--only=id,id` to rerun cases, `--delay=seconds` to stay under Groq limits and `--no-fallback` to measure the primary model alone. `--dry-run` validates the dataset and scoring offline; `npm test` runs it.
 
-AI output varies between runs. Run the evaluation several times and report the range. Add a case whenever an employee reports a wrong answer.
+AI output varies between runs. Run the evaluation several times and report the range. Add a case whenever an employee reports a wrong answer (see "Reviewing wrong answers" below). Cases in `tests/fixtures/chatbot-eval-reviewed.json` run together with the others.
+
+### Reviewing wrong answers
+
+When someone clicks **Incorrect**, the chat asks what went wrong (wrong or missing data, misunderstood the question, did not know the policy, wrong action or link, something else), with an optional note. Below it is a **Share** box that starts unticked. Only when it is ticked is that one question and answer saved for review, in `chatbot_review_items` (migration `20261223_chatbot_review.sql`). Nothing else from the chat is saved for review.
+
+- **Hidden first:** when an answer is given, the asker's first and last name, emails, phone numbers, ID-like numbers (SSS, TIN, Pag-IBIG, bank and other long numbers), UUIDs and peso amounts are replaced with `[name]`, `[email]`, `[phone]`, `[number]`, `[id]` and `[amount]` (`ChatbotReview::redact()`). Dates, times, leave days and reference numbers stay, since they are often what was wrong. Names of other people in an answer cannot be found reliably: that is why only reviewers read it and it expires. The note is cleaned the same way.
+- **Where the text waits:** the cleaned question and answer stay only in the person's own login session, for their newest 20 answers, like the chat turns. Helpful, Skip or sending the reason without sharing removes it.
+- **Who sees it:** people with `chatbot.review` (Super Admin and Admin; tick it for others in RBAC → Matrix), in *Settings → ATIERAbot review*. Reviewers see the reason, the role it was asked as, the question, the answer, cited guides and the note, never who sent it.
+- **How long:** each item is deleted 90 days after it was shared: on every save and page view, and by the daily `tools/cron/notification_reminders.php` job.
+- **The person's control:** *Settings* (profile menu) → "Answers you shared with ATIERAbot reviewers" lists what they shared, its status and when it will be deleted, with **Delete all now**.
+- **Statistics:** the reason (from the fixed list) and whether it was shared are counted in the usage statistics; the note and the text never are. `php tools/chatbot-quality-report.php` shows `incorrect_reasons` and `shared_for_review`.
+
+On the review page, open an item and mark it:
+- **Fixed** after correcting the cause. A missing policy goes into `resources/chatbot/knowledge`. Wrong data or a wrong action is usually a tool, its description or a permission.
+- **Test case** to add the question to the evaluation. Write the question and checks for the sample records in `chatbot-eval.json` (Juan Dela Cruz, Front Office…), not the live data, and replace any `[name]` or `[number]`. Then click **Download test cases** and save the file as `tests/fixtures/chatbot-eval-reviewed.json`, or run `php tools/chatbot-review-cases.php --write` on the server (add `--local` for XAMPP). Check it with `php tools/chatbot-eval.php --dry-run`, run the evaluation, and commit the file.
+- **Dismissed** when the answer was right after all.
+
+Every decision, download and "Delete all" is in the audit trail.
 
 Run `npm test` for the reference suite, rendering/history/feedback checks, endpoint ownership checks, and real multi-process FIFO/queue-limit checks. The 67-question reference set includes English/Tagalog aliases, Manila year-boundary dates, claim status semantics, personal questions by administrators, restricted staff questions, and questions that must retain normal interpretation. Add a reference case whenever an incorrect answer reveals a reproducible gap. Run `HR3_CHATBOT_DB_TEST=1 php tests/chatbot-data-tools.php` for read-only schema and real scoped direct-answer checks.
 

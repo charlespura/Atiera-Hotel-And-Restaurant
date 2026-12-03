@@ -233,6 +233,12 @@ $SEARCH_PAGES = [
         "permission" => "user.manage" // the page itself allows only the Super Admin
     ],
     [
+        "title" => "ATIERAbot Review (answers marked Incorrect)",
+        "keywords" => ["chatbot review", "atierabot", "incorrect answers", "chatbot feedback", "test cases"],
+        "url" => hr3_url('/settings/chatbotReview.php'),
+        "permission" => "chatbot.review"
+    ],
+    [
         "title" => "Notification Management",
         "keywords" => ["notification"],
         "url" => hr3_url('/settings/notificationManagement.php')
