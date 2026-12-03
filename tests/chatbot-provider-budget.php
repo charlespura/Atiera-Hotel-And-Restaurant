@@ -103,7 +103,11 @@ try {
     $check($telemetry->record(['event' => 'response', 'response_id' => $id, 'status' => 200, 'provider' => 'system', 'latency_ms' => 10, 'api_calls' => 0, 'question' => 'PRIVATE_QUESTION', 'user_id' => 'PRIVATE_USER', 'reply' => 'PRIVATE_ANSWER']), 'Response metadata should be saved.');
     $telemetry->record(['event' => 'response', 'status' => 429, 'latency_ms' => 100, 'api_calls' => 1, 'input_tokens' => 12, 'output_tokens' => 4]);
     $telemetry->record(['event' => 'feedback', 'response_id' => $id, 'rating' => 'helpful']);
+    $telemetry->record(['event' => 'feedback_reason', 'response_id' => $id, 'reason' => 'wrong_data', 'outcome' => 'shared', 'note' => 'PRIVATE_NOTE']);
+    $telemetry->record(['event' => 'feedback_reason', 'response_id' => $id, 'reason' => 'wrong_data', 'outcome' => 'not_shared']);
+    $telemetry->record(['event' => 'feedback_reason', 'response_id' => $id, 'reason' => 'PRIVATE Free Text', 'outcome' => 'not_shared']);
     $report = $telemetry->report();
+    $check($report['incorrect_reasons'] === ['wrong_data' => 2] && $report['shared_for_review'] === 1, 'Reports count Incorrect reasons and shared answers, never free text.');
     $check($report['answers'] === 1 && $report['failures'] === 1 && $report['limit_errors'] === 1 && $report['direct_answers'] === 1 && $report['helpful'] === 1 && $report['api_calls'] === 1, 'Quality reports must aggregate answers, failures, votes and usage.');
     $check($report['latency_p50_ms'] === 10 && $report['latency_p95_ms'] === 100, 'Latency percentiles must include failed requests.');
     foreach (glob($directory . '/events-*') as $file) $check(!str_contains(file_get_contents($file), 'PRIVATE_'), 'Telemetry must never store prompts, replies or user identifiers.');

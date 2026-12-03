@@ -13,7 +13,7 @@ final class ChatbotTelemetry
         try {
             $directory = ChatbotStorage::prepare($this->directory);
             $safe = ['at' => (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->format(DateTimeInterface::ATOM)];
-            foreach (['event', 'provider', 'intent', 'scope', 'rating', 'limit_source', 'outcome'] as $name) {
+            foreach (['event', 'provider', 'intent', 'scope', 'rating', 'reason', 'limit_source', 'outcome'] as $name) {
                 if (is_string($event[$name] ?? null) && preg_match('/^[a-z_]{1,32}$/D', $event[$name])) $safe[$name] = $event[$name];
             }
             if (is_string($event['response_id'] ?? null) && preg_match('/^[a-f0-9]{32}$/D', $event['response_id'])) $safe['response_id'] = $event['response_id'];
@@ -36,8 +36,9 @@ final class ChatbotTelemetry
     public function report(int $days = 7): array
     {
         $since = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->modify('-' . (max(1, min(30, $days)) - 1) . ' days')->format('Y-m-d');
-        $counts = ['answers' => 0, 'failures' => 0, 'data_unavailable' => 0, 'limit_errors' => 0, 'direct_answers' => 0, 'api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'helpful' => 0, 'incorrect' => 0, 'fallback_answers' => 0];
+        $counts = ['answers' => 0, 'failures' => 0, 'data_unavailable' => 0, 'limit_errors' => 0, 'direct_answers' => 0, 'api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'helpful' => 0, 'incorrect' => 0, 'shared_for_review' => 0, 'fallback_answers' => 0];
         $latencies = [];
+        $reasons = [];
         foreach (glob($this->directory . '/events-????-??-??.jsonl') ?: [] as $file) {
             if (is_link($file) || substr(basename($file), 7, 10) < $since) continue;
             $handle = fopen($file, 'rb');
@@ -47,6 +48,13 @@ final class ChatbotTelemetry
                     if (!is_array($row)) continue;
                     if (($row['event'] ?? '') === 'feedback') {
                         if (in_array($row['rating'] ?? '', ['helpful', 'incorrect'], true)) $counts[$row['rating']]++;
+                        continue;
+                    }
+                    // Why an Incorrect answer was wrong (a fixed list, no text), and whether it was shared for review.
+                    if (($row['event'] ?? '') === 'feedback_reason') {
+                        $reason = $row['reason'] ?? '';
+                        if (is_string($reason) && preg_match('/^[a-z_]{1,32}$/D', $reason)) $reasons[$reason] = ($reasons[$reason] ?? 0) + 1;
+                        if (($row['outcome'] ?? '') === 'shared') $counts['shared_for_review']++;
                         continue;
                     }
                     if (($row['event'] ?? '') !== 'response') continue;
@@ -64,6 +72,7 @@ final class ChatbotTelemetry
         }
         sort($latencies);
         $percentile = static fn(float $p): ?int => $latencies ? $latencies[max(0, (int) ceil(count($latencies) * $p) - 1)] : null;
-        return ['since' => $since] + $counts + ['latency_p50_ms' => $percentile(.5), 'latency_p95_ms' => $percentile(.95)];
+        ksort($reasons);
+        return ['since' => $since] + $counts + ['incorrect_reasons' => $reasons, 'latency_p50_ms' => $percentile(.5), 'latency_p95_ms' => $percentile(.95)];
     }
 }

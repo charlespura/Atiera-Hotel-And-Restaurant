@@ -198,6 +198,37 @@ test('duplicate feedback is idempotent and changing an already recorded vote is 
     expectStatus(request(t, {sessionData, fields:{...feedbackFields,rating:'incorrect'}}), 409);
 });
 
+const detailFields = {action: 'feedback_detail', response_id: responseId, reason: 'wrong_data', note: '', share: '0', csrf_token: csrfToken};
+const reviewText = {question: 'How many leave days do I have?', answer: 'You have 3 days.', intent: 'ai', provider: 'groq', sources: [], role: 'Employee'};
+
+test('the reason after Incorrect needs login, CSRF, a known reason and an answer marked Incorrect in this session', t => {
+    expectStatus(request(t, {fields: detailFields}), 401);
+    expectStatus(request(t, {sessionData: session(), fields: {...detailFields, csrf_token: 'invalid'}}), 403);
+    const incorrect = {...issuedAnswer, rating: 'incorrect', review: reviewText};
+    for (const fields of [{reason: 'made_up'}, {reason: ''}, {share: 'yes'}, {note: 'x'.repeat(2001)}]) {
+        expectStatus(request(t, {sessionData: session({chatbot_responses: {[responseId]: incorrect}}), fields: {...detailFields, ...fields}}), 422);
+    }
+    expectStatus(request(t, {sessionData: session(), fields: detailFields}), 404);
+    expectStatus(request(t, {sessionData: session({chatbot_responses: {[responseId]: {...incorrect, user_id: 'other-user'}}}), fields: detailFields}), 404);
+    // Not marked Incorrect (or marked Helpful), or already answered: refused.
+    expectStatus(request(t, {sessionData: session({chatbot_responses: {[responseId]: {...issuedAnswer, review: reviewText}}}), fields: detailFields}), 409);
+    expectStatus(request(t, {sessionData: session({chatbot_responses: {[responseId]: {...issuedAnswer, rating: 'helpful'}}}), fields: detailFields}), 409);
+    expectStatus(request(t, {sessionData: session({chatbot_responses: {[responseId]: {...incorrect, detail: 'reason'}}}), fields: detailFields}), 409);
+    // Sharing needs the question and answer still in the session (the newest 20 answers keep it).
+    expectStatus(request(t, {sessionData: session({chatbot_responses: {[responseId]: {...issuedAnswer, rating: 'incorrect'}}}), fields: {...detailFields, share: '1'}}), 410);
+});
+
+test('a reason sent without sharing records only the reason and never opens the database', t => {
+    const response = request(t, {
+        sessionData: session({chatbot_responses: {[responseId]: {...issuedAnswer, rating: 'incorrect', review: reviewText}}}),
+        fields: {...detailFields, note: 'It should say 5 days'}, expectSuccess: true, allowServices: true,
+    });
+    if (!response) return;
+    assert.equal(response.events.length, 1);
+    assert.deepEqual(response.events[0], {...response.events[0], event: 'feedback_reason', reason: 'wrong_data', outcome: 'not_shared', response_id: responseId});
+    assert.deepEqual(Object.keys(response.events[0]).sort(), ['at', 'event', 'outcome', 'reason', 'response_id']);
+});
+
 test('the dedicated chatbot endpoint applies the same guards as the legacy route', t => {
     expectStatus(request(t, { script: 'chatbot.php', query: '', method: 'GET' }), 405);
     expectStatus(request(t, { script: 'chatbot.php', query: '' }), 401);

@@ -49,6 +49,20 @@ if (!$loggedInUserId) {
             exit;
         }
 
+        // ATIERAbot answers this person shared for review (app/Services/Chatbot/ChatbotReview.php): see and delete them.
+        require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotReview.php';
+        $chatbotReviewStore = new ChatbotReviewStore();
+        $chatbotReviewReady = $chatbotReviewStore->ready();
+        if ($chatbotReviewReady && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_chatbot_shared') {
+            $deleted = $chatbotReviewStore->deleteForUser((string) $user_id);
+            hr_audit('chatbot.review_shared_deleted', ['deleted' => $deleted], null, ['description' => 'Deleted the ATIERAbot answers they had shared for review']);
+            $_SESSION['toast'] = $deleted === 1 ? 'Deleted the answer you shared.' : "Deleted the $deleted answers you shared.";
+            header("Location: " . strtok($_SERVER["REQUEST_URI"], '?'));
+            exit;
+        }
+        if ($chatbotReviewReady) $chatbotReviewStore->purge();
+        $chatbotShared = $chatbotReviewReady ? $chatbotReviewStore->forUser((string) $user_id) : [];
+
         // Check if employee is connected
         $discord_data = hr_one("SELECT discord_id, username FROM employee_discord WHERE employee_id=?", [(string) $employee_id]);
 
@@ -97,6 +111,36 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
         <i data-lucide="shield-check" class="w-4 h-4"></i> Open Sign-in &amp; security
     </a>
 </div>
+
+<?php if ($chatbotReviewReady): ?>
+<div class="hr-card space-y-3">
+    <h2 class="hr-card-title">Answers you shared with ATIERAbot reviewers</h2>
+    <p class="text-gray-600">When you mark an ATIERAbot answer <strong>Incorrect</strong>, you can tick <strong>Share</strong> so the system admins can fix it.
+       Only that question and answer is shared, with your name, emails, phone, ID numbers and peso amounts hidden. Admins do not see who sent it,
+       and each one is deleted <?= ChatbotReview::RETENTION_DAYS ?> days after you shared it. Nothing is shared unless you tick the box.</p>
+    <?php if ($chatbotShared): ?>
+        <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Shared</th><th>Question</th><th>Status</th><th>Deleted on</th></tr></thead><tbody>
+        <?php foreach ($chatbotShared as $shared): ?>
+            <tr>
+                <td data-label="Shared"><?= hr_e(hr_date($shared['created_at'])) ?></td>
+                <td data-label="Question"><?= hr_e(mb_strlen($shared['question']) > 120 ? mb_substr($shared['question'], 0, 119) . '…' : $shared['question']) ?></td>
+                <td data-label="Status"><?= hr_badge($shared['status']) ?></td>
+                <td data-label="Deleted on"><?= hr_e(hr_date($shared['expires_at'])) ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody></table></div>
+        <form method="post">
+            <?= hr_csrf_field() ?>
+            <input type="hidden" name="action" value="delete_chatbot_shared">
+            <button type="submit" class="ui-button ui-button-secondary" data-ui-confirm="Delete every answer you shared? Reviewers will no longer see them." data-ui-confirm-accept="Delete">
+                <i data-lucide="trash-2" class="w-4 h-4"></i> Delete all <?= count($chatbotShared) ?> now
+            </button>
+        </form>
+    <?php else: ?>
+        <p class="text-gray-500">You have not shared any answers.</p>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
 
 <div class="hr-card space-y-6">
 
