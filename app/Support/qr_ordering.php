@@ -19,6 +19,10 @@ const QR_MAX_DISHES = 30;        // different dishes in one QR order
 const QR_MAX_QTY = 20;           // of one dish
 const QR_MAX_PENDING = 3;        // orders waiting at one table or room at the same time
 
+/** Where an order goes, for staff lists: 'Table T3', 'Room 205' or 'Kiosk · Lobby kiosk'. Needs aliases q, t, rm, k. */
+const QR_PLACE_SQL = "CASE WHEN q.table_id IS NOT NULL THEN CONCAT('Table ', t.name) WHEN q.room_id IS NOT NULL THEN CONCAT('Room ', rm.room_no)
+                      ELSE CONCAT('Kiosk · ', COALESCE((SELECT k.name FROM guest_kiosks k WHERE k.kiosk_id = q.kiosk_id), 'kiosk')) END";
+
 function qr_enabled(): bool
 {
     return erp_setting('qr_ordering_enabled', '1') === '1';
@@ -220,8 +224,7 @@ function qr_order_lines(string $qrOrderId): array
 /** A QR order with where it is going: label, outlet name, table, room. */
 function qr_order(string $qrOrderId): ?array
 {
-    return hr_one("SELECT q.*, o.name AS outlet, t.name AS table_name, rm.room_no,
-                          CASE WHEN q.table_id IS NOT NULL THEN CONCAT('Table ', t.name) ELSE CONCAT('Room ', rm.room_no) END AS place
+    return hr_one("SELECT q.*, o.name AS outlet, t.name AS table_name, rm.room_no, " . QR_PLACE_SQL . " AS place
                      FROM rest_qr_orders q JOIN rest_outlets o ON o.outlet_id = q.outlet_id
                      LEFT JOIN rest_tables t ON t.table_id = q.table_id LEFT JOIN hotel_rooms rm ON rm.room_id = q.room_id
                     WHERE q.qr_order_id = ?", [$qrOrderId]);
@@ -239,7 +242,10 @@ function qr_accept(string $qrOrderId, array $me, int $covers = 1): string
         if (!$q || $q['status'] !== 'Pending') {
             throw new RuntimeException('This QR order was already handled.');
         }
-        if ($q['order_type'] === 'Room service') {
+        $kiosk = $q['table_id'] === null && $q['room_id'] === null;
+        if ($kiosk) {
+            $orderId = null; // every kiosk order is its own bill, paid at the counter
+        } elseif ($q['order_type'] === 'Room service') {
             $stay = $q['room_id'] ? qr_room_stay($q['room_id']) : null;
             if (!$stay || $stay['reservation_id'] !== $q['reservation_id']) {
                 throw new RuntimeException('The guest is no longer checked in to that room. Reject the order with a note.');
@@ -256,8 +262,8 @@ function qr_accept(string $qrOrderId, array $me, int $covers = 1): string
                 $guest = (string) hr_val("SELECT CONCAT(g.first_name, ' ', g.last_name) FROM hotel_reservations r JOIN hotel_guests g ON g.guest_id = r.guest_id WHERE r.reservation_id = ?", [$q['reservation_id']]);
             }
             hr_exec("INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, source, table_id, reservation_id, guest_name, covers, server_id, opened_by)
-                     VALUES (?, ?, ?, ?, 'QR', ?, ?, ?, ?, ?, ?)",
-                [$orderId, erp_next_no('ORD'), $q['outlet_id'], $q['order_type'], $q['table_id'], $q['order_type'] === 'Room service' ? $q['reservation_id'] : null,
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [$orderId, erp_next_no('ORD'), $q['outlet_id'], $q['order_type'], $kiosk ? 'Kiosk' : 'QR', $q['table_id'], $q['order_type'] === 'Room service' ? $q['reservation_id'] : null,
                  $guest ?: null, max(1, min(60, $covers)), $me['employee_id'] ?? null, $me['user_id']]);
         }
         foreach (qr_order_lines($q['qr_order_id']) as $l) {
@@ -300,7 +306,8 @@ function qr_guest_status(array $q): array
         return ['step' => -1, 'label' => 'Cancelled', 'tone' => 'off', 'lines' => qr_order_lines($q['qr_order_id'])];
     }
     if ($q['status'] === 'Pending') {
-        return ['step' => 0, 'label' => 'Received · waiting for our staff', 'tone' => 'warn', 'lines' => qr_order_lines($q['qr_order_id'])];
+        $kiosk = $q['table_id'] === null && $q['room_id'] === null;
+        return ['step' => 0, 'label' => $kiosk ? 'Received · please pay at the counter' : 'Received · waiting for our staff', 'tone' => 'warn', 'lines' => qr_order_lines($q['qr_order_id'])];
     }
     $lines = hr_all('SELECT name, qty, unit_price, notes, kitchen_status FROM rest_order_lines WHERE qr_order_id = ? ORDER BY name', [$q['qr_order_id']]);
     $live = array_values(array_filter($lines, static fn ($l) => $l['kitchen_status'] !== 'Void'));
@@ -309,10 +316,11 @@ function qr_guest_status(array $q): array
         return ['step' => -1, 'label' => 'Cancelled by the restaurant', 'tone' => 'off', 'lines' => $lines];
     }
     if (!array_diff($states, ['Served'])) {
-        return ['step' => 3, 'label' => $room ? 'Delivered · enjoy your meal' : 'Served · enjoy your meal', 'tone' => 'ok', 'lines' => $lines];
+        return ['step' => 3, 'label' => $room ? 'Delivered · enjoy your meal' : ($q['order_type'] === 'Take-out' ? 'Picked up · enjoy your meal' : 'Served · enjoy your meal'), 'tone' => 'ok', 'lines' => $lines];
     }
     if (!array_diff($states, ['Ready', 'Served'])) {
-        return ['step' => 2, 'label' => $room ? 'On the way to your room' : 'Ready · coming to your table', 'tone' => 'ok', 'lines' => $lines];
+        $ready = $room ? 'On the way to your room' : ($q['table_id'] === null ? 'Ready · please pick it up at the counter' : 'Ready · coming to your table');
+        return ['step' => 2, 'label' => $ready, 'tone' => 'ok', 'lines' => $lines];
     }
     return ['step' => 1, 'label' => 'Accepted · preparing in the kitchen', 'tone' => 'warn', 'lines' => $lines];
 }

@@ -30,6 +30,7 @@ function hr3_csrf_exempt_pages(): array
     return [
         'booking/' => 'guest booking site: its own session (ATIERA_BOOKING) and form token',
         'careers/' => 'careers portal: its own session (ATIERA_CAREERS) and form token',
+        'kiosk/' => 'self-service kiosk: its own session (ATIERA_KIOSK) and form token in the X-CSRF-Token header',
         'api/chatbot.php' => 'ATIERAbot: its own token ($_SESSION[\'chatbot_csrf\']) in the X-CSRF-Token header',
         'api/chatbotApi.php' => 'ATIERAbot (older address): forwards to the same controller and token',
     ];
