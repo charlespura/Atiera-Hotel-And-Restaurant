@@ -14,7 +14,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', '1');
 
 if (preg_match('~^/AtieraHotelAndRestaurant/(assets/|picture/)~', $requestPath)) {
-    $file = realpath(HR3_PUBLIC_ROOT . substr($requestPath, strlen($fixturePrefix)));
+    $file = realpath(APP_PUBLIC_ROOT . substr($requestPath, strlen($fixturePrefix)));
     if (!$file || strpos($file, $projectRoot . '/') !== 0 || !is_file($file)) { http_response_code(404); exit; }
     $types = ['css'=>'text/css', 'js'=>'text/javascript', 'png'=>'image/png', 'jpg'=>'image/jpeg', 'svg'=>'image/svg+xml'];
     header('Content-Type: ' . ($types[pathinfo($file, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
@@ -62,9 +62,9 @@ if (isset($_GET['download'])) {
 if (isset($_GET['slow'])) usleep(700000);
 
 // These values replace database results for the real sidebar and header views.
-require_once HR3_ROOT . '/app/Support/navigation.php';
-require_once HR3_ROOT . '/app/Support/page_response.php';
-hr3_start_page_response();
+require_once APP_ROOT . '/app/Support/navigation.php';
+require_once APP_ROOT . '/app/Support/page_response.php';
+app_start_page_response();
 session_save_path(getenv('HR3_REVIEW_SESSION_DIR') ?: sys_get_temp_dir());
 session_start();
 $_SESSION = ['user_id'=>'review-user', 'employee_id'=>'review-employee', 'user_name'=>'Alexandra Rivera', 'roles'=>'Admin', 'department_id'=>'hr3', 'last_activity'=>time()];
@@ -73,17 +73,17 @@ function hr3_partial_review_sanitize($source) {
     return preg_replace('~<link[^>]+href="https?://[^"]+"[^>]*>~i', '', $source);
 }
 function hr3_partial_review_sidebar() {
-    $source = file_get_contents(HR3_ROOT . '/resources/views/layouts/navigation.php');
-    $source = str_replace("require_once HR3_ROOT . '/bootstrap/app.php';", '', $source);
-    $source = str_replace('__DIR__', var_export(HR3_ROOT . '/resources/views/layouts', true), $source);
+    $source = file_get_contents(APP_ROOT . '/resources/views/layouts/navigation.php');
+    $source = str_replace("require_once APP_ROOT . '/bootstrap/app.php';", '', $source);
+    $source = str_replace('__DIR__', var_export(APP_ROOT . '/resources/views/layouts', true), $source);
     (static function ($source) { eval('?>' . hr3_partial_review_sanitize($source)); })($source);
 }
 function hr3_partial_review_header() {
     global $KEYBOARD_SHORTCUTS;
-    require_once HR3_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
-    $source = file_get_contents(HR3_ROOT . '/resources/views/layouts/header.php');
+    require_once APP_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
+    $source = file_get_contents(APP_ROOT . '/resources/views/layouts/header.php');
     $source = substr($source, strpos($source, '<!-- Header Container -->'));
-    $source = str_replace("<?php include HR3_ROOT . '/resources/views/partials/google-translate.php'; ?>", '', $source);
+    $source = str_replace("<?php include APP_ROOT . '/resources/views/partials/google-translate.php'; ?>", '', $source);
     $fullName = 'Alexandra Rivera'; $roleName = 'Admin'; $departmentName = 'HR3'; $profileImage = 'picture/logo2.png';
     eval('?>' . hr3_partial_review_sanitize($source));
 }
@@ -98,12 +98,12 @@ $roles = 'Admin';
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= htmlspecialchars($title) ?></title>
 <script>window.review ||= {assets:[], ticks:{}, documents:{}, windows:{}, ready:{}, jquery:{}};</script>
 <script src="/review-vendor/lucide.min.js"></script>
-<?php require HR3_ROOT . '/resources/views/partials/assets.php'; ?>
+<?php require APP_ROOT . '/resources/views/partials/assets.php'; ?>
 <link rel="stylesheet" href="review-relative.css?page=<?= rawurlencode($page) ?>"><script src="review-relative.js?page=<?= rawurlencode($page) ?>"></script>
 </head><body class="h-screen overflow-hidden"><div class="flex h-full"><?php hr3_partial_review_sidebar(); ?><div class="flex-1 flex flex-col overflow-y-auto"><main class="p-6 space-y-4">
 <div class="flex items-center justify-between border-b"><h2 id="main-content-title"><?= htmlspecialchars($title) ?></h2><?php hr3_partial_review_header(); ?></div>
 <?php
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_module_tabs(strpos($requestPath, '/employee/') !== false ? 'employee' : (strpos($requestPath, '/shift/') !== false ? 'shift' : 'timesheet'));
 ?>
 <section class="page-panel" id="review-page" data-page="<?= htmlspecialchars($page) ?>" data-query="<?= htmlspecialchars($_SERVER['QUERY_STRING'] ?? '') ?>" data-method="<?= htmlspecialchars($_SERVER['REQUEST_METHOD']) ?>" data-post="<?= htmlspecialchars(json_encode($_POST)) ?>">

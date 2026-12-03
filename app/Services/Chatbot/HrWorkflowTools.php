@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/ChatbotAccess.php';
-require_once dirname(__DIR__, 2) . '/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once dirname(__DIR__, 2) . '/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 
 /** Employee submissions, review queues and exports behind the same preview flow. */
 final class HrWorkflowTools

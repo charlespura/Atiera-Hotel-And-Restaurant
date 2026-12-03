@@ -70,10 +70,10 @@ test('every permission used by CORE1, CORE2 and LOG2 exists in a migration', () 
 
 test('stays are counted in nights and order types and trip types are fixed lists', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/core2.php';
-        require HR3_ROOT . '/app/Support/log2.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/core2.php';
+        require APP_ROOT . '/app/Support/log2.php';
         echo json_encode([
             'nights' => [hotel_nights('2026-12-30', '2027-01-02'), hotel_nights('2026-03-07', '2026-03-09'), hotel_nights('2026-05-05', '2026-05-05')],
             'charges' => HOTEL_CHARGE_KINDS, 'orderTypes' => REST_ORDER_TYPES, 'tripTypes' => FLEET_TRIP_TYPES,
@@ -92,11 +92,11 @@ test('stays are counted in nights and order types and trip types are fixed lists
 
 test('CORE1, CORE2 and LOG2 pages are in the sidebar, the module tabs and the bookmark list', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/hr.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/hr.php';
         $tabs = hr_module_tabs_config();
-        echo json_encode(['tabs' => array_merge(...array_map(static fn ($m) => array_column($tabs[$m][1], 0), ['hotel', 'restaurant', 'fleet'])), 'bookmarks' => hr3_navigation_pages()]);`);
+        echo json_encode(['tabs' => array_merge(...array_map(static fn ($m) => array_column($tabs[$m][1], 0), ['hotel', 'restaurant', 'fleet'])), 'bookmarks' => app_navigation_pages()]);`);
     if (!out) return;
     const sidebar = read('resources/views/layouts/navigation.php');
     for (const page of pages) {

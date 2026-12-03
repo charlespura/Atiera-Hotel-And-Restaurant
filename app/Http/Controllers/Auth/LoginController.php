@@ -9,25 +9,25 @@
  *        2FA on  → the authenticator code (or a recovery code) on every password sign-in;
  *        2FA off → a 6-digit email code, only on a browser this account has not trusted yet.
  *      Wrong codes count toward the account lock, and an email code stops working after 5 wrong tries.
- *   3. hr3_auth_complete_login() (app/Support/login_security.php): new session ID, session list, trusted browser,
+ *   3. app_auth_complete_login() (app/Support/login_security.php): new session ID, session list, trusted browser,
  *      "new sign-in" alert.
  * Remember me signs in from its cookie, on the trusted browser it was given to, without these steps.
  * Passkeys, Quick sign-in and QR sign-in have their own endpoints in public/user/.
  */
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/env.php';
-require_once HR3_ROOT . '/app/Support/form_token.php';
-require_once HR3_ROOT . '/app/Support/login_security.php';
+require_once APP_ROOT . '/app/Support/env.php';
+require_once APP_ROOT . '/app/Support/form_token.php';
+require_once APP_ROOT . '/app/Support/login_security.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 date_default_timezone_set('Asia/Manila');
-hr3_auth_security_headers();
+app_auth_security_headers();
 header('Cache-Control: no-store');
 
-$isLocal = hr3_is_local_env();
-require_once HR3_ROOT . '/app/Support/db.php';
+$isLocal = app_is_local_env();
+require_once APP_ROOT . '/app/Support/db.php';
 $mainConn = $conn = hr_db();
 
 $errors = [];          // shown on the sign-in form
@@ -36,7 +36,7 @@ $notice = '';
 $stepNotice = '';
 $showCaptcha = false;
 $postedUsername = '';
-$authReady = hr3_auth_ready($mainConn);
+$authReady = app_auth_ready($mainConn);
 
 if (!$authReady) {
     $errors[] = 'Sign-in is being updated. An administrator must import database/migrations/20261207_login_security.sql.';
@@ -44,12 +44,12 @@ if (!$authReady) {
 
 // Already signed in: straight to the dashboard (a session ended elsewhere is signed out there and comes back here).
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_SESSION['user_id']) && !empty($_SESSION['employee_id'])) {
-    header('Location: ' . hr3_url('/timesheet/dashboard.php'), true, 302);
+    header('Location: ' . app_url('/timesheet/dashboard.php'), true, 302);
     exit;
 }
 
 $action = $_SERVER['REQUEST_METHOD'] === 'POST' ? (string) ($_POST['action'] ?? 'login') : '';
-if ($action !== '' && !hr3_form_token_valid()) {
+if ($action !== '' && !app_form_token_valid()) {
     $errors[] = 'This sign-in page was open for too long. Please try again.';
     $action = '';
 }
@@ -58,21 +58,21 @@ if (!$authReady) {
 }
 
 /** Second step for a correct password, or the finished sign-in. */
-function hr3_login_after_password(mysqli $db, array $user, bool $remember, bool $acceptTerms, array &$stepErrors, string &$stepNotice): void
+function app_login_after_password(mysqli $db, array $user, bool $remember, bool $acceptTerms, array &$stepErrors, string &$stepNotice): void
 {
-    if (hr3_is_local_env()) {
+    if (app_is_local_env()) {
         // Local mode: no email or authenticator step; the browser is trusted so the device lists work.
-        hr3_auth_complete_login($db, $user['user_id'], 'password', ['remember' => $remember, 'accept_terms' => $acceptTerms, 'trust_device' => true]);
+        app_auth_complete_login($db, $user['user_id'], 'password', ['remember' => $remember, 'accept_terms' => $acceptTerms, 'trust_device' => true]);
     }
     if (!empty($user['two_factor_enabled'])) {
-        hr3_auth_start_pending($user['user_id'], '2fa', $remember, $acceptTerms, $user['username']);
+        app_auth_start_pending($user['user_id'], '2fa', $remember, $acceptTerms, $user['username']);
         return;
     }
-    if (hr3_auth_current_device($db, $user['user_id'])) {
-        hr3_auth_complete_login($db, $user['user_id'], 'password', ['remember' => $remember, 'accept_terms' => $acceptTerms]);
+    if (app_auth_current_device($db, $user['user_id'])) {
+        app_auth_complete_login($db, $user['user_id'], 'password', ['remember' => $remember, 'accept_terms' => $acceptTerms]);
     }
-    hr3_auth_start_pending($user['user_id'], 'email', $remember, $acceptTerms, $user['username']);
-    $sent = hr3_auth_send_email_code($db, $user['user_id']);
+    app_auth_start_pending($user['user_id'], 'email', $remember, $acceptTerms, $user['username']);
+    $sent = app_auth_send_email_code($db, $user['user_id']);
     if (!$sent['sent']) {
         $stepErrors[] = 'The code could not be emailed. Try "Send a new code" in a minute.';
     } else {
@@ -85,79 +85,79 @@ try {
     if ($action === 'login') {
         $postedUsername = mb_substr(trim((string) ($_POST['username'] ?? '')), 0, 254);
         $password = (string) ($_POST['password'] ?? '');
-        $ip = hr3_auth_ip();
-        hr3_auth_clear_pending();
+        $ip = app_auth_ip();
+        app_auth_clear_pending();
 
         if ($postedUsername === '' || $password === '') {
             $errors[] = 'Enter your email or username and your password.';
-        } elseif ($seconds = hr3_auth_ip_locked($mainConn, $ip)) {
-            $errors[] = 'Too many failed sign-ins from this network. Try again in ' . hr3_auth_minutes($seconds) . '.';
-            hr3_auth_record_attempt($mainConn, null, $postedUsername, 'LOCKED');
+        } elseif ($seconds = app_auth_ip_locked($mainConn, $ip)) {
+            $errors[] = 'Too many failed sign-ins from this network. Try again in ' . app_auth_minutes($seconds) . '.';
+            app_auth_record_attempt($mainConn, null, $postedUsername, 'LOCKED');
         } else {
-            $user = hr3_auth_find_user($mainConn, $postedUsername);
+            $user = app_auth_find_user($mainConn, $postedUsername);
             $userId = $user['user_id'] ?? null;
-            if ($seconds = hr3_auth_account_locked($mainConn, $userId, $postedUsername)) {
-                $errors[] = 'Too many failed attempts. Try again in ' . hr3_auth_minutes($seconds) . '.';
-                hr3_auth_record_attempt($mainConn, $userId, $postedUsername, 'LOCKED');
-            } elseif (!$isLocal && hr3_auth_captcha_needed($mainConn, $userId, $postedUsername) && !hr3_auth_captcha_ok($_POST['g-recaptcha-response'] ?? '')) {
+            if ($seconds = app_auth_account_locked($mainConn, $userId, $postedUsername)) {
+                $errors[] = 'Too many failed attempts. Try again in ' . app_auth_minutes($seconds) . '.';
+                app_auth_record_attempt($mainConn, $userId, $postedUsername, 'LOCKED');
+            } elseif (!$isLocal && app_auth_captcha_needed($mainConn, $userId, $postedUsername) && !app_auth_captcha_ok($_POST['g-recaptcha-response'] ?? '')) {
                 $errors[] = 'Please tick "I\'m not a robot" and try again.';
                 $showCaptcha = true;
-            } elseif (!password_verify($password, $user['password_hash'] ?? HR3_AUTH_DUMMY_HASH) || !$user) {
-                $lock = hr3_auth_record_attempt($mainConn, $userId, $postedUsername, 'FAILED');
-                $errors[] = $lock === 'account' ? 'Too many failed attempts. Try again in ' . hr3_auth_minutes(HR3_AUTH_ACCOUNT_MINUTES * 60) . '.'
-                    : ($lock === 'ip' ? 'Too many failed sign-ins from this network. Try again in ' . hr3_auth_minutes(HR3_AUTH_IP_MINUTES * 60) . '.'
+            } elseif (!password_verify($password, $user['password_hash'] ?? APP_AUTH_DUMMY_HASH) || !$user) {
+                $lock = app_auth_record_attempt($mainConn, $userId, $postedUsername, 'FAILED');
+                $errors[] = $lock === 'account' ? 'Too many failed attempts. Try again in ' . app_auth_minutes(APP_AUTH_ACCOUNT_MINUTES * 60) . '.'
+                    : ($lock === 'ip' ? 'Too many failed sign-ins from this network. Try again in ' . app_auth_minutes(APP_AUTH_IP_MINUTES * 60) . '.'
                     : 'Invalid username or password.');
                 if ($userId) {
-                    hr3_auth_run($mainConn, "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'FAILED')",
-                        [$userId, $ip, hr3_auth_user_agent()]);
-                    hr3_auth_exec($mainConn, 'UPDATE users SET failed_login_attempts = failed_login_attempts + 1, last_failed_login = NOW() WHERE user_id = ?', [$userId]);
+                    app_auth_run($mainConn, "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'FAILED')",
+                        [$userId, $ip, app_auth_user_agent()]);
+                    app_auth_exec($mainConn, 'UPDATE users SET failed_login_attempts = failed_login_attempts + 1, last_failed_login = NOW() WHERE user_id = ?', [$userId]);
                 }
             } elseif (!$user['is_active']) {
                 // Only someone who knows the password learns this.
                 $errors[] = 'This account is turned off. Please contact HR.';
             } elseif (!$user['is_verified'] && !$isLocal) {
-                require_once HR3_ROOT . '/app/Services/Mail/account-verification.php';
+                require_once APP_ROOT . '/app/Services/Mail/account-verification.php';
                 $token = bin2hex(random_bytes(32));
-                hr3_auth_exec($mainConn, 'UPDATE users SET verification_token = ?, verification_expires = NOW() + INTERVAL 24 HOUR WHERE user_id = ?', [$token, $userId]);
-                // The address comes from BASE_URL in .env, never from the request's Host header (hr3_app_origin()).
-                $verification_link = hr3_app_origin() . hr3_url('/user/verify-email.php?token=' . urlencode($token));
+                app_auth_exec($mainConn, 'UPDATE users SET verification_token = ?, verification_expires = NOW() + INTERVAL 24 HOUR WHERE user_id = ?', [$token, $userId]);
+                // The address comes from BASE_URL in .env, never from the request's Host header (app_app_origin()).
+                $verification_link = app_app_origin() . app_url('/user/verify-email.php?token=' . urlencode($token));
                 sendVerificationEmail($user['email'], $user['username'], $verification_link);
-                hr3_auth_run($mainConn, "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'NOT_VERIFIED')",
-                    [$userId, $ip, hr3_auth_user_agent()]);
+                app_auth_run($mainConn, "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'NOT_VERIFIED')",
+                    [$userId, $ip, app_auth_user_agent()]);
                 $errors[] = 'Your email is not verified yet. We sent a new verification link to your email.';
             } elseif ((int) $user['role_count'] === 0) {
                 $errors[] = 'Your account has no role yet. Please ask an administrator.';
             } elseif (empty($user['consent_accepted_at']) && !isset($_POST['terms'])) {
                 $errors[] = 'Please agree to the Privacy Policy and Terms & Conditions to continue.';
             } else {
-                hr3_auth_record_attempt($mainConn, $userId, $postedUsername, 'SUCCESS');
-                hr3_auth_exec($mainConn, 'UPDATE users SET failed_login_attempts = 0, last_failed_login = NULL WHERE user_id = ?', [$userId]);
-                hr3_login_after_password($mainConn, $user, isset($_POST['remember']), isset($_POST['terms']), $stepErrors, $stepNotice);
+                app_auth_record_attempt($mainConn, $userId, $postedUsername, 'SUCCESS');
+                app_auth_exec($mainConn, 'UPDATE users SET failed_login_attempts = 0, last_failed_login = NULL WHERE user_id = ?', [$userId]);
+                app_login_after_password($mainConn, $user, isset($_POST['remember']), isset($_POST['terms']), $stepErrors, $stepNotice);
             }
         }
         if ($errors && !$isLocal) {
-            $showCaptcha = $showCaptcha || hr3_auth_captcha_needed($mainConn, null, $postedUsername);
+            $showCaptcha = $showCaptcha || app_auth_captcha_needed($mainConn, null, $postedUsername);
         }
     }
 
     /* ---------- 2a. Authenticator code or recovery code ---------- */
     if ($action === 'verify_2fa') {
-        $pending = hr3_auth_pending();
+        $pending = app_auth_pending();
         if (!$pending || $pending['step'] !== '2fa') {
             $errors[] = 'Your sign-in expired. Please sign in again.';
-        } elseif ($seconds = hr3_auth_account_locked($mainConn, $pending['user_id'], '')) {
-            hr3_auth_clear_pending();
-            $errors[] = 'Too many wrong codes. Try again in ' . hr3_auth_minutes($seconds) . '.';
+        } elseif ($seconds = app_auth_account_locked($mainConn, $pending['user_id'], '')) {
+            app_auth_clear_pending();
+            $errors[] = 'Too many wrong codes. Try again in ' . app_auth_minutes($seconds) . '.';
         } else {
-            $used = hr3_auth_check_second_factor($mainConn, $pending['user_id'], trim((string) ($_POST['2fa_code'] ?? '')), (string) ($_POST['recovery_code'] ?? ''));
+            $used = app_auth_check_second_factor($mainConn, $pending['user_id'], trim((string) ($_POST['2fa_code'] ?? '')), (string) ($_POST['recovery_code'] ?? ''));
             if ($used) {
-                hr3_auth_complete_login($mainConn, $pending['user_id'], $used === 'app' ? 'authenticator app' : 'recovery code',
+                app_auth_complete_login($mainConn, $pending['user_id'], $used === 'app' ? 'authenticator app' : 'recovery code',
                     ['remember' => $pending['remember'], 'accept_terms' => $pending['accept_terms'], 'trust_device' => true]);
             }
-            $lock = hr3_auth_record_attempt($mainConn, $pending['user_id'], $pending['username'], 'FAILED');
+            $lock = app_auth_record_attempt($mainConn, $pending['user_id'], $pending['username'], 'FAILED');
             if ($lock) {
-                hr3_auth_clear_pending();
-                $errors[] = 'Too many wrong codes. Try again in ' . hr3_auth_minutes(HR3_AUTH_ACCOUNT_MINUTES * 60) . '.';
+                app_auth_clear_pending();
+                $errors[] = 'Too many wrong codes. Try again in ' . app_auth_minutes(APP_AUTH_ACCOUNT_MINUTES * 60) . '.';
             } else {
                 $stepErrors[] = 'That code did not work. Check the newest code in your app and try again.';
             }
@@ -166,30 +166,30 @@ try {
 
     /* ---------- 2b. Email code ---------- */
     if ($action === 'verify_device') {
-        $pending = hr3_auth_pending();
+        $pending = app_auth_pending();
         if (!$pending || $pending['step'] !== 'email') {
             $errors[] = 'Your sign-in expired. Please sign in again.';
-        } elseif ($seconds = hr3_auth_account_locked($mainConn, $pending['user_id'], '')) {
-            hr3_auth_clear_pending();
-            $errors[] = 'Too many wrong codes. Try again in ' . hr3_auth_minutes($seconds) . '.';
+        } elseif ($seconds = app_auth_account_locked($mainConn, $pending['user_id'], '')) {
+            app_auth_clear_pending();
+            $errors[] = 'Too many wrong codes. Try again in ' . app_auth_minutes($seconds) . '.';
         } else {
             $left = 0;
-            $result = hr3_auth_check_email_code($mainConn, $pending['user_id'], (string) ($_POST['verification_code'] ?? ''), $left);
+            $result = app_auth_check_email_code($mainConn, $pending['user_id'], (string) ($_POST['verification_code'] ?? ''), $left);
             if ($result === 'ok') {
-                hr3_auth_complete_login($mainConn, $pending['user_id'], 'email code',
+                app_auth_complete_login($mainConn, $pending['user_id'], 'email code',
                     ['remember' => $pending['remember'], 'accept_terms' => $pending['accept_terms'], 'trust_device' => true]);
             }
             if ($result === 'wrong') {
-                $lock = hr3_auth_record_attempt($mainConn, $pending['user_id'], $pending['username'], 'FAILED');
+                $lock = app_auth_record_attempt($mainConn, $pending['user_id'], $pending['username'], 'FAILED');
                 if ($lock) {
-                    hr3_auth_clear_pending();
-                    $errors[] = 'Too many wrong codes. Try again in ' . hr3_auth_minutes(HR3_AUTH_ACCOUNT_MINUTES * 60) . '.';
+                    app_auth_clear_pending();
+                    $errors[] = 'Too many wrong codes. Try again in ' . app_auth_minutes(APP_AUTH_ACCOUNT_MINUTES * 60) . '.';
                 } else {
                     $stepErrors[] = 'That code is not right. ' . $left . ' ' . ($left === 1 ? 'try' : 'tries') . ' left.';
                 }
             } elseif ($result === 'too_many') {
-                hr3_auth_record_attempt($mainConn, $pending['user_id'], $pending['username'], 'FAILED');
-                hr3_auth_clear_pending();
+                app_auth_record_attempt($mainConn, $pending['user_id'], $pending['username'], 'FAILED');
+                app_auth_clear_pending();
                 $errors[] = 'Too many wrong codes. Please sign in again to get a new code.';
             } elseif ($result === 'expired') {
                 $stepErrors[] = 'This code expired. Tap "Send a new code".';
@@ -199,13 +199,13 @@ try {
 
     /* ---------- Send a new email code (once a minute) ---------- */
     if ($action === 'resend_code') {
-        $pending = hr3_auth_pending();
+        $pending = app_auth_pending();
         if (!$pending || $pending['step'] !== 'email') {
             $errors[] = 'Your sign-in expired. Please sign in again.';
         } elseif ((int) $pending['sent_at'] > time() - 60) {
             $stepErrors[] = 'Please wait ' . (60 - (time() - (int) $pending['sent_at'])) . ' seconds before asking for another code.';
         } else {
-            $sent = hr3_auth_send_email_code($mainConn, $pending['user_id']);
+            $sent = app_auth_send_email_code($mainConn, $pending['user_id']);
             $_SESSION['auth_pending']['sent_at'] = time();
             $_SESSION['auth_pending']['started'] = time();
             if ($sent['sent']) {
@@ -217,19 +217,19 @@ try {
     }
 
     if ($action === 'cancel') {
-        hr3_auth_clear_pending();
+        app_auth_clear_pending();
     }
 
     /* ---------- Remember me ---------- */
-    if ($_SERVER['REQUEST_METHOD'] === 'GET' && $authReady && empty($_SESSION['user_id']) && isset($_COOKIE[HR3_AUTH_REMEMBER_COOKIE])) {
-        $device = hr3_auth_remembered_user($mainConn);
+    if ($_SERVER['REQUEST_METHOD'] === 'GET' && $authReady && empty($_SESSION['user_id']) && isset($_COOKIE[APP_AUTH_REMEMBER_COOKIE])) {
+        $device = app_auth_remembered_user($mainConn);
         if ($device) {
-            $account = hr3_auth_one($mainConn, 'SELECT is_active, is_verified FROM users WHERE user_id = ?', [$device['user_id']]);
+            $account = app_auth_one($mainConn, 'SELECT is_active, is_verified FROM users WHERE user_id = ?', [$device['user_id']]);
             if ($account && $account['is_active'] && ($account['is_verified'] || $isLocal)) {
-                hr3_auth_complete_login($mainConn, $device['user_id'], 'remember me');
+                app_auth_complete_login($mainConn, $device['user_id'], 'remember me');
             }
-            hr3_auth_forget_device($mainConn, $device['device_id']);
-            hr3_auth_clear_cookie(HR3_AUTH_REMEMBER_COOKIE);
+            app_auth_forget_device($mainConn, $device['device_id']);
+            app_auth_clear_cookie(APP_AUTH_REMEMBER_COOKIE);
         }
     }
 } catch (Throwable $error) {
@@ -238,11 +238,11 @@ try {
 }
 
 /* ---------- What the page shows ---------- */
-$pending = hr3_auth_pending();
+$pending = app_auth_pending();
 $loginStep = $pending['step'] ?? null;
 $codeSecondsLeft = 0;
 if ($loginStep === 'email') {
-    $row = hr3_auth_one($mainConn, 'SELECT GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), login_verification_expires_at)) AS s FROM users WHERE user_id = ?', [$pending['user_id']]);
+    $row = app_auth_one($mainConn, 'SELECT GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), login_verification_expires_at)) AS s FROM users WHERE user_id = ?', [$pending['user_id']]);
     $codeSecondsLeft = (int) ($row['s'] ?? 0);
 }
 if ($action === '' && empty($errors) && !$loginStep) {
@@ -262,10 +262,10 @@ if ($action === '' && empty($errors) && !$loginStep) {
 }
 if (!$isLocal && !$showCaptcha && $authReady) {
     try {
-        $showCaptcha = hr3_auth_captcha_needed($mainConn);
+        $showCaptcha = app_auth_captcha_needed($mainConn);
     } catch (Throwable $error) {
         error_log('reCAPTCHA check failed: ' . $error->getMessage());
     }
 }
 
-require HR3_ROOT . '/resources/views/auth/login.php';
+require APP_ROOT . '/resources/views/auth/login.php';

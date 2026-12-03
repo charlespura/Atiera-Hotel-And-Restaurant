@@ -10,7 +10,7 @@
  * Supplier invoices for received deliveries are recorded in FIN Payables (3-way match: PO, receipt, invoice).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/log1.php';
+require_once APP_ROOT . '/app/Support/log1.php';
 hr_require_any('purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage');
 
 $me = hr_me();
@@ -458,7 +458,7 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
           <label class="hr-field"><span>Cancel reason</span><input name="note" maxlength="500"></label>
           <button class="ui-action ui-action-delete" name="action" value="po_cancel" data-ui-confirm="Cancel <?= hr_e($view['po_no']) ?>?" data-ui-confirm-accept="Cancel PO">Cancel PO</button></form>
       <?php endif; ?>
-      <?php if (hr_can('logistics.documents.view')): ?><p style="margin-top:12px"><a class="hr-link" href="<?= hr_e(hr3_url('/logistics/documents.php?q=' . rawurlencode($view['po_no']))) ?>">Documents and attachments</a></p><?php endif; ?>
+      <?php if (hr_can('logistics.documents.view')): ?><p style="margin-top:12px"><a class="hr-link" href="<?= hr_e(app_url('/logistics/documents.php?q=' . rawurlencode($view['po_no']))) ?>">Documents and attachments</a></p><?php endif; ?>
     </aside>
   </div>
 

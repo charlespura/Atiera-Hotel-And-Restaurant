@@ -88,11 +88,11 @@ $mpdf = new Mpdf([
     'margin_right' => 10,
     'margin_top' => 15,
     'margin_bottom' => 15,
-    'tempDir' => hr3_mpdf_temp_dir()
+    'tempDir' => app_mpdf_temp_dir()
 ]);
 
 // One-time password, watermark and export register (Settings > Export protection).
-require_once HR3_ROOT . '/app/Support/export.php';
+require_once APP_ROOT . '/app/Support/export.php';
 $hrExport = hr_export_begin('shift_report', 'pdf', 'Shift and schedule report');
 hr_export_protect_mpdf($mpdf, $hrExport);
 $mpdf->WriteHTML($html);

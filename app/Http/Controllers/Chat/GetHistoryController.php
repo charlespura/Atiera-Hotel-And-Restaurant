@@ -7,7 +7,7 @@ header("Content-Type: application/json");
 /* ---------------------------------------
    DB CONNECTIONS
 ---------------------------------------- */
-require_once HR3_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/db.php';
 $empConn = $shiftConn = hr_db();
 
 $employeeId = $_SESSION['employee_id'] ?? null;

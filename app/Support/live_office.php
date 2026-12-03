@@ -17,7 +17,7 @@
  * description, so guest names, amounts and other details never appear on the floor.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/audit.php';
+require_once APP_ROOT . '/app/Support/audit.php';
 
 /** Zones on the floor: key => [label, short tag, shirt colour]. The layout itself is in the JS file. */
 function lo_zones(): array
@@ -96,8 +96,8 @@ function lo_scene(array $row, string $homeZone): ?array
     if ($action === '' || lo_ignored_action($action) || ($row['status'] ?? 'success') === 'failed') {
         return null;
     }
-    $group = (string) ($row['action_group'] ?? '') ?: hr3_audit_group($action);
-    $label = hr3_audit_module_label($module);
+    $group = (string) ($row['action_group'] ?? '') ?: app_audit_group($action);
+    $label = app_audit_module_label($module);
     $text = lo_action_text($action) . ' · ' . $label;
 
     if ($module === 'auth' && $group === 'login') {
@@ -170,8 +170,8 @@ function lo_scene(array $row, string $homeZone): ?array
 function lo_action_text(string $action): string
 {
     $parts = explode('.', $action);
-    $verb = strtolower(hr3_audit_humanize((string) end($parts)));
-    $subject = count($parts) > 2 ? strtolower(hr3_audit_humanize((string) $parts[count($parts) - 2])) : '';
+    $verb = strtolower(app_audit_humanize((string) end($parts)));
+    $subject = count($parts) > 2 ? strtolower(app_audit_humanize((string) $parts[count($parts) - 2])) : '';
     $words = explode(' ', $verb);
     if (count($words) === 1 && $subject !== '') {
         $words = array_merge($words, explode(' ', $subject));
@@ -295,13 +295,13 @@ function lo_page_title(string $page, string $module): string
 {
     static $titles = null;
     if ($titles === null) {
-        require_once HR3_ROOT . '/app/Support/hr_pages.php';
+        require_once APP_ROOT . '/app/Support/hr_pages.php';
         $titles = [];
         foreach (hr_module_pages() as [$title, , $path]) {
             $titles[ltrim((string) $path, '/')] = (string) $title;
         }
     }
-    return $titles[$page] ?? (hr3_audit_humanize(basename($page, '.php')) . ' · ' . hr3_audit_module_label($module));
+    return $titles[$page] ?? (app_audit_humanize(basename($page, '.php')) . ' · ' . app_audit_module_label($module));
 }
 
 /**

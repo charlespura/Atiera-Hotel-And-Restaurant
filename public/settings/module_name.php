@@ -7,17 +7,17 @@
  * .env settings a live server needs. Logic: app/Support/system_status.php.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
-require_once HR3_ROOT . '/app/Support/system_status.php';
-require_once HR3_ROOT . '/app/Support/backup.php';
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/system_status.php';
+require_once APP_ROOT . '/app/Support/backup.php';
 
 $Main = hr_db();
 
-$departments = hr3_system_department_status($Main);
-$email = hr3_system_email_status($Main);
-$discord = hr3_system_discord_status($Main);
-$settings = hr3_system_setting_checks();
-$visits = hr3_system_page_visits($Main);
+$departments = app_system_department_status($Main);
+$email = app_system_email_status($Main);
+$discord = app_system_discord_status($Main);
+$settings = app_system_setting_checks();
+$visits = app_system_page_visits($Main);
 $backupHealth = backup_health();
 $backupStatus = backup_status();
 $backupFiles = backup_list();
@@ -33,7 +33,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
 <html lang="en">
 <head>
 <?php hr_head('Settings | System status'); ?>
-  <link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/hr-modules.css">
+  <link rel="stylesheet" href="<?= app_url() ?>/assets/css/hr-modules.css">
   <style>
     .status-table td, .status-table th { vertical-align: top; }
     .status-dept { display: flex; gap: 10px; align-items: baseline; }
@@ -100,10 +100,10 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
                       <?php endif; ?>
                     </td>
                     <td>
-                      <?= $e(hr3_status_ago($d['last_change'])) ?>
+                      <?= $e(app_status_ago($d['last_change'])) ?>
                       <?php if ($d['week_changes'] > 0): ?><div class="hr-muted"><?= (int) $d['week_changes'] ?> change<?= $d['week_changes'] === 1 ? '' : 's' ?> this week</div><?php endif; ?>
                     </td>
-                    <td><?php if ($d['state'] === 'ready'): ?><a class="hr-link" href="<?= $e(hr3_url($d['page'])) ?>">Open</a><?php endif; ?></td>
+                    <td><?php if ($d['state'] === 'ready'): ?><a class="hr-link" href="<?= $e(app_url($d['page'])) ?>">Open</a><?php endif; ?></td>
                   </tr>
                 <?php endforeach; ?>
               </tbody>
@@ -120,9 +120,9 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
             <div class="hr-alert hr-alert-warning" style="margin-bottom:10px"><?= $e($message) ?></div>
           <?php endforeach; ?>
           <dl class="hr-kv">
-            <dt>Newest copy</dt><dd><?= $backupFiles ? $e(hr3_status_ago(time() - $backupFiles[0]['time']) . ' · ' . backup_size($backupFiles[0]['bytes'])) : 'None yet' ?></dd>
+            <dt>Newest copy</dt><dd><?= $backupFiles ? $e(app_status_ago(time() - $backupFiles[0]['time']) . ' · ' . backup_size($backupFiles[0]['bytes'])) : 'None yet' ?></dd>
             <dt>Copies kept</dt><dd><?= count(array_filter($backupFiles, static fn ($f) => $f['folder'] === 'daily')) ?> daily (up to <?= BACKUP_KEEP_DAILY ?>) · <?= count(array_filter($backupFiles, static fn ($f) => $f['folder'] === 'weekly')) ?> weekly (up to <?= BACKUP_KEEP_WEEKLY ?>)</dd>
-            <dt>Last restore test</dt><dd><?= $lastTest ? $e(($lastTest['ok'] ? 'Passed' : 'Failed') . ' · ' . hr3_status_ago(time() - (int) strtotime($lastTest['at'])) . ' · ' . $lastTest['tables'] . ' tables, ' . number_format((int) $lastTest['rows']) . ' rows') : 'Not run yet' ?></dd>
+            <dt>Last restore test</dt><dd><?= $lastTest ? $e(($lastTest['ok'] ? 'Passed' : 'Failed') . ' · ' . app_status_ago(time() - (int) strtotime($lastTest['at'])) . ' · ' . $lastTest['tables'] . ' tables, ' . number_format((int) $lastTest['rows']) . ' rows') : 'Not run yet' ?></dd>
           </dl>
           <p class="hr-muted" style="margin:12px 0 0">Back up now, test a restore or download the newest copy on <a class="hr-link" href="system_health.php">Monitoring &amp; Maintenance</a>.
             Daily job: <code>php tools/cron/backup_database.php</code>.</p>
@@ -135,14 +135,14 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
             <?php if ($email['missing']): ?>
               <div class="hr-alert hr-alert-info">Add <?= $e(implode(', ', $email['missing'])) ?> to <code>.env</code> to send notification emails.</div>
             <?php elseif ($email['stuck']): ?>
-              <div class="hr-alert hr-alert-warning"><?= (int) $email['waiting'] ?> notification<?= $email['waiting'] === 1 ? ' has' : 's have' ?> waited <?= $e(str_replace(' ago', '', hr3_status_ago($email['oldest_waiting']))) ?> for email.
+              <div class="hr-alert hr-alert-warning"><?= (int) $email['waiting'] ?> notification<?= $email['waiting'] === 1 ? ' has' : 's have' ?> waited <?= $e(str_replace(' ago', '', app_status_ago($email['oldest_waiting']))) ?> for email.
                 The scheduled job <code>tools/cron/email_notifications.php</code> is probably not running. You can send them now on <a class="hr-link" href="emailNotification.php">Email Settings</a>.</div>
             <?php endif; ?>
             <dl class="hr-kv">
               <dt>Waiting</dt><dd><?= (int) $email['waiting'] ?></dd>
               <dt>Sent this week</dt><dd><?= (int) $email['sent'] ?></dd>
               <dt>Failed this week</dt><dd><?= (int) $email['failed'] ?><?php if ($email['last_error']): ?> <span class="hr-muted">· last error: <?= $e(mb_strimwidth($email['last_error'], 0, 120, '…')) ?></span><?php endif; ?></dd>
-              <dt>Last email</dt><dd><?= $e(hr3_status_ago($email['last_attempt'])) ?></dd>
+              <dt>Last email</dt><dd><?= $e(app_status_ago($email['last_attempt'])) ?></dd>
             </dl>
             <h4 class="hr-section-title">Discord</h4>
             <?php if (!$discord['configured']): ?>
@@ -151,7 +151,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
             <dl class="hr-kv">
               <dt>Sent this week</dt><dd><?= (int) $discord['sent'] ?></dd>
               <dt>Failed this week</dt><dd><?= (int) $discord['failed'] ?></dd>
-              <dt>Last message</dt><dd><?= $e(hr3_status_ago($discord['last_attempt'])) ?></dd>
+              <dt>Last message</dt><dd><?= $e(app_status_ago($discord['last_attempt'])) ?></dd>
             </dl>
           </section>
 
@@ -178,7 +178,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
               <thead><tr><th>Page</th><th>Last opened</th></tr></thead>
               <tbody>
                 <?php foreach ($visits as [$name, $age]): ?>
-                  <tr><td><?= $e($name) ?></td><td><?= $e(hr3_status_ago($age)) ?></td></tr>
+                  <tr><td><?= $e($name) ?></td><td><?= $e(app_status_ago($age)) ?></td></tr>
                 <?php endforeach; ?>
                 <?php if (!$visits): ?><tr><td colspan="2" class="hr-empty">No page visits recorded yet.</td></tr><?php endif; ?>
               </tbody>

@@ -9,7 +9,7 @@
  * HR3: an attendant on approved leave that day cannot be assigned; one with no shift gets a warning.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/workforce.php'; // CORE1 helpers + HR3 leave and shift check
+require_once APP_ROOT . '/app/Support/workforce.php'; // CORE1 helpers + HR3 leave and shift check
 hr_require_any('housekeeping.view', 'housekeeping.manage');
 
 $me = hr_me();
@@ -235,7 +235,7 @@ $roomOptions = hr_options_map(array_column(hr_all('SELECT room_id, room_no FROM 
       <label class="hr-field"><span>Problem</span><textarea name="issue" rows="2" maxlength="500" required placeholder="Leaking faucet, TV not working…"></textarea></label>
       <label class="hr-field"><span>Priority</span><select name="priority"><?= hr_options(['Low', 'Medium', 'High', 'Urgent'], 'Medium') ?></select></label>
       <button class="ui-button ui-button-secondary" type="submit">Send to maintenance (LOG1)</button></form>
-    <?php if (hr_can('inventory.request')): ?><p style="margin-top:16px"><a class="hr-link" href="<?= hr_e(hr3_url('/logistics/inventory.php?tab=requests')) ?>">Request amenities and linen from the storeroom (LOG1)</a></p><?php endif; ?>
+    <?php if (hr_can('inventory.request')): ?><p style="margin-top:16px"><a class="hr-link" href="<?= hr_e(app_url('/logistics/inventory.php?tab=requests')) ?>">Request amenities and linen from the storeroom (LOG1)</a></p><?php endif; ?>
   </aside>
 </div>
 

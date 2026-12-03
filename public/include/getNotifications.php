@@ -10,7 +10,7 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 if (session_status() === PHP_SESSION_NONE) session_start();
 header('Content-Type: application/json');
 require_once __DIR__ . '/../../bootstrap/paths.php';
-require_once HR3_ROOT . '/app/Support/notification_scope.php';
+require_once APP_ROOT . '/app/Support/notification_scope.php';
 
 if (empty($_SESSION['user_id'])) {
     echo json_encode(['items' => [], 'unread' => 0, 'has_more' => false]);

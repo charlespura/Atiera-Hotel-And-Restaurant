@@ -1,8 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/navigation.php';
-
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 $accessScope = hr_view_scope('leave.approve'); // from permissions: 'all', 'department' or 'own'
 
 error_reporting(E_ALL);
@@ -64,7 +62,7 @@ if (!isset($_SESSION['user_id'])) {
 
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 
-require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 require_once __DIR__ . '/../../app/Support/form_token.php'; // approve, reject and delete are forms with this token
 
 // ==========================
@@ -196,11 +194,11 @@ $message = '';
 $messageType = '';
 
 // ==========================
-// LEAVE RULES: app/Support/hr3_leave.php (work days, balance per year, overlap, cancel returns the days, no
+// LEAVE RULES: app/Support/hr3/leave.php (work days, balance per year, overlap, cancel returns the days, no
 // approving your own leave). Approve, reject and cancel are forms with the page token: a refresh, a double click
 // or the browser history cannot decide a request again.
 // ==========================
-require_once __DIR__ . '/../../app/Support/hr3_leave.php';
+require_once __DIR__ . '/../../app/Support/hr3/leave.php';
 
 /** Attachment for a leave request: PDF or image up to 5 MB, stored privately (storage/private/hr/leave). */
 function leave_page_attachment(): array
@@ -208,8 +206,8 @@ function leave_page_attachment(): array
     if (!isset($_FILES['attachment']) || ($_FILES['attachment']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return [null, null];
     }
-    // Private storage (app/Support/hr3_files.php): medical certificates never sit in a public folder.
-    require_once __DIR__ . '/../../app/Support/hr3_files.php';
+    // Private storage (app/Support/hr3/files.php): medical certificates never sit in a public folder.
+    require_once __DIR__ . '/../../app/Support/hr3/files.php';
     try {
         return [hr3_store_upload($_FILES['attachment'], 'leave'), null];
     } catch (Throwable $error) {
@@ -224,7 +222,7 @@ function leave_page_message(array $result, string $ok): string
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_leave_request'])) {
-    if (!hr3_form_token_valid()) {
+    if (!app_form_token_valid()) {
         $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
     } else {
@@ -259,7 +257,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['leave_action'], $_POS
     $id = intval($_POST['id']);
     $action = (string) $_POST['leave_action'];
 
-    if (!hr3_form_token_valid()) {
+    if (!app_form_token_valid()) {
         $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
     } elseif (in_array($action, ['Approved', 'Rejected'], true)) {
@@ -275,7 +273,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['leave_action'], $_POS
 
 // Leave requests are kept for the record: the old delete button now cancels (and returns approved days).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
-    if (!hr3_form_token_valid()) {
+    if (!app_form_token_valid()) {
         $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
     } else {
@@ -417,7 +415,7 @@ if($accessScope === 'all'){
 <div class="hr-card">
   <h3 class="hr-card-title">Assign Leave</h3>
   <form method="POST" enctype="multipart/form-data" class="grid grid-cols-2 gap-4"> <!-- 🔥 enctype required for file upload -->
-    <?= hr3_form_token_field() ?>
+    <?= app_form_token_field() ?>
 
     <!-- Employee input -->
     <div>
@@ -697,7 +695,7 @@ if($accessScope === 'all'){
                 <div class="ui-actions flex gap-1 md:gap-2 justify-start">
                   <?php if ($r['status']=='Pending'): ?>
                     <form method="POST" class="flex gap-1" onsubmit="if (this.dataset.sent) return false; this.dataset.sent = '1';">
-                      <?= hr3_form_token_field() ?>
+                      <?= app_form_token_field() ?>
                       <input type="hidden" name="id" value="<?= (int) $r['leave_request_id'] ?>">
                       <input type="text" name="review_note" maxlength="500" placeholder="Note" aria-label="Note for this decision" class="hr-input w-20">
                       <button type="submit" name="leave_action" value="Approved"
@@ -838,7 +836,7 @@ if($accessScope === 'all'){
     <h2 class="ui-modal-title text-lg font-bold mb-4" id="assignLeave-deleteModal-title">Cancel this leave?</h2>
     <p class="mb-3 text-gray-600">The request is kept for the record. Approved days go back to the balance, its timesheet days are removed and absences it covered become unexcused again.</p>
     <form method="POST" class="ui-modal-footer flex flex-wrap justify-end gap-3">
-      <?= hr3_form_token_field() ?>
+      <?= app_form_token_field() ?>
       <input type="hidden" name="delete_id" id="confirmDeleteId" value="">
       <input type="text" name="cancel_reason" maxlength="500" required placeholder="Reason" aria-label="Reason for cancelling" class="hr-input">
       <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close="" aria-label="Cancel" type="button">Cancel</button>
@@ -912,15 +910,15 @@ $employeeId = $_SESSION['employee_id'] ?? null;
 // Message feedback
 $message = '';
 $messageType = '';
-require_once __DIR__ . '/../../app/Support/hr3_leave.php';
+require_once __DIR__ . '/../../app/Support/hr3/leave.php';
 if (!function_exists('leave_page_attachment')) {
     function leave_page_attachment(): array
     {
         if (!isset($_FILES['attachment']) || ($_FILES['attachment']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             return [null, null];
         }
-        // Private storage (app/Support/hr3_files.php): medical certificates never sit in a public folder.
-        require_once __DIR__ . '/../../app/Support/hr3_files.php';
+        // Private storage (app/Support/hr3/files.php): medical certificates never sit in a public folder.
+        require_once __DIR__ . '/../../app/Support/hr3/files.php';
         try {
             return [hr3_store_upload($_FILES['attachment'], 'leave'), null];
         } catch (Throwable $error) {
@@ -934,7 +932,7 @@ require_once __DIR__ . '/../../app/Support/form_token.php';
 // service, attachment) and sent to my approver.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_leave'])) {
     [$attachmentPath, $uploadError] = leave_page_attachment();
-    if (!hr3_form_token_valid()) {
+    if (!app_form_token_valid()) {
         $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
     } elseif ($uploadError) {
@@ -955,7 +953,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_leave'])) {
 
 // Cancel my own leave: pending, or approved before it starts (the days go back to my balance).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_my_leave'])) {
-    if (!hr3_form_token_valid()) {
+    if (!app_form_token_valid()) {
         $message = "This form expired. Refresh the page and try again.";
         $messageType = "error";
     } else {
@@ -1011,7 +1009,7 @@ $employeeGender = $employeeGenderResult['gender'] ?? 'Both';
 
     <!-- Add enctype for file upload -->
     <form method="POST" enctype="multipart/form-data" class="space-y-4">
-        <?= hr3_form_token_field() ?>
+        <?= app_form_token_field() ?>
         <div>
             <label class="hr-label">Leave Type</label>
             <select id="leaveTypeSelect" name="leave_type_id" class="hr-input" required>
@@ -1212,7 +1210,7 @@ form.querySelector('[data-half-day]')?.addEventListener('change', updateBalanceA
             <td>
               <?php if ($r['status'] === 'Pending' || ($r['status'] === 'Approved' && $r['start_date'] > date('Y-m-d'))): ?>
                 <form method="POST" class="flex gap-1" onsubmit="return confirm('Cancel this leave request?');">
-                  <?= hr3_form_token_field() ?>
+                  <?= app_form_token_field() ?>
                   <input type="hidden" name="cancel_my_leave" value="<?= (int) $r['leave_request_id'] ?>">
                   <input type="text" name="cancel_reason" maxlength="500" placeholder="Reason" aria-label="Reason for cancelling" class="hr-input w-24"<?= $r['status'] === 'Approved' ? ' required' : '' ?>>
                   <button type="submit" class="ui-button ui-button-danger">Cancel</button>

@@ -45,7 +45,7 @@ set_time_limit(300);
 ini_set('memory_limit', '1024M');
 
 // Keep report caches in the shared runtime directory.
-$tempDir = hr3_mpdf_temp_dir();
+$tempDir = app_mpdf_temp_dir();
 
 // Load required libraries
 require_once __DIR__ . '/../../vendor/autoload.php';

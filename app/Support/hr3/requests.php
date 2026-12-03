@@ -3,7 +3,7 @@
  * Shared helpers for HR3 time requests: overtime (public/overtime/requests.php) and
  * official business (public/overtime/officialBusiness.php).
  */
-require_once __DIR__ . '/hr.php';
+require_once dirname(__DIR__) . '/hr.php';
 
 const HR3_REQUEST_MAX_DAYS_BACK = 7;
 const HR3_REQUEST_MAX_DAYS_AHEAD = 60;
@@ -11,7 +11,7 @@ const HR3_REQUEST_MAX_DAYS_AHEAD = 60;
 /** True when HR closed the date's cut-off or its regular payroll is approved or released: time requests for it are final. */
 function hr3_request_locked(string $date): bool
 {
-    require_once __DIR__ . '/hr3_time.php';
+    require_once __DIR__ . '/time.php';
     return hr3_locked($date);
 }
 

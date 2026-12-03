@@ -9,7 +9,7 @@
  *   4. Procurement (purchase.order) gets quotations and creates the purchase order (orders.php).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/log1.php';
+require_once APP_ROOT . '/app/Support/log1.php';
 hr_require_any('purchase.request', 'purchase.approve', 'budget.check', 'purchase.order');
 
 $me = hr_me();
@@ -322,7 +322,7 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
       <?php elseif ($view['status'] === 'Approved' && hr_can('purchase.order')): ?>
         <div class="hr-card-title">Next: quotations and PO</div>
         <p class="hr-muted">Record the suppliers' quotations and create the purchase order.</p>
-        <a class="ui-button ui-button-primary" href="<?= hr_e(hr3_url('/logistics/orders.php?pr=' . rawurlencode($view['pr_id']))) ?>">Get quotations and order</a>
+        <a class="ui-button ui-button-primary" href="<?= hr_e(app_url('/logistics/orders.php?pr=' . rawurlencode($view['pr_id']))) ?>">Get quotations and order</a>
       <?php else: ?>
         <div class="hr-card-title">Status</div>
         <p class="hr-muted"><?= hr_e(match ($view['status']) {
@@ -333,7 +333,7 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
         <form method="post" style="margin-top:12px"><?= hr_csrf_field() ?><input type="hidden" name="pr_id" value="<?= hr_e($view['pr_id']) ?>">
           <button class="ui-action ui-action-delete" name="action" value="cancel" data-ui-confirm="Cancel <?= hr_e($view['pr_no']) ?>?" data-ui-confirm-accept="Cancel request">Cancel request</button></form>
       <?php endif; ?>
-      <?php if (hr_can('logistics.documents.view')): ?><p style="margin-top:12px"><a class="hr-link" href="<?= hr_e(hr3_url('/logistics/documents.php?q=' . rawurlencode($view['pr_no']))) ?>">Documents and attachments</a></p><?php endif; ?>
+      <?php if (hr_can('logistics.documents.view')): ?><p style="margin-top:12px"><a class="hr-link" href="<?= hr_e(app_url('/logistics/documents.php?q=' . rawurlencode($view['pr_no']))) ?>">Documents and attachments</a></p><?php endif; ?>
     </aside>
   </div>
 

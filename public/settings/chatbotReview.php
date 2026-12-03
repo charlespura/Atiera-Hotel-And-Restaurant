@@ -8,8 +8,8 @@
  * Needs chatbot.review (database/migrations/20261223_chatbot_review.sql). Decisions are in the audit trail.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
-require_once HR3_ROOT . '/app/Services/Chatbot/ChatbotReview.php';
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Services/Chatbot/ChatbotReview.php';
 
 if (!hr_can('chatbot.review')) {
     hr_forbidden('Only someone with the chatbot.review permission can review ATIERAbot answers.');
@@ -80,7 +80,7 @@ $defaultRole = static function (?string $role): string {
 <html lang="en">
 <head>
 <?php hr_head('Settings | ATIERAbot Review'); ?>
-<link rel="stylesheet" href="<?= hr_e(hr3_url('/assets/css/hr-modules.css')) ?>">
+<link rel="stylesheet" href="<?= hr_e(app_url('/assets/css/hr-modules.css')) ?>">
 <style>
   .bot-review-text { white-space: pre-wrap; word-break: break-word; margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--surface-muted, #f5f5f5); line-height: 1.5; }
   .bot-review-form textarea { min-height: 70px; }

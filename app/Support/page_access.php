@@ -135,15 +135,15 @@ function hr_enforce_page_access(?string $script = null): void
     }
     // Signed out from another browser, by "Wasn't me" or a password change: the session is emptied, so the
     // endpoint's own login check refuses it (app/Support/login_security.php).
-    require_once HR3_ROOT . '/app/Support/login_security.php';
-    hr3_auth_session_still_valid();
+    require_once APP_ROOT . '/app/Support/login_security.php';
+    app_auth_session_still_valid();
     if (empty($_SESSION['user_id'])) {
         return; // not signed in: the page's own login check applies
     }
     if (empty($_SESSION['rbac_loaded'])) {
         // Endpoints can be called before any page has loaded this session's permissions.
         try {
-            require_once HR3_ROOT . '/app/Support/db.php';
+            require_once APP_ROOT . '/app/Support/db.php';
             $mainDb = hr_db_try();
             if ($mainDb) {
                 hr_refresh_session_access($mainDb);
@@ -152,7 +152,7 @@ function hr_enforce_page_access(?string $script = null): void
             error_log('RBAC load in page gate failed: ' . $error->getMessage());
         }
     }
-    $public = realpath(HR3_PUBLIC_ROOT);
+    $public = realpath(APP_PUBLIC_ROOT);
     $file = realpath($script ?? ($_SERVER['SCRIPT_FILENAME'] ?? ''));
     if (!$public || !$file || strpos($file, $public . DIRECTORY_SEPARATOR) !== 0) {
         return;

@@ -40,7 +40,7 @@ builds the file.
 The Timesheet, Attendance, Shift and Audit trail reports keep their own layouts:
 
 ```php
-require_once HR3_ROOT . '/app/Support/export.php';
+require_once APP_ROOT . '/app/Support/export.php';
 $hrExport = hr_export_begin('timesheet_report', 'pdf', 'Timesheet report'); // may ask to confirm identity
 hr_export_protect_mpdf($mpdf, $hrExport);   // before WriteHTML(): watermark + password
 $mpdf->WriteHTML($html);

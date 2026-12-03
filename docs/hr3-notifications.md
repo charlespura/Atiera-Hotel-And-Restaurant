@@ -3,7 +3,7 @@
 Every department uses one notification table, one bell and the same alert switches. Every notification is personal: it belongs to one person, who reads it, opens it and marks it read on their own. All notifications are saved through [app/Support/notification_writer.php](../app/Support/notification_writer.php):
 
 - The newer modules (HR1, HR2, HR4, Administrative, LOG1, FIN, CORE1, CORE2, LOG2) call `hr_notify()` and `hr_notify_permission()` from [app/Support/hr.php](../app/Support/hr.php).
-- The older HR3 pages, the old mobile app API, the Discord bot and ATIERAbot call the helpers in [app/Support/hr3_notifications.php](../app/Support/hr3_notifications.php).
+- The older HR3 pages, the old mobile app API, the Discord bot and ATIERAbot call the helpers in [app/Support/hr3/notifications.php](../app/Support/hr3/notifications.php).
 
 HR3 notifications used to come from database triggers. Those triggers were never saved in this project, so a fresh install had no HR3 notifications. They also:
 

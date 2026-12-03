@@ -59,7 +59,7 @@
             color: transparent;
         }
     </style>
-<?php include HR3_ROOT . '/resources/views/partials/assets.php'; ?>
+<?php include APP_ROOT . '/resources/views/partials/assets.php'; ?>
 </head>
 <body class="min-h-screen">
     <main class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

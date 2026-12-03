@@ -5,7 +5,7 @@
  * Rules: app/Support/loans.php. HR approves on loans/requests.php; Finance pays out in FIN → Payments.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/loans.php';
+require_once APP_ROOT . '/app/Support/loans.php';
 hr_require('loan.request');
 
 $me = hr_me();
@@ -24,7 +24,7 @@ if (hr_is_post()) {
             hr_flash('danger', $error);
         } else {
             $id = hr_uuid();
-            require_once HR3_ROOT . '/app/Support/fin.php';
+            require_once APP_ROOT . '/app/Support/fin.php';
             $number = erp_next_no('LN');
             hr_exec('INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',

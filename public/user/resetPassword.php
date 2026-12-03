@@ -43,7 +43,7 @@ if ($linkValid && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Whoever knew the old password is signed out everywhere, and "Remember me" stops (app/Support/login_security.php).
         require_once __DIR__ . '/../../app/Support/login_security.php';
-        hr3_auth_after_password_change(hr_db(), $user_id, false);
+        app_auth_after_password_change(hr_db(), $user_id, false);
 
         // The link works once.
         hr_exec("DELETE FROM password_resets WHERE token=?", [(string) $token]);
@@ -63,7 +63,7 @@ $inputClass = 'ui-input w-full px-4 py-3 border border-gray-300 dark:border-gray
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>ATIERA — Set Password</title>
-<link rel="icon" href="<?= hr3_url() ?>/picture/logo2.png">
+<link rel="icon" href="<?= app_url() ?>/picture/logo2.png">
 <style>
   :root{ --gold:#d4af37; --ink:#0f172a; --card-bg:rgba(255,255,255,.95); --card-border:rgba(226,232,240,.9); }
   body{
@@ -102,12 +102,12 @@ $inputClass = 'ui-input w-full px-4 py-3 border border-gray-300 dark:border-gray
 <body class="grid md:grid-cols-2 gap-0 place-items-center p-6 md:p-10">
 
 <div class="bg-watermark" aria-hidden="true">
-  <img src="<?= hr3_url() ?>/picture/logo.png" alt="">
+  <img src="<?= app_url() ?>/picture/logo.png" alt="">
 </div>
 
 <section class="hidden md:flex w-full h-full items-center justify-center">
   <div class="max-w-lg text-white px-6">
-    <img src="<?= hr3_url() ?>/picture/logo.png" alt="ATIERA" class="w-56 mb-6 drop-shadow-xl select-none" draggable="false">
+    <img src="<?= app_url() ?>/picture/logo.png" alt="ATIERA" class="w-56 mb-6 drop-shadow-xl select-none" draggable="false">
     <h1 class="text-4xl font-extrabold leading-tight tracking-tight">
       ATIERA <span style="color:var(--gold)">HOTEL &amp; RESTAURANT</span>
     </h1>
@@ -128,13 +128,13 @@ $inputClass = 'ui-input w-full px-4 py-3 border border-gray-300 dark:border-gray
       This link has expired, was already used, or is not valid.
     </div>
     <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Request a new link with your registered email, or ask HR to send you a new one.</p>
-    <a href="<?= hr3_url() ?>/user/forgotPassword.php" class="ui-button ui-button-primary w-full">Request a new link</a>
+    <a href="<?= app_url() ?>/user/forgotPassword.php" class="ui-button ui-button-primary w-full">Request a new link</a>
 
   <?php elseif ($done): ?>
     <div class="bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-700 text-green-700 dark:text-green-300 p-3 rounded-xl mb-4 border" role="status">
       <?= htmlspecialchars($message) ?>
     </div>
-    <a href="<?= hr3_url() ?>/index.php" class="ui-button ui-button-primary w-full">Go to sign in</a>
+    <a href="<?= app_url() ?>/index.php" class="ui-button ui-button-primary w-full">Go to sign in</a>
 
   <?php else: ?>
     <p class="text-sm text-gray-600 dark:text-gray-400 mb-5">Choose a password for your ATIERA staff account. Fields marked <span class="text-red-500">*</span> are required.</p>
@@ -175,7 +175,7 @@ $inputClass = 'ui-input w-full px-4 py-3 border border-gray-300 dark:border-gray
   <?php endif; ?>
 
   <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-    <a href="<?= hr3_url() ?>/index.php" class="block w-full text-center py-2 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium">← Back to sign in</a>
+    <a href="<?= app_url() ?>/index.php" class="block w-full text-center py-2 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium">← Back to sign in</a>
   </div>
   <p class="text-xs text-center text-slate-500 dark:text-slate-400 mt-4">© <?= date('Y') ?> ATIERA Hotel &amp; Restaurant</p>
 </div>

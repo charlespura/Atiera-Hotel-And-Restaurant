@@ -11,15 +11,15 @@
  * Colors come from the theme tokens in assets/css/theme.css, so light and dark mode follow the app.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
-require_once HR3_ROOT . '/app/Support/live_office.php';
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/live_office.php';
 hr_require('executive.dashboard.view');
 
 $loConfig = [
-    'feed' => hr3_url('/executive/liveOfficeFeed.php'),
+    'feed' => app_url('/executive/liveOfficeFeed.php'),
     'zones' => lo_zones(),
 ];
-$loScript = HR3_PUBLIC_ROOT . '/assets/js/live-office.js';
+$loScript = APP_PUBLIC_ROOT . '/assets/js/live-office.js';
 /** Small stroke icon (Lucide shapes) drawn inline, so the page does not wait for the icon script. */
 $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths . '</svg>';
 ?>
@@ -310,7 +310,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
         <div>
           <span class="lo-session-icon"><?= $loIcon('<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>') ?></span>
           <p>Your session ended, so the Live Office stopped.</p>
-          <p><a class="hr-link" href="<?= hr_e(hr3_url('/index.php')) ?>">Sign in again</a></p>
+          <p><a class="hr-link" href="<?= hr_e(app_url('/index.php')) ?>">Sign in again</a></p>
         </div>
       </div>
     </div>
@@ -353,7 +353,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
 <noscript><p>The Live Office needs JavaScript.</p></noscript>
 
 <script type="application/json" id="lo-config"><?= json_encode($loConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script type="module" src="<?= hr_e(hr3_url('/assets/js/live-office.js')) ?>?v=<?= is_file($loScript) ? filemtime($loScript) : 1 ?>"></script>
+<script type="module" src="<?= hr_e(app_url('/assets/js/live-office.js')) ?>?v=<?= is_file($loScript) ? filemtime($loScript) : 1 ?>"></script>
 <?php hr_shell_close(); ?>
 </div>
 </body>

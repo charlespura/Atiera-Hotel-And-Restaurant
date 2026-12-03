@@ -2,14 +2,14 @@
 // tools/cron/email_notifications.php includes this file on the command line: no login or page there.
 if (PHP_SAPI !== 'cli') {
     require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
     // Email logs show recipient addresses and "send" emails everyone: HR administrators only.
     $emailPageAllowed = hr_can('user.manage');
     if (!$emailPageAllowed) {
         hr_forbidden('Only HR administrators can manage email notifications.');
     }
     // Form token, flash messages and the email delivery summary (the cron job does not need them).
-    require_once HR3_ROOT . '/app/Support/system_status.php';
+    require_once APP_ROOT . '/app/Support/system_status.php';
 }
 
 /**
@@ -21,8 +21,8 @@ require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 error_reporting(E_ALL);
 
 require __DIR__ . '/../../vendor/autoload.php';
-require_once __DIR__ . '/../../app/Support/env.php';        // hr3_app_origin(): BASE_URL for links in emails
-require_once __DIR__ . '/../../app/Support/navigation.php'; // hr3_url(): the project folder
+require_once __DIR__ . '/../../app/Support/env.php';        // app_app_origin(): BASE_URL for links in emails
+require_once __DIR__ . '/../../app/Support/navigation.php'; // app_url(): the project folder
 
 require_once __DIR__ . '/../../app/Support/notification_preferences.php'; // per-department email switches
 use PHPMailer\PHPMailer\PHPMailer;
@@ -462,7 +462,7 @@ function sendEmailNotification($recipient, $notification, $Main) {
 /** Link in an email that opens one notification (public/include/openNotification.php picks the page on click). */
 function notification_email_open_url($notificationId): string
 {
-    return hr3_app_origin() . hr3_url('/include/openNotification.php?id=' . (int) $notificationId);
+    return app_app_origin() . app_url('/include/openNotification.php?id=' . (int) $notificationId);
 }
 
 /**
@@ -470,9 +470,9 @@ function notification_email_open_url($notificationId): string
  */
 function prepareEmailContent($recipient, $notification) {
     $appName = $_ENV['APP_NAME'] ?? 'HR Management System';
-    // Site address from BASE_URL in .env (never the request); see hr3_app_origin() in app/Support/env.php.
+    // Site address from BASE_URL in .env (never the request); see app_app_origin() in app/Support/env.php.
     $openUrl = notification_email_open_url($notification['notification_id'] ?? 0);
-    $allUrl = hr3_app_origin() . hr3_url('/settings/viewNotification.php');
+    $allUrl = app_app_origin() . app_url('/settings/viewNotification.php');
 
     // Get notification type from source_table
     $type = $notification['source_table'] ?? 'notification';
@@ -972,7 +972,7 @@ if (PHP_SAPI === 'cli') {
 <html lang="en">
 <head>
 <?php hr_head('Settings | Email Notification'); ?>
-<link rel="stylesheet" href="<?= hr3_url() ?>/assets/css/hr-modules.css">
+<link rel="stylesheet" href="<?= app_url() ?>/assets/css/hr-modules.css">
 <style>@media (max-width: 1100px) { .email-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 640px) { .email-tiles { grid-template-columns: 1fr; } }</style>
 </head>
 <body class="h-screen overflow-hidden">
@@ -1040,7 +1040,7 @@ if (PHP_SAPI === 'cli') {
         </script>
       <?php else:
           // Same numbers as Settings → System status (app/Support/system_status.php), worked out by MySQL.
-          $delivery = hr3_system_email_status($Main); ?>
+          $delivery = app_system_email_status($Main); ?>
         <div class="hr-grid hr-grid-4 email-tiles mb-6">
           <div class="hr-stat">
             <div class="hr-stat-label">Mail settings</div>
@@ -1050,12 +1050,12 @@ if (PHP_SAPI === 'cli') {
           <div class="hr-stat">
             <div class="hr-stat-label">Waiting to send</div>
             <div class="hr-stat-value"><?= (int) $delivery['waiting'] ?></div>
-            <div class="hr-stat-note"><?= $delivery['waiting'] ? 'Oldest: ' . htmlspecialchars(hr3_status_ago($delivery['oldest_waiting'])) : 'Nothing waiting.' ?></div>
+            <div class="hr-stat-note"><?= $delivery['waiting'] ? 'Oldest: ' . htmlspecialchars(app_status_ago($delivery['oldest_waiting'])) : 'Nothing waiting.' ?></div>
           </div>
           <div class="hr-stat">
             <div class="hr-stat-label">Sent this week</div>
             <div class="hr-stat-value"><?= (int) $delivery['sent'] ?></div>
-            <div class="hr-stat-note">Last email: <?= htmlspecialchars(hr3_status_ago($delivery['last_attempt'])) ?></div>
+            <div class="hr-stat-note">Last email: <?= htmlspecialchars(app_status_ago($delivery['last_attempt'])) ?></div>
           </div>
           <div class="hr-stat">
             <div class="hr-stat-label">Failed this week</div>
@@ -1065,7 +1065,7 @@ if (PHP_SAPI === 'cli') {
         </div>
         <?php if ($delivery['stuck'] && !$delivery['missing']): ?>
           <div class="hr-alert hr-alert-warning mb-6"><?= (int) $delivery['waiting'] ?> notification<?= $delivery['waiting'] === 1 ? ' has' : 's have' ?> waited
-            <?= htmlspecialchars(str_replace(' ago', '', hr3_status_ago($delivery['oldest_waiting']))) ?> for email, so the scheduled job
+            <?= htmlspecialchars(str_replace(' ago', '', app_status_ago($delivery['oldest_waiting']))) ?> for email, so the scheduled job
             <code>tools/cron/email_notifications.php</code> is probably not running. You can send them now below.</div>
         <?php endif; ?>
 

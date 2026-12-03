@@ -6,7 +6,7 @@
  *                earns room revenue in FIN, and each room type's photos on the guest website (/booking/).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/site.php'; // CORE1 helpers + website photos
+require_once APP_ROOT . '/app/Support/site.php'; // CORE1 helpers + website photos
 hr_require_any('room.view', 'room.manage');
 
 $canManage = hr_can('room.manage');
@@ -148,7 +148,7 @@ $types = hr_all('SELECT * FROM hotel_room_types ORDER BY is_active DESC, sort_or
           <span><?= $guest ? hr_e($guest) . ' · leaves ' . hr_date($departs, 'M j') . ($departs === $today ? ' (today)' : '') : hr_e($room['type_name']) ?>
             <?= $room['arriving'] ? '<br>Arriving today: ' . hr_e($room['arriving']) : '' ?>
             <?= !$room['stay'] ? '<br><small class="hr-muted">Cleaning: ' . hr_e($room['housekeeping_status']) . ($room['status_note'] ? ' · ' . hr_e($room['status_note']) : '') . '</small>' : '' ?></span>
-          <?php if ($resId && hr_can('frontdesk.manage')): ?><a class="hr-link" href="<?= hr_e(hr3_url('/hotel/frontdesk.php?id=' . rawurlencode($resId))) ?>">Folio</a><?php endif; ?>
+          <?php if ($resId && hr_can('frontdesk.manage')): ?><a class="hr-link" href="<?= hr_e(app_url('/hotel/frontdesk.php?id=' . rawurlencode($resId))) ?>">Folio</a><?php endif; ?>
         </div>
       <?php endforeach; ?>
       </div>
@@ -219,7 +219,7 @@ $types = hr_all('SELECT * FROM hotel_room_types ORDER BY is_active DESC, sort_or
         <button class="ui-button ui-button-primary" type="submit">Save room type</button>
       </form>
       <?php if ($editType): ?>
-        <div class="hr-card-title" style="margin-top:20px">Photos on the website <small><a class="hr-link" href="<?= hr_e(hr3_url('/booking/index.php#stay')) ?>" target="_blank" rel="noopener">View</a></small></div>
+        <div class="hr-card-title" style="margin-top:20px">Photos on the website <small><a class="hr-link" href="<?= hr_e(app_url('/booking/index.php#stay')) ?>" target="_blank" rel="noopener">View</a></small></div>
         <?= site_photo_manager('room_type', $editType['type_id'], ['type_id' => $editType['type_id'], 'tab' => 'types'], 'No photos yet. The website shows a sample photo until you upload your own.') ?>
       <?php endif; ?>
       <div class="hr-card-title" style="margin-top:20px"><?= $editRoom ? 'Edit room' : 'New room' ?></div>

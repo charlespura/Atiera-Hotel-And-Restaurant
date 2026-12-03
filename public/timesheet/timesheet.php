@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__DIR__) . '/../bootstrap/paths.php';
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 // Include heartbeat file
@@ -44,11 +44,11 @@ $canEdit = $accessScope !== 'own';
 
 date_default_timezone_set('Asia/Manila');
 
-require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 
-// Timesheets are made from attendance and approved leave by the shared HR3 rules (app/Support/hr3_time.php):
+// Timesheets are made from attendance and approved leave by the shared HR3 rules (app/Support/hr3/time.php):
 // late, undertime and overtime against the shift, and only Pending timesheets are ever recalculated.
-require_once __DIR__ . '/../../app/Support/hr3_time.php';
+require_once __DIR__ . '/../../app/Support/hr3/time.php';
 $timesheetsSince = (string) hr_val('SELECT NOW()'); // database time on the connection that makes the timesheets (hr_db())
 try {
     hr3_timesheet_sync($accessScope === 'own' ? ['user_id' => (string) $userId] : []);
@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['timesheet_action'], 
     $timesheetPost = hr3_timesheet_decide($postIds, $postAction, (string) ($_POST['review_note'] ?? ''));
     hr3_timesheets_decided(array_values(array_intersect($changing, $timesheetPost['changed'])));
     if ($timesheetPost['changed']) {
-        hr3_audit('timesheet.bulk.' . (['Approved' => 'approve', 'Rejected' => 'reject'][$postAction] ?? 'update'),
+        app_audit('timesheet.bulk.' . (['Approved' => 'approve', 'Rejected' => 'reject'][$postAction] ?? 'update'),
             ['description' => $postAction . ' ' . count($timesheetPost['changed']) . ' timesheet(s)', 'details' => ['timesheet_ids' => $timesheetPost['changed'], 'skipped' => $timesheetPost['skipped']]]);
     }
 }
@@ -973,7 +973,7 @@ if(isset($_GET['export'])) {
     ];
     
     // One-time password, watermark and export register (Settings > Export protection).
-    require_once HR3_ROOT . '/app/Support/export.php';
+    require_once APP_ROOT . '/app/Support/export.php';
     $hrExport = hr_export_begin('timesheet_report', $exportType === 'excel' ? 'xlsx' : (string) $exportType, 'Timesheet report');
     $hrMeta = ['rows' => count($exportRows), 'filters' => array_filter($activeFilters)];
 
@@ -991,7 +991,7 @@ if(isset($_GET['export'])) {
             'margin_bottom' => 25,
             'margin_header' => 8,
             'margin_footer' => 8,
-            'tempDir' => hr3_mpdf_temp_dir()
+            'tempDir' => app_mpdf_temp_dir()
         ]);
         hr_export_protect_mpdf($mpdf, $hrExport);
 

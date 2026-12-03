@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require('competency.assess');
 
 $me = hr_me();
@@ -114,7 +114,7 @@ if (hr_scope_at_least('competency.assess', 'department')) {
       </tbody></table></div>
       <label class="hr-field"><span>Notes</span><input name="notes" maxlength="500" placeholder="Evidence or examples (optional)"></label>
       <button class="ui-button ui-button-primary" type="submit">Save ratings</button>
-      <p class="hr-muted">Gaps use the latest manager/HR rating, or the self-rating if no one else has rated yet. Close gaps with <a class="hr-link" href="<?= hr_e(hr3_url('/learning/courses.php')) ?>">courses</a> and <a class="hr-link" href="<?= hr_e(hr3_url('/training/sessions.php')) ?>">training sessions</a>.</p>
+      <p class="hr-muted">Gaps use the latest manager/HR rating, or the self-rating if no one else has rated yet. Close gaps with <a class="hr-link" href="<?= hr_e(app_url('/learning/courses.php')) ?>">courses</a> and <a class="hr-link" href="<?= hr_e(app_url('/training/sessions.php')) ?>">training sessions</a>.</p>
     </form>
   </section>
 

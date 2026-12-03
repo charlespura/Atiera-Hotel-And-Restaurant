@@ -27,15 +27,15 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // --- SECURITY 3: Inactivity timeout ---
-require_once HR3_ROOT . '/app/Support/session_timeout.php';
-if (hr3_idle_expired()) { // Settings → Session Timeout; the audit entry is written as on every page
-    header('Location: ../index.php?timeout=' . hr3_idle_end_session());
+require_once APP_ROOT . '/app/Support/session_timeout.php';
+if (app_idle_expired()) { // Settings → Session Timeout; the audit entry is written as on every page
+    header('Location: ../index.php?timeout=' . app_idle_end_session());
     exit;
 }
 $_SESSION['last_activity'] = time(); // update activity
 
 // --- Optional: user details ---
-require_once HR3_ROOT . '/app/Support/rbac.php';
+require_once APP_ROOT . '/app/Support/rbac.php';
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 $loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
 
@@ -49,4 +49,4 @@ if (!$loggedInUserId) {
 http_response_code(404);
 ?>
 <?php
-require HR3_ROOT . '/resources/views/errors/404.php';
+require APP_ROOT . '/resources/views/errors/404.php';

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr1.php';
+require_once APP_ROOT . '/app/Support/hr1.php';
 hr_require('onboarding.document.verify');
 
 if (hr_is_post()) {
@@ -45,10 +45,10 @@ $docs = hr_all(
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Applicant</th><th>Requirement</th><th>ID number</th><th>File</th><th>Updated</th><th>Review</th></tr></thead><tbody>
   <?php foreach ($docs as $doc): ?>
     <tr>
-      <td data-label="Applicant"><a class="hr-link" href="<?= hr_e(hr3_url('/applicants/application.php?id=' . rawurlencode($doc['application_id']))) ?>"><?= hr_e($doc['applicant']) ?></a><br><small class="hr-muted"><?= hr_e($doc['title']) ?> · <?= hr_e($doc['reference_no']) ?></small></td>
+      <td data-label="Applicant"><a class="hr-link" href="<?= hr_e(app_url('/applicants/application.php?id=' . rawurlencode($doc['application_id']))) ?>"><?= hr_e($doc['applicant']) ?></a><br><small class="hr-muted"><?= hr_e($doc['title']) ?> · <?= hr_e($doc['reference_no']) ?></small></td>
       <td data-label="Requirement"><?= hr_e(CAREERS_REQUIRED_DOCS[$doc['doc_type']] ?? $doc['doc_type']) ?></td>
       <td data-label="ID number"><?= hr_e(hr_decrypt($doc['id_number']) ?: '—') ?></td>
-      <td data-label="File"><?= $doc['file_path'] ? '<a class="hr-link" target="_blank" rel="noopener" data-native-navigation href="' . hr_e(hr3_url('/applicants/file.php?document=' . rawurlencode($doc['document_id']))) . '">Open</a>' : '—' ?></td>
+      <td data-label="File"><?= $doc['file_path'] ? '<a class="hr-link" target="_blank" rel="noopener" data-native-navigation href="' . hr_e(app_url('/applicants/file.php?document=' . rawurlencode($doc['document_id']))) . '">Open</a>' : '—' ?></td>
       <td data-label="Updated"><?= hr_datetime($doc['updated_at']) ?></td>
       <td data-label="Review"><?php if (!in_array($doc['status'], ['Verified', 'Waived'], true) && $doc['stage'] !== 'Hired'): ?>
         <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="document_id" value="<?= hr_e($doc['document_id']) ?>">

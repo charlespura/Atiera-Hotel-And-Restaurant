@@ -91,12 +91,12 @@ test('the HR3 staffing planner needs schedule.manage, protects its forms and lim
 
 test('the staffing planner is in the sidebar, the module tabs, the bookmarks and search', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/hr.php';
-        require_once HR3_ROOT . '/app/Support/hr_pages.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/hr.php';
+        require_once APP_ROOT . '/app/Support/hr_pages.php';
         $tabs = hr_module_tabs_config();
-        echo json_encode(['tabs' => array_column($tabs['shift'][1] ?? [], 0), 'bookmarks' => hr3_navigation_pages()['staffing'] ?? [],
+        echo json_encode(['tabs' => array_column($tabs['shift'][1] ?? [], 0), 'bookmarks' => app_navigation_pages()['staffing'] ?? [],
             'search' => hr_module_pages()['staffing_planner'] ?? null]);`);
     if (!out) return;
     assert.equal(out.tabs[0], '/staffing/planner.php', 'the first Shift & Schedule tab: plan, then build and publish the roster');
@@ -109,8 +109,8 @@ test('the staffing planner is in the sidebar, the module tabs, the bookmarks and
 
 test('ATIERAbot reads the five new departments with business amounts only, inside the token budget', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/app/Services/Chatbot/HrModuleDataTools.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/app/Services/Chatbot/HrModuleDataTools.php';
         $names = ['purchase_requests', 'purchase_orders', 'stock_levels', 'suppliers', 'work_orders', 'budgets', 'payments', 'supplier_bills', 'receivables',
             'cash_position', 'hotel_rooms', 'occupancy', 'reservations', 'housekeeping_tasks', 'guest_feedback', 'restaurant_sales', 'open_orders', 'menu_items',
             'banquets', 'trips', 'vehicles', 'fuel_logs'];

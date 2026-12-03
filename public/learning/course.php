@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require_any('learning.course.enroll', 'learning.course.manage');
 
 $me = hr_me();
@@ -44,7 +44,7 @@ if (hr_is_post()) {
             if ($remaining === 0) {
                 if (hr_exec("UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE employee_id = ? AND action_url = '/learning/myLearning.php' AND completed_at IS NULL",
                     [$me['user_id'], $me['employee_id']])) {
-                    require_once HR3_ROOT . '/app/Support/onboarding_notifications.php';
+                    require_once APP_ROOT . '/app/Support/onboarding_notifications.php';
                     hr_notify_onboarding_finished((string) $me['employee_id']); // only when that was the last open task
                 }
             }
@@ -92,17 +92,17 @@ $canTakeQuiz = $enrollment && $enrollment['status'] !== 'Completed';
 <div class="flex h-full">
 <?php hr_shell_open('Learning (LMS)', 'learning'); ?>
 
-<p><a class="hr-link" href="<?= hr_e(hr3_url('/learning/courses.php')) ?>">← Courses</a></p>
+<p><a class="hr-link" href="<?= hr_e(app_url('/learning/courses.php')) ?>">← Courses</a></p>
 <div class="hr-split">
   <div>
     <section class="hr-card">
       <div class="hr-card-title"><?= hr_e($course['title']) ?> <span><?= $enrollment ? hr_badge($enrollment['status']) : '' ?></span></div>
       <p class="hr-muted"><?= hr_e($course['description']) ?></p>
       <?php if (!$enrollment && $course['status'] === 'Published' && hr_can('learning.course.enroll')): ?>
-        <form method="post" action="<?= hr_e(hr3_url('/learning/courses.php')) ?>"><?= hr_csrf_field() ?><input type="hidden" name="course_id" value="<?= hr_e($courseId) ?>"><button class="ui-button ui-button-primary" name="action" value="enroll">Enroll to start</button></form>
+        <form method="post" action="<?= hr_e(app_url('/learning/courses.php')) ?>"><?= hr_csrf_field() ?><input type="hidden" name="course_id" value="<?= hr_e($courseId) ?>"><button class="ui-button ui-button-primary" name="action" value="enroll">Enroll to start</button></form>
       <?php endif; ?>
       <?php if ($enrollment && $enrollment['status'] === 'Completed'): ?>
-        <div class="hr-alert hr-alert-success">Completed on <?= hr_date($enrollment['completed_at']) ?> with <?= hr_e($enrollment['score']) ?>%. <a href="<?= hr_e(hr3_url('/learning/myLearning.php?cert=' . rawurlencode($enrollment['enrollment_id']))) ?>">View certificate</a></div>
+        <div class="hr-alert hr-alert-success">Completed on <?= hr_date($enrollment['completed_at']) ?> with <?= hr_e($enrollment['score']) ?>%. <a href="<?= hr_e(app_url('/learning/myLearning.php?cert=' . rawurlencode($enrollment['enrollment_id']))) ?>">View certificate</a></div>
       <?php endif; ?>
     </section>
 

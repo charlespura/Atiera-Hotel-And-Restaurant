@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['confirm'] ?? '') === 'yes'
                 $deletedCount = hr_exec($sql, $idArray);
                 $message = $deletedCount . ' employee(s) deleted successfully';
                 $messageType = 'success';
-                hr3_audit('employee.employee.delete', [
+                app_audit('employee.employee.delete', [
                     'description' => 'Deleted ' . $deletedCount . ' employee(s): ' . implode(', ', array_column($auditDeleted, 'name')),
                     'details' => ['employees' => $auditDeleted],
                 ]);

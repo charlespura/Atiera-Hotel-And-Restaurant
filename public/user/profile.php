@@ -1,8 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/navigation.php';
-
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 
@@ -178,7 +176,7 @@ if ($initials === '' && !empty($profile['username'])) {
 
 $referenceImage = ltrim($profile['reference_image'], '/');
 // The face reference photo is a private file: it opens through include/hr3File.php (the person, or user admins).
-$profileImageUrl = $referenceImage ? hr3_url('/include/hr3File.php?kind=face&id=' . rawurlencode((string) ($_SESSION['user_id'] ?? ''))) : '/default-avatar.png';
+$profileImageUrl = $referenceImage ? app_url('/include/hr3File.php?kind=face&id=' . rawurlencode((string) ($_SESSION['user_id'] ?? ''))) : '/default-avatar.png';
 
 $joinedLabel = 'Not available';
 if (!empty($profile['created_at'])) {

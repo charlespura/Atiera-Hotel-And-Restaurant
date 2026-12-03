@@ -2,13 +2,13 @@
 /** Native-page navigation and the former shell's bookmark compatibility. */
 
 /** A browser URL, separate from the project's private filesystem paths. */
-function hr3_url(string $path = ''): string
+function app_url(string $path = ''): string
 {
-    $base = hr3_navigation_base_path($_SERVER);
+    $base = app_navigation_base_path($_SERVER);
     return $base . ($path === '' ? '' : '/' . ltrim($path, '/'));
 }
 
-function hr3_navigation_base_path(array $server, ?string $siteRoot = null): string
+function app_navigation_base_path(array $server, ?string $siteRoot = null): string
 {
     $root = realpath($siteRoot ?? dirname(__DIR__, 2));
     $publicRoot = $root && is_dir($root . '/public') ? realpath($root . '/public') : $root;
@@ -59,7 +59,7 @@ function hr3_navigation_base_path(array $server, ?string $siteRoot = null): stri
  * mutation-only, cron, download, or layout partial endpoints to this list.
  * Authentication and permissions remain the destination page's responsibility.
  */
-function hr3_navigation_pages(): array
+function app_navigation_pages(): array
 {
     return [
         'employee' => ['employee', 'addemployee', 'departmentType', 'viewPersonalDetails', 'positionType', 'jobHistory', 'governmentIds'],
@@ -112,7 +112,7 @@ function hr3_navigation_pages(): array
 }
 
 /** Reject header controls and backslashes even when nested URL encoding is used. */
-function hr3_navigation_has_unsafe_characters(string $value): bool
+function app_navigation_has_unsafe_characters(string $value): bool
 {
     for ($depth = 0; $depth < 8; $depth++) {
         if (preg_match('/[\x00-\x1f\x7f\\\\]/', $value)) {
@@ -132,14 +132,14 @@ function hr3_navigation_has_unsafe_characters(string $value): bool
  * Query bytes (including duplicate keys and nested filters) are preserved;
  * the obsolete embed flag is removed. Invalid requests use the dashboard.
  */
-function hr3_resolve_legacy_page($requested, string $siteRoot, string $basePath): string
+function app_resolve_legacy_page($requested, string $siteRoot, string $basePath): string
 {
     // The base comes from server routing, but keep this helper safe in isolation.
     if ($basePath !== '' && !preg_match('~^/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+$~D', $basePath)) {
         $basePath = '';
     }
     $fallback = $basePath . '/timesheet/dashboard.php';
-    if (!is_string($requested) || $requested === '' || strlen($requested) > 16384 || hr3_navigation_has_unsafe_characters($requested)) {
+    if (!is_string($requested) || $requested === '' || strlen($requested) > 16384 || app_navigation_has_unsafe_characters($requested)) {
         return $fallback;
     }
 
@@ -170,7 +170,7 @@ function hr3_resolve_legacy_page($requested, string $siteRoot, string $basePath)
         $path = '/timeCheck/clockinPython.php';
     }
     $allowed = [];
-    foreach (hr3_navigation_pages() as $module => $pages) {
+    foreach (app_navigation_pages() as $module => $pages) {
         foreach ($pages as $page) {
             $allowed[] = '/' . $module . '/' . $page . '.php';
         }

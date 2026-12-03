@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -18,7 +18,7 @@ $userId = $_SESSION['user_id'] ?? null;    // Logged-in user ID
 $message = '';
 $messageType = '';
 
-require_once __DIR__ . '/../../app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once __DIR__ . '/../../app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 
 // ==========================
 // Handle Edit / Update / Delete
@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_balance']) && 
         try {
             hr_exec("UPDATE employee_leave_balance SET total_days=? WHERE id=?", [(float) $total_days, $balance_id]);
             hr3_notify_leave_balance($before['employee_id'], $before['leave_type_id'], $before['total_days'], $total_days); // bell only
-            hr3_audit('leave.balance.update', ['description' => 'Changed a leave balance from ' . (float) $before['total_days'] . ' to ' . $total_days . ' day(s)', 'details' => ['balance_id' => $balance_id, 'year' => $before['year']]]);
+            app_audit('leave.balance.update', ['description' => 'Changed a leave balance from ' . (float) $before['total_days'] . ' to ' . $total_days . ' day(s)', 'details' => ['balance_id' => $balance_id, 'year' => $before['year']]]);
             $message = "Leave balance updated successfully!";
             $messageType = "success";
         } catch (mysqli_sql_exception $e) {

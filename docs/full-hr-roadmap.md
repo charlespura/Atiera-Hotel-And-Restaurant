@@ -520,7 +520,7 @@ function hr_require(string $permission, ?array $target = null): void
 **Load it on every request.** In [bootstrap/app.php](../bootstrap/app.php), after the active-user check on line 26 (that check already opens the main DB as `$conn`), add:
 
 ```php
-require_once HR3_ROOT . '/app/Support/rbac.php';
+require_once APP_ROOT . '/app/Support/rbac.php';
 hr_refresh_session_access($conn);
 ```
 
@@ -1031,8 +1031,8 @@ Notes:
 | # | Where | What to add | What happens if you skip it |
 | --- | --- | --- | --- |
 | 1 | `$sidebarLinks` in [resources/views/layouts/navigation.php:37-53](../resources/views/layouts/navigation.php#L37-L53) | The module's sidebar link ([§13.3](#133-sidebar-code)) | Nobody can find the module |
-| 2 | `hr3_navigation_pages()` in [app/Support/navigation.php:60](../app/Support/navigation.php#L60) | Folder and page names ([§13.4](#134-in-place-navigation-list)) | The link still works, but loads the whole page again: the sidebar flashes and the chatbot resets |
-| 3 | `$modules` in `hr3_navigation_base_path()`, [app/Support/navigation.php:48](../app/Support/navigation.php#L48) | The folder name, e.g. `'recruitment'` | On some server setups, `hr3_url()` builds wrong links from pages in the new folder |
+| 2 | `app_navigation_pages()` in [app/Support/navigation.php:60](../app/Support/navigation.php#L60) | Folder and page names ([§13.4](#134-in-place-navigation-list)) | The link still works, but loads the whole page again: the sidebar flashes and the chatbot resets |
+| 3 | `$modules` in `app_navigation_base_path()`, [app/Support/navigation.php:48](../app/Support/navigation.php#L48) | The folder name, e.g. `'recruitment'` | On some server setups, `app_url()` builds wrong links from pages in the new folder |
 | 4 | `public/<folder>/<folder>Navbar.php` | The tab bar for the module's pages ([§13.5](#135-module-tab-bar-and-page-template)) | Users reach the landing page but not the module's other pages |
 | 5 | `$SEARCH_PAGES` in [public/include/search_index.php](../public/include/search_index.php) | One entry per page ([§13.6](#136-global-search)) | Global search doesn't find the page |
 
@@ -1110,7 +1110,7 @@ $sidebarSections = [
 foreach ($sidebarSections as $heading => $links) {
     $sidebarSections[$heading] = array_values(array_filter(
         $links,
-        static fn (array $link): bool => $link[4] && is_file(hr3_public_path($link[1]))
+        static fn (array $link): bool => $link[4] && is_file(app_public_path($link[1]))
     ));
 }
 $sidebarSections = array_filter($sidebarSections);
@@ -1122,7 +1122,7 @@ In the HTML part of the same file, replace the single `Workspace` label and its 
 <?php foreach ($sidebarSections as $heading => $links): ?>
     <p class="sidebar-section-label"><?= $escapeSidebar($heading) ?></p>
     <?php foreach ($links as $link): $active = $isSidebarActive($link[3]); ?>
-        <a href="<?= hr3_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
+        <a href="<?= app_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
             <?= $sidebarIcon($link[2]) ?><span class="sidebar-text"><?= $escapeSidebar($link[0]) ?></span><span class="sidebar-active-dot" aria-hidden="true"></span>
         </a>
     <?php endforeach; ?>
@@ -1166,7 +1166,7 @@ Add these icons to the `$paths` array inside `$sidebarIcon`. Unknown icon names 
 
 **Add a page here only after its file exists.** [tests/navigation-offline.php:70-79](../tests/navigation-offline.php#L70-L79) opens every listed page and fails if a file is missing or isn't a full HTML page. Run `php tests/navigation-offline.php` after each change.
 
-The final list in `hr3_navigation_pages()` ([app/Support/navigation.php:60](../app/Support/navigation.php#L60)) will look like this. Add each line as you build that module:
+The final list in `app_navigation_pages()` ([app/Support/navigation.php:60](../app/Support/navigation.php#L60)) will look like this. Add each line as you build that module:
 
 ```php
 // Existing entry, extended with the HR4 Core HCM tabs
@@ -1204,7 +1204,7 @@ Add the same folder names to the `$modules` list on [line 48](../app/Support/nav
 
 > **As built:** all module tab bars are defined in one place, `hr_module_tabs_config()` in [app/Support/hr.php](../app/Support/hr.php).
 > Pages call `hr_head()`, `hr_shell_open($heading, $module)` and `hr_shell_close()` (same structure as the template below).
-> The actual page list is in `hr3_navigation_pages()` in [app/Support/navigation.php](../app/Support/navigation.php).
+> The actual page list is in `app_navigation_pages()` in [app/Support/navigation.php](../app/Support/navigation.php).
 > The per-folder navbar file shown below is the alternative pattern.
 
 Example: `public/recruitment/recruitmentNavbar.php`. Every page in the folder includes it.
@@ -1225,7 +1225,7 @@ $currentTab = basename($_SERVER['SCRIPT_NAME'] ?? '');
             <i data-lucide="<?= $icon ?>" class="w-4 h-4"></i><span><?= htmlspecialchars($label) ?></span>
         </a>
     <?php endforeach; ?>
-    <a href="<?= hr3_url('/careers/index.php') ?>" target="_blank" rel="noopener"
+    <a href="<?= app_url('/careers/index.php') ?>" target="_blank" rel="noopener"
        class="nav-link flex items-center gap-2 px-3 py-2 rounded hover:bg-gray-700 text-white group">
         <i data-lucide="external-link" class="w-4 h-4"></i><span>Careers page</span>
     </a>
@@ -1285,7 +1285,7 @@ Add one entry per page to `$SEARCH_PAGES` in [search_index.php](../public/includ
 [
     "title" => "Job Postings",
     "keywords" => ["job", "posting", "vacancy", "hiring", "recruitment"],
-    "url" => hr3_url('/recruitment/postings.php'),
+    "url" => app_url('/recruitment/postings.php'),
     "roles" => ["Admin"],
     "permission" => "recruitment.job.manage"
 ],

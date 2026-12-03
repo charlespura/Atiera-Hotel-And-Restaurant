@@ -11,7 +11,7 @@
  * Deliveries are received on purchase orders (orders.php).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/log1.php';
+require_once APP_ROOT . '/app/Support/log1.php';
 hr_require_any('inventory.view', 'inventory.request', 'inventory.manage');
 
 $me = hr_me();
@@ -228,7 +228,7 @@ $tabs['movements'] = ['Movement log', null];
 $tab = erp_current_tab($tabs);
 
 /* Movement log rows: server-side DataTables (app/Support/datatables.php), one page at a time, no row cap. */
-require_once HR3_ROOT . '/app/Support/datatables.php';
+require_once APP_ROOT . '/app/Support/datatables.php';
 if ($tab === 'movements' && hr_dt_requested()) {
     $itemFilter = hr_get('item');
     hr_dt_send(hr_dt_query(
@@ -285,7 +285,7 @@ $low = hr_get('low') === '1';
     $totalValue = 0.0; ?>
   <section class="hr-card">
     <div class="hr-card-title"><span>Inventory</span>
-      <?php if ($lowItems && hr_can('purchase.request')): ?><small><a class="ui-button ui-button-secondary" href="<?= hr_e(hr3_url('/logistics/requests.php?prefill=low')) ?>">Request purchase of <?= count($lowItems) ?> low-stock item(s)</a></small><?php endif; ?></div>
+      <?php if ($lowItems && hr_can('purchase.request')): ?><small><a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/logistics/requests.php?prefill=low')) ?>">Request purchase of <?= count($lowItems) ?> low-stock item(s)</a></small><?php endif; ?></div>
     <?= erp_tabs($tabs, $tab) ?>
     <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="stock">
       <select class="hr-input" name="category" onchange="this.form.submit()" aria-label="Category"><?= hr_options(LOG_ITEM_CATEGORIES, $category, true, 'All categories') ?></select>

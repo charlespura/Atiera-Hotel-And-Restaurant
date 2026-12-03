@@ -21,13 +21,13 @@ require_once __DIR__ . '/../../app/Support/db.php';
 $conn = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 
 try {
-    $ip = hr3_auth_ip();
-    if ($seconds = hr3_auth_ip_locked($conn, $ip)) {
-        echo json_encode(['success' => false, 'message' => 'Too many failed sign-ins from this network. Try again in ' . hr3_auth_minutes($seconds) . '.']);
+    $ip = app_auth_ip();
+    if ($seconds = app_auth_ip_locked($conn, $ip)) {
+        echo json_encode(['success' => false, 'message' => 'Too many failed sign-ins from this network. Try again in ' . app_auth_minutes($seconds) . '.']);
         exit;
     }
     // A few open codes per address is plenty; this keeps anyone from filling the table.
-    $open = hr3_auth_one($conn, 'SELECT COUNT(*) AS n FROM quick_login_codes WHERE requester_ip = ? AND expires_at > NOW() AND consumed_at IS NULL', [$ip]);
+    $open = app_auth_one($conn, 'SELECT COUNT(*) AS n FROM quick_login_codes WHERE requester_ip = ? AND expires_at > NOW() AND consumed_at IS NULL', [$ip]);
     if ((int) ($open['n'] ?? 0) >= 5) {
         echo json_encode(['success' => false, 'message' => 'Too many open codes from this network. Wait two minutes and try again.']);
         exit;
@@ -41,9 +41,9 @@ try {
         $code .= $characters[random_int(0, strlen($characters) - 1)];
     }
     $id = bin2hex(random_bytes(16));
-    hr3_auth_run($conn, 'INSERT INTO quick_login_codes (id, user_id, code_hash, expires_at, created_at, used, quick_login_token, requester_ip, requester_user_agent)
+    app_auth_run($conn, 'INSERT INTO quick_login_codes (id, user_id, code_hash, expires_at, created_at, used, quick_login_token, requester_ip, requester_user_agent)
                          VALUES (?, NULL, ?, NOW() + INTERVAL 120 SECOND, NOW(), 0, ?, ?, ?)',
-        [$id, hash('sha256', $code), bin2hex(random_bytes(32)), $ip, hr3_auth_user_agent()]);
+        [$id, hash('sha256', $code), bin2hex(random_bytes(32)), $ip, app_auth_user_agent()]);
 
     echo json_encode(['success' => true, 'code' => $code, 'id' => $id, 'expires_at' => date('c', time() + 120)]);
 } catch (Throwable $error) {

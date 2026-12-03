@@ -10,7 +10,7 @@
  * are marked "QR" and the bill shows "QR order" when the guest's order opened it.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/core2.php';
+require_once APP_ROOT . '/app/Support/core2.php';
 hr_require_any('pos.use', 'pos.supervise');
 
 $me = hr_me();
@@ -157,7 +157,7 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
 <?php hr_shell_open('Restaurant', 'restaurant'); ?>
 
 <?php $qrWaiting = (int) hr_val("SELECT COUNT(*) FROM rest_qr_orders WHERE status = 'Pending'"); if ($qrWaiting): ?>
-  <div class="hr-alert hr-alert-warning"><?= $qrWaiting ?> QR order(s) from guests' phones waiting. <a class="hr-link" href="<?= hr_e(hr3_url('/restaurant/qr.php')) ?>">Accept or reject them</a></div>
+  <div class="hr-alert hr-alert-warning"><?= $qrWaiting ?> QR order(s) from guests' phones waiting. <a class="hr-link" href="<?= hr_e(app_url('/restaurant/qr.php')) ?>">Accept or reject them</a></div>
 <?php endif; ?>
 <form method="get" class="hr-filters"><label class="hr-muted">Outlet <select class="hr-input" name="outlet" onchange="this.form.submit()"><?= rest_outlet_options($outletId) ?></select></label></form>
 
@@ -227,7 +227,7 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
         <?php endif; ?>
       <?php else: ?>
         <div class="hr-card-title">Closed</div><p class="hr-muted">This order is <?= hr_e(strtolower($order['status'])) ?>.</p>
-        <?php if ($order['status'] === 'Charged to room' && hr_can('frontdesk.manage')): ?><a class="hr-link" href="<?= hr_e(hr3_url('/hotel/frontdesk.php?id=' . rawurlencode((string) $order['reservation_id']))) ?>">Open the guest folio</a><?php endif; ?>
+        <?php if ($order['status'] === 'Charged to room' && hr_can('frontdesk.manage')): ?><a class="hr-link" href="<?= hr_e(app_url('/hotel/frontdesk.php?id=' . rawurlencode((string) $order['reservation_id']))) ?>">Open the guest folio</a><?php endif; ?>
       <?php endif; ?>
     </aside>
   </div>

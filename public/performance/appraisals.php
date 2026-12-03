@@ -5,7 +5,7 @@
  * -> manager rates each goal -> HR approves (not the reviewer) -> employee acknowledges.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr1.php';
+require_once APP_ROOT . '/app/Support/hr1.php';
 hr_require_any('performance.review', 'performance.manage');
 
 $me = hr_me();
@@ -196,7 +196,7 @@ if (hr_is_post()) {
                 'Training' => ['Next: enroll the employee in a training session.', '/training/sessions.php'],
                 'Performance improvement plan' => ['Next: set a follow-up with the manager and record competency gaps.', '/competency/assessments.php'],
             ][$appraisal['recommendation']] ?? null;
-            hr_flash('success', 'Appraisal approved. ' . ($next[0] ?? ''), $next ? hr3_url($next[1]) : null);
+            hr_flash('success', 'Appraisal approved. ' . ($next[0] ?? ''), $next ? app_url($next[1]) : null);
         }
         hr_redirect($self);
     }
@@ -374,7 +374,7 @@ $weightUsed = $appraisal ? array_sum(array_column($appraisal['goals'], 'weight')
 <div class="hr-split">
 <section class="hr-card">
   <div class="hr-card-title">
-    <span>Appraisals <small>Regular employees. New hires use <a class="hr-link" href="<?= hr_e(hr3_url('/performance/probation.php')) ?>">probation reviews</a>.</small></span>
+    <span>Appraisals <small>Regular employees. New hires use <a class="hr-link" href="<?= hr_e(app_url('/performance/probation.php')) ?>">probation reviews</a>.</small></span>
     <?php if ($cycles): ?>
       <form method="get" class="hr-inline-form"><select name="cycle" onchange="this.form.submit()" aria-label="Appraisal cycle">
         <?= hr_options_map(array_combine(array_column($cycles, 'cycle_id'), array_map(fn ($c) => $c['name'] . ($c['status'] === 'Closed' ? ' (closed)' : ''), $cycles)), $cycle['cycle_id'] ?? null) ?>

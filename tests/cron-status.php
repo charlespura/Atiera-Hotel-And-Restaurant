@@ -28,7 +28,7 @@ try {
         expect_cron(is_file(dirname(__DIR__) . "/tools/cron/$key.php"), "tools/cron/$key.php exists");
         $source = (string) file_get_contents(dirname(__DIR__) . "/tools/cron/$key.php");
         expect_cron(str_contains($source, "cron_status_begin('$key')"), "$key records its status");
-        $guard = $job['run_now'] ? "if (PHP_SAPI !== 'cli' && !defined('HR3_CRON_WEB_RUN')) {" : "if (PHP_SAPI !== 'cli') {";
+        $guard = $job['run_now'] ? "if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {" : "if (PHP_SAPI !== 'cli') {";
         expect_cron(str_contains($source, $guard), "$key still answers 404 to a plain web request" . ($job['run_now'] ? '' : ' (command line only)'));
     }
     expect_cron(array_keys(array_filter($jobs, static fn ($j) => !$j['run_now'])) === ['discord_notifications'], 'only the Discord job cannot be run by hand');

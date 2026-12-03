@@ -6,7 +6,7 @@
  * opened again by a refresh, a double click, the browser history or another website.
  */
 
-function hr3_form_token(): string
+function app_form_token(): string
 {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
@@ -17,14 +17,14 @@ function hr3_form_token(): string
     return $_SESSION['hr_csrf'];
 }
 
-function hr3_form_token_field(): string
+function app_form_token_field(): string
 {
-    return '<input type="hidden" name="_token" value="' . htmlspecialchars(hr3_form_token(), ENT_QUOTES, 'UTF-8') . '">';
+    return '<input type="hidden" name="_token" value="' . htmlspecialchars(app_form_token(), ENT_QUOTES, 'UTF-8') . '">';
 }
 
 /** True when this POST carries the session's form token. */
-function hr3_form_token_valid(): bool
+function app_form_token_valid(): bool
 {
     $sent = $_POST['_token'] ?? '';
-    return is_string($sent) && $sent !== '' && hash_equals(hr3_form_token(), $sent);
+    return is_string($sent) && $sent !== '' && hash_equals(app_form_token(), $sent);
 }

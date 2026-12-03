@@ -177,7 +177,7 @@ The same idea appears in [config/database/main.php:15-19](../config/database/mai
 
 ```php
 // app/Support/environment.php
-function hr3_is_local_env(): bool
+function app_is_local_env(): bool
 {
     // Missing or unknown value = production (fail safe).
     return ($_ENV['APP_ENV'] ?? getenv('APP_ENV')) === 'local';
@@ -223,7 +223,7 @@ These HR3 APIs were left unchanged on purpose during the HR1–HR4 build. They a
    ```php
    // bootstrap/api.php: for JSON endpoints called by signed-in staff
    require_once __DIR__ . '/paths.php';
-   require_once HR3_ROOT . '/app/Support/rbac.php';
+   require_once APP_ROOT . '/app/Support/rbac.php';
    if (session_status() === PHP_SESSION_NONE) session_start();
    if (empty($_SESSION['user_id'])) {
        http_response_code(401);
@@ -441,7 +441,7 @@ A malicious web page can make a signed-in admin's browser submit these forms wit
 
 **Done (29 Nov 2026).** One shared check covers every page instead of edits to each form ([app/Support/csrf_guard.php](../app/Support/csrf_guard.php)):
 
-- `hr3_csrf_guard()` runs from `bootstrap/app.php` and from `app/Support/audit_request.php`, so it reaches all 142 pages that accept a POST (81 checked a token before, 61 did not). It refuses a POST, PUT, PATCH or DELETE from a signed-in session unless the `_token` field or the `X-CSRF-Token` header equals the session token (`$_SESSION['hr_csrf']`, the same value as `hr_csrf_token()`). Signed-out flows (sign-in, password reset, the clock-in kiosk) check their own codes. Booking, careers and the chatbot keep their own tokens and are listed in `hr3_csrf_exempt_pages()`.
+- `app_csrf_guard()` runs from `bootstrap/app.php` and from `app/Support/audit_request.php`, so it reaches all 142 pages that accept a POST (81 checked a token before, 61 did not). It refuses a POST, PUT, PATCH or DELETE from a signed-in session unless the `_token` field or the `X-CSRF-Token` header equals the session token (`$_SESSION['hr_csrf']`, the same value as `hr_csrf_token()`). Signed-out flows (sign-in, password reset, the clock-in kiosk) check their own codes. Booking, careers and the chatbot keep their own tokens and are listed in `app_csrf_exempt_pages()`.
 - [public/assets/js/csrf.js](../public/assets/js/csrf.js) loads first on every page and adds the token to every same-site form (also `form.submit()`), `fetch()` and `XMLHttpRequest`, never to another website. The old pages needed no change.
 - Twelve actions that changed data from a plain link now need a POST: delete employee (one or many), user, role, position, department, leave type, leave balance, expense type, event type, office location, allowed location, and Discord disconnect. Their confirm buttons carry `data-hr-post`. The expense and event type deletes also stopped putting the ID straight into the SQL.
 - A refused request answers "This page expired" (JSON for scripts) and is written to the audit trail as `security.csrf_blocked`. An upload over `post_max_size` gets a "too large" message instead, because PHP drops the whole form, token included.
@@ -587,7 +587,7 @@ Work through the phases in order. Tick each box when it is done and checked.
 - [ ] Use `hr_store_upload()` for every upload, and move old uploads to private storage (C5).
 - [ ] Harden the session: secure cookie flags and a new session ID at login (H4).
 - [ ] Hash remember-me tokens, require 2FA after remember-me, and fix quick-login expiry (H3).
-- [x] Build emailed links from `BASE_URL`, and use the same message for known and unknown emails (H5). Done 2026-11-28: `hr3_app_origin()` in `app/Support/env.php`, tested in `tests/email-links.test.cjs`. The mobile APIs still read the Host header, but only for links in their own reply, never in an email.
+- [x] Build emailed links from `BASE_URL`, and use the same message for known and unknown emails (H5). Done 2026-11-28: `app_app_origin()` in `app/Support/env.php`, tested in `tests/email-links.test.cjs`. The mobile APIs still read the Host header, but only for links in their own reply, never in an email.
 - [ ] Turn off error display; delete the debug log lines (H6).
 - [ ] Upgrade PhpSpreadsheet and fpdi until `composer audit` is clean (H7).
 

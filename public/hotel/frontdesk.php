@@ -9,7 +9,7 @@
  * in-house guest and plans tomorrow's stay-over cleaning.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/core1.php';
+require_once APP_ROOT . '/app/Support/core1.php';
 hr_require('frontdesk.manage');
 
 $me = hr_me();
@@ -212,7 +212,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
     $rooms = hr_all("SELECT room_id, room_no, housekeeping_status FROM hotel_rooms WHERE type_id = ? AND is_active = 1 AND housekeeping_status IN ('Clean', 'Inspected') ORDER BY room_no", [$view['type_id']]);
     $rooms = array_values(array_filter($rooms, static fn ($r) => hotel_room_free($r['room_id'], $today, $view['departure'], $view['reservation_id'])
         && !hr_val("SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status = 'Checked in'", [$r['room_id']]))); ?>
-  <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← Front desk</a> · <a class="hr-link" href="<?= hr_e(hr3_url('/hotel/reservations.php?id=' . rawurlencode($view['reservation_id']))) ?>">Reservation</a></p>
+  <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← Front desk</a> · <a class="hr-link" href="<?= hr_e(app_url('/hotel/reservations.php?id=' . rawurlencode($view['reservation_id']))) ?>">Reservation</a></p>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title"><span><?= hr_e($view['guest_name']) ?> · <?= $view['room_no'] ? 'Room ' . hr_e($view['room_no']) : hr_e($view['type_name']) ?> <?= hr_badge($view['status']) ?></span>
@@ -279,7 +279,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
       <?php if ($view['status'] === 'Checked in'): ?>
         <form method="post" style="margin-top:16px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="checkout"><input type="hidden" name="reservation_id" value="<?= hr_e($view['reservation_id']) ?>">
           <button class="ui-button ui-button-primary" type="submit" data-ui-confirm="Check out <?= hr_e($view['guest_name']) ?>?" data-ui-confirm-message="Any room nights not charged yet are posted first. The balance must be zero." data-ui-confirm-accept="Check out" data-ui-confirm-tone="primary">Check out</button></form>
-        <p style="margin-top:12px"><a class="hr-link" href="<?= hr_e(hr3_url('/fleet/trips.php?new=1&reservation=' . rawurlencode($view['reservation_id']))) ?>">Request airport transfer (LOG2)</a> · <a class="hr-link" href="<?= hr_e(hr3_url('/logistics/assets.php?tab=maintenance')) ?>">Report a room problem (LOG1)</a></p>
+        <p style="margin-top:12px"><a class="hr-link" href="<?= hr_e(app_url('/fleet/trips.php?new=1&reservation=' . rawurlencode($view['reservation_id']))) ?>">Request airport transfer (LOG2)</a> · <a class="hr-link" href="<?= hr_e(app_url('/logistics/assets.php?tab=maintenance')) ?>">Report a room problem (LOG1)</a></p>
       <?php endif; ?>
     </aside>
   </div>
@@ -303,7 +303,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
       <?php if (!$inhouse) echo hr_empty(4, 'Nobody in house.'); ?>
       </tbody></table></div>
       <?php if ($noShows): ?><div class="hr-section-title" style="margin-top:16px">Did not arrive</div>
-        <?php foreach ($noShows as $n): ?><div class="hr-tile"><strong><?= hr_e($n['res_no'] . ' · ' . $n['guest_name']) ?></strong><span>Expected <?= hr_date($n['arrival']) ?> · <a class="hr-link" href="<?= hr_e(hr3_url('/hotel/reservations.php?id=' . rawurlencode($n['reservation_id']))) ?>">mark no-show or cancel</a></span></div><?php endforeach; ?>
+        <?php foreach ($noShows as $n): ?><div class="hr-tile"><strong><?= hr_e($n['res_no'] . ' · ' . $n['guest_name']) ?></strong><span>Expected <?= hr_date($n['arrival']) ?> · <a class="hr-link" href="<?= hr_e(app_url('/hotel/reservations.php?id=' . rawurlencode($n['reservation_id']))) ?>">mark no-show or cancel</a></span></div><?php endforeach; ?>
       <?php endif; ?>
     <?php else:
         $sql = match ($tab) {

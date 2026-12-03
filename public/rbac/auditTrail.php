@@ -4,9 +4,9 @@
  * Read-only: entries cannot be edited or deleted here (see app/Support/audit.php).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
-require_once HR3_ROOT . '/app/Support/audit.php';
-require_once HR3_ROOT . '/app/Support/datatables.php';
+require_once APP_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/audit.php';
+require_once APP_ROOT . '/app/Support/datatables.php';
 
 if (!hr_can('audit.view')) {
     hr_forbidden('Only administrators can open the audit trail.');
@@ -37,7 +37,7 @@ $filters = [
     'from' => $from,
     'to' => $to,
 ];
-$groups = hr3_audit_groups();
+$groups = app_audit_groups();
 $channels = ['user' => 'Web', 'mobile' => 'Mobile app', 'external' => 'Outside system', 'system' => 'System', 'guest' => 'Not signed in', 'applicant' => 'Applicant'];
 
 $where = ['l.created_at >= ?', 'l.created_at < (? + INTERVAL 1 DAY)'];
@@ -95,7 +95,7 @@ $cells = static function (array $row) use ($query, $from, $to, $who, $channels, 
         '<span style="white-space:nowrap">' . hr_e(date('M j, Y', strtotime($row['created_at']))) . '<br><small class="hr-muted">' . hr_e(date('g:i:s A', strtotime($row['created_at']))) . '</small></span>',
         $user . '<br><small class="hr-muted">' . hr_e($role) . '</small>',
         $groupBadge($row['action_group']),
-        hr_e(hr3_audit_module_label($row['module'])),
+        hr_e(app_audit_module_label($row['module'])),
         '<a class="hr-link" style="font-weight:500" href="' . hr_e(hr_self($query + ['id' => $row['audit_id']])) . '">' . hr_e($row['description'] ?: $row['action']) . '</a>',
         $row['status'] === 'failed' ? '<span class="hr-badge hr-badge-danger">Failed</span>' : '<span class="hr-badge hr-badge-success">Success</span>',
         '<small>' . hr_e($row['ip_address'] ?: '—') . '</small>',
@@ -118,20 +118,20 @@ if ($ready && hr_dt_requested()) {
 /* ---------------- Exports (PDF / Excel / CSV, app/Support/export.php) ---------------- */
 $export = hr_get('export');
 if ($ready && in_array($export, ['csv', 'pdf', 'xlsx'], true)) {
-    require_once HR3_ROOT . '/app/Support/export.php';
+    require_once APP_ROOT . '/app/Support/export.php';
     $hrExport = hr_export_begin('audit_trail', $export, 'Audit trail');
     $limit = $export === 'pdf' ? 2000 : 20000;
     $rows = hr_all("SELECT $columns FROM user_audit_logs l WHERE $whereSql ORDER BY l.created_at DESC LIMIT $limit", $params);
     $table = [];
     foreach ($rows as $row) {
         $table[] = [date('Y-m-d H:i:s', strtotime($row['created_at'])), $who($row) . ($row['actor_role'] ? "\n" . $row['actor_role'] : ''),
-            $channels[$row['actor_type']] ?? $row['actor_type'], $groupLabel($row['action_group']), hr3_audit_module_label($row['module']),
+            $channels[$row['actor_type']] ?? $row['actor_type'], $groupLabel($row['action_group']), app_audit_module_label($row['module']),
             (string) $row['description'], $row['status'] === 'failed' ? 'Failed' : 'Success', (string) $row['ip_address']];
     }
     $filterLabels = ['q' => 'Search', 'actor' => 'User', 'module' => 'Module', 'group' => 'Action type', 'status' => 'Result', 'channel' => 'Channel', 'from' => 'From', 'to' => 'To'];
     $shown = [];
     foreach (array_filter($filters) as $name => $value) {
-        $shown[$filterLabels[$name] ?? $name] = $name === 'actor' ? (hr3_audit_user_lookup($value)['name'] ?? $value) : ($name === 'module' ? hr3_audit_module_label($value) : $value);
+        $shown[$filterLabels[$name] ?? $name] = $name === 'actor' ? (app_audit_user_lookup($value)['name'] ?? $value) : ($name === 'module' ? app_audit_module_label($value) : $value);
     }
     hr_export_table($hrExport, 'Audit trail', ['Date and time', 'User', 'Channel', 'Action type', 'Module', 'What happened', 'Result', 'IP address'], $table,
         ['filters' => $shown, 'subtitle' => date('M j, Y', strtotime($from)) . ' to ' . date('M j, Y', strtotime($to))]);
@@ -185,9 +185,9 @@ if ($ready) {
                        FROM users u LEFT JOIN employees e ON e.user_id = u.user_id ORDER BY name, u.username") as $u) {
         $users[$u['user_id']] = ($u['name'] !== '' ? $u['name'] . ' · ' : '') . '@' . $u['username'];
     }
-    $modules = hr3_audit_module_labels();
+    $modules = app_audit_module_labels();
     foreach (hr_all("SELECT DISTINCT module FROM user_audit_logs WHERE module IS NOT NULL AND module <> ''") as $m) {
-        $modules[$m['module']] = $modules[$m['module']] ?? hr3_audit_module_label($m['module']);
+        $modules[$m['module']] = $modules[$m['module']] ?? app_audit_module_label($m['module']);
     }
     asort($modules);
 }
@@ -231,7 +231,7 @@ $show = static function ($value) use ($names): string {
         <?= $entry['actor_user_id'] && isset($names['user'][$entry['actor_user_id']]) ? '<br><small class="hr-muted">Account: ' . hr_e($names['user'][$entry['actor_user_id']]) . '</small>' : '' ?></dd>
       <dt>Channel</dt><dd><?= hr_e($channels[$entry['actor_type']] ?? $entry['actor_type']) ?></dd>
       <dt>Action</dt><dd><?= $groupBadge($entry['action_group']) ?> <code><?= hr_e($entry['action']) ?></code></dd>
-      <dt>Module</dt><dd><?= hr_e(hr3_audit_module_label($entry['module'])) ?></dd>
+      <dt>Module</dt><dd><?= hr_e(app_audit_module_label($entry['module'])) ?></dd>
       <dt>Result</dt><dd><?= $entry['status'] === 'failed' ? '<span class="hr-badge hr-badge-danger">Failed</span>' : '<span class="hr-badge hr-badge-success">Success</span>' ?>
         <?= isset($d['error']) ? ' ' . hr_e($d['error']) : '' ?></dd>
       <?php if ($entry['target_user_id']): ?><dt>Affected account</dt><dd><?= hr_e($names['user'][$entry['target_user_id']] ?? $entry['target_user_id']) ?></dd><?php endif; ?>
@@ -247,7 +247,7 @@ $show = static function ($value) use ($names): string {
     <div class="hr-card-title">What changed</div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>
     <?php foreach ($d['changes'] as $field => $change): ?>
-      <tr><td data-label="Field"><strong><?= hr_e(hr3_audit_humanize((string) $field)) ?></strong></td>
+      <tr><td data-label="Field"><strong><?= hr_e(app_audit_humanize((string) $field)) ?></strong></td>
           <td data-label="Before"><?= $show($change['from'] ?? null) ?></td><td data-label="After"><?= $show($change['to'] ?? null) ?></td></tr>
     <?php endforeach; ?>
     </tbody></table></div>
@@ -264,7 +264,7 @@ $show = static function ($value) use ($names): string {
     <div class="hr-card-title"><?= hr_e($title) ?> <?= $key === 'fields' ? '<small>Passwords, codes and tokens are never stored; ID numbers show only the last 4 characters</small>' : '' ?></div>
     <dl class="hr-kv">
     <?php foreach ($d[$key] as $field => $value): ?>
-      <dt><?= hr_e(is_int($field) ? '#' . ($field + 1) : hr3_audit_humanize((string) $field)) ?></dt><dd><?= $show($value) ?></dd>
+      <dt><?= hr_e(is_int($field) ? '#' . ($field + 1) : app_audit_humanize((string) $field)) ?></dt><dd><?= $show($value) ?></dd>
     <?php endforeach; ?>
     </dl>
   </section>

@@ -8,7 +8,7 @@
  *   hours, photos, and whether guests can request a table online.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/site.php'; // CORE2 helpers + website photos
+require_once APP_ROOT . '/app/Support/site.php'; // CORE2 helpers + website photos
 hr_require('menu.manage');
 
 if (hr_is_post()) {

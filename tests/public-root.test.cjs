@@ -12,14 +12,14 @@ const php = process.env.PHP_BINARY || (fs.existsSync(xamppPhp) ? xamppPhp : 'php
 function basePath(server) {
     return execFileSync(php, ['-r', `
         require getenv('HR3_TEST_ROOT') . '/app/Support/navigation.php';
-        echo hr3_navigation_base_path(json_decode(getenv('HR3_TEST_SERVER'), true), getenv('HR3_TEST_ROOT'));
+        echo app_navigation_base_path(json_decode(getenv('HR3_TEST_SERVER'), true), getenv('HR3_TEST_ROOT'));
     `], { encoding: 'utf8', env: { ...process.env, HR3_TEST_ROOT: root, HR3_TEST_SERVER: JSON.stringify(server) } });
 }
 
 test('public files and private source use separate filesystem roots', () => {
     const result = JSON.parse(execFileSync(php, ['-r', `
         require getenv('HR3_TEST_ROOT') . '/bootstrap/paths.php';
-        echo json_encode([hr3_public_path(), hr3_public_path('/assets/css/app.css'), hr3_path('config/database/connection.php')]);
+        echo json_encode([app_public_path(), app_public_path('/assets/css/app.css'), app_path('config/database/connection.php')]);
     `], { encoding: 'utf8', env: { ...process.env, HR3_TEST_ROOT: root } }));
     assert.deepEqual(result, [publicRoot, path.join(publicRoot, 'assets/css/app.css'), path.join(root, 'config/database/connection.php')]);
     for (const directory of ['app', 'bootstrap', 'resources', 'storage', 'database', 'lib', 'vendor', 'tests', 'tools']) {

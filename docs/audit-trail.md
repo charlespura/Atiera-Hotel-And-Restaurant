@@ -16,7 +16,7 @@ Optional `.env` setting: `AUDIT_RETENTION_DAYS` (default `365`, minimum `30`, `0
 ## How entries are written (`app/Support/audit.php`)
 
 1. **Named entries.** After a successful action, code calls
-   `hr3_audit('leave.request.approve', ['description' => ..., 'details' => [...], 'before' => [...], 'after' => [...]])`.
+   `app_audit('leave.request.approve', ['description' => ..., 'details' => [...], 'before' => [...], 'after' => [...]])`.
    `hr_audit()` in `app/Support/hr.php` forwards to it. Only fields that changed between `before`
    and `after` are kept. Named entries exist for sign-in/out, leave, claims, timesheet and shift
    request decisions, employee add/edit/delete, and the HR1/HR2/HR4 actions that already called `hr_audit()`.

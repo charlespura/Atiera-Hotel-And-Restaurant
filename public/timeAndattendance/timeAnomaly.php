@@ -5,5 +5,5 @@
  * Old links and bookmarks land there.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-header('Location: ' . hr3_url('/timeAndattendance/exceptions.php'), true, 301);
+header('Location: ' . app_url('/timeAndattendance/exceptions.php'), true, 301);
 exit;

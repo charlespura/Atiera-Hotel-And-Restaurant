@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php';
+require_once APP_ROOT . '/app/Support/hr.php';
 hr_require('employee.view');
 
 $me = hr_me();
@@ -81,7 +81,7 @@ $canSensitive = $employee && hr_can('employee.sensitive.view', hr_target($employ
         <dt>Contact</dt><dd><?= hr_e($employee['personal_email'] ?: '—') ?> · <?= hr_e($employee['phone'] ?: '—') ?></dd>
         <dt>Staff login</dt><dd><?= $employee['user_id'] ? hr_e($employee['user_email']) . ' · ' . ($employee['user_active'] ? hr_badge('Active') : hr_badge('Terminated')) : 'No account linked' ?></dd>
       </dl>
-      <?php if ($canSensitive): ?><p><a class="hr-link" href="<?= hr_e(hr3_url('/employee/governmentIds.php?employee=' . rawurlencode($employeeId))) ?>">Government IDs and bank account →</a></p><?php endif; ?>
+      <?php if ($canSensitive): ?><p><a class="hr-link" href="<?= hr_e(app_url('/employee/governmentIds.php?employee=' . rawurlencode($employeeId))) ?>">Government IDs and bank account →</a></p><?php endif; ?>
     </section>
 
     <section class="hr-card">
@@ -104,7 +104,7 @@ $canSensitive = $employee && hr_can('employee.sensitive.view', hr_target($employ
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Document</th><th>Type</th><th>Added</th></tr></thead><tbody>
       <?php foreach ($documents as $doc): ?>
         <tr><td><?= str_starts_with((string) $doc['file_reference'], 'private:')
-              ? '<a class="hr-link" target="_blank" rel="noopener" data-native-navigation href="' . hr_e(hr3_url('/applicants/file.php?employee_doc=' . rawurlencode($doc['doc_id']))) . '">' . hr_e($doc['doc_name']) . '</a>'
+              ? '<a class="hr-link" target="_blank" rel="noopener" data-native-navigation href="' . hr_e(app_url('/applicants/file.php?employee_doc=' . rawurlencode($doc['doc_id']))) . '">' . hr_e($doc['doc_name']) . '</a>'
               : hr_e($doc['doc_name']) ?></td><td><?= hr_e($doc['doc_type']) ?></td><td><?= hr_date($doc['uploaded_at']) ?></td></tr>
       <?php endforeach; ?>
       <?php if (!$documents) echo hr_empty(3, 'No documents.'); ?>

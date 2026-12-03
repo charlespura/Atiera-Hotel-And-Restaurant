@@ -57,9 +57,9 @@ test('QR orders only reach the kitchen after staff accept them, and use the norm
 
 test('keys, last names, opening hours and totals', (t) => {
     const out = runPhp(t, `
-        define('HR3_ROOT', getenv('HR_TEST_ROOT'));
-        require HR3_ROOT . '/bootstrap/paths.php';
-        require HR3_ROOT . '/app/Support/qr_ordering.php';
+        define('APP_ROOT', getenv('HR_TEST_ROOT'));
+        require APP_ROOT . '/bootstrap/paths.php';
+        require APP_ROOT . '/app/Support/qr_ordering.php';
         $o = fn ($a, $b) => ['opens_at' => $a, 'closes_at' => $b];
         echo json_encode([
             'key' => [strlen(qr_new_key()), qr_clean_key('ABCDEF0123456789abcdef0123456789'), qr_clean_key('../etc/passwd'), qr_clean_key('abc')],

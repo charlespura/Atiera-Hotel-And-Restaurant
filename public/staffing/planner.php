@@ -8,8 +8,8 @@
  * manager picks the shift and clicks Assign, which writes the HR3 schedule (the employee is notified).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/workforce.php';
-require_once HR3_ROOT . '/app/Support/hr3_notifications.php'; // HR3 notifications (no database triggers)
+require_once APP_ROOT . '/app/Support/workforce.php';
+require_once APP_ROOT . '/app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
 hr_require('schedule.manage');
 
 $me = hr_me();
@@ -56,7 +56,7 @@ if (hr_is_post()) {
             $free = array_column(wf_free_employees($department, $date), 'name', 'employee_id');
             $assigned = [];
             $refused = [];
-            require_once HR3_ROOT . '/app/Support/hr3_time.php';
+            require_once APP_ROOT . '/app/Support/hr3/time.php';
             foreach ($ids as $employeeId) {
                 if (!isset($free[$employeeId])) {
                     continue; // scheduled meanwhile, on leave, or not in this department

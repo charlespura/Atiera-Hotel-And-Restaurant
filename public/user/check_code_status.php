@@ -18,7 +18,7 @@ if (!preg_match('/^[a-f0-9]{32}$/', $id)) {
     exit;
 }
 
-$code = hr3_auth_one($conn, 'SELECT user_id, used, denied_at, consumed_at, quick_login_token,
+$code = app_auth_one($conn, 'SELECT user_id, used, denied_at, consumed_at, quick_login_token,
                                     expires_at > NOW() AS fresh, approved_at > NOW() - INTERVAL 60 SECOND AS recently_approved
                                FROM quick_login_codes WHERE id = ? LIMIT 1', [$id]);
 

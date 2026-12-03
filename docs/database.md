@@ -34,7 +34,7 @@ PROD_DB_NAME=atiera_db
 Every department uses [app/Support/db.php](../app/Support/db.php): one shared connection per request, opened on first use, and prepared statements for every value.
 
 ```php
-require_once HR3_ROOT . '/app/Support/db.php';   // pages that load bootstrap/app.php or app/Support/hr.php already have it
+require_once APP_ROOT . '/app/Support/db.php';   // pages that load bootstrap/app.php or app/Support/hr.php already have it
 
 $rows  = hr_all('SELECT * FROM leave_requests WHERE employee_id = ? AND status = ?', [$employeeId, 'Pending']);
 $row   = hr_one('SELECT * FROM employees WHERE employee_id = ?', [$employeeId]);          // or null
@@ -50,7 +50,7 @@ hr_tx(function (mysqli $db) { /* several writes: all saved, or none */ });
 - Never close `hr_db()`: every part of the request shares it. Large older files keep their `mysqli` code on it (`$conn = hr_db();`).
 - `hr_db_config()` returns only the settings, for code that needs its own short connection on purpose: the audit trail (survives a page's rolled-back transaction), exports, the sign-in session check, System Health's live check and the heartbeats (fail silently).
 
-The old `config/database/main.php` and `config/database/employee.php` were removed on 2026-12-02. Code that still has `include '.../config/database/main.php'` must change to `require_once HR3_ROOT . '/app/Support/db.php'` and `hr_db()`.
+The old `config/database/main.php` and `config/database/employee.php` were removed on 2026-12-02. Code that still has `include '.../config/database/main.php'` must change to `require_once APP_ROOT . '/app/Support/db.php'` and `hr_db()`.
 
 ## New installation
 

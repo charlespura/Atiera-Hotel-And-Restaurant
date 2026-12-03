@@ -6,7 +6,7 @@
  *   ?sig=main | alt            a signatory's e-signature image (Clinic setup only)
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/diagnostics.php';
+require_once APP_ROOT . '/app/Support/diagnostics.php';
 hr_require_any('diagnostic.request', 'diagnostic.approve', 'diagnostic.bill', 'diagnostic.setup');
 
 $signature = hr_get('sig');

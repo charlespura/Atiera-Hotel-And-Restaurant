@@ -1,8 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/navigation.php';
-
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once HR3_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -588,7 +586,7 @@ $num_rows = count($budget_rows);
                                 
                                 <!-- Forgot Password Link -->
                                 <div class="mt-2 text-right">
-                                    <a href="<?= hr3_url() ?>/user/forgotPassword.php"
+                                    <a href="<?= app_url() ?>/user/forgotPassword.php"
                                        class="text-xs text-blue-600 hover:underline">
                                         Forgot Password?
                                     </a>
@@ -1011,7 +1009,7 @@ function startNfcChecking() {
         nfcRetryCount++;
         document.getElementById('nfcRetryIndicator').innerHTML = `Checking for NFC... (${nfcRetryCount}/${maxNfcRetries})`;
         
-        fetch('<?= hr3_url() ?>/include/check_nfc_status.php?t=' + Date.now())
+        fetch('<?= app_url() ?>/include/check_nfc_status.php?t=' + Date.now())
             .then(response => response.json())
             .then(data => {
                 if (data.valid) {
