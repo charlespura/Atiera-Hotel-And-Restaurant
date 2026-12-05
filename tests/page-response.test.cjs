@@ -57,7 +57,7 @@ test('page response preserves JSON data and non-JavaScript script elements byte 
 test('page response provides only approved page routes with the correct deployment prefix', () => {
     // The project folder's own name is the prefix (AtieraHotelAndRestaurant under XAMPP, the repository name in CI).
     for (const [documentRoot, prefix] of [[path.dirname(root), '/' + path.basename(root)], [path.join(root, 'public'), '']]) {
-        const output = prepare(shell(), documentRoot);
+        const output = prepare(shell(), documentRoot, {}, prefix + '/employee/employee.php');
         const match = output.match(/<script type="application\/json" id="hr-navigation-options">(.*?)<\/script>/s);
         assert.ok(match);
         const { routes } = JSON.parse(match[1]);
@@ -97,4 +97,11 @@ test('standalone clock and sign-in routes execute natively even if they include 
     for (const route of ['/timeCheck/clock.php', '/timeCheck/clockin.php', '/timeCheck/clockinPython.php', '/user/quick_signin.php']) {
         assert.equal(prepare(html, path.dirname(root), {}, '/AtieraHotelAndRestaurant' + route), html, route);
     }
+});
+
+test('a page outside the navigation routes is sent native, so the browser never loads it a second time', () => {
+    // navigation.js would reload such a page natively; that second load ran the page twice and lost its flash messages.
+    const html = shell('', '<p>Loan types</p>');
+    assert.equal(prepare(html, path.dirname(root), {}, '/AtieraHotelAndRestaurant/loans/types.php'), html);
+    assert.match(prepare(html, path.dirname(root), {}, '/AtieraHotelAndRestaurant/employee/employee.php'), /<body\b[^>]*\bdata-hr-navigation\b/);
 });
