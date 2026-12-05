@@ -208,15 +208,8 @@
         document.addEventListener('DOMContentLoaded', refresh, { once: true });
     }
 
-    document.addEventListener('click', function (event) {
-        var target = event.target && event.target.nodeType === 3 ? event.target.parentElement : event.target;
-        var control = target && target.closest ? target.closest(CONTROL_SELECTOR) : null;
-        if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true' || event.defaultPrevented) return;
-        event.preventDefault();
-        toggleTheme();
-    });
-
     function pickerChoices(picker) {
+        if (!picker) return [];
         return Array.prototype.slice.call(picker.querySelectorAll('[data-theme-choice]'));
     }
 
@@ -244,31 +237,45 @@
         if (selected) selected.focus();
     }
 
+    // Returns the closest ancestor that really carries the attribute, or null.
+    function closestWith(target, attribute) {
+        var found = target && target.closest ? target.closest('[' + attribute + ']') : null;
+        return found && found.getAttribute && found.getAttribute(attribute) !== null ? found : null;
+    }
+
+    function closeOpenPickers(except) {
+        document.querySelectorAll('[data-theme-picker][data-open="true"]').forEach(function (openPicker) {
+            if (openPicker !== except) closeThemePicker(openPicker, false);
+        });
+    }
+
+    // One delegated click handler for the picker and the toggle buttons, so repeated loading never doubles it.
     document.addEventListener('click', function (event) {
         var target = event.target && event.target.nodeType === 3 ? event.target.parentElement : event.target;
-        var trigger = target && target.closest ? target.closest('[data-theme-picker-toggle]') : null;
+
+        var trigger = closestWith(target, 'data-theme-picker-toggle');
         if (trigger) {
-            var picker = trigger.closest('[data-theme-picker]');
+            var picker = closestWith(trigger, 'data-theme-picker');
             var shouldOpen = trigger.getAttribute('aria-expanded') !== 'true';
-            document.querySelectorAll('[data-theme-picker][data-open="true"]').forEach(function (openPicker) {
-                closeThemePicker(openPicker, false);
-            });
+            closeOpenPickers(null);
             if (shouldOpen) openThemePicker(picker);
             return;
         }
 
-        var choice = target && target.closest ? target.closest('[data-theme-choice]') : null;
+        var choice = closestWith(target, 'data-theme-choice');
         if (choice) {
-            var choicePicker = choice.closest('[data-theme-picker]');
             var preference = choice.getAttribute('data-theme-choice');
             if (validPreference(preference)) setTheme(preference);
-            closeThemePicker(choicePicker, true);
+            closeThemePicker(closestWith(choice, 'data-theme-picker'), true);
             return;
         }
 
-        document.querySelectorAll('[data-theme-picker][data-open="true"]').forEach(function (openPicker) {
-            closeThemePicker(openPicker, false);
-        });
+        closeOpenPickers(null);
+
+        var control = target && target.closest ? target.closest(CONTROL_SELECTOR) : null;
+        if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true' || event.defaultPrevented) return;
+        event.preventDefault();
+        toggleTheme();
     });
 
     document.addEventListener('focusin', function (event) {
@@ -279,16 +286,16 @@
 
     document.addEventListener('keydown', function (event) {
         var target = event.target;
-        var trigger = target && target.closest ? target.closest('[data-theme-picker-toggle]') : null;
+        var trigger = closestWith(target, 'data-theme-picker-toggle');
         if (trigger && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
             event.preventDefault();
-            openThemePicker(trigger.closest('[data-theme-picker]'));
+            openThemePicker(closestWith(trigger, 'data-theme-picker'));
             return;
         }
 
-        var choice = target && target.closest ? target.closest('[data-theme-choice]') : null;
+        var choice = closestWith(target, 'data-theme-choice');
         if (!choice) return;
-        var picker = choice.closest('[data-theme-picker]');
+        var picker = closestWith(choice, 'data-theme-picker');
         var choices = pickerChoices(picker);
         if (!choices.length) return;
         var index = choices.indexOf(choice);
