@@ -137,6 +137,11 @@ if (hr_is_post()) {
 /* Rows for the attendance records table: server-side DataTables (app/Support/datatables.php), one page at a time
    within the chosen dates. Same scope as the table: everyone, or the manager's own department. */
 require_once APP_ROOT . '/app/Support/datatables.php';
+$attendanceFilter = (string) ($_GET['filter'] ?? 'all');
+$validAttendanceFilters = ['all', 'late', 'missing_clock_out', 'break_violation', 'no_photo'];
+if (!in_array($attendanceFilter, $validAttendanceFilters, true)) {
+    $attendanceFilter = 'all';
+}
 if (hr_dt_requested()) {
     $dtScope = hr_view_scope('attendance.view');
     if ($dtScope === 'own') {
@@ -147,57 +152,126 @@ if (hr_dt_requested()) {
     $dtTo = $listTo;
     $dtWhere = 's.work_date BETWEEN ? AND ?';
     $dtParams = [$dtFrom, $dtTo];
+    $lateGrace = max(0, (int) hr3_rules()['grace']);
+    $lateSql = "sh.start_time IS NOT NULL AND a.clock_in IS NOT NULL AND a.clock_in > DATE_ADD(CONCAT(s.work_date, ' ', sh.start_time), INTERVAL {$lateGrace} MINUTE)";
+    // No clock-out only counts as missing once the shift has ended (overnight shifts end the next day);
+    // without a shift end time, once the work date is over. Before that the person is still working.
+    $missingOutSql = "a.clock_out IS NULL AND (CASE WHEN sh.end_time IS NULL THEN s.work_date < CURDATE()
+        ELSE NOW() > DATE_ADD(CONCAT(s.work_date, ' ', sh.end_time), INTERVAL IF(sh.is_overnight = 1 OR sh.end_time <= sh.start_time, 1, 0) DAY) END)";
+    if ($attendanceFilter === 'late') {
+        $dtWhere .= " AND ($lateSql)";
+    } elseif ($attendanceFilter === 'missing_clock_out') {
+        $dtWhere .= " AND ($missingOutSql)";
+    } elseif ($attendanceFilter === 'break_violation') {
+        $dtWhere .= ' AND a.break_violation = 1';
+    } elseif ($attendanceFilter === 'no_photo') {
+        $dtWhere .= " AND (NULLIF(a.clock_in_image, '') IS NULL OR NULLIF(a.clock_out_image, '') IS NULL)";
+    }
     if ($dtScope === 'department') {
         $dtWhere .= ' AND e.department_id = ?';
         $dtParams[] = (string) (hr_one('SELECT department_id FROM employees WHERE employee_id = ?', [$employeeId])['department_id'] ?? '');
     }
-    // Photos open in a new tab, through include/hr3File.php (private files).
+    $statusSql = "CASE WHEN ($missingOutSql) THEN 'Missing out' WHEN a.break_violation = 1 THEN 'Break over' WHEN ($lateSql) THEN CONCAT('Late ', CEIL(TIMESTAMPDIFF(SECOND, CONCAT(s.work_date, ' ', sh.start_time), a.clock_in) / 60), 'm') WHEN a.clock_out IS NULL THEN 'Working' ELSE 'On time' END";
+    $dtTime = static fn ($value): string => !empty($value) ? date('H:i', strtotime((string) $value)) : '—';
+    $dtDate = static fn ($value): string => !empty($value) ? date('D, M j', strtotime((string) $value)) : '—';
+    $dtHours = static function ($value): string {
+        if ($value === null || $value === '') {
+            return '—';
+        }
+        $minutes = max(0, (int) round((float) $value * 60));
+        return intdiv($minutes, 60) . 'h ' . ($minutes % 60) . 'm';
+    };
+    // Photos are private files served through include/hr3File.php and enlarged in the page's dialog.
     $dtPhoto = static function (array $row, string $kind): string {
         if (empty($row[$kind . '_image'])) {
-            return '<span class="hr-muted">No photo</span>';
+            $label = $kind === 'clock_in' ? 'Clock-in photo missing' : 'Clock-out photo missing';
+            return '<span class="attendance-photo-placeholder" aria-label="' . $label . '" title="' . $label . '"></span>';
         }
-        $url = htmlspecialchars(hr3_file_url($kind, (string) $row['attendance_id']));
-        return '<a href="' . $url . '" target="_blank" rel="noopener"><img src="' . $url . '" loading="lazy" alt="' . ($kind === 'clock_in' ? 'Clock-in photo' : 'Clock-out photo')
-            . '" style="width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--border)"></a>';
+        $url = htmlspecialchars(hr3_file_url($kind, (string) $row['attendance_id']), ENT_QUOTES, 'UTF-8');
+        $label = $kind === 'clock_in' ? 'Clock-in photo' : 'Clock-out photo';
+        return '<a class="attendance-photo-link" href="' . $url . '" data-attendance-photo="' . $url . '" data-photo-label="' . $label
+            . '" aria-label="View ' . $label . '"><img src="' . $url . '" loading="lazy" alt="' . $label . '"></a>';
     };
     hr_dt_send(hr_dt_query(
-        'e.employee_id, e.first_name, e.last_name, d.name AS department_name, p.title AS position, u.username, s.work_date, a.attendance_id,
+        'e.employee_id, e.first_name, e.last_name, d.name AS department_name, p.title AS position, s.work_date, sh.start_time, a.attendance_id,
          a.clock_in, a.clock_out, a.break_in, a.break_out, a.break_violation, a.break_over_minutes, a.clock_in_image, a.clock_out_image,
-         a.hours_worked, a.remarks',
-        'attendance a JOIN users u ON a.user_id = u.user_id JOIN employee_schedules s ON a.schedule_id = s.schedule_id
+         a.hours_worked, a.remarks, (' . $missingOutSql . ') AS missing_out',
+        'attendance a JOIN employee_schedules s ON a.schedule_id = s.schedule_id
          JOIN employees e ON s.employee_id = e.employee_id LEFT JOIN departments d ON e.department_id = d.department_id
-         LEFT JOIN positions p ON e.position_id = p.position_id',
+         LEFT JOIN positions p ON e.position_id = p.position_id LEFT JOIN shifts sh ON s.shift_id = sh.shift_id',
         $dtWhere, $dtParams,
         [
             ['order' => 'e.last_name, e.first_name', 'search' => "CONCAT_WS(' ', e.first_name, e.last_name, e.employee_id, d.name, p.title)"],
-            ['order' => 'u.username', 'search' => 'u.username'],
             ['order' => 's.work_date', 'search' => 's.work_date'],
-            ['order' => 'a.clock_in', 'search' => null],
-            ['order' => 'a.clock_out', 'search' => null],
-            ['order' => 'a.break_in', 'search' => null],
-            ['order' => 'a.break_out', 'search' => null],
-            ['order' => 'a.break_violation', 'search' => null],
-            ['order' => null, 'search' => null],
-            ['order' => null, 'search' => null],
+            ['order' => 'a.clock_in', 'search' => 'a.clock_in'],
+            ['order' => 'a.break_in', 'search' => 'a.break_in'],
             ['order' => 'a.hours_worked', 'search' => null],
-            ['order' => 'a.remarks', 'search' => 'a.remarks'],
+            ['order' => "CASE WHEN ($missingOutSql) THEN 0 WHEN a.break_violation = 1 THEN 1 WHEN ($lateSql) THEN 2 WHEN a.clock_out IS NULL THEN 3 ELSE 4 END", 'search' => "CONCAT(($statusSql), ' ', COALESCE(a.remarks, ''))"],
+            ['order' => null, 'search' => null],
         ],
         's.work_date DESC, e.employee_id',
-        static fn (array $row): array => [
-            '<strong>' . htmlspecialchars($row['first_name'] . ' ' . $row['last_name']) . '</strong><br><small class="hr-muted">'
-                . htmlspecialchars($row['position'] ?? '') . ' · ' . htmlspecialchars($row['department_name'] ?? '') . ' · ID: ' . htmlspecialchars($row['employee_id']) . '</small>',
-            htmlspecialchars($row['username'] ?? ''),
-            htmlspecialchars($row['work_date'] ?? ''),
-            htmlspecialchars($row['clock_in'] ?? 'Not Clocked In'),
-            htmlspecialchars($row['clock_out'] ?? 'Not Clocked Out'),
-            htmlspecialchars($row['break_in'] ?? 'Not Started'),
-            htmlspecialchars($row['break_out'] ?? 'Not Ended'),
-            $row['break_violation'] ? '<span class="hr-badge hr-badge-danger">Exceeded ' . (int) $row['break_over_minutes'] . ' min</span>' : '-',
-            $dtPhoto($row, 'clock_in'),
-            $dtPhoto($row, 'clock_out'),
-            htmlspecialchars(formatHoursWorked($row['hours_worked'])),
-            htmlspecialchars($row['remarks'] ?? '-'),
-        ]
+        static function (array $row) use ($dtTime, $dtDate, $dtHours, $dtPhoto, $lateGrace): array {
+            $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+            $employeeMeta = array_values(array_filter([(string) ($row['position'] ?? ''), (string) ($row['department_name'] ?? '')], static fn ($value) => trim($value) !== ''));
+            $employee = '<span class="attendance-employee-name" title="ID: ' . $e($row['employee_id']) . '"><strong>'
+                . $e(trim((string) $row['first_name'] . ' ' . (string) $row['last_name'])) . '</strong></span>';
+            if ($employeeMeta) {
+                $employee .= '<small class="hr-muted attendance-employee-meta">' . $e(implode(' · ', $employeeMeta)) . '</small>';
+            }
+            if (trim((string) ($row['remarks'] ?? '')) !== '') {
+                $employee .= '<details class="attendance-remarks"><summary>Remarks</summary><span>' . nl2br($e($row['remarks'])) . '</span></details>';
+            }
+
+            $timeIn = $dtTime($row['clock_in'] ?? null);
+            $timeOut = $dtTime($row['clock_out'] ?? null);
+            $overnight = !empty($row['clock_in']) && !empty($row['clock_out'])
+                && date('Y-m-d', strtotime((string) $row['clock_out'])) > date('Y-m-d', strtotime((string) $row['clock_in']));
+            $time = '<span class="attendance-time">' . $e($timeIn) . ' → ' . $e($timeOut)
+                . ($overnight ? ' <small class="attendance-next-day">+1d</small>' : '') . '</span>';
+
+            $break = '<span class="hr-muted">—</span>';
+            if (!empty($row['break_in']) || !empty($row['break_out'])) {
+                $breakIn = $dtTime($row['break_in'] ?? null);
+                $breakOut = $dtTime($row['break_out'] ?? null);
+                $duration = '';
+                if (!empty($row['break_in']) && !empty($row['break_out'])) {
+                    $durationMinutes = max(0, (int) round((strtotime((string) $row['break_out']) - strtotime((string) $row['break_in'])) / 60));
+                    $duration = ' (' . $durationMinutes . ' min)';
+                }
+                $break = '<span class="attendance-time">' . $e($breakIn) . ' → ' . $e($breakOut) . $e($duration) . '</span>';
+            }
+
+            $lateMinutes = 0;
+            if (!empty($row['clock_in']) && !empty($row['start_time'])) {
+                $shiftStart = strtotime((string) $row['work_date'] . ' ' . (string) $row['start_time']);
+                $clockIn = strtotime((string) $row['clock_in']);
+                if ($clockIn > $shiftStart + $lateGrace * 60) {
+                    $lateMinutes = (int) ceil(($clockIn - $shiftStart) / 60);
+                }
+            }
+            if (!empty($row['missing_out'])) {
+                $status = '<span class="hr-badge hr-badge-danger attendance-status-missing">Missing out</span>';
+            } elseif (!empty($row['break_violation'])) {
+                $over = (int) round((float) ($row['break_over_minutes'] ?? 0));
+                $status = '<span class="hr-badge hr-badge-danger" title="Break exceeded by ' . $over . ' min">Break over</span>';
+            } elseif ($lateMinutes > 0) {
+                $status = '<span class="hr-badge hr-badge-warning attendance-status-late">Late ' . $lateMinutes . 'm</span>';
+            } elseif (empty($row['clock_out'])) {
+                $status = '<span class="hr-badge hr-badge-info">Working</span>';
+            } else {
+                $status = '<span class="hr-badge hr-badge-success">On time</span>';
+            }
+
+            return [
+                $employee,
+                $e($dtDate($row['work_date'] ?? null)),
+                $time,
+                $break,
+                $e($dtHours($row['hours_worked'] ?? null)),
+                $status,
+                '<span class="attendance-photo-pair">' . $dtPhoto($row, 'clock_in') . $dtPhoto($row, 'clock_out') . '</span>',
+            ];
+        }
     ));
 }
 
@@ -344,15 +418,48 @@ if ($accessScope !== 'own') {
   <form method="get" class="hr-filters">
     <label class="hr-field"><span>From</span><input type="date" name="from" value="<?= hr_e($listFrom) ?>"></label>
     <label class="hr-field"><span>To</span><input type="date" name="to" value="<?= hr_e($listTo) ?>"></label>
+    <input type="hidden" name="filter" value="<?= hr_e($attendanceFilter) ?>">
     <div class="hr-actions"><button class="ui-button ui-button-primary" type="submit">Show</button><a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self()) ?>">Last 31 days</a></div>
   </form>
+  <?php $attendanceFilters = ['all' => 'All', 'late' => 'Late', 'missing_clock_out' => 'Missing clock-out', 'break_violation' => 'Break violations', 'no_photo' => 'No photo']; ?>
+  <nav class="attendance-filter-buttons" aria-label="Filter attendance records">
+    <?php foreach ($attendanceFilters as $filterValue => $filterLabel): ?>
+      <a class="ui-action<?= $attendanceFilter === $filterValue ? ' attendance-filter-active' : '' ?>" href="<?= hr_e(hr_self(['from' => $listFrom, 'to' => $listTo, 'filter' => $filterValue])) ?>"<?= $attendanceFilter === $filterValue ? ' aria-current="page"' : '' ?>><?= hr_e($filterLabel) ?></a>
+    <?php endforeach; ?>
+  </nav>
   <div class="ui-table-scroll">
-    <table id="attendanceTable" class="ui-table" data-dt-server="<?= hr_e(hr_self(['dt' => 1, 'from' => $listFrom, 'to' => $listTo])) ?>" data-order='[[2, "desc"]]'>
-      <thead><tr><th>Employee</th><th>Username</th><th>Work date</th><th>Clock in</th><th>Clock out</th><th>Break in</th><th>Break out</th><th>Break violation</th>
-        <th data-orderable="false">Clock-in photo</th><th data-orderable="false">Clock-out photo</th><th>Hours worked</th><th>Remarks</th></tr></thead>
-      <tbody><tr><td colspan="12">No attendance records found for these dates.</td></tr></tbody>
+    <table id="attendanceTable" class="ui-table attendance-logs-table" data-dt-server="<?= hr_e(hr_self(['dt' => 1, 'from' => $listFrom, 'to' => $listTo, 'filter' => $attendanceFilter])) ?>" data-order='[[1, "desc"]]'>
+      <thead><tr><th>Employee</th><th>Date</th><th>Time</th><th>Break</th><th class="hr-num">Hours</th><th>Status</th><th data-orderable="false">Photos</th></tr></thead>
+      <tbody><tr><td colspan="7">No attendance records found for these dates.</td></tr></tbody>
     </table>
   </div>
+  <dialog id="attendancePhotoDialog" class="attendance-photo-dialog" aria-label="Attendance photo">
+    <button class="attendance-photo-close" type="button" aria-label="Close photo">×</button>
+    <img id="attendancePhotoDialogImage" src="" alt="">
+  </dialog>
+  <script>
+  (function () {
+    var dialog = document.getElementById('attendancePhotoDialog');
+    var image = document.getElementById('attendancePhotoDialogImage');
+    if (!dialog || !image) return;
+    document.addEventListener('click', function (event) {
+      var link = event.target.closest && event.target.closest('[data-attendance-photo]');
+      if (link) {
+        event.preventDefault();
+        image.src = link.getAttribute('data-attendance-photo');
+        image.alt = link.getAttribute('data-photo-label') || 'Attendance photo';
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else window.open(image.src, '_blank', 'noopener');
+        return;
+      }
+      if (event.target.closest && event.target.closest('.attendance-photo-close')) dialog.close();
+    });
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', function () { image.removeAttribute('src'); });
+  })();
+  </script>
 </section>
 
 <?php else: ?>
