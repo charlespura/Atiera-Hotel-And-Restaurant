@@ -2,7 +2,7 @@
 /**
  * HR3 Budget summary: each department's budget, how much is allocated and how much is spent, per period
  * (department_budget_summary, also served to FIN by claimsSummary.php). A report: nothing changes here.
- * Opens after a password or NFC check; amounts stay hidden until the password is entered again
+ * Opens after a password check; amounts stay hidden until the password is entered again
  * (app/Support/hr3/claims_lock.php).
  */
 require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access

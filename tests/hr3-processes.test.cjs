@@ -98,7 +98,7 @@ test('every HR3 page uses the shared rules', () => {
         'public/staffing/planner.php': /hr3_schedule_save\(/,
         'public/shift/reqShift.php': /hr3sr_decide\(/,
         'public/claims/claims.php': /hr3c_handle_post\(/,
-        // The password / NFC check and the hidden amounts: one copy for every claims page.
+        // The password check and the hidden amounts: one copy for every claims page.
         'public/claims/viewAssignClaim.php': /hr3c_lock\(\)/,
         'public/claims/employee_claims_detail.php': /hr3c_lock\(\)/,
         'public/claims/claimsView.php': /hr3c_lock\(\)/,
@@ -106,7 +106,7 @@ test('every HR3 page uses the shared rules', () => {
     for (const [file, pattern] of Object.entries(uses)) {
         assert.match(read(file), pattern, file);
     }
-    assert.match(read('public/claims/claims.php'), /hr3c_lock\(\)/, 'claims.php keeps the password / NFC check');
+    assert.match(read('public/claims/claims.php'), /hr3c_lock\(\)/, 'claims.php keeps the password check');
     assert.doesNotMatch(read('public/claims/viewAssignClaim.php'), /UPDATE claims|INSERT INTO claim/, 'decisions are made in claims.php only');
     // The old copies of the rules are gone.
     assert.doesNotMatch(read('public/timesheet/timesheet.php'), /INSERT INTO timesheet|date\('N', \$date\) >= 6/, 'no own timesheet SQL, no "skip weekends"');
@@ -193,4 +193,32 @@ test('process gaps: unscheduled staff in payroll, worked shift times, Manila tim
     const leavePage = read('public/leave/assignLeave.php');
     assert.doesNotMatch(leavePage, /<script/, 'no page script: the server lists the leave types and balances (the employee script used to declare leaveSelect twice)');
     assert.doesNotMatch(leavePage + read('public/leave/leaveBalance.php'), /ct\.name = 'Regular'/, 'leave for every active employee');
+});
+
+test('the claims lock opens only with the password, and wrong passwords are limited', t => {
+    // The old NFC option unlocked claims by just opening include/nfc.php (no tag, no password).
+    assert.equal(fs.existsSync(path.join(root, 'public/include/nfc.php')), false, 'include/nfc.php is gone');
+    assert.equal(fs.existsSync(path.join(root, 'public/include/check_nfc_status.php')), false, 'check_nfc_status.php is gone');
+    const out = runPhp(t, `
+        session_id('claimslocktest'); $_SESSION = [];
+        function hr_one($sql, $params = []) { return ['password_hash' => password_hash('right-pass', PASSWORD_BCRYPT)]; }
+        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/claims_lock.php';
+        $_SESSION['user_id'] = 'u1';
+        // An NFC session from before the change does not open the lock.
+        $_SESSION['nfc_token'] = 'x'; $_SESSION['nfc_verified_at'] = time();
+        $nfc = hr3c_lock()['open'];
+        $_POST = ['verify_password' => '1', 'user_password' => 'wrong'];
+        $errors = [];
+        for ($i = 0; $i < 6; $i++) { $errors[] = hr3c_lock()['password_error']; }
+        $_POST['user_password'] = 'right-pass';
+        $blocked = hr3c_lock();
+        $_SESSION['hr3c_password_fails'] = [];
+        $open = hr3c_lock()['open'];
+        echo json_encode(['nfc' => $nfc, 'sixth' => $errors[5], 'blocked' => $blocked['open'], 'open' => $open]);
+    `);
+    if (!out) return;
+    assert.equal(out.nfc, false, 'an old NFC session does not open claims');
+    assert.match(out.sixth, /Too many wrong passwords/);
+    assert.equal(out.blocked, false, 'the right password waits until the limit ends');
+    assert.equal(out.open, true, 'the right password opens the lock');
 });
