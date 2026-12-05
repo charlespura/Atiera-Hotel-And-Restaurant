@@ -16,6 +16,9 @@ hr_require_any('inventory.view', 'inventory.request', 'inventory.manage');
 
 $me = hr_me();
 $canManage = hr_can('inventory.manage');
+$formError = '';
+$formValues = [];
+$formItemId = '';
 
 function sreq_load(string $id): ?array
 {
@@ -28,6 +31,12 @@ if (hr_is_post()) {
     hr_csrf_check();
     $action = hr_in('action');
     $back = ['tab' => hr_in('tab') ?: 'stock'];
+    if ($action === 'item_save') {
+        $formItemId = hr_in('item_id');
+        foreach (['name', 'sku', 'category', 'unit', 'reorder_level', 'is_active'] as $field) {
+            $formValues[$field] = isset($_POST[$field]) && is_string($_POST[$field]) ? $_POST[$field] : '';
+        }
+    }
     try {
         if ($action === 'request') {
             hr_require('inventory.request');
@@ -211,9 +220,10 @@ if (hr_is_post()) {
             hr_flash('success', $message);
         }
     } catch (RuntimeException $error) {
-        hr_flash('danger', $error->getMessage());
+        if ($action === 'item_save') $formError = $error->getMessage();
+        else hr_flash('danger', $error->getMessage());
     }
-    hr_redirect(hr_self($back));
+    if ($action !== 'item_save' || $formError === '') hr_redirect(hr_self($back));
 }
 
 $tabs = ['stock' => ['Stock levels', null]];
@@ -377,36 +387,21 @@ $low = hr_get('low') === '1';
 
 <?php elseif ($tab === 'items'):
     $items = hr_all('SELECT * FROM inventory_items ORDER BY is_active DESC, category, name');
-    $editing = hr_get('edit') !== '' ? (hr_get('edit') === 'new' ? [] : hr_one('SELECT * FROM inventory_items WHERE item_id = ?', [hr_get('edit')])) : null; ?>
+    $editing = $formItemId !== '' ? hr_one('SELECT * FROM inventory_items WHERE item_id = ?', [$formItemId]) : (!hr_is_post() && hr_get('edit') !== '' ? (hr_get('edit') === 'new' ? [] : hr_one('SELECT * FROM inventory_items WHERE item_id = ?', [hr_get('edit')])) : null);
+    $itemForm = $formValues ?: ($editing ?? []); ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
-      <div class="hr-card-title">Inventory</div>
+      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Inventory</div><button class="ui-button ui-button-primary" type="button" id="addItemButton">Add item</button></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Item</th><th>Category</th><th>Unit</th><th class="hr-num">Reorder at</th><th>Accounts</th><th>Status</th><th></th></tr></thead><tbody>
       <?php foreach ($items as $item): [$inv, $exp] = log_item_accounts($item['category']); ?>
         <tr><td data-label="Item"><strong><?= hr_e($item['name']) ?></strong><br><small class="hr-muted"><?= hr_e($item['sku']) ?></small></td><td data-label="Category"><?= hr_e($item['category']) ?></td>
           <td data-label="Unit"><?= hr_e($item['unit']) ?></td><td data-label="Reorder at" class="hr-num"><?= log_qty($item['reorder_level']) ?></td>
           <td data-label="Accounts"><small><?= hr_e($inv) ?> stock → <?= hr_e($exp) ?> when issued</small></td><td data-label="Status"><?= hr_badge($item['is_active'] ? 'Active' : 'Inactive') ?></td>
-          <td data-label=""><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self(['tab' => 'items', 'edit' => $item['item_id']])) ?>">Edit</a></td></tr>
+          <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($item['name']) ?>" title="Edit <?= hr_e($item['name']) ?>" data-edit-item="<?= hr_e(json_encode($item, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) ?>"></button></td></tr>
       <?php endforeach; ?>
       <?php if (!$items) echo hr_empty(7, 'No items yet.'); ?>
       </tbody></table></div>
     </section>
-    <aside class="hr-card">
-      <?php $it = $editing ?: []; ?>
-      <div class="hr-card-title"><?= $it ? 'Edit item' : 'New item' ?></div>
-      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="item_save"><input type="hidden" name="tab" value="items"><input type="hidden" name="item_id" value="<?= hr_e($it['item_id'] ?? '') ?>">
-        <label class="hr-field"><span>Name</span><input name="name" required maxlength="160" value="<?= hr_e($it['name'] ?? '') ?>"></label>
-        <label class="hr-field"><span>SKU (blank: automatic)</span><input name="sku" maxlength="32" value="<?= hr_e($it['sku'] ?? '') ?>"></label>
-        <label class="hr-field"><span>Category</span><select name="category"><?= hr_options(LOG_ITEM_CATEGORIES, $it['category'] ?? 'Food') ?></select></label>
-        <div class="hr-form-row">
-          <label class="hr-field"><span>Unit</span><input name="unit" maxlength="16" value="<?= hr_e($it['unit'] ?? 'pc') ?>" placeholder="kg, pc, box, L"></label>
-          <label class="hr-field"><span>Reorder at</span><input type="number" name="reorder_level" min="0" step="0.001" value="<?= hr_e(isset($it['reorder_level']) ? log_qty($it['reorder_level']) : '0') ?>"></label>
-        </div>
-        <label class="hr-field"><span>Status</span><select name="is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive (cannot be requested)'], (string) ($it['is_active'] ?? '1')) ?></select></label>
-        <button class="ui-button ui-button-primary" type="submit">Save item</button>
-        <?php if ($it): ?><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'items'])) ?>">New item instead</a><?php endif; ?>
-      </form>
-    </aside>
   </div>
 
 <?php elseif ($tab === 'adjust'): ?>
@@ -451,5 +446,57 @@ $low = hr_get('low') === '1';
 
 <?php hr_shell_close(); ?>
 </div>
+<?php if ($tab === 'items' && $canManage): ?>
+<div id="itemModal" class="ui-modal-form fixed inset-0 bg-black/50 <?= $formError !== '' || is_array($editing) ? '' : 'hidden' ?> items-center justify-center z-50" data-ui-modal aria-labelledby="itemModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div class="ui-modal-panel">
+    <h2 class="ui-modal-header" id="itemModalTitle"><?= $formItemId !== '' || ($editing && !empty($editing['item_id'])) ? 'Edit item: ' . hr_e($itemForm['name'] ?? '') : 'Add item' ?></h2>
+    <?php if ($formError !== ''): ?><p class="hr-alert hr-alert-danger" role="alert"><?= hr_e($formError) ?></p><?php endif; ?>
+    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="item_save"><input type="hidden" name="tab" value="items"><input type="hidden" name="item_id" id="item_id" value="<?= hr_e($formItemId ?: ($editing['item_id'] ?? '')) ?>">
+      <label class="hr-field"><span>Name</span><input name="name" id="item_name" required maxlength="160" value="<?= hr_e($itemForm['name'] ?? '') ?>"></label>
+      <label class="hr-field"><span>SKU (blank: automatic)</span><input name="sku" id="item_sku" maxlength="32" value="<?= hr_e($itemForm['sku'] ?? '') ?>"></label>
+      <label class="hr-field"><span>Category</span><select name="category" id="item_category"><?= hr_options(LOG_ITEM_CATEGORIES, $itemForm['category'] ?? 'Food') ?></select></label>
+      <div class="hr-form-row">
+        <label class="hr-field"><span>Unit</span><input name="unit" id="item_unit" maxlength="16" value="<?= hr_e($itemForm['unit'] ?? 'pc') ?>" placeholder="kg, pc, box, L"></label>
+        <label class="hr-field"><span>Reorder at</span><input type="number" name="reorder_level" id="item_reorder_level" min="0" step="0.001" value="<?= hr_e(array_key_exists('reorder_level', $formValues) ? $formValues['reorder_level'] : (isset($itemForm['reorder_level']) ? log_qty($itemForm['reorder_level']) : '0')) ?>"></label>
+      </div>
+      <label class="hr-field"><span>Status</span><select name="is_active" id="item_is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive (cannot be requested)'], (string) ($itemForm['is_active'] ?? '1')) ?></select></label>
+      <div class="ui-modal-footer"><button class="ui-button ui-button-secondary" type="button" data-ui-modal-close onclick="closeItemModal()">Cancel</button><button class="ui-button ui-button-primary" type="submit">Save item</button></div>
+    </form>
+  </div>
+</div>
+<script>
+function closeItemModal() { document.getElementById('itemModal').classList.add('hidden'); }
+document.getElementById('addItemButton').addEventListener('click', function () {
+  const modal = document.getElementById('itemModal');
+  modal.querySelector('form').reset();
+  modal.querySelector('[role="alert"]')?.remove();
+  document.getElementById('itemModalTitle').textContent = 'Add item';
+  document.getElementById('item_id').value = '';
+  document.getElementById('item_name').value = '';
+  document.getElementById('item_sku').value = '';
+  document.getElementById('item_category').value = 'Food';
+  document.getElementById('item_unit').value = 'pc';
+  document.getElementById('item_reorder_level').value = '0';
+  document.getElementById('item_is_active').value = '1';
+  modal.classList.remove('hidden');
+});
+document.querySelectorAll('[data-edit-item]').forEach(function (button) {
+  button.addEventListener('click', function () {
+    const record = JSON.parse(button.dataset.editItem);
+    const modal = document.getElementById('itemModal');
+    modal.querySelector('[role="alert"]')?.remove();
+    document.getElementById('itemModalTitle').textContent = 'Edit item: ' + record.name;
+    document.getElementById('item_id').value = record.item_id;
+    document.getElementById('item_name').value = record.name;
+    document.getElementById('item_sku').value = record.sku || '';
+    document.getElementById('item_category').value = record.category;
+    document.getElementById('item_unit').value = record.unit;
+    document.getElementById('item_reorder_level').value = record.reorder_level;
+    document.getElementById('item_is_active').value = Number(record.is_active) ? '1' : '0';
+    modal.classList.remove('hidden');
+  });
+});
+</script>
+<?php endif; ?>
 </body>
 </html>
