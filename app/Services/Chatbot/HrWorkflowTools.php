@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/ChatbotAccess.php';
 require_once dirname(__DIR__, 2) . '/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
+require_once dirname(__DIR__, 2) . '/Support/hr3/exceptions.php'; // Canonical attendance correction decisions and side effects
 
 /** Employee submissions, review queues and exports behind the same preview flow. */
 final class HrWorkflowTools
@@ -45,8 +46,8 @@ final class HrWorkflowTools
             ['report_type' => ['type' => 'string','enum' => ['attendance','schedules','leave','timesheets']], 'start_date' => $s, 'end_date' => $s,
                 'scope' => ['type' => 'string','enum' => ['self','department','all']], 'department_name' => $s] + $person, ['report_type','start_date','end_date','scope']);
         if ($this->admin() || $this->manager()) {
-            $add('prepare_correction_review', 'Preview approving or rejecting a Pending attendance correction. Approval applies only the submitted timestamps and recalculates hours. Cannot review your own request or own attendance. Ask for actual workflow_id and review note.',
-                ['workflow_id' => $s, 'decision' => ['type' => 'string','enum' => ['Approved','Rejected']], 'review_note' => $s], ['workflow_id','decision','review_note']);
+            $add('prepare_correction_review', 'Preview approving or rejecting a Pending attendance correction from Attendance → Corrections. Approval applies the submitted timestamps and recalculates the timesheet. Cannot review your own correction or attendance. Ask for the actual correction_id and review note.',
+                ['correction_id' => $s, 'decision' => ['type' => 'string','enum' => ['Approved','Rejected']], 'review_note' => $s], ['correction_id','decision','review_note']);
             $add('prepare_onboarding', 'Preview creating an onboarding checklist for a scoped employee. Ask user for task titles and due dates; suggested tasks are drafts until confirmed. At most 25 tasks. No accounts, messages or permissions are created.',
                 $person + ['title' => $s, 'tasks' => ['type' => 'array','minItems' => 1,'maxItems' => 25,'items' => ['type' => 'object',
                     'properties' => ['title' => $s, 'due_date' => $s], 'required' => ['title','due_date'], 'additionalProperties' => false]]], ['employee_name','title','tasks']);
@@ -132,12 +133,18 @@ final class HrWorkflowTools
         $person = "CONCAT(e.first_name, ' ', e.last_name) AS employee_name";
         if ($kind === 'leave') $sql = "SELECT r.leave_request_id AS request_id, {$person}, lt.leave_name, r.start_date, r.end_date, r.total_days, r.status FROM leave_requests r JOIN employees e ON e.employee_id = r.employee_id JOIN leave_types lt ON lt.leave_type_id = r.leave_type_id WHERE {$where} ORDER BY r.created_at DESC LIMIT 51";
         elseif ($kind === 'claim_draft') $sql = "SELECT r.reference_id, {$person}, r.status, r.created_at FROM claims r JOIN employees e ON e.employee_id = r.employee_id WHERE {$where} AND r.status = 'Initiated' ORDER BY r.created_at DESC LIMIT 51";
-        elseif (in_array($kind,['attendance_correction','onboarding'],true)) {
+        elseif ($kind === 'attendance_correction') {
+            $sql = "SELECT r.correction_id, {$person}, r.work_date, r.clock_in, r.clock_out, r.reason, r.status, r.review_note, r.created_at
+                      FROM attendance_corrections r JOIN employees e ON e.employee_id = r.employee_id WHERE {$where} ORDER BY r.created_at DESC LIMIT 51";
+        } elseif ($kind === 'onboarding') {
             $sql = "SELECT r.workflow_id, {$person}, r.kind, r.title, r.status, r.payload, r.review_note, r.created_at FROM chatbot_workflows r JOIN employees e ON e.employee_id = r.employee_id WHERE {$where} AND r.kind = ? ORDER BY r.created_at DESC LIMIT 51";
             $params[] = $kind;
         } else throw new InvalidArgumentException('Choose leave, attendance_correction, onboarding or claim_draft.');
         $rows = $this->store->read($sql,$params);
-        foreach ($rows as &$row) if (isset($row['payload'])) { $payload = json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR); unset($row['payload']); $row['details'] = $kind === 'onboarding' ? $payload['tasks'] : ['work_date' => $payload['work_date'],'clock_in' => $payload['clock_in'],'clock_out' => $payload['clock_out'],'reason' => $payload['reason']]; }
+        foreach ($rows as &$row) {
+            if (isset($row['payload'])) { $payload = json_decode($row['payload'],true,32,JSON_THROW_ON_ERROR); unset($row['payload']); $row['details'] = $payload['tasks']; }
+            if ($kind === 'attendance_correction') $row['details'] = ['work_date' => $row['work_date'], 'clock_in' => $row['clock_in'], 'clock_out' => $row['clock_out'], 'reason' => $row['reason']];
+        }
         unset($row);
         return ['success' => true,'scope' => $scope,'records' => array_slice($rows,0,50),'truncated' => count($rows)>50];
     }
@@ -181,33 +188,45 @@ final class HrWorkflowTools
                 $summary="Create an Initiated reimbursement draft for {$e['employee_name']}\nEvent: {$events[0]['event_name']}\nCurrency: {$currency}\nPurpose: {$purpose}\nAdd expense lines, amounts and attachments on the Claims page before submitting.";
                 break;
             case 'prepare_attendance_correction':
-                $e=$this->employee($a,$locking); $date=self::date($a['work_date']??null); $reason=self::text($a,'reason');
+                $e=$this->employee($a,$locking); $date=self::date($a['work_date']??null); $reason=self::text($a,'reason',500);
                 if (empty($e['user_id'])) throw new InvalidArgumentException('Attendance corrections require an employee linked to a user account.');
+                $today = new DateTimeImmutable('today', new DateTimeZone('Asia/Manila'));
+                $days = max(1, (int) hr_setting('attendance_correction_days', 7));
+                if ($date > $today->format('Y-m-d') || $date < $today->modify('-' . $days . ' days')->format('Y-m-d')) throw new InvalidArgumentException('Attendance corrections are limited to the last ' . $days . ' days.');
+                if (hr3_locked($date)) throw new InvalidArgumentException('The HR3 cut-off or payroll for that day is closed.');
                 $original=$this->attendance($e['employee_id'],$date,$locking);
+                $schedules=$this->store->read('SELECT es.schedule_id, es.work_date, es.status, s.start_time, s.end_time, s.is_overnight FROM employee_schedules es JOIN shifts s ON s.shift_id = es.shift_id WHERE es.schedule_id = ? LIMIT 1',[$original['schedule_id']]);
+                if (!$schedules) throw new InvalidArgumentException('A scheduled shift is required for an attendance correction.');
+                $schedule=$schedules[0];
                 $changeIn=isset($a['clock_in']); $changeOut=isset($a['clock_out']);
                 $in=isset($a['clock_in'])?self::timestamp($a['clock_in']):$original['clock_in'];
                 $out=isset($a['clock_out'])?self::timestamp($a['clock_out']):$original['clock_out'];
                 $this->checkTimes($date,$in,$out);
                 if ($in===$original['clock_in'] && $out===$original['clock_out']) throw new InvalidArgumentException('Provide at least one changed clock time.');
-                if ($this->store->read("SELECT workflow_id FROM chatbot_workflows WHERE employee_id = ? AND kind = 'attendance_correction' AND status = 'Pending' AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.work_date')) = ? LIMIT 1" . $lock,[$e['employee_id'],$date])) throw new InvalidArgumentException('A correction is already pending for that workday.');
+                if ($this->store->read("SELECT correction_id FROM attendance_corrections WHERE employee_id = ? AND work_date = ? AND status = 'Pending' LIMIT 1" . $lock,[$e['employee_id'],$date])) throw new InvalidArgumentException('A correction is already pending for that workday.');
+                if (!$in) throw new InvalidArgumentException('A clock-in is required.');
+                if ($problem=hr3_attendance_check($schedule,$in,$out)) throw new InvalidArgumentException($problem);
                 $a=['employee_name'=>$e['employee_name'],'employee_id'=>$e['employee_id'],'work_date'=>$date,'reason'=>$reason];
                 if ($changeIn) $a['clock_in']=substr($in,0,16); if ($changeOut) $a['clock_out']=substr($out,0,16);
-                $data=['employee_id'=>$e['employee_id'],'user_id'=>$e['user_id'],'work_date'=>$date,'clock_in'=>$in,'clock_out'=>$out,'reason'=>$reason,'original'=>$original];
+                $data=['employee_id'=>$e['employee_id'],'employee_name'=>$e['employee_name'],'employee_user_id'=>$e['user_id'],'department_id'=>$e['department_id'],'schedule_id'=>$original['schedule_id'],'requested_by'=>$this->identity['user_id'],
+                    'work_date'=>$date,'clock_in'=>$changeIn?$in:null,'clock_out'=>$changeOut?$out:null,'old_clock_in'=>$original['clock_in'],'old_clock_out'=>$original['clock_out'],'reason'=>$reason];
                 $summary="Submit attendance correction for {$e['employee_name']} on {$date}\nClock in: " . ($original['clock_in']??'Not recorded') . ' → ' . ($in??'Not recorded') . "\nClock out: " . ($original['clock_out']??'Not recorded') . ' → ' . ($out??'Not recorded') . "\nReason: {$reason}\nPending review by another manager or administrator. Attendance is unchanged until approval.";
                 break;
             case 'prepare_correction_review':
-                $r=$this->workflow(self::text($a,'workflow_id',32),'attendance_correction',$locking);
+                $correctionId=self::text($a,'correction_id',36);
+                $rows=$this->store->read("SELECT c.*, e.user_id, e.department_id, CONCAT(e.first_name, ' ', e.last_name) AS employee_name FROM attendance_corrections c JOIN employees e ON e.employee_id = c.employee_id WHERE c.correction_id = ?" . $lock,[$correctionId]);
+                if (!$rows) throw new InvalidArgumentException('That attendance correction is unavailable.');
+                $r=$rows[0];
                 if ($r['status']!=='Pending') throw new InvalidArgumentException('That correction is no longer pending.');
-                if ($r['requested_by']===$this->identity['user_id'] || $r['employee_id']===$this->identity['employee_id']) throw new InvalidArgumentException('Another manager or administrator must review your own correction.');
+                if ($r['requested_by']===$this->identity['user_id']) throw new InvalidArgumentException('You submitted this correction; another approver must decide it.');
+                if ($r['employee_id']===$this->identity['employee_id']) throw new InvalidArgumentException('Another manager or administrator must review your own correction.');
+                $scope=ChatbotAccess::fromIdentity($this->identity)->granted('attendance.correction.approve');
+                if (!in_array($scope,['department','all'],true) || ($scope==='department' && $r['department_id']!==$this->identity['department_id'])) throw new InvalidArgumentException('You cannot review attendance corrections for that employee.');
                 $decision=$a['decision']??''; if (!in_array($decision,['Approved','Rejected'],true)) throw new InvalidArgumentException('Choose Approved or Rejected.');
-                $note=self::text($a,'review_note'); $payload=json_decode($r['payload'],true,32,JSON_THROW_ON_ERROR);
-                if ($decision==='Approved') {
-                    if ($this->attendance($r['employee_id'],$payload['work_date'],$locking)!==$payload['original']) throw new InvalidArgumentException('Attendance changed since this request. Reject it and submit a new correction.');
-                    $this->checkTimes($payload['work_date'],$payload['clock_in'],$payload['clock_out']);
-                    $this->correctedHours($payload);
-                }
-                $a=['workflow_id'=>$r['workflow_id'],'decision'=>$decision,'review_note'=>$note]; $data=['workflow'=>$r,'correction'=>$payload,'decision'=>$decision,'review_note'=>$note];
-                $summary="Mark correction {$r['workflow_id']} {$decision}\n{$r['title']}\nClock in: " . ($payload['clock_in']??'Not recorded') . "\nClock out: " . ($payload['clock_out']??'Not recorded') . "\nReview note: {$note}" . ($decision==='Approved'?"\nApply these timestamps and recalculate worked hours.":"\nAttendance will remain unchanged.");
+                $note=self::text($a,'review_note');
+                if ($decision==='Rejected' && $note==='') throw new InvalidArgumentException('Add a short note so the employee knows why.');
+                $a=['correction_id'=>$r['correction_id'],'decision'=>$decision,'review_note'=>$note]; $data=['correction'=>$r,'decision'=>$decision,'review_note'=>$note];
+                $summary="Mark attendance correction {$r['correction_id']} {$decision}\n{$r['employee_name']} · {$r['work_date']}\nClock in: " . ($r['clock_in']??'no change') . "\nClock out: " . ($r['clock_out']??'no change') . "\nReview note: {$note}" . ($decision==='Approved'?"\nApply the correction and recalculate the timesheet.":"\nAttendance will remain unchanged.");
                 break;
             case 'prepare_onboarding':
                 $e=$this->employee($a,$locking); $title=self::text($a,'title',200);
@@ -263,19 +282,22 @@ final class HrWorkflowTools
             case 'prepare_claim_draft':
                 $ref='AI-' . strtoupper(substr($token,0,20));
                 $this->store->write("INSERT INTO claims (claim_id,employee_id,reference_id,event_type_id,status,currency_code,remarks) VALUES (?, ?, ?, ?, 'Initiated', ?, ?)",[$token,$d['employee_id'],$ref,$d['event_type_id'],$d['currency_code'],$d['purpose']]); return "\nDraft reference: {$ref}";
-            case 'prepare_attendance_correction':
             case 'prepare_onboarding':
-                $kind=$action==='prepare_onboarding'?'onboarding':'attendance_correction';
-                $title=$kind==='onboarding'?$d['title']:'Attendance correction for ' . $d['work_date'];
-                $payload=$kind==='onboarding'?['tasks'=>$d['tasks']]:$d;
-                $this->store->write("INSERT INTO chatbot_workflows (workflow_id,kind,employee_id,requested_by,title,payload) VALUES (?, ?, ?, ?, ?, ?)",[$token,$kind,$d['employee_id'],$this->identity['user_id'],$title,json_encode($payload,JSON_THROW_ON_ERROR)]); return "\nWorkflow ID: {$token}";
+                $this->store->write("INSERT INTO chatbot_workflows (workflow_id,kind,employee_id,requested_by,title,payload) VALUES (?, 'onboarding', ?, ?, ?, ?)",[$token,$d['employee_id'],$this->identity['user_id'],$d['title'],json_encode(['tasks'=>$d['tasks']],JSON_THROW_ON_ERROR)]); return "\nChecklist ID: {$token}";
+            case 'prepare_attendance_correction':
+                $id=hr_uuid();
+                $this->store->write('INSERT INTO attendance_corrections (correction_id,employee_id,schedule_id,work_date,clock_in,clock_out,old_clock_in,old_clock_out,reason,requested_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$id,$d['employee_id'],$d['schedule_id'],$d['work_date'],$d['clock_in'],$d['clock_out'],$d['old_clock_in'],$d['old_clock_out'],$d['reason'],$d['requested_by']]);
+                hr3_notify_approvers('attendance.correction.approve',$d['department_id'],'attendance_corrections',$id,'Attendance correction to approve',
+                    $d['employee_name'] . ' asks to correct attendance on ' . hr3n_day($d['work_date']) . ': ' . hr3_correction_text($d['clock_in'],$d['clock_out']) . '.' . hr3n_note('Reason',$d['reason']),
+                    ['actor'=>$d['requested_by']]);
+                app_audit('attendance.correction.file',['module'=>'timeAndattendance','target_user_id'=>$d['employee_user_id'],'description'=>'Filed an attendance correction for ' . $d['work_date'],
+                    'details'=>['correction_id'=>$id,'employee_id'=>$d['employee_id'],'clock_in'=>$d['clock_in'],'clock_out'=>$d['clock_out']]]);
+                return "\nCorrection ID: {$id}";
             case 'prepare_correction_review':
-                if ($d['decision']==='Approved') {
-                    $c=$d['correction']; $old=$c['original']; $hours=$this->correctedHours($c);
-                    if ($old['attendance_id']!==null) $this->store->write('UPDATE attendance SET clock_in = ?, clock_out = ?, hours_worked = ? WHERE attendance_id = ?',[$c['clock_in'],$c['clock_out'],$hours,$old['attendance_id']]);
-                    else $this->store->write('INSERT INTO attendance (attendance_id,schedule_id,user_id,employee_id,clock_in,clock_out,hours_worked) VALUES (?, ?, ?, (SELECT es.employee_id FROM employee_schedules es WHERE es.schedule_id = ?), ?, ?, ?)',[bin2hex(random_bytes(16)),$old['schedule_id'],$c['user_id'],$old['schedule_id'],$c['clock_in'],$c['clock_out'],$hours]);
-                }
-                if ($this->store->write("UPDATE chatbot_workflows SET status = ?, reviewed_by = ?, review_note = ? WHERE workflow_id = ? AND status = 'Pending'",[$d['decision'],$this->identity['user_id'],$d['review_note'],$d['workflow']['workflow_id']])!==1) throw new InvalidArgumentException('The correction has already been reviewed.'); return '';
+                $result=hr3_correction_decide($d['correction']['correction_id'],$d['decision'],$d['review_note']);
+                if (!$result['ok']) throw new InvalidArgumentException($result['message']);
+                return '';
             case 'prepare_onboarding_task':
                 $r=$d['workflow']; $p=json_decode($r['payload'],true,32,JSON_THROW_ON_ERROR);
                 $p['tasks'][$d['task_number']-1]['completed']=true; $p['tasks'][$d['task_number']-1]['completed_by']=$this->identity['user_id'];
@@ -283,17 +305,6 @@ final class HrWorkflowTools
                 $this->store->write('UPDATE chatbot_workflows SET payload = ?, status = ? WHERE workflow_id = ?', [json_encode($p,JSON_THROW_ON_ERROR),$status,$r['workflow_id']]); return '';
         }
         throw new InvalidArgumentException('That workflow cannot be applied.');
-    }
-    private function correctedHours(array $c): ?float
-    {
-        if ($c['clock_in']===null || $c['clock_out']===null) return null;
-        $stamp=static fn($value)=>(new DateTimeImmutable($value,new DateTimeZone('Asia/Manila')))->getTimestamp();
-        $seconds=$stamp($c['clock_out'])-$stamp($c['clock_in']); $old=$c['original'];
-        if ($old['break_in']!==null && $old['break_out']!==null) {
-            if ($old['break_out']<$old['break_in'] || $old['break_in']<$c['clock_in'] || $old['break_out']>$c['clock_out']) throw new InvalidArgumentException('Recorded breaks conflict with these times. Review on the Attendance page.');
-            $seconds-=$stamp($old['break_out'])-$stamp($old['break_in']);
-        } elseif ($old['break_in']!==null || $old['break_out']!==null) throw new InvalidArgumentException('An incomplete break requires review on the Attendance page.');
-        return round(max(0,$seconds/3600),2);
     }
     private function report(array $a): array
     {

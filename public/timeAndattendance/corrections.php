@@ -57,8 +57,8 @@ if ($canApprove) {
     $queue = hr_all("SELECT c.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.user_id, d.name AS department_name, s.name AS shift_name, s.start_time, s.end_time, s.is_overnight
                        FROM attendance_corrections c JOIN employees e ON e.employee_id = c.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
                        JOIN employee_schedules es ON es.schedule_id = c.schedule_id LEFT JOIN shifts s ON s.shift_id = es.shift_id
-                      WHERE c.status = 'Pending' AND c.employee_id <> ? AND $where ORDER BY c.work_date, c.created_at",
-        [$me['employee_id'] ?? '', ...$params]);
+                      WHERE c.status = 'Pending' AND c.employee_id <> ? AND c.requested_by <> ? AND $where ORDER BY c.work_date, c.created_at",
+        [$me['employee_id'] ?? '', $me['user_id'] ?? '', ...$params]);
     $decided = hr_all("SELECT c.*, CONCAT(e.first_name, ' ', e.last_name) AS name FROM attendance_corrections c JOIN employees e ON e.employee_id = c.employee_id
                         WHERE c.status IN ('Approved', 'Rejected') AND c.employee_id <> ? AND c.reviewed_at >= NOW() - INTERVAL 30 DAY AND $where
                         ORDER BY c.reviewed_at DESC LIMIT 30", [$me['employee_id'] ?? '', ...$params]);

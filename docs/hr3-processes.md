@@ -13,8 +13,9 @@ channel (kiosk, approvals inbox, ATIERAbot, planner) calls the same rules, and t
 | Roster publishing | `app/Support/hr3/roster.php` (`hr3/roster_sql.php`) | `shift/publish.php`, `shift/assignShift.php`, the dashboards, Self-Service, ATIERAbot |
 | Cut-off | `app/Support/hr3/cutoff.php` | `timesheet/cutoff.php`, `payroll/periods.php` |
 
-Install: import `database/migrations/20261216_hr3_process_fixes.sql`, `20261217_hr3_security_cleanup.sql` and
-`20261218_hr3_workforce_flow.sql` (each safe to import twice), then run `php tools/hr3_private_files.php --apply` once,
+Install: import `database/migrations/20261113_chatbot_workflows.sql` for onboarding, then import
+`20261216_hr3_process_fixes.sql`, `20261217_hr3_security_cleanup.sql`, `20261218_hr3_workforce_flow.sql` and
+`20261219_chatbot_corrections_to_hr3.sql` (each safe to import twice). Then run `php tools/hr3_private_files.php --apply` once,
 restart the Python face service, and run `php tools/cron/attendance_exceptions.php` every night. Tests: `npm test`
 (`tests/hr3-processes.test.cjs`, `tests/hr3-workforce-flow.test.cjs`) and, on a copy of the database,
 `LOCAL_DB_NAME=<copy> HR3_OPERATIONS_DB_TEST=1 php tests/hr3-processes-database.php` and `… tests/hr3-workforce-flow-database.php`.
