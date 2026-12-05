@@ -11,7 +11,7 @@
 -- Parts 2-4 write to atiera_db (same database as employees,
 -- departments and positions, so foreign keys and the hire transaction work).
 --
--- Optional demo accounts and sample data: database/seeds/20261120_full_hr_demo.sql
+-- Optional demo accounts and sample data: database/seeds/20261120_full_hr_seed.sql
 -- =====================================================================
 SET NAMES utf8mb4;
 

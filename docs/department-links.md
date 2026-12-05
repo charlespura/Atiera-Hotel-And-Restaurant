@@ -117,7 +117,7 @@ Example questions: "What is our occupancy this week?" (demo.frontdesk), "How muc
 
 ## 7. Try it with the demo accounts
 
-Import the demo seeds in order (the last one is `database/seeds/20261128_core_log2_demo.sql`). Password: `Demo@12345`. The seed gives the driver, the room attendant, the front desk and a server Day shifts today and tomorrow, and the driver approved vacation leave three days from today. It also maps the planner areas to the demo Housekeeping, Front Office and Food & Beverage departments.
+Import the demo seeds in order (the last one is `database/seeds/20261128_core_log2_seed.sql`). Password: `Demo@12345`. The seed gives the driver, the room attendant, the front desk and a server Day shifts today and tomorrow, and the driver approved vacation leave three days from today. It also maps the planner areas to the demo Housekeeping, Front Office and Food & Beverage departments.
 
 1. **demo.hr3admin** → *Shift & Schedule → Staffing planner*: Front Office and Food & Beverage are short every day. Click **Fill** on a day and assign a free employee a Day (Demo) shift. They are notified, and the gap closes.
 2. **demo.employee** → *Trips*: request a trip three days from today. **demo.dispatcher** opens it: the driver list shows *Dino Driver (Demo) · ON LEAVE*, and approving with him is refused. A trip on a day without a shift is approved with the overtime warning.

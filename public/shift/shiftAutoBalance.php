@@ -20,7 +20,7 @@ if (!hr_scope_at_least('schedule.manage', 'department')) {
 
 $ownDepartment = hr_scope('schedule.manage') === 'department';
 $userDepartment = (string) ($_SESSION['department_id'] ?? (hr_me()['department_id'] ?? ''));
-$activeShifts = hr_all("SELECT * FROM shifts WHERE is_active = 1 AND shift_code NOT LIKE 'DEMO%' ORDER BY is_overnight, start_time");
+$activeShifts = hr_all("SELECT * FROM shifts WHERE is_active = 1 AND shift_id NOT LIKE 'shift-%' ORDER BY is_overnight, start_time");
 $staff = static fn (string $department, string $position): array => $department !== '' && $position !== ''
     ? hr_all('SELECT employee_id, first_name, last_name FROM employees WHERE department_id = ? AND position_id = ? AND status = 1 ORDER BY first_name, last_name', [$department, $position])
     : [];

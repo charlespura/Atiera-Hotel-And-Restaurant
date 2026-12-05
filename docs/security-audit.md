@@ -488,9 +488,9 @@ A malicious web page can make a signed-in admin's browser submit these forms wit
 
 ### M8. Demo accounts with a shared password
 
-[database/seeds/20261120_full_hr_demo.sql](../database/seeds/20261120_full_hr_demo.sql) creates staff accounts, including admin roles, that all use the password written in that file and in [full-hr-testing-guide.md](full-hr-testing-guide.md).
+[database/seeds/20261120_full_hr_seed.sql](../database/seeds/20261120_full_hr_seed.sql) creates staff accounts, including admin roles, that all use the password written in that file and in [full-hr-testing-guide.md](full-hr-testing-guide.md).
 
-**Fix:** never import demo seeds on the live server. If they were imported, run `20261120_full_hr_demo_remove.sql` and `20261121_administrative_demo_remove.sql`, then check that no account still uses the demo password.
+**Fix:** never import demo seeds on the live server. If they were imported, run `20261120_full_hr_seed_remove.sql` and `20261121_administrative_seed_remove.sql`, then check that no account still uses the demo password.
 
 ### M9. No browser security headers
 

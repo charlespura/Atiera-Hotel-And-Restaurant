@@ -106,7 +106,7 @@ The ADM "Hotel service van" and any future van bookings were moved here by the m
 
 ## 8. Try it with the demo accounts
 
-Import `database/seeds/20261128_core_log2_demo.sql` after the other demo seeds. Password: `Demo@12345`.
+Import `database/seeds/20261128_core_log2_seed.sql` after the other demo seeds. Password: `Demo@12345`.
 
 1. Open `/booking/` (not signed in), choose dates and send a request. As **demo.frontdesk**, confirm it under *Reservations → Online requests*.
 2. **demo.frontdesk** → *Front desk → Arrivals*: check in RES-DEMO-0001 to D201. The deposit is already on the folio.

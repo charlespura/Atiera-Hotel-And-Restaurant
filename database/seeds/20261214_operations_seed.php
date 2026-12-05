@@ -1,7 +1,7 @@
 <?php
 /**
  * =====================================================================
- * OPTIONAL demo data for the GM dashboard, service charge, loans, employer shares, remittance reports and
+ * OPTIONAL sample data for the GM dashboard, service charge, loans, employer shares, remittance reports and
  * My approvals: two months of hotel stays, restaurant bills, banquets, attendance, loans and released payrolls.
  *
  * It is PHP, not SQL, because those amounts are worked out by the system itself: every stay, bill, payroll and
@@ -9,33 +9,33 @@
  * so the service charge pool, the payslips, the VAT split and every journal entry are exactly what the system
  * would produce. Dates are then set back to the day each thing happened.
  *
- *   php database/seeds/20261214_operations_demo.php            add (after the other demo seeds and every migration)
- *   php database/seeds/20261214_operations_demo.php --remove   remove everything it added
+ *   php database/seeds/20261214_operations_seed.php            add (after the other seed files and every migration)
+ *   php database/seeds/20261214_operations_seed.php --remove   remove everything it added
  *
  * Period: from the 1st of last month to yesterday. The current half-month payroll is left Computed, so it
  * waits in My approvals. Adds demo.gm (General Manager, password Demo@12345).
- * Removal only deletes rows tagged by this script: DEMO-OPS-… numbers, "(demo)" payroll periods, LN-DEMO-… loans,
- * the Garden Café (Demo) outlet, attendance with the note demo-ops.
+ * The seeded rows carry no special wording on screen. Each row it adds is listed in the hidden seed_marks table, and
+ * removal deletes only those rows (plus the Garden Café outlet and demo.gm, found by their IDs).
  * =====================================================================
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-putenv('HR3_AUDIT_DISABLED=1'); // demo rows are not audit events
+putenv('HR3_AUDIT_DISABLED=1'); // seeded rows are not audit events
 require_once dirname(__DIR__, 2) . '/app/Support/hr4.php';
 require_once dirname(__DIR__, 2) . '/app/Support/core2.php';
 @set_time_limit(0);
 mt_srand(20261214);
 
-const DEMO_OPS_MARKER = 'demo_ops_seeded';
-const DEMO_OPS_OUTLET = 'demo-ops-outlet';
+const OPS_SEED_MARKER = 'demo_ops_seeded';
+const OPS_SEED_OUTLET = 'ops-outlet';
 // Sample employer numbers, filled in only where empty and cleared again on --remove.
-const DEMO_OPS_EMPLOYER = ['employer_address' => '123 Sample Avenue, Quezon City (sample)', 'employer_tin' => '000-123-456-00000', 'employer_rdo' => '039',
+const OPS_SEED_EMPLOYER = ['employer_address' => '123 Sample Avenue, Quezon City (sample)', 'employer_tin' => '000-123-456-00000', 'employer_rdo' => '039',
     'employer_sss_no' => '03-0000000-1', 'employer_philhealth_no' => '01-000000000-1', 'employer_pagibig_no' => '2000-0000-0001'];
-const DEMO_OPS_PASSWORD = '$2y$10$UARLBg9r5.lUfXSY0zUJku8BIMlEOalV6/.bH7M8eXfZJ6JECU21i'; // Demo@12345, as in the other demo seeds
+const OPS_SEED_PASSWORD = '$2y$10$UARLBg9r5.lUfXSY0zUJku8BIMlEOalV6/.bH7M8eXfZJ6JECU21i'; // Demo@12345, as in the other seed files
 
-function demo_as(string $username): void
+function seed_as(string $username): void
 {
     $user = hr_one("SELECT u.user_id, u.username, e.employee_id, e.department_id, CONCAT(e.first_name, ' ', e.last_name) AS name
                       FROM users u LEFT JOIN employees e ON e.user_id = u.user_id WHERE u.username = ?", [$username]);
@@ -48,12 +48,33 @@ function demo_as(string $username): void
 }
 
 /** Set the date of the journal entry that $source/$sourceId posted (the functions post with today's date). */
-function demo_backdate(string $source, string $sourceId, string $date): void
+function seed_backdate(string $source, string $sourceId, string $date): void
 {
     hr_exec('UPDATE fin_journal SET entry_date = ?, posted_at = ? WHERE source = ? AND source_id = ?', [$date, "$date 18:00:00", $source, $sourceId]);
 }
 
-function demo_say(string $line): void
+/** Hidden list of the rows this script added, so --remove finds them without any visible marker. */
+function seed_marks_table(): void
+{
+    hr_exec("CREATE TABLE IF NOT EXISTS seed_marks (
+                 table_name VARCHAR(64) NOT NULL,
+                 row_id VARCHAR(64) NOT NULL,
+                 PRIMARY KEY (table_name, row_id)
+             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Rows added by database/seeds/20261214_operations_seed.php'");
+}
+
+function seed_mark(string $table, string $id): void
+{
+    hr_exec('INSERT IGNORE INTO seed_marks (table_name, row_id) VALUES (?, ?)', [$table, $id]);
+}
+
+/** IDs this script added to $table. */
+function seed_marked(string $table): array
+{
+    return array_column(hr_all('SELECT row_id FROM seed_marks WHERE table_name = ?', [$table]), 'row_id');
+}
+
+function seed_say(string $line): void
 {
     echo $line . "\n";
 }
@@ -61,8 +82,9 @@ function demo_say(string $line): void
 /* ======================================================================
  * Remove
  * ==================================================================== */
-function demo_remove(): void
+function seed_remove(): void
 {
+    seed_marks_table();
     hr_tx(static function () {
         $deleteJournal = static function (string $source, array $ids): int {
             if (!$ids) {
@@ -74,11 +96,11 @@ function demo_remove(): void
         $ids = static fn (string $sql, array $params = []): array => array_column(hr_all($sql, $params), 'id');
 
         // Payroll (payslips, loan deductions and service charge pools cascade with the period).
-        $periods = $ids("SELECT period_id AS id FROM payroll_periods WHERE name LIKE '% (demo)'");
+        $periods = seed_marked('payroll_periods');
         $vouchers = $periods ? $ids('SELECT voucher_id AS id FROM fin_vouchers WHERE source_type = ? AND source_id IN (' . implode(', ', array_fill(0, count($periods), '?')) . ')', ['payroll_periods', ...$periods]) : [];
         $deleteJournal('Payroll', $periods);
         // Loans
-        $loans = $ids("SELECT loan_id AS id FROM employee_loans WHERE loan_no LIKE 'LN-DEMO-%'");
+        $loans = seed_marked('employee_loans');
         $vouchers = array_merge($vouchers, $loans ? $ids('SELECT voucher_id AS id FROM fin_vouchers WHERE source_type = ? AND source_id IN (' . implode(', ', array_fill(0, count($loans), '?')) . ')', ['employee_loans', ...$loans]) : []);
         $deleteJournal('Employee loan', $loans);
         if ($vouchers) {
@@ -99,15 +121,19 @@ function demo_remove(): void
         }
 
         // Restaurant bills
-        $orders = $ids('SELECT order_id AS id FROM rest_orders WHERE outlet_id = ?', [DEMO_OPS_OUTLET]);
+        $orders = $ids('SELECT order_id AS id FROM rest_orders WHERE outlet_id = ?', [OPS_SEED_OUTLET]);
         foreach (array_chunk($orders, 500) as $chunk) {
             $deleteJournal('POS sale', $chunk);
             hr_exec('DELETE FROM rest_orders WHERE order_id IN (' . implode(', ', array_fill(0, count($chunk), '?')) . ')', $chunk); // lines cascade
         }
-        hr_exec('DELETE FROM rest_outlets WHERE outlet_id = ?', [DEMO_OPS_OUTLET]);
+        hr_exec('DELETE FROM rest_outlets WHERE outlet_id = ?', [OPS_SEED_OUTLET]);
 
         // Banquets
-        foreach (hr_all("SELECT event_id, invoice_id FROM rest_events WHERE event_no LIKE 'DEMO-OPS-%'") as $event) {
+        foreach (seed_marked('rest_events') as $eventId) {
+            $event = hr_one('SELECT event_id, invoice_id FROM rest_events WHERE event_id = ?', [$eventId]);
+            if (!$event) {
+                continue;
+            }
             if ($event['invoice_id']) {
                 $deleteJournal('Sales invoice', [$event['invoice_id']]);
                 hr_exec('DELETE FROM fin_invoices WHERE invoice_id = ?', [$event['invoice_id']]);
@@ -116,7 +142,7 @@ function demo_remove(): void
         }
 
         // Hotel stays
-        $reservations = $ids("SELECT reservation_id AS id FROM hotel_reservations WHERE res_no LIKE 'DEMO-OPS-%'");
+        $reservations = seed_marked('hotel_reservations');
         foreach (array_chunk($reservations, 200) as $chunk) {
             $marks = implode(', ', array_fill(0, count($chunk), '?'));
             $deleteJournal('Folio', $ids("SELECT item_id AS id FROM hotel_folio_items WHERE reservation_id IN ($marks)", $chunk));
@@ -125,15 +151,16 @@ function demo_remove(): void
         }
         hr_exec("DELETE FROM hotel_guests WHERE email LIKE '%@guest.demo.atiera.test'");
 
-        // Attendance, leave and overtime added for the demo
-        hr_exec("DELETE FROM attendance WHERE remarks = 'demo-ops'");
-        hr_exec("DELETE a FROM attendance a JOIN employee_schedules s ON s.schedule_id = a.schedule_id WHERE s.notes = 'demo-ops'");
-        hr_exec("DELETE FROM employee_schedules WHERE notes = 'demo-ops'");
-        hr_exec("DELETE FROM leave_requests WHERE reason = 'Family event (demo-ops)'");
-        hr_exec("DELETE FROM overtime_requests WHERE reason = 'Banquet ran late (demo-ops)'");
+        // Attendance, leave and overtime added for the seeded account.
+        $keys = ['attendance' => 'attendance_id', 'employee_schedules' => 'schedule_id', 'leave_requests' => 'leave_request_id', 'overtime_requests' => 'request_id'];
+        foreach ($keys as $table => $key) {
+            foreach (array_chunk(seed_marked($table), 500) as $chunk) {
+                hr_exec("DELETE FROM $table WHERE $key IN (" . implode(', ', array_fill(0, count($chunk), '?')) . ')', $chunk);
+            }
+        }
 
-        // Government IDs and employer details the demo filled in (recognised by the demo's own sample values)
-        foreach (hr_all("SELECT * FROM employee_government_ids WHERE employee_id LIKE 'demo-%'") as $row) {
+        // Government IDs and employer details the seed filled in (recognised by its sample values)
+        foreach (hr_all("SELECT * FROM employee_government_ids WHERE employee_id LIKE 'emp-%'") as $row) {
             try {
                 if (preg_match('/^34-56\d{4}-1$/', (string) hr_decrypt($row['sss_no']))) {
                     hr_exec('DELETE FROM employee_government_ids WHERE employee_id = ?', [$row['employee_id']]);
@@ -142,44 +169,48 @@ function demo_remove(): void
                 // no key: leave them
             }
         }
-        foreach (DEMO_OPS_EMPLOYER as $key => $value) {
+        foreach (OPS_SEED_EMPLOYER as $key => $value) {
             hr_exec("UPDATE erp_settings SET value = '' WHERE setting_key = ? AND value = ?", [$key, $value]);
         }
 
         // demo.gm
-        hr_exec("DELETE FROM approval_delegations WHERE approver_user_id = 'demo-user-gm' OR backup_user_id = 'demo-user-gm'");
-        hr_exec("DELETE FROM employees WHERE employee_id = 'demo-emp-gm'");
-        hr_exec("DELETE FROM user_roles WHERE user_id = 'demo-user-gm'");
-        hr_exec("DELETE FROM user_profiles WHERE user_id = 'demo-user-gm'");
-        hr_exec("DELETE FROM users WHERE user_id = 'demo-user-gm'");
-        hr_exec("DELETE FROM positions WHERE position_id = 'demo-pos-gm'");
-        hr_exec("DELETE FROM departments WHERE department_id = 'demo-dept-exec'");
-        hr_exec('DELETE FROM erp_settings WHERE setting_key = ?', [DEMO_OPS_MARKER]);
-        demo_say('Removed ' . count($periods) . ' payroll periods, ' . count($loans) . ' loans, ' . count($orders) . ' restaurant bills, '
+        hr_exec("DELETE FROM approval_delegations WHERE approver_user_id = 'user-gm' OR backup_user_id = 'user-gm'");
+        hr_exec("DELETE FROM employees WHERE employee_id = 'emp-gm'");
+        if (!hr_val("SELECT 1 FROM user_audit_logs WHERE actor_user_id = 'user-gm' OR target_user_id = 'user-gm' LIMIT 1")) {
+            hr_exec("DELETE FROM user_roles WHERE user_id = 'user-gm'");
+            hr_exec("DELETE FROM user_profiles WHERE user_id = 'user-gm'");
+            hr_exec("DELETE FROM users WHERE user_id = 'user-gm'");
+        }
+        hr_exec("DELETE FROM positions WHERE position_id = 'pos-gm'");
+        hr_exec("DELETE FROM departments WHERE department_id = 'dept-exec'");
+        hr_exec('DELETE FROM erp_settings WHERE setting_key = ?', [OPS_SEED_MARKER]);
+        hr_exec('DROP TABLE IF EXISTS seed_marks');
+        seed_say('Removed ' . count($periods) . ' payroll periods, ' . count($loans) . ' loans, ' . count($orders) . ' restaurant bills, '
             . count($reservations) . ' hotel stays, the banquets, attendance and demo.gm.');
     });
 }
 
 if (in_array('--remove', array_slice($argv, 1), true)) {
-    demo_remove();
+    seed_remove();
     exit(0);
 }
 
 /* ======================================================================
  * Add
  * ==================================================================== */
-if (hr_val('SELECT 1 FROM erp_settings WHERE setting_key = ?', [DEMO_OPS_MARKER])) {
-    fwrite(STDERR, "The operations demo is already added. Remove it first: php database/seeds/20261214_operations_demo.php --remove\n");
+if (hr_val('SELECT 1 FROM erp_settings WHERE setting_key = ?', [OPS_SEED_MARKER])) {
+    fwrite(STDERR, "The operations demo is already added. Remove it first: php database/seeds/20261214_operations_seed.php --remove\n");
     exit(1);
 }
+seed_marks_table();
 foreach (['employee_loans', 'service_charge_pools', 'annual_tax_brackets', 'approval_delegations'] as $table) {
     if (!hr_val('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table])) {
         fwrite(STDERR, "Import every migration first ($table is missing).\n");
         exit(1);
     }
 }
-if (!hr_val("SELECT 1 FROM users WHERE username = 'demo.payroll'") || !hr_val("SELECT 1 FROM hotel_rooms WHERE room_id LIKE 'demo-room-%'")) {
-    fwrite(STDERR, "Import the other demo seeds first (database/seeds/20261120_full_hr_demo.sql … 20261128_core_log2_demo.sql).\n");
+if (!hr_val("SELECT 1 FROM users WHERE username = 'demo.payroll'") || !hr_val("SELECT 1 FROM hotel_rooms WHERE room_id LIKE 'room-%'")) {
+    fwrite(STDERR, "Import the other demo seeds first (database/seeds/20261120_full_hr_seed.sql … 20261128_core_log2_seed.sql).\n");
     exit(1);
 }
 
@@ -191,35 +222,35 @@ $days = [];
 for ($d = $start; $d <= $end; $d = date('Y-m-d', strtotime("$d +1 day"))) {
     $days[] = $d;
 }
-demo_say("Operations demo from $start to $end (" . count($days) . ' days).');
+seed_say("Operations demo from $start to $end (" . count($days) . ' days).');
 
 /* ---- demo.gm and employer details ---- */
-hr_exec("INSERT IGNORE INTO departments (department_id, code, name, description) VALUES ('demo-dept-exec', 'DEMO-EXE', 'Executive Office (Demo)', 'General management')");
-hr_exec("INSERT IGNORE INTO positions (position_id, code, title, grade, default_hours_per_week, department_id, is_managerial) VALUES ('demo-pos-gm', 'DEMO-GM', 'General Manager', 'SG-9', 48, 'demo-dept-exec', 1)");
-hr_exec("INSERT IGNORE INTO users (user_id, username, email, password_hash, is_active, is_verified, consent_accepted_at, created_at) VALUES ('demo-user-gm', 'demo.gm', 'gm@demo.atiera.test', ?, 1, 1, NOW(), NOW())", [DEMO_OPS_PASSWORD]);
-hr_exec("INSERT IGNORE INTO user_profiles (user_id, first_name, last_name) VALUES ('demo-user-gm', 'Gina', 'General Manager (Demo)')");
+hr_exec("INSERT IGNORE INTO departments (department_id, code, name, description) VALUES ('dept-exec', 'EXE', 'Executive Office', 'General management')");
+hr_exec("INSERT IGNORE INTO positions (position_id, code, title, grade, default_hours_per_week, department_id, is_managerial) VALUES ('pos-gm', 'GM', 'General Manager', 'SG-9', 48, 'dept-exec', 1)");
+hr_exec("INSERT IGNORE INTO users (user_id, username, email, password_hash, is_active, is_verified, consent_accepted_at, created_at) VALUES ('user-gm', 'demo.gm', 'gm@demo.atiera.test', ?, 1, 1, NOW(), NOW())", [OPS_SEED_PASSWORD]);
+hr_exec("INSERT IGNORE INTO user_profiles (user_id, first_name, last_name) VALUES ('user-gm', 'Gina', 'General Manager')");
 hr_exec("INSERT IGNORE INTO employees (employee_id, employee_code, first_name, last_name, gender, personal_email, phone, hire_date, department_id, position_id, contract_type_id, status, salary_currency, salary_amount, user_id)
-         VALUES ('demo-emp-gm', 'DEMO-GM1', 'Gina', 'General Manager (Demo)', 'Female', 'gm@demo.atiera.test', '09170000000', '2023-01-09', 'demo-dept-exec', 'demo-pos-gm',
-                 (SELECT contract_type_id FROM contract_types WHERE name = 'Regular' LIMIT 1), 1, 'PHP', 120000, 'demo-user-gm')");
-hr_exec("INSERT IGNORE INTO user_roles (user_id, role_id) SELECT 'demo-user-gm', role_id FROM roles WHERE name IN ('General Manager', 'Employee')");
-foreach (DEMO_OPS_EMPLOYER as $key => $value) {
+         VALUES ('emp-gm', 'EMP-GM1', 'Gina', 'General Manager', 'Female', 'gm@demo.atiera.test', '09170000000', '2023-01-09', 'dept-exec', 'pos-gm',
+                 (SELECT contract_type_id FROM contract_types WHERE name = 'Regular' LIMIT 1), 1, 'PHP', 120000, 'user-gm')");
+hr_exec("INSERT IGNORE INTO user_roles (user_id, role_id) SELECT 'user-gm', role_id FROM roles WHERE name IN ('General Manager', 'Employee')");
+foreach (OPS_SEED_EMPLOYER as $key => $value) {
     if (trim((string) erp_setting($key, '')) === '') {
         hr_exec('INSERT INTO erp_settings (setting_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)', [$key, $value]);
     }
 }
-// Sample government numbers for demo employees who have none (encrypted like real ones; skipped without HR_DATA_KEY).
+// Sample government numbers for seeded employees who have none (encrypted like real ones; skipped without HR_DATA_KEY).
 try {
     hr_crypto_key();
     foreach (hr_all("SELECT e.employee_id FROM employees e LEFT JOIN employee_government_ids g ON g.employee_id = e.employee_id
-                      WHERE e.employee_id LIKE 'demo-%' AND g.employee_id IS NULL") as $i => $row) {
+                      WHERE e.employee_id LIKE 'emp-%' AND g.employee_id IS NULL") as $i => $row) {
         $n = str_pad((string) (1000 + $i), 4, '0', STR_PAD_LEFT);
         hr_exec('INSERT INTO employee_government_ids (employee_id, sss_no, philhealth_no, pagibig_no, tin) VALUES (?, ?, ?, ?, ?)',
             [$row['employee_id'], hr_encrypt("34-56$n-1"), hr_encrypt("12-0505$n-7"), hr_encrypt("1212-3434-$n"), hr_encrypt("456-789-$n-000")]);
     }
 } catch (Throwable $error) {
-    demo_say('Government numbers skipped (no HR_DATA_KEY).');
+    seed_say('Government numbers skipped (no HR_DATA_KEY).');
 }
-hr_exec('INSERT INTO erp_settings (setting_key, value, description) VALUES (?, ?, ?)', [DEMO_OPS_MARKER, json_encode($marker), 'Operations demo data is loaded (remove with the seed script --remove)']);
+hr_exec('INSERT INTO erp_settings (setting_key, value, description) VALUES (?, ?, ?)', [OPS_SEED_MARKER, json_encode($marker), 'Operations demo data is loaded (remove with the seed script --remove)']);
 
 /* ---- Attendance: every Monday–Saturday, 8 AM to 5 PM, so payroll and the service charge have days worked ---- */
 $staff = hr_all("SELECT e.employee_id, e.user_id, e.department_id FROM employees e JOIN users u ON u.user_id = e.user_id
@@ -230,7 +261,7 @@ foreach ($staff as $person) {
         if (date('w', strtotime($day)) === '0' || mt_rand(1, 100) <= 4) { // Sundays off, a few absences
             continue;
         }
-        // Reuse a schedule the other demo seeds already made for that day; skip days that already have attendance.
+        // Reuse a schedule the other seed files already made for that day; skip days that already have attendance.
         $scheduleId = (string) (hr_val('SELECT schedule_id FROM employee_schedules WHERE employee_id = ? AND work_date = ?', [$person['employee_id'], $day]) ?? '');
         if ($scheduleId !== '' && hr_val('SELECT 1 FROM attendance WHERE schedule_id = ?', [$scheduleId])) {
             continue;
@@ -239,17 +270,19 @@ foreach ($staff as $person) {
         $out = sprintf('%s 17:%02d:00', $day, mt_rand(0, 25));
         if ($scheduleId === '') {
             $scheduleId = hr_uuid();
-            hr_exec("INSERT INTO employee_schedules (schedule_id, employee_id, work_date, status, notes) VALUES (?, ?, ?, 'completed', 'demo-ops')", [$scheduleId, $person['employee_id'], $day]);
+            hr_exec("INSERT INTO employee_schedules (schedule_id, employee_id, work_date, status) VALUES (?, ?, ?, 'completed')", [$scheduleId, $person['employee_id'], $day]);
+            seed_mark('employee_schedules', $scheduleId);
         }
-        hr_exec("INSERT INTO attendance (attendance_id, schedule_id, user_id, clock_in, clock_out, hours_worked, remarks) VALUES (?, ?, ?, ?, ?, ?, 'demo-ops')",
-            [hr_uuid(), $scheduleId, $person['user_id'], $in, $out, round((strtotime($out) - strtotime($in)) / 3600 - 1, 2)]);
+        seed_mark('attendance', $attendanceId = hr_uuid());
+        hr_exec('INSERT INTO attendance (attendance_id, schedule_id, user_id, clock_in, clock_out, hours_worked) VALUES (?, ?, ?, ?, ?, ?)',
+            [$attendanceId, $scheduleId, $person['user_id'], $in, $out, round((strtotime($out) - strtotime($in)) / 3600 - 1, 2)]);
         $shifts++;
     }
 }
-demo_say("Attendance: $shifts shifts for " . count($staff) . ' employees.');
+seed_say("Attendance: $shifts shifts for " . count($staff) . ' employees.');
 
-/* ---- Hotel: stays in the demo rooms (about 60–85% full, busier on weekends), paid at check-out ---- */
-demo_as('demo.frontdesk');
+/* ---- Hotel: stays in the seeded rooms (about 60–85% full, busier on weekends), paid at check-out ---- */
+seed_as('demo.frontdesk');
 $guests = [];
 foreach (['Maria Santos', 'Jose Reyes', 'Ana Cruz', 'Paolo Bautista', 'Liza Garcia', 'Mark Mendoza', 'Grace Torres', 'Ramon Flores', 'Carla Ramos', 'Miguel Aquino',
           'Nina Villanueva', 'Joel Castillo', 'Bea Navarro', 'Carlo Dela Cruz', 'Ivy Gonzales', 'Rey Fernandez', 'Toni Lopez', 'Dan Rivera', 'Kim Tan', 'Sarah Lim',
@@ -257,10 +290,10 @@ foreach (['Maria Santos', 'Jose Reyes', 'Ana Cruz', 'Paolo Bautista', 'Liza Garc
     [$first, $last] = explode(' ', $name, 2);
     $guests[] = $guestId = hr_uuid();
     hr_exec('INSERT INTO hotel_guests (guest_id, first_name, last_name, email, phone, nationality) VALUES (?, ?, ?, ?, ?, ?)',
-        [$guestId, $first, $last . ' (Demo)', 'guest' . ($i + 1) . '@guest.demo.atiera.test', '0917' . str_pad((string) (1000000 + $i), 7, '0', STR_PAD_LEFT), $i >= 20 ? 'Foreign' : 'Filipino']);
+        [$guestId, $first, $last, 'guest' . ($i + 1) . '@guest.demo.atiera.test', '0917' . str_pad((string) (1000000 + $i), 7, '0', STR_PAD_LEFT), $i >= 20 ? 'Foreign' : 'Filipino']);
 }
 $rooms = hr_all("SELECT r.room_id, r.room_no, r.type_id, t.base_rate FROM hotel_rooms r JOIN hotel_room_types t ON t.type_id = r.type_id
-                  WHERE r.is_active = 1 AND r.room_id LIKE 'demo-room-%' AND r.housekeeping_status <> 'Out of order' ORDER BY r.room_no");
+                  WHERE r.is_active = 1 AND r.room_id LIKE 'room-%' AND r.housekeeping_status <> 'Out of order' ORDER BY r.room_no");
 $sources = ['Walk-in', 'Phone', 'Email', 'Online', 'Online', 'Travel agency', 'Corporate'];
 $stays = 0;
 $nights = 0;
@@ -287,11 +320,12 @@ foreach ($rooms as $room) {
         $rate = (float) $room['base_rate'] * (mt_rand(0, 4) === 0 ? 0.9 : 1.0);
         $guestId = $guests[mt_rand(0, count($guests) - 1)];
         $id = hr_uuid();
-        $number = sprintf('DEMO-OPS-%04d', $resNo++);
+        $number = sprintf('RES-%s-%04d', date('y', strtotime($start)), $resNo++); // short year: never clashes with RES-2026-0001
         hr_exec('INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, room_id, arrival, departure, adults, rate, stay_total, source, status, checked_in_at, checked_out_at, created_by, created_at)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$id, $number, $guestId, $room['type_id'], $room['room_id'], $arrival, $departure, mt_rand(1, 2), $rate, round($rate * $length, 2), $sources[mt_rand(0, count($sources) - 1)],
              $inHouse ? 'Checked in' : 'Checked out', "$arrival 14:20:00", $inHouse ? null : "$departure 11:30:00", $_SESSION['user_id'], date('Y-m-d H:i:s', strtotime("$arrival -6 days"))]);
+        seed_mark('hotel_reservations', $id);
         $res = hotel_reservation($id);
         $posted = hotel_post_room_nights($res, min($departure, $today));
         $nights += $posted;
@@ -300,21 +334,21 @@ foreach ($rooms as $room) {
             if ($balance > 0) {
                 $card = mt_rand(0, 2) > 0;
                 hotel_folio_post($res, 'Payment', 'Payment at check-out', -$balance,
-                    ['method' => $card ? 'Card' : 'Cash', 'cash_account' => $card ? '1010' : '1000', 'reference' => 'DEMO', 'date' => $departure, 'source' => 'checkout', 'source_id' => $id]);
+                    ['method' => $card ? 'Card' : 'Cash', 'cash_account' => $card ? '1010' : '1000', 'reference' => '', 'date' => $departure, 'source' => 'checkout', 'source_id' => $id]);
             }
         }
         $stays++;
         $day = $departure;
     }
 }
-demo_say("Hotel: $stays stays, $nights room nights.");
+seed_say("Hotel: $stays stays, $nights room nights.");
 
-/* ---- Restaurant: a demo outlet with bills every day (dine-in and room service carry the service charge) ---- */
-hr_exec("INSERT IGNORE INTO rest_outlets (outlet_id, name, storeroom_id, department_id, is_active, description) VALUES (?, 'Garden Café (Demo)', NULL, 'demo-dept-fnb', 1, 'Demo outlet for the operations demo (no stock is used)')",
-    [DEMO_OPS_OUTLET]);
-demo_as('demo.restaurant');
+/* ---- Restaurant: a seeded outlet with bills every day (dine-in and room service carry the service charge) ---- */
+hr_exec("INSERT IGNORE INTO rest_outlets (outlet_id, name, storeroom_id, department_id, is_active, description) VALUES (?, 'Garden Café', NULL, 'dept-fnb', 1, 'Café and terrace dining (no stock is used)')",
+    [OPS_SEED_OUTLET]);
+seed_as('demo.restaurant');
 $menu = hr_all('SELECT menu_item_id, name, kind, price FROM rest_menu_items WHERE is_available = 1');
-$servers = array_column(hr_all("SELECT employee_id FROM employees WHERE department_id = 'demo-dept-fnb' AND status IN (1, 2)"), 'employee_id');
+$servers = array_column(hr_all("SELECT employee_id FROM employees WHERE department_id = 'dept-fnb' AND status IN (1, 2)"), 'employee_id');
 $bills = 0;
 foreach ($days as $day) {
     $weekend = in_array(date('w', strtotime($day)), ['5', '6', '0'], true);
@@ -324,7 +358,7 @@ foreach ($days as $day) {
         $id = hr_uuid();
         $covers = $type === 'Take-out' ? 1 : mt_rand(1, 5);
         hr_exec('INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, covers, server_id, opened_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [$id, erp_next_no('ORD'), DEMO_OPS_OUTLET, $type, $covers, $servers ? $servers[mt_rand(0, count($servers) - 1)] : null, $_SESSION['user_id']]);
+            [$id, erp_next_no('ORD'), OPS_SEED_OUTLET, $type, $covers, $servers ? $servers[mt_rand(0, count($servers) - 1)] : null, $_SESSION['user_id']]);
         for ($l = 0, $lines = mt_rand(1, 3) + intdiv($covers, 2); $l < $lines; $l++) {
             $item = $menu[mt_rand(0, count($menu) - 1)];
             hr_exec('INSERT INTO rest_order_lines (line_id, order_id, menu_item_id, name, kind, qty, unit_price, kitchen_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -332,20 +366,20 @@ foreach ($days as $day) {
         }
         $method = ['Cash', 'Card', 'Card', 'E-wallet'][mt_rand(0, 3)];
         $total = rest_recalc($id)['total'];
-        rest_close_sale(rest_order($id), 'pay', ['method' => $method, 'tendered' => $total, 'reference' => $method === 'Cash' ? '' : 'DEMO-' . mt_rand(100000, 999999),
+        rest_close_sale(rest_order($id), 'pay', ['method' => $method, 'tendered' => $total, 'reference' => $method === 'Cash' ? '' : 'TXN-' . mt_rand(100000, 999999),
             'cash_account' => $method === 'Cash' ? '1000' : '1010']);
         $time = sprintf('%s %02d:%02d:00', $day, mt_rand(7, 21), mt_rand(0, 59));
         hr_exec('UPDATE rest_orders SET opened_at = ?, closed_at = ? WHERE order_id = ?', [date('Y-m-d H:i:s', strtotime("$time -50 minutes")), $time, $id]);
-        demo_backdate('POS sale', $id, $day);
+        seed_backdate('POS sale', $id, $day);
         $bills++;
     }
 }
-demo_say("Restaurant: $bills bills.");
+seed_say("Restaurant: $bills bills.");
 
 /* ---- Banquets: three events billed to companies (with the service charge) ---- */
-demo_as('demo.banquet');
+seed_as('demo.banquet');
 $hall = hr_val("SELECT facility_id FROM facilities WHERE type = 'Hall' AND is_active = 1 ORDER BY name LIMIT 1");
-$customers = array_column(hr_all("SELECT customer_id FROM fin_customers WHERE customer_id LIKE 'demo-cust-%' ORDER BY customer_id"), 'customer_id');
+$customers = array_column(hr_all("SELECT customer_id FROM fin_customers WHERE customer_id LIKE 'cust-%' ORDER BY customer_id"), 'customer_id');
 foreach ([[8, 'Acme sales kick-off', 'Seminar', 80, 950.0], [24, 'Reyes–Santos wedding reception', 'Wedding', 150, 1350.0], [40, 'Island Hopper partner dinner', 'Corporate', 60, 1100.0]] as $i => [$offset, $name, $type, $pax, $price]) {
     $date = date('Y-m-d', strtotime("$start +$offset days"));
     if ($date >= $today || !$hall || !$customers) {
@@ -360,10 +394,11 @@ foreach ([[8, 'Acme sales kick-off', 'Seminar', 80, 950.0], [24, 'Reyes–Santos
     $eventId = hr_uuid();
     $invoiceId = hr_uuid();
     $invoiceNo = erp_next_no('SI');
+    seed_mark('rest_events', $eventId);
     hr_exec("INSERT INTO rest_events (event_id, event_no, customer_id, event_name, event_type, event_date, start_time, end_time, facility_id, pax, package, price_per_head, other_charges,
                                       service_charge, service_charge_net, total, deposit_required, status, invoice_id, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, '17:00:00', '22:00:00', ?, ?, 'Plated dinner (demo)', ?, 5000, ?, ?, ?, ?, 'Completed', ?, ?)",
-        [$eventId, sprintf('DEMO-OPS-EV%d', $i + 1), $customer, $name, $type, $date, $hall, $pax, $price, $serviceCharge, $scNet, $total, fin_round($total * 0.5), $invoiceId, $_SESSION['user_id']]);
+             VALUES (?, ?, ?, ?, ?, ?, '17:00:00', '22:00:00', ?, ?, 'Plated dinner', ?, 5000, ?, ?, ?, ?, 'Completed', ?, ?)",
+        [$eventId, sprintf('EVT-%s-%02d', date('y', strtotime($start)), $i + 1), $customer, $name, $type, $date, $hall, $pax, $price, $serviceCharge, $scNet, $total, fin_round($total * 0.5), $invoiceId, $_SESSION['user_id']]);
     hr_exec("INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, source, source_id, net_amount, vat_amount, total, created_by)
              VALUES (?, ?, ?, ?, ?, ?, 'Banquet', ?, ?, ?, ?, ?)",
         [$invoiceId, $invoiceNo, $customer, $date, date('Y-m-d', strtotime("$date +30 days")), "$name ($date)", $eventId, fin_round($net + $scNet), fin_round($vat + $scVat), $total, $_SESSION['user_id']]);
@@ -373,27 +408,30 @@ foreach ([[8, 'Acme sales kick-off', 'Seminar', 80, 950.0], [24, 'Reyes–Santos
     fin_post('Sales invoice', $invoiceId, $date, "$invoiceNo banquet $name", [fin_dr('1110', $total), fin_cr('4200', $net, rest_banquet_department(), $name),
         fin_cr('2170', $scNet, null, 'Service charge for staff (RA 11360)'), fin_cr('2200', $vat + $scVat, null, 'Output VAT')], 'Posted', $_SESSION['user_id']);
 }
-demo_say('Banquets: billed.');
+seed_say('Banquets: billed.');
 
 /* ---- Loans: a cash advance (paid out by FIN), an SSS salary loan, and one request waiting for HR ---- */
 $employeeId = static fn (string $username) => (string) hr_val('SELECT e.employee_id FROM employees e JOIN users u ON u.user_id = e.user_id WHERE u.username = ?', [$username]);
 $advanceDate = date('Y-m-d', strtotime("$start +4 days"));
 hr_exec("INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by, reviewed_by, reviewed_at, created_at)
-         VALUES (?, 'LN-DEMO-001', ?, 'Cash advance', 6000, 1500, 4, 'Hospital bill of a family member', 'Approved', 'demo-user-employee', 'demo-user-admin', ?, ?)",
+         VALUES (?, 'LN-001', ?, 'Cash advance', 6000, 1500, 4, 'Hospital bill of a family member', 'Approved', 'user-employee', 'user-admin', ?, ?)",
     [$advance = hr_uuid(), $employeeId('demo.employee'), "$advanceDate 10:00:00", "$advanceDate 09:00:00"]);
+seed_mark('employee_loans', $advance);
 fin_sync_hr_vouchers();
-demo_as('demo.finance');
-fin_release_voucher(hr_one("SELECT * FROM fin_vouchers WHERE source_type = 'employee_loans' AND source_id = ?", [$advance]), 'Cash', 'DEMO', '1000');
+seed_as('demo.finance');
+fin_release_voucher(hr_one("SELECT * FROM fin_vouchers WHERE source_type = 'employee_loans' AND source_id = ?", [$advance]), 'Cash', '', '1000');
 hr_exec('UPDATE employee_loans SET released_at = ?, start_date = ? WHERE loan_id = ?', ["$advanceDate 15:00:00", $advanceDate, $advance]);
 hr_exec('UPDATE fin_vouchers SET released_at = ? WHERE source_type = ? AND source_id = ?', ["$advanceDate 15:00:00", 'employee_loans', $advance]);
-demo_backdate('Employee loan', $advance, $advanceDate);
+seed_backdate('Employee loan', $advance, $advanceDate);
 hr_exec("INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reference_no, start_date, status, requested_by, reviewed_by, reviewed_at)
-         VALUES (?, 'LN-DEMO-002', ?, 'SSS salary loan', 28800, 600, 48, '0347-1188-21', ?, 'Active', 'demo-user-payroll', 'demo-user-payroll', NOW())",
-    [hr_uuid(), $employeeId('demo.server'), $start]);
+         VALUES (?, 'LN-002', ?, 'SSS salary loan', 28800, 600, 48, '0347-1188-21', ?, 'Active', 'user-payroll', 'user-payroll', NOW())",
+    [$loanId = hr_uuid(), $employeeId('demo.server'), $start]);
 hr_exec("INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by, created_at)
-         VALUES (?, 'LN-DEMO-003', ?, 'Salary loan', 12000, 1000, 12, 'Tuition fee for my daughter', 'Pending', 'demo-user-cook', NOW() - INTERVAL 1 DAY)",
-    [hr_uuid(), $employeeId('demo.cook')]);
-demo_say('Loans: cash advance, SSS loan, one request waiting.');
+         VALUES (?, 'LN-003', ?, 'Salary loan', 12000, 1000, 12, 'Tuition fee for my daughter', 'Pending', 'user-cook', NOW() - INTERVAL 1 DAY)",
+    [$loanId2 = hr_uuid(), $employeeId('demo.cook')]);
+seed_mark('employee_loans', $loanId);
+seed_mark('employee_loans', $loanId2);
+seed_say('Loans: cash advance, SSS loan, one request waiting.');
 
 /* ---- Payroll: every half-month computed, approved and released on its pay date; the current one waits for approval ---- */
 $released = 0;
@@ -401,36 +439,39 @@ for ($periodStart = $start; $periodStart <= $today; ) {
     $first = (int) date('j', strtotime($periodStart)) === 1;
     $periodEnd = $first ? date('Y-m-15', strtotime($periodStart)) : date('Y-m-t', strtotime($periodStart));
     $payDate = $first ? date('Y-m-20', strtotime($periodStart)) : date('Y-m-05', strtotime("$periodEnd +1 day"));
-    $name = date('M j', strtotime($periodStart)) . '–' . date('j, Y', strtotime($periodEnd)) . ' (demo)';
+    $name = date('M j', strtotime($periodStart)) . '–' . date('j, Y', strtotime($periodEnd));
     $periodId = hr_uuid();
+    seed_mark('payroll_periods', $periodId);
     hr_exec("INSERT INTO payroll_periods (period_id, name, start_date, end_date, pay_date, status, run_type) VALUES (?, ?, ?, ?, ?, 'Open', 'Regular')",
         [$periodId, $name, $periodStart, $periodEnd, $payDate]);
-    demo_as('demo.payroll');
+    seed_as('demo.payroll');
     hr4_compute_period($periodId);
     hr_exec('UPDATE payroll_periods SET computed_at = ? WHERE period_id = ?', [min($periodEnd, $today) . ' 16:00:00', $periodId]);
     if ($periodEnd < $today && $payDate <= $today) {
-        demo_as('demo.admin');
+        seed_as('demo.admin');
         hr_exec("UPDATE payroll_periods SET status = 'Approved', approved_by = ?, approved_at = ? WHERE period_id = ?", [$_SESSION['user_id'], "$payDate 09:00:00", $periodId]);
         fin_sync_hr_vouchers();
-        demo_as('demo.finance');
-        fin_release_voucher(hr_one("SELECT * FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$periodId]), 'Bank transfer', 'DEMO-PAYROLL', '1010');
+        seed_as('demo.finance');
+        fin_release_voucher(hr_one("SELECT * FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$periodId]), 'Bank transfer', 'BANK-PAYROLL', '1010');
         hr_exec('UPDATE payroll_periods SET released_at = ? WHERE period_id = ?', ["$payDate 14:00:00", $periodId]);
         hr_exec('UPDATE fin_vouchers SET released_at = ?, approved_at = ? WHERE source_type = ? AND source_id = ?', ["$payDate 14:00:00", "$payDate 09:00:00", 'payroll_periods', $periodId]);
-        demo_backdate('Payroll', $periodId, $payDate);
+        seed_backdate('Payroll', $periodId, $payDate);
         $released++;
     }
     $periodStart = date('Y-m-d', strtotime("$periodEnd +1 day"));
 }
-demo_say("Payroll: $released released; the latest one waits for approval.");
+seed_say("Payroll: $released released; the latest one waits for approval.");
 
 /* ---- A few requests waiting in My approvals ---- */
 $leaveType = hr_val("SELECT leave_type_id FROM leave_types WHERE leave_name LIKE '%Vacation%' LIMIT 1") ?: hr_val('SELECT leave_type_id FROM leave_types LIMIT 1');
-hr_exec("INSERT INTO leave_requests (employee_id, leave_type_id, start_date, end_date, total_days, status, reason, created_at) VALUES (?, ?, ?, ?, 2, 'Pending', 'Family event (demo-ops)', NOW() - INTERVAL 4 DAY)",
+hr_exec("INSERT INTO leave_requests (employee_id, leave_type_id, start_date, end_date, total_days, status, reason, created_at) VALUES (?, ?, ?, ?, 2, 'Pending', 'Family event', NOW() - INTERVAL 4 DAY)",
     [$employeeId('demo.server'), $leaveType, date('Y-m-d', strtotime('+9 days')), date('Y-m-d', strtotime('+10 days'))]);
-hr_exec("INSERT INTO overtime_requests (request_id, employee_id, work_date, start_at, end_at, hours, reason, requested_by) VALUES (?, ?, ?, ?, ?, 3, 'Banquet ran late (demo-ops)', 'demo-user-cook')",
-    [hr_uuid(), $employeeId('demo.cook'), date('Y-m-d', strtotime('+2 days')), date('Y-m-d 22:00:00', strtotime('+2 days')), date('Y-m-d 01:00:00', strtotime('+3 days'))]);
+seed_mark('leave_requests', (string) hr_db()->insert_id);
+hr_exec("INSERT INTO overtime_requests (request_id, employee_id, work_date, start_at, end_at, hours, reason, requested_by) VALUES (?, ?, ?, ?, ?, 3, 'Banquet ran late', 'user-cook')",
+    [$overtimeId = hr_uuid(), $employeeId('demo.cook'), date('Y-m-d', strtotime('+2 days')), date('Y-m-d 22:00:00', strtotime('+2 days')), date('Y-m-d 01:00:00', strtotime('+3 days'))]);
+seed_mark('overtime_requests', $overtimeId);
 
-// The functions above told employees about payslips and loans; for demo data that bell noise is removed.
+// The functions above told employees about payslips and loans; notifications for seeded data are removed.
 hr_exec("DELETE FROM notifications WHERE created_at >= ? AND source_table IN ('payslips', 'fin_vouchers', 'employee_loans', 'rest_orders', 'payroll_periods', 'hotel_reservations')",
     [$marker['started_at']]);
-demo_say('Done. Sign in as demo.gm (Demo@12345) for the GM dashboard, demo.payroll for Payroll → Service charge and Remittances, demo.admin for My approvals.');
+seed_say('Done. Sign in as demo.gm (Demo@12345) for the GM dashboard, demo.payroll for Payroll → Service charge and Remittances, demo.admin for My approvals.');
