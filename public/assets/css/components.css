@@ -288,6 +288,54 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 .ui-modal-fullscreen > .ui-modal-panel { width: 100% !important; max-width: 100% !important; height: 100%; max-height: none; }
 .ui-modal-open body, .ui-modal-open .app-page-content { overflow: hidden !important; }
 .ui-modal-panel .grid > * { min-width: 0; }
+
+/* Compact, searchable keyboard shortcuts for every department (resources/views/partials/keyboard-shortcuts.php). */
+.shortcuts-modal { display: flex; align-items: center; justify-content: center; }
+.shortcuts-modal-panel { --ui-modal-width: 920px; }
+.shortcuts-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.shortcuts-modal-header h2 { margin: 0 0 4px !important; }
+.shortcuts-modal-eyebrow { margin: 0 0 5px; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .09em; }
+.shortcuts-modal-description { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.shortcuts-modal-search { display: block; margin-bottom: 10px; }
+.shortcuts-modal-search .ui-input { max-width: none; }
+.shortcuts-modal-hint { margin: 0 0 18px; color: var(--muted); font-size: 12px; }
+.shortcuts-modal kbd, .shortcut-chord-status kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; min-height: 25px; padding: 3px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-muted); color: var(--text); font: inherit; font-size: 11px; font-weight: 700; line-height: 1.2; box-shadow: 0 1px 0 var(--border); }
+.shortcuts-modal-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.shortcuts-group[hidden], .shortcut-card[hidden], .shortcuts-no-results[hidden] { display: none !important; }
+.shortcuts-group h3 { margin: 0 0 9px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .065em; text-transform: uppercase; }
+.shortcuts-group-items { display: grid; gap: 8px; }
+.shortcut-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+.shortcut-card:hover, .shortcut-card:focus-visible { border-color: var(--accent); background: var(--surface-hover); outline: none; }
+.shortcut-card-copy { display: grid; gap: 3px; min-width: 0; }
+.shortcut-card-copy strong { font-size: 13px; font-weight: 650; }
+.shortcut-card-copy small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.shortcut-card-keys { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; flex: 0 0 auto; white-space: nowrap; }
+.shortcut-key-separator { color: var(--muted); font-size: 10px; }
+.shortcuts-no-results { margin: 12px 0; padding: 20px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); text-align: center; }
+.shortcuts-modal-footer { margin-top: 18px; padding-top: 13px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; text-align: center; }
+.shortcut-chord-status { position: fixed; right: 20px; bottom: 20px; z-index: 10020; max-width: min(420px, calc(100vw - 40px)); padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-panel); font-size: 12px; }
+.shortcut-chord-status[hidden] { display: none; }
+.shortcuts-group-wide { grid-column: 1 / -1; }
+.shortcuts-group-items-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.shortcuts-dept { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface); }
+.shortcuts-dept h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: var(--text); letter-spacing: .04em; }
+.shortcuts-dept-rows { display: grid; gap: 2px; }
+.shortcuts-dept-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 8px; border-radius: 8px; color: var(--text); font-size: 13px; text-decoration: none; }
+.shortcuts-dept-row:hover, .shortcuts-dept-row:focus-visible { background: var(--surface-hover); outline: none; }
+.shortcuts-dept-row[hidden] { display: none !important; }
+.shortcuts-dept-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shortcuts-dept .shortcut-card-keys kbd, .shortcuts-dept-row kbd { min-width: 22px; min-height: 22px; padding: 2px 6px; font-size: 10.5px; }
+.shortcut-chord-status strong { display: block; margin-bottom: 6px; }
+.shortcut-chord-status small { display: block; margin-top: 6px; color: var(--muted); }
+.shortcut-chord-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
+.shortcut-chord-list > span { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .shortcuts-modal { padding: 12px !important; }
+  .shortcuts-modal-panel { max-width: calc(100vw - 24px) !important; max-height: calc(100dvh - 24px); }
+  .shortcuts-modal-groups, .shortcuts-group-items-grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .shortcut-card { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .shortcut-card-keys { justify-content: flex-start; }
+}
 .swal2-container { z-index: 11000 !important; }
 .swal2-popup { background: var(--surface) !important; color: var(--text) !important; border: 1px solid var(--border); border-radius: 14px !important; }
 .swal2-title, .swal2-html-container { color: var(--text) !important; }

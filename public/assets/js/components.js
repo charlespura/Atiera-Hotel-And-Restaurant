@@ -37,7 +37,11 @@
       if (!action.getAttribute('aria-label')) action.setAttribute('aria-label', action.getAttribute('title') || label || kind.charAt(0).toUpperCase() + kind.slice(1));
       if (!action.getAttribute('title')) action.setAttribute('title', action.getAttribute('aria-label'));
       var variant = action.getAttribute('data-ui-action-variant');
-      var compactIcon = variant !== 'label';
+      // Icon only, unless the label carries extra parts such as a live count ("Delete Selected (2)").
+      var richLabel = Array.from(action.children).some(function (child) {
+        return !/^(svg|i)$/i.test(child.tagName) && !child.classList.contains('ui-action-label');
+      });
+      var compactIcon = variant === 'icon' || (variant !== 'label' && (!richLabel || !!action.closest('table')));
       if (compactIcon) {
         action.classList.add('ui-action-icon');
         action.setAttribute('data-ui-action-variant', 'icon');

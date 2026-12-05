@@ -126,7 +126,7 @@ if ($hrExportReport): ?>
     
     <!-- Keyboard Shortcuts Button (Desktop) -->
     <div class="relative group hidden sm:block">
-      <button type="button" aria-label="Keyboard shortcuts" onclick="openShortcutsModal()" class="header-icon-button ui-icon-button" title="Keyboard Shortcuts (Shift+? or F1)">
+      <button type="button" aria-label="Keyboard shortcuts" onclick="openShortcutsModal()" class="header-icon-button ui-icon-button" title="Keyboard shortcuts (?)">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <rect x="3" y="5" width="18" height="14" rx="2" stroke-width="1.7" />
           <path stroke-linecap="round" stroke-width="1.7" d="M7 9h.01M11 9h.01M15 9h2M7 12h.01M11 12h.01M15 12h2M7 15h10" />
@@ -143,7 +143,7 @@ if ($hrExportReport): ?>
   
   <!-- Mobile Shortcut Button (visible on mobile only) -->
   <div class="relative group sm:hidden">
-    <button type="button" aria-label="Keyboard shortcuts" onclick="openShortcutsModal()" class="header-icon-button ui-icon-button" title="Keyboard Shortcuts">
+    <button type="button" aria-label="Keyboard shortcuts" onclick="openShortcutsModal()" class="header-icon-button ui-icon-button" title="Keyboard shortcuts (?)">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <rect x="3" y="5" width="18" height="14" rx="2" stroke-width="1.7" />
         <path stroke-linecap="round" stroke-width="1.7" d="M7 9h.01M11 9h.01M15 9h2M7 12h.01M11 12h.01M15 12h2M7 15h10" />

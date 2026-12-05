@@ -7,8 +7,12 @@ const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
 const php = process.env.PHP_BINARY || (fs.existsSync('/Applications/XAMPP/xamppfiles/bin/php') ? '/Applications/XAMPP/xamppfiles/bin/php' : 'php');
-const html = execFileSync(php, ['-r', `$_SERVER['HTTP_USER_AGENT']='Mac'; $_SERVER['SCRIPT_NAME']='/AtieraHotelAndRestaurant/employee/employee.php'; $_SESSION=['user_role'=>'Admin']; require $argv[1]; renderShortcutsModal();`, path.join(root, 'resources/views/partials/keyboard-shortcuts.php')], { encoding: 'utf8' });
+const html = execFileSync(php, ['-r', `$_SERVER['SCRIPT_NAME']='/AtieraHotelAndRestaurant/employee/employee.php'; $_SESSION=['user_role'=>'Admin']; require $argv[1];
+    $GLOBALS['APP_SIDEBAR_SECTIONS'] = ['HR3 · Operations' => [['title' => 'Shift & Schedule', 'url' => '/AtieraHotelAndRestaurant/shift/assignShift.php'], ['title' => 'Time & Attendance', 'url' => '/AtieraHotelAndRestaurant/timeAndattendance/time.php']],
+        'FIN · Financials' => [['title' => 'General Ledger', 'url' => '/AtieraHotelAndRestaurant/financials/ledger.php']]];
+    renderShortcutsModal();`, path.join(root, 'resources/views/partials/keyboard-shortcuts.php')], { encoding: 'utf8' });
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).find(code => code.includes('function openShortcutsModal'));
+const shortcutsData = html.match(/data-shortcuts="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 function node(tag, { parent = null, role = '', editable = false } = {}) {
     const current = { tag, parent, role, isContentEditable: editable || !!parent?.isContentEditable };
@@ -23,17 +27,21 @@ function node(tag, { parent = null, role = '', editable = false } = {}) {
 
 function browser() {
     let keydown;
-    const modal = { style: { display: 'none' } };
+    const timers = [];
+    const modal = { hidden: true, classList: { add() {}, remove() {} }, querySelectorAll: () => [], querySelector: () => null, getAttribute: name => name === 'data-shortcuts' ? shortcutsData : null };
     const document = {
         activeElement: node('body'), body: { style: {} },
         getElementById: id => id === 'shortcutsModal' ? modal : null,
         addEventListener: (type, callback) => { if (type === 'keydown') keydown = callback; },
     };
     const routes = [];
-    const window = { HRNavigation: { navigate: url => routes.push(url) }, location: {} };
+    const window = {
+        HRNavigation: { navigate: url => routes.push(url) }, location: {},
+        setTimeout: callback => timers.push(callback), clearTimeout: () => {},
+    };
     vm.runInNewContext(script, { document, window });
     return {
-        document, modal, routes,
+        document, modal, routes, timers,
         key(properties = {}) {
             const event = { key: '?', shiftKey: true, target: document.activeElement, defaultPrevented: false,
                 preventDefault() { this.defaultPrevented = true; }, ...properties };
@@ -46,10 +54,10 @@ function browser() {
 test('typing question marks and modifier keys in text controls never opens shortcuts or navigates', () => {
     for (const control of [node('input'), node('textarea'), node('select'), node('span', { parent: node('div', { editable: true }) }), node('span', { parent: node('div', { role: 'textbox' }) }), node('input', { role: 'combobox' })]) {
         const page = browser(); page.document.activeElement = control;
-        for (const keys of [{}, {}, { key: 'd', shiftKey: false, metaKey: true }, { key: 'F1', shiftKey: false }]) {
+        for (const keys of [{}, {}, { key: 'g', shiftKey: false }, { key: 'd', shiftKey: false }]) {
             const event = page.key(keys);
             assert.equal(event.defaultPrevented, false, 'Typing must keep its normal browser behavior.');
-            assert.equal(page.modal.style.display, 'none');
+            assert.equal(page.modal.hidden, true);
             assert.deepEqual(page.routes, []);
         }
     }
@@ -61,18 +69,37 @@ test('editor targets, focused controls and shadow editor paths suppress global s
     assert.equal(page.key({ target: node('div'), composedPath: () => [node('input'), node('div')] }).defaultPrevented, false);
     page.document.activeElement = node('textarea');
     assert.equal(page.key({ target: node('body') }).defaultPrevented, false);
-    assert.equal(page.modal.style.display, 'none');
+    assert.equal(page.modal.hidden, true);
 });
 
 test('help and navigation shortcuts still work outside editors and ignore composition or handled events', () => {
     for (const keys of [{ isComposing: true }, { keyCode: 229 }, { repeat: true }, { defaultPrevented: true }]) {
-        const page = browser(); page.key(keys); assert.equal(page.modal.style.display, 'none');
+        const page = browser(); page.key(keys); assert.equal(page.modal.hidden, true);
     }
-    for (const keys of [{}, { key: 'F1', shiftKey: false }]) {
-        const page = browser(); assert.equal(page.key(keys).defaultPrevented, true); assert.equal(page.modal.style.display, 'block');
-    }
+    const help = browser(); assert.equal(help.key().defaultPrevented, true); assert.equal(help.modal.hidden, false);
+
+    const jump = browser();
+    assert.equal(jump.key({ key: 'g', shiftKey: false }).defaultPrevented, true);
+    assert.equal(jump.key({ key: 'd', shiftKey: false }).defaultPrevented, true);
+    assert.equal(jump.routes.length, 1);
+    assert.match(jump.routes[0], /dashboard\.php/);
+});
+
+test('G, a department key and a number open that page; no number opens the first page', () => {
     const page = browser();
-    assert.equal(page.key({ key: 'd', shiftKey: false, metaKey: true }).defaultPrevented, true);
-    assert.equal(page.routes.length, 1);
-    assert.match(page.routes[0], /dashboard\.php/);
+    page.key({ key: 'g', shiftKey: false }); page.key({ key: '3', shiftKey: false }); page.key({ key: '2', shiftKey: false });
+    assert.deepEqual(page.routes, ['/AtieraHotelAndRestaurant/timeAndattendance/time.php']);
+
+    const wait = browser();
+    wait.key({ key: 'g', shiftKey: false }); wait.key({ key: 'f', shiftKey: false });
+    assert.deepEqual(wait.routes, []);
+    wait.timers.at(-1)();
+    assert.deepEqual(wait.routes, ['/AtieraHotelAndRestaurant/financials/ledger.php']);
+
+    const unknown = browser();
+    unknown.key({ key: 'g', shiftKey: false }); unknown.key({ key: 'x', shiftKey: false }); unknown.key({ key: '3', shiftKey: false });
+    assert.deepEqual(unknown.routes, [], 'An unknown key cancels the shortcut.');
+
+    const browserKeys = browser();
+    assert.equal(browserKeys.key({ key: 'd', shiftKey: false, metaKey: true }).defaultPrevented, false, 'Browser shortcuts stay with the browser.');
 });

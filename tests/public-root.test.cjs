@@ -49,7 +49,7 @@ test('search and keyboard-shortcut links follow the current installation prefix'
             $_SERVER = ['SCRIPT_NAME' => getenv('HR3_TEST_PREFIX') . '/user/profile.php'];
             require getenv('HR3_TEST_ROOT') . '/public/include/search_index.php';
             require getenv('HR3_TEST_ROOT') . '/config/keyboard-shortcuts.php';
-            echo json_encode(array_merge(array_column($SEARCH_PAGES, 'url'), array_column($KEYBOARD_SHORTCUTS, 'url')));
+            echo json_encode(array_merge(array_column($SEARCH_PAGES, 'url'), array_column(keyboard_shortcut_jumps(), 'url')));
         `], { encoding: 'utf8', env: { ...process.env, HR3_TEST_ROOT: root, HR3_TEST_PREFIX: prefix } }));
         for (const link of links.filter(link => link.startsWith('/'))) {
             assert.ok(link.startsWith(prefix + '/'), link);
