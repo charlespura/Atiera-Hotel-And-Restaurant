@@ -152,7 +152,7 @@ $pendingCount = hr_val($sql);
                             <td><?= htmlspecialchars((string) ($log['recipient_role'] ?? 'N/A')) ?></td>
                             <td>
                                 <span class="hr-badge <?= $log['status'] === 'sent' ? 'hr-badge-success' : '' ?> <?= $log['status'] === 'failed' ? 'hr-badge-danger' : '' ?> <?= $log['status'] === 'pending' ? 'hr-badge-warning' : '' ?>">
-                                    <?= htmlspecialchars((string) $log['status']) ?>
+                                    <?= htmlspecialchars(ucfirst((string) $log['status'])) ?>
                                 </span>
                             </td>
                             <td>
