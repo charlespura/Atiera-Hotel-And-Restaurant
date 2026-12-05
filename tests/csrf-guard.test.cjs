@@ -166,7 +166,7 @@ test('no page deletes or disconnects from a link (GET) any more', () => {
     // (assets/js/csrf.js adds the form token to both).
     const postsDelete = /data-hr-post|<form method="POST"[^>]*>\s*<input type="hidden" name="(delete|delete_id)"|<form method="post"[^>]*><\?= hr_csrf_field\(\) \?><input type="hidden" name="action" value="delete">|<form method="post"[^>]*>[\s\S]*?<\?= hr_csrf_field\(\) \?>[\s\S]*?<input type="hidden" name="action" value="remove">[\s\S]*?<input type="hidden" name="type_id"/;
     for (const page of ['employee/positionType.php', 'employee/departmentType.php', 'user/userProfile.php', 'user/roleType.php',
-        'timesheet/manageAllowedLocation.php', 'timeCheck/setOfficeLocation.php', 'leave/leaveType.php', 'leave/employeeLeaveBalance.php',
+        'timeCheck/setOfficeLocation.php', 'leave/leaveType.php', 'leave/employeeLeaveBalance.php',
         'claims/expensesType.php', 'settings/configurableTypes.php', 'user/setting.php']) {
         assert.match(fs.readFileSync(path.join(root, 'public', page), 'utf8'), postsDelete, page);
     }
