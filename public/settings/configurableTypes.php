@@ -182,12 +182,6 @@ foreach (['shift', 'leave', 'attendance', 'claims'] as $moduleKey) {
             $label = 'Holiday types';
         }
         $target = app_url($targetPath);
-        if (in_array($target, [
-            app_url('/settings/configurableTypes.php?group=shift_request_type'),
-            app_url('/settings/configurableTypes.php?group=claim_event_type'),
-        ], true)) {
-            continue;
-        }
         if (isset($relatedSettings[$target])) {
             continue;
         }
