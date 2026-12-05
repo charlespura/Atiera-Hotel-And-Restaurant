@@ -130,10 +130,11 @@ $pill = static fn (string $value, string $label) => '<a class="ui-action' . ($ty
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Legal | Legal items'); ?></head>
+<?php $legalHeading = 'Legal | ' . ($view ? $view['title'] : 'Legal items'); ?>
+<head><?php hr_head($legalHeading); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Legal | Legal items', 'adm_legal'); ?>
+<?php hr_shell_open($legalHeading, 'adm_legal'); ?>
 
 <?php if ($view): [$label, $tone] = legal_expiry($view); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← All legal items</a></p>

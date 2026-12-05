@@ -216,10 +216,11 @@ $showForm = hr_can('trip.request') && (hr_get('new') !== '' || $prefill);
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Trips | ' . $tabs[$tab][0]); ?></head>
+<?php $tripsHeading = 'Trips | ' . ($view ? $view['trip_no'] : $tabs[$tab][0]); ?>
+<head><?php hr_head($tripsHeading); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Trips | ' . $tabs[$tab][0], 'log2_trips'); ?>
+<?php hr_shell_open($tripsHeading, 'log2_trips'); ?>
 
 <?php if ($view): $km = $view['odometer_end'] !== null ? (int) $view['odometer_end'] - (int) $view['odometer_start'] : null;
     $fuel = hr_all('SELECT fuel_date, liters, amount, station FROM fleet_fuel_logs WHERE trip_id = ?', [$view['trip_id']]);
