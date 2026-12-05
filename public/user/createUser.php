@@ -171,7 +171,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
         </div>
         <?php endif; ?>
 
-        <div class="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 px-4 py-6 sm:py-8">
+        <div class="bg-gradient-to-br from-gray-50 to-blue-50 px-4 py-6 sm:py-8">
           <div class="max-w-4xl mx-auto">
 
             <!-- Header -->

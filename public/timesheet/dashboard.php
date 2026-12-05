@@ -69,6 +69,13 @@ if ($workforce) {
             'days' => array_values(array_column($months, 'days')),
             'ahead' => array_map(static fn ($m) => $m > $thisMonth, array_keys($months)),
         ],
+        'today' => [
+            'labels' => ['On time', 'Late', 'Not in', 'Shift not started'],
+            'values' => [max(0, $workforce['today_state']['present'] - $workforce['today_state']['late']), $workforce['today_state']['late'],
+                $workforce['today_state']['not_in'], $workforce['today_state']['upcoming']],
+            'present' => $workforce['today_state']['present'],
+            'scheduled' => max(0, $workforce['today_state']['scheduled'] - $workforce['today_state']['leave']),
+        ],
     ];
 }
 ?>
@@ -169,8 +176,8 @@ if ($workforce) {
         return '<' . $tag . ' class="dash-kpi' . ($class ? ' ' . $class : '') . '"><div class="dash-kpi-label"><i data-lucide="' . hr_e($icon) . '" aria-hidden="true"></i>' . hr_e($label) . '</div>'
             . '<div class="dash-kpi-value">' . $value . '</div><div class="dash-kpi-note">' . $note . '</div>' . $extra . '</' . ($href ? 'a' : 'div') . '>';
     };
-    $presentPct = $t['scheduled'] ? ($t['present'] - $t['late']) / $t['scheduled'] * 100 : 0;
-    $latePct = $t['scheduled'] ? $t['late'] / $t['scheduled'] * 100 : 0;
+    $todayOnTime = max(0, $t['present'] - $t['late']);
+    $todayExpected = max(0, $t['scheduled'] - $t['leave']);
     $periodLabel = 'last ' . $days . ' days';
     $claimTotal = array_sum(array_column($w['claims'], 'count'));
     $foreignClaims = array_sum(array_column($w['claims'], 'foreign'));
@@ -199,14 +206,9 @@ if ($workforce) {
       </form>
     </div>
 
-    <div class="dash-kpis is-4">
+    <div class="dash-kpis is-summary">
       <?= $kpi('Headcount', 'users', (string) ($people['active'] + $people['on_leave']),
           $people['active'] . ' active · ' . $people['on_leave'] . ' on leave' . ($people['new_this_month'] ? ' · ' . $people['new_this_month'] . ' joined this month' : ''), $employeesUrl) ?>
-      <?= $kpi('Present today', 'user-check', $t['present'] . ($t['scheduled'] ? ' <small>of ' . $t['scheduled'] . '</small>' : ''),
-          $t['scheduled'] ? ($t['upcoming'] ? $t['upcoming'] . ' still to clock in (shift not started)' : 'Everyone scheduled today') : 'No shifts scheduled today', $timeUrl,
-          '<div class="dash-meter" role="img" aria-label="' . $t['present'] . ' of ' . $t['scheduled'] . ' present"><span class="m-present" style="width:' . round($presentPct, 1) . '%"></span><span class="m-late" style="width:' . round($latePct, 1) . '%"></span></div>') ?>
-      <?= $kpi('Late today', 'alarm-clock', (string) $t['late'], 'Clocked in more than ' . dash_late_grace_minutes() . ' min after the shift started', $timeUrl, '', $t['late'] ? 'is-warn' : '') ?>
-      <?= $kpi('Not in yet', 'user-x', (string) $t['not_in'], 'Shift started, no clock-in and no approved leave', $timeUrl, '', $t['not_in'] ? 'is-alert' : '') ?>
       <?= $kpi('On leave today', 'plane', (string) $t['on_leave'], $w['pending_leave'] ? $plural($w['pending_leave'], 'leave request') . ' waiting for a decision' : 'No leave requests waiting', $leaveUrl) ?>
       <?= $kpi('Attendance rate', 'activity', $pct($w['rate']), 'On time ' . $pct($w['on_time_rate']) . ' · ' . $periodLabel
           . ($w['anomalies']['count'] ? ' · ' . $plural($w['anomalies']['count'], 'open exception') : ''), $anomalyUrl && $w['anomalies']['count'] ? $anomalyUrl : $timeUrl,
@@ -240,7 +242,18 @@ if ($workforce) {
     </section>
 
     <section class="hr-card" aria-labelledby="dash-late-title">
-      <div class="hr-card-title"><span id="dash-late-title">Late or not in today</span><?php if ($timeUrl): ?><a href="<?= hr_e($timeUrl) ?>">Attendance</a><?php endif; ?></div>
+      <div class="hr-card-title"><span id="dash-late-title">Today's attendance</span><?php if ($timeUrl): ?><a href="<?= hr_e($timeUrl) ?>">Attendance</a><?php endif; ?></div>
+      <p class="dash-today-caption"><?= (int) $t['present'] ?> present of <?= $todayExpected ?> expected · approved leave excluded</p>
+      <div class="dash-today-summary">
+        <div class="dash-today-chart"><canvas id="dash-today" role="img" aria-label="Doughnut chart: <?= $todayOnTime ?> on time, <?= (int) $t['late'] ?> late, <?= (int) $t['not_in'] ?> not in, <?= (int) $t['upcoming'] ?> shifts not started, out of <?= $todayExpected ?> expected employees"></canvas></div>
+        <ul class="dash-today-legend" aria-label="Today's shift status">
+          <li><span class="dash-today-swatch is-on-time"></span><span>On time</span><strong><?= $todayOnTime ?></strong></li>
+          <li aria-label="Late, over <?= dash_late_grace_minutes() ?> minutes after shift start"><span class="dash-today-swatch is-late"></span><span title="More than <?= dash_late_grace_minutes() ?> minutes after shift start">Late</span><strong><?= (int) $t['late'] ?></strong></li>
+          <li aria-label="Not in: shift started, no clock-in, no approved leave"><span class="dash-today-swatch is-not-in"></span><span title="Shift started, no clock-in or approved leave">Not in</span><strong><?= (int) $t['not_in'] ?></strong></li>
+          <li><span class="dash-today-swatch is-upcoming"></span><span>Shift not started</span><strong><?= (int) $t['upcoming'] ?></strong></li>
+        </ul>
+      </div>
+      <div class="dash-today-list-title">People late or not in</div>
       <?php if ($w['today_list']): ?>
         <ul class="dash-list">
           <?php foreach ($w['today_list'] as $row): ?>
@@ -259,7 +272,7 @@ if ($workforce) {
         </ul>
         <?php if ($w['today_list_total'] > count($w['today_list'])): ?><p class="dash-foot">And <?= $w['today_list_total'] - count($w['today_list']) ?> more.</p><?php endif; ?>
       <?php else: ?>
-        <div class="dash-empty"><i data-lucide="circle-check-big" aria-hidden="true"></i><?= $t['scheduled'] ? 'Everyone whose shift has started is in.' : 'No shifts are scheduled today.' ?></div>
+        <div class="dash-empty"><i data-lucide="circle-check-big" aria-hidden="true"></i><?= !$todayExpected ? 'No shifts are scheduled today.' : 'Everyone whose shift has started is in.' ?></div>
       <?php endif; ?>
     </section>
   </div>
@@ -542,11 +555,25 @@ if ($workforce) {
 
   // Department snapshot: filter chips, remembered per person in this browser.
   var chips = Array.prototype.slice.call(root.querySelectorAll('[data-dash-chip]'));
+  var snapshotRows = Array.prototype.slice.call(root.querySelectorAll('.dash-snapshot-table tbody tr[data-dash-group]'));
+  var snapshotSearch = root.querySelector('[data-dash-search]');
+  var noSnapshotResults = root.querySelector('[data-dash-no-results]');
+  function filterSnapshot() {
+    var activeChip = chips.find(function (chip) { return chip.getAttribute('aria-pressed') === 'true'; });
+    var group = activeChip ? activeChip.getAttribute('data-dash-chip') : 'all';
+    var query = snapshotSearch ? snapshotSearch.value.trim().toLocaleLowerCase() : '';
+    var shown = 0;
+    snapshotRows.forEach(function (row) {
+      var groupMatches = group === 'all' || row.getAttribute('data-dash-group') === group;
+      var textMatches = !query || (row.getAttribute('data-dash-search-text') || '').toLocaleLowerCase().indexOf(query) !== -1;
+      row.hidden = !(groupMatches && textMatches);
+      if (!row.hidden) shown++;
+    });
+    if (noSnapshotResults) noSnapshotResults.hidden = shown !== 0;
+  }
   function showGroup(group) {
     chips.forEach(function (chip) { chip.setAttribute('aria-pressed', String(chip.getAttribute('data-dash-chip') === group)); });
-    root.querySelectorAll('[data-dash-group]').forEach(function (tile) {
-      tile.hidden = group !== 'all' && tile.getAttribute('data-dash-group') !== group;
-    });
+    filterSnapshot();
   }
   chips.forEach(function (chip) {
     chip.addEventListener('click', function () {
@@ -557,6 +584,7 @@ if ($workforce) {
   });
   var savedGroup = remember('group');
   if (savedGroup && chips.some(function (chip) { return chip.getAttribute('data-dash-chip') === savedGroup; })) showGroup(savedGroup);
+  if (snapshotSearch) snapshotSearch.addEventListener('input', filterSnapshot);
 
   // Needs your attention: the first 8, then "Show all".
   var todoList = root.querySelector('#dash-todos');
@@ -621,8 +649,34 @@ if ($workforce) {
     charts = [];
     var ink = token('--muted', '#5c6c82'), grid = token('--border', '#dce3ed'), surface = token('--surface', '#ffffff');
     var one = token('--hr-series-1', '#2a78d6'), two = token('--hr-series-2', '#eb6834');
+    var success = token('--success-text', '#27754a'), warning = token('--warning-text', '#9b6500'), danger = token('--danger-text', '#bd3444');
     var axisX = { grid: { display: false }, border: { color: grid }, ticks: { color: ink, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } };
     var axisY = { beginAtZero: true, grid: { color: grid }, border: { display: false }, ticks: { color: ink, precision: 0 } };
+    var today = document.getElementById('dash-today');
+    if (today && data.today) {
+      var todayHasShifts = data.today.scheduled > 0;
+      var todayValues = todayHasShifts ? data.today.values : [1];
+      charts.push(new Chart(today, {
+        type: 'doughnut',
+        data: { labels: todayHasShifts ? data.today.labels : ['No shifts scheduled'], datasets: [{
+          data: todayValues,
+          backgroundColor: todayHasShifts ? [success, warning, danger, ink] : [grid],
+          borderWidth: 0, hoverOffset: todayHasShifts ? 4 : 0
+        }] },
+        options: { maintainAspectRatio: false, cutout: '72%', plugins: {
+          legend: { display: false }, tooltip: { enabled: todayHasShifts, callbacks: { label: function (item) { return item.label + ': ' + item.parsed; } } }
+        } },
+        plugins: [{ id: 'dash-today-center', afterDraw: function (chart) {
+          var area = chart.chartArea;
+          if (!area) return;
+          var ctx = chart.ctx, x = (area.left + area.right) / 2, y = (area.top + area.bottom) / 2;
+          ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = token('--text', '#18243a'); ctx.font = '700 22px system-ui, sans-serif';
+          ctx.fillText(String(data.today.present), x, y - 5);
+          ctx.fillStyle = ink; ctx.font = '11px system-ui, sans-serif'; ctx.fillText('present', x, y + 13); ctx.restore();
+        } }]
+      }));
+    }
     var trend = document.getElementById('dash-trend');
     if (trend) {
       charts.push(new Chart(trend, {

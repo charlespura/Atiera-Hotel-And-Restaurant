@@ -23,6 +23,10 @@
         return validTheme(value) || value === 'system';
     }
 
+    function preferenceLabel(value) {
+        return value === 'dark' ? 'Dark mode' : value === 'light' ? 'Light mode' : 'System';
+    }
+
     function systemTheme() {
         return mediaQuery && mediaQuery.matches ? 'dark' : 'light';
     }
@@ -92,8 +96,19 @@
         var dark = currentTheme === 'dark';
         var next = dark ? 'light' : 'dark';
         var nextLabel = dark ? 'Light mode' : 'Dark mode';
+        var preference = explicitPreference ? currentTheme : 'system';
         document.querySelectorAll('[data-theme-select]').forEach(function (control) {
-            control.value = explicitPreference ? currentTheme : 'system';
+            control.value = preference;
+        });
+        document.querySelectorAll('[data-theme-picker]').forEach(function (picker) {
+            var trigger = picker.querySelector('[data-theme-picker-toggle]');
+            var current = picker.querySelector('[data-theme-current]');
+            var label = preferenceLabel(preference);
+            if (current) current.textContent = label;
+            if (trigger) trigger.setAttribute('aria-label', 'Color theme: ' + label);
+            picker.querySelectorAll('[data-theme-choice]').forEach(function (choice) {
+                choice.setAttribute('aria-selected', String(choice.getAttribute('data-theme-choice') === preference));
+            });
         });
         document.querySelectorAll(CONTROL_SELECTOR).forEach(function (control) {
             control.setAttribute('aria-pressed', String(dark));
@@ -199,6 +214,103 @@
         if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true' || event.defaultPrevented) return;
         event.preventDefault();
         toggleTheme();
+    });
+
+    function pickerChoices(picker) {
+        return Array.prototype.slice.call(picker.querySelectorAll('[data-theme-choice]'));
+    }
+
+    function closeThemePicker(picker, restoreFocus) {
+        if (!picker) return;
+        var trigger = picker.querySelector('[data-theme-picker-toggle]');
+        var options = picker.querySelector('[role="listbox"]');
+        picker.removeAttribute('data-open');
+        if (options) options.hidden = true;
+        if (trigger) {
+            trigger.setAttribute('aria-expanded', 'false');
+            if (restoreFocus) trigger.focus();
+        }
+    }
+
+    function openThemePicker(picker) {
+        if (!picker) return;
+        var trigger = picker.querySelector('[data-theme-picker-toggle]');
+        var options = picker.querySelector('[role="listbox"]');
+        var choices = pickerChoices(picker);
+        if (options) options.hidden = false;
+        picker.setAttribute('data-open', 'true');
+        if (trigger) trigger.setAttribute('aria-expanded', 'true');
+        var selected = choices.find(function (choice) { return choice.getAttribute('aria-selected') === 'true'; }) || choices[0];
+        if (selected) selected.focus();
+    }
+
+    document.addEventListener('click', function (event) {
+        var target = event.target && event.target.nodeType === 3 ? event.target.parentElement : event.target;
+        var trigger = target && target.closest ? target.closest('[data-theme-picker-toggle]') : null;
+        if (trigger) {
+            var picker = trigger.closest('[data-theme-picker]');
+            var shouldOpen = trigger.getAttribute('aria-expanded') !== 'true';
+            document.querySelectorAll('[data-theme-picker][data-open="true"]').forEach(function (openPicker) {
+                closeThemePicker(openPicker, false);
+            });
+            if (shouldOpen) openThemePicker(picker);
+            return;
+        }
+
+        var choice = target && target.closest ? target.closest('[data-theme-choice]') : null;
+        if (choice) {
+            var choicePicker = choice.closest('[data-theme-picker]');
+            var preference = choice.getAttribute('data-theme-choice');
+            if (validPreference(preference)) setTheme(preference);
+            closeThemePicker(choicePicker, true);
+            return;
+        }
+
+        document.querySelectorAll('[data-theme-picker][data-open="true"]').forEach(function (openPicker) {
+            closeThemePicker(openPicker, false);
+        });
+    });
+
+    document.addEventListener('focusin', function (event) {
+        document.querySelectorAll('[data-theme-picker][data-open="true"]').forEach(function (openPicker) {
+            if (!openPicker.contains(event.target)) closeThemePicker(openPicker, false);
+        });
+    });
+
+    document.addEventListener('keydown', function (event) {
+        var target = event.target;
+        var trigger = target && target.closest ? target.closest('[data-theme-picker-toggle]') : null;
+        if (trigger && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+            event.preventDefault();
+            openThemePicker(trigger.closest('[data-theme-picker]'));
+            return;
+        }
+
+        var choice = target && target.closest ? target.closest('[data-theme-choice]') : null;
+        if (!choice) return;
+        var picker = choice.closest('[data-theme-picker]');
+        var choices = pickerChoices(picker);
+        if (!choices.length) return;
+        var index = choices.indexOf(choice);
+        var nextIndex = index;
+        if (event.key === 'ArrowDown') nextIndex = (index + 1) % choices.length;
+        else if (event.key === 'ArrowUp') nextIndex = (index - 1 + choices.length) % choices.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = choices.length - 1;
+        else if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            choice.click();
+            return;
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            closeThemePicker(picker, true);
+            return;
+        } else {
+            return;
+        }
+        event.preventDefault();
+        choices[nextIndex].focus();
     });
 
     document.addEventListener('change', function (event) {

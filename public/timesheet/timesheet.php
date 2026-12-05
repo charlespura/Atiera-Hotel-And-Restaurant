@@ -313,7 +313,7 @@ $periodNote = $startDate && $endDate ? hr_date($startDate) . ' – ' . hr_date($
   <?php if ($canEdit): ?>
     <form method="post" id="bulkDecide" class="hr-actions" style="margin:4px 0 12px"><?= hr_csrf_field() ?>
       <input class="hr-input" name="review_note" maxlength="255" placeholder="Review note for the ticked (optional)" aria-label="Review note" style="flex:1 1 260px;max-width:420px;width:auto">
-      <button class="ui-action ui-action-approve" type="submit" name="decision" value="Approved" data-ui-confirm="Approve the ticked timesheets?" data-ui-confirm-message="Only Pending timesheets you may decide are changed; the rest are skipped." data-ui-confirm-accept="Approve">Approve ticked</button>
+      <button class="ui-action ui-action-approve" type="submit" name="decision" value="Approved" data-ui-confirm="Approve the ticked timesheets?" data-ui-confirm-message="Only Pending timesheets you may decide are changed; the rest are skipped." data-ui-confirm-accept="Approve" data-ui-confirm-tone="success">Approve ticked</button>
       <button class="ui-action ui-action-reject" type="submit" name="decision" value="Rejected" data-ui-confirm="Reject the ticked timesheets?" data-ui-confirm-message="Only Pending timesheets you may decide are changed; the rest are skipped." data-ui-confirm-accept="Reject">Reject ticked</button>
     </form>
   <?php endif; ?>
@@ -341,7 +341,7 @@ $periodNote = $startDate && $endDate ? hr_date($startDate) . ' – ' . hr_date($
       <td data-label="">
         <?php if ($pending): ?>
         <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="timesheet_id" value="<?= hr_e($row['timesheet_id']) ?>">
-          <button class="ui-action ui-action-approve" type="submit" name="decision" value="Approved" data-ui-confirm="Approve this timesheet?" data-ui-confirm-message="<?= hr_e($row['employee_name']) ?>, <?= hr_e(hr_date($row['period_start'])) ?>: <?= $fmtHours($row['total_hours']) ?>." data-ui-confirm-accept="Approve">Approve</button>
+          <button class="ui-action ui-action-approve" type="submit" name="decision" value="Approved" data-ui-confirm="Approve this timesheet?" data-ui-confirm-message="<?= hr_e($row['employee_name']) ?>, <?= hr_e(hr_date($row['period_start'])) ?>: <?= $fmtHours($row['total_hours']) ?>." data-ui-confirm-accept="Approve" data-ui-confirm-tone="success">Approve</button>
           <button class="ui-action ui-action-reject" type="submit" name="decision" value="Rejected" data-ui-confirm="Reject this timesheet?" data-ui-confirm-message="<?= hr_e($row['employee_name']) ?>, <?= hr_e(hr_date($row['period_start'])) ?>: <?= $fmtHours($row['total_hours']) ?>." data-ui-confirm-accept="Reject">Reject</button></form>
         <?php else: ?><span class="hr-muted">—</span><?php endif; ?>
       </td>

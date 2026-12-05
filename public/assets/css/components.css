@@ -50,6 +50,8 @@
 .ui-button { min-height: 44px; padding: 10px 16px !important; }
 .ui-button-primary { background: #244b85 !important; color: #fff !important; border-color: #244b85 !important; }
 .ui-button-primary:hover { background: #183867 !important; border-color: #183867 !important; }
+.ui-button-success { background: var(--success-bg) !important; color: var(--success-text) !important; border-color: var(--success-border) !important; }
+.ui-button-success:hover { border-color: var(--success-text) !important; }
 .ui-button-secondary { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
 .ui-button-secondary:hover { background: var(--surface-muted) !important; }
 .ui-button-danger { background: #b72f42 !important; color: #fff !important; border-color: #b72f42 !important; }
