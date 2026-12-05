@@ -695,11 +695,16 @@ function hr_send_private_file(string $relative, string $downloadName): void
  */
 function hr_module_tabs_config(): array
 {
+    // Built once per request: several callers read it while one page renders.
+    static $config = null;
+    if ($config !== null) {
+        return $config;
+    }
     $tabUrl = static function (string $url, array $keep = []): string {
         $keep = array_filter($keep, static fn ($value): bool => is_scalar($value) && (string) $value !== '');
         return $keep ? $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($keep) : $url;
     };
-    return [
+    $config = [
         'recruitment' => ['Recruitment', [
             ['/recruitment/requisitions.php', 'Requisitions', 'file-plus', ['recruitment.requisition.create', 'recruitment.requisition.approve']],
             ['/recruitment/postings.php', 'Job postings', 'briefcase', ['recruitment.job.manage']],
@@ -796,7 +801,8 @@ function hr_module_tabs_config(): array
             ['/claims/claims.php?reset=1', 'File a claim', 'file-plus', ['claims.submit', 'claims.approve']],
             ['/claims/claimsView.php', 'Budget summary', 'pie-chart', ['claims.approve'], false, ['scope' => 'department']],
         ]],
-        // Legacy department catalogs remain for hr_module_landing() compatibility; the duplicate department bars are no longer rendered.
+        // Department catalogs: one entry per sidebar module. hr_module_landing() and pages such as Suppliers and
+        // Logistics documents use them; the section tabs inside each module are the core1_*, log1_*, fin_* … lists below.
         'administrative' => ['Administrative', [
             ['/administrative/facilities.php', 'Facilities', 'building-2', ['facility.reserve', 'facility.manage']],
             ['/administrative/records.php', 'Documents and records', 'archive', ['records.view', 'records.manage']],
@@ -1051,6 +1057,7 @@ function hr_module_tabs_config(): array
             ['/settings/chatbotReview.php', 'ATIERAbot review', 'bot', [], false, ['if' => static fn (): bool => hr_can('chatbot.review')]],
         ]],
     ];
+    return $config;
 }
 
 function hr_module_tabs(string $module): void
