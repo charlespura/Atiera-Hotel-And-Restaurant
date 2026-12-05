@@ -706,6 +706,31 @@ function app_auth_session_still_valid(): bool
     return $valid = !$ended;
 }
 
+/**
+ * For signed-in endpoints without bootstrap/app.php (AJAX, the chatbot): may this session be used here? Returns null
+ * when it may, else why not: 'ended' (signed out elsewhere, by "Wasn't me" or a password change; the session is
+ * emptied) or '2fa' (the person's role requires two-factor authentication and it is not set up yet, so, as on every
+ * page, only the setup page works). Call after session_start().
+ */
+function app_auth_endpoint_problem(): ?string
+{
+    if (session_status() !== PHP_SESSION_ACTIVE || empty($_SESSION['user_id'])) {
+        return null; // not signed in: the endpoint's own login check answers
+    }
+    if (!app_auth_session_still_valid()) {
+        return 'ended';
+    }
+    return !empty($_SESSION['must_setup_2fa']) ? '2fa' : null;
+}
+
+/** The message for app_auth_endpoint_problem()'s answer. */
+function app_auth_endpoint_message(string $problem): string
+{
+    return $problem === '2fa'
+        ? 'Set up two-factor authentication first (Sign-in & security).'
+        : 'You were signed out. Please sign in again.';
+}
+
 /** After a password change or reset: other sessions end and remember-me stops everywhere (this browser keeps its session). */
 function app_auth_after_password_change(mysqli $db, string $userId, bool $keepThisSession): void
 {

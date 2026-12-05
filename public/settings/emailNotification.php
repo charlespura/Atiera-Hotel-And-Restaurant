@@ -705,9 +705,7 @@ function getEmailLogStats($Main, $days = 7) {
 }
 
 /**
- * Diagnostic function
- *//**
- * Diagnostic function
+ * Diagnostic page (?diagnose): who has an email address, what is waiting, the recent email log. Every value is escaped.
  */
 if (isset($_GET['diagnose'])) {
     global $Main, $empConn;
@@ -730,77 +728,8 @@ if (isset($_GET['diagnose'])) {
     
     echo "<div class='container'>";
     
-    // Section 1: Check the specific employee from your notification
-    echo "<div class='section'>";
-    echo "<h3>🔎 Check Specific Employee ID: 68b291ad33a3d</h3>";
-    
-    $testId = '68b291ad33a3d';
-    
-    // Check in employees table (using employee database connection)
-    echo "<h4>Checking employees table:</h4>";
-    $sql = "SELECT * FROM employees WHERE employee_id = ?";
-    $stmt = $empConn->prepare($sql);  // Using $empConn
-    if ($stmt) {
-        $stmt->bind_param("s", $testId);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        
-        if ($result->num_rows > 0) {
-            echo "<p class='success'>✓ Employee found in employees table!</p>";
-            echo "<table>";
-            echo "<tr><th>Field</th><th>Value</th></tr>";
-            while ($row = $result->fetch_assoc()) {
-                foreach ($row as $key => $value) {
-                    if ($key == 'personal_email') {
-                        $status = !empty($value) ? '✅ Has email' : '❌ No email';
-                        echo "<tr><td>" . $key . "</td><td>" . ($value ?: 'NULL') . " - " . $status . "</td></tr>";
-                    } else {
-                        echo "<tr><td>" . $key . "</td><td>" . ($value ?: 'NULL') . "</td></tr>";
-                    }
-                }
-            }
-            echo "</table>";
-        } else {
-            echo "<p class='error'>✗ Employee NOT found in employees table!</p>";
-        }
-        $stmt->close();
-    } else {
-        echo "<p class='error'>Error preparing query: " . $empConn->error . "</p>";
-    }
-    
-    // Check in users table (using main database connection)
-    echo "<h4>Checking users table:</h4>";
-    $sql = "SELECT * FROM users WHERE user_id = ?";
-    $stmt = $Main->prepare($sql);  // Using $Main
-    if ($stmt) {
-        $stmt->bind_param("s", $testId);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        
-        if ($result->num_rows > 0) {
-            echo "<p class='success'>✓ User found in users table!</p>";
-            echo "<table>";
-            echo "<tr><th>Field</th><th>Value</th></tr>";
-            while ($row = $result->fetch_assoc()) {
-                foreach ($row as $key => $value) {
-                    if ($key == 'email') {
-                        $status = !empty($value) ? '✅ Has email' : '❌ No email';
-                        echo "<tr><td>" . $key . "</td><td>" . ($value ?: 'NULL') . " - " . $status . "</td></tr>";
-                    } else {
-                        echo "<tr><td>" . $key . "</td><td>" . ($value ?: 'NULL') . "</td></tr>";
-                    }
-                }
-            }
-            echo "</table>";
-        } else {
-            echo "<p class='error'>✗ User NOT found in users table!</p>";
-        }
-        $stmt->close();
-    } else {
-        echo "<p class='error'>Error preparing query: " . $Main->error . "</p>";
-    }
-    echo "</div>";
-    
+    // (The old Section 1 printed every column of one hard-coded user, password hash and 2FA secret included. Removed.)
+
     // Section 2: Check all employees with emails
     echo "<div class='section'>";
     echo "<h3>📧 All Employees with Email Addresses</h3>";
@@ -826,14 +755,14 @@ if (isset($_GET['diagnose'])) {
             echo "<td class='employee-id'>" . htmlspecialchars($row['employee_id']) . "</td>";
             echo "<td>" . htmlspecialchars($row['full_name']) . "</td>";
             echo "<td>" . htmlspecialchars($row['personal_email']) . "</td>";
-            echo "<td>" . ($row['user_id'] ?: 'NULL') . "</td>";
+            echo "<td>" . htmlspecialchars((string) ($row['user_id'] ?: 'NULL')) . "</td>";
             echo "<td>" . $isValid . "</td>";
             echo "</tr>";
         }
         echo "</table>";
         echo "<p>Total employees with emails: <strong>" . $emailCount . "</strong></p>";
     } else {
-        echo "<p class='error'>Error: " . $empConn->error . "</p>";
+        echo "<p class='error'>The employee list could not be read.</p>";
     }
     echo "</div>";
     
@@ -878,11 +807,11 @@ if (isset($_GET['diagnose'])) {
             }
             
             echo "<tr>";
-            echo "<td>" . $row['notification_id'] . "</td>";
-            echo "<td>" . $row['recipient_role'] . "</td>";
-            echo "<td class='employee-id'>" . ($row['recipient_id'] ?? 'NULL') . "</td>";
-            echo "<td>" . htmlspecialchars($row['title']) . "</td>";
-            echo "<td>" . $row['created'] . "</td>";
+            echo "<td>" . (int) $row['notification_id'] . "</td>";
+            echo "<td>" . htmlspecialchars((string) $row['recipient_role']) . "</td>";
+            echo "<td class='employee-id'>" . htmlspecialchars((string) ($row['recipient_id'] ?? 'NULL')) . "</td>";
+            echo "<td>" . htmlspecialchars((string) $row['title']) . "</td>";
+            echo "<td>" . htmlspecialchars((string) $row['created']) . "</td>";
             echo "<td>" . $status . "</td>";
             echo "</tr>";
         }
@@ -908,13 +837,13 @@ if (isset($_GET['diagnose'])) {
         while ($row = $result->fetch_assoc()) {
             $statusClass = $row['status'] === 'sent' ? 'success' : ($row['status'] === 'failed' ? 'error' : 'warning');
             echo "<tr>";
-            echo "<td>" . $row['log_id'] . "</td>";
+            echo "<td>" . (int) $row['log_id'] . "</td>";
             echo "<td>" . date('M d, H:i:s', strtotime($row['created_at'])) . "</td>";
-            echo "<td>" . $row['notification_id'] . "</td>";
+            echo "<td>" . (int) $row['notification_id'] . "</td>";
             echo "<td>" . htmlspecialchars($row['recipient_email'] ?? 'N/A') . "</td>";
             echo "<td class='employee-id'>" . htmlspecialchars($row['recipient_id'] ?? 'N/A') . "</td>";
             echo "<td>" . htmlspecialchars($row['recipient_role'] ?? 'N/A') . "</td>";
-            echo "<td class='$statusClass'>" . $row['status'] . "</td>";
+            echo "<td class='$statusClass'>" . htmlspecialchars((string) $row['status']) . "</td>";
             echo "<td>" . htmlspecialchars($row['error_message'] ?? '') . "</td>";
             echo "</tr>";
         }
