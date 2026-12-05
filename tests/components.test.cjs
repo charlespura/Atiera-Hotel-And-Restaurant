@@ -672,3 +672,86 @@ test('a close button leaves dialogs that open with inline display or a class abl
     open();
     assert.equal(page.dialog.getAttribute('aria-hidden'), 'false', 'the dialog opens a second time');
 });
+
+// Edit modals made with hr_edit_attrs()/hr_edit_modal_open() (app/Support/hr.php) open without a page load.
+function editModalPage(search = '') {
+    const replaced = [];
+    const page = browser(({ element, body }) => {
+        const field = (tag, attributes, extra = {}) => Object.assign(element(tag, attributes), { name: attributes.name, value: '', checked: false, readOnly: false }, extra);
+        const options = [];
+        const select = field('select', { name: 'category' }, {
+            get options() { return options; },
+            add(option) { options.push(option); },
+            get value() { return this._value; },
+            set value(next) { this._value = options.some(option => option.value === next) ? next : ''; }
+        });
+        ['Company', 'Government'].forEach(value => options.push({ value }));
+        const main = element('main');
+        const values = { loan_type_id: 'lt-1', name: "Employee's loan", category: 'Archived', agency: '', is_active: 0,
+            __lock: ['name', 'category'], __show: ['used'], __labels: { category: 'Archived workflow' } };
+        const edit = element('a', { href: '?edit=lt-1', 'data-edit-modal': 'loanTypeModal', 'data-edit-title': "Edit loan type: Employee's loan", 'data-edit-values': JSON.stringify(values) });
+        const add = element('a', { href: '?edit=new', 'data-edit-modal': 'loanTypeModal', 'data-edit-title': 'Add loan type',
+            'data-edit-values': JSON.stringify({ loan_type_id: '', name: '', category: 'Company', agency: '', is_active: 1, __lock: [], __show: [] }) });
+        main.append(edit, add);
+        const dialog = element('div', { id: 'loanTypeModal', 'data-ui-modal': '', 'data-edit-dialog': '', class: 'hidden' });
+        const panel = element('div', { class: 'ui-modal-panel' });
+        const title = element('h2', { class: 'ui-modal-header' }, 'Add loan type');
+        const error = element('p', { role: 'alert' }, 'Old error');
+        const form = element('form');
+        const token = field('input', { type: 'hidden', name: 'csrf_token' }, { value: 'token' });
+        const id = field('input', { type: 'hidden', name: 'loan_type_id' });
+        const name = field('input', { name: 'name' });
+        const agency = field('input', { name: 'agency' });
+        const active = field('input', { type: 'checkbox', name: 'is_active' }, { checked: true });
+        const note = element('p', { 'data-edit-show': 'used', hidden: '' });
+        const cancel = Object.assign(element('a', { href: 'types.php', 'data-ui-modal-close': '' }, 'Cancel'), { href: 'types.php' });
+        form.append(token, id, name, select, agency, active, note, cancel);
+        panel.append(title, error, form);
+        dialog.append(panel);
+        body.append(main, dialog);
+        return { edit, add, dialog, title, panel, token, id, name, select, agency, active, note, cancel, options };
+    });
+    page.window.location = { search };
+    page.window.history = { state: null, replaceState: (state, unused, url) => replaced.push(url) };
+    return { ...page, replaced };
+}
+
+test('edit links fill and open their modal at once; locks, notes and archived options follow the record', () => {
+    const page = editModalPage();
+    const click = page.send(page.edit, 'click', { button: 0 });
+    assert.equal(click.defaultPrevented, true, 'no page load');
+    assert.equal(page.dialog.classList.contains('hidden'), false);
+    assert.equal(page.title.textContent, "Edit loan type: Employee's loan");
+    assert.equal(page.panel.querySelector('[role="alert"]'), null, 'an old save error is cleared');
+    assert.equal(page.token.value, 'token', 'the form token stays');
+    assert.equal(page.id.value, 'lt-1');
+    assert.equal(page.name.value, "Employee's loan");
+    assert.equal(page.name.readOnly, true);
+    assert.equal(page.select.value, 'Archived', 'the archived value is kept as an option');
+    assert.equal(page.options.at(-1).textContent, 'Archived workflow');
+    assert.equal(page.select.disabled, true);
+    assert.equal(page.active.checked, false);
+    assert.equal(page.note.hidden, false);
+
+    page.dialog.classList.add('hidden');
+    page.send(page.add, 'click', { button: 0 });
+    assert.equal(page.title.textContent, 'Add loan type');
+    assert.equal(page.id.value, '');
+    assert.equal(page.name.value, '');
+    assert.equal(page.name.readOnly, false, 'locks from the last record are cleared');
+    assert.equal(page.select.disabled, false);
+    assert.equal(page.select.value, 'Company');
+    assert.equal(page.active.checked, true);
+    assert.equal(page.note.hidden, true);
+});
+
+test('edit links keep native behavior for new-tab clicks; Cancel closes in place and tidies an ?edit= address', () => {
+    const page = editModalPage('?edit=lt-1');
+    assert.equal(page.send(page.edit, 'click', { button: 0, metaKey: true }).defaultPrevented, false);
+    assert.equal(page.dialog.classList.contains('hidden'), true);
+    page.send(page.edit, 'click', { button: 0 });
+    const close = page.send(page.cancel, 'click', { button: 0 });
+    assert.equal(close.defaultPrevented, true, 'no page load');
+    assert.equal(page.dialog.classList.contains('hidden'), true);
+    assert.deepEqual(page.replaced, ['types.php']);
+});
