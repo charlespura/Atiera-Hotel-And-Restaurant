@@ -1245,13 +1245,12 @@ function hr_shell_open(string $heading, ?string $module = null): void
             $GLOBALS['KEYBOARD_SHORTCUTS'] = $KEYBOARD_SHORTCUTS;
         }
     }
-    if ($module !== null) {
-        $moduleTitle = hr_module_tabs_config()[$module][0] ?? $heading;
+    // A page that names its own "Module | Section" heading (for example a record it shows) keeps it. Otherwise the
+    // heading follows the active module tab; a page that is not one of the tabs keeps its own heading.
+    if ($module !== null && !str_contains($heading, ' | ')) {
         $activeTab = hr_module_active_tab_label($module);
         if ($activeTab !== null) {
-            $heading = $moduleTitle . ' | ' . $activeTab;
-        } elseif (!str_contains($heading, ' | ')) {
-            $heading = $moduleTitle;
+            $heading = (hr_module_tabs_config()[$module][0] ?? $heading) . ' | ' . $activeTab;
         }
     }
     include APP_ROOT . '/resources/views/layouts/sidebar.php';
