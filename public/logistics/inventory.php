@@ -273,6 +273,9 @@ $rooms = hr_all('SELECT storeroom_id, name FROM storerooms WHERE is_active = 1 O
 $category = in_array(hr_get('category'), LOG_ITEM_CATEGORIES, true) ? hr_get('category') : '';
 $q = mb_substr(hr_get('q'), 0, 80);
 $low = hr_get('low') === '1';
+// Values for the edit modal (hr_edit_attrs): Add and Edit fill the same form.
+$itemValues = static fn (array $i): array => ['item_id' => $i['item_id'] ?? '', 'name' => $i['name'] ?? '', 'sku' => $i['sku'] ?? '', 'category' => $i['category'] ?? 'Food',
+    'unit' => $i['unit'] ?? 'pc', 'reorder_level' => isset($i['reorder_level']) ? log_qty($i['reorder_level']) : '0', 'is_active' => (string) (int) ($i['is_active'] ?? 1)];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -391,13 +394,13 @@ $low = hr_get('low') === '1';
     $itemForm = $formValues ?: ($editing ?? []); ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
-      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Inventory</div><button class="ui-button ui-button-primary" type="button" id="addItemButton">Add item</button></div>
+      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Inventory</div><button class="ui-button ui-button-primary" type="button" id="addItemButton"<?= hr_edit_attrs('itemModal', 'Add item', $itemValues([])) ?>>Add item</button></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Item</th><th>Category</th><th>Unit</th><th class="hr-num">Reorder at</th><th>Accounts</th><th>Status</th><th></th></tr></thead><tbody>
       <?php foreach ($items as $item): [$inv, $exp] = log_item_accounts($item['category']); ?>
         <tr><td data-label="Item"><strong><?= hr_e($item['name']) ?></strong><br><small class="hr-muted"><?= hr_e($item['sku']) ?></small></td><td data-label="Category"><?= hr_e($item['category']) ?></td>
           <td data-label="Unit"><?= hr_e($item['unit']) ?></td><td data-label="Reorder at" class="hr-num"><?= log_qty($item['reorder_level']) ?></td>
           <td data-label="Accounts"><small><?= hr_e($inv) ?> stock → <?= hr_e($exp) ?> when issued</small></td><td data-label="Status"><?= hr_badge($item['is_active'] ? 'Active' : 'Inactive') ?></td>
-          <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($item['name']) ?>" title="Edit <?= hr_e($item['name']) ?>" data-edit-item="<?= hr_e(json_encode($item, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) ?>"></button></td></tr>
+          <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($item['name']) ?>" title="Edit <?= hr_e($item['name']) ?>"<?= hr_edit_attrs('itemModal', 'Edit item: ' . $item['name'], $itemValues($item)) ?>></button></td></tr>
       <?php endforeach; ?>
       <?php if (!$items) echo hr_empty(7, 'No items yet.'); ?>
       </tbody></table></div>
@@ -447,56 +450,19 @@ $low = hr_get('low') === '1';
 <?php hr_shell_close(); ?>
 </div>
 <?php if ($tab === 'items' && $canManage): ?>
-<div id="itemModal" class="ui-modal-form fixed inset-0 bg-black/50 <?= $formError !== '' || is_array($editing) ? '' : 'hidden' ?> items-center justify-center z-50" data-ui-modal aria-labelledby="itemModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div class="ui-modal-panel">
-    <h2 class="ui-modal-header" id="itemModalTitle"><?= $formItemId !== '' || ($editing && !empty($editing['item_id'])) ? 'Edit item: ' . hr_e($itemForm['name'] ?? '') : 'Add item' ?></h2>
-    <?php if ($formError !== ''): ?><p class="hr-alert hr-alert-danger" role="alert"><?= hr_e($formError) ?></p><?php endif; ?>
-    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="item_save"><input type="hidden" name="tab" value="items"><input type="hidden" name="item_id" id="item_id" value="<?= hr_e($formItemId ?: ($editing['item_id'] ?? '')) ?>">
-      <label class="hr-field"><span>Name</span><input name="name" id="item_name" required maxlength="160" value="<?= hr_e($itemForm['name'] ?? '') ?>"></label>
-      <label class="hr-field"><span>SKU (blank: automatic)</span><input name="sku" id="item_sku" maxlength="32" value="<?= hr_e($itemForm['sku'] ?? '') ?>"></label>
-      <label class="hr-field"><span>Category</span><select name="category" id="item_category"><?= hr_options(LOG_ITEM_CATEGORIES, $itemForm['category'] ?? 'Food') ?></select></label>
-      <div class="hr-form-row">
-        <label class="hr-field"><span>Unit</span><input name="unit" id="item_unit" maxlength="16" value="<?= hr_e($itemForm['unit'] ?? 'pc') ?>" placeholder="kg, pc, box, L"></label>
-        <label class="hr-field"><span>Reorder at</span><input type="number" name="reorder_level" id="item_reorder_level" min="0" step="0.001" value="<?= hr_e(array_key_exists('reorder_level', $formValues) ? $formValues['reorder_level'] : (isset($itemForm['reorder_level']) ? log_qty($itemForm['reorder_level']) : '0')) ?>"></label>
-      </div>
-      <label class="hr-field"><span>Status</span><select name="is_active" id="item_is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive (cannot be requested)'], (string) ($itemForm['is_active'] ?? '1')) ?></select></label>
-      <div class="ui-modal-footer"><button class="ui-button ui-button-secondary" type="button" data-ui-modal-close onclick="closeItemModal()">Cancel</button><button class="ui-button ui-button-primary" type="submit">Save item</button></div>
-    </form>
+<?php hr_edit_modal_open('itemModal', $formItemId !== '' || ($editing && !empty($editing['item_id'])) ? 'Edit item: ' . ($itemForm['name'] ?? '') : 'Add item', $formError !== '' || is_array($editing), $formError); ?>
+<form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="item_save"><input type="hidden" name="tab" value="items"><input type="hidden" name="item_id" id="item_id" value="<?= hr_e($formItemId ?: ($editing['item_id'] ?? '')) ?>">
+  <label class="hr-field"><span>Name</span><input name="name" id="item_name" required maxlength="160" value="<?= hr_e($itemForm['name'] ?? '') ?>"></label>
+  <label class="hr-field"><span>SKU (blank: automatic)</span><input name="sku" id="item_sku" maxlength="32" value="<?= hr_e($itemForm['sku'] ?? '') ?>"></label>
+  <label class="hr-field"><span>Category</span><select name="category" id="item_category"><?= hr_options(LOG_ITEM_CATEGORIES, $itemForm['category'] ?? 'Food') ?></select></label>
+  <div class="hr-form-row">
+    <label class="hr-field"><span>Unit</span><input name="unit" id="item_unit" maxlength="16" value="<?= hr_e($itemForm['unit'] ?? 'pc') ?>" placeholder="kg, pc, box, L"></label>
+    <label class="hr-field"><span>Reorder at</span><input type="number" name="reorder_level" id="item_reorder_level" min="0" step="0.001" value="<?= hr_e(array_key_exists('reorder_level', $formValues) ? $formValues['reorder_level'] : (isset($itemForm['reorder_level']) ? log_qty($itemForm['reorder_level']) : '0')) ?>"></label>
   </div>
-</div>
-<script>
-function closeItemModal() { document.getElementById('itemModal').classList.add('hidden'); }
-document.getElementById('addItemButton').addEventListener('click', function () {
-  const modal = document.getElementById('itemModal');
-  modal.querySelector('form').reset();
-  modal.querySelector('[role="alert"]')?.remove();
-  document.getElementById('itemModalTitle').textContent = 'Add item';
-  document.getElementById('item_id').value = '';
-  document.getElementById('item_name').value = '';
-  document.getElementById('item_sku').value = '';
-  document.getElementById('item_category').value = 'Food';
-  document.getElementById('item_unit').value = 'pc';
-  document.getElementById('item_reorder_level').value = '0';
-  document.getElementById('item_is_active').value = '1';
-  modal.classList.remove('hidden');
-});
-document.querySelectorAll('[data-edit-item]').forEach(function (button) {
-  button.addEventListener('click', function () {
-    const record = JSON.parse(button.dataset.editItem);
-    const modal = document.getElementById('itemModal');
-    modal.querySelector('[role="alert"]')?.remove();
-    document.getElementById('itemModalTitle').textContent = 'Edit item: ' + record.name;
-    document.getElementById('item_id').value = record.item_id;
-    document.getElementById('item_name').value = record.name;
-    document.getElementById('item_sku').value = record.sku || '';
-    document.getElementById('item_category').value = record.category;
-    document.getElementById('item_unit').value = record.unit;
-    document.getElementById('item_reorder_level').value = record.reorder_level;
-    document.getElementById('item_is_active').value = Number(record.is_active) ? '1' : '0';
-    modal.classList.remove('hidden');
-  });
-});
-</script>
+  <label class="hr-field"><span>Status</span><select name="is_active" id="item_is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive (cannot be requested)'], (string) ($itemForm['is_active'] ?? '1')) ?></select></label>
+  <?= hr_edit_modal_footer(hr_self(['tab' => 'items']), 'Save item') ?>
+</form>
+<?php hr_edit_modal_close(); ?>
 <?php endif; ?>
 </body>
 </html>
