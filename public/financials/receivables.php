@@ -207,6 +207,11 @@ $customerForm = $formValues ?: ($editingCustomer ?? []);
 $activeCustomerTypes = hr_configurable_type_values('customer_type');
 $customerTypes = hr_configurable_type_values('customer_type', $customerForm['type'] ?? null);
 $departments = hr_department_options(null, true);
+// Values for the edit modal (hr_edit_attrs): Add and Edit fill the same form.
+$customerValues = static fn (array $c): array => ['customer_id' => $c['customer_id'] ?? '', 'name' => $c['name'] ?? '',
+    'type' => $c['type'] ?? (in_array('Corporate', $activeCustomerTypes, true) ? 'Corporate' : ($activeCustomerTypes[0] ?? '')),
+    'contact_person' => $c['contact_person'] ?? '', 'email' => $c['email'] ?? '', 'phone' => $c['phone'] ?? '', 'address' => $c['address'] ?? '', 'tin' => $c['tin'] ?? '',
+    'credit_limit' => (string) ($c['credit_limit'] ?? '0'), 'terms_days' => (string) ($c['terms_days'] ?? '30'), 'is_active' => (string) (int) ($c['is_active'] ?? 1)];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -298,7 +303,7 @@ $departments = hr_department_options(null, true);
                            FROM fin_customers c ORDER BY c.is_active DESC, c.name"); ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
-      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Receivables</div><?php if (!$customer): ?><button class="ui-button ui-button-primary" type="button" id="addCustomerButton">Add customer</button><?php endif; ?></div>
+      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Receivables</div><?php if (!$customer): ?><button class="ui-button ui-button-primary" type="button" id="addCustomerButton"<?= hr_edit_attrs('customerModal', 'Add customer', $customerValues([])) ?>>Add customer</button><?php endif; ?></div>
       <?php if ($customer): $open = hr_all("SELECT * FROM fin_invoices WHERE customer_id = ? AND status <> 'Void' ORDER BY invoice_date DESC", [$customer['customer_id']]); ?>
         <p><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'customers'])) ?>">← All customers</a></p>
         <div class="hr-section-title"><?= hr_e($customer['name']) ?> <small class="hr-muted"><?= hr_e($customer['code']) ?> · <?= hr_e($customer['type']) ?> · balance <?= hr_money(customer_balance($customer['customer_id'])) ?><?= (float) $customer['credit_limit'] > 0 ? ' of ' . hr_money($customer['credit_limit']) . ' limit' : '' ?></small></div>
@@ -312,7 +317,7 @@ $departments = hr_department_options(null, true);
         <?php foreach ($customers as $c): ?><tr><td data-label="Customer"><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'customers', 'customer' => $c['customer_id']])) ?>"><strong><?= hr_e($c['name']) ?></strong></a> <?= $c['is_active'] ? '' : hr_badge('Inactive') ?><br><small class="hr-muted"><?= hr_e($c['code']) ?> · <?= hr_e($c['contact_person'] ?? '') ?></small></td>
           <td data-label="Type"><?= hr_e($c['type']) ?></td><td data-label="Terms"><?= (int) $c['terms_days'] ?> days</td><td data-label="Credit limit" class="hr-num"><?= (float) $c['credit_limit'] > 0 ? hr_money($c['credit_limit']) : '—' ?></td>
           <td data-label="Balance" class="hr-num"><?= hr_money($c['balance']) ?> <?= (float) $c['credit_limit'] > 0 && (float) $c['balance'] > (float) $c['credit_limit'] ? '<span class="hr-badge hr-badge-danger">Over limit</span>' : '' ?></td>
-          <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($c['name']) ?>" title="Edit <?= hr_e($c['name']) ?>" data-edit-customer="<?= hr_e(json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) ?>"></button></td></tr><?php endforeach; ?>
+          <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($c['name']) ?>" title="Edit <?= hr_e($c['name']) ?>"<?= hr_edit_attrs('customerModal', 'Edit customer: ' . $c['name'], $customerValues($c)) ?>></button></td></tr><?php endforeach; ?>
         <?php if (!$customers) echo hr_empty(6, 'No customers yet.'); ?>
         </tbody></table></div>
       <?php endif; ?>
@@ -367,67 +372,25 @@ $departments = hr_department_options(null, true);
 <?php hr_shell_close(); ?>
 </div>
 <?php if ($tab === 'customers'): ?>
-<div id="customerModal" class="ui-modal-form fixed inset-0 bg-black/50 <?= $formError !== '' || is_array($editingCustomer) ? '' : 'hidden' ?> items-center justify-center z-50" data-ui-modal aria-labelledby="customerModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div class="ui-modal-panel">
-    <h2 class="ui-modal-header" id="customerModalTitle"><?= $formCustomerId !== '' || ($editingCustomer && !empty($editingCustomer['customer_id'])) ? 'Edit customer: ' . hr_e($customerForm['name'] ?? '') : 'Add customer' ?></h2>
-    <?php if ($formError !== ''): ?><p class="hr-alert hr-alert-danger" role="alert"><?= hr_e($formError) ?></p><?php endif; ?>
-    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="customer_save"><input type="hidden" name="customer_id" id="customer_id" value="<?= hr_e($formCustomerId ?: ($editingCustomer['customer_id'] ?? '')) ?>">
-      <label class="hr-field"><span>Name</span><input name="name" id="customer_name" required maxlength="160" value="<?= hr_e($customerForm['name'] ?? '') ?>"></label>
-      <label class="hr-field"><span>Type<?php if (hr_scope('receivables.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=customer_type')) ?>">Manage types</a><?php endif; ?></span><select name="type" id="customer_type"><?= hr_options($customerTypes, $customerForm['type'] ?? 'Corporate') ?></select></label>
-      <label class="hr-field"><span>Contact person</span><input name="contact_person" id="customer_contact_person" maxlength="128" value="<?= hr_e($customerForm['contact_person'] ?? '') ?>"></label>
-      <div class="hr-form-row">
-        <label class="hr-field"><span>Email</span><input type="email" name="email" id="customer_email" maxlength="128" value="<?= hr_e($customerForm['email'] ?? '') ?>"></label>
-        <label class="hr-field"><span>Phone</span><input name="phone" id="customer_phone" maxlength="40" value="<?= hr_e($customerForm['phone'] ?? '') ?>"></label>
-      </div>
-      <label class="hr-field"><span>Address</span><input name="address" id="customer_address" maxlength="255" value="<?= hr_e($customerForm['address'] ?? '') ?>"></label>
-      <label class="hr-field"><span>TIN</span><input name="tin" id="customer_tin" maxlength="20" value="<?= hr_e($customerForm['tin'] ?? '') ?>"></label>
-      <div class="hr-form-row">
-        <label class="hr-field"><span>Credit limit</span><input type="number" name="credit_limit" id="customer_credit_limit" min="0" step="0.01" value="<?= hr_e($customerForm['credit_limit'] ?? '0') ?>"></label>
-        <label class="hr-field"><span>Terms (days)</span><input type="number" name="terms_days" id="customer_terms_days" min="0" max="180" value="<?= hr_e($customerForm['terms_days'] ?? '30') ?>"></label>
-      </div>
-      <label class="hr-field"><span>Status</span><select name="is_active" id="customer_is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive'], (string) ($customerForm['is_active'] ?? '1')) ?></select></label>
-      <div class="ui-modal-footer"><button class="ui-button ui-button-secondary" type="button" data-ui-modal-close onclick="closeCustomerModal()">Cancel</button><button class="ui-button ui-button-primary" type="submit">Save customer</button></div>
-    </form>
+<?php hr_edit_modal_open('customerModal', $formCustomerId !== '' || ($editingCustomer && !empty($editingCustomer['customer_id'])) ? 'Edit customer: ' . ($customerForm['name'] ?? '') : 'Add customer', $formError !== '' || is_array($editingCustomer), $formError); ?>
+<form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="customer_save"><input type="hidden" name="customer_id" id="customer_id" value="<?= hr_e($formCustomerId ?: ($editingCustomer['customer_id'] ?? '')) ?>">
+  <label class="hr-field"><span>Name</span><input name="name" id="customer_name" required maxlength="160" value="<?= hr_e($customerForm['name'] ?? '') ?>"></label>
+  <label class="hr-field"><span>Type<?php if (hr_scope('receivables.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=customer_type')) ?>">Manage types</a><?php endif; ?></span><select name="type" id="customer_type"><?= hr_options($customerTypes, $customerForm['type'] ?? 'Corporate') ?></select></label>
+  <label class="hr-field"><span>Contact person</span><input name="contact_person" id="customer_contact_person" maxlength="128" value="<?= hr_e($customerForm['contact_person'] ?? '') ?>"></label>
+  <div class="hr-form-row">
+    <label class="hr-field"><span>Email</span><input type="email" name="email" id="customer_email" maxlength="128" value="<?= hr_e($customerForm['email'] ?? '') ?>"></label>
+    <label class="hr-field"><span>Phone</span><input name="phone" id="customer_phone" maxlength="40" value="<?= hr_e($customerForm['phone'] ?? '') ?>"></label>
   </div>
-</div>
-<script>
-const activeCustomerTypes = <?= json_encode($activeCustomerTypes, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>;
-function closeCustomerModal() { document.getElementById('customerModal').classList.add('hidden'); }
-document.getElementById('addCustomerButton')?.addEventListener('click', function () {
-  const modal = document.getElementById('customerModal');
-  modal.querySelector('form').reset();
-  modal.querySelector('[role="alert"]')?.remove();
-  document.getElementById('customerModalTitle').textContent = 'Add customer';
-  document.getElementById('customer_id').value = '';
-  document.getElementById('customer_name').value = '';
-  const type = document.getElementById('customer_type');
-  type.replaceChildren(...activeCustomerTypes.map(function (value) { return new Option(value, value); }));
-  type.value = activeCustomerTypes.includes('Corporate') ? 'Corporate' : (activeCustomerTypes[0] || '');
-  ['contact_person', 'email', 'phone', 'address', 'tin'].forEach(function (field) { document.getElementById('customer_' + field).value = ''; });
-  document.getElementById('customer_credit_limit').value = '0';
-  document.getElementById('customer_terms_days').value = '30';
-  document.getElementById('customer_is_active').value = '1';
-  modal.classList.remove('hidden');
-});
-document.querySelectorAll('[data-edit-customer]').forEach(function (button) {
-  button.addEventListener('click', function () {
-    const record = JSON.parse(button.dataset.editCustomer);
-    const modal = document.getElementById('customerModal');
-    modal.querySelector('[role="alert"]')?.remove();
-    document.getElementById('customerModalTitle').textContent = 'Edit customer: ' + record.name;
-    document.getElementById('customer_id').value = record.customer_id;
-    document.getElementById('customer_name').value = record.name;
-    const type = document.getElementById('customer_type');
-    if (!Array.from(type.options).some(function (option) { return option.value === record.type; })) type.add(new Option(record.type, record.type));
-    type.value = record.type;
-    ['contact_person', 'email', 'phone', 'address', 'tin'].forEach(function (field) { document.getElementById('customer_' + field).value = record[field] || ''; });
-    document.getElementById('customer_credit_limit').value = record.credit_limit;
-    document.getElementById('customer_terms_days').value = record.terms_days;
-    document.getElementById('customer_is_active').value = Number(record.is_active) ? '1' : '0';
-    modal.classList.remove('hidden');
-  });
-});
-</script>
+  <label class="hr-field"><span>Address</span><input name="address" id="customer_address" maxlength="255" value="<?= hr_e($customerForm['address'] ?? '') ?>"></label>
+  <label class="hr-field"><span>TIN</span><input name="tin" id="customer_tin" maxlength="20" value="<?= hr_e($customerForm['tin'] ?? '') ?>"></label>
+  <div class="hr-form-row">
+    <label class="hr-field"><span>Credit limit</span><input type="number" name="credit_limit" id="customer_credit_limit" min="0" step="0.01" value="<?= hr_e($customerForm['credit_limit'] ?? '0') ?>"></label>
+    <label class="hr-field"><span>Terms (days)</span><input type="number" name="terms_days" id="customer_terms_days" min="0" max="180" value="<?= hr_e($customerForm['terms_days'] ?? '30') ?>"></label>
+  </div>
+  <label class="hr-field"><span>Status</span><select name="is_active" id="customer_is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive'], (string) ($customerForm['is_active'] ?? '1')) ?></select></label>
+  <?= hr_edit_modal_footer(hr_self(['tab' => 'customers']), 'Save customer') ?>
+</form>
+<?php hr_edit_modal_close(); ?>
 <?php endif; ?>
 </body>
 </html>
