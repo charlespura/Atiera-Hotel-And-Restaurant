@@ -368,35 +368,52 @@
       if (event.target.closest && event.target.closest('[data-ui-modal]')) scheduleDialogs();
     });
   });
-  // Edit modals (hr_edit_attrs() and hr_edit_modal_open() in app/Support/hr.php). A link with
-  // data-edit-modal fills that modal's form from data-edit-values and opens it without loading the
-  // page; its ?edit= address still works on its own (new tab, failed save). Values are keyed by field
-  // name; __lock lists read-only fields, __show the [data-edit-show] notes to show, __labels the
-  // labels of options the list no longer offers (an archived type kept by this record).
-  function openEditModal(link) {
-    var dialog = document.getElementById(link.getAttribute('data-edit-modal'));
+  // Edit modals (hr_edit_attrs() and hr_edit_modal_open() in app/Support/hr.php). A link or button
+  // with data-edit-modal fills that modal's form from data-edit-values and opens it without loading
+  // the page; a link's ?edit= address still works on its own (new tab, failed save). Values are keyed
+  // by field name. Optional keys: __lock (fields that cannot change: inputs become read-only, selects
+  // and checkboxes disabled, and a hidden input of the same name then carries a locked select's
+  // value), __show (the [data-edit-show] notes to show), __labels (labels for values a select no
+  // longer offers, such as an archived type this record keeps), __hideOptions ({field: [values]}
+  // options not offered for this record).
+  function openEditModal(trigger) {
+    var dialog = document.getElementById(trigger.getAttribute('data-edit-modal'));
     var form = dialog && dialog.hasAttribute('data-edit-dialog') ? dialog.querySelector('form') : null;
     var values;
     if (!form) return false;
-    try { values = JSON.parse(link.getAttribute('data-edit-values') || '{}'); } catch (error) { return false; }
+    try { values = JSON.parse(trigger.getAttribute('data-edit-values') || '{}'); } catch (error) { return false; }
     var locked = values.__lock || [];
     var shown = values.__show || [];
     var labels = values.__labels || {};
+    var hiddenOptions = values.__hideOptions || {};
     var title = dialog.querySelector('.ui-modal-header');
-    if (title && link.hasAttribute('data-edit-title')) title.textContent = link.getAttribute('data-edit-title');
+    if (title && trigger.hasAttribute('data-edit-title')) title.textContent = trigger.getAttribute('data-edit-title');
     dialog.querySelectorAll('.ui-modal-panel [role="alert"]').forEach(function (alert) { alert.remove(); });
-    Array.from(form.querySelectorAll('input[name], select[name], textarea[name]')).forEach(function (field) {
+    var fields = Array.from(form.querySelectorAll('input[name], select[name], textarea[name]'));
+    fields.forEach(function (field) {
       var has = Object.prototype.hasOwnProperty.call(values, field.name);
-      if (field.type === 'hidden' && !has) return; // the form token, action and tab stay as rendered
-      var value = has && values[field.name] !== null ? String(values[field.name]) : '';
       var lock = locked.indexOf(field.name) !== -1;
+      if (field.type === 'hidden') {
+        if (!has) return; // the form token, action and tab stay as rendered
+        field.value = values[field.name] === null ? '' : String(values[field.name]);
+        // A hidden twin of a select submits the value while that select is locked (disabled).
+        if (fields.some(function (other) { return other !== field && other.tagName === 'SELECT' && other.name === field.name; })) field.disabled = !lock;
+        return;
+      }
+      var value = has && values[field.name] !== null ? String(values[field.name]) : '';
       if (field.type === 'checkbox' || field.type === 'radio') {
         field.checked = has && !!Number(values[field.name]);
       } else if (field.tagName === 'SELECT') {
+        var hide = hiddenOptions[field.name] || [];
+        Array.from(field.options).forEach(function (option) {
+          if (option.getAttribute && option.getAttribute('data-edit-kept') !== null) { option.remove(); return; }
+          option.hidden = option.disabled = hide.indexOf(option.value) !== -1;
+        });
         if (value !== '' && !Array.from(field.options).some(function (option) { return option.value === value; })) {
           var kept = document.createElement('option');
           kept.value = value;
           kept.textContent = labels[field.name] || value;
+          kept.setAttribute('data-edit-kept', '');
           field.add(kept);
         }
         field.value = value;
@@ -404,7 +421,7 @@
         field.value = value;
       }
       if (field.tagName === 'SELECT' || field.type === 'checkbox' || field.type === 'radio') field.disabled = lock;
-      else if (field.type !== 'hidden') field.readOnly = lock;
+      else field.readOnly = lock;
     });
     dialog.querySelectorAll('[data-edit-show]').forEach(function (note) {
       note.hidden = shown.indexOf(note.getAttribute('data-edit-show')) === -1;
@@ -415,18 +432,18 @@
 
   document.addEventListener('click', function (event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !event.target.closest) return;
-    var link = event.target.closest('a[data-edit-modal]');
-    if (link) {
-      if (openEditModal(link)) event.preventDefault();
+    var trigger = event.target.closest('[data-edit-modal]');
+    if (trigger) {
+      if (openEditModal(trigger)) event.preventDefault();
       return;
     }
     // Cancel, Escape and the backdrop (closeDialog clicks Cancel) close in place; an address
     // opened with ?edit= is put back to the list's address.
-    var cancel = event.target.closest('[data-edit-dialog] a[data-ui-modal-close]');
+    var cancel = event.target.closest('[data-edit-dialog] [data-ui-modal-close]');
     if (cancel) {
       event.preventDefault();
       cancel.closest('[data-edit-dialog]').classList.add('hidden');
-      if (/[?&]edit=/.test(window.location.search)) window.history.replaceState(window.history.state, '', cancel.href);
+      if (cancel.href && /[?&]edit=/.test(window.location.search)) window.history.replaceState(window.history.state, '', cancel.href);
     }
   }, true);
 

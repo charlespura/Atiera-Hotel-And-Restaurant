@@ -755,3 +755,39 @@ test('edit links keep native behavior for new-tab clicks; Cancel closes in place
     assert.equal(page.dialog.classList.contains('hidden'), true);
     assert.deepEqual(page.replaced, ['types.php']);
 });
+
+test('edit buttons fill locked selects through their hidden twin, hide new-only options and drop kept archived options', () => {
+    const page = browser(({ element, body }) => {
+        const options = [];
+        const removed = [];
+        const option = value => Object.assign(element('option', { value }), { value, remove() { removed.push(value); options.splice(options.indexOf(this), 1); } });
+        ['shift_swap', 'half_day'].forEach(value => options.push(option(value)));
+        const select = Object.assign(element('select', { name: 'behavior_key' }), {
+            name: 'behavior_key', get options() { return options; },
+            add(added) { added.remove = () => { removed.push(added.value); options.splice(options.indexOf(added), 1); }; options.push(added); },
+            get value() { return this._value; }, set value(next) { this._value = options.some(item => item.value === next) ? next : ''; }
+        });
+        const twin = Object.assign(element('input', { type: 'hidden', name: 'behavior_key', disabled: '' }), { name: 'behavior_key', value: '' });
+        const dialog = element('div', { id: 'typeModal', 'data-ui-modal': '', 'data-edit-dialog': '', class: 'hidden' });
+        const form = element('form');
+        form.append(select, twin);
+        dialog.append(element('h2', { class: 'ui-modal-header' }, 'Add type'), form);
+        const used = element('button', { type: 'button', 'data-edit-modal': 'typeModal', 'data-edit-values': JSON.stringify({ behavior_key: 'retired', __lock: ['behavior_key'], __labels: { behavior_key: 'Retired kind' } }) });
+        const add = element('button', { type: 'button', 'data-edit-modal': 'typeModal', 'data-edit-values': JSON.stringify({ behavior_key: 'shift_swap', __lock: [], __hideOptions: { behavior_key: ['half_day'] } }) });
+        body.append(used, add, dialog);
+        return { used, add, dialog, select, twin, options, removed };
+    });
+    page.send(page.used, 'click', { button: 0 });
+    assert.equal(page.dialog.classList.contains('hidden'), false, 'buttons open the modal too');
+    assert.equal(page.select.value, 'retired');
+    assert.equal(page.select.disabled, true);
+    assert.equal(page.twin.disabled, false, 'the hidden twin submits the locked value');
+    assert.equal(page.twin.value, 'retired');
+    page.send(page.add, 'click', { button: 0 });
+    assert.deepEqual(page.removed, ['retired'], 'the archived option kept for the last record is removed');
+    assert.equal(page.select.disabled, false);
+    assert.equal(page.twin.disabled, true);
+    assert.equal(page.options.find(item => item.value === 'half_day').hidden, true);
+    assert.equal(page.options.find(item => item.value === 'shift_swap').hidden, false);
+    assert.equal(page.select.value, 'shift_swap');
+});
