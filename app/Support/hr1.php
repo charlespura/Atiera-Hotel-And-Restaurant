@@ -232,10 +232,13 @@ function hr1_hire(string $applicationId): array
         hr_exec("INSERT IGNORE INTO course_enrollments (enrollment_id, course_id, employee_id)
                  SELECT UUID(), course_id, ? FROM courses WHERE is_mandatory = 1 AND status = 'Published'", [$employeeId]);
 
-        // Probation reviews at months 3 and 5 (probation is at most 6 months).
-        foreach ([3, 5] as $month) {
-            hr_exec('INSERT INTO probation_reviews (review_id, employee_id, review_month, due_date) VALUES (?, ?, ?, DATE_ADD(?, INTERVAL ? MONTH))',
-                [hr_uuid(), $employeeId, $month, $offer['start_date'], $month]);
+        // Only types marked probationary receive reviews at months 3 and 5.
+        $isProbationary = (bool) hr_val('SELECT is_probationary FROM contract_types WHERE contract_type_id = ?', [$offer['contract_type_id']]);
+        if ($isProbationary) {
+            foreach ([3, 5] as $month) {
+                hr_exec('INSERT INTO probation_reviews (review_id, employee_id, review_month, due_date) VALUES (?, ?, ?, DATE_ADD(?, INTERVAL ? MONTH))',
+                    [hr_uuid(), $employeeId, $month, $offer['start_date'], $month]);
+            }
         }
 
         hr_exec("INSERT INTO employee_job_history (history_id, employee_id, change_type, to_department_id, to_position_id, to_salary, effective_date, remarks, changed_by)
@@ -345,6 +348,6 @@ function hr1_appraisal_population(): array
 {
     return hr_all(
         "SELECT e.employee_id FROM employees e LEFT JOIN contract_types ct ON ct.contract_type_id = e.contract_type_id
-          WHERE e.status IN (1, 2) AND (ct.name IS NULL OR ct.name <> 'Probationary')"
+          WHERE e.status IN (1, 2) AND COALESCE(ct.is_probationary, 0) = 0"
     );
 }

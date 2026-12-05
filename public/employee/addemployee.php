@@ -119,6 +119,9 @@ function validateSelect($value, $fieldName, $required = true) {
     return $errors;
 }
 
+$departments = hr_all("SELECT department_id, code, name FROM departments ORDER BY name");
+$positions = hr_all("SELECT position_id, title, department_id FROM positions ORDER BY title");
+
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Sanitize and store form data
@@ -204,6 +207,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $positionErrors = validateSelect($formData['position_id'], 'position', true);
     $errors = array_merge($errors, $positionErrors);
 
+    if ($formData['contract_type_id'] !== ''
+        && !hr_val('SELECT 1 FROM contract_types WHERE contract_type_id = ? AND is_active = 1', [$formData['contract_type_id']])) {
+        $errors[] = 'Please select an active employment type.';
+    }
+
+    $departmentIds = array_column($departments, 'department_id');
+    $positionsById = array_column($positions, null, 'position_id');
+    if (!in_array($formData['department_id'], $departmentIds, true)) {
+        $errors[] = 'Please select a valid department.';
+    } elseif (isset($positionsById[$formData['position_id']])
+        && !hr_employee_position_matches_department($positionsById[$formData['position_id']], $formData['department_id'], $departments)) {
+        $errors[] = 'Please choose a position that belongs to the selected department.';
+    } elseif (!isset($positionsById[$formData['position_id']]) && $formData['position_id'] !== '') {
+        $errors[] = 'Please select a valid position.';
+    }
+
     $statusErrors = validateSelect($formData['status'], 'status', true);
     $errors = array_merge($errors, $statusErrors);
 
@@ -264,10 +283,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Fetch dropdown data AFTER form processing but BEFORE HTML output
-$departments = hr_all("SELECT department_id, name FROM departments ORDER BY name");
-$positions = hr_all("SELECT position_id, title FROM positions ORDER BY title");
-$contracts = hr_all("SELECT contract_type_id, name FROM contract_types ORDER BY name");
+// Fetch the remaining dropdown data AFTER form processing but BEFORE HTML output.
+$contracts = hr_all("SELECT contract_type_id, name FROM contract_types WHERE is_active = 1 AND name <> '' ORDER BY name");
 $statuses = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY status_id");
 ?>
 
@@ -308,6 +325,32 @@ $statuses = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY statu
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
+
+      const departmentSelect = document.getElementById('department_id');
+      const positionSelect = document.getElementById('position_id');
+      const positionChoices = Array.from(positionSelect.options).slice(1).map(option => option.cloneNode(true));
+      const positionPrompt = positionSelect.options[0].cloneNode(true);
+
+      function refreshPositions(preserveSelection) {
+        const selectedPosition = preserveSelection ? positionSelect.value : '';
+        const departmentId = departmentSelect.value;
+        positionSelect.replaceChildren(positionPrompt.cloneNode(true));
+        positionSelect.options[0].textContent = departmentId ? 'Select Position' : 'Select Department First';
+
+        if (departmentId) {
+          positionChoices.forEach(option => {
+            const scope = option.dataset.departmentId || '';
+            if (!scope || scope === departmentId) positionSelect.appendChild(option.cloneNode(true));
+          });
+        }
+
+        if (selectedPosition && Array.from(positionSelect.options).some(option => option.value === selectedPosition)) {
+          positionSelect.value = selectedPosition;
+        }
+      }
+
+      departmentSelect.addEventListener('change', function () { refreshPositions(false); });
+      refreshPositions(true);
 
       // Real-time validation for all fields
       const form = document.querySelector('form');
@@ -758,16 +801,18 @@ $statuses = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY statu
                         <option value="">Select Position</option>
                         <?php
                         foreach($positions as $p): ?>
-                            <option value="<?php echo $p['position_id']; ?>"
+                            <?php $positionScope = hr_employee_position_department_scope($p, $departments); ?>
+                            <option value="<?php echo htmlspecialchars($p['position_id'], ENT_QUOTES, 'UTF-8'); ?>"
+                                data-department-id="<?= htmlspecialchars($positionScope ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                 <?= (isset($formData['position_id']) && $formData['position_id'] == $p['position_id']) ? 'selected' : '' ?>>
-                                <?php echo htmlspecialchars($p['title']); ?>
+                                <?php echo htmlspecialchars($p['title'] . ($positionScope === null ? ' · All departments' : ''), ENT_QUOTES, 'UTF-8'); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
             </div>
             <div>
-                <label for="contract_type_id" class="hr-label">Contract Type</label>
+                <label for="contract_type_id" class="hr-label">Employment Type<?php if (hr_scope('employee.edit') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/employee/contractType.php')) ?>">Manage types</a><?php endif; ?></label>
                 <div class="input-icon-wrapper ui-field ui-field-has-icon">
                     <i data-lucide="file-text" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select name="contract_type_id" id="contract_type_id" class="hr-input ui-input">

@@ -100,8 +100,12 @@ if (hr_is_post()) {
                 $start = hr_date_in('start_date');
                 $expires = hr_date_in('expires_at');
                 $salary = hr_num('salary_amount');
-                if (!$start || !$expires || $salary <= 0 || hr_in('position_id') === '' || hr_in('contract_type_id') === '') {
+                $contractTypeId = hr_in('contract_type_id');
+                if (!$start || !$expires || $salary <= 0 || hr_in('position_id') === '' || $contractTypeId === '') {
                     throw new RuntimeException('Position, employment type, salary, start date and answer-by date are required.');
+                }
+                if (!hr_val('SELECT 1 FROM contract_types WHERE contract_type_id = ? AND is_active = 1', [$contractTypeId])) {
+                    throw new RuntimeException('Choose an active employment type.');
                 }
                 if ($expires < date('Y-m-d')) {
                     throw new RuntimeException('The answer-by date is in the past.');
@@ -199,7 +203,7 @@ $history = hr_all("SELECT h.*, u.username FROM application_stage_history h LEFT 
 $docsDone = $docs && !array_filter(array_keys(CAREERS_REQUIRED_DOCS), static fn ($t) => !in_array($docs[$t]['status'] ?? 'Pending', ['Verified', 'Waived'], true));
 $offerAccepted = $activeOffer && $activeOffer['status'] === 'Accepted';
 $isPanelOnly = hr_scope('recruitment.application.view') === 'own';
-$contracts = hr_all("SELECT contract_type_id, name FROM contract_types WHERE name <> '' ORDER BY name");
+$contracts = hr_all("SELECT contract_type_id, name FROM contract_types WHERE is_active = 1 AND name <> '' ORDER BY name");
 $employeeName = $app['employee_id'] ? hr_val("SELECT CONCAT(first_name, ' ', last_name, ' · ', employee_code) FROM employees WHERE employee_id = ?", [$app['employee_id']]) : null;
 ?>
 <!DOCTYPE html>
@@ -311,7 +315,7 @@ $employeeName = $app['employee_id'] ? hr_val("SELECT CONCAT(first_name, ' ', las
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create_offer"><input type="hidden" name="id" value="<?= hr_e($appId) ?>">
         <div class="hr-form-row">
           <label class="hr-field"><span>Position</span><select name="position_id" required><?= hr_position_options($app['requisition_position_id']) ?></select></label>
-          <label class="hr-field"><span>Employment type</span><select name="contract_type_id" required><?= hr_options_map(array_column($contracts, 'name', 'contract_type_id'), $app['requisition_contract_type_id'] ?: hr_contract_type_id('Probationary'), true) ?></select></label>
+          <label class="hr-field"><span>Employment type<?php if (hr_scope('employee.edit') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/employee/contractType.php')) ?>">Manage types</a><?php endif; ?></span><select name="contract_type_id" required><?= hr_options_map(array_column($contracts, 'name', 'contract_type_id'), $app['requisition_contract_type_id'] ?: hr_probationary_contract_type_id(), true) ?></select></label>
         </div>
         <div class="hr-form-row">
           <label class="hr-field"><span>Monthly salary (PHP)</span><input type="number" name="salary_amount" min="1" step="0.01" required value="<?= hr_e($app['salary_min']) ?>">

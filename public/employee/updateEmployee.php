@@ -19,7 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $end_date         = $_POST['end_date'] ?? null;
     $department_id    = $_POST['department_id'];
     $position_id      = $_POST['position_id'];
-    $contract_type_id = $_POST['contract_type_id'] ?? null;
+    $contract_type_id = trim((string) ($_POST['contract_type_id'] ?? ''));
+    $contract_type_id = $contract_type_id !== '' ? $contract_type_id : null;
     $status           = $_POST['status'];
     $salary_currency  = $_POST['salary_currency'] ?? null;
     $salary_amount    = $_POST['salary_amount'] ?? null;
@@ -31,6 +32,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Audit trail: the record as it was before this change.
     $auditBefore = hr_one("SELECT * FROM employees WHERE employee_id = ?", [(string) $employee_id]) ?: [];
+    $contractTypeAllowed = $contract_type_id === null
+        || (string) ($auditBefore['contract_type_id'] ?? '') === $contract_type_id
+        || (bool) hr_val('SELECT 1 FROM contract_types WHERE contract_type_id = ? AND is_active = 1', [$contract_type_id]);
+    if (!$contractTypeAllowed) {
+        http_response_code(400);
+        exit('Choose an active employment type.');
+    }
 
     $sql = "UPDATE employees SET 
                 employee_code = ?, 
