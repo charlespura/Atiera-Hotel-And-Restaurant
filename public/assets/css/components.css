@@ -254,6 +254,7 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 }
 .ui-modal.hidden, .ui-modal[hidden] { display: none !important; }
 .ui-modal-confirm { display: flex; align-items: center; justify-content: center; }
+.ui-modal-form { display: flex; align-items: center; justify-content: center; }
 .ui-modal-panel {
   --ui-modal-width: 560px;
   width: min(100%, var(--ui-modal-width)) !important;
@@ -348,6 +349,8 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
   .ui-action-icon, .ui-button.ui-action-icon { width: 44px; min-width: 44px; height: 44px; min-height: 44px !important; }
   .ui-modal { padding: 16px !important; }
   .ui-modal-panel { padding: 20px !important; max-width: calc(100vw - 32px) !important; max-height: calc(100dvh - 32px); }
+  .ui-modal-form { padding: 0 !important; align-items: stretch; }
+  .ui-modal-form > .ui-modal-panel { width: 100% !important; max-width: 100% !important; max-height: 100dvh; height: 100%; margin: 0; border-radius: 0 !important; }
   .ui-modal-footer { gap: 8px; }
   .ui-modal-footer > :is(.ui-button, button, a) { flex: 1 1 auto; }
   .ui-table:not([data-ui-table-grid]) > :is(thead, tbody, tfoot) > tr > :is(th, td) { padding: 12px !important; }
