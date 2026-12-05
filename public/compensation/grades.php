@@ -59,6 +59,9 @@ $positions = hr_all("SELECT p.position_id, p.title, p.grade, d.name AS departmen
 $editing = $formGradeId !== '' ? hr_one('SELECT * FROM salary_grades WHERE grade_id = ?', [$formGradeId]) : null;
 $gradeForm = $formValues ?: ($editing ?? []);
 $codes = array_column($grades, 'code');
+// Values for the edit modal (hr_edit_attrs): Add and Edit fill the same form.
+$gradeValues = static fn (array $g): array => ['grade_id' => $g['grade_id'] ?? '', 'code' => $g['code'] ?? '', 'name' => $g['name'] ?? '',
+    'min_salary' => (string) ($g['min_salary'] ?? ''), 'max_salary' => (string) ($g['max_salary'] ?? '')];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -71,14 +74,14 @@ $codes = array_column($grades, 'code');
   <div>
     <section class="hr-card">
       <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Salary grades <small>Monthly ranges; employees outside their range are flagged</small></div>
-        <?php if ($canEdit): ?><button class="ui-button ui-button-primary" type="button" id="addGradeButton">Add grade</button><?php endif; ?></div>
+        <?php if ($canEdit): ?><button class="ui-button ui-button-primary" type="button" id="addGradeButton"<?= hr_edit_attrs('gradeModal', 'Add grade', $gradeValues([])) ?>>Add grade</button><?php endif; ?></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Grade</th><th class="hr-num">Range</th><th>Positions</th><th>Employees</th><th></th></tr></thead><tbody>
       <?php foreach ($grades as $g): ?>
         <tr><td data-label="Grade"><strong><?= hr_e($g['code']) ?></strong> · <?= hr_e($g['name']) ?></td>
           <td data-label="Range" class="hr-num"><?= hr_money($g['min_salary']) ?> – <?= hr_money($g['max_salary']) ?></td>
           <td data-label="Positions"><?= (int) $g['positions'] ?></td>
           <td data-label="Employees"><?= (int) $g['employees'] ?><?= $g['outside'] ? ' · ' . hr_badge('Hold') . ' ' . (int) $g['outside'] . ' outside range' : '' ?></td>
-          <td data-label=""><?php if ($canEdit): ?><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($g['code']) ?>" title="Edit <?= hr_e($g['code']) ?>" data-edit-grade="<?= hr_e(json_encode($g, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) ?>"></button><?php endif; ?></td></tr>
+          <td data-label=""><?php if ($canEdit): ?><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($g['code']) ?>" title="Edit <?= hr_e($g['code']) ?>"<?= hr_edit_attrs('gradeModal', 'Edit grade: ' . $g['code'] . ' · ' . $g['name'], $gradeValues($g)) ?>></button><?php endif; ?></td></tr>
       <?php endforeach; ?>
       <?php if (!$grades) echo hr_empty(5, 'No salary grades yet.'); ?>
       </tbody></table></div>
@@ -99,48 +102,15 @@ $codes = array_column($grades, 'code');
 <?php hr_shell_close(); ?>
 </div>
 <?php if ($canEdit): ?>
-<div id="gradeModal" class="ui-modal-form fixed inset-0 bg-black/50 <?= $formError !== '' ? '' : 'hidden' ?> items-center justify-center z-50" data-ui-modal aria-labelledby="gradeModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div class="ui-modal-panel">
-    <h2 class="ui-modal-header" id="gradeModalTitle"><?= $formGradeId !== '' ? 'Edit grade: ' . hr_e(($gradeForm['code'] ?? '') . ' · ' . ($gradeForm['name'] ?? '')) : 'Add grade' ?></h2>
-    <?php if ($formError !== ''): ?><p class="hr-alert hr-alert-danger" role="alert"><?= hr_e($formError) ?></p><?php endif; ?>
-    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="grade_id" id="grade_id" value="<?= hr_e($formGradeId) ?>">
-      <div class="hr-form-row"><label class="hr-field"><span>Code</span><input name="code" id="grade_code" required maxlength="16" value="<?= hr_e($gradeForm['code'] ?? '') ?>" placeholder="SG-5"></label>
-        <label class="hr-field"><span>Name</span><input name="name" id="grade_name" required maxlength="64" value="<?= hr_e($gradeForm['name'] ?? '') ?>"></label></div>
-      <div class="hr-form-row"><label class="hr-field"><span>Minimum</span><input type="number" step="0.01" name="min_salary" id="grade_min_salary" required value="<?= hr_e($gradeForm['min_salary'] ?? '') ?>"></label>
-        <label class="hr-field"><span>Maximum</span><input type="number" step="0.01" name="max_salary" id="grade_max_salary" required value="<?= hr_e($gradeForm['max_salary'] ?? '') ?>"></label></div>
-      <div class="ui-modal-footer"><button class="ui-button ui-button-secondary" type="button" data-ui-modal-close onclick="closeGradeModal()">Cancel</button><button class="ui-button ui-button-primary" type="submit">Save</button></div>
-    </form>
-  </div>
-</div>
-<script>
-function closeGradeModal() { document.getElementById('gradeModal').classList.add('hidden'); }
-document.getElementById('addGradeButton').addEventListener('click', function () {
-  const modal = document.getElementById('gradeModal');
-  modal.querySelector('form').reset();
-  modal.querySelector('[role="alert"]')?.remove();
-  document.getElementById('gradeModalTitle').textContent = 'Add grade';
-  document.getElementById('grade_id').value = '';
-  document.getElementById('grade_code').value = '';
-  document.getElementById('grade_name').value = '';
-  document.getElementById('grade_min_salary').value = '';
-  document.getElementById('grade_max_salary').value = '';
-  modal.classList.remove('hidden');
-});
-document.querySelectorAll('[data-edit-grade]').forEach(function (button) {
-  button.addEventListener('click', function () {
-    const record = JSON.parse(button.dataset.editGrade);
-    const modal = document.getElementById('gradeModal');
-    modal.querySelector('[role="alert"]')?.remove();
-    document.getElementById('gradeModalTitle').textContent = 'Edit grade: ' + record.code + ' · ' + record.name;
-    document.getElementById('grade_id').value = record.grade_id;
-    document.getElementById('grade_code').value = record.code;
-    document.getElementById('grade_name').value = record.name;
-    document.getElementById('grade_min_salary').value = record.min_salary;
-    document.getElementById('grade_max_salary').value = record.max_salary;
-    modal.classList.remove('hidden');
-  });
-});
-</script>
+<?php hr_edit_modal_open('gradeModal', $formGradeId !== '' ? 'Edit grade: ' . ($gradeForm['code'] ?? '') . ' · ' . ($gradeForm['name'] ?? '') : 'Add grade', $formError !== '', $formError); ?>
+<form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="grade_id" id="grade_id" value="<?= hr_e($formGradeId) ?>">
+  <div class="hr-form-row"><label class="hr-field"><span>Code</span><input name="code" id="grade_code" required maxlength="16" value="<?= hr_e($gradeForm['code'] ?? '') ?>" placeholder="SG-5"></label>
+    <label class="hr-field"><span>Name</span><input name="name" id="grade_name" required maxlength="64" value="<?= hr_e($gradeForm['name'] ?? '') ?>"></label></div>
+  <div class="hr-form-row"><label class="hr-field"><span>Minimum</span><input type="number" step="0.01" name="min_salary" id="grade_min_salary" required value="<?= hr_e($gradeForm['min_salary'] ?? '') ?>"></label>
+    <label class="hr-field"><span>Maximum</span><input type="number" step="0.01" name="max_salary" id="grade_max_salary" required value="<?= hr_e($gradeForm['max_salary'] ?? '') ?>"></label></div>
+  <?= hr_edit_modal_footer(hr_self(), 'Save') ?>
+</form>
+<?php hr_edit_modal_close(); ?>
 <?php endif; ?>
 </body>
 </html>
