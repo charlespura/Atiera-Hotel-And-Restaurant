@@ -267,23 +267,6 @@ if (session_status() === PHP_SESSION_NONE) {
         </div>
 
         <!-- Delete Confirmation Modal -->
-        <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-            <div id="deleteModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-                <h2 class="ui-modal-header text-lg font-bold mb-4" id="deleteModalTitle">Delete employee?</h2>
-                <p id="deleteMessage" class="mb-6 text-gray-600">
-                    The selected record will be permanently deleted. Are you sure you want to continue?
-                </p>
-
-                <div class="ui-modal-footer flex justify-end space-x-3">
-                    <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary" data-ui-modal-close type="button">
-                        Cancel
-                    </button>
-                    <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger">
-                        Delete
-                    </a>
-                </div>
-            </div>
-        </div>
 
         <!-- JavaScript -->
         <script>
@@ -429,6 +412,23 @@ if (session_status() === PHP_SESSION_NONE) {
 
       </div>
 <?php hr_shell_close(); ?>
+        <div id="deleteModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+            <div id="deleteModalContent" class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+                <h2 class="ui-modal-header text-lg font-bold mb-4" id="deleteModalTitle">Delete employee?</h2>
+                <p id="deleteMessage" class="mb-6 text-gray-600">
+                    The selected record will be permanently deleted. Are you sure you want to continue?
+                </p>
+
+                <div class="ui-modal-footer flex justify-end space-x-3">
+                    <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary" data-ui-modal-close type="button">
+                        Cancel
+                    </button>
+                    <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger">
+                        Delete
+                    </a>
+                </div>
+            </div>
+        </div>
 </div>
 </body>
 </html>

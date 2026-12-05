@@ -326,12 +326,6 @@ $(document).ready(function() {
 </script>
 
    <!-- Image Preview Modal -->
-   <div id="imagePreviewModal" class="ui-modal hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 z-50" data-ui-modal aria-label="Image preview" role="dialog" aria-modal="true" tabindex="-1">
-       <div id="modalContent" class="ui-modal-panel ui-modal-panel-image relative transform translate-y-10 md:translate-y-0 md:scale-90 opacity-0 transition-all duration-300">
-           <button id="closeImagePreview" class="ui-icon-button ui-icon-button-danger absolute top-2 right-2" data-ui-modal-close type="button" aria-label="Close dialog" title="Close dialog"><i data-lucide="x" aria-hidden="true"></i></button>
-           <img id="imagePreview" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg mx-auto" alt="Preview">
-       </div>
-   </div>
 
    <script>
    const modal = document.getElementById('imagePreviewModal');
@@ -379,6 +373,12 @@ $(document).ready(function() {
    </script>
 
 <?php hr_shell_close(); ?>
+   <div id="imagePreviewModal" class="ui-modal hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 z-50" data-ui-modal aria-label="Image preview" role="dialog" aria-modal="true" tabindex="-1">
+       <div id="modalContent" class="ui-modal-panel ui-modal-panel-image relative transform translate-y-10 md:translate-y-0 md:scale-90 opacity-0 transition-all duration-300">
+           <button id="closeImagePreview" class="ui-icon-button ui-icon-button-danger absolute top-2 right-2" data-ui-modal-close type="button" aria-label="Close dialog" title="Close dialog"><i data-lucide="x" aria-hidden="true"></i></button>
+           <img id="imagePreview" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg mx-auto" alt="Preview">
+       </div>
+   </div>
 
   <!-- Edit Modal -->
   <div id="editModal" class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 opacity-0 transition-opacity duration-300" data-ui-modal aria-labelledby="editModalTitle" role="dialog" aria-modal="true" tabindex="-1">
