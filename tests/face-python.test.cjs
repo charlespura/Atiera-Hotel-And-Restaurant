@@ -225,3 +225,42 @@ test('the Python service: settings, ignore rules and its own tests', t => {
     const result = spawnSync(python, ['-m', 'unittest', 'discover', '-s', 'tests', '-t', '.'], { cwd: path.join(root, service), encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
 });
+
+test('face recognition ON/OFF: a setting on System Health, a helper starts and stops Python, the web never runs it', t => {
+    const service = read('app/Support/face_service.php');
+    assert.match(service, /const HR3_FACE_SWITCH_KEY = 'face_service_enabled'/);
+    assert.match(service, /function hr3_face_service_enabled\(\?mysqli \$db\): bool\s*\{\s*return hr3_face_setting_get\(\$db, HR3_FACE_SWITCH_KEY\) !== '0';/,
+        'ON when never set, so the service starts after a fresh install');
+
+    const health = read('public/settings/system_health.php');
+    assert.match(health, /\$_POST\['face_service'\][\s\S]*hr_can\('system\.settings\.manage'\)[\s\S]*hr3_face_service_set_enabled[\s\S]*app_audit\('system\.face_service\./,
+        'only the Super Admin flips the switch, and it is in the audit trail');
+    assert.match(health, /id="face-service"/);
+    for (const file of ['public/settings/system_health.php', 'app/Support/face_service.php', 'public/timeCheck/verifyPython.php']) {
+        assert.doesNotMatch(read(file), /\b(exec|shell_exec|system|passthru|proc_open|popen)\s*\(/, file + ' must not start programs');
+    }
+
+    const switchCli = read('tools/face_service_switch.php');
+    assert.match(switchCli, /PHP_SAPI !== 'cli'[\s\S]*http_response_code\(404\)/, 'command line only');
+
+    const watch = read('python/face_service/watch.sh');
+    assert.match(watch, /tools\/face_service_switch\.php/);
+    assert.match(watch, /\.\/start\.sh >> "\$log" 2>&1 &/);
+    assert.match(watch, /trap '[^']*stop_service/, 'the service stops with the helper');
+    const install = read('python/face_service/install-autostart.sh');
+    assert.match(install, /<key>KeepAlive<\/key><true\/>/);
+    assert.match(install, /launchctl bootstrap "gui\/\$\(id -u\)"/);
+    for (const file of ['watch.sh', 'install-autostart.sh', 'uninstall-autostart.sh']) {
+        assert.ok(fs.statSync(path.join(root, 'python/face_service', file)).mode & 0o111, file + ' is executable');
+    }
+
+    const verify = read('public/timeCheck/verifyPython.php');
+    assert.match(verify, /if \(!hr3_face_service_enabled\(hr_db_try\(\)\)\) \{\s*fp_reply\(\['ok' => true, 'service' => 'disabled'\]\);/);
+    assert.match(verify, /if \(!hr3_face_service_enabled\(hr_db_try\(\)\)\) \{\s*fp_reply\(\['ok' => false, 'type' => 'error', 'code' => 'service_off'/,
+        'a clock-in is refused while it is turned off');
+
+    const kiosk = read('public/assets/js/face-clock-python.js');
+    assert.match(kiosk, /service === 'disabled'[\s\S]*Face recognition is turned off\. Ask HR to enter your attendance\./);
+    assert.match(kiosk, /Face recognition is starting or not responding\. Try again in a minute/);
+    assert.doesNotMatch(kiosk, /Terminal|start\.sh/, 'staff are never told to use Terminal');
+});

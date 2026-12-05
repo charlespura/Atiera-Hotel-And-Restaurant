@@ -132,3 +132,98 @@ function hr3_face_service_summary(array $faces, array $names = []): array
         'problems' => array_slice($problems, 0, 10),
     ];
 }
+
+/* ======================================================================
+ * ON/OFF switch (Settings → System Health → Face recognition)
+ *
+ * The web server never starts Python itself: Apache runs as another user (daemon) and cannot use the .venv, and a
+ * page that starts programs is a risk. The switch is only a row in system_settings. A small helper that macOS starts
+ * at sign-in (python/face_service/watch.sh, installed once with install-autostart.sh) asks
+ * tools/face_service_switch.php every few seconds and starts or stops the service to match.
+ *
+ *   hr3_face_service_enabled($db)            is the switch ON? (ON when never set or the table is missing)
+ *   hr3_face_service_set_enabled($db, ...)   flips it (System Health, system.settings.manage)
+ *   hr3_face_helper_check_in($db)            the helper says it is alive (tools/face_service_switch.php)
+ *   hr3_face_service_state($db)              running / starting / stopping / off / no_helper / not_set_up, in words
+ * ==================================================================== */
+
+const HR3_FACE_SWITCH_KEY = 'face_service_enabled';
+const HR3_FACE_HELPER_KEY = 'face_service_helper_seen';
+const HR3_FACE_HELPER_EVERY = 5;   // seconds between the helper's checks (watch.sh)
+const HR3_FACE_HELPER_LOST = 30;   // no check-in for this long: the helper is not running
+
+function hr3_face_setting_get(?mysqli $db, string $key): ?string
+{
+    if (!$db) {
+        return null;
+    }
+    try {
+        $stmt = $db->prepare('SELECT setting_value FROM system_settings WHERE setting_key = ?');
+        $stmt->bind_param('s', $key);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $row ? (string) $row['setting_value'] : null;
+    } catch (Throwable $error) {
+        return null; // system_settings not imported yet (database/migrations/20261219_session_timeout.sql)
+    }
+}
+
+function hr3_face_setting_put(mysqli $db, string $key, string $value, ?string $userId): void
+{
+    $stmt = $db->prepare('INSERT INTO system_settings (setting_key, setting_value, updated_by) VALUES (?, ?, ?)
+                          ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)');
+    $stmt->bind_param('sss', $key, $value, $userId);
+    $stmt->execute();
+    $stmt->close();
+}
+
+function hr3_face_service_enabled(?mysqli $db): bool
+{
+    return hr3_face_setting_get($db, HR3_FACE_SWITCH_KEY) !== '0';
+}
+
+function hr3_face_service_set_enabled(mysqli $db, bool $on, string $userId): void
+{
+    hr3_face_setting_put($db, HR3_FACE_SWITCH_KEY, $on ? '1' : '0', $userId !== '' ? $userId : null);
+}
+
+function hr3_face_helper_check_in(mysqli $db): void
+{
+    hr3_face_setting_put($db, HR3_FACE_HELPER_KEY, (string) time(), null);
+}
+
+/** Seconds since the helper last checked in; null when it never has. */
+function hr3_face_helper_seen_ago(?mysqli $db): ?int
+{
+    $seen = hr3_face_setting_get($db, HR3_FACE_HELPER_KEY);
+    return is_numeric($seen) ? max(0, time() - (int) $seen) : null;
+}
+
+/** Everything the System Health card shows. */
+function hr3_face_service_state(?mysqli $db): array
+{
+    $enabled = hr3_face_service_enabled($db);
+    $seenAgo = hr3_face_helper_seen_ago($db);
+    $helper = $seenAgo !== null && $seenAgo <= HR3_FACE_HELPER_LOST;
+    $problem = hr3_face_service_setup_problem();
+    $up = $problem === '' && hr3_face_service_call('GET', '/health', null, 3)['ok'];
+
+    if ($problem !== '') {
+        [$state, $text] = ['not_set_up', 'Not set up: ' . $problem];
+    } elseif ($up && $enabled) {
+        [$state, $text] = ['running', 'Running. Face clock-in works.'];
+    } elseif ($up) {
+        [$state, $text] = $helper
+            ? ['stopping', 'Turning off…']
+            : ['stopping', 'Still running: the helper that turns it off is not installed (see below).'];
+    } elseif ($enabled && $helper) {
+        [$state, $text] = ['starting', 'Starting… The very first start installs packages and downloads models, which can take a few minutes.'];
+    } elseif ($enabled) {
+        [$state, $text] = ['no_helper', 'Not running: the helper that starts it is not installed or not running (see below).'];
+    } else {
+        [$state, $text] = ['off', 'Turned off. Staff cannot clock in by face; HR enters the attendance.'];
+    }
+    return ['state' => $state, 'text' => $text, 'enabled' => $enabled, 'running' => $up,
+            'helper' => $helper, 'helper_seen_ago' => $seenAgo];
+}
