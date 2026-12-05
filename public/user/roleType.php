@@ -180,48 +180,8 @@ $roles = hr_all("SELECT * FROM roles ORDER BY created_at DESC");
 </div>
 
 <!-- Edit Modal -->
-<div id="editModal"
-     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 opacity-0 transition-opacity duration-300" data-ui-modal aria-labelledby="editModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div id="editModalContent"
-       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-all duration-300">
-    <h2 class="ui-modal-header text-lg font-bold mb-4" id="editModalTitle">Edit Role</h2>
-    <form method="POST" class="space-y-3">
-      <input type="hidden" name="role_id" id="edit_role_id">
-      <div>
-        <label for="edit_name" class="hr-label">Name</label>
-        <input type="text" name="name" id="edit_name" class="hr-input" required>
-      </div>
-      <div>
-        <label for="edit_description" class="hr-label">Description</label>
-        <textarea name="description" id="edit_description" class="hr-input"></textarea>
-      </div>
-      <div class="ui-modal-footer flex justify-end space-x-2 pt-3">
-        <button type="button" onclick="closeEditModal()"
-                class="ui-button ui-button-secondary" data-ui-modal-close>Cancel</button>
-        <button type="submit" name="update_role"
-                class="ui-button ui-button-primary">Save</button>
-      </div>
-    </form>
-  </div>
-</div>
 
 <!-- Delete Modal -->
-<div id="deleteModal"
-     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 opacity-0 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div id="deleteModalContent"
-       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-all duration-300">
-    <h2 class="ui-modal-header text-lg font-bold mb-4" id="deleteModalTitle">Delete role?</h2>
-    <p class="mb-6 text-gray-600">
-      The selected role will be permanently deleted. Continue?
-    </p>
-    <div class="ui-modal-footer flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()"
-              class="ui-button ui-button-secondary" data-ui-modal-close type="button">Cancel</button>
-      <a id="confirmDeleteBtn" href="#" data-hr-post
-         class="ui-button ui-button-danger">Delete</a>
-    </div>
-  </div>
-</div>
 </div>
 <script>
   // ---------- EDIT MODAL ----------
@@ -298,6 +258,46 @@ function openDeleteModal(roleId) {
 
 
 <?php hr_shell_close(); ?>
+<div id="deleteModal"
+     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 opacity-0 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div id="deleteModalContent"
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-all duration-300">
+    <h2 class="ui-modal-header text-lg font-bold mb-4" id="deleteModalTitle">Delete role?</h2>
+    <p class="mb-6 text-gray-600">
+      The selected role will be permanently deleted. Continue?
+    </p>
+    <div class="ui-modal-footer flex justify-end space-x-3">
+      <button onclick="closeDeleteModal()"
+              class="ui-button ui-button-secondary" data-ui-modal-close type="button">Cancel</button>
+      <a id="confirmDeleteBtn" href="#" data-hr-post
+         class="ui-button ui-button-danger">Delete</a>
+    </div>
+  </div>
+</div>
+<div id="editModal"
+     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 opacity-0 transition-opacity duration-300" data-ui-modal aria-labelledby="editModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div id="editModalContent"
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-90 transition-all duration-300">
+    <h2 class="ui-modal-header text-lg font-bold mb-4" id="editModalTitle">Edit Role</h2>
+    <form method="POST" class="space-y-3">
+      <input type="hidden" name="role_id" id="edit_role_id">
+      <div>
+        <label for="edit_name" class="hr-label">Name</label>
+        <input type="text" name="name" id="edit_name" class="hr-input" required>
+      </div>
+      <div>
+        <label for="edit_description" class="hr-label">Description</label>
+        <textarea name="description" id="edit_description" class="hr-input"></textarea>
+      </div>
+      <div class="ui-modal-footer flex justify-end space-x-2 pt-3">
+        <button type="button" onclick="closeEditModal()"
+                class="ui-button ui-button-secondary" data-ui-modal-close>Cancel</button>
+        <button type="submit" name="update_role"
+                class="ui-button ui-button-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
 </div>
 </body>
 </html>

@@ -173,28 +173,6 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
 </div>
 
 <!-- ✅ Disconnect Confirmation Modal -->
-<div id="deleteModal"
-     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div id="deleteModalContent"
-       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
-    <h2 class="ui-modal-header text-xl font-bold mb-4 text-gray-800 text-center" id="deleteModalTitle">Disconnect Discord Account?</h2>
-    <p id="deleteMessage" class="mb-6 text-gray-600 text-center leading-relaxed">
-      You’re about to disconnect your Discord account from Atiera HR.<br>
-      Once disconnected, you will <strong>no longer receive shift updates or notifications</strong> on Discord.
-    </p>
-
-    <div class="ui-modal-footer flex justify-center space-x-4">
-      <button onclick="closeDeleteModal()"
-              class="ui-button ui-button-secondary" data-ui-modal-close type="button">
-        No, Keep Connected
-      </button>
-      <a id="confirmDeleteBtn" href="#" data-hr-post
-         class="ui-button ui-button-danger">
-        Yes, Disconnect
-      </a>
-    </div>
-  </div>
-</div>
 
 <!-- ✅ Toast Notification -->
 <div id="toast"
@@ -262,6 +240,28 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
 </style>
 
         <?php hr_shell_close(); ?>
+<div id="deleteModal"
+     class="ui-modal fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50 transition-opacity duration-300" data-ui-modal aria-labelledby="deleteModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div id="deleteModalContent"
+       class="ui-modal-panel bg-white rounded-lg shadow-lg w-96 p-6 transform scale-95 opacity-0 transition-all duration-300">
+    <h2 class="ui-modal-header text-xl font-bold mb-4 text-gray-800 text-center" id="deleteModalTitle">Disconnect Discord Account?</h2>
+    <p id="deleteMessage" class="mb-6 text-gray-600 text-center leading-relaxed">
+      You’re about to disconnect your Discord account from Atiera HR.<br>
+      Once disconnected, you will <strong>no longer receive shift updates or notifications</strong> on Discord.
+    </p>
+
+    <div class="ui-modal-footer flex justify-center space-x-4">
+      <button onclick="closeDeleteModal()"
+              class="ui-button ui-button-secondary" data-ui-modal-close type="button">
+        No, Keep Connected
+      </button>
+      <a id="confirmDeleteBtn" href="#" data-hr-post
+         class="ui-button ui-button-danger">
+        Yes, Disconnect
+      </a>
+    </div>
+  </div>
+</div>
 </div>
 </body>
 </html>

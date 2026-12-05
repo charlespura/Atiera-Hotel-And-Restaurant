@@ -428,61 +428,6 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
         </div>
 
         <!-- Camera Modal -->
-        <div id="cameraModal" data-ui-modal role="dialog" aria-modal="true" aria-labelledby="cameraModalTitle" tabindex="-1"
-             class="ui-modal fixed inset-0 flex items-center justify-center bg-black/70 hidden z-50 px-4 backdrop-blur-sm">
-          <div class="ui-modal-panel bg-white rounded-2xl p-6 w-full max-w-lg relative shadow-2xl">
-            <!-- Modal Header -->
-            <div class="ui-modal-header flex items-center justify-between gap-3 mb-4">
-              <h3 id="cameraModalTitle" class="text-xl font-bold text-gray-900">Capture Profile Image</h3>
-              <button type="button" id="closeCamera" data-ui-modal-close aria-label="Close camera"
-                      class="ui-icon-button ui-modal-close">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <!-- Camera Feed -->
-            <div class="relative mb-4">
-              <video id="cameraVideo" autoplay
-                     class="w-full h-64 sm:h-80 rounded-xl object-cover bg-gray-100 shadow-inner"></video>
-              <div id="cameraLiveIndicator" class="hidden absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 text-white bg-black/50 px-3 py-1 rounded-full">
-                <div class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
-                <span class="text-sm">Live</span>
-              </div>
-            </div>
-
-            <canvas id="cameraCanvas" class="hidden"></canvas>
-
-            <p id="cameraStatus" class="text-sm mb-4" role="status" aria-live="polite"></p>
-            <!-- Buttons -->
-            <div class="ui-modal-footer flex flex-col sm:flex-row gap-3">
-           <button type="button" id="snapBtn"
-                      class="ui-button ui-button-primary flex-1">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
-                </svg>
-                Capture Photo
-              </button>
-              <button type="button" id="retakeBtn"
-                      class="ui-button ui-button-secondary flex-1 hidden">
-                Retake
-              </button>
-            </div>
-
-            <!-- Cropper Container -->
-            <div class="mt-6 hidden" id="cropContainer">
-              <p class="text-gray-600 mb-3 text-sm">Adjust the crop area for your profile image:</p>
-              <img id="cropImage" class="w-full rounded-xl shadow-inner max-h-64 object-contain">
-              <div class="flex justify-end gap-3 mt-4">
-                <button type="button" id="cropBtn"
-                        class="ui-button ui-button-primary">
-                  Use This Image
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
 
         <script>
         // Add smooth animations
@@ -862,6 +807,61 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
       <?php endif; ?>
 
     <?php hr_shell_close(); ?>
+        <div id="cameraModal" data-ui-modal role="dialog" aria-modal="true" aria-labelledby="cameraModalTitle" tabindex="-1"
+             class="ui-modal fixed inset-0 flex items-center justify-center bg-black/70 hidden z-50 px-4 backdrop-blur-sm">
+          <div class="ui-modal-panel bg-white rounded-2xl p-6 w-full max-w-lg relative shadow-2xl">
+            <!-- Modal Header -->
+            <div class="ui-modal-header flex items-center justify-between gap-3 mb-4">
+              <h3 id="cameraModalTitle" class="text-xl font-bold text-gray-900">Capture Profile Image</h3>
+              <button type="button" id="closeCamera" data-ui-modal-close aria-label="Close camera"
+                      class="ui-icon-button ui-modal-close">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Camera Feed -->
+            <div class="relative mb-4">
+              <video id="cameraVideo" autoplay
+                     class="w-full h-64 sm:h-80 rounded-xl object-cover bg-gray-100 shadow-inner"></video>
+              <div id="cameraLiveIndicator" class="hidden absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 text-white bg-black/50 px-3 py-1 rounded-full">
+                <div class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+                <span class="text-sm">Live</span>
+              </div>
+            </div>
+
+            <canvas id="cameraCanvas" class="hidden"></canvas>
+
+            <p id="cameraStatus" class="text-sm mb-4" role="status" aria-live="polite"></p>
+            <!-- Buttons -->
+            <div class="ui-modal-footer flex flex-col sm:flex-row gap-3">
+           <button type="button" id="snapBtn"
+                      class="ui-button ui-button-primary flex-1">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                </svg>
+                Capture Photo
+              </button>
+              <button type="button" id="retakeBtn"
+                      class="ui-button ui-button-secondary flex-1 hidden">
+                Retake
+              </button>
+            </div>
+
+            <!-- Cropper Container -->
+            <div class="mt-6 hidden" id="cropContainer">
+              <p class="text-gray-600 mb-3 text-sm">Adjust the crop area for your profile image:</p>
+              <img id="cropImage" class="w-full rounded-xl shadow-inner max-h-64 object-contain">
+              <div class="flex justify-end gap-3 mt-4">
+                <button type="button" id="cropBtn"
+                        class="ui-button ui-button-primary">
+                  Use This Image
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
   </div>
 </body>
 </html>
