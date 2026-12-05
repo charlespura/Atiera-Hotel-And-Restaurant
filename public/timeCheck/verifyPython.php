@@ -2,7 +2,8 @@
 /**
  * Endpoint of the clock-in kiosk (clockinPython.php). JSON in, JSON out.
  *
- *   POST ?action=status   is the Python face service running, how many staff faces are ready; after the
+ *   POST ?action=status   is face recognition turned on (System Health) and the Python service running, how many
+ *                         staff faces are ready; after the
  *                         place check it also sends users.reference_image, so new or changed photos are read
  *   POST ?action=verify   {"frames": {"main", "blink", "move"}}: the Python service checks the live face and
  *                         finds the employee on this computer, no cloud (python/face_service); then this file
@@ -87,6 +88,10 @@ if ($action === 'status') {
     if ($problem !== '') {
         fp_reply(['ok' => true, 'service' => 'not_set_up', 'message' => $problem]);
     }
+    // Turned off on Settings → System Health (app/Support/face_service.php).
+    if (!hr3_face_service_enabled(hr_db_try())) {
+        fp_reply(['ok' => true, 'service' => 'disabled']);
+    }
     if ($geoAllowed) {
         $call = hr3_face_service_call('POST', '/faces/sync', ['users' => hr3_face_reference_users(hr_db())], 10);
     } else {
@@ -141,9 +146,14 @@ if ($jpeg === false || strlen($jpeg) < 1000) {
     fp_reply(['ok' => false, 'type' => 'error', 'code' => 'bad_frame', 'message' => 'No image data received from webcam.'], 400);
 }
 
+if (!hr3_face_service_enabled(hr_db_try())) {
+    fp_reply(['ok' => false, 'type' => 'error', 'code' => 'service_off',
+        'message' => 'Face recognition is turned off. Ask HR to enter your attendance.'], 503);
+}
 $call = hr3_face_service_call('POST', '/verify', ['frames' => $frames, 'users' => hr3_face_reference_users(hr_db())], 45);
 if (!$call['ok']) {
-    fp_reply(['ok' => false, 'type' => 'error', 'code' => 'service_off', 'message' => $call['error']], 503);
+    fp_reply(['ok' => false, 'type' => 'error', 'code' => 'service_off',
+        'message' => 'Face recognition is starting or not responding. Try again in a minute, or ask HR to enter your attendance.'], 503);
 }
 $check = (array) $call['data'];
 

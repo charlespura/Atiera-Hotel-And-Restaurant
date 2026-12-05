@@ -6,6 +6,7 @@ require_once APP_ROOT . '/app/Support/backup.php';
 require_once APP_ROOT . '/app/Support/form_token.php';
 require_once APP_ROOT . '/app/Support/audit.php';
 require_once APP_ROOT . '/app/Support/cron_status.php';
+require_once APP_ROOT . '/app/Support/face_service.php';
 
 error_reporting(E_ALL);
 date_default_timezone_set('Asia/Manila');
@@ -69,6 +70,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['cron_run']
         $_SESSION['cron_flash'] = [$result['ok'], $jobs[$jobKey]['label'] . ($result['ok'] ? ' worked: ' : ' failed: ') . $result['message']];
     }
     header('Location: system_health.php#scheduled-jobs', true, 303);
+    exit;
+}
+
+// Face recognition ON/OFF (app/Support/face_service.php): only a setting. The helper macOS runs in the background
+// (python/face_service/watch.sh) starts or stops Python within a few seconds; this page never runs a program.
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['face_service'] ?? '', ['on', 'off'], true)) {
+    $turnOn = $_POST['face_service'] === 'on';
+    if (!hr_can('system.settings.manage')) {
+        $_SESSION['face_flash'] = [false, 'Only the Super Admin can turn face recognition on or off.'];
+    } else {
+        try {
+            hr3_face_service_set_enabled(hr_db(), $turnOn, (string) ($_SESSION['user_id'] ?? ''));
+            app_audit('system.face_service.' . ($turnOn ? 'on' : 'off'), ['module' => 'settings',
+                'description' => 'Turned face recognition ' . ($turnOn ? 'on' : 'off')]);
+            $_SESSION['face_flash'] = [true, $turnOn
+                ? 'Face recognition turned on. It is ready in a few seconds (the very first start takes a few minutes).'
+                : 'Face recognition turned off. Staff clock-ins go through HR until you turn it on again.'];
+        } catch (Throwable $error) {
+            $_SESSION['face_flash'] = [false, 'Could not save the switch: ' . $error->getMessage()];
+        }
+    }
+    header('Location: system_health.php#face-service', true, 303);
     exit;
 }
 
@@ -155,7 +178,9 @@ foreach ($cronJobs as $jobKey => $job) {
         $cronAlerts[] = 'Scheduled job "' . $job['label'] . '": ' . strtolower($health['text']) . '.';
     }
 }
-$alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['messages'], $cronAlerts);
+$face        = hr3_face_service_state(hr_db_try());
+$faceAlerts  = in_array($face['state'], ['no_helper', 'not_set_up'], true) ? ['Face recognition: ' . $face['text']] : [];
+$alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['messages'], $cronAlerts, $faceAlerts);
 ?>
 
 <?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
@@ -311,6 +336,54 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             <p class="text-xs text-gray-500 mt-3">Daily job: <code>tools/cron/backup_database.php</code>. Copies are encrypted with <?php echo htmlspecialchars(backup_key_source() ?? 'BACKUP_KEY'); ?>; keep that key and a downloaded copy somewhere off this server.</p>
           </div>
         </div>
+
+        <!-- Face recognition ON/OFF (app/Support/face_service.php, python/face_service/watch.sh) -->
+        <?php
+          $faceTone = ['running' => ['hr-badge-success', '🟢 Running'], 'starting' => ['hr-badge-info', '🟡 Starting'],
+                       'stopping' => ['hr-badge-warning', '🟡 Turning off'], 'off' => ['hr-badge-neutral', '🔴 Off'],
+                       'no_helper' => ['hr-badge-danger', '🔴 Not running'], 'not_set_up' => ['hr-badge-danger', '🔴 Not set up']][$face['state']];
+          $faceCanSwitch = hr_can('system.settings.manage');
+        ?>
+        <section id="face-service" class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-4 md:p-6 shadow-sm border border-gray-200 mb-8">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="p-3 bg-slate-600 rounded-xl shadow-sm shrink-0"><i data-lucide="scan-face" class="w-6 h-6 text-white"></i></div>
+              <div>
+                <h2 class="hr-card-title mb-1">Face recognition</h2>
+                <p class="text-sm text-gray-700" data-face-text><?php echo hr_e($face['text']); ?></p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="hr-badge rounded-full <?php echo $faceTone[0]; ?>" data-face-badge><?php echo hr_e($faceTone[1]); ?></span>
+              <?php if ($faceCanSwitch): ?>
+                <form method="post">
+                  <?php echo app_form_token_field(); ?>
+                  <?php if ($face['enabled']): ?>
+                    <button type="submit" name="face_service" value="off" class="ui-button ui-button-secondary"
+                            data-ui-confirm="Turn face recognition off?"
+                            data-ui-confirm-message="Staff will not be able to clock in by face. HR enters their attendance until you turn it on again."
+                            data-ui-confirm-accept="Turn off" data-ui-confirm-tone="danger">Turn off</button>
+                  <?php else: ?>
+                    <button type="submit" name="face_service" value="on" class="ui-button ui-button-primary">Turn on</button>
+                  <?php endif; ?>
+                </form>
+              <?php endif; ?>
+            </div>
+          </div>
+          <?php if (!empty($_SESSION['face_flash'])): [$flashOk, $flashText] = $_SESSION['face_flash']; unset($_SESSION['face_flash']); ?>
+            <p class="hr-alert <?php echo $flashOk ? 'hr-alert-success' : 'hr-alert-danger'; ?> mt-4" role="status"><?php echo hr_e($flashText); ?></p>
+          <?php endif; ?>
+          <?php if (!$face['helper']): ?>
+            <div class="hr-alert hr-alert-warning mt-4 text-sm">
+              <p class="font-medium mb-1">One-time setup: the background helper is not running<?php echo $face['helper_seen_ago'] !== null ? ' (last seen ' . hr_e(app_status_ago($face['helper_seen_ago'])) . ')' : ''; ?>.</p>
+              <p>The switch works through a small helper that this Mac starts by itself when you sign in. Install it once in Terminal; after that you never need Terminal for face recognition:</p>
+              <p class="mt-1"><code>python/face_service/install-autostart.sh</code></p>
+            </div>
+          <?php elseif (!$faceCanSwitch): ?>
+            <p class="text-xs text-gray-500 mt-3">Only the Super Admin can turn it on or off.</p>
+          <?php endif; ?>
+          <p class="text-xs text-gray-500 mt-3">Runs on this computer only. Log: <code>storage/logs/face_service.log</code>.</p>
+        </section>
 
         <!-- Scheduled jobs (app/Support/cron_status.php): last run of each tools/cron job; Run now for the Super Admin -->
         <?php
@@ -514,6 +587,14 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
                   moduleSection.innerHTML = newModuleSection.innerHTML;
                 }
                 
+                // Face recognition card: Starting → Running shows without reloading
+                const faceSection = document.querySelector('#face-service');
+                const newFaceSection = doc.querySelector('#face-service');
+                const confirmOpen = document.querySelector('#ui-confirm-delete:not(.hidden)'); // its button replays the card's button
+                if(faceSection && newFaceSection && !confirmOpen && !faceSection.contains(document.activeElement)) {
+                  faceSection.innerHTML = newFaceSection.innerHTML;
+                }
+
                 // Update last updated time
                 const newLastUpdated = doc.querySelector('#lastUpdated');
                 if(newLastUpdated){

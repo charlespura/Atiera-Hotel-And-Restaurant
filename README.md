@@ -662,15 +662,19 @@ Scheduled email processing now runs as `php tools/cron/email_notifications.php`;
 
 ### Python face service
 
-The **Face Recognition** tab, the sign-in page's "Face recognition" link and the clock-in shortcuts open `timeCheck/clockinPython.php`, which needs the service in `python/face_service/` to be running:
+The **Face Recognition** tab, the sign-in page's "Face recognition" link and the clock-in shortcuts open `timeCheck/clockinPython.php`, which needs the service in `python/face_service/` to be running.
+
+**Turning it on and off.** The Super Admin uses the **Face recognition** card on Settings → System Health (Turn on / Turn off, with a 🟢/🔴 status). The page only saves the switch (`face_service_enabled` in `system_settings`); it never starts a program itself, because Apache runs as another user (`daemon`) that cannot use the service's `.venv`. A small helper, `python/face_service/watch.sh`, does the starting and stopping. macOS runs it in the background whenever you are signed in. It checks the switch every 5 seconds through `tools/face_service_switch.php` and starts `start.sh` or stops the service to match. Install the helper once:
 
 ```sh
-python/face_service/start.sh
+python/face_service/install-autostart.sh     # once; uninstall-autostart.sh removes it
 ```
+
+After that nobody needs Terminal. The switch is ON unless someone turns it off, so the service also starts after a restart. While it is off, the kiosk says so and staff ask HR to enter the attendance. Output goes to `storage/logs/face_service.log`. Running `python/face_service/start.sh` by hand in Terminal still works too.
 
 The first run creates `.venv`, installs the packages (FastAPI, Uvicorn, MediaPipe, which brings OpenCV and NumPy) and downloads three model files (about 43 MB) into `python/face_service/models/`. It also downloads MediaPipe's browser files (about 10 MB) into `public/assets/vendor/mediapipe/`, so the clock-in page loads them from this computer instead of from the internet; until then the page uses the internet copy. Each download is checked against its SHA-256, and none of these files are in git. After that it starts in a few seconds. Running it again while it is already running just says so.
 
-It listens on `127.0.0.1:5001` only and reads `.env`: `FACE_SERVICE_TOKEN` (a random secret of at least 24 characters that PHP sends with every request) and, optionally, `FACE_SERVICE_URL` and `FACE_MATCH_THRESHOLD` (default 0.40). When the service is off, the page says so and links to the regular `clockin.php`.
+It listens on `127.0.0.1:5001` only and reads `.env`: `FACE_SERVICE_TOKEN` (a random secret of at least 24 characters that PHP sends with every request) and, optionally, `FACE_SERVICE_URL` and `FACE_MATCH_THRESHOLD` (default 0.40). When the service is turned off or not running, the kiosk says so and asks staff to have HR enter the attendance.
 
 | Model | Job | Licence |
 |---|---|---|

@@ -52,7 +52,7 @@
     var landmarker = null;      // its Face Landmarker
     var painter = null;
     var lastStamp = 0;
-    var service = 'checking';   // checking | on | off | not_set_up
+    var service = 'checking';   // checking | on | off (not responding) | disabled (switched off) | not_set_up
     var facesReady = false;
     var busy = false;           // a check is running or its result card is showing
     var resultTimer = null;
@@ -126,7 +126,7 @@
         no_blink: 'Live check failed', no_turn: 'Live check failed', eyes_closed: 'Live check failed',
         different_person: 'Live check failed', same_photo: 'Live check failed', no_face: 'No face found',
         many_faces: 'One person at a time', too_far: 'Too far from the camera', bad_frame: 'Camera problem',
-        location: 'Location check needed', too_many: 'Too many tries', service_off: 'Face service is off',
+        location: 'Location check needed', too_many: 'Too many tries', service_off: 'Face recognition is off',
         no_employee: 'No employee record', engine_error: 'Please try again'
     };
 
@@ -179,16 +179,23 @@
         }).then(function (res) { return res.json(); }).then(function (data) {
             service = data.service || 'off';
             // There is no other kiosk: when the service is off, HR enters the attendance (Time & Attendance → Manual entry).
-            var fallback = ' Until then, ask HR to enter the attendance.';
+            // The Super Admin turns it on or off on Settings → System Health.
+            var admin = ' An administrator can turn it on in Settings → System Health.';
             if (service === 'not_set_up') {
                 facesReady = false;
-                setChip('Face service not set up', 'off');
-                setBanner('⚠️ The Python face service is not set up: ' + escapeHtml(data.message) + fallback, 'off');
+                setChip('Face recognition not set up', 'off');
+                setBanner('⚠️ Face recognition is not set up: ' + escapeHtml(data.message)
+                    + ' Ask HR to enter your attendance.', 'off');
+            } else if (service === 'disabled') {
+                facesReady = false;
+                setChip('Face recognition off', 'off');
+                setBanner('⚠️ Face recognition is turned off. Ask HR to enter your attendance.' + admin, 'off');
+                statusTimer = setTimeout(checkService, 15000);
             } else if (service === 'off') {
                 facesReady = false;
-                setChip('Face service off', 'off');
-                setBanner('⚠️ The Python face service is off. Start it in Terminal with '
-                    + '<code>python/face_service/start.sh</code>.' + fallback, 'off');
+                setChip('Face recognition starting…', 'wait');
+                setBanner('⏳ Face recognition is starting or not responding. Try again in a minute, '
+                    + 'or ask HR to enter your attendance.' + admin, 'off');
                 statusTimer = setTimeout(checkService, 8000);
             } else {
                 var faces = data.faces || {};
@@ -339,7 +346,8 @@
         snap.disabled = !on;
         hint.textContent = busy ? 'Checking your face…'
             : on ? 'All set. Press the button or Enter.'
-            : service === 'off' || service === 'not_set_up' ? 'The face service has to be running first.'
+            : service === 'disabled' ? 'Face recognition is turned off. Ask HR to enter your attendance.'
+            : service === 'off' || service === 'not_set_up' ? 'Face recognition is not ready yet.'
             : 'The button turns green when the three steps are done.';
     }
 
@@ -557,7 +565,7 @@
             clearTimeout(slow);
             console.error(error);
             placeholder.classList.add('is-error');
-            placeholderText.textContent = 'The face model could not load. Check the internet connection, or run python/face_service/start.sh once.';
+            placeholderText.textContent = 'The face model could not load. Check the internet connection, or ask an administrator to turn on face recognition once (Settings → System Health) so this computer keeps its own copy.';
             setStatus('Face model could not load', 'bad');
         });
     }
