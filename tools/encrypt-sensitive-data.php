@@ -1,6 +1,6 @@
 <?php
 /**
- * Encrypts existing plain-text government ID numbers, bank account numbers and applicant ID numbers.
+ * Encrypts existing plain-text government ID numbers, bank account numbers, applicant ID numbers and 2FA secrets.
  *
  *   php tools/encrypt-sensitive-data.php --init   create HR_DATA_KEY in .env if it is missing, then encrypt
  *   php tools/encrypt-sensitive-data.php          encrypt (the key must already exist)
@@ -42,6 +42,7 @@ $targets = [
     ['employee_government_ids', 'employee_id', ['sss_no', 'philhealth_no', 'pagibig_no', 'tin']],
     ['employee_bank_accounts', 'employee_id', ['account_no']],
     ['applicant_documents', 'document_id', ['id_number']],
+    ['users', 'user_id', ['two_factor_secret']], // authenticator app secrets (app_auth_secret_store() in login_security.php)
 ];
 $total = 0;
 foreach ($targets as [$table, $key, $columns]) {

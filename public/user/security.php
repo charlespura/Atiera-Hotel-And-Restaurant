@@ -44,7 +44,7 @@ if (hr_is_post() && $ready) {
                 if (!$user['two_factor_enabled']) {
                     require_once APP_ROOT . '/lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
                     $secret = (new PHPGangsta_GoogleAuthenticator())->createSecret(32);
-                    app_auth_exec($db, 'UPDATE users SET two_factor_secret = ?, two_factor_enabled = 0, two_factor_last_step = NULL WHERE user_id = ?', [$secret, $me]);
+                    app_auth_exec($db, 'UPDATE users SET two_factor_secret = ?, two_factor_enabled = 0, two_factor_last_step = NULL WHERE user_id = ?', [app_auth_secret_store($secret), $me]);
                 }
                 break;
             case '2fa_cancel':
@@ -53,7 +53,7 @@ if (hr_is_post() && $ready) {
                 }
                 break;
             case '2fa_confirm':
-                $step = !$user['two_factor_enabled'] && $user['two_factor_secret'] ? app_auth_totp_step((string) $user['two_factor_secret'], hr_in('code')) : null;
+                $step = !$user['two_factor_enabled'] && $user['two_factor_secret'] ? app_auth_totp_step(app_auth_secret_read($user['two_factor_secret']), hr_in('code')) : null;
                 if ($step === null) {
                     hr_flash('danger', 'That code did not match. Make sure you scanned the code on this page and use the newest 6 digits.');
                     break;
@@ -133,6 +133,9 @@ if (hr_is_post() && $ready) {
 }
 
 $user = app_auth_one($db, 'SELECT username, email, two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?', [$me]) ?? [];
+if (!empty($user['two_factor_secret'])) {
+    $user['two_factor_secret'] = app_auth_secret_read($user['two_factor_secret']); // shown during setup only
+}
 $twoFactorOn = !empty($user['two_factor_enabled']);
 $settingUp = !$twoFactorOn && !empty($user['two_factor_secret']) && !$isDemo;
 $recoveryLeft = $twoFactorOn ? (int) (app_auth_one($db, 'SELECT COUNT(*) AS n FROM user_recovery_codes WHERE user_id = ? AND used = 0', [$me])['n'] ?? 0) : 0;
