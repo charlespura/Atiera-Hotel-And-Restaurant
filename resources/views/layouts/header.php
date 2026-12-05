@@ -161,20 +161,14 @@ if ($hrExportReport): ?>
     <!-- Enhanced Notification Bell -->
     <div class="relative" id="notificationContainer">
       <button id="notifBell" type="button" aria-label="Notifications" aria-controls="notifDropdown" aria-expanded="false" class="header-icon-button relative p-1.5 sm:p-2.5 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300 group">
-        <div class="relative">
-          <!-- Bell Icon -->
+        <span class="notification-bell-glyph" aria-hidden="true">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 group-hover:text-gray-800 transition-all duration-300 group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
           </svg>
-          
-          <!-- Notification count badge -->
-          <span id="notifCount" class="absolute -top-1.5 -right-1.5 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs rounded-full min-w-[18px] sm:min-w-[20px] h-4 sm:h-5 px-1 flex items-center justify-center font-bold shadow-lg transform transition-all duration-300 scale-0 opacity-0 z-10 ring-1 sm:ring-2 ring-white text-[10px] sm:text-xs">0</span>
-          
-          <!-- Ping animation -->
-          <span id="notifPing" class="absolute -top-1.5 -right-1.5 w-4 h-4 sm:w-5 sm:h-5 opacity-0">
-            <span class="absolute inset-0 rounded-full bg-red-400 animate-ping opacity-75"></span>
-          </span>
-        </div>
+        </span>
+        <!-- Badge sits on the button corner so a large count never covers the bell. -->
+        <span id="notifPing" class="notification-bell-ping opacity-0" aria-hidden="true"><span class="absolute inset-0 rounded-full bg-red-400 animate-ping opacity-75"></span></span>
+        <span id="notifCount" class="notification-bell-count absolute bg-gradient-to-r from-red-500 to-red-600 text-white text-xs rounded-full min-w-[18px] sm:min-w-[20px] h-4 sm:h-5 px-1 flex items-center justify-center font-bold shadow-lg transform transition-all duration-300 scale-0 opacity-0 z-10 ring-1 sm:ring-2 ring-white text-[10px] sm:text-xs">0</span>
         
         <!-- Tooltip - hidden on mobile -->
         <span class="hidden sm:block absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 bg-gray-900 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 shadow-lg">
@@ -269,8 +263,8 @@ if ($hrExportReport): ?>
       <div id="userDropdown" class="account-menu absolute right-0 top-full mt-2 w-56 sm:w-64 z-50 hidden">
         <div class="bg-white rounded-lg sm:rounded-xl shadow-2xl border border-gray-200 py-1 sm:py-2 transform transition-all duration-200">
           
-          <!-- User header in dropdown (visible on all devices) -->
-          <div class="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-100">
+          <!-- Keep the identity header on mobile, where the trigger hides the user details. -->
+          <div class="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-100 md:hidden">
             <div class="flex items-center gap-2 sm:gap-3">
               <img src="<?= app_url() ?>/<?php echo htmlspecialchars($profileImage); ?>"
                    alt="profile" 
@@ -350,20 +344,36 @@ if ($hrExportReport): ?>
               </div>
             </a>
 
-            <!-- Appearance (assets/js/theme.js listens for changes on [data-theme-select]) -->
-            <label class="account-theme-setting flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group cursor-pointer">
+            <!-- Appearance (assets/js/theme.js keeps the custom picker and theme preference in sync). -->
+            <div class="account-theme-setting flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="monitor" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
               </div>
-              <div class="min-w-0 flex-1">
-                <span class="font-medium">Appearance</span>
-                <select data-theme-select aria-label="Color theme" class="account-theme-select">
+              <span class="font-medium whitespace-nowrap flex-shrink-0">Appearance</span>
+              <div class="account-theme-picker" data-theme-picker>
+                <button type="button" class="account-theme-trigger" data-theme-picker-toggle aria-haspopup="listbox"
+                        aria-controls="accountThemeOptions" aria-expanded="false" aria-label="Color theme: System">
+                  <span data-theme-current>System</span>
+                  <i data-lucide="chevron-down" aria-hidden="true"></i>
+                </button>
+                <div class="account-theme-options" id="accountThemeOptions" role="listbox" aria-label="Color theme" hidden>
+                  <button type="button" class="account-theme-option" role="option" aria-selected="false" tabindex="-1" data-theme-choice="light">
+                    <span>Light mode</span><span class="account-theme-check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="account-theme-option" role="option" aria-selected="false" tabindex="-1" data-theme-choice="dark">
+                    <span>Dark mode</span><span class="account-theme-check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="account-theme-option" role="option" aria-selected="true" tabindex="-1" data-theme-choice="system">
+                    <span>System</span><span class="account-theme-check" aria-hidden="true">✓</span>
+                  </button>
+                </div>
+                <select data-theme-select class="account-theme-native-select" aria-hidden="true" tabindex="-1" hidden>
                   <option value="light">Light mode</option>
                   <option value="dark">Dark mode</option>
                   <option value="system" selected>System</option>
                 </select>
               </div>
-            </label>
+            </div>
 
             <?php include APP_ROOT . '/resources/views/partials/google-translate.php'; ?>
           </div>
@@ -394,9 +404,24 @@ if ($hrExportReport): ?>
 <!-- Custom Scrollbar Styles -->
 <style>
 /* Notification panel: palette tokens keep light surfaces and text consistent. */
-.account-theme-select { display: block; width: 100%; margin: 2px 0 0 -4px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--muted, #68758b); font-size: 12px; cursor: pointer; }
-.account-theme-select option { background: var(--surface); color: var(--text); }
-.account-theme-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#notifBell { overflow: visible; }
+#notifBell .notification-bell-glyph { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; }
+#notifBell #notifCount { top: -9px; right: -5px; z-index: 4; height: 20px; min-width: 20px; padding: 0 4px; line-height: 1; white-space: nowrap; }
+#notifBell #notifPing { position: absolute; top: -9px; right: -5px; z-index: 1; width: 20px; height: 20px; pointer-events: none; }
+.account-theme-picker { position: relative; flex: 0 0 auto; }
+.account-theme-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; min-height: 34px; padding: 6px 7px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 550; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+.account-theme-trigger:hover, .account-theme-trigger[aria-expanded="true"] { border-color: var(--accent); background: var(--surface-muted); }
+.account-theme-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.account-theme-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.account-theme-trigger svg { width: 14px; height: 14px; color: var(--muted); transition: transform .15s ease; }
+.account-theme-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.account-theme-options { position: absolute; right: 0; bottom: calc(100% + 7px); z-index: 120; width: 196px; padding: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 14px 34px rgba(23, 36, 59, .2), 0 3px 9px rgba(23, 36, 59, .08); }
+.account-theme-options[hidden] { display: none; }
+.account-theme-option { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 38px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.account-theme-option:hover, .account-theme-option[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+.account-theme-check { visibility: hidden; color: var(--accent); font-size: 15px; font-weight: 700; }
+.account-theme-option[aria-selected="true"] .account-theme-check { visibility: visible; }
+.account-theme-native-select { display: none; }
 #notifDropdown {
   width: min(420px, calc(100vw - 24px));
   max-height: min(640px, calc(100dvh - 150px));
@@ -908,6 +933,8 @@ function updateNotificationBadge(count) {
   if (!notifCount || !notifPing) return;
   
   notifCount.textContent = count > 99 ? '99+' : count;
+  const bell = document.getElementById('notifBell');
+  if (bell) bell.setAttribute('aria-label', count > 0 ? `Notifications, ${count} unread` : 'Notifications');
   
   if (count > 0) {
     notifCount.classList.remove('scale-0', 'opacity-0');

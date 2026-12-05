@@ -2055,6 +2055,7 @@ function flyTo(target, distance = 26) {
 }
 function showWholeFloor(animate = true) {
   following = null;
+  selectPerson(null);
   atWhole = true;
   setActiveZone(null);
   const view = wholeView();

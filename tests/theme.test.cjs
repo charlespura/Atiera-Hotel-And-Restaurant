@@ -81,6 +81,7 @@ function browser(options = {}) {
         if (selector === '[data-theme-select]') return selections;
         if (selector === '[data-theme-label]') return labels;
         if (selector === '[data-theme-icon]') return icons;
+        if (selector.startsWith('[data-theme-picker')) return [];
         return controls;
     };
     Object.defineProperty(document, 'cookie', {

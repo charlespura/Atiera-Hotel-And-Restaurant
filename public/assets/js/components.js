@@ -255,11 +255,13 @@
     var question = control.getAttribute('data-ui-confirm');
     dialog.querySelector('#ui-confirm-delete-title').textContent = question || 'Delete record?';
     // Optional: data-ui-confirm-message, data-ui-confirm-accept (button label) and
-    // data-ui-confirm-tone="primary" for confirmations that do not delete anything.
+    // data-ui-confirm-tone="primary" or "success" for non-destructive confirmations.
     dialog.querySelector('[data-ui-confirm-message]').textContent = control.getAttribute('data-ui-confirm-message') || 'The selected record will be permanently deleted. You can cancel to keep it.';
     var accept = dialog.querySelector('[data-ui-confirm-accept]');
     accept.textContent = control.getAttribute('data-ui-confirm-accept') || 'Delete';
-    accept.className = 'ui-button ' + (control.getAttribute('data-ui-confirm-tone') === 'primary' ? 'ui-button-primary' : 'ui-button-danger');
+    var tone = control.getAttribute('data-ui-confirm-tone');
+    var toneClass = tone === 'success' ? 'ui-button-success' : (tone === 'primary' ? 'ui-button-primary' : 'ui-button-danger');
+    accept.className = 'ui-button ' + toneClass;
     accept.disabled = false;
     accept.onclick = function () {
       accept.disabled = true;

@@ -101,7 +101,6 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
 </head>
 
 <body class="auth-page">
-<?php include_once APP_ROOT . '/resources/views/partials/accessibility-menu.php'; ?>
 <?php include_once APP_ROOT . '/resources/views/partials/cookie-notice.php'; ?>
 
   <div class="auth-shell">
@@ -132,9 +131,12 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
       <div class="auth-toolbar">
         <a class="auth-mobile-brand" href="index.php" aria-label="ATIERA home"><img src="picture/logo.png" alt="ATIERA"></a>
         <span class="auth-portal-label">ATIERA WORKSPACE</span>
-        <button id="modeBtn" type="button" class="auth-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Switch color theme" title="Switch color theme">
-          <span data-theme-icon aria-hidden="true">☾</span><span data-theme-label>Dark mode</span>
-        </button>
+        <div class="auth-toolbar-actions">
+          <button id="modeBtn" type="button" class="auth-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Switch color theme" title="Switch color theme">
+            <span data-theme-icon aria-hidden="true">☾</span><span data-theme-label>Dark mode</span>
+          </button>
+          <?php include_once APP_ROOT . '/resources/views/partials/accessibility-menu.php'; ?>
+        </div>
       </div>
       <div class="auth-card-wrap">
         <div id="card" class="card auth-card reveal">

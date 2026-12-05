@@ -165,16 +165,13 @@ body.app-page .app-page-content.attendance-workspace > main > * { margin-block: 
   box-shadow: var(--shadow-panel);
   z-index: 80;
 }
-/* Translate opens inline inside the account menu. While closed it was only transparent, so it
-   still took ~400px of the menu's scroll area (blank space and a scrollbar under Logout). */
-.app-page .account-menu #translatePopup { position: static; width: auto; margin: 4px 8px 0; box-shadow: none; transform: none; }
-.app-page .account-menu #translatePopup.opacity-0 { display: none; }
 .app-page .account-menu :is(.bg-white, .bg-gray-800) { background-color: var(--surface) !important; }
 .app-page .account-menu .bg-gray-700 { background-color: var(--surface-muted) !important; }
 .app-page .account-menu :is(.text-white, .text-gray-300) { color: var(--text) !important; }
 .app-page .account-menu :is(.text-gray-400, .text-gray-500) { color: var(--muted) !important; }
 .app-page .account-menu :is(.border-gray-700, .border-gray-100) { border-color: var(--border) !important; }
 .app-page .account-menu :is(a, button):hover { background-color: var(--surface-muted) !important; }
+.app-page .account-menu .account-theme-option:is(:hover, [aria-selected="true"]) { background-color: var(--accent-soft) !important; color: var(--accent) !important; }
 
 @media (max-width: 1280px) {
   main > .flex.items-center.justify-between.border-b { flex-wrap: wrap; }
@@ -390,7 +387,33 @@ main :is(h2, h3) { letter-spacing: -.02em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.pos-print-receipt { display: none; }
 @media print {
   #headerContainer, .module-nav { display: none !important; }
   body { font-size: 11pt; }
+  @page { margin: 5mm; }
+  body.pos-receipt-page { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; color: #111 !important; font: 9pt/1.35 Arial, sans-serif !important; }
+  body.pos-receipt-page > .pos-app { display: none !important; }
+  body.pos-receipt-page > .pos-print-receipt { display: block !important; width: 72mm; max-width: 100%; margin: 0 auto; padding: 0; color: #111 !important; background: #fff !important; }
+  .pos-receipt-head { display: grid; justify-items: center; gap: 1mm; padding: 0 0 3mm; margin-bottom: 3mm; border-bottom: 1px dashed #555; text-align: center; }
+  .pos-receipt-head strong { font: 700 18pt/1.1 Georgia, serif; letter-spacing: .16em; }
+  .pos-receipt-head span { font-size: 9pt; }
+  .pos-receipt-head b { margin-top: 1mm; font-size: 8pt; letter-spacing: .12em; }
+  .pos-receipt-meta { padding-bottom: 2mm; border-bottom: 1px dashed #888; }
+  .pos-receipt-meta p, .pos-receipt-totals p, .pos-receipt-payment p { display: flex; justify-content: space-between; gap: 3mm; margin: 1.2mm 0; }
+  .pos-receipt-meta p span, .pos-receipt-totals p span, .pos-receipt-payment p span { color: #444; }
+  .pos-receipt-meta strong, .pos-receipt-totals strong, .pos-receipt-payment strong { text-align: right; overflow-wrap: anywhere; }
+  .pos-receipt-items { width: 100%; margin: 3mm 0; border-collapse: collapse; table-layout: fixed; }
+  .pos-receipt-items th, .pos-receipt-items td { padding: 1.7mm 0; border-bottom: 1px dotted #aaa; vertical-align: top; }
+  .pos-receipt-items th { font-size: 8pt; text-transform: uppercase; letter-spacing: .04em; }
+  .pos-receipt-items th:first-child, .pos-receipt-items td:first-child { width: 58%; text-align: left; overflow-wrap: anywhere; }
+  .pos-receipt-items th:nth-child(2), .pos-receipt-items td:nth-child(2) { width: 12%; text-align: center; }
+  .pos-receipt-items th:last-child, .pos-receipt-items td:last-child { width: 30%; text-align: right; white-space: nowrap; }
+  .pos-receipt-items small { display: block; color: #555; font-size: 7.5pt; }
+  .pos-receipt-items .is-void { color: #666; text-decoration: line-through; }
+  .pos-receipt-totals { padding-bottom: 2mm; border-bottom: 1px dashed #888; }
+  .pos-receipt-totals .pos-receipt-grand { padding-top: 1.5mm; margin-top: 2mm; border-top: 1px solid #333; font-size: 11pt; font-weight: 700; }
+  .pos-receipt-payment { padding: 2mm 0; border-bottom: 1px dashed #888; }
+  .pos-print-receipt footer { padding-top: 3mm; text-align: center; font-size: 8pt; }
+  .pos-receipt-head, .pos-receipt-meta, .pos-receipt-items tr, .pos-receipt-totals, .pos-receipt-payment { break-inside: avoid; }
 }

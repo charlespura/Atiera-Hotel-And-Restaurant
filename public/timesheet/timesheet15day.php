@@ -297,7 +297,7 @@ $decideForms = static function (array $p, string $label, string $back) use ($can
             . '<input type="hidden" name="period_start_15" value="' . hr_e($p['period_start_15']) . '"><input type="hidden" name="period_end_15" value="' . hr_e($p['period_end_15']) . '">'
             . '<input type="hidden" name="back" value="' . hr_e($back) . '"><button class="ui-action ' . $class . '" type="submit" name="timesheet_action" value="' . $action . '"'
             . ' data-ui-confirm="' . $verb . ' ' . hr_e($label) . '?" data-ui-confirm-message="Every Pending timesheet in this period that you may decide is ' . strtolower($action) . '. Your own and payroll-approved dates are skipped."'
-            . ' data-ui-confirm-accept="' . $verb . ' period">' . $verb . '</button></form>';
+            . ' data-ui-confirm-accept="' . $verb . ' period" data-ui-confirm-tone="' . ($action === 'Approved' ? 'success' : 'danger') . '">' . $verb . '</button></form>';
     }
     return $out;
 };

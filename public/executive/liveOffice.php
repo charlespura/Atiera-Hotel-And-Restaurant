@@ -115,7 +115,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
   /* People's name tags and speech bubbles */
   .lo-tag { pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .lo-name { font-size: 10px; font-weight: 600; line-height: 1; background: rgb(15 23 42 / .74); color: #fff; padding: 3px 6px; border-radius: 6px; white-space: nowrap; opacity: 0; transition: opacity .2s; }
-  .lo.is-zoomed .lo-name, .lo-tag.is-hover .lo-name, .lo-tag.is-selected .lo-name { opacity: 1; }
+  .lo-tag.is-hover .lo-name, .lo-tag.is-selected .lo-name { opacity: 1; }
   .lo-tag.is-selected .lo-name { background: #ca8a04; }
   .lo-bubble { position: relative; max-width: 190px; font-size: 11px; font-weight: 500; line-height: 1.3; text-align: center; color: #0f172a; background: #fff; border: 1px solid #dbe2ea; border-radius: 10px; padding: 5px 9px; box-shadow: 0 3px 10px rgb(15 23 42 / .16); }
   .lo-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; background: inherit; border-right: 1px solid #dbe2ea; border-bottom: 1px solid #dbe2ea; transform: translateX(-50%) rotate(45deg); }
