@@ -28,7 +28,7 @@ header('Referrer-Policy: no-referrer');
 <script src="<?= hr_e($asset('assets/vendor/qrcode/qrcode-generator.js')) ?>" defer></script>
 <script src="<?= hr_e($asset('assets/js/kiosk.js')) ?>" defer></script>
 </head>
-<body class="kiosk" data-api="<?= hr_e(app_url('/kiosk/api.php')) ?>" data-logo="<?= hr_e(app_url('/picture/logo2.png')) ?>">
+<body class="kiosk" data-api="<?= hr_e(app_url('/kiosk/api.php')) ?>" data-logo="<?= hr_e(app_url('/picture/logo2.png')) ?>" data-brand="<?= hr_e($asset('picture/logo.png')) ?>">
   <div class="k-app" id="kiosk" aria-live="polite">
     <div class="k-loading"><img src="<?= hr_e(app_url('/picture/logo2.png')) ?>" alt="" width="44" height="56"><p>Starting…</p></div>
   </div>

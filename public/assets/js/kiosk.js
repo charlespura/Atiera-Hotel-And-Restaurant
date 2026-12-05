@@ -11,6 +11,7 @@
     var root = document.getElementById('kiosk');
     var API = document.body.dataset.api;
     var LOGO = document.body.dataset.logo;
+    var BRAND = document.body.dataset.brand;
     var IDLE_MS = 75000;        // no touch for this long: ask "Are you still there?"
     var IDLE_COUNT = 20;        // seconds on that question before starting over
     var DONE_MS = 45000;        // a finished order or request goes back to the start after this
@@ -233,7 +234,7 @@
         var dishes = menu.filter(function (m) { return m.category === S.cat; }).map(function (m) {
             var q = qtyOf(m.id);
             return '<div class="k-dish' + (q ? ' is-picked' : '') + '">' + (q ? '<span class="k-badge">' + q + '</span>' : '')
-                + '<span class="k-mono" aria-hidden="true">' + esc(m.name.charAt(0)) + '</span><b>' + esc(m.name) + '</b>'
+                + (m.photo ? '<img class="k-dish-photo" src="' + esc(m.photo) + '" alt="" loading="lazy">' : '<span class="k-mono" aria-hidden="true">' + esc(m.name.charAt(0)) + '</span>') + '<b>' + esc(m.name) + '</b>'
                 + (m.description ? '<small>' + esc(m.description) + '</small>' : '')
                 + '<div class="k-dish-foot"><span class="k-price">' + peso(m.price) + '</span>'
                 + '<button class="k-add" type="button" data-add="' + esc(m.id) + '" aria-label="Add ' + esc(m.name) + '"' + (outlet.open ? '' : ' disabled') + '>' + icon('plus') + '</button></div></div>';
@@ -348,7 +349,7 @@
         var chips = [];
         if (S.data.kiosk.takes_food) chips.push('chip1', 'chip2', 'chip4');
         if (S.data.kiosk.takes_rooms) chips.push('chip3');
-        return '<aside class="k-ai" aria-label="' + esc(t('ai_title')) + '"><div class="k-ai-head"><span class="k-orb' + (S.ai.busy ? ' is-busy' : '') + '"></span><span><b>' + t('ai_title') + '</b><small>' + t('ai_sub') + '</small></span>'
+        return '<aside class="k-ai" aria-label="' + esc(t('ai_title')) + '"><div class="k-ai-head"><img class="k-ai-logo' + (S.ai.busy ? ' is-busy' : '') + '" src="' + esc(BRAND || LOGO) + '" alt="ATIÉRA"><span><b>' + t('ai_title') + '</b><small>' + t('ai_sub') + '</small></span>'
             + ('speechSynthesis' in window ? '<button class="k-round' + (S.ai.speak ? ' is-gold' : '') + '" type="button" data-act="ai-speak" aria-pressed="' + S.ai.speak + '" title="' + esc(t('ai_voice')) + '">' + icon('speaker') + '<span class="sr-only">' + t('ai_voice') + '</span></button>' : '')
             + '<button class="k-round" type="button" data-act="ai-close" title="' + esc(t('close')) + '">' + icon('x') + '<span class="sr-only">' + t('close') + '</span></button></div>'
             + '<div class="k-msgs" role="log" aria-live="polite"></div>'
@@ -364,8 +365,8 @@
         box.innerHTML = msgs.map(function (m) { return '<div class="k-msg k-msg-' + m.who + '">' + esc(m.text) + '</div>'; }).join('')
             + (S.ai.busy ? '<div class="k-msg k-msg-bot"><span class="k-typing"><i></i><i></i><i></i></span></div>' : '');
         box.scrollTop = box.scrollHeight;
-        var orb = root.querySelector('.k-ai .k-orb');
-        if (orb) orb.classList.toggle('is-busy', S.ai.busy);
+        var logo = root.querySelector('.k-ai .k-ai-logo');
+        if (logo) logo.classList.toggle('is-busy', S.ai.busy);
     }
     function openAi() {
         if (!S.ai.open) { S.ai.open = true; render(); }

@@ -35,6 +35,32 @@ function site_photos(string $ownerType, string $ownerId): array
     return array_map(static fn ($r) => $r + ['url' => site_photo_url($r['file'])], $rows);
 }
 
+/** First photo of each dish: [menu_item_id => url]. Dishes without a photo are left out. */
+function site_menu_photo_urls(array $menuItemIds): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('strval', $menuItemIds))));
+    if (!$ids) {
+        return [];
+    }
+    $urls = [];
+    $rows = hr_all("SELECT owner_id, file FROM site_photos WHERE owner_type = 'menu_item' AND owner_id IN (" . implode(', ', array_fill(0, count($ids), '?')) . ')
+                    ORDER BY sort_order DESC, created_at DESC', $ids);
+    foreach ($rows as $r) {
+        $urls[$r['owner_id']] = site_photo_url($r['file']); // sorted last-to-first, so the first photo wins
+    }
+    return $urls;
+}
+
+/** Small square dish picture for staff pages, or a tile with the dish's first letter when it has no photo. */
+function site_dish_thumb(?string $url, string $name, int $size = 44): string
+{
+    $style = 'width:' . $size . 'px;height:' . $size . 'px';
+    if ($url) {
+        return '<img class="rest-dish-thumb" src="' . hr_e($url) . '" alt="" loading="lazy" style="' . $style . '">';
+    }
+    return '<span class="rest-dish-thumb rest-dish-thumb-empty" aria-hidden="true" style="' . $style . '">' . hr_e(mb_strtoupper(mb_substr($name, 0, 1))) . '</span>';
+}
+
 /**
  * Photos for a room type. A type without photos shows sample photos picked by its name (suite, deluxe or
  * standard), flagged 'sample' so staff know to upload their own.

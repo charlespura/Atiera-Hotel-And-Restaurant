@@ -106,6 +106,15 @@ The sample photos in `public/assets/site/photos/` come from Unsplash under the *
 | room-standard-1.jpg / room-standard-2.jpg | https://images.unsplash.com/photo-1631049307264-da0ec9d70304, https://images.unsplash.com/photo-1566665797739-1674de7a421a |
 | room-deluxe-1.jpg / room-deluxe-2.jpg | https://images.unsplash.com/photo-1618773928121-c32242e63f39, https://images.unsplash.com/photo-1582719478250-c89cae4dc85b |
 | room-suite-1.jpg / room-suite-2.jpg | https://images.unsplash.com/photo-1590490360182-c33d57733427, https://images.unsplash.com/photo-1578683010236-d716f9a3f461 |
+| dish-adobo.jpg | https://unsplash.com/photos/LCaBh7QSGr8 (adobong pork on rice, sample for the chicken adobo) |
+| dish-garlic-rice.jpg | https://unsplash.com/photos/vCNLO20cuwY |
+| dish-grilled-chicken.jpg | https://unsplash.com/photos/T_nI-UhMm5g |
+| dish-halo-halo.jpg | https://unsplash.com/photos/nIdgiEZTqSQ (shaved ice, look-alike: no free halo-halo photo was found) |
+| dish-brewed-coffee.jpg | https://unsplash.com/photos/EVvL-QUu9wE |
+| dish-iced-coffee.jpg | https://unsplash.com/photos/3cOehyE_WyY |
+| dish-mango-shake.jpg | https://unsplash.com/photos/KlVIYmGVRQ8 |
+
+The dish photos are linked to the demo menu items by [20261225_menu_item_photos.sql](../database/migrations/20261225_menu_item_photos.sql) and the demo seed. They are centre-cropped to 1200 × 900.
 
 Fonts in `public/assets/site/fonts/`: Fraunces (Undercase Type) and Manrope (Mikhail Sharanda), both under the SIL Open Font License 1.1.
 
@@ -122,7 +131,7 @@ Migration [20261130_booking_customer_accounts.sql](../database/migrations/202611
 
 ## 6. Try it with the demo accounts
 
-The demo seed (`database/seeds/20261128_core_log2_demo.sql`) adds two photos to each demo room type and one online table request, TBL-DEMO-0002.
+The demo seed (`database/seeds/20261128_core_log2_seed.sql`) adds two photos to each demo room type and one online table request, TBL-DEMO-0002.
 
 1. Open `/booking/` without signing in. Choose dates three days from today for 2 guests, then change to 9 guests: every room shows "Sleeps up to …".
 2. Request the Executive Suite. As **demo.frontdesk**, confirm it in *Reservations → Online requests*.

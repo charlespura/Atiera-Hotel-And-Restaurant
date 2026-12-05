@@ -106,7 +106,7 @@ $status = $mine ? qr_guest_status($mine) : null;
     <p class="site-muted"><?= $target ? 'Ordering by QR code is turned off right now. Please call our staff or the front desk.' : 'The code may be old or damaged. Please ask our staff for help, or call the front desk.' ?></p>
   </section>
 
-<?php elseif ($mine): $lines = $status['lines']; ?>
+<?php elseif ($mine): $lines = $status['lines']; $photos = site_menu_photo_urls(array_column($lines, 'menu_item_id')); ?>
   <section class="site-wrap site-panel site-narrow site-qr-status">
     <p class="site-eyebrow"><?= hr_e($target['label']) ?> · <?= hr_e($target['outlet']['name']) ?></p>
     <h1><?= hr_e($status['label']) ?></h1>
@@ -120,7 +120,7 @@ $status = $mine ? qr_guest_status($mine) : null;
     <?php endif; ?>
     <ul class="site-qr-lines">
       <?php foreach ($lines as $l): $void = ($l['kitchen_status'] ?? '') === 'Void'; ?>
-        <li class="<?= $void ? 'is-void' : '' ?>"><span><b><?= (int) $l['qty'] ?>×</b> <?= hr_e($l['name']) ?><?= $l['notes'] ? '<br><small class="site-muted">' . hr_e($l['notes']) . '</small>' : '' ?><?= $void ? '<br><small class="site-muted">Not available, removed by the restaurant</small>' : '' ?></span>
+        <li class="<?= $void ? 'is-void' : '' ?>"><span class="site-qr-line-dish"><?= isset($photos[$l['menu_item_id']]) ? '<img src="' . hr_e($photos[$l['menu_item_id']]) . '" alt="" loading="lazy">' : '' ?><span><b><?= (int) $l['qty'] ?>×</b> <?= hr_e($l['name']) ?><?= $l['notes'] ? '<br><small class="site-muted">' . hr_e($l['notes']) . '</small>' : '' ?><?= $void ? '<br><small class="site-muted">Not available, removed by the restaurant</small>' : '' ?></span></span>
           <span><?= hr_money((float) $l['qty'] * (float) $l['unit_price']) ?></span></li>
       <?php endforeach; ?>
     </ul>
@@ -149,7 +149,7 @@ $status = $mine ? qr_guest_status($mine) : null;
     </form>
   </section>
 
-<?php else: $menu = qr_menu(); ?>
+<?php else: $menu = qr_menu(); $photos = site_menu_photo_urls(array_column(array_merge([], ...array_values($menu)), 'menu_item_id')); ?>
   <section class="site-wrap site-qr">
     <div class="site-qr-head">
       <p class="site-eyebrow"><?= $type === 'Room service' ? 'In-room dining' : 'Order from your table' ?> · <?= hr_e($target['label']) ?></p>
@@ -179,8 +179,9 @@ $status = $mine ? qr_guest_status($mine) : null;
         <?php $c = 0; foreach ($menu as $cat => $items): ?>
           <h2 class="site-qr-cat" id="cat-<?= $c++ ?>"><?= hr_e($cat) ?></h2>
           <ul class="site-qr-items">
-          <?php foreach ($items as $item): $id = $item['menu_item_id']; ?>
-            <li class="site-qr-item" data-price="<?= hr_e((string) (float) $item['price']) ?>">
+          <?php foreach ($items as $item): $id = $item['menu_item_id']; $photo = $photos[$id] ?? null; ?>
+            <li class="site-qr-item<?= $photo ? ' has-photo' : '' ?>" data-price="<?= hr_e((string) (float) $item['price']) ?>">
+              <?php if ($photo): ?><img class="site-qr-photo" src="<?= hr_e($photo) ?>" alt="<?= hr_e($item['name']) ?>" loading="lazy"><?php endif; ?>
               <div class="site-qr-item-text"><strong><?= hr_e($item['name']) ?></strong>
                 <?= $item['description'] ? '<small class="site-muted">' . hr_e($item['description']) . '</small>' : '' ?>
                 <span class="site-qr-price"><?= hr_money($item['price']) ?></span>
