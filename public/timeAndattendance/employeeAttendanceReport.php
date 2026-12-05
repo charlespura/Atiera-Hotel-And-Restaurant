@@ -24,9 +24,27 @@ function formatHoursWorked($decimalHours) {
 }
 
 /* ---------------- GET FILTER PARAMETERS ---------------- */
-$employeeFilter = isset($_GET['employee']) ? trim($_GET['employee']) : '';
-$startDate = isset($_GET['start']) ? $_GET['start'] : '';
-$endDate = isset($_GET['end']) ? $_GET['end'] : '';
+$employeeFilter = mb_substr(trim((string) ($_GET['employee'] ?? '')), 0, 100);
+$startDate = trim((string) ($_GET['start'] ?? ''));
+$endDate = trim((string) ($_GET['end'] ?? ''));
+// Real dates only (YYYY-MM-DD), the start not after the end, at most a year: a bad link says so instead of an empty PDF.
+$isDate = static function (string $value): bool {
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+    return $date !== false && $date->format('Y-m-d') === $value;
+};
+$reportError = null;
+if (($startDate !== '' && !$isDate($startDate)) || ($endDate !== '' && !$isDate($endDate))) {
+    $reportError = 'Choose valid From and To dates on the Attendance log, then export again.';
+} elseif ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
+    $reportError = 'The From date is after the To date. Fix the dates on the Attendance log, then export again.';
+} elseif ($startDate !== '' && $endDate !== '' && (new DateTimeImmutable($startDate))->diff(new DateTimeImmutable($endDate))->days > 366) {
+    $reportError = 'Export at most one year at a time.';
+}
+if ($reportError !== null) {
+    http_response_code(400);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit($reportError);
+}
 
 /* ---------------- QUERY ATTENDANCE ---------------- */
 $sql = "
@@ -96,8 +114,8 @@ th { background: #f0f0f0; font-size: 9px; }
     <th>Employee</th>
     <th>Username</th>
     <th>Date</th>
-    <th>Clock In</th>
-    <th>Clock Out</th>
+    <th>Clock in</th>
+    <th>Clock out</th>
     <th>Break</th>
     <th>Violation</th>
     <th>Hours</th>
