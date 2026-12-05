@@ -67,6 +67,9 @@ $courses = hr_all(
 );
 $editing = $canManage && $formCourseId !== '' ? hr_one('SELECT * FROM courses WHERE course_id = ?', [$formCourseId]) : null;
 $courseForm = $formValues ?: ($editing ?? []);
+// Values for the edit modal (hr_edit_attrs): Add and Edit fill the same form.
+$courseValues = static fn (array $c): array => ['course_id' => $c['course_id'] ?? '', 'title' => $c['title'] ?? '', 'description' => $c['description'] ?? '',
+    'category' => $c['category'] ?? '', 'passing_score' => (string) ($c['passing_score'] ?? 70), 'status' => $c['status'] ?? 'Draft', 'is_mandatory' => (int) ($c['is_mandatory'] ?? 0)];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -77,7 +80,7 @@ $courseForm = $formValues ?: ($editing ?? []);
 
 <div class="<?= $canManage ? 'hr-split hr-split-form' : '' ?>">
   <section>
-    <?php if ($canManage): ?><div class="flex items-center justify-between gap-4 mb-4"><h2 class="hr-section-title">Course catalog</h2><button class="ui-button ui-button-primary" type="button" id="addCourseButton">Add course</button></div><?php endif; ?>
+    <?php if ($canManage): ?><div class="flex items-center justify-between gap-4 mb-4"><h2 class="hr-section-title">Course catalog</h2><button class="ui-button ui-button-primary" type="button" id="addCourseButton"<?= hr_edit_attrs('courseModal', 'Add course', $courseValues([])) ?>>Add course</button></div><?php endif; ?>
     <div class="hr-grid hr-grid-2">
     <?php foreach ($courses as $c): ?>
       <article class="hr-card">
@@ -92,7 +95,7 @@ $courseForm = $formValues ?: ($editing ?? []);
           <?php elseif ($c['status'] === 'Published' && hr_can('learning.course.enroll')): ?>
             <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="course_id" value="<?= hr_e($c['course_id']) ?>"><button class="ui-action ui-action-edit" name="action" value="enroll">Enroll</button></form>
           <?php endif; ?>
-          <?php if ($canManage): ?><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($c['title']) ?>" title="Edit <?= hr_e($c['title']) ?>" data-edit-course="<?= hr_e(json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) ?>"></button>
+          <?php if ($canManage): ?><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($c['title']) ?>" title="Edit <?= hr_e($c['title']) ?>"<?= hr_edit_attrs('courseModal', 'Edit course: ' . $c['title'], $courseValues($c)) ?>></button>
             <?php if ($c['status'] === 'Published'): ?>
               <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="course_id" value="<?= hr_e($c['course_id']) ?>">
                 <select class="hr-input" name="department_id"><?= hr_department_options('', true) ?></select><button class="ui-action" name="action" value="assign" title="Enroll everyone in the department (blank = all)">Assign</button></form>
@@ -110,56 +113,19 @@ $courseForm = $formValues ?: ($editing ?? []);
 <?php hr_shell_close(); ?>
 </div>
 <?php if ($canManage): ?>
-<div id="courseModal" class="ui-modal-form fixed inset-0 bg-black/50 <?= $formError !== '' ? '' : 'hidden' ?> items-center justify-center z-50" data-ui-modal aria-labelledby="courseModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div class="ui-modal-panel">
-    <h2 class="ui-modal-header" id="courseModalTitle"><?= $formCourseId !== '' ? 'Edit course: ' . hr_e($courseForm['title'] ?? '') : 'Add course' ?></h2>
-    <?php if ($formError !== ''): ?><p class="hr-alert hr-alert-danger" role="alert"><?= hr_e($formError) ?></p><?php endif; ?>
-    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="course_id" id="course_id" value="<?= hr_e($formCourseId) ?>">
-      <label class="hr-field"><span>Title</span><input name="title" id="course_title" required maxlength="200" value="<?= hr_e($courseForm['title'] ?? '') ?>"></label>
-      <label class="hr-field"><span>Description</span><textarea name="description" id="course_description" rows="3"><?= hr_e($courseForm['description'] ?? '') ?></textarea></label>
-      <div class="hr-form-row">
-        <label class="hr-field"><span>Category</span><input name="category" id="course_category" maxlength="64" value="<?= hr_e($courseForm['category'] ?? '') ?>" placeholder="Food safety"></label>
-        <label class="hr-field"><span>Passing score %</span><input type="number" name="passing_score" id="course_passing_score" min="1" max="100" value="<?= hr_e($courseForm['passing_score'] ?? '70') ?>"></label>
-        <label class="hr-field"><span>Status</span><select name="status" id="course_status"><?= hr_options(['Draft', 'Published', 'Archived'], $courseForm['status'] ?? 'Draft') ?></select></label>
-      </div>
-      <label class="hr-check"><input type="checkbox" name="is_mandatory" id="course_is_mandatory" value="1" <?= array_key_exists('is_mandatory', $formValues) ? ($formValues['is_mandatory'] ? 'checked' : '') : (!empty($courseForm['is_mandatory']) ? 'checked' : '') ?>> Required for new hires (auto-enrolled when hired)</label>
-      <div class="ui-modal-footer"><button class="ui-button ui-button-secondary" type="button" data-ui-modal-close onclick="closeCourseModal()">Cancel</button><button class="ui-button ui-button-primary" type="submit">Save course</button></div>
-    </form>
+<?php hr_edit_modal_open('courseModal', $formCourseId !== '' ? 'Edit course: ' . ($courseForm['title'] ?? '') : 'Add course', $formError !== '', $formError); ?>
+<form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="course_id" id="course_id" value="<?= hr_e($formCourseId) ?>">
+  <label class="hr-field"><span>Title</span><input name="title" id="course_title" required maxlength="200" value="<?= hr_e($courseForm['title'] ?? '') ?>"></label>
+  <label class="hr-field"><span>Description</span><textarea name="description" id="course_description" rows="3"><?= hr_e($courseForm['description'] ?? '') ?></textarea></label>
+  <div class="hr-form-row">
+    <label class="hr-field"><span>Category</span><input name="category" id="course_category" maxlength="64" value="<?= hr_e($courseForm['category'] ?? '') ?>" placeholder="Food safety"></label>
+    <label class="hr-field"><span>Passing score %</span><input type="number" name="passing_score" id="course_passing_score" min="1" max="100" value="<?= hr_e($courseForm['passing_score'] ?? '70') ?>"></label>
+    <label class="hr-field"><span>Status</span><select name="status" id="course_status"><?= hr_options(['Draft', 'Published', 'Archived'], $courseForm['status'] ?? 'Draft') ?></select></label>
   </div>
-</div>
-<script>
-function closeCourseModal() { document.getElementById('courseModal').classList.add('hidden'); }
-document.getElementById('addCourseButton').addEventListener('click', function () {
-  const modal = document.getElementById('courseModal');
-  modal.querySelector('form').reset();
-  modal.querySelector('[role="alert"]')?.remove();
-  document.getElementById('courseModalTitle').textContent = 'Add course';
-  document.getElementById('course_id').value = '';
-  document.getElementById('course_title').value = '';
-  document.getElementById('course_description').value = '';
-  document.getElementById('course_category').value = '';
-  document.getElementById('course_passing_score').value = '70';
-  document.getElementById('course_status').value = 'Draft';
-  document.getElementById('course_is_mandatory').checked = false;
-  modal.classList.remove('hidden');
-});
-document.querySelectorAll('[data-edit-course]').forEach(function (button) {
-  button.addEventListener('click', function () {
-    const record = JSON.parse(button.dataset.editCourse);
-    const modal = document.getElementById('courseModal');
-    modal.querySelector('[role="alert"]')?.remove();
-    document.getElementById('courseModalTitle').textContent = 'Edit course: ' + record.title;
-    document.getElementById('course_id').value = record.course_id;
-    document.getElementById('course_title').value = record.title;
-    document.getElementById('course_description').value = record.description || '';
-    document.getElementById('course_category').value = record.category || '';
-    document.getElementById('course_passing_score').value = record.passing_score;
-    document.getElementById('course_status').value = record.status;
-    document.getElementById('course_is_mandatory').checked = Number(record.is_mandatory) === 1;
-    modal.classList.remove('hidden');
-  });
-});
-</script>
+  <label class="hr-check"><input type="checkbox" name="is_mandatory" id="course_is_mandatory" value="1" <?= array_key_exists('is_mandatory', $formValues) ? ($formValues['is_mandatory'] ? 'checked' : '') : (!empty($courseForm['is_mandatory']) ? 'checked' : '') ?>> Required for new hires (auto-enrolled when hired)</label>
+  <?= hr_edit_modal_footer(hr_self(), 'Save course') ?>
+</form>
+<?php hr_edit_modal_close(); ?>
 <?php endif; ?>
 </body>
 </html>
