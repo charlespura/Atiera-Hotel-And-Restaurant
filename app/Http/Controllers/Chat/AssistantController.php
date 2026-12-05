@@ -60,6 +60,11 @@ if (app_idle_expired()) {
     app_idle_end_session();
     app_chatbot_json(['success' => false, 'error' => 'Your session has expired. Please log in again.'], 401);
 }
+// Forced 2FA (security.2fa.required): until it is set up, only the setup page works (bootstrap/app.php). The chatbot
+// reads HR data and confirms changes, so it waits too.
+if (!empty($_SESSION['must_setup_2fa'])) {
+    app_chatbot_json(['success' => false, 'error' => 'Set up two-factor authentication first (Sign-in & security), then use the chatbot.'], 403);
+}
 
 $input = $_POST;
 if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') === 0) {

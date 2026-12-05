@@ -128,6 +128,12 @@ test('expired chatbot sessions are rejected before any chatbot service or provid
     expectStatus(request(t, { allowDatabase: true, sessionData: session({ last_activity: Math.floor(Date.now() / 1000) - 4000 }) }), 401);
 });
 
+test('people who must set up 2FA first cannot use the chatbot (forced 2FA, bootstrap/app.php)', t => {
+    const response = request(t, { sessionData: session({ must_setup_2fa: ['Admin'] }) });
+    expectStatus(response, 403);
+    if (response) assert.match(response.body.error, /two-factor/);
+});
+
 test('chatbot rejects missing and incorrect CSRF tokens', t => {
     for (const fields of [{ message: 'Attendance today' }, { message: 'Attendance today', csrf_token: 'incorrect' }]) {
         const response = request(t, { sessionData: session(), fields });
