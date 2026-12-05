@@ -11,7 +11,7 @@ Built on 2026-11-29. Employees book their annual physical exam (APE) or executiv
 | Reports & billing analytics, CSV / Excel export, print | [public/diagnostics/reports.php](../public/diagnostics/reports.php) |
 | Referral slip, routing slip and signature downloads (checked) | [public/diagnostics/file.php](../public/diagnostics/file.php) |
 | Tables, permissions, sample clinics and packages | [20261208_diagnostic_scheduling.sql](../database/migrations/20261208_diagnostic_scheduling.sql) |
-| Demo requests and demo birth dates / their removal | [20261208_diagnostic_demo.sql](../database/seeds/20261208_diagnostic_demo.sql), [20261208_diagnostic_demo_remove.sql](../database/seeds/20261208_diagnostic_demo_remove.sql) |
+| Demo requests and demo birth dates / their removal | [20261208_diagnostic_seed.sql](../database/seeds/20261208_diagnostic_seed.sql), [20261208_diagnostic_seed_remove.sql](../database/seeds/20261208_diagnostic_seed_remove.sql) |
 | Tests | [tests/diagnostics.test.cjs](../tests/diagnostics.test.cjs) |
 
 Sidebar: **HR4 · Payroll & HCM → Diagnostic Scheduling**. Employees also find it as **Self-Service → Check-ups**, and HR finds it as **Benefits → Diagnostic scheduling**.
@@ -68,7 +68,7 @@ Filters: date from / to on the schedule date ("Date to" earlier than "Date from"
 ```sh
 mysql -u root atiera_db < database/migrations/20261208_diagnostic_scheduling.sql
 # optional demo data (needs the HR demo seed):
-mysql -u root atiera_db < database/seeds/20261208_diagnostic_demo.sql
+mysql -u root atiera_db < database/seeds/20261208_diagnostic_seed.sql
 ```
 
 Both are safe to run more than once. Signed-in users get the new permissions on their next page load, so there is no need to sign out. To try it with the demo accounts (password `Demo@12345`): sign in as `demo.employee` (Ella, Kitchen Steward, Package C) to file a request, then as `demo.admin` (Hana, HR Manager) to approve, endorse and bill it. Hana is also the signatory, so a request Hana files herself must be approved by another admin, and it is signed by the General Manager. Live servers need `MAIL_*` in `.env` for the clinic emails.

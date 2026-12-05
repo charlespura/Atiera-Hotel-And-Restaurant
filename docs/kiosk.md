@@ -91,7 +91,7 @@ The AI helper gets the menu (dishes with short codes M1, M2, …, prices and des
 
 ## Try it with the demo data
 
-1. Import the migration and the demo seed `database/seeds/20261128_core_log2_demo.sql`.
+1. Import the migration and the demo seed `database/seeds/20261128_core_log2_seed.sql`.
 2. As **demo.admin**, open Restaurant → QR orders → Kiosks, add "Lobby kiosk" for the Main restaurant with room requests, and press **Open kiosk**.
 3. Order two adobo meals and an iced coffee for take-out, type a name, send. Scan the QR code with a phone.
 4. As **demo.server**, accept the order in QR orders → Incoming and close the bill in the POS. Mark the dishes Ready in the kitchen display and watch the phone's status page change.

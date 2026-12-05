@@ -149,11 +149,11 @@ test('the module is in the sidebar, tabs, bookmarks, notifications, audit, expor
 });
 
 test('the demo seed and its remove script go together', () => {
-    const seed = read('database/seeds/20261208_diagnostic_demo.sql');
-    const remove = read('database/seeds/20261208_diagnostic_demo_remove.sql');
-    assert.match(seed, /WHERE employee_id LIKE 'demo-emp-%' AND dob IS NULL/, 'only demo people without a birth date get one');
+    const seed = read('database/seeds/20261208_diagnostic_seed.sql');
+    const remove = read('database/seeds/20261208_diagnostic_seed_remove.sql');
+    assert.match(seed, /WHERE employee_id LIKE 'emp-%' AND dob IS NULL/, 'only seeded people without a birth date get one');
     for (const status of ['For Approval', 'Approved - Pending Confirmation', 'Confirmed / Endorsed', 'Completed', 'Billed / Closed', 'Returned']) {
         assert.ok(seed.includes(`'${status}'`), `the demo has a ${status} request`);
     }
-    assert.match(remove, /DELETE FROM diag_requests WHERE request_id LIKE 'demo-diag-%'/);
+    assert.match(remove, /DELETE FROM diag_requests WHERE request_id LIKE 'diag-%'/);
 });

@@ -18,10 +18,10 @@ On this Mac, all of this is **already done**. Repeat it on another computer or s
    - It's safe to run more than once.
    - Then import [database/migrations/20261121_overtime_requests.sql](../database/migrations/20261121_overtime_requests.sql) for HR3 overtime requests, and [database/migrations/20261121_self_service_upgrades.sql](../database/migrations/20261121_self_service_upgrades.sql) for documents, announcements, official business, half-day leave, the 13th-month run and applicant password reset.
    - For performance appraisals (regular employees) import [database/migrations/20261124_performance_appraisals.sql](../database/migrations/20261124_performance_appraisals.sql).
-   - For the Administrative department import [database/migrations/20261121_administrative_module.sql](../database/migrations/20261121_administrative_module.sql), and for its demo data [database/seeds/20261121_administrative_demo.sql](../database/seeds/20261121_administrative_demo.sql) (remove it with `20261121_administrative_demo_remove.sql`, before the main demo remove file).
+   - For the Administrative department import [database/migrations/20261121_administrative_module.sql](../database/migrations/20261121_administrative_module.sql), and for its demo data [database/seeds/20261121_administrative_seed.sql](../database/seeds/20261121_administrative_seed.sql) (remove it with `20261121_administrative_seed_remove.sql`, before the main demo remove file).
    - Run `php tools/encrypt-sensitive-data.php --init` once (with XAMPP: `/Applications/XAMPP/xamppfiles/bin/php tools/encrypt-sensitive-data.php --init`). It adds `HR_DATA_KEY` to `.env` and encrypts stored government ID and bank numbers. Back up that key: without it the numbers cannot be read.
    - **Already imported an earlier copy?** Also import [database/migrations/20261121_rbac_access_fixes.sql](../database/migrations/20261121_rbac_access_fixes.sql). It removes the employee directory from the Recruiter and Training Officer roles. A fresh import of the first file already includes this.
-3. **(Optional) Import the demo data:** [database/seeds/20261120_full_hr_demo.sql](../database/seeds/20261120_full_hr_demo.sql). It adds one account per role plus sample data.
+3. **(Optional) Import the demo data:** [database/seeds/20261120_full_hr_seed.sql](../database/seeds/20261120_full_hr_seed.sql). It adds one account per role plus sample data.
 4. **Make the private upload folder writable** by the web server. Resumes and IDs are stored here, never under `public/`.
    - XAMPP on Mac: `chmod -R 777 storage/private`
    - Linux server: `chown -R www-data storage/private`
@@ -30,7 +30,7 @@ On this Mac, all of this is **already done**. Repeat it on another computer or s
    - Set `MAIL_HOST`, `MAIL_USERNAME` and `MAIL_PASSWORD` in `.env` so emails are sent. On `localhost`, links are shown on screen instead, marked **Local dev mode**.
    - Add a daily cron job: `php tools/cron/hr1_retention.php`. It deletes applications rejected more than a year ago, as promised in the applicant consent text.
 
-To remove the demo data later: [database/seeds/20261120_full_hr_demo_remove.sql](../database/seeds/20261120_full_hr_demo_remove.sql). To reset, run the remove file, then the demo file again.
+To remove the demo data later: [database/seeds/20261120_full_hr_seed_remove.sql](../database/seeds/20261120_full_hr_seed_remove.sql). To reset, run the remove file, then the demo file again.
 
 ---
 
@@ -51,17 +51,17 @@ Sign in at `http://localhost/AtieraHotelAndRestaurant/`. Every staff password is
 | `demo.hr3admin` | HR3 Admin | Human Resources | Sign the HR3 clearance |
 | `demo.payroll` | Payroll Officer | Finance | Compute payroll, salary adjustments, government IDs |
 | `demo.finance` | Finance (cashier) | Finance | Release payroll, claims, final pay and supplier payments in FIN → Payments; collections; Finance clearance |
-| `demo.adminofficer` | Administrative Officer | Administration | Facilities, documents and records, legal, visitors (from `database/seeds/20261121_administrative_demo.sql`) |
-| `demo.procurement` | Procurement Officer | Logistics | Suppliers, quotations, purchase orders (from `database/seeds/20261127_log1_fin_demo.sql`) |
+| `demo.adminofficer` | Administrative Officer | Administration | Facilities, documents and records, legal, visitors (from `database/seeds/20261121_administrative_seed.sql`) |
+| `demo.procurement` | Procurement Officer | Logistics | Suppliers, quotations, purchase orders (from `database/seeds/20261127_log1_fin_seed.sql`) |
 | `demo.inventory` | Inventory Officer | Logistics | Receive deliveries, issue storeroom requests, counts, assets, work orders, Logistics clearance |
 | `demo.accountant` | Accountant | Finance | Budget check, supplier bills, invoices, manual journal entries |
 | `demo.finmanager` | Finance Manager | Finance | Approve payments, POs from ₱50,000, journal entries and over-budget spending; set budgets |
-| `demo.frontdesk` | Front Desk Officer | Front Office | Reservations, check-in and check-out, folios, night audit (from `database/seeds/20261128_core_log2_demo.sql`) |
+| `demo.frontdesk` | Front Desk Officer | Front Office | Reservations, check-in and check-out, folios, night audit (from `database/seeds/20261128_core_log2_seed.sql`) |
 | `demo.housekeeping` / `demo.attendant` | Housekeeping Supervisor / Room Attendant | Housekeeping | Plan and inspect cleaning / clean assigned rooms |
 | `demo.restaurant` / `demo.server` / `demo.cook` | Restaurant Supervisor / Server / Kitchen Staff | Food & Beverage | POS with voids and discounts / POS and tables / kitchen display |
 | `demo.banquet` | Banquet Coordinator | Food & Beverage | Banquets and events, hall booking, deposits |
 | `demo.dispatcher` / `demo.driver` | Fleet Dispatcher / Driver | Logistics | Vehicles, dispatch, fuel and costs / own trips |
-| `demo.gm` | General Manager | Executive Office | GM dashboard, view-only access to every department (from `database/seeds/20261214_operations_demo.php`) |
+| `demo.gm` | General Manager | Executive Office | GM dashboard, view-only access to every department (from `database/seeds/20261214_operations_seed.php`) |
 | `applicant@demo.atiera.test` | Careers applicant | — | Apply at `http://localhost/AtieraHotelAndRestaurant/careers/` (password `Demo@12345`) |
 
 Your own Admin account is also **Super Admin**. It's the only account that can edit the permission matrix.
@@ -301,7 +301,7 @@ The purchasing, payment, budget and clearance scenarios are in [LOG1 and FIN, se
 Load the operations demo once, after the other demo seeds:
 
 ```bash
-php database/seeds/20261214_operations_demo.php            # remove later with --remove
+php database/seeds/20261214_operations_seed.php            # remove later with --remove
 ```
 
 It runs about ten seconds. It adds two months (from the 1st of last month to yesterday) of hotel stays, restaurant bills, banquets, attendance, a cash advance, an SSS loan and released payrolls, all through the system's own code. It also adds **demo.gm** (General Manager).

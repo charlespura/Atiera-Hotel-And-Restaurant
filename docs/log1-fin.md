@@ -99,7 +99,7 @@ The rules that need two different people (requester ≠ approver, PO creator ≠
 
 ## 6. Try it with the demo accounts
 
-Import `database/seeds/20261127_log1_fin_demo.sql` (after the HR and ADM demo seeds). Password for all: `Demo@12345`.
+Import `database/seeds/20261127_log1_fin_seed.sql` (after the HR and ADM demo seeds). Password for all: `Demo@12345`.
 
 1. **demo.manager** (Kitchen head) → *LOG1 → Purchase Requests → To approve*: approve PR-DEMO-0001.
 2. **demo.accountant** → *Budget check*: approve it. Open PR-DEMO-0002 too.
