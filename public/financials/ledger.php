@@ -249,10 +249,11 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
 <?php elseif ($tab === 'accounts'):
     $balances = array_column(hr_all("SELECT l.account_code, SUM(l.debit - l.credit) AS balance FROM fin_journal_lines l JOIN fin_journal j ON j.entry_id = l.entry_id WHERE j.status = 'Posted' GROUP BY l.account_code"), 'balance', 'account_code');
     $accounts = fin_accounts([], false);
-    $editing = hr_can('ledger.approve') && hr_get('edit') !== '' ? (hr_one('SELECT * FROM fin_accounts WHERE account_code = ?', [hr_get('edit')]) ?: []) : null; ?>
+    $editing = hr_can('ledger.approve') && hr_get('edit') !== '' ? (hr_get('edit') === 'new' ? [] : (hr_one('SELECT * FROM fin_accounts WHERE account_code = ?', [hr_get('edit')]) ?: [])) : null; ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
-      <div class="hr-card-title">Financials</div>
+      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Financials</div>
+        <?php if (hr_can('ledger.approve')): ?><a class="ui-button ui-button-primary" href="<?= hr_e(hr_self(['tab' => 'accounts', 'edit' => 'new'])) ?>">Add account</a><?php endif; ?></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Code</th><th>Account</th><th>Type</th><th class="hr-num">Balance</th><th></th></tr></thead><tbody>
       <?php $type = null; foreach ($accounts as $a): $balance = (float) ($balances[$a['account_code']] ?? 0); $natural = in_array($a['type'], ['Asset', 'Expense'], true) ? $balance : -$balance;
           if ($a['type'] !== $type): $type = $a['type']; ?><tr><td colspan="5" class="hr-section-title" style="margin:0;padding-top:14px"><?= hr_e($type) ?></td></tr><?php endif; ?>
@@ -260,24 +261,12 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
           <td data-label="Account"><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'gl', 'account' => $a['account_code']])) ?>"><?= hr_e($a['name']) ?></a> <?= $a['is_cash'] ? '<span class="hr-badge hr-badge-info">Cash</span>' : '' ?> <?= $a['is_active'] ? '' : hr_badge('Inactive') ?>
             <?= $a['description'] ? '<br><small class="hr-muted">' . hr_e($a['description']) . '</small>' : '' ?></td>
           <td data-label="Type"><?= hr_e($a['type']) ?></td><td data-label="Balance" class="hr-num"><?= hr_money($natural) ?></td>
-          <td data-label=""><?php if (hr_can('ledger.approve')): ?><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self(['tab' => 'accounts', 'edit' => $a['account_code']])) ?>">Edit</a><?php endif; ?></td></tr>
+          <td data-label=""><?php if (hr_can('ledger.approve')): ?><a class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit <?= hr_e($a['account_code'] . ' ' . $a['name']) ?>" title="Edit <?= hr_e($a['name']) ?>" href="<?= hr_e(hr_self(['tab' => 'accounts', 'edit' => $a['account_code']])) ?>"></a><?php endif; ?></td></tr>
       <?php endforeach; ?>
       </tbody></table></div>
     </section>
     <aside class="hr-card">
-      <?php if (hr_can('ledger.approve')): $a = $editing ?? []; ?>
-        <div class="hr-card-title"><?= $a ? 'Edit ' . hr_e($a['account_code']) : 'New account' ?></div>
-        <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="account_save"><input type="hidden" name="tab" value="accounts">
-          <label class="hr-field"><span>Code</span><input name="account_code" required pattern="\d{4,10}" maxlength="10" value="<?= hr_e($a['account_code'] ?? '') ?>" <?= $a ? 'readonly' : '' ?>></label>
-          <label class="hr-field"><span>Name</span><input name="name" required maxlength="128" value="<?= hr_e($a['name'] ?? '') ?>"></label>
-          <label class="hr-field"><span>Type</span><select name="type"><?= hr_options(FIN_ACCOUNT_TYPES, $a['type'] ?? 'Expense') ?></select></label>
-          <label class="hr-field"><span>Cash or bank account?</span><select name="is_cash"><?= hr_options_map(['0' => 'No', '1' => 'Yes (payments can be made from it)'], (string) ($a['is_cash'] ?? '0')) ?></select></label>
-          <label class="hr-field"><span>Status</span><select name="is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive'], (string) ($a['is_active'] ?? '1')) ?></select></label>
-          <label class="hr-field"><span>Description</span><input name="description" maxlength="255" value="<?= hr_e($a['description'] ?? '') ?>"></label>
-          <button class="ui-button ui-button-primary" type="submit">Save account</button>
-          <?php if ($a): ?><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'accounts'])) ?>">New account instead</a><?php endif; ?>
-        </form>
-      <?php else: ?><div class="hr-card-title">Code ranges</div><p class="hr-muted">1 assets · 2 liabilities · 3 equity · 4 revenue · 5 expenses.</p><?php endif; ?>
+      <div class="hr-card-title">Code ranges</div><p class="hr-muted">1 assets · 2 liabilities · 3 equity · 4 revenue · 5 expenses.</p>
     </aside>
   </div>
 
@@ -330,5 +319,17 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
 
 <?php hr_shell_close(); ?>
 </div>
+<?php if ($tab === 'accounts' && ($editing ?? null) !== null): $a = $editing; ?>
+<?php hr_edit_modal_open('accountModal', $a ? 'Edit account: ' . $a['account_code'] . ' · ' . $a['name'] : 'Add account'); ?>
+<form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="account_save"><input type="hidden" name="tab" value="accounts">
+  <label class="hr-field"><span>Code</span><input name="account_code" required pattern="\d{4,10}" maxlength="10" value="<?= hr_e($a['account_code'] ?? '') ?>" <?= $a ? 'readonly' : '' ?>></label>
+  <label class="hr-field"><span>Name</span><input name="name" required maxlength="128" value="<?= hr_e($a['name'] ?? '') ?>"></label>
+  <label class="hr-field"><span>Type</span><select name="type"><?= hr_options(FIN_ACCOUNT_TYPES, $a['type'] ?? 'Expense') ?></select></label>
+  <label class="hr-field"><span>Cash or bank account?</span><select name="is_cash"><?= hr_options_map(['0' => 'No', '1' => 'Yes (payments can be made from it)'], (string) ($a['is_cash'] ?? '0')) ?></select></label>
+  <label class="hr-field"><span>Status</span><select name="is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive'], (string) ($a['is_active'] ?? '1')) ?></select></label>
+  <label class="hr-field"><span>Description</span><input name="description" maxlength="255" value="<?= hr_e($a['description'] ?? '') ?>"></label>
+  <?= hr_edit_modal_footer(hr_self(['tab' => 'accounts']), 'Save account') ?>
+</form>
+<?php hr_edit_modal_close(); endif; ?>
 </body>
 </html>
