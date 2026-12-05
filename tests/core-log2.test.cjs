@@ -68,7 +68,7 @@ test('every permission used by CORE1, CORE2 and LOG2 exists in a migration', () 
     for (const name of ours) assert.ok(migrations.includes(`'${name}'`), `${name} is used but no migration creates it`);
 });
 
-test('stays are counted in nights and order types and trip types are fixed lists', (t) => {
+test('stays are counted in nights, order types stay fixed and trip types use configuration', (t) => {
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
@@ -76,7 +76,7 @@ test('stays are counted in nights and order types and trip types are fixed lists
         require APP_ROOT . '/app/Support/log2.php';
         echo json_encode([
             'nights' => [hotel_nights('2026-12-30', '2027-01-02'), hotel_nights('2026-03-07', '2026-03-09'), hotel_nights('2026-05-05', '2026-05-05')],
-            'charges' => HOTEL_CHARGE_KINDS, 'orderTypes' => REST_ORDER_TYPES, 'tripTypes' => FLEET_TRIP_TYPES,
+            'charges' => HOTEL_CHARGE_KINDS, 'orderTypes' => REST_ORDER_TYPES,
             'docs' => [erp_doc_url('hotel_reservations', 'r1'), erp_doc_url('rest_events', 'e1'), erp_doc_url('fleet_trips', 't1')],
         ]);`);
     if (!out) return;
@@ -84,7 +84,13 @@ test('stays are counted in nights and order types and trip types are fixed lists
     assert.equal(out.charges.Restaurant, '4100');
     assert.equal(out.charges.Transport, '4300');
     assert.deepEqual(out.orderTypes, ['Dine-in', 'Take-out', 'Room service']);
-    assert.ok(out.tripTypes.includes('Guest transfer') && out.tripTypes.includes('Supplier pickup'));
+    const fleetPage = read('public/fleet/trips.php');
+    const typeRegistry = read('app/Support/hr.php');
+    const typeMigration = read('database/migrations/20261228_configurable_dropdown_types.sql');
+    assert.match(fleetPage, /hr_configurable_type_values\('fleet_trip_type'\)/);
+    assert.match(fleetPage, /hr_configurable_type_behavior\('fleet_trip_type', \$trip\['trip_type'\]\) === 'guest_transfer'/);
+    assert.match(typeRegistry, /'fleet_trip_type'.*'guest_transfer'/s);
+    assert.match(typeMigration, /'fleet_trip_type', 'Guest transfer', 'guest_transfer', 'guest_transfer'/);
     assert.match(out.docs[0], /\/hotel\/reservations\.php\?id=r1$/);
     assert.match(out.docs[1], /\/restaurant\/banquets\.php\?id=e1$/);
     assert.match(out.docs[2], /\/fleet\/trips\.php\?id=t1$/);

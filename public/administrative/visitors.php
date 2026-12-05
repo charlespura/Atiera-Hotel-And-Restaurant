@@ -12,7 +12,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php';
 hr_require_any('visitor.register', 'visitor.manage');
 
-const VISITOR_ID_TYPES = ['Driver\'s license', 'National ID (PhilSys)', 'Passport', 'Company ID', 'UMID / SSS', 'Other'];
 $me = hr_me();
 $canManage = hr_can('visitor.manage');
 
@@ -30,6 +29,7 @@ if (hr_is_post()) {
         $name = mb_substr(hr_in('visitor_name'), 0, 128);
         $purpose = mb_substr(hr_in('purpose'), 0, 255);
         $walkIn = $canManage && hr_in('walk_in') === '1';
+        $idType = hr_in('id_type');
         $expected = $walkIn ? date('Y-m-d H:i:s') : (($d = DateTime::createFromFormat('Y-m-d\TH:i', hr_in('expected_at'))) ? $d->format('Y-m-d H:i:00') : null);
         // Front desk can register for any host; everyone else hosts their own visitors.
         $host = $canManage && hr_in('host_employee_id') !== '' ? hr_one("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id = ?", [hr_in('host_employee_id')])
@@ -37,6 +37,8 @@ if (hr_is_post()) {
         $error = null;
         if ($name === '' || $purpose === '') {
             $error = 'Enter the visitor\'s name and the purpose of the visit.';
+        } elseif ($walkIn && $idType !== '' && !hr_configurable_type_is_active('visitor_id_type', $idType)) {
+            $error = 'Choose an active visitor ID type.';
         } elseif (!$host) {
             $error = 'Choose the host employee.';
         } elseif (!$expected) {
@@ -52,7 +54,7 @@ if (hr_is_post()) {
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [$id, $name, hr_in('company') ?: null, hr_in('phone') ?: null, $purpose, $host['employee_id'], $host['name'], $expected,
                  $walkIn ? date('Y-m-d H:i:s') : null, $walkIn ? (mb_substr(hr_in('badge_no'), 0, 20) ?: null) : null,
-                 $walkIn && in_array(hr_in('id_type'), VISITOR_ID_TYPES, true) ? hr_in('id_type') : null, $walkIn ? 'Inside' : 'Expected', $me['user_id']]);
+                 $walkIn ? ($idType ?: null) : null, $walkIn ? 'Inside' : 'Expected', $me['user_id']]);
             if ($walkIn) {
                 $v = visitor($id);
                 if ($v['host_user_id'] && $v['host_user_id'] !== $me['user_id']) {
@@ -77,13 +79,18 @@ if (hr_is_post()) {
         if (!$v || $v['status'] !== 'Expected') {
             hr_flash('warning', 'This visitor is not waiting to check in.');
         } else {
-            hr_exec("UPDATE visitors SET status = 'Inside', checked_in_at = NOW(), badge_no = ?, id_type = ? WHERE visit_id = ?",
-                [mb_substr(hr_in('badge_no'), 0, 20) ?: null, in_array(hr_in('id_type'), VISITOR_ID_TYPES, true) ? hr_in('id_type') : null, $v['visit_id']]);
-            if ($v['host_user_id']) {
-                hr_notify('employee', $v['host_user_id'], null, 'visitors', $v['visit_id'], 'Your visitor has arrived',
-                    $v['visitor_name'] . ($v['company'] ? ' (' . $v['company'] . ')' : '') . ' is at the front desk: ' . $v['purpose'] . '.');
+            $idType = hr_in('id_type');
+            if ($idType !== '' && !hr_configurable_type_is_active('visitor_id_type', $idType)) {
+                hr_flash('danger', 'Choose an active visitor ID type.');
+            } else {
+                hr_exec("UPDATE visitors SET status = 'Inside', checked_in_at = NOW(), badge_no = ?, id_type = ? WHERE visit_id = ?",
+                    [mb_substr(hr_in('badge_no'), 0, 20) ?: null, $idType ?: null, $v['visit_id']]);
+                if ($v['host_user_id']) {
+                    hr_notify('employee', $v['host_user_id'], null, 'visitors', $v['visit_id'], 'Your visitor has arrived',
+                        $v['visitor_name'] . ($v['company'] ? ' (' . $v['company'] . ')' : '') . ' is at the front desk: ' . $v['purpose'] . '.');
+                }
+                hr_flash('success', $v['visitor_name'] . ' checked in. The host was notified.');
             }
-            hr_flash('success', $v['visitor_name'] . ' checked in. The host was notified.');
         }
     }
     if ($action === 'check_out') {
@@ -111,10 +118,10 @@ $time = static fn (?string $t) => $t ? date('g:i A', strtotime($t)) : '—';
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Visitors'); ?></head>
+<head><?php hr_head('Visitors | Visitor log'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Administrative', 'administrative'); ?>
+<?php hr_shell_open('Visitors | Visitor log', 'adm_visitors'); ?>
 
 <div class="hr-split hr-split-form">
   <div>
@@ -134,7 +141,7 @@ $time = static fn (?string $t) => $t ? date('g:i A', strtotime($t)) : '—';
             <?php if ($v['status'] === 'Expected'): ?>
               <form method="post" class="hr-inline-form" style="flex-wrap:wrap"><?= hr_csrf_field() ?><input type="hidden" name="visit_id" value="<?= hr_e($v['visit_id']) ?>"><input type="hidden" name="date" value="<?= hr_e($date) ?>">
                 <input class="hr-input" name="badge_no" maxlength="20" placeholder="Badge no." style="width:100px" aria-label="Badge number">
-                <select class="hr-input" name="id_type" aria-label="ID shown"><?= hr_options(VISITOR_ID_TYPES, null, true, 'ID shown…') ?></select>
+                <select class="hr-input" name="id_type" aria-label="ID shown"><?= hr_options(hr_configurable_type_values('visitor_id_type'), null, true, 'ID shown…') ?></select>
                 <button class="ui-action ui-action-approve" name="action" value="check_in">Check in</button>
                 <button class="ui-action ui-action-delete" name="action" value="cancel">Cancel</button></form>
             <?php elseif ($v['status'] === 'Inside'): ?>
@@ -193,7 +200,7 @@ $time = static fn (?string $t) => $t ? date('g:i A', strtotime($t)) : '—';
       <?php if ($canManage): ?>
         <label class="hr-check"><input type="checkbox" name="walk_in" value="1"><span>Walk-in: check in now</span></label>
         <label class="hr-field"><span>Badge no. (walk-in)</span><input name="badge_no" maxlength="20"></label>
-        <label class="hr-field"><span>ID shown (walk-in)</span><select name="id_type"><?= hr_options(VISITOR_ID_TYPES, null, true, 'Choose…') ?></select><small class="hr-muted">Only the type of ID is recorded, not the number.</small></label>
+        <label class="hr-field"><span>ID shown (walk-in)<?php if (hr_scope('visitor.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=visitor_id_type')) ?>">Manage types</a><?php endif; ?></span><select name="id_type"><?= hr_options(hr_configurable_type_values('visitor_id_type'), null, true, 'Choose…') ?></select><small class="hr-muted">Only the type of ID is recorded, not the number.</small></label>
       <?php endif; ?>
       <button class="ui-button ui-button-primary" type="submit"><?= $canManage ? 'Register' : 'Pre-register' ?></button>
     </form>

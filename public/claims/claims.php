@@ -115,7 +115,7 @@ $filingDays = (int) hr_setting('claim_filing_days', 60);
       <?php else: ?>
         <input type="hidden" name="employee_id" value="<?= hr_e((string) ($_SESSION['employee_id'] ?? '')) ?>">
       <?php endif; ?>
-      <label class="hr-field"><span>Event</span><select name="event_type_id" required><option value="">Select event…</option>
+      <label class="hr-field"><span>Event<?php if (hr_scope_at_least('claims.approve', 'department')): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=claim_event_type')) ?>">Manage types</a><?php endif; ?></span><select name="event_type_id" required><option value="">Select event…</option>
         <?php foreach ($events as $r): ?><option value="<?= hr_e($r['event_type_id']) ?>"><?= hr_e($r['event_name']) ?></option><?php endforeach; ?></select></label>
       <label class="hr-field"><span>Currency</span><select name="currency_code" required>
         <?php foreach ($currencies as $r): ?><option value="<?= hr_e($r['currency_code']) ?>"<?= $r['currency_code'] === 'PHP' ? ' selected' : '' ?>><?= hr_e($r['currency_code'] . ' · ' . $r['currency_name']) ?></option><?php endforeach; ?></select></label>
@@ -161,7 +161,7 @@ $filingDays = (int) hr_setting('claim_filing_days', 60);
       <div class="hr-card-title">Expenses <small><?= count($expenseRows) ?> line(s)</small></div>
       <?php if ($claimEditable): ?>
         <form method="post" class="hr-filters" style="margin-bottom:14px"><?= hr_csrf_field() ?><input type="hidden" name="claim_id" value="<?= hr_e((string) $claimId) ?>">
-          <label class="hr-field"><span>Expense type</span><select name="expense_type_id" required><option value="">Select type…</option>
+          <label class="hr-field"><span>Expense type<?php if (hr_scope_at_least('claims.approve', 'department')): ?> · <a class="hr-link" href="<?= hr_e(app_url('/claims/expensesType.php')) ?>">Manage types</a><?php endif; ?></span><select name="expense_type_id" required><option value="">Select type…</option>
             <?php foreach ($expenseTypes as $t): ?><option value="<?= hr_e($t['expense_type_id']) ?>"><?= hr_e($t['expense_name'] . ((float) $t['max_amount'] > 0 ? ' (up to ' . number_format((float) $t['max_amount'], 2) . ')' : '') . ($t['receipt_required'] ? ' · receipt' : '')) ?></option><?php endforeach; ?></select></label>
           <label class="hr-field"><span>Date</span><input type="date" name="expense_date" required max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d', strtotime('-' . $filingDays . ' days')) ?>"></label>
           <label class="hr-field"><span>Note</span><input name="note" maxlength="500"></label>

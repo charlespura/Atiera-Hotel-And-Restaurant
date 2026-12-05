@@ -153,7 +153,7 @@ $leaveTypes = $canManageBalance ? hr_all('SELECT leave_type_id, leave_name, gend
 
   <?php if ($canManageBalance): ?>
   <aside class="hr-card">
-    <div class="hr-card-title">Give a leave balance <?php if (hr_scope_at_least('leave.view', 'department')): ?><small><a class="hr-link" href="<?= hr_e(app_url('/leave/employeeLeaveBalance.php')) ?>">Staff balances</a></small><?php endif; ?></div>
+    <div class="hr-card-title">Give a leave balance <small><?php if (hr_scope('leave.balance.manage') === 'all'): ?><a class="hr-link" href="<?= hr_e(app_url('/leave/leaveType.php')) ?>">Manage types</a> · <?php endif; ?><?php if (hr_scope_at_least('leave.view', 'department')): ?><a class="hr-link" href="<?= hr_e(app_url('/leave/employeeLeaveBalance.php')) ?>">Staff balances</a><?php endif; ?></small></div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="assign">
       <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_employee_options('leave.balance.manage') ?></select></label>
       <div class="hr-form-row">

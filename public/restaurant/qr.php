@@ -128,7 +128,7 @@ $enabled = qr_enabled();
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('QR orders'); ?>
+<head><?php hr_head('QR Orders | ' . $tabs[$tab][0]); ?>
 <style>
   .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
   .qr-card { display: grid; gap: 6px; justify-items: center; padding: 14px; border: 1px solid var(--border); border-radius: 14px; text-align: center; break-inside: avoid; }
@@ -148,7 +148,7 @@ $enabled = qr_enabled();
 </style></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Restaurant', 'restaurant'); ?>
+<?php hr_shell_open('QR Orders | ' . $tabs[$tab][0], 'core2_qr'); ?>
 
 <?php if (!$enabled): ?><div class="hr-alert hr-alert-warning">QR ordering is off: guests who scan a code are asked to call the staff.<?= $canCodes ? ' Turn it on under QR codes.' : '' ?></div><?php endif; ?>
 
@@ -163,7 +163,6 @@ $enabled = qr_enabled();
   <section class="hr-card">
     <div class="hr-card-title"><span>Self-service kiosks</span>
       <span class="hr-inline-form"><?= $setting('kiosk_enabled', $kioskOn, $kioskOn ? 'Pause all kiosks' : 'Turn kiosks on') ?><?= $setting('kiosk_ai_enabled', $aiOn, $aiOn ? 'Turn AI helper off' : 'Turn AI helper on') ?></span></div>
-    <?= erp_tabs($tabs, $tab) ?>
     <?php if (!$kioskOn): ?><div class="hr-alert hr-alert-warning">All kiosks are paused: they ask guests to order at the counter.</div><?php endif; ?>
     <p class="hr-muted">A kiosk is a touch screen in the lobby or the restaurant. Guests order food (dine-in or take-out) or request a room, by touch or with the AI helper
       (it uses ATIERAbot's Groq key and can only fill the cart and the room form; the guest always taps Send). <strong>Nothing is paid at the kiosk.</strong>
@@ -220,7 +219,6 @@ $enabled = qr_enabled();
         <button class="ui-button ui-button-primary" type="button" onclick="window.print()">Print these codes</button>
       </span></div>
     <div class="qr-no-print">
-      <?= erp_tabs($tabs, $tab) ?>
       <form method="get" class="hr-filters"><input type="hidden" name="tab" value="codes">
         <label class="hr-muted">Show <select class="hr-input" name="show" onchange="this.form.submit()"><?= hr_options_map(['tables' => 'Restaurant tables', 'rooms' => 'Hotel rooms (room service)'], $show) ?></select></label>
         <?php if ($show === 'tables'): ?><label class="hr-muted">Outlet <select class="hr-input" name="outlet" onchange="this.form.submit()"><?= rest_outlet_options($outletId) ?></select></label><?php endif; ?>
@@ -276,16 +274,16 @@ $enabled = qr_enabled();
                      WHERE q.status <> 'Pending' AND q.created_at >= CURDATE() ORDER BY q.created_at DESC LIMIT 100"); ?>
   <section class="hr-card">
     <div class="hr-card-title"><span>QR orders <small><?= count($orders) ?> waiting · refreshes every 20 seconds</small></span></div>
-    <?= erp_tabs($tabs, $tab) ?>
     <div class="hr-grid hr-grid-3" data-qr-incoming>
-    <?php foreach ($orders as $q): $lines = qr_order_lines($q['qr_order_id']); $age = (int) floor((time() - strtotime($q['created_at'])) / 60);
+    <?php $photos = $orders ? site_menu_photo_urls(array_column(hr_all("SELECT DISTINCT l.menu_item_id FROM rest_qr_order_lines l JOIN rest_qr_orders q ON q.qr_order_id = l.qr_order_id WHERE q.status = 'Pending'"), 'menu_item_id')) : [];
+    foreach ($orders as $q): $lines = qr_order_lines($q['qr_order_id']); $age = (int) floor((time() - strtotime($q['created_at'])) / 60);
         $totals = qr_totals($lines, $q['order_type']); $place = $q['place']; $kiosk = $q['kiosk_id'] !== null; ?>
       <div class="hr-tile qr-ticket" style="<?= $age >= 5 ? 'border-left-color:var(--danger, #b42318)' : '' ?>">
         <strong><?= hr_e($place) ?> · <?= hr_e($q['ref_no']) ?></strong>
         <span class="hr-muted"><?= hr_e($q['outlet'] === $q['order_type'] ? $q['outlet'] : $q['outlet'] . ' · ' . $q['order_type']) ?> · <?= $age ?> min ago<?= $q['guest_name'] ? ' · ' . hr_e($q['guest_name']) : '' ?></span>
         <ul>
         <?php foreach ($lines as $l): ?>
-          <li><span><strong><?= (int) $l['qty'] ?>×</strong> <?= hr_e($l['name']) ?><?= $l['notes'] ? '<br><small style="color:var(--danger, #b42318)">' . hr_e($l['notes']) . '</small>' : '' ?></span><span><?= hr_money((float) $l['qty'] * (float) $l['unit_price']) ?></span></li>
+          <li><span class="rest-dish"><?= site_dish_thumb($photos[$l['menu_item_id']] ?? null, $l['name'], 36) ?><span><strong><?= (int) $l['qty'] ?>×</strong> <?= hr_e($l['name']) ?><?= $l['notes'] ? '<br><small style="color:var(--danger, #b42318)">' . hr_e($l['notes']) . '</small>' : '' ?></span></span><span><?= hr_money((float) $l['qty'] * (float) $l['unit_price']) ?></span></li>
         <?php endforeach; ?>
         </ul>
         <?php if ($q['note']): ?><p style="margin:4px 0"><small>Note: <?= hr_e($q['note']) ?></small></p><?php endif; ?>

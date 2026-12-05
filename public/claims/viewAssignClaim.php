@@ -175,7 +175,7 @@ $quick = [
     <?php if ($departments): ?>
       <label class="hr-field"><span>Department</span><select name="department_id"><?= hr_options_map(array_column($departments, 'name', 'department_id'), $filters['department_id'], true, 'All departments') ?></select></label>
     <?php endif; ?>
-    <label class="hr-field"><span>Event</span><select name="event_type"><?php $names = array_column($eventTypes, 'event_name'); echo hr_options_map(array_combine($names, $names) ?: [], $filters['event_type'], true, 'All events'); ?></select></label>
+    <label class="hr-field"><span>Event<?php if (hr_scope_at_least('claims.approve', 'department')): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=claim_event_type')) ?>">Manage types</a><?php endif; ?></span><select name="event_type"><?php $names = array_column($eventTypes, 'event_name'); echo hr_options_map(array_combine($names, $names) ?: [], $filters['event_type'], true, 'All events'); ?></select></label>
     <label class="hr-field"><span>Status</span><select name="status"><?= hr_options_map(array_combine($statuses, $statuses), $filters['status'], true, 'All statuses') ?></select></label>
     <label class="hr-field"><span>From</span><input type="date" name="from_date" value="<?= hr_e($filters['from_date']) ?>"></label>
     <label class="hr-field"><span>To</span><input type="date" name="to_date" value="<?= hr_e($filters['to_date']) ?>"></label>

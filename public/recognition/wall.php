@@ -3,7 +3,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php';
 hr_require('recognition.post');
 
-const RECOGNITION_BADGES = ['Team Player', 'Service Star', 'Above and Beyond', 'Innovator', 'Leadership'];
 $me = hr_me();
 $canModerate = hr_can('recognition.moderate');
 
@@ -18,7 +17,7 @@ if (hr_is_post()) {
             hr_flash('danger', 'Choose a co-worker to recognize.');
         } elseif ($to === $me['employee_id']) {
             hr_flash('danger', 'Recognize a co-worker, not yourself.');
-        } elseif (!in_array(hr_in('badge'), RECOGNITION_BADGES, true) || strlen($message) < 10) {
+        } elseif (!hr_configurable_type_is_active('recognition_badge', hr_in('badge')) || strlen($message) < 10) {
             hr_flash('danger', 'Choose a badge and write at least a short message (10+ characters).');
         } else {
             $id = hr_uuid();
@@ -75,7 +74,7 @@ $leaders = hr_all(
       <div class="hr-card-title">Recognize a co-worker</div>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="post">
         <label class="hr-field"><span>Co-worker</span><select name="to_employee_id" required><?= hr_employee_options() ?></select></label>
-        <label class="hr-field"><span>Badge</span><select name="badge" required><?= hr_options(RECOGNITION_BADGES, null, true) ?></select></label>
+        <label class="hr-field"><span>Badge<?php if (hr_scope('recognition.moderate') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=recognition_badge')) ?>">Manage types</a><?php endif; ?></span><select name="badge" required><?= hr_options(hr_configurable_type_values('recognition_badge'), null, true) ?></select></label>
         <label class="hr-field"><span>Message</span><textarea name="message" rows="3" required minlength="10" maxlength="500" placeholder="Thanks for covering my shift during the banquet!"></textarea></label>
         <button class="ui-button ui-button-primary" type="submit">Post</button>
       </form>

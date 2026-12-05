@@ -11,7 +11,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php';
 hr_require_any('facility.reserve', 'facility.manage');
 
-const FACILITY_TYPES = ['Room' => 'Room', 'Hall' => 'Hall', 'Equipment' => 'Equipment'];
 $me = hr_me();
 $canManage = hr_can('facility.manage');
 
@@ -112,15 +111,18 @@ if (hr_is_post()) {
     if ($action === 'facility_save') {
         hr_require('facility.manage');
         $name = mb_substr(hr_in('name'), 0, 128);
-        $type = isset(FACILITY_TYPES[hr_in('type')]) ? hr_in('type') : 'Room';
+        $type = hr_in('type');
         $id = hr_in('facility_id');
+        $old = $id !== '' ? hr_one('SELECT * FROM facilities WHERE facility_id = ?', [$id]) : null;
         if ($name === '') {
             hr_flash('danger', 'Enter the facility name.');
+        } elseif (!hr_configurable_type_is_active('facility_type', $type) && (!$old || $old['type'] !== $type)) {
+            hr_flash('danger', 'Choose an active facility type.');
         } elseif (hr_val('SELECT 1 FROM facilities WHERE name = ? AND facility_id <> ?', [$name, $id])) {
             hr_flash('danger', 'A facility with that name already exists.');
         } else {
             $values = [$name, $type, hr_in('location') ?: null, hr_in('capacity') !== '' ? max(1, (int) hr_in('capacity')) : null, mb_substr(hr_in('description'), 0, 500) ?: null, hr_in('is_active') === '0' ? 0 : 1];
-            if ($id !== '' && hr_val('SELECT 1 FROM facilities WHERE facility_id = ?', [$id])) {
+            if ($old) {
                 hr_exec('UPDATE facilities SET name = ?, type = ?, location = ?, capacity = ?, description = ?, is_active = ? WHERE facility_id = ?', [...$values, $id]);
             } else {
                 hr_exec('INSERT INTO facilities (facility_id, name, type, location, capacity, description, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)', [hr_uuid(), ...$values]);
@@ -156,10 +158,10 @@ $editing = $canManage && hr_get('edit') !== '' ? hr_one('SELECT * FROM facilitie
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Facilities'); ?></head>
+<head><?php hr_head('Facilities | Bookings'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Administrative', 'administrative'); ?>
+<?php hr_shell_open('Facilities | Bookings', 'adm_facilities'); ?>
 
 <div class="hr-split hr-split-form">
   <div>
@@ -238,7 +240,7 @@ $editing = $canManage && hr_get('edit') !== '' ? hr_one('SELECT * FROM facilitie
       <div class="hr-card-title"><?= $editing ? 'Edit facility' : 'New facility' ?></div>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="facility_save"><input type="hidden" name="facility_id" value="<?= hr_e($f['facility_id'] ?? '') ?>">
         <label class="hr-field"><span>Name</span><input name="name" required maxlength="128" value="<?= hr_e($f['name'] ?? '') ?>"></label>
-        <label class="hr-field"><span>Type</span><select name="type"><?= hr_options_map(FACILITY_TYPES, $f['type'] ?? 'Room') ?></select></label>
+        <label class="hr-field"><span>Type<?php if (hr_scope('facility.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=facility_type')) ?>">Manage types</a><?php endif; ?></span><select name="type"><?= hr_options(hr_configurable_type_values('facility_type', $f['type'] ?? null), $f['type'] ?? 'Room') ?></select></label>
         <label class="hr-field"><span>Location</span><input name="location" maxlength="128" value="<?= hr_e($f['location'] ?? '') ?>"></label>
         <label class="hr-field"><span>Capacity (people)</span><input type="number" name="capacity" min="1" value="<?= hr_e($f['capacity'] ?? '') ?>"></label>
         <label class="hr-field"><span>Description</span><input name="description" maxlength="500" value="<?= hr_e($f['description'] ?? '') ?>"></label>

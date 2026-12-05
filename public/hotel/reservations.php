@@ -206,7 +206,7 @@ if (hr_is_post()) {
     } catch (RuntimeException $error) {
         hr_flash('danger', $error->getMessage());
         if (hr_in('action') === 'create') {
-            $back = ['new' => 1];
+            $back = ['tab' => 'new'];
         }
     }
     hr_redirect(hr_self($back));
@@ -218,17 +218,20 @@ $tabs = [
     'requests' => ['Online requests', (int) hr_val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Request'")],
     'availability' => ['Availability', null],
     'all' => ['All reservations', null],
+    'new' => ['New reservation', null],
 ];
-$tab = erp_current_tab($tabs);
+$tab = hr_get('new') !== '' ? 'new' : erp_current_tab($tabs);
 $types = hr_all('SELECT * FROM hotel_room_types WHERE is_active = 1 ORDER BY sort_order, name');
 $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WHERE is_active = 1 ORDER BY name'), 'name', 'customer_id');
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? $view['res_no'] : 'Reservations'); ?></head>
+<head><?php hr_head('Reservations | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Hotel', 'hotel'); ?>
+<?php hr_shell_open('Reservations | ' . $tabs[$tab][0], 'core1_reservations'); ?>
+
+<p class="hr-muted" style="margin:0 0 12px"><a class="hr-link" href="<?= hr_e(app_url('/booking/index.php')) ?>" target="_blank" rel="noopener">Guest website ↗</a></p>
 
 <?php if ($view): $items = hr_all('SELECT * FROM hotel_folio_items WHERE reservation_id = ? ORDER BY posted_date, created_at', [$view['reservation_id']]);
     $nights = hotel_nights($view['arrival'], $view['departure']); $held = res_deposits($view['reservation_id']);
@@ -317,11 +320,38 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
   </div>
 
 <?php else: ?>
-  <div class="hr-split hr-split-form">
+  <div class="<?= $tab === 'new' ? '' : 'hr-split hr-split-form' ?>">
     <section class="hr-card">
-      <div class="hr-card-title">Reservations</div>
-      <?= erp_tabs($tabs, $tab) ?>
-      <?php if ($tab === 'availability'):
+      <div class="hr-card-title"><?= $tab === 'new' ? 'New reservation' : 'Reservations' ?></div>
+      <?php if ($tab === 'new'): ?>
+        <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create">
+          <div class="hr-form-row">
+            <label class="hr-field"><span>First name</span><input name="first_name" required maxlength="80"></label>
+            <label class="hr-field"><span>Last name</span><input name="last_name" required maxlength="80"></label>
+          </div>
+          <div class="hr-form-row">
+            <label class="hr-field"><span>Phone</span><input name="phone" maxlength="40"></label>
+            <label class="hr-field"><span>Email</span><input type="email" name="email" maxlength="128"></label>
+          </div>
+          <label class="hr-field"><span>Room type</span><select name="type_id" required><?= hotel_type_options() ?></select></label>
+          <div class="hr-form-row">
+            <label class="hr-field"><span>Arrival</span><input type="date" name="arrival" required min="<?= $today ?>" value="<?= $today ?>"></label>
+            <label class="hr-field"><span>Departure</span><input type="date" name="departure" required min="<?= date('Y-m-d', strtotime('+1 day')) ?>" value="<?= date('Y-m-d', strtotime('+1 day')) ?>"></label>
+          </div>
+          <div class="hr-form-row">
+            <label class="hr-field"><span>Adults</span><input type="number" name="adults" min="1" max="12" value="2"></label>
+            <label class="hr-field"><span>Children</span><input type="number" name="children" min="0" max="10" value="0"></label>
+          </div>
+          <div class="hr-form-row">
+            <label class="hr-field"><span>Source</span><select name="source"><?= hr_options(HOTEL_SOURCES, 'Phone') ?></select></label>
+            <label class="hr-field"><span>Agreed rate (blank: price list)</span><input type="number" name="rate" min="0" step="0.01"></label>
+          </div>
+          <label class="hr-field"><span>Bill to company or agency (optional)</span><select name="customer_id"><?= hr_options_map($customers, null, true, 'The guest pays') ?></select></label>
+          <label class="hr-field"><span>Special requests</span><input name="special_requests" maxlength="500" placeholder="Early check-in, extra bed, airport pickup…"></label>
+          <p class="hr-muted" style="margin:0">A deposit of <?= (int) erp_setting('hotel_deposit_nights', '1') ?> night(s) is asked to hold the room. The public booking page is at <a class="hr-link" href="<?= hr_e(app_url('/booking/index.php')) ?>" target="_blank" rel="noopener">/booking/</a>.</p>
+          <button class="ui-button ui-button-primary" type="submit">Book and confirm</button>
+        </form>
+      <?php elseif ($tab === 'availability'):
           $from = hr_date_in('from') ?: $today; $days = 14; ?>
         <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="availability"><label class="hr-muted">From <input class="hr-input" type="date" name="from" value="<?= hr_e($from) ?>" onchange="this.form.submit()"></label></form>
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Room type</th><?php for ($i = 0; $i < $days; $i++): ?><th class="hr-num"><?= date('D j', strtotime("$from +$i day")) ?></th><?php endfor; ?></tr></thead><tbody>
@@ -357,36 +387,6 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
         </tbody></table></div>
       <?php endif; ?>
     </section>
-    <aside class="hr-card">
-      <div class="hr-card-title">New reservation</div>
-      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create">
-        <div class="hr-form-row">
-          <label class="hr-field"><span>First name</span><input name="first_name" required maxlength="80"></label>
-          <label class="hr-field"><span>Last name</span><input name="last_name" required maxlength="80"></label>
-        </div>
-        <div class="hr-form-row">
-          <label class="hr-field"><span>Phone</span><input name="phone" maxlength="40"></label>
-          <label class="hr-field"><span>Email</span><input type="email" name="email" maxlength="128"></label>
-        </div>
-        <label class="hr-field"><span>Room type</span><select name="type_id" required><?= hotel_type_options() ?></select></label>
-        <div class="hr-form-row">
-          <label class="hr-field"><span>Arrival</span><input type="date" name="arrival" required min="<?= $today ?>" value="<?= $today ?>"></label>
-          <label class="hr-field"><span>Departure</span><input type="date" name="departure" required min="<?= date('Y-m-d', strtotime('+1 day')) ?>" value="<?= date('Y-m-d', strtotime('+1 day')) ?>"></label>
-        </div>
-        <div class="hr-form-row">
-          <label class="hr-field"><span>Adults</span><input type="number" name="adults" min="1" max="12" value="2"></label>
-          <label class="hr-field"><span>Children</span><input type="number" name="children" min="0" max="10" value="0"></label>
-        </div>
-        <div class="hr-form-row">
-          <label class="hr-field"><span>Source</span><select name="source"><?= hr_options(HOTEL_SOURCES, 'Phone') ?></select></label>
-          <label class="hr-field"><span>Agreed rate (blank: price list)</span><input type="number" name="rate" min="0" step="0.01"></label>
-        </div>
-        <label class="hr-field"><span>Bill to company or agency (optional)</span><select name="customer_id"><?= hr_options_map($customers, null, true, 'The guest pays') ?></select></label>
-        <label class="hr-field"><span>Special requests</span><input name="special_requests" maxlength="500" placeholder="Early check-in, extra bed, airport pickup…"></label>
-        <p class="hr-muted" style="margin:0">A deposit of <?= (int) erp_setting('hotel_deposit_nights', '1') ?> night(s) is asked to hold the room. The public booking page is at <a class="hr-link" href="<?= hr_e(app_url('/booking/index.php')) ?>" target="_blank" rel="noopener">/booking/</a>.</p>
-        <button class="ui-button ui-button-primary" type="submit">Book and confirm</button>
-      </form>
-    </aside>
   </div>
 <?php endif; ?>
 

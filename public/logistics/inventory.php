@@ -266,10 +266,10 @@ $low = hr_get('low') === '1';
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Inventory'); ?></head>
+<head><?php hr_head('Inventory | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Logistics 1', 'logistics'); ?>
+<?php hr_shell_open('Inventory | ' . $tabs[$tab][0], 'log1_inventory'); ?>
 
 <?php if ($tab === 'stock'):
     $stock = [];
@@ -286,7 +286,6 @@ $low = hr_get('low') === '1';
   <section class="hr-card">
     <div class="hr-card-title"><span>Inventory</span>
       <?php if ($lowItems && hr_can('purchase.request')): ?><small><a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/logistics/requests.php?prefill=low')) ?>">Request purchase of <?= count($lowItems) ?> low-stock item(s)</a></small><?php endif; ?></div>
-    <?= erp_tabs($tabs, $tab) ?>
     <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="stock">
       <select class="hr-input" name="category" onchange="this.form.submit()" aria-label="Category"><?= hr_options(LOG_ITEM_CATEGORIES, $category, true, 'All categories') ?></select>
       <input class="hr-input" type="search" name="q" value="<?= hr_e($q) ?>" placeholder="Search item or SKU" aria-label="Search items">
@@ -319,7 +318,6 @@ $low = hr_get('low') === '1';
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Inventory</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <?php if ($view): $lines = hr_all('SELECT l.*, i.name, i.unit, COALESCE(st.qty, 0) AS on_hand FROM stock_request_lines l JOIN inventory_items i ON i.item_id = l.item_id
                                              LEFT JOIN inventory_stock st ON st.item_id = l.item_id AND st.storeroom_id = ? WHERE l.request_id = ?', [$view['storeroom_id'], $view['request_id']]); ?>
         <p><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'requests'])) ?>">← All requests</a></p>
@@ -383,7 +381,6 @@ $low = hr_get('low') === '1';
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Inventory</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Item</th><th>Category</th><th>Unit</th><th class="hr-num">Reorder at</th><th>Accounts</th><th>Status</th><th></th></tr></thead><tbody>
       <?php foreach ($items as $item): [$inv, $exp] = log_item_accounts($item['category']); ?>
         <tr><td data-label="Item"><strong><?= hr_e($item['name']) ?></strong><br><small class="hr-muted"><?= hr_e($item['sku']) ?></small></td><td data-label="Category"><?= hr_e($item['category']) ?></td>
@@ -416,7 +413,6 @@ $low = hr_get('low') === '1';
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Inventory</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="hr-grid hr-grid-2">
         <?php foreach (['count' => ['Physical count', 'Enter what you counted. The difference is posted to 5910 Inventory losses and adjustments.'],
                         'writeoff' => ['Spoilage or damage', 'Remove spoiled, expired or damaged stock (charged to 5910).'],
@@ -444,7 +440,6 @@ $low = hr_get('low') === '1';
     $itemFilter = hr_get('item'); ?>
   <section class="hr-card">
     <div class="hr-card-title">Inventory</div>
-    <?= erp_tabs($tabs, $tab) ?>
     <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="movements">
       <select class="hr-input" name="item" onchange="this.form.submit()" aria-label="Item"><?= log_item_options($itemFilter, true, 'All items') ?></select></form>
     <div class="ui-table-scroll"><table id="stockMovementsTable" class="ui-table" data-dt-server="<?= hr_e(hr_self(array_filter(['tab' => 'movements', 'item' => $itemFilter], 'strlen') + ['dt' => 1])) ?>" data-page-length="25" data-order='[[0, "desc"]]'>

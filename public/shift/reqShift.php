@@ -51,7 +51,7 @@ if (hr_is_post()) {
     hr_redirect(hr_in('back') === 'list' || $id === '' || $action === 'file' ? hr_self(['tab' => hr_in('tab') ?: null]) : hr_self(['id' => $id]));
 }
 
-$select = "SELECT r.*, rt.type_name AS request_type, rs.status_name AS status, s.shift_code, s.name AS shift_name, s.start_time, s.end_time,
+$select = "SELECT r.*, rt.type_name AS request_type, rt.behavior_key AS request_behavior, rs.status_name AS status, s.shift_code, s.name AS shift_name, s.start_time, s.end_time,
                   CONCAT(e.first_name, ' ', e.last_name) AS employee_name, d.name AS department, e.department_id,
                   CONCAT(w.first_name, ' ', w.last_name) AS swap_name
              FROM employee_shift_requests r
@@ -72,7 +72,7 @@ $detail = static function (array $r): string {
     return implode(' · ', $parts);
 };
 $shiftText = static fn (array $r): string => $r['shift_id'] ? $r['shift_code'] . ' ' . $r['shift_name'] . ' (' . date('g:i A', strtotime($r['start_time'])) . ' – ' . date('g:i A', strtotime($r['end_time'])) . ')' : '—';
-$waitsForPeer = static fn (array $r): bool => hr3sr_type((string) $r['request_type']) === 'swap' && $r['peer_status'] !== 'Accepted';
+$waitsForPeer = static fn (array $r): bool => hr3sr_type((string) $r['request_type'], $r['request_behavior'] ?? null) === 'swap' && $r['peer_status'] !== 'Accepted';
 
 $view = null;
 if (hr_get('id') !== '') {
@@ -95,7 +95,7 @@ $rows = ['mine' => $mine, 'approve' => $toApprove, 'all' => $scoped][$tab];
 $statBase = $isApprover ? $scoped : $mine;
 $count = static fn (string $s): int => count(array_filter($statBase, static fn ($r) => $r['status'] === $s));
 
-$requestTypes = hr_all('SELECT type_name FROM request_types WHERE is_active = 1 ORDER BY type_name');
+$requestTypes = hr_all('SELECT type_name, behavior_key FROM request_types WHERE is_active = 1 ORDER BY type_name');
 $shifts = hr_all('SELECT shift_id, shift_code, name AS shift_name, start_time, end_time FROM shifts WHERE is_active = 1 ORDER BY start_time');
 $coworkers = hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees
                       WHERE status IN (1, 2) AND department_id = (SELECT department_id FROM employees WHERE employee_id = ?) AND employee_id <> ?
@@ -198,7 +198,7 @@ $actions = static function (array $r, string $back = '') use ($me, $isApprover, 
       <?php endif; ?>
       <div class="hr-form-row">
         <label class="hr-field"><span>Request date</span><input type="date" name="request_date" required></label>
-        <label class="hr-field"><span>Request type</span><select name="request_type" required><option value="">Select type</option>
+        <label class="hr-field"><span>Request type<?php if (hr_scope_at_least('schedule.manage', 'department')): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=shift_request_type')) ?>">Manage types</a><?php endif; ?></span><select name="request_type" required><option value="">Select type</option>
           <?php foreach ($requestTypes as $t): ?><option value="<?= hr_e($t['type_name']) ?>"><?= hr_e($typeLabel($t['type_name'])) ?></option><?php endforeach; ?></select></label>
       </div>
       <label class="hr-field"><span>Shift (extra shift, or the day worked instead)</span><select name="shift_id"><option value="">No shift</option>

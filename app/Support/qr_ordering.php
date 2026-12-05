@@ -124,8 +124,9 @@ function qr_outlet_open(array $outlet, ?string $now = null): bool
 function qr_menu(): array
 {
     $groups = [];
-    foreach (hr_all('SELECT menu_item_id, name, category, kind, price, description FROM rest_menu_items WHERE is_available = 1
-                      ORDER BY FIELD(category, "' . implode('", "', REST_CATEGORIES) . '"), name') as $item) {
+    foreach (hr_all("SELECT m.menu_item_id, m.name, m.category, m.kind, m.price, m.description FROM rest_menu_items m
+                      LEFT JOIN hr_configurable_types ct ON ct.group_key = 'restaurant_category' AND ct.name = m.category
+                     WHERE m.is_available = 1 ORDER BY COALESCE(ct.sort_order, 9999), m.category, m.name") as $item) {
         $groups[$item['category']][] = $item;
     }
     return $groups;

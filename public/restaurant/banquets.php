@@ -11,7 +11,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/core2.php';
 hr_require('banquet.manage');
 
-const EVENT_TYPES = ['Wedding', 'Birthday', 'Debut', 'Corporate', 'Seminar', 'Reunion', 'Other'];
 $me = hr_me();
 
 function evt_load(string $id): ?array
@@ -30,8 +29,13 @@ function evt_fields(): array
     $end = preg_match('/^\d{2}:\d{2}$/', hr_in('end_time')) ? hr_in('end_time') : null;
     $pax = max(1, (int) hr_in('pax', '1'));
     $name = mb_substr(hr_in('event_name'), 0, 160);
+    $eventType = hr_in('event_type');
+    $oldEventType = hr_in('event_id') !== '' ? hr_val('SELECT event_type FROM rest_events WHERE event_id = ?', [hr_in('event_id')]) : null;
     if (!$hall || !$date || !$start || !$end || $end <= $start || $name === '') {
         throw new RuntimeException('Enter the event name, the hall, the date and a start time before the end time.');
+    }
+    if (!hr_configurable_type_is_active('banquet_event_type', $eventType) && ($oldEventType === null || $eventType !== $oldEventType)) {
+        throw new RuntimeException('Choose an active banquet event type.');
     }
     if ($hall['capacity'] && $pax > (int) $hall['capacity']) {
         throw new RuntimeException($hall['name'] . ' holds up to ' . (int) $hall['capacity'] . ' guests.');
@@ -41,7 +45,7 @@ function evt_fields(): array
     $serviceCharge = sc_applies_to_banquets() ? sc_amount($pax * $pph + $other) : 0.0;
     $total = fin_round($pax * $pph + $other + $serviceCharge);
     return ['facility_id' => $hall['facility_id'], 'hall' => $hall['name'], 'event_date' => $date, 'start_time' => $start . ':00', 'end_time' => $end . ':00', 'pax' => $pax,
-        'event_name' => $name, 'event_type' => in_array(hr_in('event_type'), EVENT_TYPES, true) ? hr_in('event_type') : 'Other', 'package' => mb_substr(hr_in('package'), 0, 255) ?: null,
+        'event_name' => $name, 'event_type' => $eventType, 'package' => mb_substr(hr_in('package'), 0, 255) ?: null,
         'price_per_head' => $pph, 'other_charges' => $other, 'service_charge' => $serviceCharge, 'total' => $total,
         'deposit_required' => hr_in('deposit_required') !== '' ? fin_round(max(0, hr_num('deposit_required'))) : fin_round($total * 0.5)];
 }
@@ -68,7 +72,7 @@ if (hr_is_post()) {
                     if ($customerId === '') {
                         $customerId = hr_uuid();
                         hr_exec('INSERT INTO fin_customers (customer_id, code, name, type, contact_person, email, phone, terms_days) VALUES (?, ?, ?, ?, ?, ?, ?, 0)',
-                            [$customerId, erp_next_no('CUS'), $cname, in_array($f['event_type'], ['Corporate', 'Seminar'], true) ? 'Corporate' : 'Individual',
+                            [$customerId, erp_next_no('CUS'), $cname, hr_configurable_type_behavior('banquet_event_type', $f['event_type']) === 'Corporate' ? 'Corporate' : 'Individual',
                              mb_substr(hr_in('contact_name'), 0, 128) ?: null, filter_var(hr_in('contact_email'), FILTER_VALIDATE_EMAIL) ?: null, mb_substr(hr_in('contact_phone'), 0, 40) ?: null]);
                     }
                 }
@@ -246,13 +250,14 @@ $view = hr_get('id') !== '' ? evt_load(hr_get('id')) : null;
 $halls = array_column(hr_all("SELECT facility_id, CONCAT(name, IF(capacity IS NULL, '', CONCAT(' · ', capacity, ' guests'))) AS label FROM facilities WHERE type = 'Hall' AND is_active = 1 ORDER BY name"), 'label', 'facility_id');
 $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WHERE is_active = 1 ORDER BY name'), 'name', 'customer_id');
 $tabs = ['upcoming' => ['Upcoming', (int) hr_val("SELECT COUNT(*) FROM rest_events WHERE status IN ('Inquiry', 'Confirmed') AND event_date >= CURDATE()")],
-    'tobill' => ['To bill', (int) hr_val("SELECT COUNT(*) FROM rest_events WHERE status = 'Confirmed' AND event_date <= CURDATE()")], 'all' => ['All events', null]];
+    'tobill' => ['To bill', (int) hr_val("SELECT COUNT(*) FROM rest_events WHERE status = 'Confirmed' AND event_date <= CURDATE()")],
+    'all' => ['All events', null], 'new' => ['New event inquiry', null]];
 $tab = erp_current_tab($tabs);
 $form = static function (array $e = []) use ($halls) {
     ob_start(); ?>
     <label class="hr-field"><span>Event name</span><input name="event_name" required maxlength="160" value="<?= hr_e($e['event_name'] ?? '') ?>" placeholder="Santos–Reyes wedding reception"></label>
     <div class="hr-form-row">
-      <label class="hr-field"><span>Type</span><select name="event_type"><?= hr_options(EVENT_TYPES, $e['event_type'] ?? 'Wedding') ?></select></label>
+      <label class="hr-field"><span>Type<?php if (hr_scope('banquet.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=banquet_event_type')) ?>">Manage types</a><?php endif; ?></span><select name="event_type"><?= hr_options(hr_configurable_type_values('banquet_event_type', (string) ($e['event_type'] ?? '')), $e['event_type'] ?? 'Wedding') ?></select></label>
       <label class="hr-field"><span>Guests</span><input type="number" name="pax" min="1" value="<?= hr_e($e['pax'] ?? '100') ?>"></label>
     </div>
     <label class="hr-field"><span>Hall (ADM Facilities)</span><select name="facility_id" required><?= hr_options_map($halls, $e['facility_id'] ?? null, true, 'Select hall…') ?></select></label>
@@ -272,10 +277,10 @@ $form = static function (array $e = []) use ($halls) {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? $view['event_no'] : 'Banquets and events'); ?></head>
+<head><?php hr_head('Banquets & Events | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Restaurant', 'restaurant'); ?>
+<?php hr_shell_open('Banquets & Events | ' . $tabs[$tab][0], 'core2_banquets'); ?>
 
 <?php if ($view): $open = in_array($view['status'], ['Inquiry', 'Confirmed'], true); $perServer = max(1, (int) erp_amount_setting('staffing_guests_per_server', 15)); $staff = (int) ceil((int) $view['pax'] / $perServer); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← Banquets and events</a></p>
@@ -335,36 +340,34 @@ $form = static function (array $e = []) use ($halls) {
     </aside>
   </div>
 
+<?php elseif ($tab === 'new'): ?>
+  <section class="hr-card">
+    <div class="hr-card-title">New event inquiry</div>
+    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create">
+      <label class="hr-field"><span>Customer (FIN)</span><select name="customer_id"><?= hr_options_map($customers, null, true, 'New customer (type below)') ?></select></label>
+      <label class="hr-field"><span>New customer name</span><input name="new_customer" maxlength="160" placeholder="Name of the person or company billed"></label>
+      <div class="hr-form-row">
+        <label class="hr-field"><span>Contact person</span><input name="contact_name" maxlength="120"></label>
+        <label class="hr-field"><span>Phone</span><input name="contact_phone" maxlength="40"></label>
+      </div>
+      <label class="hr-field"><span>Email</span><input type="email" name="contact_email" maxlength="128"></label>
+      <?= $form() ?>
+      <label class="hr-field"><span>Notes</span><textarea name="notes" rows="2" maxlength="5000" placeholder="Theme, setup, AV needs, allergies"></textarea></label>
+      <button class="ui-button ui-button-primary" type="submit">Save inquiry</button></form>
+  </section>
 <?php else:
     $where = match ($tab) { 'tobill' => "e.status = 'Confirmed' AND e.event_date <= CURDATE()", 'all' => '1 = 1', default => "e.status IN ('Inquiry', 'Confirmed') AND e.event_date >= CURDATE()" };
     $events = hr_all("SELECT e.*, c.name AS customer, f.name AS hall FROM rest_events e JOIN fin_customers c ON c.customer_id = e.customer_id JOIN facilities f ON f.facility_id = e.facility_id
                        WHERE $where ORDER BY e.event_date" . ($tab === 'all' ? ' DESC' : '') . ''); ?>
-  <div class="hr-split hr-split-form">
-    <section class="hr-card">
+  <section class="hr-card">
       <div class="hr-card-title">Banquets and events</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Event</th><th>When</th><th>Hall</th><th class="hr-num">Guests</th><th class="hr-num">Total</th><th>Status</th></tr></thead><tbody>
       <?php foreach ($events as $e): ?><tr><td data-label="Event"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $e['event_id']])) ?>"><strong><?= hr_e($e['event_name']) ?></strong></a><br><small class="hr-muted"><?= hr_e($e['event_no'] . ' · ' . $e['customer']) ?></small></td>
         <td data-label="When"><?= hr_date($e['event_date'], 'D, M j') ?><br><small class="hr-muted"><?= date('g:i A', strtotime($e['start_time'])) ?>–<?= date('g:i A', strtotime($e['end_time'])) ?></small></td>
         <td data-label="Hall"><?= hr_e($e['hall']) ?></td><td data-label="Guests" class="hr-num"><?= (int) $e['pax'] ?></td><td data-label="Total" class="hr-num"><?= hr_money($e['total']) ?></td><td data-label="Status"><?= hr_badge($e['status']) ?></td></tr><?php endforeach; ?>
       <?php if (!$events) echo hr_empty(6, 'No events here.'); ?>
       </tbody></table></div>
-    </section>
-    <aside class="hr-card">
-      <div class="hr-card-title">New event inquiry</div>
-      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create">
-        <label class="hr-field"><span>Customer (FIN)</span><select name="customer_id"><?= hr_options_map($customers, null, true, 'New customer (type below)') ?></select></label>
-        <label class="hr-field"><span>New customer name</span><input name="new_customer" maxlength="160" placeholder="Name of the person or company billed"></label>
-        <div class="hr-form-row">
-          <label class="hr-field"><span>Contact person</span><input name="contact_name" maxlength="120"></label>
-          <label class="hr-field"><span>Phone</span><input name="contact_phone" maxlength="40"></label>
-        </div>
-        <label class="hr-field"><span>Email</span><input type="email" name="contact_email" maxlength="128"></label>
-        <?= $form() ?>
-        <label class="hr-field"><span>Notes</span><textarea name="notes" rows="2" maxlength="5000" placeholder="Theme, setup, AV needs, allergies"></textarea></label>
-        <button class="ui-button ui-button-primary" type="submit">Save inquiry</button></form>
-    </aside>
-  </div>
+  </section>
 <?php endif; ?>
 
 <?php hr_shell_close(); ?>

@@ -317,9 +317,151 @@ function hr_position_options($selected = null, bool $blank = true): string
     return hr_options_map(array_column($rows, 'label', 'position_id'), $selected, $blank, 'Select position…');
 }
 
+/**
+ * Return the department a position belongs to for employee forms. Positions created before department
+ * assignment was added remain available to every department; explicit department prefixes such as
+ * "HR3 Assistant" are scoped to a matching department when the row itself is still unassigned.
+ */
+function hr_employee_position_department_scope(array $position, array $departments): ?string
+{
+    $departmentId = trim((string) ($position['department_id'] ?? ''));
+    if ($departmentId !== '') {
+        return $departmentId;
+    }
+
+    $title = trim((string) ($position['title'] ?? ''));
+    if ($title === '') {
+        return null;
+    }
+
+    foreach ($departments as $department) {
+        foreach (['code', 'name'] as $field) {
+            $label = trim((string) ($department[$field] ?? ''));
+            if ($label !== '' && preg_match('/^' . preg_quote($label, '/') . '(?:\\s|[-:])/iu', $title)) {
+                return (string) $department['department_id'];
+            }
+        }
+    }
+
+    return null;
+}
+
+function hr_employee_position_matches_department(array $position, string $departmentId, array $departments): bool
+{
+    $scope = hr_employee_position_department_scope($position, $departments);
+    return $scope === null || $scope === $departmentId;
+}
+
 function hr_contract_type_id(string $name): ?string
 {
     return hr_val('SELECT contract_type_id FROM contract_types WHERE name = ? LIMIT 1', [$name]);
+}
+
+function hr_probationary_contract_type_id(): ?string
+{
+    return hr_val("SELECT contract_type_id FROM contract_types WHERE system_key = 'probationary' AND is_active = 1 LIMIT 1")
+        ?? hr_val("SELECT contract_type_id FROM contract_types WHERE is_probationary = 1 AND is_active = 1 ORDER BY name LIMIT 1");
+}
+
+function hr_regular_contract_type_id(): ?string
+{
+    return hr_val("SELECT contract_type_id FROM contract_types WHERE system_key = 'regular' AND is_active = 1 LIMIT 1")
+        ?? hr_contract_type_id('Regular');
+}
+
+/** Business-owned dropdowns that can be safely edited without changing workflow statuses or regulated values. */
+function hr_configurable_type_groups(): array
+{
+    return [
+        'appraisal_cycle' => ['label' => 'Appraisal cycle types', 'permission' => 'performance.manage', 'uses' => [['appraisal_cycles', 'cycle_type']]],
+        'recognition_badge' => ['label' => 'Recognition badges', 'permission' => 'recognition.moderate', 'uses' => [['recognitions', 'badge']]],
+        'legal_type' => ['label' => 'Legal item types', 'permission' => 'legal.manage', 'uses' => [['legal_matters', 'type']], 'behaviors' => ['document' => 'Contract, permit or license', 'case' => 'Legal case']],
+        'restaurant_category' => ['label' => 'Menu categories', 'permission' => 'menu.manage', 'uses' => [['rest_menu_items', 'category']], 'behaviors' => ['Food' => 'Food', 'Beverage' => 'Beverage']],
+        'vehicle_type' => ['label' => 'Vehicle types', 'permission' => 'vehicle.manage', 'uses' => [['fleet_vehicles', 'type']]],
+        'vehicle_fuel' => ['label' => 'Vehicle fuel types', 'permission' => 'vehicle.manage', 'uses' => [['fleet_vehicles', 'fuel_type']]],
+        'fleet_trip_type' => ['label' => 'Fleet trip types', 'permission' => 'vehicle.manage', 'uses' => [['fleet_trips', 'trip_type']], 'behaviors' => ['standard' => 'Standard trip', 'guest_transfer' => 'Guest transfer (adds charge to guest folio)']],
+        'record_category' => ['label' => 'Records categories', 'permission' => 'records.manage', 'uses' => [['records_documents', 'category']]],
+        'facility_type' => ['label' => 'Facility types', 'permission' => 'facility.manage', 'uses' => [['facilities', 'type']]],
+        'visitor_id_type' => ['label' => 'Visitor ID types', 'permission' => 'visitor.manage', 'uses' => [['visitors', 'id_type']]],
+        'supplier_category' => ['label' => 'Supplier categories', 'permission' => 'supplier.manage', 'uses' => [['suppliers', 'category']]],
+        'asset_category' => ['label' => 'Asset categories', 'permission' => 'asset.manage', 'uses' => [['assets', 'category']]],
+        'banquet_event_type' => ['label' => 'Banquet event types', 'permission' => 'banquet.manage', 'uses' => [['rest_events', 'event_type']], 'behaviors' => ['Individual' => 'Individual customer', 'Corporate' => 'Corporate customer']],
+        'competency_category' => ['label' => 'Competency categories', 'permission' => 'competency.manage', 'uses' => [['competencies', 'category']]],
+        'customer_type' => ['label' => 'Customer types', 'permission' => 'receivables.manage', 'uses' => [['fin_customers', 'type']]],
+        'announcement_category' => ['label' => 'Announcement types', 'permission' => 'announcement.manage', 'uses' => [['announcements', 'category']]],
+        'housekeeping_task' => ['label' => 'Housekeeping task types', 'permission' => 'housekeeping.manage', 'uses' => [['hotel_hk_tasks', 'kind']], 'behaviors' => ['standard' => 'Standard cleaning task', 'deep_clean' => 'Deep clean (marks room dirty)', 'turndown' => 'Turndown (does not mark room clean)']],
+        'shift_request_type' => [
+            'label' => 'Shift request types', 'permission' => 'schedule.manage', 'minimum_scope' => 'department',
+            'uses' => [],
+            'max_length' => 32, 'description' => true,
+            'mirror' => ['table' => 'request_types', 'id' => 'type_id', 'name' => 'type_name', 'description' => 'description', 'behavior' => 'behavior_key', 'active' => 'is_active', 'updated_at' => 'updated_at'],
+            'usage_refs' => [['table' => 'employee_shift_requests', 'column' => 'request_type_id']],
+            'behaviors' => [
+                'extra_shift' => 'Work an extra shift',
+                'day_off' => 'Change of rest day',
+                'swap' => 'Swap shifts with a co-worker',
+                'half_day' => 'Half-day leave (redirect to leave request)',
+            ],
+            'inactive_behaviors' => ['half_day'],
+        ],
+        'claim_event_type' => [
+            'label' => 'Claim event types', 'permission' => 'claims.approve', 'minimum_scope' => 'department',
+            'uses' => [],
+            'description' => true,
+            'mirror' => ['table' => 'claim_event_types', 'id' => 'event_type_id', 'name' => 'event_name', 'description' => 'description', 'active' => 'is_active'],
+            'usage_refs' => [['table' => 'claims', 'column' => 'event_type_id']],
+        ],
+    ];
+}
+
+function hr_configurable_type_values(string $group, ?string $preserveInactive = null): array
+{
+    if (!isset(hr_configurable_type_groups()[$group])) {
+        return [];
+    }
+    $rows = hr_all(
+        'SELECT name FROM hr_configurable_types WHERE group_key = ? AND (is_active = 1 OR name = ?) ORDER BY sort_order, name',
+        [$group, $preserveInactive ?? '']
+    );
+    return array_values(array_column($rows, 'name'));
+}
+
+function hr_configurable_type_is_active(string $group, string $name): bool
+{
+    return $name !== '' && (bool) hr_val('SELECT 1 FROM hr_configurable_types WHERE group_key = ? AND name = ? AND is_active = 1', [$group, $name]);
+}
+
+function hr_configurable_type_behavior(string $group, string $name): ?string
+{
+    return $name !== '' ? hr_val('SELECT behavior_key FROM hr_configurable_types WHERE group_key = ? AND name = ? LIMIT 1', [$group, $name]) : null;
+}
+
+function hr_configurable_type_system_name(string $group, string $key): ?string
+{
+    return hr_val('SELECT name FROM hr_configurable_types WHERE group_key = ? AND system_key = ? AND is_active = 1 LIMIT 1', [$group, $key]);
+}
+
+function hr_configurable_type_usage(string $group, string $name): int
+{
+    $spec = hr_configurable_type_groups()[$group] ?? null;
+    if (!$spec || $name === '') {
+        return 0;
+    }
+    $count = 0;
+    foreach ($spec['uses'] as [$table, $column]) {
+        // Table and column names come only from the fixed registry above.
+        $count += (int) hr_val("SELECT COUNT(*) FROM `$table` WHERE `$column` = ?", [$name]);
+    }
+    if (!empty($spec['usage_refs'])) {
+        $id = hr_val('SELECT type_id FROM hr_configurable_types WHERE group_key = ? AND name = ? LIMIT 1', [$group, $name]);
+        if ($id !== null) {
+            foreach ($spec['usage_refs'] as $ref) {
+                // The identifier columns are fixed in the registry above; each live HR3 record keeps the shared type ID.
+                $count += (int) hr_val('SELECT COUNT(*) FROM `' . $ref['table'] . '` WHERE `' . $ref['column'] . '` = ?', [$id]);
+            }
+        }
+    }
+    return $count;
 }
 
 /* ======================================================================
@@ -570,11 +712,15 @@ function hr_send_private_file(string $relative, string $downloadName): void
  * ==================================================================== */
 
 /**
- * Module tab bars: module => [label, [[path, label, lucide icon, permissions[], external?], ...]].
+ * Module navigation catalog: module => [label, [[path, label, lucide icon, permissions[], external?], ...]].
  * A tab shows when the user has ANY of its permissions.
  */
 function hr_module_tabs_config(): array
 {
+    $tabUrl = static function (string $url, array $keep = []): string {
+        $keep = array_filter($keep, static fn ($value): bool => is_scalar($value) && (string) $value !== '');
+        return $keep ? $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($keep) : $url;
+    };
     return [
         'recruitment' => ['Recruitment', [
             ['/recruitment/requisitions.php', 'Requisitions', 'file-plus', ['recruitment.requisition.create', 'recruitment.requisition.approve']],
@@ -627,7 +773,7 @@ function hr_module_tabs_config(): array
         ]],
         // HR3 Workforce, in the order of the flow: plan and publish the roster → clock → exceptions and requests →
         // cut-off → payroll. Every page shows them through hr_shell_open() / hr_module_tabs().
-        'shift' => ['Shift and schedule', [
+        'shift' => ['Shift and Schedule', [
             ['/staffing/planner.php', 'Staffing planner', 'trending-up', ['schedule.manage'], false, ['scope' => 'department']],
             ['/shift/assignShift.php', 'Roster', 'calendar-range', ['schedule.manage'], false, ['scope' => 'department']],
             ['/shift/assignShift.php', 'My schedule', 'calendar-range', ['schedule.view'], false, ['unless' => ['schedule.manage', 'department']]],
@@ -636,11 +782,10 @@ function hr_module_tabs_config(): array
             ['/shift/viewShift.php', 'Calendar', 'calendar', ['schedule.manage'], false, ['scope' => 'department']],
             ['/shift/reqShift.php', 'Shift requests', 'repeat', ['schedule.request', 'schedule.manage']],
             ['/shift/addShift.php', 'Shifts', 'plus-circle', ['schedule.manage'], false, ['scope' => 'department', 'configure' => true]],
-            ['/shift/reqType.php', 'Request types', 'list-checks', ['schedule.manage'], false, ['scope' => 'department', 'configure' => true]],
             ['/shift/statusType.php', 'Status types', 'badge-check', ['schedule.manage'], false, ['scope' => 'department', 'configure' => true]],
             ['/shift/holiday.php', 'Holidays', 'calendar-heart', ['schedule.manage'], false, ['scope' => 'department', 'configure' => true]],
         ]],
-        'attendance' => ['Time and attendance', [
+        'attendance' => ['Time and Attendance', [
             ['/timeAndattendance/time.php', 'Attendance log', 'clock', ['attendance.view']],
             ['/timeAndattendance/exceptions.php', 'Exceptions', 'triangle-alert', ['attendance.view']],
             ['/timeAndattendance/corrections.php', 'Corrections', 'pencil-line', ['attendance.correction.request', 'attendance.correction.approve']],
@@ -649,33 +794,31 @@ function hr_module_tabs_config(): array
             ['/timeCheck/setOfficeLocation.php', 'Office location and kiosks', 'map-pin', ['user.manage'], false, ['scope' => 'all', 'configure' => true]],
             ['/timeCheck/clockinPython.php', 'Open the clock-in kiosk', 'scan-face', ['user.manage'], true, ['scope' => 'all', 'configure' => true]],
         ]],
-        'leave' => ['Leave management', [
+        'leave' => ['Leave Management', [
             ['/leave/assignLeave.php', 'Leave requests', 'calendar-plus', ['leave.request', 'leave.approve']],
             ['/leave/calendar.php', 'Leave calendar', 'calendar-days', ['leave.view', 'leave.approve'], false, ['scope' => 'department']],
             ['/leave/leaveBalance.php', 'Credits and leave year', 'scale', ['leave.balance.manage'], false, ['scope' => 'all']],
             ['/leave/leaveBalance.php', 'My balance', 'pie-chart', ['leave.view'], false, ['unless' => ['leave.balance.manage', 'all']]],
             ['/leave/employeeLeaveBalance.php', 'Staff balances', 'users', ['leave.view'], false, ['scope' => 'department']],
-            ['/leave/leaveType.php', 'Leave types', 'tag', ['leave.approve'], false, ['scope' => 'department', 'configure' => true]],
             ['/leave/blackouts.php', 'Blackout dates', 'calendar-off', ['leave.approve'], false, ['scope' => 'all', 'configure' => true]],
         ]],
         'overtime' => ['Overtime & OB', [
             ['/overtime/requests.php', 'Overtime requests', 'timer', ['overtime.request', 'overtime.approve']],
             ['/overtime/officialBusiness.php', 'Official business', 'map-pin', ['ob.request', 'ob.approve']],
         ]],
-        'timesheet' => ['Timesheet and cut-off', [
+        'timesheet' => ['Timesheet and Cut-off', [
             ['/timesheet/timesheet.php', 'Timesheet', 'clock', ['timesheet.view']],
             ['/timesheet/timesheet15day.php', 'Cut-off review', 'calendar-days', ['timesheet.approve'], false, ['scope' => 'department']],
             ['/timesheet/cutoff.php', 'Close the cut-off', 'lock', ['timesheet.approve', 'payroll.run'], false, ['scope' => 'department']],
             ['/timesheet/timesheetReport.php', 'Report', 'bar-chart-2', ['timesheet.view'], false, ['scope' => 'department']],
         ]],
-        'claims' => ['Claims and reimbursement', [
+        'claims' => ['Claims and Reimbursement', [
             ['/claims/viewAssignClaim.php', 'Claims to review', 'folder-open', ['claims.approve'], false, ['scope' => 'department']],
             ['/claims/viewAssignClaim.php', 'My claims', 'folder-open', ['claims.view'], false, ['unless' => ['claims.approve', 'department']]],
             ['/claims/claims.php?reset=1', 'File a claim', 'file-plus', ['claims.submit', 'claims.approve']],
             ['/claims/claimsView.php', 'Budget summary', 'pie-chart', ['claims.approve'], false, ['scope' => 'department']],
-            ['/claims/eventType.php', 'Event types', 'calendar', ['claims.approve'], false, ['scope' => 'department', 'configure' => true]],
-            ['/claims/expensesType.php', 'Expense types', 'credit-card', ['claims.approve'], false, ['scope' => 'department', 'configure' => true]],
         ]],
+        // Legacy department catalogs remain for hr_module_landing() compatibility; the duplicate department bars are no longer rendered.
         'administrative' => ['Administrative', [
             ['/administrative/facilities.php', 'Facilities', 'building-2', ['facility.reserve', 'facility.manage']],
             ['/administrative/records.php', 'Documents and records', 'archive', ['records.view', 'records.manage']],
@@ -718,6 +861,149 @@ function hr_module_tabs_config(): array
             ['/financials/ledger.php', 'General ledger', 'book-open', ['ledger.view', 'ledger.post']],
             ['/financials/budgets.php', 'Budgets', 'piggy-bank', ['budget.view', 'budget.manage']],
             ['/financials/reports.php', 'Reports', 'landmark', ['fin.reports.view']],
+        ]],
+        // ADM has one overview tab per module. The other departments use one tab for each page
+        // section; query-string tabs keep their existing page URLs intact.
+        'adm_facilities' => ['Facilities', [
+            ['/administrative/facilities.php?tab=overview', 'Bookings', 'calendar-check', ['facility.reserve', 'facility.manage']],
+        ]],
+        'adm_records' => ['Documents & Records', [
+            ['/administrative/records.php?tab=overview', 'Records', 'archive', ['records.view', 'records.manage']],
+        ]],
+        'adm_legal' => ['Legal', [
+            ['/administrative/legal.php?tab=overview', 'Legal items', 'scale', ['legal.view', 'legal.manage']],
+        ]],
+        'adm_visitors' => ['Visitors', [
+            ['/administrative/visitors.php?tab=overview', 'Visitor log', 'id-card', ['visitor.register', 'visitor.manage']],
+        ]],
+        // CORE1, CORE2, LOG1, LOG2 and FIN: sidebar entries are modules; these links are
+        // the sections within each module. Query-string tabs keep the existing page URLs intact.
+        'core1_frontdesk' => ['Front Desk', [
+            ['/hotel/frontdesk.php?tab=arrivals', 'Arrivals', 'log-in', ['frontdesk.manage']],
+            ['/hotel/frontdesk.php?tab=inhouse', 'In house', 'users', ['frontdesk.manage']],
+            ['/hotel/frontdesk.php?tab=departures', 'Departures', 'log-out', ['frontdesk.manage']],
+            ['/hotel/frontdesk.php?tab=audit', 'Night audit', 'moon', ['frontdesk.manage']],
+        ]],
+        'core1_reservations' => ['Reservations', [
+            ['/hotel/reservations.php?tab=upcoming', 'Arrivals (14 days)', 'calendar-check', ['reservation.manage']],
+            ['/hotel/reservations.php?tab=requests', 'Online requests', 'inbox', ['reservation.manage']],
+            ['/hotel/reservations.php?tab=availability', 'Availability', 'calendar-days', ['reservation.manage']],
+            ['/hotel/reservations.php?tab=all', 'All reservations', 'list', ['reservation.manage']],
+            ['/hotel/reservations.php?tab=new', 'New reservation', 'file-plus', ['reservation.manage']],
+        ]],
+        'core1_rooms' => ['Rooms & Rates', [
+            ['/hotel/rooms.php?tab=board', 'Room status', 'bed-double', ['room.view', 'room.manage']],
+            ['/hotel/rooms.php?tab=types', 'Room types and rooms', 'bed-double', ['room.manage']],
+            ['/hotel/rooms.php?tab=rates', 'Seasonal rates', 'calendar-range', ['room.manage']],
+        ]],
+        'core1_housekeeping' => ['Housekeeping', [
+            [$tabUrl('/hotel/housekeeping.php?tab=tasks', ['date' => hr_get('date')]), static fn (): string => hr_can('housekeeping.manage') ? 'Tasks' : 'My rooms', 'sparkles', ['housekeeping.view', 'housekeeping.manage']],
+            [$tabUrl('/hotel/housekeeping.php?tab=rooms', ['date' => hr_get('date')]), 'Room status', 'bed-double', ['housekeeping.manage']],
+            [$tabUrl('/hotel/housekeeping.php?tab=plan', ['date' => hr_get('date')]), 'Plan a task', 'file-plus', ['housekeeping.manage']],
+        ]],
+        'core1_guests' => ['Guests & Feedback', [
+            ['/hotel/guests.php?tab=guests', 'Guests', 'users', ['guest.manage']],
+            ['/hotel/guests.php?tab=feedback', 'Feedback', 'message-square', ['guest.manage']],
+        ]],
+        'core2_pos' => ['POS', [
+            [$tabUrl('/restaurant/pos.php?tab=floor', ['outlet' => hr_get('outlet')]), 'Tables and orders', 'monitor', ['pos.use', 'pos.supervise']],
+            [$tabUrl('/restaurant/pos.php?tab=sales', ['outlet' => hr_get('outlet')]), 'Sales', 'bar-chart-2', ['pos.supervise']],
+        ]],
+        'core2_qr' => ['QR Orders', [
+            ['/restaurant/qr.php?tab=incoming', 'Incoming', 'inbox', ['pos.use']],
+            ['/restaurant/qr.php?tab=codes', 'QR codes', 'qr-code', ['table.manage', 'pos.supervise']],
+            ['/restaurant/qr.php?tab=kiosks', 'Kiosks', 'monitor', ['table.manage', 'pos.supervise']],
+        ]],
+        'core2_tables' => ['Tables', [
+            [$tabUrl('/restaurant/tables.php?tab=bookings', ['outlet' => hr_get('outlet'), 'day' => hr_get('day')]), 'Bookings', 'calendar-check', ['table.manage']],
+            [$tabUrl('/restaurant/tables.php?tab=requests', ['outlet' => hr_get('outlet'), 'day' => hr_get('day')]), 'Online requests', 'inbox', ['table.manage']],
+            [$tabUrl('/restaurant/tables.php?tab=setup', ['outlet' => hr_get('outlet'), 'day' => hr_get('day')]), 'Tables', 'armchair', ['table.manage']],
+            [$tabUrl('/restaurant/tables.php?tab=new', ['outlet' => hr_get('outlet'), 'day' => hr_get('day')]), 'New booking', 'file-plus', ['table.manage']],
+        ]],
+        'core2_menu' => ['Menu & Recipes', [
+            ['/restaurant/menu.php?tab=menu', 'Menu and recipes', 'utensils', ['menu.manage']],
+            ['/restaurant/menu.php?tab=outlets', 'Outlets', 'store', ['menu.manage']],
+        ]],
+        'core2_banquets' => ['Banquets & Events', [
+            ['/restaurant/banquets.php?tab=upcoming', 'Upcoming', 'calendar', ['banquet.manage']],
+            ['/restaurant/banquets.php?tab=tobill', 'To bill', 'receipt', ['banquet.manage']],
+            ['/restaurant/banquets.php?tab=all', 'All events', 'list', ['banquet.manage']],
+            ['/restaurant/banquets.php?tab=new', 'New event inquiry', 'file-plus', ['banquet.manage']],
+        ]],
+        'log1_requests' => ['Purchase Requests', [
+            ['/logistics/requests.php?tab=list', 'Requests', 'clipboard-list', ['purchase.request']],
+            ['/logistics/requests.php?tab=approve', 'To approve', 'clipboard-check', ['purchase.approve']],
+            ['/logistics/requests.php?tab=budget', 'Budget check', 'wallet', ['budget.check']],
+            ['/logistics/requests.php?tab=ready', 'Ready to order', 'shopping-cart', ['purchase.order']],
+            ['/logistics/requests.php?tab=all', 'All requests', 'list', ['purchase.order']],
+            ['/logistics/requests.php?tab=new', 'New request', 'file-plus', ['purchase.request']],
+        ]],
+        'log1_orders' => ['Purchase Orders', [
+            ['/logistics/orders.php?tab=open', 'Open orders', 'shopping-cart', ['purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage']],
+            ['/logistics/orders.php?tab=ready', 'Ready to order', 'clipboard-list', ['purchase.order']],
+            ['/logistics/orders.php?tab=approve', 'To approve', 'clipboard-check', ['purchase.po.approve']],
+            ['/logistics/orders.php?tab=receive', 'To receive', 'package', ['inventory.manage']],
+            ['/logistics/orders.php?tab=all', 'All orders', 'list', ['purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage']],
+        ]],
+        'log1_inventory' => ['Inventory', [
+            ['/logistics/inventory.php?tab=stock', 'Stock levels', 'boxes', ['inventory.view', 'inventory.request', 'inventory.manage']],
+            ['/logistics/inventory.php?tab=requests', 'Requests', 'clipboard-list', ['inventory.request', 'inventory.manage']],
+            ['/logistics/inventory.php?tab=items', 'Items', 'package', ['inventory.manage']],
+            ['/logistics/inventory.php?tab=adjust', 'Counts and adjustments', 'scale', ['inventory.manage']],
+            ['/logistics/inventory.php?tab=movements', 'Movement log', 'repeat', ['inventory.view', 'inventory.request', 'inventory.manage']],
+        ]],
+        'log1_assets' => ['Assets & Maintenance', [
+            ['/logistics/assets.php?tab=register', static fn (): string => hr_scope('asset.view') === 'own' && !hr_can('asset.manage') ? 'My assets' : 'Assets', 'wrench', ['asset.view', 'asset.manage']],
+            ['/logistics/assets.php?tab=maintenance', 'Work orders', 'clipboard-list', ['maintenance.request', 'maintenance.manage']],
+            ['/logistics/assets.php?tab=preventive', 'Preventive maintenance', 'calendar', ['maintenance.manage']],
+        ]],
+        'log2_trips' => ['Trips', [
+            ['/fleet/trips.php?tab=queue', 'To approve', 'clipboard-check', ['trip.dispatch']],
+            ['/fleet/trips.php?tab=board', 'Dispatch board', 'route', ['trip.dispatch']],
+            ['/fleet/trips.php?tab=driver', 'My driving', 'car', ['trip.drive']],
+            ['/fleet/trips.php?tab=mine', static fn (): string => hr_scope('trip.request') === 'own' ? 'My requests' : 'Requests', 'list', ['trip.request']],
+            ['/fleet/trips.php?tab=all', 'All trips', 'list-checks', ['trip.dispatch']],
+        ]],
+        'log2_vehicles' => ['Vehicles & Drivers', [
+            ['/fleet/vehicles.php?tab=vehicles', 'Vehicles', 'car', ['vehicle.manage']],
+            ['/fleet/vehicles.php?tab=drivers', 'Drivers', 'users', ['vehicle.manage']],
+        ]],
+        'log2_costs' => ['Fuel & Costs', [
+            ['/fleet/costs.php?tab=fuel', 'Fuel log', 'fuel', ['fuel.manage']],
+            ['/fleet/costs.php?tab=costs', 'Transport costs', 'chart-no-axes-combined', ['fleet.reports']],
+        ]],
+        'fin_payables' => ['Payables & Payments', [
+            ['/financials/payables.php?tab=vouchers', 'Payments', 'banknote', ['disbursement.approve', 'disbursement.release', 'payables.manage']],
+            ['/financials/payables.php?tab=bills', 'Supplier bills', 'receipt', ['payables.manage']],
+        ]],
+        'fin_receivables' => ['Receivables', [
+            ['/financials/receivables.php?tab=invoices', 'Invoices', 'file-text', ['receivables.manage']],
+            ['/financials/receivables.php?tab=collections', 'Collections', 'banknote', ['receivables.manage']],
+            ['/financials/receivables.php?tab=customers', 'Customers', 'users', ['receivables.manage']],
+        ]],
+        'fin_ledger' => ['General Ledger', [
+            ['/financials/ledger.php?tab=journal', 'Journal', 'book-open', ['ledger.view']],
+            ['/financials/ledger.php?tab=new', 'New journal entry', 'file-plus', ['ledger.post']],
+            ['/financials/ledger.php?tab=accounts', 'Chart of accounts', 'list-tree', ['ledger.view']],
+            ['/financials/ledger.php?tab=gl', 'Account ledger', 'calculator', ['ledger.view']],
+        ]],
+        'fin_reports' => ['Financial Reports', [
+            ['/financials/reports.php?tab=summary', 'Summary', 'chart', ['fin.reports.view']],
+            ['/financials/reports.php?tab=trial', 'Trial balance', 'scale', ['fin.reports.view']],
+            ['/financials/reports.php?tab=income', 'Income statement', 'bar-chart-2', ['fin.reports.view']],
+            ['/financials/reports.php?tab=balance', 'Balance sheet', 'landmark', ['fin.reports.view']],
+            ['/financials/reports.php?tab=aging', 'Aging', 'timer', ['fin.reports.view']],
+            ['/financials/reports.php?tab=tax', 'VAT and withholding', 'receipt', ['fin.reports.view']],
+        ]],
+        'fin_remittances' => ['Government Remittances', [
+            [$tabUrl('/payroll/remittances.php', ['module' => 'fin', 'tab' => 'sss', 'month' => hr_get('month'), 'year' => hr_get('year')]), 'SSS contributions (R3)', 'file-text', ['fin.reports.view']],
+            [$tabUrl('/payroll/remittances.php', ['module' => 'fin', 'tab' => 'sss_loans', 'month' => hr_get('month'), 'year' => hr_get('year')]), 'SSS loans', 'hand-coins', ['fin.reports.view']],
+            [$tabUrl('/payroll/remittances.php', ['module' => 'fin', 'tab' => 'philhealth', 'month' => hr_get('month'), 'year' => hr_get('year')]), 'PhilHealth RF-1', 'heart', ['fin.reports.view']],
+            [$tabUrl('/payroll/remittances.php', ['module' => 'fin', 'tab' => 'pagibig', 'month' => hr_get('month'), 'year' => hr_get('year')]), 'Pag-IBIG MCRF', 'file-text', ['fin.reports.view']],
+            [$tabUrl('/payroll/remittances.php', ['module' => 'fin', 'tab' => 'pagibig_loans', 'month' => hr_get('month'), 'year' => hr_get('year')]), 'Pag-IBIG loans', 'hand-coins', ['fin.reports.view']],
+            [$tabUrl('/payroll/remittances.php', ['module' => 'fin', 'tab' => 'other_loans', 'month' => hr_get('month'), 'year' => hr_get('year')]), 'Other agency loans', 'hand-coins', ['fin.reports.view']],
+            [$tabUrl('/payroll/remittances.php', ['module' => 'fin', 'tab' => 'bir', 'month' => hr_get('month'), 'year' => hr_get('year')]), 'BIR 1601-C', 'receipt', ['fin.reports.view']],
+            [$tabUrl('/payroll/remittances.php', ['module' => 'fin', 'tab' => 'alphalist', 'month' => hr_get('month'), 'year' => hr_get('year')]), 'Alphalist (year)', 'users', ['fin.reports.view']],
         ]],
         'announcements' => ['Announcements', [
             ['/announcements/board.php', 'Announcements and policies', 'megaphone', ['ess.profile.update', 'announcement.manage']],
@@ -769,7 +1055,7 @@ function hr_module_tabs_config(): array
             ['/employee/positionType.php', 'Positions', 'briefcase', ['employee.edit'], false, ['scope' => 'all', 'configure' => true]],
         ]],
         // User accounts: HR3 approvers (department) and account managers (all), as hr_admin_menu_scope() decides.
-        'users' => ['User management', [
+        'users' => ['User Management', [
             ['/user/userProfile.php', 'User accounts', 'user', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() !== 'own']],
             ['/user/userLog.php', 'User log', 'history', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() !== 'own']],
             ['/rbac/auditTrail.php', 'Audit trail', 'scroll-text', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() !== 'own']],
@@ -799,6 +1085,9 @@ function hr_module_tabs(string $module): void
     $menu = '';
     foreach ($config[1] as $tab) {
         [$path, $label, $icon, $permissions] = $tab;
+        if (is_callable($label)) {
+            $label = (string) $label();
+        }
         $external = $tab[4] ?? false;
         $options = $tab[5] ?? [];
         if (!hr_module_tab_visible($permissions, $options) || !is_file(app_public_path((string) parse_url($path, PHP_URL_PATH)))) {
@@ -879,6 +1168,59 @@ function hr_module_tab_visible(array $permissions, array $options = []): bool
     return $visible;
 }
 
+/** The visible tab label for the current request, following the navigation's URL and RBAC rules. */
+function hr_module_active_tab_label(string $module): ?string
+{
+    $config = hr_module_tabs_config()[$module] ?? null;
+    if (!$config) {
+        return null;
+    }
+
+    $requestUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+    $requestPath = (string) (parse_url($requestUri, PHP_URL_PATH) ?? '');
+    if ($requestPath === '') {
+        return null;
+    }
+    $requestQuery = [];
+    parse_str((string) (parse_url($requestUri, PHP_URL_QUERY) ?? ''), $requestQuery);
+    $defaultPathTab = null;
+
+    foreach ($config[1] as $tab) {
+        [$path, $label, , $permissions] = $tab;
+        $options = $tab[5] ?? [];
+        if (!empty($tab[4]) || !hr_module_tab_visible($permissions, $options)
+            || !is_file(app_public_path((string) (parse_url($path, PHP_URL_PATH) ?? '')))) {
+            continue;
+        }
+
+        $tabUrl = app_url($path);
+        if (rtrim((string) (parse_url($tabUrl, PHP_URL_PATH) ?? ''), '/') !== rtrim($requestPath, '/')) {
+            continue;
+        }
+
+        $tabQuery = [];
+        parse_str((string) (parse_url($tabUrl, PHP_URL_QUERY) ?? ''), $tabQuery);
+        $matchesQuery = true;
+        foreach ($tabQuery as $key => $value) {
+            if (!array_key_exists($key, $requestQuery) || !is_scalar($requestQuery[$key])
+                || (string) $requestQuery[$key] !== (string) $value) {
+                $matchesQuery = false;
+                break;
+            }
+        }
+        if ($matchesQuery) {
+            return is_callable($label) ? (string) $label() : (string) $label;
+        }
+
+        // If the page omitted its tab parameter, its first visible module tab is the default.
+        if ($defaultPathTab === null && !array_key_exists('tab', $requestQuery)) {
+            $defaultPathTab = is_callable($label) ? (string) $label() : (string) $label;
+        }
+    }
+
+    return $defaultPathTab;
+}
+
 /** Contents of <head>. */
 function hr_head(string $title): void
 {
@@ -903,10 +1245,19 @@ function hr_shell_open(string $heading, ?string $module = null): void
             $GLOBALS['KEYBOARD_SHORTCUTS'] = $KEYBOARD_SHORTCUTS;
         }
     }
+    if ($module !== null) {
+        $moduleTitle = hr_module_tabs_config()[$module][0] ?? $heading;
+        $activeTab = hr_module_active_tab_label($module);
+        if ($activeTab !== null) {
+            $heading = $moduleTitle . ' | ' . $activeTab;
+        } elseif (!str_contains($heading, ' | ')) {
+            $heading = $moduleTitle;
+        }
+    }
     include APP_ROOT . '/resources/views/layouts/sidebar.php';
     echo '<div class="flex-1 flex flex-col overflow-y-auto">';
     echo '<main class="p-6 space-y-4 hr-page">';
-    echo '<div class="flex items-center justify-between border-b">';
+    echo '<div class="flex items-center justify-between border-b hr-shell-header">';
     echo '<h2 class="text-xl font-semibold text-gray-800 mt-4" id="main-content-title">' . hr_e($heading) . '</h2>';
     include APP_ROOT . '/resources/views/layouts/header.php';
     echo '</div>';

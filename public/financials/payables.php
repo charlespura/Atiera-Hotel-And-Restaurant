@@ -256,10 +256,10 @@ $releaseForm = static function (array $v): string {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($voucherView ? $voucherView['voucher_no'] : 'Payables and disbursement'); ?></head>
+<head><?php hr_head('Payables & Payments | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Financials', 'financials'); ?>
+<?php hr_shell_open('Payables & Payments | ' . $tabs[$tab][0], 'fin_payables'); ?>
 
 <?php if ($voucherView): $v = $voucherView;
     $entries = hr_all("SELECT entry_id, entry_no, description FROM fin_journal WHERE (source = 'Payment' AND source_id = ?) OR (source IN ('Payroll', 'Claim', 'Final pay', 'Supplier bill') AND source_id = ?)", [$v['voucher_id'], $v['source_id']]); ?>
@@ -304,7 +304,6 @@ $releaseForm = static function (array $v): string {
     <div>
       <section class="hr-card">
         <div class="hr-card-title">Payables and disbursement</div>
-        <?= erp_tabs($tabs, $tab) ?>
         <?php if ($billView): ?>
           <p><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'bills'])) ?>">← All bills</a></p>
           <div class="hr-section-title"><?= hr_e($billView['bill_no']) ?> <?= hr_badge($billView['status'] === 'Open' ? 'Unpaid' : $billView['status']) ?> <?= hr_badge($billView['match_status']) ?></div>
@@ -391,7 +390,6 @@ $releaseForm = static function (array $v): string {
     }; ?>
   <section class="hr-card">
     <div class="hr-card-title">Payables and disbursement <small>Payroll, claims and final pay come from HR already approved</small></div>
-    <?= erp_tabs($tabs, $tab) ?>
     <div class="hr-section-title">Waiting for approval <small class="hr-muted">Supplier payments · Finance Manager</small></div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Voucher</th><th>Pay to</th><th class="hr-num">Amount</th><th>Status</th><th></th></tr></thead><tbody>
     <?php foreach ($pending as $v) {

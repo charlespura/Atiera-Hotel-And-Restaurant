@@ -11,7 +11,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php';
 hr_require_any('records.view', 'records.manage');
 
-const RECORD_CATEGORIES = ['Policy', 'Contract', 'Permit', 'Memo', 'Form', 'Report', 'Employee file', 'Other'];
 const RECORD_ACCESS = ['All staff' => 'All staff', 'Department' => 'Department only', 'Restricted' => 'Restricted (records staff only)'];
 const RECORD_FILE_TYPES = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
 $me = hr_me();
@@ -51,7 +50,10 @@ if (hr_is_post()) {
     try {
         if ($action === 'upload') {
             $title = mb_substr(hr_in('title'), 0, 200);
-            $category = in_array(hr_in('category'), RECORD_CATEGORIES, true) ? hr_in('category') : 'Other';
+            $category = hr_in('category');
+            if (!hr_configurable_type_is_active('record_category', $category)) {
+                throw new RuntimeException('Choose an active records category.');
+            }
             $access = isset(RECORD_ACCESS[hr_in('access')]) ? hr_in('access') : 'Department';
             $department = hr_in('department_id') ?: null;
             $years = hr_in('retention_years') !== '' ? max(1, min(100, (int) hr_in('retention_years'))) : null;
@@ -138,7 +140,8 @@ if (hr_get('id') !== '' && !$view) {
 }
 [$where, $params] = records_where();
 $q = hr_get('q');
-$category = in_array(hr_get('category'), RECORD_CATEGORIES, true) ? hr_get('category') : '';
+$recordCategories = hr_configurable_type_values('record_category', hr_get('category') ?: null);
+$category = in_array(hr_get('category'), $recordCategories, true) ? hr_get('category') : '';
 $status = in_array(hr_get('status'), ['Active', 'Archived', 'Disposed'], true) ? hr_get('status') : 'Active';
 $list = hr_all("SELECT d.*, dp.name AS department_name FROM records_documents d LEFT JOIN departments dp ON dp.department_id = d.department_id
                  WHERE $where AND d.status = ?" . ($category ? ' AND d.category = ?' : '') . ($q !== '' ? ' AND (d.title LIKE ? OR d.description LIKE ?)' : '') . '
@@ -151,10 +154,10 @@ $departments = array_column(hr_all('SELECT department_id, name FROM departments 
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? $view['title'] : 'Documents and records'); ?></head>
+<head><?php hr_head('Documents & Records | Records'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Administrative', 'administrative'); ?>
+<?php hr_shell_open('Documents & Records | Records', 'adm_records'); ?>
 
 <?php if ($view): ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← All documents</a></p>
@@ -213,7 +216,7 @@ $departments = array_column(hr_all('SELECT department_id, name FROM departments 
       <div class="hr-card-title">Documents and records <small><?= count($list) ?> shown</small></div>
       <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px">
         <input class="hr-input" style="flex:2 1 220px;width:auto" name="q" value="<?= hr_e($q) ?>" placeholder="Search title or description" aria-label="Search">
-        <select class="hr-input" style="flex:1 1 160px;width:auto" name="category" aria-label="Category"><?= hr_options_map(['' => 'All categories'] + array_combine(RECORD_CATEGORIES, RECORD_CATEGORIES), $category) ?></select>
+        <select class="hr-input" style="flex:1 1 160px;width:auto" name="category" aria-label="Category"><?= hr_options_map(['' => 'All categories'] + array_combine($recordCategories, $recordCategories), $category) ?></select>
         <select class="hr-input" style="flex:1 1 140px;width:auto" name="status" aria-label="Status"><?= hr_options_map(['Active' => 'Active', 'Archived' => 'Archived'] + ($canManage ? ['Disposed' => 'Disposed'] : []), $status) ?></select>
         <button class="ui-button ui-button-secondary" type="submit">Filter</button>
       </form>
@@ -234,7 +237,7 @@ $departments = array_column(hr_all('SELECT department_id, name FROM departments 
     <div class="hr-card-title">Add a document</div>
     <form method="post" enctype="multipart/form-data" class="hr-form" data-native-navigation><?= hr_csrf_field() ?><input type="hidden" name="action" value="upload">
       <label class="hr-field"><span>Title</span><input name="title" required maxlength="200" placeholder="For example: Business permit 2026"></label>
-      <label class="hr-field"><span>Category</span><select name="category"><?= hr_options(RECORD_CATEGORIES, 'Other') ?></select></label>
+      <label class="hr-field"><span>Category<?php if (hr_scope('records.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=record_category')) ?>">Manage types</a><?php endif; ?></span><select name="category"><?= hr_options(hr_configurable_type_values('record_category'), 'Other') ?></select></label>
       <label class="hr-field"><span>Who can see it</span><select name="access"><?= hr_options_map(RECORD_ACCESS, 'Department') ?></select></label>
       <label class="hr-field"><span>Department</span><select name="department_id"><?= hr_options_map(['' => 'Company-wide'] + $departments, '') ?></select></label>
       <label class="hr-field"><span>Keep for (years)</span><input type="number" name="retention_years" min="1" max="100" placeholder="Empty = keep permanently"></label>

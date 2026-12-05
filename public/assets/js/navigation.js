@@ -123,6 +123,9 @@
       link.classList.toggle(link.classList.contains('bottom-nav-item') ? 'active' : 'is-active', active);
       if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
     });
+    document.querySelectorAll('.sidebar-section').forEach(function (section) {
+      section.classList.toggle('is-current', !!section.querySelector('.sidebar-link.is-active'));
+    });
   }
   function status(text) {
     var element = document.getElementById('hr-navigation-status');

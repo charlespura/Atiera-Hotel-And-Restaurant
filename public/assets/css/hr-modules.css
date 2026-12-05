@@ -1,10 +1,35 @@
-/* HR1 / HR2 / HR4 module pages and the public careers portal.
-   Buttons, row actions, tables and confirm dialogs use the shared HR3 components
+/* Shared module pages and the public careers portal.
+   Buttons, row actions, tables and confirm dialogs use the shared UI components
    (ui-button, ui-action, ui-table, data-ui-confirm in components.css/js). This file only
    adds layout pieces HR3 has no shared class for, sized to match HR3's page panels.
    Colors come from theme.css tokens, so light and dark modes follow automatically. */
 
 .hr-page { max-width: 1400px; }
+.hr-page > .hr-shell-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: 12px 20px;
+  min-width: 0;
+}
+.hr-shell-header #main-content-title {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.2;
+}
+.hr-shell-header #headerContainer {
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+@media (max-width: 960px) {
+  .hr-page > .hr-shell-header { grid-template-columns: minmax(0, 1fr); }
+  .hr-shell-header #headerContainer { grid-column: 1; justify-self: end; }
+}
 /* Same spacing as HR3 panels under the module tabs (app.css: .module-nav ~ .page-panel). */
 .app-page-content > main.hr-page > .module-nav ~ * { margin-top: 24px !important; }
 @media (max-width: 760px) { .app-page-content > main.hr-page > .module-nav ~ * { margin-top: 20px !important; } }
@@ -68,7 +93,11 @@
   background: var(--surface); color: var(--text); font: inherit; font-size: 14px;
 }
 .hr-field textarea { min-height: 96px; resize: vertical; }
-.hr-field input:focus, .hr-field select:focus, .hr-field textarea:focus, .hr-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.hr-field input:focus, .hr-field select:focus, .hr-field textarea:focus, .hr-input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.hr-split-form > :last-child:not(:first-child) .announcement-post-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.announcement-type-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; }
+.announcement-type-heading .hr-link { font-size: 12px; }
+@media (max-width: 640px) { .hr-split-form > :last-child:not(:first-child) .announcement-post-form { grid-template-columns: minmax(0, 1fr); } }
 .hr-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); }
 .hr-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ui-table .hr-actions { flex-wrap: nowrap; }
@@ -353,6 +382,14 @@ a.hr-tile:hover { border-color: var(--accent); }
 .site-photo-upload { margin-top: 4px; }
 .site-photo-row { display: flex; align-items: center; gap: 12px; }
 .site-photo-thumb { width: 64px; height: 46px; object-fit: cover; border-radius: 8px; flex: none; }
+
+/* Dish pictures in CORE2 staff pages (menu, POS, kitchen, QR orders): site_dish_thumb() */
+.rest-dish { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rest-dish > span:last-child { min-width: 0; }
+.rest-dish-thumb { flex: none; display: inline-grid; place-items: center; object-fit: cover; border-radius: 8px; border: 1px solid var(--color-border, rgba(127, 127, 127, 0.25)); }
+.rest-dish-thumb-empty { background: rgba(127, 127, 127, 0.12); color: var(--muted, #6b7280); font-weight: 600; font-size: 0.9rem; }
+.rest-dish-preview { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.rest-dish-preview img { width: 120px; height: 90px; object-fit: cover; border-radius: 10px; }
 
 /* HR4 Diagnostic Scheduling (public/diagnostics/): request header, 5-step tracker, details grid, action panels */
 .dg-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }

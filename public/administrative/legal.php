@@ -11,7 +11,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php';
 hr_require_any('legal.view', 'legal.manage');
 
-const LEGAL_TYPES = ['Contract' => 'Contracts', 'Permit' => 'Permits and licenses', 'Case' => 'Cases'];
 $me = hr_me();
 $canManage = hr_can('legal.manage');
 
@@ -35,21 +34,22 @@ function legal_matter(string $id): ?array
 /** ['Expired', 'danger'] / ['Expires in 12 days', 'warning'] / ['Active', ''] for an open item. */
 function legal_expiry(array $m): array
 {
+    $isCase = hr_configurable_type_behavior('legal_type', $m['type']) === 'case';
     if ($m['status'] === 'Closed') {
         return ['Closed', ''];
     }
     if (!$m['end_date']) {
-        return [$m['type'] === 'Case' ? 'Open' : 'Active', ''];
+        return [$isCase ? 'Open' : 'Active', ''];
     }
     $days = (int) floor((strtotime($m['end_date']) - strtotime(date('Y-m-d'))) / 86400);
-    $word = $m['type'] === 'Case' ? 'Deadline' : 'Expires';
+    $word = $isCase ? 'Deadline' : 'Expires';
     if ($days < 0) {
-        return [$m['type'] === 'Case' ? 'Deadline passed' : 'Expired', 'danger'];
+        return [$isCase ? 'Deadline passed' : 'Expired', 'danger'];
     }
     if ($days <= 30) {
         return [$days === 0 ? "$word today" : "$word in $days day" . ($days > 1 ? 's' : ''), 'warning'];
     }
-    return [$m['type'] === 'Case' ? 'Open' : 'Active', ''];
+    return [$isCase ? 'Open' : 'Active', ''];
 }
 
 if (hr_is_post()) {
@@ -57,18 +57,24 @@ if (hr_is_post()) {
     hr_require('legal.manage');
     $action = hr_in('action');
     if ($action === 'save') {
-        $type = isset(LEGAL_TYPES[hr_in('type')]) ? hr_in('type') : 'Contract';
-        $title = mb_substr(hr_in('title'), 0, 200);
         $id = hr_in('matter_id');
+        $existing = $id !== '' ? legal_matter($id) : null;
+        $type = hr_in('type');
+        if (!hr_configurable_type_is_active('legal_type', $type) && (!$existing || $existing['type'] !== $type)) {
+            hr_flash('danger', 'Choose an active legal item type.');
+            hr_redirect(hr_self($id !== '' ? ['edit' => $id] : []));
+        }
+        $title = mb_substr(hr_in('title'), 0, 200);
         if ($title === '') {
             hr_flash('danger', 'Enter the title.');
             hr_redirect(hr_self($id !== '' ? ['edit' => $id] : []));
         }
-        $supplier = $type !== 'Case' && hr_in('supplier_id') !== '' ? hr_one('SELECT supplier_id, name FROM suppliers WHERE supplier_id = ?', [hr_in('supplier_id')]) : null;
+        $isCase = hr_configurable_type_behavior('legal_type', $type) === 'case';
+        $supplier = !$isCase && hr_in('supplier_id') !== '' ? hr_one('SELECT supplier_id, name FROM suppliers WHERE supplier_id = ?', [hr_in('supplier_id')]) : null;
         $values = [$type, $title, hr_in('counterparty') ?: ($supplier['name'] ?? null), hr_in('reference_no') ?: null, hr_in('department_id') ?: null,
             hr_date_in('start_date'), hr_date_in('end_date'), hr_in('amount') !== '' ? round((float) hr_in('amount'), 2) : null,
             mb_substr(hr_in('next_action'), 0, 255) ?: null, hr_date_in('next_action_date'), hr_in('document_id') ?: null, $supplier['supplier_id'] ?? null];
-        if ($id !== '' && legal_matter($id)) {
+        if ($existing) {
             hr_exec('UPDATE legal_matters SET type = ?, title = ?, counterparty = ?, reference_no = ?, department_id = ?, start_date = ?, end_date = ?, amount = ?,
                             next_action = ?, next_action_date = ?, document_id = ?, supplier_id = ? WHERE matter_id = ?', [...$values, $id]);
             hr_audit('adm.legal.update', ['matter_id' => $id, 'title' => $title]);
@@ -81,7 +87,7 @@ if (hr_is_post()) {
                 hr_exec('INSERT INTO legal_notes (note_id, matter_id, note, created_by_name) VALUES (?, ?, ?, ?)', [hr_uuid(), $id, mb_substr(trim($_POST['note']), 0, 5000), $me['name']]);
             }
             hr_audit('adm.legal.create', ['matter_id' => $id, 'type' => $type, 'title' => $title]);
-            hr_flash('success', LEGAL_TYPES[$type] === 'Cases' ? 'Case added.' : 'Added.');
+            hr_flash('success', $isCase ? 'Case added.' : 'Added.');
         }
         hr_redirect(hr_self(['id' => $id]));
     }
@@ -104,7 +110,8 @@ if (hr_is_post()) {
 }
 
 [$where, $params] = legal_where();
-$type = isset(LEGAL_TYPES[hr_get('type')]) ? hr_get('type') : '';
+$legalTypes = hr_configurable_type_values('legal_type', hr_get('type') ?: null);
+$type = in_array(hr_get('type'), $legalTypes, true) ? hr_get('type') : '';
 $showClosed = hr_get('closed') === '1';
 $list = hr_all("SELECT m.*, d.name AS department_name FROM legal_matters m LEFT JOIN departments d ON d.department_id = m.department_id
                  WHERE $where" . ($type ? ' AND m.type = ?' : '') . ($showClosed ? '' : " AND m.status = 'Open'") . '
@@ -123,10 +130,10 @@ $pill = static fn (string $value, string $label) => '<a class="ui-action' . ($ty
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? $view['title'] : 'Legal'); ?></head>
+<head><?php hr_head('Legal | Legal items'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Administrative', 'administrative'); ?>
+<?php hr_shell_open('Legal | Legal items', 'adm_legal'); ?>
 
 <?php if ($view): [$label, $tone] = legal_expiry($view); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← All legal items</a></p>
@@ -166,7 +173,7 @@ $pill = static fn (string $value, string $label) => '<a class="ui-action' . ($ty
 <div class="hr-split hr-split-form">
   <section class="hr-card">
     <div class="hr-card-title">Legal <small><?= $attention ?> need attention (expired or within 30 days)</small></div>
-    <div class="hr-actions" style="margin-bottom:14px"><?= $pill('', 'All') ?><?php foreach (LEGAL_TYPES as $value => $label) echo $pill($value, $label); ?>
+    <div class="hr-actions" style="margin-bottom:14px"><?= $pill('', 'All') ?><?php foreach ($legalTypes as $value) echo $pill($value, $value); ?>
       <a class="ui-action" href="<?= hr_e(hr_self(array_filter(['type' => $type, 'closed' => $showClosed ? '' : '1']))) ?>"><?= $showClosed ? 'Hide closed' : 'Show closed' ?></a></div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Title</th><th>Type</th><th>Party / agency</th><th>End / deadline</th><th>Status</th><th></th></tr></thead><tbody>
     <?php foreach ($list as $m): [$label, $tone] = legal_expiry($m); ?>
@@ -184,7 +191,7 @@ $pill = static fn (string $value, string $label) => '<a class="ui-action' . ($ty
   <aside class="hr-card">
     <div class="hr-card-title"><?= $editing ? 'Edit' : 'Add a contract, permit or case' ?></div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="matter_id" value="<?= hr_e($m['matter_id'] ?? '') ?>">
-      <label class="hr-field"><span>Type</span><select name="type"><?= hr_options_map(['Contract' => 'Contract', 'Permit' => 'Permit / license', 'Case' => 'Case'], $m['type'] ?? 'Contract') ?></select></label>
+      <label class="hr-field"><span>Type<?php if (hr_scope('legal.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=legal_type')) ?>">Manage types</a><?php endif; ?></span><select name="type"><?= hr_options($legalTypes, $m['type'] ?? 'Contract') ?></select></label>
       <label class="hr-field"><span>Title</span><input name="title" required maxlength="200" value="<?= hr_e($m['title'] ?? '') ?>" placeholder="For example: Sanitary permit 2026"></label>
       <label class="hr-field"><span>LOG1 supplier (contracts)</span><select name="supplier_id"><?= hr_options_map(['' => 'Not a supplier'] + array_column(hr_all("SELECT supplier_id, name FROM suppliers WHERE status <> 'Blacklisted' ORDER BY name"), 'name', 'supplier_id'), $m['supplier_id'] ?? '') ?></select><small class="hr-muted">Shows the contract on the supplier's page in Logistics.</small></label>
       <label class="hr-field"><span>Party / agency</span><input name="counterparty" maxlength="200" value="<?= hr_e($m['counterparty'] ?? '') ?>" placeholder="Supplier, city hall office, complainant…"></label>

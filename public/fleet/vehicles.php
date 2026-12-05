@@ -28,10 +28,17 @@ if (hr_is_post()) {
             if (hr_val('SELECT 1 FROM fleet_vehicles WHERE plate_no = ? AND vehicle_id <> ?', [$plate, $id])) {
                 throw new RuntimeException("$plate is already registered.");
             }
-            $values = [$plate, $name, in_array(hr_in('type'), FLEET_VEHICLE_TYPES, true) ? hr_in('type') : 'Van', max(1, min(60, (int) hr_in('seats', '4'))),
-                in_array(hr_in('fuel_type'), ['Diesel', 'Gasoline', 'Electric'], true) ? hr_in('fuel_type') : 'Diesel', max(0, (int) hr_in('odometer', '0')),
+            $old = $id !== '' ? hr_one('SELECT * FROM fleet_vehicles WHERE vehicle_id = ?', [$id]) : null;
+            $vehicleType = hr_in('type');
+            $fuelType = hr_in('fuel_type');
+            if ((!hr_configurable_type_is_active('vehicle_type', $vehicleType) && (!$old || $old['type'] !== $vehicleType))
+                || (!hr_configurable_type_is_active('vehicle_fuel', $fuelType) && (!$old || $old['fuel_type'] !== $fuelType))) {
+                throw new RuntimeException('Choose an active vehicle type and fuel type.');
+            }
+            $values = [$plate, $name, $vehicleType, max(1, min(60, (int) hr_in('seats', '4'))),
+                $fuelType, max(0, (int) hr_in('odometer', '0')),
                 hr_date_in('or_cr_expiry'), hr_date_in('insurance_expiry'), hr_in('department_id') ?: null, hr_in('asset_id') ?: null, mb_substr(hr_in('notes'), 0, 500) ?: null];
-            if ($id !== '' && ($old = hr_one('SELECT * FROM fleet_vehicles WHERE vehicle_id = ?', [$id]))) {
+            if ($old) {
                 $status = in_array(hr_in('status'), VEHICLE_STATUSES, true) && hr_in('status') !== 'On trip' ? hr_in('status') : $old['status'];
                 if ($values[5] < (int) $old['odometer']) {
                     throw new RuntimeException('The odometer cannot go down (last reading ' . number_format((int) $old['odometer']) . ' km).');
@@ -97,20 +104,21 @@ $tabs = ['vehicles' => ['Vehicles', null], 'drivers' => ['Drivers', null]];
 $tab = erp_current_tab($tabs);
 $expiring = fleet_expiring(30);
 $view = $tab === 'vehicles' && hr_get('id') !== '' && hr_get('id') !== 'new' ? hr_one('SELECT * FROM fleet_vehicles WHERE vehicle_id = ?', [hr_get('id')]) : null;
+$vehicleTypes = hr_configurable_type_values('vehicle_type', $view['type'] ?? null);
+$fuelTypes = hr_configurable_type_values('vehicle_fuel', $view['fuel_type'] ?? null);
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Vehicles and drivers'); ?></head>
+<head><?php hr_head('Vehicles & Drivers | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Fleet', 'fleet'); ?>
+<?php hr_shell_open('Vehicles & Drivers | ' . $tabs[$tab][0], 'log2_vehicles'); ?>
 
 <?php if ($expiring): ?><div class="hr-alert hr-alert-warning"><strong>Renew soon:</strong> <?= hr_e(implode(' · ', array_map(static fn ($e) => $e['what'] . ' of ' . $e['name'] . ($e['date'] < date('Y-m-d') ? ' expired ' : ' expires ') . hr_date($e['date']), $expiring))) ?></div><?php endif; ?>
 
 <div class="hr-split hr-split-form">
   <section class="hr-card">
     <div class="hr-card-title">Fleet</div>
-    <?= erp_tabs($tabs, $tab) ?>
     <?php if ($tab === 'drivers'):
         $drivers = hr_all("SELECT d.*, CONCAT(e.first_name, ' ', e.last_name) AS name, (SELECT COUNT(*) FROM fleet_trips t WHERE t.driver_id = d.employee_id AND t.status = 'Completed') AS trips,
                                   (SELECT COALESCE(SUM(t.odometer_end - t.odometer_start), 0) FROM fleet_trips t WHERE t.driver_id = d.employee_id AND t.status = 'Completed') AS km
@@ -179,9 +187,9 @@ $view = $tab === 'vehicles' && hr_get('id') !== '' && hr_get('id') !== 'new' ? h
           <label class="hr-field"><span>Name</span><input name="name" required maxlength="120" value="<?= hr_e($v['name'] ?? '') ?>" placeholder="Toyota Hiace"></label>
         </div>
         <div class="hr-form-row">
-          <label class="hr-field"><span>Type</span><select name="type"><?= hr_options(FLEET_VEHICLE_TYPES, $v['type'] ?? 'Van') ?></select></label>
+          <label class="hr-field"><span>Type<?php if (hr_scope('vehicle.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=vehicle_type')) ?>">Manage types</a><?php endif; ?></span><select name="type"><?= hr_options($vehicleTypes, $v['type'] ?? 'Van') ?></select></label>
           <label class="hr-field"><span>Seats</span><input type="number" name="seats" min="1" max="60" value="<?= hr_e($v['seats'] ?? '12') ?>"></label>
-          <label class="hr-field"><span>Fuel</span><select name="fuel_type"><?= hr_options(['Diesel', 'Gasoline', 'Electric'], $v['fuel_type'] ?? 'Diesel') ?></select></label>
+          <label class="hr-field"><span>Fuel<?php if (hr_scope('vehicle.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=vehicle_fuel')) ?>">Manage types</a><?php endif; ?></span><select name="fuel_type"><?= hr_options($fuelTypes, $v['fuel_type'] ?? 'Diesel') ?></select></label>
         </div>
         <label class="hr-field"><span>Odometer (km)</span><input type="number" name="odometer" min="0" value="<?= hr_e($v['odometer'] ?? '0') ?>"></label>
         <div class="hr-form-row">

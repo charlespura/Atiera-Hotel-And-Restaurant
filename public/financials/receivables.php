@@ -11,7 +11,6 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/fin.php';
 hr_require('receivables.manage');
 
-const FIN_CUSTOMER_TYPES = ['Corporate', 'Travel agency', 'Government', 'Individual', 'Other'];
 const FIN_COLLECTION_METHODS = ['Cash', 'Check', 'Bank transfer', 'Card', 'E-wallet'];
 $me = hr_me();
 
@@ -36,8 +35,13 @@ if (hr_is_post()) {
             $back = ['tab' => 'customers'];
             $id = hr_in('customer_id');
             $name = mb_substr(hr_in('name'), 0, 160);
+            $oldCustomer = $id !== '' ? hr_one('SELECT customer_id, type FROM fin_customers WHERE customer_id = ?', [$id]) : null;
+            $customerType = hr_in('type');
             if ($name === '') {
                 throw new RuntimeException('Enter the customer name.');
+            }
+            if (!hr_configurable_type_is_active('customer_type', $customerType) && (!$oldCustomer || $customerType !== $oldCustomer['type'])) {
+                throw new RuntimeException('Choose an active customer type.');
             }
             if (hr_val('SELECT 1 FROM fin_customers WHERE name = ? AND customer_id <> ?', [$name, $id])) {
                 throw new RuntimeException('A customer with that name already exists.');
@@ -45,10 +49,10 @@ if (hr_is_post()) {
             if (hr_in('email') !== '' && !filter_var(hr_in('email'), FILTER_VALIDATE_EMAIL)) {
                 throw new RuntimeException('Enter a valid email address.');
             }
-            $values = [$name, in_array(hr_in('type'), FIN_CUSTOMER_TYPES, true) ? hr_in('type') : 'Corporate', mb_substr(hr_in('contact_person'), 0, 128) ?: null,
+            $values = [$name, $customerType, mb_substr(hr_in('contact_person'), 0, 128) ?: null,
                 hr_in('email') ?: null, mb_substr(hr_in('phone'), 0, 40) ?: null, mb_substr(hr_in('address'), 0, 255) ?: null,
                 preg_replace('/[^0-9-]/', '', hr_in('tin')) ?: null, max(0, hr_num('credit_limit')), max(0, min(180, (int) hr_in('terms_days', '30'))), hr_in('is_active') === '0' ? 0 : 1];
-            if ($id !== '' && hr_val('SELECT 1 FROM fin_customers WHERE customer_id = ?', [$id])) {
+            if ($oldCustomer) {
                 hr_exec('UPDATE fin_customers SET name = ?, type = ?, contact_person = ?, email = ?, phone = ?, address = ?, tin = ?, credit_limit = ?, terms_days = ?, is_active = ? WHERE customer_id = ?', [...$values, $id]);
             } else {
                 $id = hr_uuid();
@@ -192,10 +196,10 @@ $departments = hr_department_options(null, true);
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? $view['invoice_no'] : 'Receivables'); ?></head>
+<head><?php hr_head('Receivables | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Financials', 'financials'); ?>
+<?php hr_shell_open('Receivables | ' . $tabs[$tab][0], 'fin_receivables'); ?>
 
 <?php if ($view): $lines = hr_all('SELECT l.*, d.name AS department_name FROM fin_invoice_lines l LEFT JOIN departments d ON d.department_id = l.department_id WHERE l.invoice_id = ?', [$view['invoice_id']]);
     $collections = hr_all('SELECT * FROM fin_collections WHERE invoice_id = ? ORDER BY received_date', [$view['invoice_id']]); $balance = (float) $view['total'] - (float) $view['paid_amount'];
@@ -248,7 +252,6 @@ $departments = hr_department_options(null, true);
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Receivables</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Receipt</th><th>Customer</th><th>For</th><th>Method</th><th class="hr-num">Amount</th></tr></thead><tbody>
       <?php foreach ($collections as $c): ?>
         <tr><td data-label="Receipt"><strong><?= hr_e($c['receipt_no']) ?></strong><br><small class="hr-muted"><?= hr_date($c['received_date']) ?> · <?= hr_e($c['username'] ?? '') ?></small></td>
@@ -282,7 +285,6 @@ $departments = hr_department_options(null, true);
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Receivables</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <?php if ($customer): $open = hr_all("SELECT * FROM fin_invoices WHERE customer_id = ? AND status <> 'Void' ORDER BY invoice_date DESC", [$customer['customer_id']]); ?>
         <p><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'customers'])) ?>">← All customers</a></p>
         <div class="hr-section-title"><?= hr_e($customer['name']) ?> <small class="hr-muted"><?= hr_e($customer['code']) ?> · <?= hr_e($customer['type']) ?> · balance <?= hr_money(customer_balance($customer['customer_id'])) ?><?= (float) $customer['credit_limit'] > 0 ? ' of ' . hr_money($customer['credit_limit']) . ' limit' : '' ?></small></div>
@@ -306,7 +308,7 @@ $departments = hr_department_options(null, true);
       <div class="hr-card-title"><?= $c ? 'Edit customer' : 'New customer' ?></div>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="customer_save"><input type="hidden" name="customer_id" value="<?= hr_e($c['customer_id'] ?? '') ?>">
         <label class="hr-field"><span>Name</span><input name="name" required maxlength="160" value="<?= hr_e($c['name'] ?? '') ?>"></label>
-        <label class="hr-field"><span>Type</span><select name="type"><?= hr_options(FIN_CUSTOMER_TYPES, $c['type'] ?? 'Corporate') ?></select></label>
+        <label class="hr-field"><span>Type<?php if (hr_scope('receivables.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=customer_type')) ?>">Manage types</a><?php endif; ?></span><select name="type"><?= hr_options(hr_configurable_type_values('customer_type', (string) ($c['type'] ?? '')), $c['type'] ?? 'Corporate') ?></select></label>
         <label class="hr-field"><span>Contact person</span><input name="contact_person" maxlength="128" value="<?= hr_e($c['contact_person'] ?? '') ?>"></label>
         <div class="hr-form-row">
           <label class="hr-field"><span>Email</span><input type="email" name="email" maxlength="128" value="<?= hr_e($c['email'] ?? '') ?>"></label>
@@ -332,7 +334,6 @@ $departments = hr_department_options(null, true);
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Receivables</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="hr-pills" style="margin-bottom:12px"><?php foreach (['' => 'Open and recent', 'Unpaid' => 'Unpaid', 'Partially paid' => 'Partially paid', 'Paid' => 'Paid', 'Void' => 'Void'] as $value => $label): ?>
         <a class="hr-pill<?= $status === $value ? ' is-active' : '' ?>" href="<?= hr_e(hr_self(['tab' => 'invoices', 'status' => $value])) ?>"><?= hr_e($label) ?></a><?php endforeach; ?></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Due</th><th class="hr-num">Total</th><th class="hr-num">Balance</th><th>Status</th></tr></thead><tbody>

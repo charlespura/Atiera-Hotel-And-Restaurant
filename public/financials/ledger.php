@@ -194,10 +194,10 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? $view['entry_no'] : 'General ledger'); ?></head>
+<head><?php hr_head('General Ledger | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Financials', 'financials'); ?>
+<?php hr_shell_open('General Ledger | ' . $tabs[$tab][0], 'fin_ledger'); ?>
 
 <?php if ($view): $lines = hr_all('SELECT l.*, a.name AS account_name, d.name AS department_name FROM fin_journal_lines l JOIN fin_accounts a ON a.account_code = l.account_code
                                      LEFT JOIN departments d ON d.department_id = l.department_id WHERE l.entry_id = ? ORDER BY l.credit > 0, l.account_code', [$view['entry_id']]);
@@ -227,7 +227,6 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
 <?php elseif ($tab === 'new'): ?>
   <section class="hr-card">
     <div class="hr-card-title">Financials</div>
-    <?= erp_tabs($tabs, $tab) ?>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="je_create"><input type="hidden" name="tab" value="new">
       <div class="hr-form-row">
         <label class="hr-field"><span>Date</span><input type="date" name="entry_date" required value="<?= date('Y-m-d') ?>"></label>
@@ -254,7 +253,6 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Financials</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Code</th><th>Account</th><th>Type</th><th class="hr-num">Balance</th><th></th></tr></thead><tbody>
       <?php $type = null; foreach ($accounts as $a): $balance = (float) ($balances[$a['account_code']] ?? 0); $natural = in_array($a['type'], ['Asset', 'Expense'], true) ? $balance : -$balance;
           if ($a['type'] !== $type): $type = $a['type']; ?><tr><td colspan="5" class="hr-section-title" style="margin:0;padding-top:14px"><?= hr_e($type) ?></td></tr><?php endif; ?>
@@ -292,7 +290,6 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
     $running = $opening; ?>
   <section class="hr-card">
     <div class="hr-card-title">Financials</div>
-    <?= erp_tabs($tabs, $tab) ?>
     <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="gl">
       <select class="hr-input" name="account" aria-label="Account"><?= fin_account_options($account, [], false) ?></select>
       <label class="hr-muted">From <input class="hr-input" type="date" name="from" value="<?= hr_e($from) ?>"></label>
@@ -318,7 +315,6 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
     $sources = array_column(hr_all('SELECT DISTINCT source FROM fin_journal ORDER BY source'), 'source'); ?>
   <section class="hr-card">
     <div class="hr-card-title">Financials</div>
-    <?= erp_tabs($tabs, $tab) ?>
     <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="journal">
       <label class="hr-muted">From <input class="hr-input" type="date" name="from" value="<?= hr_e($from) ?>"></label>
       <label class="hr-muted">To <input class="hr-input" type="date" name="to" value="<?= hr_e($to) ?>"></label>

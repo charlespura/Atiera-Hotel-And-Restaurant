@@ -7,8 +7,6 @@
 require_once __DIR__ . '/fin.php';
 
 const LOG_ITEM_CATEGORIES = ['Food', 'Beverage', 'Guest amenities', 'Housekeeping supplies', 'Linen', 'Engineering parts', 'Office supplies', 'Other'];
-const LOG_SUPPLIER_CATEGORIES = ['Food & beverage', 'Housekeeping & linen', 'Engineering & maintenance', 'Office & IT', 'Services', 'Other'];
-const LOG_ASSET_CATEGORIES = ['Furniture & fixtures', 'Kitchen equipment', 'Room equipment', 'IT equipment', 'Vehicle', 'Uniform & tools', 'Other'];
 
 /** [inventory account, expense account when issued] for an item category. */
 function log_item_accounts(string $category): array
