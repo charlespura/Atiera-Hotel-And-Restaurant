@@ -419,7 +419,8 @@ if ($accessScope !== 'own') {
     <label class="hr-field"><span>From</span><input type="date" name="from" value="<?= hr_e($listFrom) ?>"></label>
     <label class="hr-field"><span>To</span><input type="date" name="to" value="<?= hr_e($listTo) ?>"></label>
     <input type="hidden" name="filter" value="<?= hr_e($attendanceFilter) ?>">
-    <div class="hr-actions"><button class="ui-button ui-button-primary" type="submit">Show</button><a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self()) ?>">Last 31 days</a></div>
+    <div class="hr-actions"><button class="ui-button ui-button-primary" type="submit">Show</button><a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self()) ?>">Last 31 days</a>
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/timeAndattendance/employeeAttendanceReport.php?' . http_build_query(['start' => $listFrom, 'end' => $listTo]))) ?>">Export PDF</a></div>
   </form>
   <?php $attendanceFilters = ['all' => 'All', 'late' => 'Late', 'missing_clock_out' => 'Missing clock-out', 'break_violation' => 'Break violations', 'no_photo' => 'No photo']; ?>
   <nav class="attendance-filter-buttons" aria-label="Filter attendance records">

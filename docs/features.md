@@ -113,8 +113,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `timeAndattendance/corrections.php` (attendance corrections filed by the employee, approved by the manager)
 - `timeAndattendance/absenceManagement.php`
 - `timeAndattendance/rules.php` (HR3 attendance rules)
-- `timeAndattendance/employeeAttendanceReport.php`
-- `timeAndattendance/attendance_report_pdf.php`
+- `timeAndattendance/employeeAttendanceReport.php` (Attendance log → Export PDF)
 - `timeAndattendance/cronjobAbsence.php`, `tools/cron/attendance_exceptions.php` (nightly check)
 - `timeCheck/clockinPython.php` (the kiosk: local Python face service; `clockin.php` and `clock.php` redirect to it)
 - `timeCheck/verifyPython.php`
