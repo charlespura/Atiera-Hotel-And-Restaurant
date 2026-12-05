@@ -27,6 +27,11 @@ if ($sender === "" || $message === "") {
     echo json_encode(["success" => false, "error" => "Missing data"]);
     exit;
 }
+// Only the two kinds the widget saves, and a sane size (a saved answer with its links is well under 20,000 characters).
+if (!in_array($sender, ["user", "bot"], true) || !is_string($message) || strlen($message) > 20000) {
+    echo json_encode(["success" => false, "error" => "Invalid data"]);
+    exit;
+}
 
 $stmt = $shiftConn->prepare("
     INSERT INTO chat_history (employee_id, sender, message, date_used)
